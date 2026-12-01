@@ -313,6 +313,44 @@ Transfer checks additionally verify in-view previews across rotated/upside-down
 poses, exact projected start and plate landing coordinates, continuous entry into
 fusion, capacity, cancellation, and full 24-piece solves.
 
+### Hard geometry fallback (48 Hard seed 9)
+
+`node tools/unshackle/match-check.js 48 hard 20` used to fail at seed 9 with
+"No verified strategic match puzzle met the requested difficulty". The cause was
+the geometry source, not the thresholds or the solver budget:
+
+- Hard match boards are built on Classic *Medium* geometry. On 48 pieces that tier
+  allows up to `ceil(48 × 0.45) = 22` initially free pieces, and typical boards
+  open with 10–22.
+- Hard allows at most one complete triple among the initially free pieces. With
+  eight colours the largest such opening is one colour with five and seven with
+  two: 19 pieces. A geometry opening with 20+ free pieces therefore fails every
+  colour assignment by pigeonhole, and 17–19 almost always fails the triple-only
+  limit as well (at most 12 pieces cleared by accessible triples).
+- Seed 9's six salted geometries opened with 19, 21, 17, 19, 21 and 20 free
+  pieces. Of 384 assignments only two reached the solver (one needed only four
+  places, one exhausted the lower-bound proof budget). Extending the same Medium
+  pass to 16 geometries still failed, so more retries alone were not a fix.
+- A scan of 80 seeds found two failures (9 and 57); several more seeds only
+  succeeded at the sixth and last geometry. 100-seed scans of 36 Hard, 24/30
+  Medium and 12/18 Easy found no failures (36 Hard never needed a third geometry).
+
+The fix leaves every threshold unchanged. Hard keeps the original six Medium
+geometries, then tries up to six more Classic *Hard* geometries (deeper, opening
+capped at a quarter of the board). Each geometry has its own seeded rng and the
+loop returns on the first success, so every seed that previously generated still
+returns the byte-identical puzzle: seeds 0–79 at 48 Hard and 0–39 at 36 Hard were
+compared against the previous generator, and only seeds 9 and 57 changed (both
+from failure to a verified puzzle at the first fallback geometry). Geometries
+whose opening exceeds the pigeonhole bound are skipped before any colour work;
+this is exact and only saves time. Progress reports the primary pass up to 90%.
+
+In the game, a failure was never a hard stop for random puzzles: `loadLevel`
+catches the error and silently tries another random seed (up to eight), at the
+cost of a few extra seconds of generation. Only a shared link carrying a failing
+seed would surface the localized "generation failed" message, and the game never
+created such a link because it only shares successfully generated seeds.
+
 The eight-colour update sampled four seeds in all twelve settings: 48 puzzles and
 1,884 verified solution-prefix steps passed. Twelve small boards were cross-checked
 with the independent capacity/decision oracle. All twelve legacy settings at seed
