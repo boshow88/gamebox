@@ -123,6 +123,10 @@ button.primary:hover, button[aria-pressed="true"]:hover { background: #84d3c6; }
     border-top: 1px solid #293644;
 }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-right: auto; }
+.quick-help { flex-basis: 100%; font-size: .875rem; color: #b9c9d3; }
+.touch-help { display: none; }
+summary { min-height: 44px; }
+@media (pointer: coarse) { .desktop-help { display: none; } .touch-help { display: block; } }
 .interaction-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; flex-basis: 100%; font-size: .875rem; }
 .interaction-controls select { max-width: 100%; }
 .markers-toggle { display: flex; align-items: center; gap: 8px; }

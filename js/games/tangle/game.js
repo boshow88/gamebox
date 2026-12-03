@@ -3,6 +3,7 @@
     'use strict';
     const AC=window.ArcadeCommon,G=window.TangleGeometry,S=window.TangleSimulation;
     Object.assign(AC.i18n.STRINGS.en,{
+        tgAdvanced:'Advanced settings',tgQuickMouse:'Drag a curve to play. Shift-click to pin; right-drag to orbit. Scroll to zoom, or hold a curve and scroll to move it in depth.',tgQuickTouch:'Grab with one or more fingers. Drag empty space to turn the view; pinch empty space to zoom.',
         tgSliding:'Reshape + Sliding',tgSlidingHelp:'Reshape with contact sliding assistance. Surfaces resist inward motion while allowing feasible sliding. WIP.',tgContacts:'Contact rows / corrections / residual',tgContactTime:'Contact solver ms',tgSlideSteps:'Sliding / contact steps',tgMode:'Interaction',tgLegacy:'Legacy',tgReshape:'Reshape · experiment',tgMove:'Move',tgMarkers:'Contact markers',
         tgLegacyHelp:'Original direct drag. Switch modes on the same shape, or Reset for the same starting shape.',
         tgReshapeHelp:'Drag to reshape with less whole-object motion. Contacts can resist or block motion; release and try another direction. Smart Grip is not implemented yet.',
@@ -22,6 +23,7 @@
         tgClosure:'Loop closure error',tgPenetration:'Capsule penetration',tgIterations:'Closure iterations (last step)',tgBlocked:'Blocked steps / backtracks',tgCount:'Segments / joints / grabs'
     });
     Object.assign(AC.i18n.STRINGS.zh,{
+        tgAdvanced:'進階設定',tgQuickMouse:'拖曳曲線開始把玩。Shift 點擊可固定抓點，右鍵拖曳旋轉視角。滾輪可縮放；抓住曲線時滾動可前後推拉。',tgQuickTouch:'用一根或多根手指抓住曲線。拖曳空白處旋轉視角，在空白處雙指縮放。',
         tgSliding:'Reshape + Sliding 滑移',tgSlidingHelp:'形變加上接觸滑移輔助。表面會阻擋向內擠壓，允許可行的滑動；仍為實驗功能。',
         tgContacts:'接觸列／修正次數／殘差',tgContactTime:'接觸求解毫秒',tgSlideSteps:'滑移／接觸步數',
         tgMode:'操作模式',tgLegacy:'Legacy 原版',tgReshape:'Reshape 形變實驗',tgMove:'Move 整體移動',tgMarkers:'顯示抓點',

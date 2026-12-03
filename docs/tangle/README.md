@@ -1,6 +1,8 @@
 ﻿# Tangle interaction experiment
 
-WIP, local only. Entry: `games/tangle.html`. Branch: `experiment/tangle-smart-grip`.
+Playable WIP. Entry: `games/tangle.html`, linked from the GameBox launcher.
+Release default: Reshape + Sliding. Research history remains on
+`experiment/tangle-smart-grip`; see Phase 1.6 below for the public release.
 
 ## Recovery baseline
 
@@ -281,3 +283,31 @@ still cause stalls; the root bias is unchanged. Before Smart Grip, playtest on r
 phones and inspect the remaining opposing-grab stalls/residuals. A small soft-contact
 handoff prototype is now better supported by evidence, but no hand implementation
 or further scope is included here. Keep all work local on the experiment branch.
+
+## Playable WIP release (Phase 1.6)
+
+The public GameBox launcher lists **Tangle**, with a WIP badge and direct preview
+access. Other games keep their existing WIP gate. Default page configuration:
+18 segments, closed loop, Reshape + Sliding, diagnostics and advanced settings
+collapsed. The simulator's internal default remains Legacy for reproducible tools;
+the page explicitly selects Sliding. No physics files or input mapping changed.
+
+Drag curves to play; multiple fingers hold independent points. Drag empty space to
+orbit and pinch it to zoom. Desktop: Shift-click or Pin points holds a segment;
+right-drag orbits, wheel zooms, and wheel while holding moves in depth. Release all
+clears holds. Reset restores the current configuration. Advanced settings retain
+Legacy, Reshape, Move, contact markers and open-chain counts from 2 to 128. Only
+18 is supported for closed loops. Short mouse/touch hints adapt to pointer type.
+
+Known limits: this is not full rigid-body dynamics; sliding is nearly frictionless,
+shape response can spread across the entire chain, full joint resistance and surface
+friction are absent, root dependence remains, and Smart Grip is not implemented.
+The historical research sections above remain preserved; their no-publication rules
+and default-mode statements describe those earlier milestones. Phase 1.6 explicitly
+authorizes main integration and GitHub Pages publication after validation.
+
+Run the six Tangle commands listed above. Release checks additionally cover default
+Sliding, collapsed panels, tablet layout, public launcher navigation, and existing
+Sumbreak/browser smoke tests. No real-device mobile test was performed. Future
+physics feel and Smart Grip research should use a new experiment branch; do not
+change this release's successful interaction behavior during UI maintenance.

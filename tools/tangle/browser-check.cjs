@@ -87,6 +87,9 @@ function connect(url) {
             assert.ok(pts.length>=count,'Visible grab points '+pts.length);return pts.slice(0,count);
         };
         await resize(1280,900);await open(base+'games/tangle.html');await layout();
+        assert.equal(await evaluate('TanglePrototype.diagnostics().mode'),'sliding');
+        assert.equal(await evaluate('document.querySelector("#debug").open'),false);
+        assert.equal(await evaluate('document.querySelector(".settings").open'),false);
         const [p]=await pickPoints(1),before=await evaluate('JSON.stringify(TanglePrototype.snapshot().state)');
         await cdp.send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',buttons:1,clickCount:1,...p});
         assert.equal(await evaluate('TanglePrototype.diagnostics().activeGrabs'),1);
@@ -103,7 +106,7 @@ function connect(url) {
         await click('[data-lang="zh"]');assert.equal(await evaluate('document.querySelector("#reset").textContent'),'重設');
         await click('[data-lang="en"]');assert.equal(await evaluate('document.querySelector("#reset").textContent'),'Reset');
         await shot('desktop');reports.push('Desktop: HTTP subpath, mouse drag, shift pin, release, zoom, EN/zh');
-        for(const mode of ['legacy','reshape','move','sliding'])for(const [width,height] of [[390,844],[320,640],[844,390]]) {
+        for(const mode of ['legacy','reshape','move','sliding'])for(const [width,height] of [[390,844],[320,640],[844,390],[768,1024]]) {
             await resize(width,height,true);await open(base+'games/tangle.html');await layout();
             const same=await evaluate('JSON.stringify(TanglePrototype.snapshot())');
             await evaluate(`document.querySelector('#interaction-mode').value='${mode}';document.querySelector('#interaction-mode').dispatchEvent(new Event('change'))`);
