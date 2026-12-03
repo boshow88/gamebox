@@ -1,0 +1,155 @@
+/** Overdamped reduced-coordinate simulation. No DOM, renderer, timers or dependencies. */
+(function (global) {
+    'use strict';
+    const G = global.TangleGeometry;
+    const {add, sub, mul, dot, cross, length, unit, clamp, finite, rotate} = G;
+    const STEP = 1/120;
+    const POSITION_TOLERANCE = 1e-6, AXIS_TOLERANCE = 1e-6;
+    // A closed orthogonal tangent walk: sum(tangent)=0, consecutive tangents perpendicular.
+    // Each entry is the axial twist in quarter-turns, not a guessed body transform.
+    const LOOP18 = [0,1,-1,0,-1,-1,0,-1,2,0,1,2,1,-1,1,2,1];
+    function configuration(options = {}) {
+        const config = {count:18, topology:'closed', radius:1, tube:0.18, ...options};
+        if (!Number.isInteger(config.count) || config.count < 2 || config.count > 128) throw new RangeError('Segment count must be an integer from 2 to 128.');
+        if (!['closed','open'].includes(config.topology)) throw new RangeError('Unknown topology.');
+        if (!Number.isFinite(config.radius) || config.radius < 0.25 || config.radius > 4 ||
+            !Number.isFinite(config.tube) || config.tube < config.radius*0.08 || config.tube > config.radius*0.25)
+            throw new RangeError('Bend radius must be 0.25–4; tube radius must be 8–25% of bend radius.');
+        if (config.topology === 'closed' && config.count !== 18)
+            throw new RangeError('No validated closed configuration for this count. This does not prove that it is impossible.');
+        return Object.freeze(config);
+    }
+    function initial(config) {
+        const state = {p:[0,0,0], u:[1,0,0], v:[0,1,0], angles:config.topology === 'closed'
+            ? LOOP18.map(a => a*Math.PI/2) : Array(config.count-1).fill(Math.PI)};
+        const bodies = G.forward(state, config), c = center(bodies, config);
+        state.p = sub(state.p,c);
+        const m = G.metrics(G.forward(state,config),config);
+        if (m.positionError > POSITION_TOLERANCE*config.radius || m.axisError > AXIS_TOLERANCE || m.penetration > 1e-9)
+            throw new Error('Initial configuration failed geometry validation.');
+        return state;
+    }
+    function center(bodies, config) {
+        return mul(bodies.reduce((s,b) => add(s,G.worldPoint(b,G.localPoint(Math.PI/4,config.radius))),[0,0,0]),1/bodies.length);
+    }
+    const copy = state => ({p:state.p.slice(),u:state.u.slice(),v:state.v.slice(),angles:state.angles.slice()});
+
+    // Six-row damped normal solve. The tangent residual has rank two; damping makes
+    // the redundant row and singular configurations safe without removing the free twist.
+    function solve6(matrix, rhs) {
+        const a = matrix.map((row,i) => [...row,rhs[i]]);
+        for (let k=0;k<6;k++) {
+            let pivot=k;for(let i=k+1;i<6;i++)if(Math.abs(a[i][k])>Math.abs(a[pivot][k]))pivot=i;
+            [a[k],a[pivot]]=[a[pivot],a[k]];
+            const d=a[k][k];if(!Number.isFinite(d)||Math.abs(d)<1e-18)return Array(6).fill(0);
+            for(let j=k;j<=6;j++)a[k][j]/=d;
+            for(let i=0;i<6;i++)if(i!==k){const s=a[i][k];for(let j=k;j<=6;j++)a[i][j]-=s*a[k][j];}
+        }
+        return a.map(row=>row[6]);
+    }
+    function closure(bodies, config, mobility) {
+        const first=bodies[0],last=bodies.at(-1),r=config.radius;
+        const residual=[...mul(sub(last.end,first.p),1/r),...sub(last.v,first.u)];
+        const columns=bodies.slice(0,-1).map(b => [...mul(cross(b.v,sub(last.end,b.end)),1/r),...cross(b.v,last.v)]);
+        const matrix=Array.from({length:6},(_,i)=>Array.from({length:6},(_,j)=>
+            columns.reduce((s,c,k)=>s+c[i]*c[j]*mobility[k],0)+(i===j?1e-9:0)));
+        return {residual, columns, matrix};
+    }
+    function correctLoop(state, config, mobility) {
+        let bodies=G.forward(state,config),iterations=0;
+        if(config.topology==='open')return {bodies,iterations,ok:true};
+        for(;iterations<10;iterations++){
+            const c=closure(bodies,config,mobility);
+            if(length(c.residual.slice(0,3))<1e-8 && length(c.residual.slice(3))<1e-8)return {bodies,iterations,ok:true};
+            const lambda=solve6(c.matrix,c.residual);
+            const delta=c.columns.map((col,k)=>-mobility[k]*col.reduce((s,x,j)=>s+x*lambda[j],0));
+            const scale=Math.min(1,.08/Math.max(1e-20,...delta.map(Math.abs)));
+            state.angles=state.angles.map((a,k)=>a+delta[k]*scale);
+            bodies=G.forward(state,config);
+        }
+        const c=closure(bodies,config,mobility);
+        return {bodies,iterations,ok:length(c.residual.slice(0,3))<POSITION_TOLERANCE && length(c.residual.slice(3))<AXIS_TOLERANCE};
+    }
+    function create(options = {}) {
+        const config=configuration(options);
+        let state=initial(config),bodies=G.forward(state,config),velocity=Array(config.count+5).fill(0),accumulator=0;
+        const grabs=new Map();
+        const stats={steps:0,accepted:0,rejected:0,backtracks:0,iterations:0,maxMotion:0,droppedTime:0};
+        function reset(){state=initial(config);bodies=G.forward(state,config);grabs.clear();velocity.fill(0);accumulator=0;for(const k in stats)stats[k]=0;}
+        function grab(id,segment,local,target,pinned=false){
+            if(!Number.isInteger(segment)||segment<0||segment>=config.count||!finite(local)||!finite(target))return false;
+            // Only accept points on or near this segment's bounding volume.
+            if(length(local)>config.radius*2+config.tube)return false;
+            grabs.set(id,{id,segment,local:local.slice(),target:target.slice(),pinned:!!pinned});return true;
+        }
+        function target(id,point){const g=grabs.get(id);if(!g||!finite(point))return false;g.target=point.map(x=>clamp(x,-1e4*config.radius,1e4*config.radius));return true;}
+        function release(id){return grabs.delete(id);}
+        function releaseAll(){grabs.clear();velocity.fill(0);accumulator=0;}
+        function tick(){
+            stats.steps++;stats.iterations=0;stats.maxMotion=0;
+            if(!grabs.size && Math.max(...velocity.map(Math.abs))<1e-7){velocity.fill(0);return;}
+            const r=config.radius,c=center(bodies,config),mid=bodies.map(b=>G.worldPoint(b,G.localPoint(Math.PI/4,r)));
+            const inertia=mid.reduce((s,p)=>s+dot(sub(p,c),sub(p,c))+r*r*.2,0);
+            const mobility=bodies.slice(0,-1).map((b,k)=>1/mid.slice(k+1).reduce((s,p)=>s+dot(cross(b.v,sub(p,b.end)),cross(b.v,sub(p,b.end)))+r*r*.2,0));
+            const force=Array(config.count+5).fill(0),countScale=1/Math.max(1,grabs.size/2);
+            for(const g of grabs.values()){
+                const point=G.worldPoint(bodies[g.segment],g.local),error=sub(g.target,point);
+                const f=mul(error,32*countScale*Math.min(1,1.5*r/(length(error)||1)));
+                const torque=cross(sub(point,c),f);
+                for(let k=0;k<3;k++){force[k]+=f[k]/config.count;force[k+3]+=torque[k]/inertia;}
+                for(let k=0;k<g.segment;k++)force[k+6]+=dot(cross(bodies[k].v,sub(point,bodies[k].end)),f)*mobility[k];
+            }
+            // First-order damped response: no gravity, no stored spring energy after a blocked move.
+            const follow=1-Math.exp(-24*STEP);
+            velocity=velocity.map((v,k)=>v+(force[k]-v)*follow);
+            if(config.topology==='closed'){
+                const cl=closure(bodies,config,mobility),rhs=Array(6).fill(0);
+                cl.columns.forEach((col,k)=>col.forEach((x,j)=>rhs[j]+=x*velocity[k+6]));
+                const lambda=solve6(cl.matrix,rhs);
+                cl.columns.forEach((col,k)=>velocity[k+6]-=mobility[k]*col.reduce((s,x,j)=>s+x*lambda[j],0));
+            }
+            const speed=Math.max(length(velocity.slice(0,3))/(3*r),length(velocity.slice(3,6))/2,
+                ...velocity.slice(6).map(v=>Math.abs(v)/2),1);
+            velocity=velocity.map(v=>v/speed);
+            const base=copy(state),oldBodies=bodies;
+            let accepted=false;
+            for(let attempt=0;attempt<8;attempt++){
+                const dt=STEP*2**(-attempt),candidate=copy(base),rotation=mul(velocity.slice(3,6),dt),angle=length(rotation);
+                candidate.angles=candidate.angles.map((a,k)=>a+velocity[k+6]*dt);
+                const axis=unit(rotation);
+                candidate.p=add(add(c,rotate(sub(base.p,c),axis,angle)),mul(velocity.slice(0,3),dt));
+                candidate.u=unit(rotate(base.u,axis,angle));
+                candidate.v=unit(sub(rotate(base.v,axis,angle),mul(candidate.u,dot(rotate(base.v,axis,angle),candidate.u))));
+                const solved=correctLoop(candidate,config,mobility);stats.iterations+=solved.iterations;
+                let motion=0;
+                for(let i=0;i<config.count;i++)for(const a of [0,Math.PI/4,Math.PI/2])
+                    motion=Math.max(motion,length(sub(G.worldPoint(solved.bodies[i],G.localPoint(a,r)),G.worldPoint(oldBodies[i],G.localPoint(a,r)))));
+                // Small bounded motion plus an intermediate collision sample mitigates tunnelling.
+                // Rejection is transactional: invalid trial transforms never reach the renderer.
+                let ok=solved.ok && Number.isFinite(motion) && motion<config.tube*.2;
+                if(ok)ok=G.collision(solved.bodies,config,true).penetration<=1e-9;
+                if(ok){
+                    const middle=copy(base);middle.p=mul(add(base.p,candidate.p),.5);
+                    middle.u=unit(add(base.u,candidate.u));middle.v=unit(sub(add(base.v,candidate.v),mul(middle.u,dot(add(base.v,candidate.v),middle.u))));
+                    middle.angles=base.angles.map((a,k)=>(a+candidate.angles[k])*.5);
+                    ok=G.collision(G.forward(middle,config),config,true).penetration<=1e-9;
+                }
+                if(ok){state=candidate;bodies=solved.bodies;stats.accepted++;stats.maxMotion=motion;accepted=true;
+                    if(attempt)velocity=velocity.map(v=>v*2**(-attempt));break;}
+                stats.backtracks++;
+            }
+            if(!accepted){stats.rejected++;velocity.fill(0);}
+        }
+        function advance(seconds){
+            if(!Number.isFinite(seconds)||seconds<0)return 0;
+            const time=Math.min(seconds,STEP*8);stats.droppedTime+=seconds-time;accumulator+=time;
+            let steps=0;while(accumulator+1e-12>=STEP){tick();accumulator-=STEP;steps++;}
+            return steps;
+        }
+        function snapshot(){return {version:1,config:{...config},state:copy(state)};}
+        return {config,grabs,stats,grab,target,release,releaseAll,reset,tick,advance,snapshot,
+            get bodies(){return bodies;},get state(){return copy(state);},
+            diagnostics:()=>({...G.metrics(bodies,config),...stats,activeGrabs:grabs.size,maxSpeed:Math.max(...velocity.map(Math.abs))})};
+    }
+    global.TangleSimulation={create,configuration,initial,STEP,POSITION_TOLERANCE,AXIS_TOLERANCE};
+})(typeof window === 'undefined' ? globalThis : window);
