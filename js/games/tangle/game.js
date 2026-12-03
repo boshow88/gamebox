@@ -3,6 +3,10 @@
     'use strict';
     const AC=window.ArcadeCommon,G=window.TangleGeometry,S=window.TangleSimulation;
     Object.assign(AC.i18n.STRINGS.en,{
+        tgMode:'Interaction',tgLegacy:'Legacy',tgReshape:'Reshape · experiment',tgMove:'Move',tgMarkers:'Contact markers',
+        tgLegacyHelp:'Original direct drag. Switch modes on the same shape, or Reset for the same starting shape.',
+        tgReshapeHelp:'Drag to reshape with less whole-object motion. Contacts can resist or block motion; release and try another direction. Smart Grip is not implemented yet.',
+        tgMoveHelp:'Drag to move and turn the whole tangle, preserving its shape. Empty-space gestures still control the camera.',
         tgBack:'GameBox',tgPrototype:'WIP · Prototype',tgTagline:'A little room to unwind.',tgCanvas:'Interactive three-dimensional Tangle',
         tgView:'View controls',tgZoomIn:'Zoom in',tgZoomOut:'Zoom out',tgFit:'Fit view',tgHint:'Grab a curve. Move it around.',
         tgReset:'Reset',tgPin:'Pin points',tgRelease:'Release all',tgSetup:'Configuration',tgTopology:'Shape',tgClosed:'Closed loop',tgOpen:'Open chain',
@@ -18,6 +22,10 @@
         tgClosure:'Loop closure error',tgPenetration:'Capsule penetration',tgIterations:'Closure iterations (last step)',tgBlocked:'Blocked steps / backtracks',tgCount:'Segments / joints / grabs'
     });
     Object.assign(AC.i18n.STRINGS.zh,{
+        tgMode:'操作模式',tgLegacy:'Legacy 原版',tgReshape:'Reshape 形變實驗',tgMove:'Move 整體移動',tgMarkers:'顯示抓點',
+        tgLegacyHelp:'原本的直接拖曳。可在同一造型切換模式比較，或重設回相同起始造型。',
+        tgReshapeHelp:'拖曳優先改變造型，減少整體移動。接觸時可能受阻或卡住，請放開並換個方向。Smart Grip 尚未實作。',
+        tgMoveHelp:'拖曳移動及轉動整件 Tangle，保留造型。空白處手勢仍用於控制視角。',
         tgBack:'GameBox',tgPrototype:'WIP · 開發中',tgTagline:'轉動曲線，放鬆一下。',tgCanvas:'可互動的立體Tangle',
         tgView:'視角控制',tgZoomIn:'放大',tgZoomOut:'縮小',tgFit:'置中',tgHint:'抓住曲線，隨手把玩。',
         tgReset:'重設',tgPin:'固定抓點',tgRelease:'全部放開',tgSetup:'構型設定',tgTopology:'結構',tgClosed:'封閉環',tgOpen:'開放鏈',
@@ -38,6 +46,7 @@
     function label(config){return t('tgState',config.count,t(config.topology==='closed'?'tgClosed':'tgOpen'));}
     function status(){
         if(!sim)return;el('configuration-label').textContent=label(sim.config);
+        el('mode-help').textContent=t({legacy:'tgLegacyHelp',reshape:'tgReshapeHelp',move:'tgMoveHelp'}[sim.mode]);
         el('grab-status').textContent=sim.grabs.size?t('tgHolds',sim.grabs.size):t('tgReady');
         el('release').disabled=!sim.grabs.size;
         const held=!!input&&[...input.pointers.values()].some(p=>p.kind==='grab');
@@ -49,6 +58,7 @@
     function fatal(key){errorKey=key;el('fatal-error').hidden=false;el('fatal-error').textContent=t(key);}
     function setup(options){
         const next=S.create(options);
+        next.setMode(el('interaction-mode').value);
         input?.dispose();view?.dispose();sim=next;view=window.TangleView.create(canvas,sim.config);
         view.fit(sim.bodies,true);input=window.TangleInput.create(canvas,sim,view,status);
         el('pin-mode').setAttribute('aria-pressed','false');errorKey='';last=0;status();
@@ -82,6 +92,8 @@
     }
     try{setup();raf=requestAnimationFrame(frame);}catch(error){console.error('[Tangle]',error);fatal('tgWebGL');return;}
     el('reset').addEventListener('click',reset);
+    el('interaction-mode').addEventListener('change',()=>{input.clear();sim.setMode(el('interaction-mode').value);status();});
+    el('show-markers').addEventListener('change',()=>{el('grab-markers').toggleAttribute('hidden',!el('show-markers').checked);});
     el('release').addEventListener('click',()=>input.clear());
     el('pin-mode').addEventListener('click',()=>{input.setPinMode(!input.pinMode);el('pin-mode').setAttribute('aria-pressed',String(input.pinMode));});
     el('fit-view').addEventListener('click',()=>{input.clear();view.fit(sim.bodies);});
@@ -104,7 +116,7 @@
     document.addEventListener('visibilitychange',visibility);
     canvas.addEventListener('webglcontextlost',e=>{
         e.preventDefault();contextLost=true;input.dispose();cancelAnimationFrame(raf);canvas.inert=true;
-        for(const id of ['reset','pin-mode','release','fit-view','zoom-in','zoom-out'])el(id).disabled=true;
+        for(const id of ['reset','pin-mode','release','fit-view','zoom-in','zoom-out','interaction-mode'])el(id).disabled=true;
         for(const control of el('setup-form').elements)control.disabled=true;
         fatal('tgContextLost');
     });
@@ -112,7 +124,7 @@
     window.addEventListener('pagehide',e=>{input.clear();cancelAnimationFrame(raf);last=0;if(!e.persisted){disposed=true;input.dispose();view.dispose();unsubscribe();document.removeEventListener('visibilitychange',visibility);}});
     window.addEventListener('pageshow',e=>{if(e.persisted)visibility();});
     // Read-only WIP inspection surface for local browser checks, without production URL flags.
-    window.TanglePrototype=Object.freeze({snapshot:()=>sim.snapshot(),diagnostics:()=>({...sim.diagnostics(),fps,stepTime,pointers:input.pointers.size}),
+    window.TanglePrototype=Object.freeze({snapshot:()=>sim.snapshot(),diagnostics:()=>({...sim.diagnostics(),mode:sim.mode,fps,stepTime,pointers:input.pointers.size}),
         project:(segment,angle=Math.PI/4)=>view.project(G.worldPoint(sim.bodies[segment],G.localPoint(angle,sim.config.radius))),
         pick:(x,y)=>view.pick(x,y,sim.bodies),camera:()=>view.camera});
 })();

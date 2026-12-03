@@ -123,6 +123,11 @@ button.primary:hover, button[aria-pressed="true"]:hover { background: #84d3c6; }
     border-top: 1px solid #293644;
 }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-right: auto; }
+.interaction-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; flex-basis: 100%; font-size: .875rem; }
+.interaction-controls select { max-width: 100%; }
+.markers-toggle { display: flex; align-items: center; gap: 8px; }
+.markers-toggle input { min-height: 24px; width: 24px; accent-color: #65bcaf; }
+#mode-help { flex-basis: 100%; color: #b9c9d3; }
 details { min-width: 0; }
 summary { padding: 10px 0; cursor: pointer; font-size: .875rem; color: #c4d8e4; }
 details[open] { flex-basis: 100%; order: 1; }

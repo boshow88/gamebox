@@ -72,6 +72,7 @@
     }
     function create(options = {}) {
         const config=configuration(options);
+        let mode='legacy';
         let state=initial(config),bodies=G.forward(state,config),velocity=Array(config.count+5).fill(0),accumulator=0;
         const grabs=new Map();
         const stats={steps:0,accepted:0,rejected:0,backtracks:0,iterations:0,maxMotion:0,droppedTime:0};
@@ -85,19 +86,40 @@
         function target(id,point){const g=grabs.get(id);if(!g||!finite(point))return false;g.target=point.map(x=>clamp(x,-1e4*config.radius,1e4*config.radius));return true;}
         function release(id){return grabs.delete(id);}
         function releaseAll(){grabs.clear();velocity.fill(0);accumulator=0;}
+        function setMode(value){
+            if(!['legacy','reshape','move'].includes(value))throw new RangeError('Unknown interaction mode.');
+            releaseAll();mode=value;
+        }
         function tick(){
             stats.steps++;stats.iterations=0;stats.maxMotion=0;
             if(!grabs.size && Math.max(...velocity.map(Math.abs))<1e-7){velocity.fill(0);return;}
             const r=config.radius,c=center(bodies,config),mid=bodies.map(b=>G.worldPoint(b,G.localPoint(Math.PI/4,r)));
             const inertia=mid.reduce((s,p)=>s+dot(sub(p,c),sub(p,c))+r*r*.2,0);
             const mobility=bodies.slice(0,-1).map((b,k)=>1/mid.slice(k+1).reduce((s,p)=>s+dot(cross(b.v,sub(p,b.end)),cross(b.v,sub(p,b.end)))+r*r*.2,0));
+            // Remove the best-fit infinitesimal rigid motion from every internal column.
+            // A point on body zero can now respond to shape changes without choosing a new root.
+            const balanced=mode==='reshape';
+            const tensor=balanced?Array.from({length:6},(_,i)=>Array.from({length:6},(_,j)=>i<3&&j<3
+                ? mid.reduce((s,p)=>{const d=sub(p,c);return s+(i===j?dot(d,d):0)-d[i]*d[j];},0)+(i===j?1e-9:0)
+                : (i===j?1:0))):null;
+            const columns=balanced?bodies.slice(0,-1).map((b,k)=>{
+                const raw=mid.map((p,i)=>i>k?cross(b.v,sub(p,b.end)):[0,0,0]);
+                const mean=mul(raw.reduce(add,[0,0,0]),1/config.count);
+                const torque=mid.reduce((s,p,i)=>add(s,cross(sub(p,c),sub(raw[i],mean))),[0,0,0]);
+                const omega=solve6(tensor,[...torque,0,0,0]).slice(0,3);
+                const field=(point,segment)=>sub(sub(segment>k?cross(b.v,sub(point,b.end)):[0,0,0],mean),cross(omega,sub(point,c)));
+                mobility[k]=1/(mid.reduce((s,p,i)=>s+dot(field(p,i),field(p,i)),0)+r*r*.2);
+                return {mean,omega,field};
+            }):null;
             const force=Array(config.count+5).fill(0),countScale=1/Math.max(1,grabs.size/2);
             for(const g of grabs.values()){
                 const point=G.worldPoint(bodies[g.segment],g.local),error=sub(g.target,point);
                 const f=mul(error,32*countScale*Math.min(1,1.5*r/(length(error)||1)));
                 const torque=cross(sub(point,c),f);
-                for(let k=0;k<3;k++){force[k]+=f[k]/config.count;force[k+3]+=torque[k]/inertia;}
-                for(let k=0;k<g.segment;k++)force[k+6]+=dot(cross(bodies[k].v,sub(point,bodies[k].end)),f)*mobility[k];
+                const rigidWeight=balanced ? .04 : 1;
+                for(let k=0;k<3;k++){force[k]+=rigidWeight*f[k]/config.count;force[k+3]+=rigidWeight*torque[k]/inertia;}
+                if(balanced)columns.forEach((col,k)=>force[k+6]+=dot(col.field(point,g.segment),f)*mobility[k]);
+                else if(mode!=='move')for(let k=0;k<g.segment;k++)force[k+6]+=dot(cross(bodies[k].v,sub(point,bodies[k].end)),f)*mobility[k];
             }
             // First-order damped response: no gravity, no stored spring energy after a blocked move.
             const follow=1-Math.exp(-24*STEP);
@@ -121,6 +143,15 @@
                 candidate.u=unit(rotate(base.u,axis,angle));
                 candidate.v=unit(sub(rotate(base.v,axis,angle),mul(candidate.u,dot(rotate(base.v,axis,angle),candidate.u))));
                 const solved=correctLoop(candidate,config,mobility);stats.iterations+=solved.iterations;
+                if(balanced){
+                    // Account for loop correction as well as requested articulation. Rigid
+                    // compensation preserves all joints; collision validation still follows.
+                    const spin=columns.reduce((s,col,k)=>add(s,mul(col.omega,candidate.angles[k]-base.angles[k])),[0,0,0]);
+                    const spinAngle=-length(spin),spinAxis=unit(spin),nextCenter=center(solved.bodies,config);
+                    candidate.p=add(add(c,mul(velocity.slice(0,3),dt)),rotate(sub(candidate.p,nextCenter),spinAxis,spinAngle));
+                    candidate.u=unit(rotate(candidate.u,spinAxis,spinAngle));candidate.v=unit(rotate(candidate.v,spinAxis,spinAngle));
+                    solved.bodies=G.forward(candidate,config);
+                }
                 let motion=0;
                 for(let i=0;i<config.count;i++)for(const a of [0,Math.PI/4,Math.PI/2])
                     motion=Math.max(motion,length(sub(G.worldPoint(solved.bodies[i],G.localPoint(a,r)),G.worldPoint(oldBodies[i],G.localPoint(a,r)))));
@@ -147,7 +178,7 @@
             return steps;
         }
         function snapshot(){return {version:1,config:{...config},state:copy(state)};}
-        return {config,grabs,stats,grab,target,release,releaseAll,reset,tick,advance,snapshot,
+        return {config,grabs,stats,grab,target,release,releaseAll,reset,tick,advance,snapshot,setMode,get mode(){return mode;},
             get bodies(){return bodies;},get state(){return copy(state);},
             diagnostics:()=>({...G.metrics(bodies,config),...stats,activeGrabs:grabs.size,maxSpeed:Math.max(...velocity.map(Math.abs))})};
     }
