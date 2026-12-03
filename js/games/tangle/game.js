@@ -22,6 +22,8 @@
         tgClosure:'Loop closure error',tgPenetration:'Capsule penetration',tgIterations:'Closure iterations (last step)',tgBlocked:'Blocked steps / backtracks',tgCount:'Segments / joints / grabs'
     });
     Object.assign(AC.i18n.STRINGS.zh,{
+        tgSliding:'Reshape + Sliding 滑移',tgSlidingHelp:'形變加上接觸滑移輔助。表面會阻擋向內擠壓，允許可行的滑動；仍為實驗功能。',
+        tgContacts:'接觸列／修正次數／殘差',tgContactTime:'接觸求解毫秒',tgSlideSteps:'滑移／接觸步數',
         tgMode:'操作模式',tgLegacy:'Legacy 原版',tgReshape:'Reshape 形變實驗',tgMove:'Move 整體移動',tgMarkers:'顯示抓點',
         tgLegacyHelp:'原本的直接拖曳。可在同一造型切換模式比較，或重設回相同起始造型。',
         tgReshapeHelp:'拖曳優先改變造型，減少整體移動。接觸時可能受阻或卡住，請放開並換個方向。Smart Grip 尚未實作。',

@@ -828,6 +828,9 @@ When preparing a release build:
 Local WIP entry: `games/tangle.html`. On `experiment/tangle-smart-grip`, run:
 
 ```sh
+node tools/tangle/contact-check.cjs
+node tools/tangle/sliding-check.cjs
+node tools/tangle/benchmark.cjs
 node tools/tangle/compare.cjs
 node tools/tangle/regression.cjs
 node tools/tangle/browser-check.cjs
@@ -836,4 +839,4 @@ node tools/tangle/browser-check.cjs
 Comparison and regression print JSON. The browser runner uses an isolated local
 Chrome profile and saves results/screenshots under ignored `.cache/`. See
 [Tangle investigation and limitations](tangle/README.md) for the preserved baseline,
-metric definitions, platform assumptions and the decision to defer Smart Grip.
+metric definitions, platform assumptions and the contact-aware sliding results.

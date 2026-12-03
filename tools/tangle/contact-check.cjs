@@ -21,6 +21,9 @@ assert.ok(project([0,0,-1])[2]>=-1e-12,'inward normal blocked');
 assert.ok(Math.abs(project([0,0,1])[2]-1)<1e-12,'separation remains');
 const multiple=[constraint,{row:[1,0,0],direction:[1,0,0],denom:1,bound:0}];
 assert.ok(G.length(G.sub(project([-1,.3,-1],multiple),[0,.3,0]))<1e-12,'two normals preserve common tangent');
+const tangential=bodies.map(b=>({...b,p:b.p.slice()}));tangential[2].p[0]+=.1;assert.equal(G.collision(tangential,config).penetration,0);
+const inward=bodies.map(b=>({...b,p:b.p.slice()}));inward[2].p[2]-=.01;assert.ok(G.collision(inward,config).penetration>0);
+const separated=bodies.map(b=>({...b,p:b.p.slice()}));separated[2].p[2]+=.01;assert.equal(G.collision(separated,config).penetration,0);
 // Witness derivatives must agree with finite differences along joint coordinates.
 const sim=S.create();let derivativeChecks=0;
 for(let k=0;k<17;k++){

@@ -28,7 +28,7 @@ const fixture=[[1,0,0],[0,2,0],[0,0,3],[-1,-1,-1]],turned=fixture.map(p=>G.add(G
 assert.ok(shape(fixture,turned)<1e-12);const fitted=fit(fixture,turned);assert.ok(fitted.alignedRMS<1e-10&&Math.abs(fitted.globalRotation-.6)<1e-10);
 
 const results=[];let checks=0;
-for(const mode of (S.create().setMode?['legacy','reshape','move']:['legacy']))for(const scenario of ['root','single','opposing','twist','repeated','five','conflict','collision','extended','regrab']){
+for(const mode of (S.create().setMode?['legacy','reshape','move','sliding']:['legacy']))for(const scenario of ['root','single','opposing','twist','repeated','five','conflict','collision','extended','regrab']){
  const s=S.create();s.setMode?.(mode);const before=points(s),angles=s.state.angles;
  const count=scenario==='five'?5:['opposing','twist','conflict'].includes(scenario)?2:1;
  const starts=[];for(let i=0;i<count;i++){const seg=scenario==='root'?0:scenario==='conflict'?5:(5+i*7)%18,local=G.localPoint(Math.PI/4),p=G.worldPoint(s.bodies[seg],local);starts.push(p);s.grab(i,seg,local,p);}
@@ -48,7 +48,7 @@ for(const mode of (S.create().setMode?['legacy','reshape','move']:['legacy']))fo
   if(scenario==='regrab'&&k===300){s.releaseAll();const p=G.worldPoint(s.bodies[5],G.localPoint(Math.PI/4));starts[0]=p;s.grab(0,5,G.localPoint(Math.PI/4),p);}
  }
  const elapsed=(performance.now()-start)/steps,after=points(s);
- results.push({mode,scenario,rejectionReasons:{closure:s.stats.closureRejected,motion:s.stats.motionRejected,collision:s.stats.collisionRejected,midpoint:s.stats.midpointRejected},...fit(before,after),translation:G.length(G.sub(center(after),center(before))),shapeRMS:shape(before,after),jointRMS:Math.sqrt(s.state.angles.reduce((sum,a,i)=>sum+(a-angles[i])**2,0)/angles.length),targetError:error/steps,backtracks:s.stats.backtracks/steps,iterations:iterations/steps,ms:elapsed,maxPosition,maxAxis,maxPenetration});
+ results.push({mode,scenario,contactSteps:s.stats.contactSteps,slidingSteps:s.stats.slidingSteps,tangentTravel:s.stats.tangentTravel,rejectionReasons:{closure:s.stats.closureRejected,motion:s.stats.motionRejected,collision:s.stats.collisionRejected,midpoint:s.stats.midpointRejected},...fit(before,after),translation:G.length(G.sub(center(after),center(before))),shapeRMS:shape(before,after),jointRMS:Math.sqrt(s.state.angles.reduce((sum,a,i)=>sum+(a-angles[i])**2,0)/angles.length),targetError:error/steps,backtracks:s.stats.backtracks/steps,iterations:iterations/steps,ms:elapsed,maxPosition,maxAxis,maxPenetration});
  const snapshot=JSON.stringify(s.snapshot());s.setMode?s.setMode('legacy'):s.releaseAll();assert.equal(JSON.stringify(s.snapshot()),snapshot);assert.equal(s.grabs.size,0);s.tick();assert.equal(JSON.stringify(s.snapshot()),snapshot);
 }
 console.log(JSON.stringify({checks,metric:'RMS change of pairwise arc-midpoint distances; invariant to all global rigid transforms. Translation is centroid displacement. Joint RMS is not a shape metric.',results},null,2));

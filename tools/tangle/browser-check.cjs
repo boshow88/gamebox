@@ -103,7 +103,7 @@ function connect(url) {
         await click('[data-lang="zh"]');assert.equal(await evaluate('document.querySelector("#reset").textContent'),'重設');
         await click('[data-lang="en"]');assert.equal(await evaluate('document.querySelector("#reset").textContent'),'Reset');
         await shot('desktop');reports.push('Desktop: HTTP subpath, mouse drag, shift pin, release, zoom, EN/zh');
-        for(const mode of ['legacy','reshape','move'])for(const [width,height] of [[390,844],[320,640],[844,390]]) {
+        for(const mode of ['legacy','reshape','move','sliding'])for(const [width,height] of [[390,844],[320,640],[844,390]]) {
             await resize(width,height,true);await open(base+'games/tangle.html');await layout();
             const same=await evaluate('JSON.stringify(TanglePrototype.snapshot())');
             await evaluate(`document.querySelector('#interaction-mode').value='${mode}';document.querySelector('#interaction-mode').dispatchEvent(new Event('change'))`);
@@ -131,6 +131,7 @@ function connect(url) {
             const d=await evaluate('TanglePrototype.diagnostics()');assert.ok(d.positionError<1e-6&&d.axisError<1e-6&&d.penetration<=1e-9);
             if(width===390)await shot('mobile-'+mode);
             await click('[data-lang="zh"]');
+            assert.deepEqual(await evaluate("Object.keys(ArcadeCommon.i18n.STRINGS.en).filter(k=>k.startsWith('tg')&&!(k in ArcadeCommon.i18n.STRINGS.zh))"),[]);
             await evaluate(`document.querySelector('#help').open=true;document.querySelector('.settings').open=true;document.querySelector('#debug').open=true`);
             await layout();reports.push(`${mode} ${width}x${height}: five native CDP touches, release, layout, expanded panels in zh`);
         }
@@ -141,9 +142,32 @@ function connect(url) {
         assert.ok(await evaluate('document.querySelector("#setup-error").textContent.length>0'));
         await click('#show-markers');assert.equal(await evaluate('document.querySelector("#grab-markers").hasAttribute("hidden")'),true);
         await click('#show-markers');
+        await evaluate(`document.querySelector('#interaction-mode').value='sliding';document.querySelector('#interaction-mode').dispatchEvent(new Event('change'));`);
+        await resize(390,844,true);await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
+        for(const action of ['cancel','blur','escape','reset','pagehide']){
+            await open(base+'games/tangle.html');
+            await evaluate(`document.querySelector('#interaction-mode').value='sliding';document.querySelector('#interaction-mode').dispatchEvent(new Event('change'));`);
+            await click('#reset');const [point]=await pickPoints(1);
+            await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...point,id:1,radiusX:3,radiusY:3,force:1}]});
+            await pause(30);
+            assert.equal(await evaluate('TanglePrototype.diagnostics().activeGrabs'),1,action+' '+JSON.stringify({point,details:await evaluate(`({hit:document.elementFromPoint(${point.x},${point.y})?.outerHTML.slice(0,200),inner:[innerWidth,innerHeight],scroll:scrollY,diag:TanglePrototype.diagnostics()})`)}));
+            if(action==='cancel')await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+            if(action==='blur')await evaluate('window.dispatchEvent(new Event("blur"))');
+            if(action==='escape')await evaluate('window.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))');
+            if(action==='reset')await click('#reset');
+            if(action==='pagehide')await evaluate('window.dispatchEvent(new PageTransitionEvent("pagehide",{persisted:true}));window.dispatchEvent(new PageTransitionEvent("pageshow",{persisted:true}))');
+            assert.equal(await evaluate('TanglePrototype.diagnostics().activeGrabs'),0);
+            assert.equal(await evaluate('TanglePrototype.diagnostics().pointers'),0);
+            if(action!=='cancel')await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+        }
+        reports.push('Sliding pointer cleanup: native cancel; synthetic blur, Escape, persisted pagehide/pageshow; Reset');
         await resize(1280,900);await open(pathToFileURL(path.join(root,'games/tangle.html')).href);await layout();
         assert.equal(await evaluate('TanglePrototype.snapshot().config.count'),18);
         reports.push('36-segment configuration, unsupported loop rejection, direct file:// load');
+        const contactCPU=await evaluate(`(()=>{const reports=[];for(const mode of ['reshape','sliding']){const s=TangleSimulation.create();s.setMode(mode);const G=TangleGeometry,local=G.localPoint(Math.PI/4),p=G.worldPoint(s.bodies[5],local);s.grab(0,5,local,p);let ms=0;for(let k=0;k<1200;k++){s.target(0,G.add(p,[Math.sin(k*.015),(1-Math.cos(k*.015))*.5,0]));const start=performance.now();s.tick();ms+=performance.now()-start;}reports.push({mode,msPerStep:ms/1200,diagnostics:s.diagnostics()});}return reports;})()`);
+        assert.ok(contactCPU[1].diagnostics.slidingSteps>100);
+        for(const r of contactCPU)assert.ok(r.diagnostics.positionError<1e-6&&r.diagnostics.penetration<=1e-9);
+        reports.push('Chrome isolated contact workload CPU: '+JSON.stringify(contactCPU));
         assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);assert.deepEqual(external,[]);
         const result={passed:true,reports,errors,missing,external};
         fs.writeFileSync(path.join(root,'.cache','tangle-experiment-results.json'),JSON.stringify(result,null,2));
