@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="arcade">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Tangle · GameBox</title>
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <link rel="stylesheet" href="../css/common.css">
+    <link rel="stylesheet" href="../css/tangle.css">
+</head>
+<body data-theme="arcade">
+    <header class="tangle-header">
+        <a class="back" href="../index.html" data-i18n="tgBack">GameBox</a>
+        <div class="identity"><h1>Tangle</h1><span class="prototype" data-i18n="tgPrototype">WIP · Prototype</span></div>
+        <div id="lang-toggle" class="lang-toggle" role="radiogroup" aria-label="Language">
+            <button type="button" data-lang="en" role="radio">EN</button>
+            <button type="button" data-lang="zh" role="radio">中</button>
+        </div>
+    </header>
+    <main>
+        <section class="playground" aria-labelledby="scene-title">
+            <div class="scene-caption"><h2 id="scene-title" data-i18n="tgTagline">A little room to unwind.</h2><p id="configuration-label"></p></div>
+            <canvas id="tangle-canvas" tabindex="0" data-i18n-aria-label="tgCanvas" aria-describedby="controls-help"></canvas>
+            <svg id="grab-markers" aria-hidden="true"></svg>
+            <div class="view-controls" data-i18n-aria-label="tgView" role="group">
+                <button id="zoom-in" type="button" data-i18n-aria-label="tgZoomIn">+</button>
+                <button id="zoom-out" type="button" data-i18n-aria-label="tgZoomOut">−</button>
+                <button id="fit-view" type="button" data-i18n="tgFit">Fit view</button>
+            </div>
+            <div id="fatal-error" class="fatal" role="alert" hidden></div>
+            <div class="stage-bottom"><span id="grab-status" aria-live="polite"></span><span class="stage-hint" data-i18n="tgHint">Grab a curve. Move it around.</span></div>
+        </section>
+        <div class="toolbar"><p class="quick-help desktop-help" data-i18n="tgQuickMouse"></p><p class="quick-help touch-help" data-i18n="tgQuickTouch"></p>
+            <div class="actions">
+                <button id="reset" class="primary" type="button" data-i18n="tgReset">Reset</button>
+                <button id="pin-mode" type="button" aria-pressed="false" data-i18n="tgPin">Pin points</button>
+                <button id="release" type="button" data-i18n="tgRelease">Release all</button>
+            </div>
+            <details class="settings"><summary data-i18n="tgAdvanced">Advanced settings</summary>
+            <div class="interaction-controls">
+                <label for="interaction-mode" data-i18n="tgMode">Interaction</label>
+                <select id="interaction-mode"><option value="legacy" data-i18n="tgLegacy">Legacy</option><option value="reshape" data-i18n="tgReshape">Reshape · experiment</option><option value="sliding" selected data-i18n="tgSliding">Reshape + Sliding</option><option value="move" data-i18n="tgMove">Move</option></select>
+                <label class="markers-toggle"><input id="show-markers" type="checkbox" checked><span data-i18n="tgMarkers">Contact markers</span></label>
+                <p id="mode-help"></p>
+            </div>
+                <form id="setup-form">
+                    <label><span data-i18n="tgTopology">Shape</span><select id="topology"><option value="closed" data-i18n="tgClosed">Closed loop</option><option value="open" data-i18n="tgOpen">Open chain</option></select></label>
+                    <label><span data-i18n="tgSegments">Segments</span><input id="segment-count" type="number" min="2" max="128" step="1" value="18" required></label>
+                    <p id="pending-configuration" aria-live="polite"></p>
+                    <p class="setting-note" data-i18n="tgCountNote">Closed loop: 18 segments. Open chain: 2–128.</p>
+                    <button type="submit" data-i18n="tgApply">New tangle</button>
+                    <p id="setup-error" role="alert"></p>
+                </form>
+            </details>
+            <details id="help"><summary data-i18n="tgControls">Controls</summary>
+                <div id="controls-help"><p data-i18n="tgTouchHelp">Touch any curve to grab it. Each finger holds its own point. Drag empty space to orbit; pinch empty space to zoom.</p>
+                <p data-i18n="tgMouseHelp">Drag a curve to move it. Shift-click to pin or unpin a segment, then drag elsewhere. Scroll while holding to push or pull in depth. Right-drag to orbit.</p>
+                <p data-i18n="tgReleaseHelp">Pin points keeps a hold after release. Click that segment again to unpin. Escape or Release all clears every hold. Losing focus releases holds too.</p>
+                <p data-i18n="tgKeys">With the canvas focused: arrow keys orbit, + / − zoom, Home fits the view, R resets.</p></div>
+            </details>
+            <details id="debug"><summary data-i18n="tgDiagnostics">Diagnostics</summary><pre id="diagnostics"></pre></details>
+        </div>
+    </main>
+    <script src="../js/arcade.js"></script>
+    <script src="../js/games/tangle/geometry.js"></script>
+    <script src="../js/games/tangle/simulation.js"></script>
+    <script src="../js/games/tangle/view.js"></script>
+    <script src="../js/games/tangle/input.js"></script>
+    <script src="../js/games/tangle/game.js"></script>
+</body>
+</html>
