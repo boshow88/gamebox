@@ -70,13 +70,31 @@
         const c=closure(bodies,config,mobility);
         return {bodies,iterations,ok:length(c.residual.slice(0,3))<POSITION_TOLERANCE && length(c.residual.slice(3))<AXIS_TOLERANCE};
     }
+    function projectContactVelocity(velocity,rows,stats,r) {
+        // Sequential half-space projections in the closure tangent space. No
+        // tangential friction force: only approaching normal motion is removed.
+        for(let sweep=0;sweep<12;sweep++){
+            let violation=0;
+            for(const {row,direction,denom,bound} of rows){
+                const missing=bound-row.reduce((s,x,k)=>s+x*velocity[k+6],0);
+                violation=Math.max(violation,missing);
+                if(missing>1e-8*r&&denom>1e-12){
+                    const scale=missing/denom;
+                    direction.forEach((x,k)=>velocity[k+6]+=x*scale);stats.contactCorrections++;
+                }
+            }
+            stats.contactSweeps=sweep+1;if(violation<1e-8*r)break;
+        }
+        stats.contactResidual=Math.max(0,...rows.map(({row,bound})=>bound-row.reduce((s,x,k)=>s+x*velocity[k+6],0)));
+    }
     function create(options = {}) {
         const config=configuration(options);
         let mode='legacy';
         let state=initial(config),bodies=G.forward(state,config),velocity=Array(config.count+5).fill(0),accumulator=0;
         const grabs=new Map();
         const stats={steps:0,accepted:0,rejected:0,backtracks:0,iterations:0,maxMotion:0,droppedTime:0,
-            closureRejected:0,motionRejected:0,collisionRejected:0,midpointRejected:0};
+            closureRejected:0,motionRejected:0,collisionRejected:0,midpointRejected:0,
+            contactTruncated:0,contactRows:0,contactCorrections:0,contactSweeps:0,contactResidual:0,contactMs:0,contactSteps:0,slidingSteps:0,tangentTravel:0};
         function reset(){state=initial(config);bodies=G.forward(state,config);grabs.clear();velocity.fill(0);accumulator=0;for(const k in stats)stats[k]=0;}
         function grab(id,segment,local,target,pinned=false){
             if(!Number.isInteger(segment)||segment<0||segment>=config.count||!finite(local)||!finite(target))return false;
@@ -88,7 +106,7 @@
         function release(id){return grabs.delete(id);}
         function releaseAll(){grabs.clear();velocity.fill(0);accumulator=0;}
         function setMode(value){
-            if(!['legacy','reshape','move'].includes(value))throw new RangeError('Unknown interaction mode.');
+            if(!['legacy','reshape','move','sliding'].includes(value))throw new RangeError('Unknown interaction mode.');
             releaseAll();mode=value;
         }
         function tick(){
@@ -99,7 +117,7 @@
             const mobility=bodies.slice(0,-1).map((b,k)=>1/mid.slice(k+1).reduce((s,p)=>s+dot(cross(b.v,sub(p,b.end)),cross(b.v,sub(p,b.end)))+r*r*.2,0));
             // Remove the best-fit infinitesimal rigid motion from every internal column.
             // A point on body zero can now respond to shape changes without choosing a new root.
-            const balanced=mode==='reshape';
+            const balanced=mode==='reshape'||mode==='sliding';
             const tensor=balanced?Array.from({length:6},(_,i)=>Array.from({length:6},(_,j)=>i<3&&j<3
                 ? mid.reduce((s,p)=>{const d=sub(p,c);return s+(i===j?dot(d,d):0)-d[i]*d[j];},0)+(i===j?1e-9:0)
                 : (i===j?1:0))):null;
@@ -130,6 +148,27 @@
                 cl.columns.forEach((col,k)=>col.forEach((x,j)=>rhs[j]+=x*velocity[k+6]));
                 const lambda=solve6(cl.matrix,rhs);
                 cl.columns.forEach((col,k)=>velocity[k+6]-=mobility[k]*col.reduce((s,x,j)=>s+x*lambda[j],0));
+            }
+            let activeContacts=[];
+            if(mode==='sliding'){
+                const started=(global.performance?.now()??0);
+                activeContacts=G.contacts(bodies,config).sort((a,b)=>a.gap-b.gap);stats.contactTruncated=Math.max(0,activeContacts.length-256);activeContacts=activeContacts.slice(0,256);
+                const cl=config.topology==='closed'?closure(bodies,config,mobility):null;
+                const rows=activeContacts.map(contact=>{
+                    const {i,j,a,b,normal,gap}=contact;
+                    const row=bodies.slice(0,-1).map((body,k)=>dot(normal,sub(
+                        i>k?cross(body.v,sub(a,body.end)):[0,0,0],j>k?cross(body.v,sub(b,body.end)):[0,0,0])));
+                    let direction=row.map((x,k)=>x*mobility[k]);
+                    if(cl){
+                        const rhs=Array(6).fill(0);cl.columns.forEach((col,k)=>col.forEach((x,l)=>rhs[l]+=x*direction[k]));
+                        const lambda=solve6(cl.matrix,rhs);
+                        direction=direction.map((x,k)=>x-mobility[k]*cl.columns[k].reduce((s,v,l)=>s+v*lambda[l],0));
+                    }
+                    return {row,direction,denom:row.reduce((s,x,k)=>s+x*direction[k],0),bound:(2e-5*r-gap)/STEP};
+                });
+                stats.contactRows=rows.length;stats.contactResidual=0;stats.contactSweeps=0;
+                projectContactVelocity(velocity,rows,stats,r);
+                stats.contactMs=(global.performance?.now()??0)-started;
             }
             const speed=Math.max(length(velocity.slice(0,3))/(3*r),length(velocity.slice(3,6))/2,
                 ...velocity.slice(6).map(v=>Math.abs(v)/2),1);
@@ -169,7 +208,20 @@
                     ok=G.collision(G.forward(middle,config),config,true).penetration<=1e-9;
                     if(!ok)stats.midpointRejected++;
                 }
-                if(ok){state=candidate;bodies=solved.bodies;stats.accepted++;stats.maxMotion=motion;accepted=true;
+                if(ok){
+                    let tangent=0,near=false;
+                    for(const contact of activeContacts){
+                        if(contact.gap>.002*r)continue;near=true;
+                        // Track old material witnesses in body i's frame, removing any
+                        // whole-object rotation/translation from the sliding measurement.
+                        const local=G.toLocal(oldBodies[contact.j],contact.b);
+                        const before=G.toLocal(oldBodies[contact.i],contact.b);
+                        const after=G.toLocal(solved.bodies[contact.i],G.worldPoint(solved.bodies[contact.j],local));
+                        const n=[dot(contact.normal,oldBodies[contact.i].u),dot(contact.normal,oldBodies[contact.i].v),dot(contact.normal,oldBodies[contact.i].w)];
+                        const delta=sub(after,before);tangent=Math.max(tangent,length(sub(delta,mul(n,dot(delta,n)))));
+                    }
+                    if(near){stats.contactSteps++;if(tangent>1e-6*r)stats.slidingSteps++;stats.tangentTravel+=tangent;}
+                    state=candidate;bodies=solved.bodies;stats.accepted++;stats.maxMotion=motion;accepted=true;
                     if(attempt)velocity=velocity.map(v=>v*2**(-attempt));break;}
                 stats.backtracks++;
             }
@@ -186,5 +238,5 @@
             get bodies(){return bodies;},get state(){return copy(state);},
             diagnostics:()=>({...G.metrics(bodies,config),...stats,activeGrabs:grabs.size,maxSpeed:Math.max(...velocity.map(Math.abs))})};
     }
-    global.TangleSimulation={create,configuration,initial,STEP,POSITION_TOLERANCE,AXIS_TOLERANCE};
+    global.TangleSimulation={projectContactVelocity,create,configuration,initial,STEP,POSITION_TOLERANCE,AXIS_TOLERANCE};
 })(typeof window === 'undefined' ? globalThis : window);

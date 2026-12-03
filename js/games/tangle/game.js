@@ -3,7 +3,7 @@
     'use strict';
     const AC=window.ArcadeCommon,G=window.TangleGeometry,S=window.TangleSimulation;
     Object.assign(AC.i18n.STRINGS.en,{
-        tgMode:'Interaction',tgLegacy:'Legacy',tgReshape:'Reshape · experiment',tgMove:'Move',tgMarkers:'Contact markers',
+        tgSliding:'Reshape + Sliding',tgSlidingHelp:'Reshape with contact sliding assistance. Surfaces resist inward motion while allowing feasible sliding. WIP.',tgContacts:'Contact rows / corrections / residual',tgContactTime:'Contact solver ms',tgSlideSteps:'Sliding / contact steps',tgMode:'Interaction',tgLegacy:'Legacy',tgReshape:'Reshape · experiment',tgMove:'Move',tgMarkers:'Contact markers',
         tgLegacyHelp:'Original direct drag. Switch modes on the same shape, or Reset for the same starting shape.',
         tgReshapeHelp:'Drag to reshape with less whole-object motion. Contacts can resist or block motion; release and try another direction. Smart Grip is not implemented yet.',
         tgMoveHelp:'Drag to move and turn the whole tangle, preserving its shape. Empty-space gestures still control the camera.',
@@ -46,7 +46,7 @@
     function label(config){return t('tgState',config.count,t(config.topology==='closed'?'tgClosed':'tgOpen'));}
     function status(){
         if(!sim)return;el('configuration-label').textContent=label(sim.config);
-        el('mode-help').textContent=t({legacy:'tgLegacyHelp',reshape:'tgReshapeHelp',move:'tgMoveHelp'}[sim.mode]);
+        el('mode-help').textContent=t({legacy:'tgLegacyHelp',sliding:'tgSlidingHelp',reshape:'tgReshapeHelp',move:'tgMoveHelp'}[sim.mode]);
         el('grab-status').textContent=sim.grabs.size?t('tgHolds',sim.grabs.size):t('tgReady');
         el('release').disabled=!sim.grabs.size;
         const held=!!input&&[...input.pointers.values()].some(p=>p.kind==='grab');
@@ -75,7 +75,7 @@
     }
     function debug(){
         const d=sim.diagnostics(),f=x=>x.toExponential(2);
-        el('diagnostics').textContent=[`${t('tgFPS')}: ${fps.toFixed(0)}`,`${t('tgStep')}: ${stepTime.toFixed(3)}`,
+        el('diagnostics').textContent=[`${t('tgContacts')}: ${d.contactRows} / ${d.contactCorrections} / ${f(d.contactResidual)}`,`${t('tgContactTime')}: ${d.contactMs.toFixed(3)}`,`${t('tgSlideSteps')}: ${d.slidingSteps} / ${d.contactSteps}`,`${t('tgFPS')}: ${fps.toFixed(0)}`,`${t('tgStep')}: ${stepTime.toFixed(3)}`,
             `${t('tgCount')}: ${sim.config.count} / ${sim.config.topology==='closed'?sim.config.count:sim.config.count-1} / ${sim.grabs.size}`,
             `${t('tgError')}: ${f(d.positionError)} / ${f(d.axisError)}`,`${t('tgClosure')}: ${f(d.closureError)}`,
             `${t('tgPenetration')}: ${f(d.penetration)}`,`${t('tgIterations')}: ${d.iterations}`,`${t('tgBlocked')}: ${d.rejected} / ${d.backtracks}`].join('\n');

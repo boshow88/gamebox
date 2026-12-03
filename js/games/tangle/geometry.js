@@ -33,11 +33,11 @@
         return bodies;
     }
 
-    function segmentDistance2(p, q, a, b) {
+    function segmentDistance2(p, q, a, b, witness) {
         const d1 = sub(q, p), d2 = sub(b, a), r = sub(p, a);
         const aa = dot(d1, d1), ee = dot(d2, d2), f = dot(d2, r);
         let s = 0, t = 0;
-        if (aa < 1e-20 && ee < 1e-20) return dot(r, r);
+        if (aa < 1e-20 && ee < 1e-20) { if(witness)Object.assign(witness,{a:p.slice(),b:a.slice()});return dot(r, r); }
         if (aa < 1e-20) t = clamp(f/ee, 0, 1);
         else {
             const c = dot(d1, r);
@@ -51,7 +51,25 @@
             }
         }
         const d = sub(add(p, mul(d1, s)), add(a, mul(d2, t)));
+        if(witness)Object.assign(witness,{a:add(p,mul(d1,s)),b:add(a,mul(d2,t))});
         return dot(d, d);
+    }
+
+    // Same conservative capsules as the acceptance test; no collider shrinkage.
+    function contacts(bodies, config, margin = .08*config.radius) {
+        const shapes=capsules(bodies,config),result=[];
+        for(let i=0;i<shapes.length;i++)for(let j=i+2;j<shapes.length;j++){
+            if(config.topology==='closed'&&i===0&&j===shapes.length-1)continue;
+            const a=shapes[i],b=shapes[j];
+            if([0,1,2].some(k=>a.lo[k]>b.hi[k]+margin||b.lo[k]>a.hi[k]+margin))continue;
+            for(let x=0;x<SLICES;x++)for(let y=0;y<SLICES;y++){
+                const witness={},distance=Math.sqrt(segmentDistance2(a.points[x],a.points[x+1],b.points[y],b.points[y+1],witness));
+                const gap=distance-a.r-b.r;
+                if(gap>margin||distance<1e-12*config.radius)continue;
+                result.push({i,j,x,y,a:witness.a,b:witness.b,normal:mul(sub(witness.a,witness.b),1/distance),gap});
+            }
+        }
+        return result;
     }
 
     // Inflating by the chord sagitta encloses the analytic tube, including between samples.
@@ -105,5 +123,5 @@
     }
 
     global.TangleGeometry = {add, sub, mul, dot, cross, length, unit, clamp, finite, rotate,
-        localPoint, worldPoint, toLocal, forward, segmentDistance2, capsules, collision, metrics, SLICES};
+        localPoint, worldPoint, toLocal, forward, segmentDistance2, capsules, collision, contacts, metrics, SLICES};
 })(typeof window === 'undefined' ? globalThis : window);
