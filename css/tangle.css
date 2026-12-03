@@ -51,8 +51,8 @@ button.primary:hover, button[aria-pressed="true"]:hover { background: #84d3c6; }
 
 .playground {
     position: relative;
-    height: calc(100vh - 160px);
-    height: calc(100svh - 160px);
+    height: calc(100vh - 270px);
+    height: calc(100svh - 270px);
     min-height: 360px;
     background: #0c121a;
     isolation: isolate;
@@ -154,7 +154,7 @@ select {
     .identity { align-items: flex-start; flex-direction: column; gap: 2px; }
     .identity h1 { font-size: 1.125rem; }
     .prototype { padding: 0; border: 0; }
-    .playground { height: calc(100vh - 192px); height: calc(100svh - 192px); min-height: 400px; }
+    .playground { height: calc(100vh - 300px); height: calc(100svh - 300px); min-height: 320px; }
     .scene-caption { top: 16px; left: 16px; right: 16px; }
     .view-controls { top: auto; bottom: 50px; right: 12px; flex-direction: column; }
     .stage-bottom { left: 16px; right: 16px; bottom: 12px; gap: 8px; }

@@ -75,7 +75,8 @@
         let mode='legacy';
         let state=initial(config),bodies=G.forward(state,config),velocity=Array(config.count+5).fill(0),accumulator=0;
         const grabs=new Map();
-        const stats={steps:0,accepted:0,rejected:0,backtracks:0,iterations:0,maxMotion:0,droppedTime:0};
+        const stats={steps:0,accepted:0,rejected:0,backtracks:0,iterations:0,maxMotion:0,droppedTime:0,
+            closureRejected:0,motionRejected:0,collisionRejected:0,midpointRejected:0};
         function reset(){state=initial(config);bodies=G.forward(state,config);grabs.clear();velocity.fill(0);accumulator=0;for(const k in stats)stats[k]=0;}
         function grab(id,segment,local,target,pinned=false){
             if(!Number.isInteger(segment)||segment<0||segment>=config.count||!finite(local)||!finite(target))return false;
@@ -158,12 +159,15 @@
                 // Small bounded motion plus an intermediate collision sample mitigates tunnelling.
                 // Rejection is transactional: invalid trial transforms never reach the renderer.
                 let ok=solved.ok && Number.isFinite(motion) && motion<config.tube*.2;
-                if(ok)ok=G.collision(solved.bodies,config,true).penetration<=1e-9;
+                if(!solved.ok)stats.closureRejected++;
+                else if(!ok)stats.motionRejected++;
+                if(ok){ok=G.collision(solved.bodies,config,true).penetration<=1e-9;if(!ok)stats.collisionRejected++;}
                 if(ok){
                     const middle=copy(base);middle.p=mul(add(base.p,candidate.p),.5);
                     middle.u=unit(add(base.u,candidate.u));middle.v=unit(sub(add(base.v,candidate.v),mul(middle.u,dot(add(base.v,candidate.v),middle.u))));
                     middle.angles=base.angles.map((a,k)=>(a+candidate.angles[k])*.5);
                     ok=G.collision(G.forward(middle,config),config,true).penetration<=1e-9;
+                    if(!ok)stats.midpointRejected++;
                 }
                 if(ok){state=candidate;bodies=solved.bodies;stats.accepted++;stats.maxMotion=motion;accepted=true;
                     if(attempt)velocity=velocity.map(v=>v*2**(-attempt));break;}
