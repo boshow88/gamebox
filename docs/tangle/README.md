@@ -286,8 +286,9 @@ or further scope is included here. Keep all work local on the experiment branch.
 
 ## Playable WIP release (Phase 1.6)
 
-The public GameBox launcher lists **Tangle**, with a WIP badge and direct preview
-access. Other games keep their existing WIP gate. Default page configuration:
+The GameBox launcher lists **Tangle**, with a WIP badge and the existing shared
+WIP gate, including its backstage and admin access rules. No direct-entry exception
+is granted to Tangle. Default page configuration:
 18 segments, closed loop, Reshape + Sliding, diagnostics and advanced settings
 collapsed. The simulator's internal default remains Legacy for reproducible tools;
 the page explicitly selects Sliding. No physics files or input mapping changed.
@@ -307,7 +308,12 @@ and default-mode statements describe those earlier milestones. Phase 1.6 explici
 authorizes main integration and GitHub Pages publication after validation.
 
 Run the six Tangle commands listed above. Release checks additionally cover default
-Sliding, collapsed panels, tablet layout, public launcher navigation, and existing
+Sliding, collapsed panels, tablet layout, standard WIP-gated launcher navigation, and existing
 Sumbreak/browser smoke tests. No real-device mobile test was performed. Future
 physics feel and Smart Grip research should use a new experiment branch; do not
 change this release's successful interaction behavior during UI maintenance.
+
+Run `node tools/tangle/launcher-check.cjs` for the release entry regression: a mocked
+anonymous player sees the ordinary WIP gate; backstage access still asks for
+confirmation; entering Tangle selects Sliding and the return link works. The test
+reuses the existing Sumbreak browser harness and its nine-game smoke checks.
