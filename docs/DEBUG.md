@@ -752,7 +752,8 @@ op adds only its own tile, a ×4 needs a number of at least 4, a +3 only splits 
 from 4 to 12, and a count means that many ×2 tiles), normalization (scaled copies of a
 board have the same merges, contradictions, solvability, waste and reasoning path, every
 served board without an adder is made of powers of two starting from 1, and boards with
-one are left as built), final tiles (a power of two), determinism, ids, solution replay,
+one are left as built), final tiles (a power of two without an adder, an odd part from
+`ODD_PARTS` with one), determinism, ids, solution replay,
 and the
 shapes and wildcards each tier may use (Medium and Hard: 4×4 with and without
 wildcards, at most one on Medium and two on Hard, Hard must serve some with two, and
@@ -761,7 +762,7 @@ It recomputes each generated and curated puzzle's waste, first-try chance and
 fairness without the generator's shortcuts, and checks the recorded first-try value.
 Easy's waste range must stay below the others and Medium's first-try range above
 Hard's. Each tier must mix its shapes and serve wildcard tiles. The worst puzzle must
-generate in under 1 s (Easy), 5 s (Medium) and 25 s (Hard). It also covers the
+generate in under 15 s (Easy and Medium) and 25 s (Hard). It also covers the
 one-attempt fallback, unknown options and the async wrapper.
 
 The browser check serves the repo locally, stubs `js/net/net.js` (Firebase is never

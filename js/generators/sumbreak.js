@@ -123,30 +123,40 @@
 
     // A wildcard asked for by tile, or a multiplier by its factor.
     const asWild = (w) => (typeof w === 'number' ? R.mul(w) : w);
+    // An adder's partner (w − k for +k) is usually the one number outside the final tile's odd
+    // family (6 from 8 and +2 on a board of powers of two), which gives the adder merge away.
+    // On boards with an adder, splitting such numbers is OFF_FAMILY times as likely, so the
+    // partner is soon broken into pieces that have look-alikes elsewhere.
+    const OFF_FAMILY = 8;
+
     // A full board built back from a final tile of odd × 2^exponent, with exactly the wildcard
     // tiles `wilds` (tiles, multiplier factors such as [2, 4], or a count of ×2 tiles), and the
-    // solution that built it, normalized. Each step adds the next wildcard with probability
-    // (wildcards left) / (steps left), so they spread over the solution; when no tile can take
-    // it yet (an adder needs a small number) the step splits a number instead and the wildcard
-    // waits.
+    // solution that built it, normalized. Each step adds the next multiplier with probability
+    // (multipliers left) / (steps left), so they spread over the solution; when no tile can
+    // take it yet the step splits a number instead and the multiplier waits. An adder goes in
+    // as soon as a number is small enough for it, since waiting longer often leaves none.
     function reverseBuild(rng, rows, cols, exponent, style, wilds, odd) {
+        odd = odd || 1;
         let board = R.createBoard(rows, cols, new Array(rows * cols).fill(R.EMPTY));
-        board.cells[Math.floor(rng() * board.cells.length)] = R.num((odd || 1) * Math.pow(2, exponent));
+        board.cells[Math.floor(rng() * board.cells.length)] = R.num(odd * Math.pow(2, exponent));
         const solution = [], left = Array.isArray(wilds) ? wilds.map(asWild) : new Array(wilds || 0).fill(R.mul(2));
+        const adders = left.some((w) => w.type === 'add');
+        const weight = (o) => STYLES[style](o) * (adders && Rules.oddPart(o.value) !== odd ? OFF_FAMILY : 1);
         const optionsFor = (wild) => [].concat(...REVERSE_OPS.filter((op) => op.wild === wild).map((op) => op.options(board)));
         while (board.cells.includes(R.EMPTY)) {
             const steps = board.cells.filter((c) => c === R.EMPTY).length;
             if (left.length > steps) return null;
-            const wanted = rng() * steps < left.length ? left[0] : null;
+            const muls = left.filter((w) => w.type !== 'add'), roll = rng() * steps < muls.length;
+            const wanted = left.find((w) => w.type === 'add' && optionsFor(w).length) || (roll ? muls[0] : null);
             let options = wanted ? optionsFor(wanted) : [];
             const placing = options.length > 0;
             if (!placing) options = optionsFor(null);
             if (!options.length) return null;
-            const pick = pickWeighted(rng, options, STYLES[style]);
+            const pick = pickWeighted(rng, options, weight);
             if (R.key(R.applyMerge(pick.prior, pick.move)) !== R.key(board)) throw new Error('Reverse operation does not invert a legal merge');
             board = pick.prior;
             solution.unshift(pick.move);
-            if (placing) left.shift();
+            if (placing) left.splice(left.indexOf(wanted), 1);
         }
         if (left.length) return null;
         return { board: normalize(board), solution };
@@ -173,6 +183,14 @@
     // multiplier, so Medium draws one wildcard twice as often as none to serve adders in
     // about one puzzle in five.
     const EXPONENTS = { 9: [4, 5, 6, 7], 12: [6, 7, 8], 16: [7, 8, 9] };
+    // On boards with an adder the final tile is odd × 2^e, the odd part drawn as [odd, weight],
+    // and e drops by one for 3 so the tile stays about as large (96, 384, …). Without adders
+    // an odd part would only scale every number, which normalizing undoes. Odd 3 builds
+    // qualify about a third as often as 1, so drawing 3 three times as often ends about half
+    // of adder puzzles on 3 × 2^k. 5 is left out because an adder
+    // only makes numbers up to four times what it adds, and 5's family (5, 10) leaves it
+    // almost nowhere to go.
+    const ODD_PARTS = [[1, 1], [3, 3]];
     const WILD_COUNTS = {
         easy: { 9: [[0, 1], [1, 1]], 12: [[0, 2], [1, 1], [2, 1]] },
         medium: { 16: [[0, 1], [1, 2]] },
@@ -235,8 +253,9 @@
             const count = counts ? pickWeighted(rng, counts, (b) => b[1])[0] : 0;
             const wilds = Array.from({ length: count }, () => pickWeighted(rng, WILDCARDS, (w) => w[1])[0]);
             const exponent = EXPONENTS[cells][Math.floor(rng() * EXPONENTS[cells].length)] + lift(wilds);
+            const odd = wilds.some((w) => w.type === 'add') ? pickWeighted(rng, ODD_PARTS, (o) => o[1])[0] : 1;
             const style = styles[Math.floor(rng() * styles.length)];
-            const built = reverseBuild(rng, rows, cols, exponent, style, wilds);
+            const built = reverseBuild(rng, rows, cols, exponent - Math.floor(Math.log2(odd)), style, wilds, odd);
             if (built && !seen.has(R.key(built.board))) {
                 seen.add(R.key(built.board));
                 const metrics = judge(built.board, difficulty, built.solution);
@@ -297,7 +316,7 @@
     }
 
     return {
-        TIERS, SHAPES, EXPONENTS, WILD_COUNTS, WILDCARDS, ADD_REACH, DIFFICULTY, ATTEMPTS, SEARCH_BUDGET, CURATED, REVERSE_OPS, STYLES,
+        TIERS, SHAPES, EXPONENTS, ODD_PARTS, WILD_COUNTS, WILDCARDS, ADD_REACH, OFF_FAMILY, DIFFICULTY, ATTEMPTS, SEARCH_BUDGET, CURATED, REVERSE_OPS, STYLES,
         makeRng, normalize, reverseBuild, lift, judge, generate, generatePuzzle,
     };
 });

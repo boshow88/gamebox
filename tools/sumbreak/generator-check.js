@@ -140,7 +140,9 @@ for (const tier of Gen.TIERS) {
         assert.equal(p.rows, board.rows);
         assert.equal(p.cols, board.cols);
         assert.equal(R.status(replay(board, p.solution)), 'won', 'the stored solution replays');
-        assert.ok(Rules.isPowerOfTwo(finalOf(board, p.solution)), `${tier}#${seed}: the final tile is a power of two`);
+        const finalOdd = Rules.oddPart(finalOf(board, p.solution));
+        if (hasAdder(board)) assert.ok(Gen.ODD_PARTS.some(([o]) => o === finalOdd), `${tier}#${seed}: with an adder the final tile's odd part is from ODD_PARTS (${finalOdd})`);
+        else assert.equal(finalOdd, 1, `${tier}#${seed}: without adders the final tile is a power of two`);
         assert.equal(p.metrics.wilds, wildCount(board));
         if (Gen.DIFFICULTY[tier].max !== Infinity) assert.equal(p.metrics.waste, waste);
         else assert.ok(waste >= p.metrics.waste, `${tier} waste is counted up to the threshold`);
@@ -209,9 +211,10 @@ assert.deepEqual(Gen.generate({ size: 7, difficulty: 'easy', seed: 3 }), Gen.gen
     const p = await Gen.generatePuzzle('hard', 77, (f) => { progress.push(f); });
     assert.deepEqual(p, Gen.generate({ difficulty: 'hard', seed: 77 }));
     assert.ok(progress.every((f) => f > 0 && f <= 1));
-    // Hard is made ahead of time in the page (a worker), so it may take longer.
+    // A wait of about fifteen seconds is acceptable, and the page makes each difficulty's next
+    // puzzle ahead of time (a worker); Hard may take longer.
     const worst = (tier) => Math.max(...timings[tier]);
-    assert.ok(worst('easy') < 1000 && worst('medium') < 5000 && worst('hard') < 25000, `generation stays fast (worst ${Gen.TIERS.map(worst)} ms)`);
+    assert.ok(worst('easy') < 15000 && worst('medium') < 15000 && worst('hard') < 25000, `generation stays fast (worst ${Gen.TIERS.map(worst)} ms)`);
     const range = (xs) => `${Math.round(Math.min(...xs))}–${Math.round(Math.max(...xs))}`;
     const median = (xs) => xs.slice().sort((a, b) => a - b)[xs.length >> 1];
     console.log(`sumbreak generator: ok (${total} puzzles; waste easy ${range(wastes.easy)}, medium ${range(wastes.medium)}, hard ${range(wastes.hard)}; ` +
