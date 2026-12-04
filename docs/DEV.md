@@ -1743,14 +1743,8 @@ Multipliers appear in 48 of 100 Easy puzzles, 42 of 100 Medium and 23 of 30 Hard
 of them in 16 Hard puzzles; 37 of those 131 multiplier tiles are ×4. With +2 and +3,
 wildcards appear in 44 of 100 Easy puzzles (22 with an adder), 50 of 100 Medium (16)
 and 19 of 30 Hard (5: three alongside a ×2, one with +2 and +3, one alone). Medium's
-first-try chance is 25/42/66% and Hard's 7/13/18%. With odd parts, over 200 Easy, 300
-Medium and 120 Hard seeds, wildcards appear in 87, 143 and 72 puzzles (adders in 43, 50
-and 22; two wildcards in 31 Hard puzzles), and the last tile is not a power of two in
-126, 184 and 66. The largest last tiles are 1280, 6144 and 20480. Medium's first-try
-chance is 25/38/63% and Hard's 7/13/18%. Hard falls back to `CURATED` for 8 of the 120
-seeds, against 2 before odd parts; that gap is sampling noise, since odd parts 1, 3 and
-5 from the same random state give exact scalings with the same verdicts (384 4×4
-builds).
+first-try chance is 25/42/66% and Hard's 7/13/18%. Over 120 Hard seeds, 41 puzzles
+have two wildcards and 2 fall back to `CURATED`.
 
 ### Generation
 
@@ -1760,9 +1754,7 @@ Each attempt draws a shape from `SHAPES[tier]` (`[rows, cols, weight]`: Easy 3×
 Hard none, one, two ×3), a tile for each from `WILDCARDS` (×2 at weight 4, ×4 at 2, +2
 and +3 at 3 each, in every tier), a final exponent from `EXPONENTS[cells]` (plus `lift`:
 one per ×2 and two per ×4, which keeps the other values in range and the construction
-from running out of tiles to split; adders add nothing), an odd part from `ODD_PARTS`
-(`[odd, weight]`: 1, 3 ×2, 5; always 1 with an adder) and a construction style. The
-build starts from odd × 2^exponent.
+from running out of tiles to split; adders add nothing) and a construction style.
 `reverseBuild` then splits tiles backwards from one tile: `split-number` turns 2v into
 v + v, `split-x2` / `split-x4` turn f·v into v and a ×f, and `split-plus2` /
 `split-plus3` turn w into w − k and a +k, each either way round (undoing `num>mul` or
@@ -1773,18 +1765,11 @@ with probability (wildcards left) / (steps left); when no tile can take it yet (
 waits for a small number) the step splits a number instead, and a build that cannot
 place every wildcard is dropped, so the board gets exactly the ones drawn. About one
 adder build in five is dropped this way (one in twelve without), which costs little,
-since only built boards are judged. `normalize` then halves every number while all are
-even: merges only compare numbers with each other or multiply them, so this keeps every
-merge, contradiction, waste count and hint (`generator-check.js` compares copies scaled
-by powers of two and by 3 or 5), and every board without an adder starts from its odd
-part. The odd part stays: it makes the last tile 48 or 320 rather than a power of two,
-and since it only scales the board, those boards qualify exactly as often as with 1.
-Dividing would change what an adder adds, so boards with an adder are served as built.
-Their odd part stays 1 because an adder only makes numbers up to four times what it adds,
-which for 3 and 5 are only the smallest (3, 6, 12; 5, 10). On 4×4 with one adder, odd part
-3 failed to place it in 470 of 1200 builds (1: 241) and qualified for Medium 6 times
-(1: 13) and for Hard none of 800 (1: 9); odd part 5 failed in 348 of 600.
-`judge` runs the capped
+since only built boards are judged. `normalize` then divides every number by the
+smallest: merges only compare numbers with each other or multiply them, so this keeps
+every merge, contradiction, waste count and hint (`generator-check.js` compares scaled
+copies), and every board starts from 1. Dividing would change what an adder adds, so
+boards with an adder are served as built. `judge` runs the capped
 `trialMerges` first, then the human path for boards in range, then `firstTryWin` for
 tiers with a `firstTry` range, both on a solver seeded with the construction's solution
 (`learn`) and limited to `SEARCH_BUDGET` (5000) states per call. Running `firstTryWin`
@@ -1835,7 +1820,8 @@ their proportions inside the same 420 px square as a square board. A ×2 or ×4 
 drawn like any tile, violet with a white "×2" or "×4" (text boards say `x2`, `x4`), and
 the live region reads it as "×2" or "×4". An adder is orange (`#c2410c`) with "+2" or
 "+3". One help line (`sumbreakHelpWildHtml`) explains all four, and the help and hints
-draw them inline as small chips (`.sumbreak-chip`, violet; `.sumbreak-chip.add`, orange). Selecting a wildcard highlights every touching
+draw them inline as small chips (`.sumbreak-chip`, violet; `.sumbreak-chip.add`,
+orange). Selecting a wildcard highlights every touching
 number; one with no number beside it shakes and says so. Links
 carry only difficulty and seed; an old link's `size` is ignored and removed from the
 address. The page's solver learns the puzzle's construction solution, so the first

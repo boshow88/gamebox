@@ -1467,18 +1467,15 @@ LinkedIn's ×2, +2 and +3 wildcards and adds ×4; it has no minus tiles.
 - The difficulty picks the grid: **Easy** is 3×3, sometimes 3×4 or 4×3; **Medium**
   and **Hard** are 4×4. Every cell starts with a number tile or a **wildcard tile**:
   a violet **multiplier** (×2 or ×4) or an orange **adder** (+2 or +3). Without an
-  adder every number is the same odd number, 1, 3 or 5, times a power of two (1, 2,
-  4, …; 3, 6, 12, …; or 5, 10, 20, …), and that odd number itself is on the board:
-  halving every number would give the same puzzle, so those boards never start
-  higher. Their last tile is 1, 3 or 5 times a power of two (64, 96 or 320, say),
-  3 about half the time. With an adder, numbers such as 3, 5 or 7 sit among powers of
-  two, the last tile is a power of two, and an adder only ever meets a small number
-  (at most three times what it adds).
+  adder every number is a power of two (1, 2, 4, …) and the smallest is 1: halving
+  every number would give the same puzzle, so those boards never start higher. With
+  an adder, numbers such as 3, 5 or 6 appear, and an adder only ever meets a small
+  number (at most three times what it adds).
 - About half of Easy and Medium puzzles and most Hard ones have wildcard tiles.
   Adders appear in about one Easy puzzle in five and one Medium or Hard puzzle in
   six; the rest of the wildcards are multipliers, ×2 about twice as often as ×4.
   3×3 and Medium boards have at most one wildcard; 3×4, 4×3 and Hard boards can
-  have two, and about a quarter to a third of Hard puzzles do.
+  have two, and about a third of Hard puzzles do.
 - Cells emptied by a merge stay empty for the rest of the puzzle. Nothing slides
   or falls into them.
 
