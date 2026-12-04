@@ -746,12 +746,15 @@ candidate, which checks the lazy validation against the definition. It also comp
 `trialMerges` and `firstTryWin` with independent reimplementations, `firstTryWin` on 40
 small boards and crafted cases, and checks that a 20-state solver gives the same
 first-try chance. The generator check covers
-reverse construction on every shape with zero to two wildcard tiles (exactly the ones
-asked for, each wildcard op adds only its own tile, a ×4 needs a number of at least 4,
-a +3 only splits numbers from 4 to 12, and a count means that many ×2 tiles),
-normalization (scaled copies of a board have the same merges, contradictions,
-solvability, waste and reasoning path, every served board without an adder starts
-from 1, and boards with one are left as built), determinism, ids, solution replay, and the
+reverse construction on every shape with zero to two wildcard tiles and odd parts 1, 3
+and 5 (exactly the wildcards asked for, the final tile keeps the odd part, each wildcard
+op adds only its own tile, a ×4 needs a number of at least 4, a +3 only splits numbers
+from 4 to 12, and a count means that many ×2 tiles), normalization (copies scaled by
+powers of two or by 3 or 5 have the same merges, contradictions, solvability, waste and
+reasoning path; normalizing undoes powers of two but keeps the odd part; every served
+board without an adder has a single odd part and an odd number, and boards with one are
+left as built), final tiles (1, 3 or 5 times a power of two, a power of two with an
+adder, and every odd part served), determinism, ids, solution replay, and the
 shapes and wildcards each tier may use (Medium and Hard: 4×4 with and without
 wildcards, at most one on Medium and two on Hard, Hard must serve some with two, and
 ×2, ×4, +2 and +3 must all be served).
@@ -787,8 +790,9 @@ Picking Hard starts a Hard puzzle before New Game is pressed. With the worker sc
 blocked, the page falls back to the main thread and serves the same board as Node.
 It also checks that an old link's `size` is ignored and
 dropped, that the old address `games/fuse.html` forwards with its query and fragment
-to the same puzzle, both languages, reduced motion and the default medium start. Every ×2,
-×4, +2 and +3 in the help and in a hint must be drawn as a small tile (adders in orange), and the Chinese help and hint
+to the same puzzle, both languages, reduced motion and the default medium start. One help
+line must explain ×2, ×4, +2 and +3 together. Every one of them in the help and in a hint
+must be drawn as a small tile (adders in orange), and the Chinese help and hint
 must have no ASCII spaces next to Chinese text. Touch is
 tested at 375 and 320 px on a 4×4 and a rectangular board, with no horizontal
 overflow: the page must not widen past the screen and the top bar must fit inside it.

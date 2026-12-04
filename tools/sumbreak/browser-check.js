@@ -328,8 +328,8 @@ function connect(wsUrl) {
         assert.deepEqual(page.status, tango.status, 'status row: timer, warning, win');
         assert.deepEqual(page.below, tango.below, 'below the board: hint banner, then how to play');
         assert.equal(await evaluate(`!!document.getElementById('size-seg')`), false, 'no board size selector');
-        assert.equal(await evaluate(`document.querySelectorAll('.game-footer [data-i18n="sumbreakHelpMulHtml"] .sumbreak-chip').length`), 4, 'how to play explains ×2 and ×4 tiles, drawn as tiles');
-        assert.equal(await evaluate(`document.querySelectorAll('.game-footer [data-i18n="sumbreakHelpAddHtml"] .sumbreak-chip.add').length`), 4, 'how to play explains +2 and +3 tiles, drawn as orange tiles');
+        assert.equal(await evaluate(`document.querySelectorAll('.game-footer [data-i18n="sumbreakHelpWildHtml"] .sumbreak-chip').length`), 7, 'one line explains ×2, ×4, +2 and +3 tiles, drawn as tiles');
+        assert.equal(await evaluate(`document.querySelectorAll('.game-footer [data-i18n="sumbreakHelpWildHtml"] .sumbreak-chip.add').length`), 3, 'the adders in it are orange');
         assert.equal(await evaluate(`document.querySelector('#difficulty-seg .active').dataset.value`), p.difficulty);
         assert.equal(await urlParam('size'), null);
         for (const gone of ['sumbreak-analysis', 'sumbreak-feedback', 'sumbreak-win', 'sumbreak-dead', 'sumbreak-next', 'sumbreak-level', 'sumbreak-code', 'sumbreak-tiles']) {
@@ -671,7 +671,7 @@ function connect(wsUrl) {
         assert.doesNotMatch(await text('#hint-banner'), spaced, 'no spaces in the Chinese hint');
         const help = await evaluate(`[...document.querySelectorAll('.game-footer li')].map((li) => li.textContent)`);
         for (const line of help) assert.doesNotMatch(line, spaced, `no spaces in the Chinese help: ${line}`);
-        assert.equal(await count('.game-footer .sumbreak-chip'), 8, 'the Chinese help draws ×2, ×4, +2 and +3 as tiles');
+        assert.equal(await count('.game-footer .sumbreak-chip'), 7, 'the Chinese help draws ×2, ×4, +2 and +3 as tiles');
         await shot('zh-hint');
         await clickEl('#lang-toggle [data-lang="en"]');
         assert.match(await text('#hint-banner'), /^[\x20-\x7e]+$/, 'the open hint follows the language');

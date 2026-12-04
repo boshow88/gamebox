@@ -5,8 +5,9 @@
  * may carry ×2, ×4, +2 or +3 tiles), then:
  * 1. Reverse construction: start from one tile holding the target total and repeatedly undo
  *    a forward merge (REVERSE_OPS) until every cell is filled. Each step is checked to be the
- *    exact inverse of a legal forward merge, so the construction is a known solution. Boards
- *    without adders then have their numbers divided by the smallest, so they start from 1.
+ *    exact inverse of a legal forward merge, so the construction is a known solution. On
+ *    boards without adders the final tile is 1, 3 or 5 times a power of two, and they are
+ *    then halved while every number is even.
  * 2. Difficulty: Reasoning.trialMerges counts what trial and error costs a player who tries
  *    the smallest tiles first, skips visibly lost merges and undoes when stuck. The merges
  *    made and undone (`waste`) must fall in the tier's range (DIFFICULTY). For Medium and
@@ -111,26 +112,30 @@
     };
 
     // Merges only compare numbers with each other or multiply them, so on a board without
-    // adders dividing every number by the smallest gives the same puzzle, and such boards are
-    // served starting from 1. Dividing would change what an adder adds, so boards with one stay
-    // as built.
+    // adders halving every number gives the same puzzle, and such boards are served with at
+    // least one odd number. The odd part stays: it is what makes the final tile 48 or 80
+    // rather than a power of two. Dividing would change what an adder adds, so boards with one
+    // stay as built.
     function normalize(board) {
         if (board.cells.some((c) => c && c.type === 'add')) return board;
-        const unit = Math.min(...R.tiles(board).map((i) => board.cells[i]).filter((c) => c.type === 'num').map((c) => c.value));
-        if (!(unit > 1) || !Number.isFinite(unit)) return board;
+        const values = board.cells.filter((c) => c && c.type === 'num').map((c) => c.value);
+        let unit = 1;
+        while (values.length && values.every((v) => v % (unit * 2) === 0)) unit *= 2;
+        if (unit === 1) return board;
         return R.withCells(board, board.cells.map((c) => (c && c.type === 'num' ? R.num(c.value / unit) : c)));
     }
 
     // A wildcard asked for by tile, or a multiplier by its factor.
     const asWild = (w) => (typeof w === 'number' ? R.mul(w) : w);
-    // A full board with exactly the wildcard tiles `wilds` (tiles, multiplier factors such as
-    // [2, 4], or a count of ×2 tiles) and the solution that built it, normalized. Each step adds
-    // the next wildcard with probability (wildcards left) / (steps left), so they spread over
-    // the solution; when no tile can take it yet (an adder needs a small number) the step
-    // splits a number instead and the wildcard waits.
-    function reverseBuild(rng, rows, cols, exponent, style, wilds) {
+    // A full board built back from a final tile of odd × 2^exponent, with exactly the wildcard
+    // tiles `wilds` (tiles, multiplier factors such as [2, 4], or a count of ×2 tiles), and the
+    // solution that built it, normalized. Each step adds the next wildcard with probability
+    // (wildcards left) / (steps left), so they spread over the solution; when no tile can take
+    // it yet (an adder needs a small number) the step splits a number instead and the wildcard
+    // waits.
+    function reverseBuild(rng, rows, cols, exponent, style, wilds, odd) {
         let board = R.createBoard(rows, cols, new Array(rows * cols).fill(R.EMPTY));
-        board.cells[Math.floor(rng() * board.cells.length)] = R.num(Math.pow(2, exponent));
+        board.cells[Math.floor(rng() * board.cells.length)] = R.num((odd || 1) * Math.pow(2, exponent));
         const solution = [], left = Array.isArray(wilds) ? wilds.map(asWild) : new Array(wilds || 0).fill(R.mul(2));
         const optionsFor = (wild) => [].concat(...REVERSE_OPS.filter((op) => op.wild === wild).map((op) => op.options(board)));
         while (board.cells.includes(R.EMPTY)) {
@@ -162,14 +167,22 @@
         medium: [[4, 4, 1]],
         hard: [[4, 4, 1]],
     };
-    // Final tile exponents (the last tile is 2^e before normalizing) by cell count, and how
-    // many wildcard tiles each tier's boards get, by cell count and weight. Each multiplier
-    // raises the exponent (`lift`), which keeps the other tiles in range and the construction
-    // from running out of tiles to split. Two wildcards on 4×4 qualify about half as often
-    // as one and cost more to judge, so they are weighted up on Hard to serve about half its
-    // puzzles; Medium would take several times longer with them (tools/sumbreak/calibrate.js).
-    // An adder qualifies for Medium about half as often as a multiplier, so Medium draws one
-    // wildcard twice as often as none to serve adders in about one puzzle in five.
+    // The final tile is odd × 2^e before normalizing: the odd part as [odd, weight] from
+    // ODD_PARTS, so most final tiles are not powers of two (48, 96, 320, …), and e from
+    // EXPONENTS by cell count. Without adders the odd part only scales every number, which
+    // keeps the puzzle and its difficulty. With an adder it stays 1: an adder only makes
+    // numbers up to four times what it adds, which for 3 and 5 are only the smallest (3, 6,
+    // 12; 5, 10), so those builds rarely place it and rarely reach Medium or Hard. Adders
+    // bring in other odd parts anyway (12 from 9 and +3). WILD_COUNTS gives how many
+    // wildcard tiles each tier's boards get, by cell count and weight. Each multiplier
+    // raises the exponent (`lift`), which keeps the other tiles in range and the
+    // construction from running out of tiles to split. Two wildcards on 4×4 qualify about
+    // half as often as one and cost more to judge, so they are weighted up on Hard to serve
+    // about a third of its puzzles; Medium would take several times longer with them
+    // (tools/sumbreak/calibrate.js). An adder qualifies for Medium about half as often as a
+    // multiplier, so Medium draws one wildcard twice as often as none to serve adders in
+    // about one puzzle in five.
+    const ODD_PARTS = [[1, 1], [3, 2], [5, 1]];
     const EXPONENTS = { 9: [4, 5, 6, 7], 12: [6, 7, 8], 16: [7, 8, 9] };
     const WILD_COUNTS = {
         easy: { 9: [[0, 1], [1, 1]], 12: [[0, 2], [1, 1], [2, 1]] },
@@ -233,8 +246,9 @@
             const count = counts ? pickWeighted(rng, counts, (b) => b[1])[0] : 0;
             const wilds = Array.from({ length: count }, () => pickWeighted(rng, WILDCARDS, (w) => w[1])[0]);
             const exponent = EXPONENTS[cells][Math.floor(rng() * EXPONENTS[cells].length)] + lift(wilds);
+            const odd = wilds.some((w) => w.type === 'add') ? 1 : pickWeighted(rng, ODD_PARTS, (o) => o[1])[0];
             const style = styles[Math.floor(rng() * styles.length)];
-            const built = reverseBuild(rng, rows, cols, exponent, style, wilds);
+            const built = reverseBuild(rng, rows, cols, exponent, style, wilds, odd);
             if (built && !seen.has(R.key(built.board))) {
                 seen.add(R.key(built.board));
                 const metrics = judge(built.board, difficulty, built.solution);
@@ -295,7 +309,7 @@
     }
 
     return {
-        TIERS, SHAPES, EXPONENTS, WILD_COUNTS, WILDCARDS, ADD_REACH, DIFFICULTY, ATTEMPTS, SEARCH_BUDGET, CURATED, REVERSE_OPS, STYLES,
+        TIERS, SHAPES, ODD_PARTS, EXPONENTS, WILD_COUNTS, WILDCARDS, ADD_REACH, DIFFICULTY, ATTEMPTS, SEARCH_BUDGET, CURATED, REVERSE_OPS, STYLES,
         makeRng, normalize, reverseBuild, lift, judge, generate, generatePuzzle,
     };
 });

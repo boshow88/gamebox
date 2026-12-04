@@ -17,6 +17,7 @@ const wildCount = (board) => board.cells.filter(R.isWildcard).length;
 const wildsOf = (board) => board.cells.filter(R.isWildcard).map(R.token).sort();
 const tokensOf = (wilds) => wilds.map((w) => R.token(typeof w === 'number' ? R.mul(w) : w)).sort();
 const hasAdder = (board) => board.cells.some((c) => c && c.type === 'add');
+const finalOf = (board, moves) => { const b = replay(board, moves); return b.cells[R.tiles(b)[0]].value; };
 const mostWilds = (tier, cells) => Math.max(0, ...(Gen.WILD_COUNTS[tier][cells] || []).filter((m) => m[1] > 0).map((m) => m[0]));
 
 // A puzzle text belongs to `tier`, recomputed without the generator's shortcuts: the board
@@ -30,7 +31,11 @@ function checkBoard(text, tier, label) {
     const wilds = wildCount(board);
     assert.ok(wilds <= mostWilds(tier, board.rows * board.cols), `${label}: ${wilds} wildcards on ${shapeOf(board)}`);
     assert.ok(board.cells.every((c) => c.type === 'num' || Gen.WILDCARDS.some(([w]) => c === w)), `${label}: only numbers, ×2, ×4, +2 and +3 tiles`);
-    if (!hasAdder(board)) assert.equal(Math.min(...board.cells.filter((c) => c.type === 'num').map((c) => c.value)), 1, `${label}: the smallest number is 1`);
+    if (!hasAdder(board)) {
+        const values = board.cells.filter((c) => c.type === 'num').map((c) => c.value);
+        assert.ok(values.some((v) => v % 2), `${label}: not every number is even`);
+        assert.equal(new Set(values.map(Rules.oddPart)).size, 1, `${label}: without adders every number has the same odd part`);
+    }
     const range = Gen.DIFFICULTY[tier], minimum = R.tileCount(board) - 1;
     const waste = Reasoning.trialMerges(R, board, minimum + (range.max === Infinity ? range.min : range.max + 1)) - minimum;
     assert.ok(waste >= range.min && waste <= range.max, `${label}: waste ${waste} within ${tier}`);
@@ -52,15 +57,16 @@ function checkBoard(text, tier, label) {
     const mixes = [[], [2], [4], [2, 2], [2, 4], [4, 4], [R.add(2)], [R.add(3)], [R.add(3), 2], [R.add(2), R.add(3)]];
     let checked = 0, adders = 0;
     for (let n = 0; n < 200; n++) {
-        const [rows, cols] = [[3, 3], [3, 4], [4, 3], [4, 4]][n % 4], wilds = mixes[n % mixes.length];
+        const [rows, cols] = [[3, 3], [3, 4], [4, 3], [4, 4]][n % 4], wilds = mixes[n % mixes.length], odd = [1, 3, 5][n % 3];
         const exps = Gen.EXPONENTS[rows * cols];
-        const built = Gen.reverseBuild(rng, rows, cols, exps[n % exps.length] + Gen.lift(wilds), styles[n % 3], wilds);
+        const built = Gen.reverseBuild(rng, rows, cols, exps[n % exps.length] + Gen.lift(wilds), styles[n % 3], wilds, odd);
         if (!built) continue;
         checked++;
         if (hasAdder(built.board)) adders++;
         assert.equal(R.tileCount(built.board), rows * cols);
         assert.deepEqual(wildsOf(built.board), tokensOf(wilds));
         assert.equal(R.status(replay(built.board, built.solution)), 'won');
+        assert.equal(Rules.oddPart(finalOf(built.board, built.solution)), odd, `the final tile is ${odd} times a power of two`);
         const next = R.applyMerge(built.board, built.solution[0]);
         for (const op of Gen.REVERSE_OPS) {
             for (const o of op.options(next)) {
@@ -83,8 +89,9 @@ function checkBoard(text, tier, label) {
     assert.deepEqual(undo(R.add(3), '. 13'), [], `a +3 only meets numbers up to ${Gen.ADD_REACH} times what it adds`);
 }
 
-// Normalizing (dividing every number by the smallest) keeps the puzzle: the same merges,
-// contradictions, solvability, waste and reasoning path.
+// Scaling every number keeps a board without adders the same puzzle: the same merges,
+// contradictions, solvability, waste and reasoning path. Normalizing halves while every
+// number is even; an odd factor (the final tile's odd part) stays.
 {
     const rng = Gen.makeRng(57), styles = Object.keys(Gen.STYLES);
     const scale = (b, f) => R.withCells(b, b.cells.map((c) => (c && c.type === 'num' ? R.num(c.value * f) : c)));
@@ -103,18 +110,22 @@ function checkBoard(text, tier, label) {
         const built = Gen.reverseBuild(rng, rows, cols, exps[n % exps.length] + muls, styles[n % 3], muls);
         if (!built) continue;
         checked++;
-        const b = built.board, big = scale(b, 1 << (1 + (n % 3)));
+        const b = built.board, big = scale(b, 1 << (1 + (n % 3))), odd = scale(b, [3, 5][n % 2]);
         assert.equal(Math.min(...b.cells.filter((c) => c.type === 'num').map((c) => c.value)), 1, 'builds are normalized');
-        assert.equal(R.key(Gen.normalize(big)), R.key(b), 'normalize undoes scaling');
+        assert.equal(R.key(Gen.normalize(big)), R.key(b), 'normalize undoes scaling by powers of two');
+        assert.equal(R.key(Gen.normalize(scale(odd, 4))), R.key(odd), 'normalize keeps the odd part');
         assert.deepEqual(outline(big), outline(b), `scaling keeps the puzzle (${R.serialize(b)})`);
+        assert.deepEqual(outline(odd), outline(b), `an odd factor keeps the puzzle (${R.serialize(b)})`);
     }
     assert.ok(checked > 30, `normalized builds checked (${checked})`);
     assert.equal(R.serialize(Gen.normalize(R.parse('8 x2/. 16'))), '1 x2/. 2');
+    assert.equal(R.serialize(Gen.normalize(R.parse('12 x2/. 24'))), '3 x2/. 6');
+    assert.equal(R.serialize(Gen.normalize(R.parse('6 x2/. 20'))), '3 x2/. 10', 'normalize halves while every number is even');
     assert.equal(R.serialize(Gen.normalize(R.parse('4 +2/. 8'))), '4 +2/. 8', 'dividing would change what an adder adds');
 }
 
 // Generated puzzles: deterministic per seed, verified, and in the requested tier.
-const timings = {}, wastes = {}, chances = {}, shapes = {}, wildCounts = {}, served = new Set();
+const timings = {}, wastes = {}, chances = {}, shapes = {}, wildCounts = {}, served = new Set(), oddParts = new Set();
 let generated = 0, total = 0;
 for (const tier of Gen.TIERS) {
     const boards = new Set();
@@ -134,6 +145,10 @@ for (const tier of Gen.TIERS) {
         assert.equal(p.rows, board.rows);
         assert.equal(p.cols, board.cols);
         assert.equal(R.status(replay(board, p.solution)), 'won', 'the stored solution replays');
+        const odd = Rules.oddPart(finalOf(board, p.solution));
+        assert.ok(Gen.ODD_PARTS.some(([o]) => o === odd), `${tier}#${seed}: the final tile's odd part is one of ODD_PARTS (${odd})`);
+        if (hasAdder(board)) assert.equal(odd, 1, `${tier}#${seed}: with an adder the final tile is a power of two`);
+        oddParts.add(odd);
         assert.equal(p.metrics.wilds, wildCount(board));
         if (Gen.DIFFICULTY[tier].max !== Infinity) assert.equal(p.metrics.waste, waste);
         else assert.ok(waste >= p.metrics.waste, `${tier} waste is counted up to the threshold`);
@@ -164,6 +179,7 @@ for (const tier of ['medium', 'hard']) assert.ok(shapes[tier].has('4×4') && sha
 for (const tier of Gen.TIERS) assert.ok([...shapes[tier]].some((s) => s.endsWith(' wild')), `${tier} serves wildcard tiles (${[...shapes[tier]]})`);
 assert.ok(wildCounts.hard.has(2), `hard serves boards with two wildcards (${[...wildCounts.hard]})`);
 assert.deepEqual([...served].sort(), Gen.WILDCARDS.map(([w]) => R.token(w)).sort(), `every wildcard is served (${[...served]})`);
+assert.deepEqual([...oddParts].sort(), Gen.ODD_PARTS.map(([o]) => o).sort(), `final tiles come in every odd part (${[...oddParts]})`);
 
 // Curated fallbacks are valid members of their tier, and the fallback path is bounded.
 for (const tier of Gen.TIERS) {
