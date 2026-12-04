@@ -749,10 +749,12 @@ first-try chance. The generator check covers
 reverse construction on every shape with zero to two wildcard tiles and odd parts 1, 3
 and 5 (exactly the wildcards asked for, with an adder the final tile keeps the odd part, each wildcard
 op adds only its own tile, a ×4 needs a number of at least 4, a +3 only splits numbers
-from 4 to 12, and a count means that many ×2 tiles), normalization (scaled copies of a
+from 4 to 48, adder builds never have a factor shared by every number and adder, odd
+part 3 with only a +3 builds nothing, and a count means that many ×2 tiles), normalization (scaled copies of a
 board have the same merges, contradictions, solvability, waste and reasoning path, every
 served board without an adder is made of powers of two starting from 1, and boards with
-one are left as built), final tiles (a power of two without an adder, an odd part from
+one are left as built, and no served or curated board with an adder has a common factor),
+final tiles (a power of two without an adder, an odd part from
 `ODD_PARTS` with one), determinism, ids, solution replay,
 and the
 shapes and wildcards each tier may use (Medium and Hard: 4×4 with and without

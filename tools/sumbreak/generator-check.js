@@ -35,7 +35,7 @@ function checkBoard(text, tier, label) {
         const values = board.cells.filter((c) => c.type === 'num').map((c) => c.value);
         assert.ok(values.every(Rules.isPowerOfTwo), `${label}: without adders every number is a power of two`);
         assert.equal(Math.min(...values), 1, `${label}: the smallest number is 1`);
-    }
+    } else assert.equal(Gen.commonFactor(board), 1, `${label}: numbers and adders share no factor`);
     const range = Gen.DIFFICULTY[tier], minimum = R.tileCount(board) - 1;
     const waste = Reasoning.trialMerges(R, board, minimum + (range.max === Infinity ? range.min : range.max + 1)) - minimum;
     assert.ok(waste >= range.min && waste <= range.max, `${label}: waste ${waste} within ${tier}`);
@@ -67,6 +67,7 @@ function checkBoard(text, tier, label) {
         assert.deepEqual(wildsOf(built.board), tokensOf(wilds));
         assert.equal(R.status(replay(built.board, built.solution)), 'won');
         assert.equal(Rules.oddPart(finalOf(built.board, built.solution)), hasAdder(built.board) ? odd : 1, `the final tile is ${odd} times a power of two until normalizing`);
+        if (hasAdder(built.board)) assert.equal(Gen.commonFactor(built.board), 1, `adder builds share no factor (${R.serialize(built.board)})`);
         const next = R.applyMerge(built.board, built.solution[0]);
         for (const op of Gen.REVERSE_OPS) {
             for (const o of op.options(next)) {
@@ -86,7 +87,15 @@ function checkBoard(text, tier, label) {
     assert.deepEqual(undo(R.add(2), '. 3'), ['+2 1', '1 +2']);
     assert.deepEqual(undo(R.add(3), '. 3'), [], 'a +3 needs a number above 3 to split');
     assert.deepEqual(undo(R.add(3), '. 12'), ['+3 9', '9 +3']);
-    assert.deepEqual(undo(R.add(3), '. 13'), [], `a +3 only meets numbers up to ${Gen.ADD_REACH} times what it adds`);
+    const top = (Gen.ADD_REACH + 1) * 3;
+    assert.deepEqual(undo(R.add(3), `. ${top}`), [`+3 ${top - 3}`, `${top - 3} +3`]);
+    assert.deepEqual(undo(R.add(3), `. ${top + 1}`), [], `a +3 only meets numbers up to ${Gen.ADD_REACH} times what it adds`);
+    assert.equal(Gen.commonFactor(R.parse('3 6/+3 12')), 3);
+    assert.equal(Gen.commonFactor(R.parse('3 6/+2 x2')), 1);
+    assert.equal(Gen.commonFactor(R.parse('4 x2/+2 8')), 2);
+    for (let n = 0; n < 20; n++) {
+        assert.equal(Gen.reverseBuild(Gen.makeRng(n), 3, 3, 4, styles[n % 3], [R.add(3)], 3), null, 'odd 3 with only +3 builds no servable board');
+    }
 }
 
 // Normalizing (dividing every number by the smallest) keeps the puzzle: the same merges,

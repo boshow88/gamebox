@@ -81,9 +81,11 @@
     }
     // Either order of a wildcard and the number it meets.
     const bothWays = (wild, v) => [[wild, R.num(v)], [R.num(v), wild]];
-    // An adder only ever meets a number at most ADD_REACH times what it adds (+3 meets 1 to 9),
-    // so the sums stay small enough to do at a glance.
-    const ADD_REACH = 3;
+    // An adder only ever meets a number at most ADD_REACH times what it adds (+3 meets 1 to 45,
+    // +2 meets 1 to 30), so its sum stays at most 48. Without a limit adders meet numbers in the
+    // hundreds (445 and +3); a tight one (+3 meeting 1 to 9) leaves families such as 5 or 7
+    // almost nothing to meet.
+    const ADD_REACH = 15;
 
     // Wildcard tiles as [tile, weight]: each one a board gets is drawn from these, so a board
     // can mix them. Multipliers are ×2 twice as often as ×4; adders are +2 or +3, the ones
@@ -129,12 +131,20 @@
     // partner is soon broken into pieces that have look-alikes elsewhere.
     const OFF_FAMILY = 8;
 
+    const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+    // The largest whole number dividing every number and every adder's amount. Above 1 the
+    // board plays like a smaller one (3, 6, 12 and +3 like 1, 2, 4 and +1), so such adder
+    // boards are not served.
+    const commonFactor = (board) => R.tiles(board).map((i) => board.cells[i])
+        .map((c) => (c.type === 'num' ? c.value : c.type === 'add' ? c.amount : 0)).reduce(gcd, 0);
+
     // A full board built back from a final tile of odd × 2^exponent, with exactly the wildcard
     // tiles `wilds` (tiles, multiplier factors such as [2, 4], or a count of ×2 tiles), and the
-    // solution that built it, normalized. Each step adds the next multiplier with probability
-    // (multipliers left) / (steps left), so they spread over the solution; when no tile can
-    // take it yet the step splits a number instead and the multiplier waits. An adder goes in
-    // as soon as a number is small enough for it, since waiting longer often leaves none.
+    // solution that built it, normalized; null when the build gets stuck or gives an adder
+    // board with a common factor. Each step adds the next wildcard with probability
+    // (wildcards left) / (steps left), so they spread over the solution and adders meet numbers
+    // of every size in their reach; when no tile can take it yet the step splits a number
+    // instead and the wildcard waits.
     function reverseBuild(rng, rows, cols, exponent, style, wilds, odd) {
         odd = odd || 1;
         let board = R.createBoard(rows, cols, new Array(rows * cols).fill(R.EMPTY));
@@ -146,9 +156,7 @@
         while (board.cells.includes(R.EMPTY)) {
             const steps = board.cells.filter((c) => c === R.EMPTY).length;
             if (left.length > steps) return null;
-            const muls = left.filter((w) => w.type !== 'add'), roll = rng() * steps < muls.length;
-            const wanted = left.find((w) => w.type === 'add' && optionsFor(w).length) || (roll ? muls[0] : null);
-            let options = wanted ? optionsFor(wanted) : [];
+            let options = rng() * steps < left.length ? optionsFor(left[0]) : [];
             const placing = options.length > 0;
             if (!placing) options = optionsFor(null);
             if (!options.length) return null;
@@ -156,13 +164,13 @@
             if (R.key(R.applyMerge(pick.prior, pick.move)) !== R.key(board)) throw new Error('Reverse operation does not invert a legal merge');
             board = pick.prior;
             solution.unshift(pick.move);
-            if (placing) left.splice(left.indexOf(wanted), 1);
+            if (placing) left.shift();
         }
-        if (left.length) return null;
+        if (left.length || (adders && commonFactor(board) > 1)) return null;
         return { board: normalize(board), solution };
     }
-    // How much wildcards raise the final tile's exponent: one per ×2, two per ×4; adders only
-    // act on small numbers, so they raise nothing.
+    // How much wildcards raise the final tile's exponent: one per ×2, two per ×4; adders add
+    // only a little, so they raise nothing.
     const lift = (wilds) => wilds.map(asWild).reduce((s, w) => s + (w.type === 'mul' ? Math.log2(w.factor) : 0), 0);
 
     const TIERS = ['easy', 'medium', 'hard'];
@@ -181,16 +189,16 @@
     // of its puzzles; Medium would take several times longer with them
     // (tools/sumbreak/calibrate.js). An adder qualifies for Medium about half as often as a
     // multiplier, so Medium draws one wildcard twice as often as none to serve adders in
-    // about one puzzle in five.
+    // about one puzzle in six.
     const EXPONENTS = { 9: [4, 5, 6, 7], 12: [6, 7, 8], 16: [7, 8, 9] };
-    // On boards with an adder the final tile is odd × 2^e, the odd part drawn as [odd, weight],
-    // and e drops by one for 3 so the tile stays about as large (96, 384, …). Without adders
-    // an odd part would only scale every number, which normalizing undoes. Odd 3 builds
-    // qualify about a third as often as 1, so drawing 3 three times as often ends about half
-    // of adder puzzles on 3 × 2^k. 5 is left out because an adder
-    // only makes numbers up to four times what it adds, and 5's family (5, 10) leaves it
-    // almost nowhere to go.
-    const ODD_PARTS = [[1, 1], [3, 3]];
+    // On boards with an adder the final tile is odd × 2^e, the odd part drawn as [odd, weight]
+    // among those sharing no factor with some adder (not 3 when every adder is +3, which
+    // builds only boards with a common factor), and e drops by ⌊log2 odd⌋ so the tile stays
+    // about as large (96, 160, 224, …). Without adders an odd part would only scale every
+    // number, which normalizing undoes. 5 and 7 qualify less often than 1, so they are drawn
+    // twice as often and end about as many adder puzzles; 3, skipped beside +3 alone, ends
+    // fewer. 9 and up rarely qualify and put numbers in the hundreds on the board.
+    const ODD_PARTS = [[1, 1], [3, 1], [5, 2], [7, 2]];
     const WILD_COUNTS = {
         easy: { 9: [[0, 1], [1, 1]], 12: [[0, 2], [1, 1], [2, 1]] },
         medium: { 16: [[0, 1], [1, 2]] },
@@ -205,8 +213,9 @@
         medium: { min: 80, max: Infinity, firstTry: { min: 25, max: 70 } },
         hard: { min: 80, max: Infinity, firstTry: { min: 0, max: 20 } },
     };
-    // About 3% of 4×4 attempts qualify for Medium and 1.5% for Hard.
-    const ATTEMPTS = { easy: 60, medium: 200, hard: 400 };
+    // About 2.5–3% of 4×4 attempts qualify for Medium and 1% for Hard, so either runs out and
+    // serves a curated puzzle about once in a thousand puzzles or less.
+    const ATTEMPTS = { easy: 60, medium: 300, hard: 800 };
     // Boards solvable by reasoning stay under ~2700 states per position (tools/sumbreak/calibrate.js
     // --cost); boards that need search often run far past it.
     const SEARCH_BUDGET = 5000;
@@ -253,7 +262,9 @@
             const count = counts ? pickWeighted(rng, counts, (b) => b[1])[0] : 0;
             const wilds = Array.from({ length: count }, () => pickWeighted(rng, WILDCARDS, (w) => w[1])[0]);
             const exponent = EXPONENTS[cells][Math.floor(rng() * EXPONENTS[cells].length)] + lift(wilds);
-            const odd = wilds.some((w) => w.type === 'add') ? pickWeighted(rng, ODD_PARTS, (o) => o[1])[0] : 1;
+            const amounts = wilds.filter((w) => w.type === 'add').map((w) => w.amount);
+            const odds = ODD_PARTS.filter(([o]) => amounts.some((k) => gcd(o, k) === 1));
+            const odd = amounts.length ? pickWeighted(rng, odds, (o) => o[1])[0] : 1;
             const style = styles[Math.floor(rng() * styles.length)];
             const built = reverseBuild(rng, rows, cols, exponent - Math.floor(Math.log2(odd)), style, wilds, odd);
             if (built && !seen.has(R.key(built.board))) {
@@ -284,7 +295,7 @@
             '16 16 8 8/16 16 8 4/16 4 4 4/4 2 1 1', '1 1 1 2/1 4 4 x2/2 4 4 8/2 2 4 8',
             '4 4 2 1/4 4 2 1/4 16 2 2/4 8 4 2', 'x2 8 8 2/2 4 4 2/2 8 2 2/1 1 1 1',
             '4 x2 4 4/4 8 16 2/2 2 4 1/4 2 2 1', '8 2 1 1/8 x2 2 2/16 16 4 2/x2 16 8 2',
-            '2 4 4 4/2 4 8 4/8 8 8 6/16 16 32 +2',
+            '11 11 3 3/48 +2 6 6/24 12 12 6/24 12 6 6',
         ],
     };
 
@@ -317,6 +328,6 @@
 
     return {
         TIERS, SHAPES, EXPONENTS, ODD_PARTS, WILD_COUNTS, WILDCARDS, ADD_REACH, OFF_FAMILY, DIFFICULTY, ATTEMPTS, SEARCH_BUDGET, CURATED, REVERSE_OPS, STYLES,
-        makeRng, normalize, reverseBuild, lift, judge, generate, generatePuzzle,
+        makeRng, normalize, commonFactor, reverseBuild, lift, judge, generate, generatePuzzle,
     };
 });

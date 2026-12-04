@@ -84,7 +84,10 @@ const techniques = {}, reasons = {}, mixes = [[2], [R.add(2)], [4], [2, R.add(3)
 let states = 0, unsolvableStates = 0, unexplained = 0, mulStates = 0, addStates = 0;
 for (let n = 0; n < 19; n++) {
     const cols = n === 18 ? 4 : 3, muls = n % 3 === 2 ? mixes[(n - 2) / 3] : [];
-    const built = Gen.reverseBuild(rng, 3, cols, (cols === 4 ? 6 : exps[n % exps.length]) + Gen.lift(muls), styles[n % styles.length], muls);
+    let built = null;
+    for (let tries = 0; !built && tries < 20; tries++) {
+        built = Gen.reverseBuild(rng, 3, cols, (cols === 4 ? 6 : exps[n % exps.length]) + Gen.lift(muls), styles[n % styles.length], muls);
+    }
     if (!built) continue;
     const solver = Solver.createSolver(R);
     const seen = new Set();

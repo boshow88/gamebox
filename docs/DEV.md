@@ -1743,9 +1743,26 @@ Calibration (`tools/sumbreak/calibrate.js`, 40 random boards per kind) found:
   builds per mix, one adder (+2, +3) gave 14 Medium and 7 Hard boards before, 18 and
   15 with odd part 1 and 8 and 3 with odd part 3; two wildcards with an adder (×2 +2,
   ×2 +3, ×4 +3, +2 +3, +3 +3) gave 9 and 8 before, 9 and 10, and 5 and 3. Odd part 5
-  never got past 3 qualifiers in 400 builds. `ODD_PARTS` draws 3 at weight 3 against
-  1 at weight 1, so about half of adder puzzles end on 3×2^k, while adder attempts qualify about 3/4
+  never got past 3 qualifiers in 400 builds. `ODD_PARTS` drew 3 at weight 3 against
+  1 at weight 1, so about half of adder puzzles ended on 3×2^k, while adder attempts qualified about 3/4
   (Medium) and 2/3 (Hard) as often as before.
+- Wider reach, more odd parts, no common factors. Played, the adders still felt
+  limited: in 41% (Easy), 40% (Medium) and 33% (Hard) of adder puzzles every number
+  and adder shared a factor (multiples of 3 with +3, even numbers with +2), so the
+  board played like one with +1, and the last tiles took only 6 to 8 values per tier.
+  The tight `ADD_REACH` (3) caused both: 3, 5 or 7 families left an adder little to
+  meet. Over 300 4×4 builds per odd part and mix (+2, +3, ×2 +3, +2 +3), dropping
+  boards with a common factor, Medium and Hard qualifiers for odd parts 1/3/5/7 were
+  17/2/2/2 at reach 3, 31/10/12/6 at 7, 25/17/14/13 at 15 and 29/15/9/13 with no
+  limit, which put numbers such as 445 and 317 next to the adder. Odd parts 9 to 15
+  gave 0–3 per 300 builds and numbers in the hundreds. At reach 15, placing adders as
+  soon as they fit gave 69 qualifiers against 58 for the multipliers' rule (within
+  noise), but always made the adder's sum the largest allowed (32 or 48) and built
+  about a fifth fewer Easy 3×3 boards, so adders now follow the multipliers' rule.
+  Over 1500 Easy, 2000 Medium and 3000 Hard attempts the version before served 53, 4
+  and 3 adder boards without a common factor, this one 68, 8 and 11. A number outside
+  the main odd family still touches an adder at the start in 89% (Easy) to 100%
+  (Medium, Hard) of adder puzzles, and is the only one in 52–63%.
 
 With 30 seeds per tier, generated waste (p10–p90) runs 0 (Easy), 90–1459 (Medium) and
 126–1562 (Hard). The first-try chance
@@ -1761,7 +1778,12 @@ have two wildcards and 2 fall back to `CURATED`. With odd parts on adder boards,
 27, 29 and 13 of those end on 3×2^k (24 to 1536). Medium's first-try chance is
 25/37/50% and Hard's 5/13/18%, the same for adder puzzles, and 9 Hard seeds fall back
 to `CURATED` (a run that only scaled boards, with identical verdicts, gave 8, so
-mostly chance).
+mostly chance). With `ADD_REACH` 15, odd parts up to 7 and no common factors, adders
+appear in 27, 50 and 27 puzzles of the same seeds, none with a common factor (15, 21
+and 9 before), and their last tiles take 11, 10 and 11 values (8, 6 and 8 before),
+with odd parts 1/3/5/7 in 9/1/6/11, 14/5/15/16 and 9/1/9/8 puzzles. Medium's
+first-try chance is 25/37/58% (adder puzzles 25/28/50%) and Hard's 6/13/19%; with
+300 and 800 attempts no seed falls back to `CURATED`.
 
 ### Generation
 
@@ -1776,17 +1798,19 @@ from running out of tiles to split; adders add nothing) and a construction style
 v + v, `split-x2` / `split-x4` turn f·v into v and a ×f, and `split-plus2` /
 `split-plus3` turn w into w − k and a +k, each either way round (undoing `num>mul` or
 `mul>num`, `num>add` or `add>num`). An adder only splits w when k < w ≤ (`ADD_REACH` + 1)·k
-(`ADD_REACH` = 3), so the number it meets is at most three times what it adds (+3 meets 1
-to 9, +2 meets 1 to 6) and the sums stay easy to see. Each step adds the next multiplier
-with probability (multipliers left) / (steps left); when no tile can take it yet the
-step splits a number instead. An adder goes in as soon as a number is small enough for
-it. A build that cannot place every wildcard is dropped, so the board gets exactly the
-ones drawn. About one adder build in five is dropped this way (one in three with odd
-part 3, one in twelve without adders), which costs little, since only built boards are
-judged. With an adder the final tile is odd × 2^e, the odd part drawn from
-`ODD_PARTS` (1 or 3, weights 1 and 3) and e lowered by one for 3, and splitting a
-number outside that odd family is `OFF_FAMILY` (8) times as likely, so the adder's
-partner does not stay the one number that gives its merge away. `normalize` then divides every number by the
+(`ADD_REACH` = 15), so the number it meets is at most fifteen times what it adds (+3 meets
+1 to 45, +2 meets 1 to 30) and its sum is at most 48. Each step adds the next wildcard
+with probability (wildcards left) / (steps left); when no tile can take it yet the
+step splits a number instead. A build that cannot place every wildcard is dropped, so
+the board gets exactly the ones drawn, and so is an adder board whose numbers and
+adders share a factor (`commonFactor` above 1), since it plays like a smaller one. On
+4×4 about two adder builds in five are dropped (one in ten for +3 with odd part 1, about
+half for +2, which often leaves every number even; one in twelve without adders), which
+costs little, since only built boards are judged. With an adder the final tile is odd ×
+2^e, the odd part drawn from `ODD_PARTS` (1, 3, 5 or 7 at weights 1, 1, 2 and 2,
+skipping 3 when every adder is +3) and e lowered by ⌊log2 odd⌋, and splitting a number
+outside that odd family is `OFF_FAMILY` (8) times as likely, so the adder's partner
+does not stay the one number that gives its merge away. `normalize` then divides every number by the
 smallest: merges only compare numbers with each other or multiply them, so this keeps
 every merge, contradiction, waste count and hint (`generator-check.js` compares scaled
 copies), and every board starts from 1. Dividing would change what an adder adds, so
@@ -1800,21 +1824,25 @@ reason-solvable 4×4 boards peak below about 2700 states (1712 at most for 24 bo
 with and without ×2), while boards that need search often run far past it. This also
 bounds a hint's cost in the game.
 
-Attempts are counted, never timed (`ATTEMPTS`: 60 / 200 / 400), so `(difficulty,
+Attempts are counted, never timed (`ATTEMPTS`: 60 / 300 / 800), so `(difficulty,
 seed)` always gives the same puzzle in Node and the browser. The PRNG is the
 generator's own mulberry32, seeded with `seed ^ 0x9e3779b9`; repeated boards within a
 seed are skipped by key. The async wrapper yields about every 40 ms for the progress
 bar. When no attempt fits the tier, `CURATED[tier][seed % n]` is used;
 `generator-check.js` re-verifies every curated board; each tier's list includes boards
-with ×2 tiles and one with an adder, and Hard's includes one with two ×2. About 3% of 4×4 attempts qualify for
-Medium and 1.5% for Hard. In Node a puzzle takes a median of 6 ms (Easy), 0.4 s (Medium)
+with ×2 tiles and one with an adder, and Hard's includes one with two ×2. About 2.5–3% of 4×4 attempts qualify for
+Medium and 1% for Hard (2000 and 3000 attempts: 2.5% and 0.9%), so 300 and 800 attempts
+run out about once in a thousand puzzles or less; at 400, Hard ran out on 9 of 120 seeds. In Node a puzzle takes a median of 6 ms (Easy), 0.4 s (Medium)
 and 1.8 s (Hard); the p90 is 1.8 s and 4 s and the worst of 30 seeds 2.3 s and 11 s,
 measured before ×4 (run side by side under the same load, ×4 did not slow it down).
 With +2 and +3 the medians are 6 ms, 0.5 s and 2.4 s, the p90 1.7 s and 5.9 s, and the
 worst 4.2 s (of 100 Medium seeds, one of which fell back to a curated board) and 6.8 s
 (of 30 Hard). With odd parts on adder boards (seven runs side by side, so slower) the
 medians are 5 ms, 0.6 s and 2.8 s, the p90 2.0 s and 7.5 s, and the worst 5.7 s (of
-300 Medium) and 13.4 s (of 120 Hard). About 80–85% of a Medium puzzle's time is the
+300 Medium) and 13.4 s (of 120 Hard). With `ADD_REACH` 15 and 800 Hard attempts (seven
+runs side by side again) the medians are 5 ms, 0.7 s and 2.4 s, the p90 2.4 s and 10 s,
+and the worst 11 s and 34 s (681 attempts); one at a time, the worst of the check's 8
+Hard seeds takes 10.5 s. About 80–85% of a Medium puzzle's time is the
 human path on boards that stop at a step needing search, three quarters of that in the
 solver; `findContradiction` takes about a third of all time and rarely sees a position
 twice, so caching it would not help. A Hard attempt with a multiplier costs about twice one without. Puzzle ids are `fuse-<tier>-<seed base 36>`.
