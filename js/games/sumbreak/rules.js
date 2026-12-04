@@ -20,18 +20,32 @@
 
     const NUMBERS = new Map();
     function num(value) {
-        if (!isPowerOfTwo(value)) throw new RangeError('Number tiles hold a positive power of two: ' + value);
+        if (!Number.isInteger(value) || value < 1) throw new RangeError('Number tiles hold a positive integer: ' + value);
         let tile = NUMBERS.get(value);
         if (!tile) { tile = Object.freeze({ type: 'num', value }); NUMBERS.set(value, tile); }
         return tile;
     }
-    // Multiplier tiles (×2) merge with any touching number and multiply it.
+    // Wildcard tiles merge with any touching number, in either direction: a multiplier (×2, ×4)
+    // multiplies it and an adder (+2, +3) adds to it. Two wildcards never merge.
     const MULTIPLIERS = new Map();
     function mul(factor) {
         if (!isPowerOfTwo(factor) || factor < 2) throw new RangeError('A multiplier tile multiplies by a power of two above 1: ' + factor);
         let tile = MULTIPLIERS.get(factor);
         if (!tile) { tile = Object.freeze({ type: 'mul', factor }); MULTIPLIERS.set(factor, tile); }
         return tile;
+    }
+    const ADDERS = new Map();
+    function add(amount) {
+        if (!Number.isInteger(amount) || amount < 1) throw new RangeError('An adder tile adds a positive integer: ' + amount);
+        let tile = ADDERS.get(amount);
+        if (!tile) { tile = Object.freeze({ type: 'add', amount }); ADDERS.set(amount, tile); }
+        return tile;
+    }
+    function isWildcard(cell) { return !!cell && (cell.type === 'mul' || cell.type === 'add'); }
+    // The odd number left after dividing out every factor of two.
+    function oddPart(n) {
+        while (n % 2 === 0) n /= 2;
+        return n;
     }
 
     // Each tile type owns its token (used for canonical keys and serialization) and parser.
@@ -40,17 +54,20 @@
     const TILE_TYPES = {
         num: { tile: true, token: (t) => String(t.value), parse: (s) => (/^\d+$/.test(s) ? num(Number(s)) : undefined) },
         mul: { tile: true, token: (t) => 'x' + t.factor, parse: (s) => { const m = /^[x×](\d+)$/i.exec(s); return m ? mul(Number(m[1])) : undefined; } },
+        add: { tile: true, token: (t) => '+' + t.amount, parse: (s) => { const m = /^\+(\d+)$/.exec(s); return m ? add(Number(m[1])) : undefined; } },
         block: { tile: false, token: () => '#', parse: (s) => (s === '#' ? BLOCK : undefined) },
     };
 
     // Merge handlers keyed `<source type>><destination type>`; each returns the tile left at
     // the destination, or null when the pair cannot merge. Every caller goes through
-    // `mergeResult`, so play, search, hints and generation share one definition. A multiplier
-    // and a number merge in either direction; two multipliers never merge.
+    // `mergeResult`, so play, search, hints and generation share one definition. A wildcard
+    // and a number merge in either direction; two wildcards never merge.
     const MERGES = {
         'num>num': (src, dst) => (src.value === dst.value ? num(dst.value * 2) : null),
         'num>mul': (src, dst) => num(src.value * dst.factor),
         'mul>num': (src, dst) => num(dst.value * src.factor),
+        'num>add': (src, dst) => num(src.value + dst.amount),
+        'add>num': (src, dst) => num(dst.value + src.amount),
     };
 
     const ADJACENCY = {
@@ -110,7 +127,7 @@
             for (const cell of cells) if (cell !== EMPTY) typeOf(cell);
             return { rows, cols, cells: cells.slice() };
         }
-        // Rows of numbers (0/null/'.' = empty, '#' = blocked, 'x2' = multiplier) or tile objects.
+        // Rows of numbers (0/null/'.' = empty, '#' = blocked, 'x2' / '+3' = wildcard) or tile objects.
         function fromRows(grid) {
             const rows = grid.length, cols = grid[0].length, cells = [];
             for (const row of grid) {
@@ -119,7 +136,7 @@
             }
             return createBoard(rows, cols, cells);
         }
-        // `1 1 2/2 x2 ./# 8 8` — rows separated by '/', cells by spaces or commas.
+        // `1 1 2/2 x2 ./# 8 +3` — rows separated by '/', cells by spaces or commas.
         function parse(text) { return fromRows(String(text).trim().split('/').map((row) => row.trim().split(/[\s,]+/))); }
         function serialize(board) {
             const out = [];
@@ -182,9 +199,10 @@
             for (const cell of board.cells) if (isTile(cell) && cell.type !== 'num') return false;
             return true;
         }
-        // Only numbers and multipliers: the tiles the number invariants understand.
+        // Only numbers and wildcards: the tiles the number invariants understand. Every merge
+        // among them leaves a larger number than either it started from.
         function numeric(board) {
-            for (const cell of board.cells) if (isTile(cell) && cell.type !== 'num' && cell.type !== 'mul') return false;
+            for (const cell of board.cells) if (isTile(cell) && cell.type !== 'num' && !isWildcard(cell)) return false;
             return true;
         }
         // Sum of number tiles; null when other tile types are present (no sum invariant).
@@ -195,14 +213,14 @@
             return total;
         }
         // Neighbours of the number tile at `i` that it could ever merge with: numbers no larger
-        // (larger ones never shrink) and multipliers. Empty cells stay empty, a number cell only
-        // grows or empties, and only a multiplier's cell can take a new value, so no other
+        // (larger ones never shrink) and wildcards. Empty cells stay empty, a number cell only
+        // grows or empties, and only a wildcard's cell can take a new value, so no other
         // neighbour can ever become a partner.
         function partners(board, i) {
             const v = board.cells[i].value;
             return neighbors(board, i).filter((j) => {
                 const c = board.cells[j];
-                return isTile(c) && (c.type === 'mul' || (c.type === 'num' && c.value <= v));
+                return isTile(c) && (isWildcard(c) || (c.type === 'num' && c.value <= v));
             });
         }
         // Connected groups of tile cells, optionally treating `without` as removed.
@@ -223,7 +241,7 @@
         }
 
         // A connected group of number tiles matching `inGroup`, grown from `start`, and whether
-        // a multiplier touches it.
+        // a wildcard touches it.
         function numberGroup(board, start, inGroup, seen) {
             const group = [start];
             let touched = false;
@@ -232,7 +250,7 @@
                 for (const j of neighbors(board, group[k])) {
                     const c = board.cells[j];
                     if (!isTile(c)) continue;
-                    if (c.type === 'mul') touched = true;
+                    if (isWildcard(c)) touched = true;
                     else if (!seen.has(j) && c.type === 'num' && inGroup(c.value)) { seen.add(j); group.push(j); }
                 }
             }
@@ -243,7 +261,7 @@
         // least two tiles can provably never reach a single tile, else null. They are used to
         // prune exact search and to explain hints, so each must be sound under these rules.
         // `numeric` conditions rely on number tiles only growing and only merging with an
-        // equal tile or a multiplier; they are skipped when other tile types are present.
+        // equal tile or a wildcard; they are skipped when other tile types are present.
         const CONDITIONS = [
             {
                 // A number with no possible partner (see `partners`) can never merge.
@@ -273,8 +291,8 @@
                 },
             },
             {
-                // The smallest numbers can only merge with each other or a multiplier, and no new
-                // ones appear, so a connected group of them that no multiplier touches must pair
+                // The smallest numbers can only merge with each other or a wildcard, and no new
+                // ones appear, so a connected group of them that no wildcard touches must pair
                 // off within itself: it needs an even count.
                 id: 'odd-group', numeric: true,
                 check(board, ts) {
@@ -300,26 +318,39 @@
                 },
             },
             {
-                // Numbers below v only merge with equal (hence also below-v) neighbours until they
-                // reach exactly v, so each connected group of below-v numbers must add up to a
-                // multiple of v. (v = 2 × smallest is the odd-group rule.) A multiplier touching
-                // the group could double one of them, so such groups are not checked; no new
-                // multiplier can come to touch it.
+                // Numbers below v only merge with equal (hence also below-v) neighbours, so when
+                // each one is v halved some number of times it doubles up to exactly v before it
+                // can leave its group, and each connected group of below-v numbers must add up to
+                // a multiple of v. A group holding any other number (3 doubles past 8) is not
+                // checked, and neither is one a wildcard touches, since that could change one of
+                // them; no new wildcard can come to touch it. v runs over doublings of the
+                // smallest number of each odd part; for the overall smallest it starts at 4×,
+                // as 2× is the odd-group rule.
                 id: 'subtotal', numeric: true,
                 check(board, ts) {
-                    let min = Infinity, total = 0, boost = 1;
+                    let total = 0, plus = 0, boost = 1;
+                    const least = new Map();
                     for (const i of ts) {
                         const c = board.cells[i];
-                        if (c.type === 'num') { min = Math.min(min, c.value); total += c.value; } else boost *= c.factor;
+                        if (c.type === 'num') {
+                            total += c.value;
+                            const o = oddPart(c.value);
+                            if (!(least.get(o) <= c.value)) least.set(o, c.value);
+                        } else if (c.type === 'mul') boost *= c.factor;
+                        else plus += c.amount;
                     }
-                    for (let v = min * 4; v <= total * boost; v *= 2) {
-                        const seen = new Set();
-                        for (const start of ts) {
-                            const c = board.cells[start];
-                            if (c.type !== 'num' || c.value >= v || seen.has(start)) continue;
-                            const { group, touched } = numberGroup(board, start, (x) => x < v, seen);
-                            const sum = group.reduce((s, j) => s + board.cells[j].value, 0);
-                            if (sum % v && !touched) return { cells: group, sum, below: v };
+                    const top = (total + plus) * boost, min = Math.min(...least.values());
+                    for (const s of [...least.values()].sort((a, b) => a - b)) {
+                        for (let v = s * (s === min ? 4 : 2); v <= top; v *= 2) {
+                            const seen = new Set();
+                            for (const start of ts) {
+                                const c = board.cells[start];
+                                if (c.type !== 'num' || c.value >= v || seen.has(start)) continue;
+                                const { group, touched } = numberGroup(board, start, (x) => x < v, seen);
+                                if (touched || !group.every((j) => isPowerOfTwo(v / board.cells[j].value))) continue;
+                                const sum = group.reduce((acc, j) => acc + board.cells[j].value, 0);
+                                if (sum % v) return { cells: group, sum, below: v };
+                            }
                         }
                     }
                     return null;
@@ -328,7 +359,7 @@
             {
                 // A tile worth half the total can only take part in the final merge, so every
                 // other tile must combine without passing through its cell. Needs a fixed
-                // total: skipped while a multiplier is on the board.
+                // total: skipped while a wildcard is on the board.
                 id: 'half', numeric: true,
                 check(board, ts) {
                     const total = numberTotal(board);
@@ -361,7 +392,7 @@
         function findContradiction(board) { return contradictions(board, false)[0] || null; }
 
         return {
-            adjacency: cfg.adjacency, EMPTY, BLOCK, num, mul,
+            adjacency: cfg.adjacency, EMPTY, BLOCK, num, mul, add, isWildcard,
             isTile, token, parseToken, createBoard, withCells, fromRows, parse, serialize, key,
             neighbors, adjacent, mergeResult, canMerge, applyMerge, legalMoves,
             tiles, tileCount, status, numbersOnly, numeric, numberTotal, partners, tileGroups,
@@ -373,5 +404,5 @@
     function sameMove(a, b) { return !!a && !!b && a.from === b.from && a.to === b.to; }
     function moveKey(m) { return m.from + '>' + m.to; }
 
-    return { EMPTY, BLOCK, num, mul, isPowerOfTwo, TILE_TYPES, MERGES, ADJACENCY, createRules, DEFAULT: createRules(), sameMove, moveKey };
+    return { EMPTY, BLOCK, num, mul, add, isWildcard, isPowerOfTwo, oddPart, TILE_TYPES, MERGES, ADJACENCY, createRules, DEFAULT: createRules(), sameMove, moveKey };
 });

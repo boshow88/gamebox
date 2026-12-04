@@ -66,14 +66,22 @@ assert.deepEqual(Reasoning.forcedPairs(R, R.parse('8 x2 4')), []);
 assert.equal(Reasoning.nextStep(R, R.parse('x2 x2')).technique, 'dead-end', 'two ×2 tiles alone are stuck');
 assert.equal(Reasoning.mergeSize(R.parse('8 x2'), { from: 1, to: 0 }), 8, 'a ×2 merge is as big as its number');
 assert.equal(Reasoning.mergeSize(R.parse('8 x2'), { from: 0, to: 1 }), 8);
+// Adders likewise: the 4 has to use the +2 first to make a 6 beside the 6.
+assert.deepEqual(Reasoning.forcedPairs(R, R.parse('6 +2 4')), []);
+{
+    const s = Reasoning.nextStep(R, R.parse('6 +2 4'));
+    assert.equal(s.technique, 'eliminate');
+    assert.deepEqual([s.move.from, s.move.to], [2, 1]);
+}
+assert.equal(Reasoning.mergeSize(R.parse('5 +3'), { from: 1, to: 0 }), 5, 'an adder merge is as big as its number');
 
 // Every reachable state of generated boards: every candidate step on a solvable board wins,
 // every refuted merge loses, explainDead never fires on a solvable board, and nextStep only
 // recommends winning merges with all equivalent alternatives listed.
-// A third of the 3×3 boards carry ×2 or ×4 tiles; the last is a 3×4 board.
+// A third of the 3×3 boards carry wildcard tiles; the last is a 3×4 board.
 const rng = Gen.makeRng(4242), styles = Object.keys(Gen.STYLES), exps = Gen.EXPONENTS[9];
-const techniques = {}, reasons = {}, mixes = [[2], [2, 2], [4], [2, 4], [2], [4, 2]];
-let states = 0, unsolvableStates = 0, unexplained = 0, mulStates = 0;
+const techniques = {}, reasons = {}, mixes = [[2], [R.add(2)], [4], [2, R.add(3)], [R.add(3)], [4, 2]];
+let states = 0, unsolvableStates = 0, unexplained = 0, mulStates = 0, addStates = 0;
 for (let n = 0; n < 19; n++) {
     const cols = n === 18 ? 4 : 3, muls = n % 3 === 2 ? mixes[(n - 2) / 3] : [];
     const built = Gen.reverseBuild(rng, 3, cols, (cols === 4 ? 6 : exps[n % exps.length]) + Gen.lift(muls), styles[n % styles.length], muls);
@@ -87,7 +95,8 @@ for (let n = 0; n < 19; n++) {
         seen.add(k);
         if (R.tileCount(b) < 2) continue;
         states++;
-        if (!R.numbersOnly(b)) mulStates++;
+        if (b.cells.some((c) => c && c.type === 'mul')) mulStates++;
+        if (b.cells.some((c) => c && c.type === 'add')) addStates++;
         const exact = solver.analyze(b);
         const outcome = (m) => { const hit = exact.moves.find((x) => same(x, m)); return hit ? hit.outcome : 'lose'; };
         const dead = Reasoning.explainDead(R, b);
@@ -137,6 +146,7 @@ for (let n = 0; n < 19; n++) {
 }
 assert.ok(states > 2000, `states checked (${states})`);
 assert.ok(mulStates > 300, `states with a multiplier checked (${mulStates})`);
+assert.ok(addStates > 100, `states with an adder checked (${addStates})`);
 for (const id of ['final', 'lone', 'only-pair', 'forced-pair', 'trial', 'search']) assert.ok(techniques[id] > 0, `technique ${id} exercised`);
 for (const id of ['dead-end', 'stuck']) assert.ok(reasons[id] > 0, `reason ${id} exercised`);
 
@@ -148,13 +158,13 @@ for (const id of ['dead-end', 'stuck']) assert.ok(reasons[id] > 0, `reason ${id}
     assert.ok(capped.steps.every((s) => s.level <= 2 || s.level === Reasoning.SEARCH));
 }
 
-// Trial merges recomputed from the definition: smallest first (the number a ×2 doubles
-// counts for a ×2 merge; board order among equals), skipping results with a dead end or a
+// Trial merges recomputed from the definition: smallest first (the number a wildcard changes
+// counts for a wildcard merge; board order among equals), skipping results with a dead end or a
 // level <= 2 contradiction, undoing when stuck, remembering failed positions.
 function trialReference(board) {
     const failed = new Set();
     let merges = 0;
-    const size = (b, m) => (b.cells[m.from].type === 'mul' ? b.cells[m.to].value : b.cells[m.from].value);
+    const size = (b, m) => (R.isWildcard(b.cells[m.from]) ? b.cells[m.to].value : b.cells[m.from].value);
     const solve = (b) => {
         if (R.tileCount(b) === 1) return true;
         if (failed.has(R.key(b))) return false;
@@ -170,8 +180,8 @@ function trialReference(board) {
 }
 
 // First-try chance recomputed from the definition: the first obvious pair (the only pair
-// that can merge; else, on boards of numbers and ×2 tiles, a number whose one possible
-// partner, an equal number or a smaller one or a ×2, is an equal number) merges, a lone
+// that can merge; else, on boards of numbers and wildcards, a number whose one possible
+// partner, an equal number or a smaller one or a wildcard, is an equal number) merges, a lone
 // tile into its partner and otherwise in a direction not visibly lost; with no obvious pair,
 // any merge not visibly lost, all equally likely. No undo.
 function firstTryReference(board) {
@@ -182,12 +192,12 @@ function firstTryReference(board) {
     function obvious(b) {
         const legal = R.legalMoves(b), pairs = new Set(legal.map((m) => Math.min(m.from, m.to) + ':' + Math.max(m.from, m.to)));
         if (pairs.size === 1) { const [x, y] = [...pairs][0].split(':').map(Number); return fine(b, both(b, x, y)); }
-        if (!b.cells.every((c) => !R.isTile(c) || c.type === 'num' || c.type === 'mul')) return null;
+        if (!b.cells.every((c) => !R.isTile(c) || c.type === 'num' || R.isWildcard(c))) return null;
         for (let x = 0; x < b.cells.length; x++) {
             const c = b.cells[x];
             if (!c || c.type !== 'num') continue;
             const near = R.neighbors(b, x).filter((j) => R.isTile(b.cells[j]));
-            const partners = near.filter((j) => b.cells[j].type === 'mul' || b.cells[j].value <= c.value);
+            const partners = near.filter((j) => R.isWildcard(b.cells[j]) || b.cells[j].value <= c.value);
             if (partners.length !== 1 || b.cells[partners[0]].type !== 'num' || b.cells[partners[0]].value !== c.value) continue;
             return near.length === 1 ? [{ from: x, to: partners[0] }] : fine(b, both(b, x, partners[0]));
         }
@@ -210,8 +220,8 @@ function firstTryReference(board) {
 // minimum on a solvable board, reproducible, capped, and finite on lost boards.
 let backtracked = 0, guessed = 0;
 for (let n = 0; n < 40; n++) {
-    const muls = n % 3 === 0 ? [n % 2 ? 4 : 2] : [];
-    const built = Gen.reverseBuild(rng, 3, 3, exps[n % exps.length] + Gen.lift(muls), styles[(n + 1) % styles.length], muls);
+    const wilds = n % 3 === 0 ? [[2, 4, R.add(2), R.add(3)][(n / 3) % 4]] : [];
+    const built = Gen.reverseBuild(rng, 3, 3, exps[n % exps.length] + Gen.lift(wilds), styles[(n + 1) % styles.length], wilds);
     if (!built) continue;
     const path = Reasoning.humanPath(R, built.board);
     assert.equal(path.complete, true);
@@ -274,5 +284,5 @@ for (const text of ['2 * 2/4 4 8', '* 1 1/2 * 4', '4 4 */8 * 16', '1 1 */2 4 *',
 }
 assert.ok(starSteps > 5, `special-tile steps exercised (${starSteps})`);
 
-console.log(`sumbreak reasoning: ok (${states} states, ${mulStates} with a multiplier, ${unsolvableStates} lost, ${unexplained} lost without a deduction; ` +
+console.log(`sumbreak reasoning: ok (${states} states, ${mulStates} with a multiplier, ${addStates} with an adder, ${unsolvableStates} lost, ${unexplained} lost without a deduction; ` +
     `next steps ${JSON.stringify(techniques)}; refutations ${JSON.stringify(reasons)}; first-try reference on 40 boards, ${guessed} losable)`);

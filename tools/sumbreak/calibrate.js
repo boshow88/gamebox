@@ -10,7 +10,7 @@
  *   combos    `samples` 4×4 boards per exponent, style and ×2 count: how often each yields a
  *             hard puzzle and the generator time per hit
  *   generate  the real generator per tier: time per puzzle, attempts, curated fallbacks, the
- *             shapes and multipliers served, waste and first-try win chance */
+ *             shapes and wildcards served, waste and first-try win chance */
 'use strict';
 const Rules = require('../../js/games/sumbreak/rules.js');
 const Solver = require('../../js/games/sumbreak/solver.js');
@@ -96,7 +96,7 @@ if (process.argv.includes('--combos')) {
     const rng = Gen.makeRng(777), out = [];
     for (const e of Gen.EXPONENTS[16]) {
         for (const style of Object.keys(Gen.STYLES)) {
-            for (const [muls] of Gen.MULS.hard[16]) {
+            for (const [muls] of Gen.WILD_COUNTS.hard[16]) {
                 let ms = 0, hits = 0, n = 0;
                 for (let k = 0; k < samples; k++) {
                     const built = Gen.reverseBuild(rng, 4, 4, e + muls, style, muls);
@@ -123,8 +123,8 @@ if (!process.argv.includes('--skip-generate')) {
             times.push(Date.now() - t);
             tries.push(p.attempts);
             if (p.source === 'curated') { curated++; continue; }
-            const board = R.parse(p.board), factors = board.cells.filter((c) => c.type === 'mul').map((c) => 'x' + c.factor).sort();
-            const shape = `${p.rows}×${p.cols}${factors.length ? ' ' + factors.join('+') : ''}`;
+            const board = R.parse(p.board), wilds = board.cells.filter(R.isWildcard).map(R.token).sort();
+            const shape = `${p.rows}×${p.cols}${wilds.length ? ' ' + wilds.join(' ') : ''}`;
             shapes[shape] = (shapes[shape] || 0) + 1;
             wastes.push(Reasoning.trialMerges(R, board, 20000) - (R.tileCount(board) - 1));
             chances.push(firstTry(board));

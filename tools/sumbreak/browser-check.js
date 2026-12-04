@@ -1,7 +1,7 @@
 /** node tools/sumbreak/browser-check.js [chrome-path] [--shots] — Sumbreak in real headless Chrome
  * over CDP: the shared puzzle layout (compared with Tango), mouse, touch and keyboard merging,
  * undo / reset, hints, dead ends, the solution overlay, win and new game, rectangular boards,
- * ×2 and ×4 tiles, difficulty-chosen shapes and old links, puzzles made ahead in a worker (and
+ * ×2, ×4, +2 and +3 tiles, difficulty-chosen shapes and old links, puzzles made ahead in a worker (and
  * without one), language, responsive layout, the launcher card, and smoke loads of other
  * puzzle pages.
  * Every UI move is mirrored by the Node engine and the rendered board compared.
@@ -67,6 +67,17 @@ function pickMul() {
     }
     throw new Error('No hard puzzle with a ×4 tile');
 }
+// An easy puzzle with an adder, a number merging onto it and the adder merging onto a number.
+function pickAdd() {
+    for (let seed = 1; seed < 300; seed++) {
+        const p = Gen.generate({ difficulty: 'easy', seed });
+        const start = R.parse(p.board), moves = R.legalMoves(start), isAdd = (i) => start.cells[i].type === 'add';
+        const into = moves.find((m) => isAdd(m.to) && R.status(R.applyMerge(start, m)) === 'playing');
+        const onto = moves.find((m) => isAdd(m.from) && R.status(R.applyMerge(start, m)) === 'playing');
+        if (into && onto) return { p, start, into, onto };
+    }
+    throw new Error('No easy puzzle with an adder');
+}
 
 // `hits` counts requests per path; paths in `blocked` answer 404 without counting as missing.
 function serve(missing, hits, blocked) {
@@ -122,7 +133,7 @@ function connect(wsUrl) {
 }
 
 (async () => {
-    const pick = pickPuzzle(), mulPick = pickMul();
+    const pick = pickPuzzle(), mulPick = pickMul(), addPick = pickAdd();
     const missing = [], errors = [], hits = {}, blocked = new Set();
     const server = serve(missing, hits, blocked);
     const WORKER = '/js/games/sumbreak/worker.js', workers = () => hits[WORKER] || 0;
@@ -187,25 +198,29 @@ function connect(wsUrl) {
         const noErrors = (where) => { assert.deepEqual(errors, [], 'page errors on ' + where); assert.deepEqual(missing, [], 'missing files on ' + where); };
 
         // Board as rendered: each tile group sits at its cell centre (GAP + CELL/2 + k·(CELL+GAP));
-        // a multiplier tile reads "×2" or "×4" and is filled violet.
+        // a multiplier tile reads "×2" or "×4" and is filled violet, an adder reads "+2" or "+3"
+        // and is filled orange.
         let shape = { rows: 3, cols: 3 };
         const readBoard = () => evaluate(`(() => {
-            const rows = ${shape.rows}, cols = ${shape.cols}, out = Array(rows * cols).fill('.'), violet = [];
+            const rows = ${shape.rows}, cols = ${shape.cols}, out = Array(rows * cols).fill('.'), violet = [], orange = [];
             const at = (g) => /translate\\(([-\\d.]+) ([-\\d.]+)\\)/.exec(g.getAttribute('transform')).slice(1).map(Number);
             for (const g of document.querySelectorAll('#board .sumbreak-tiles > g')) {
                 const inner = g.firstElementChild;
                 if (inner.classList.contains('sumbreak-ghost')) continue;
                 const [x, y] = at(g), i = Math.round((y - 58) / 108) * cols + Math.round((x - 58) / 108);
                 out[i] = inner.querySelector('text').textContent;
-                if (inner.querySelector('rect').getAttribute('fill') === '#7c3aed') violet.push(i);
+                const fill = inner.querySelector('rect').getAttribute('fill');
+                if (fill === '#7c3aed') violet.push(i);
+                if (fill === '#c2410c') orange.push(i);
             }
-            return { cells: Array.from({ length: rows }, (_, r) => out.slice(r * cols, r * cols + cols).join(' ')).join('/'), violet };
+            return { cells: Array.from({ length: rows }, (_, r) => out.slice(r * cols, r * cols + cols).join(' ')).join('/'), violet, orange };
         })()`);
         const expectBoard = async (board, what) => {
             shape = board;
             const seen = await readBoard();
             assert.equal(seen.cells, R.serialize(board).replace(/x(\d+)/g, '×$1'), what);
             assert.deepEqual(seen.violet, R.tiles(board).filter((i) => board.cells[i].type === 'mul'), what + ': multipliers are violet');
+            assert.deepEqual(seen.orange, R.tiles(board).filter((i) => board.cells[i].type === 'add'), what + ': adders are orange');
         };
         const point = (i) => evaluate(`(() => {
             const svg = document.getElementById('board');
@@ -243,12 +258,13 @@ function connect(wsUrl) {
         });
         const ringed = (drawn) => ({ from: drawn.rings[0], to: drawn.rings[1] });
         // A tile the open hint calls "ringed in red" has a red ring, and only then; every
-        // multiplier it names is drawn as a tile.
+        // multiplier or adder it names is drawn as a tile.
         const refRingsMatch = async () => {
             const says = await text('#hint-banner'), rings = await count('#board .sumbreak-ref-ring');
             assert.equal(rings > 0, /ringed in red/.test(says), `red rings ${rings} for: ${says}`);
             if (/the two \d+s ringed in red/.test(says)) assert.equal(rings, 2, 'two tiles ringed in red');
-            assert.equal(await count('#hint-banner .sumbreak-chip'), (says.match(/×\d+/g) || []).length, `multipliers drawn as tiles in: ${says}`);
+            assert.equal(await count('#hint-banner .sumbreak-chip'), (says.match(/×\d+|\+\d+/g) || []).length, `wildcards drawn as tiles in: ${says}`);
+            assert.equal(await count('#hint-banner .sumbreak-chip.add'), (says.match(/\+\d+/g) || []).length, `adders drawn as orange tiles in: ${says}`);
         };
         // The page chrome a player sees, to compare with the other LinkedIn-style puzzles.
         const layoutOf = () => evaluate(`(() => {
@@ -313,6 +329,7 @@ function connect(wsUrl) {
         assert.deepEqual(page.below, tango.below, 'below the board: hint banner, then how to play');
         assert.equal(await evaluate(`!!document.getElementById('size-seg')`), false, 'no board size selector');
         assert.equal(await evaluate(`document.querySelectorAll('.game-footer [data-i18n="sumbreakHelpMulHtml"] .sumbreak-chip').length`), 4, 'how to play explains ×2 and ×4 tiles, drawn as tiles');
+        assert.equal(await evaluate(`document.querySelectorAll('.game-footer [data-i18n="sumbreakHelpAddHtml"] .sumbreak-chip.add').length`), 4, 'how to play explains +2 and +3 tiles, drawn as orange tiles');
         assert.equal(await evaluate(`document.querySelector('#difficulty-seg .active').dataset.value`), p.difficulty);
         assert.equal(await urlParam('size'), null);
         for (const gone of ['sumbreak-analysis', 'sumbreak-feedback', 'sumbreak-win', 'sumbreak-dead', 'sumbreak-next', 'sumbreak-level', 'sumbreak-code', 'sumbreak-tiles']) {
@@ -574,6 +591,42 @@ function connect(wsUrl) {
         assert.equal(await hidden('#win-message'), false, 'solved once the multipliers are used up');
         noErrors('sumbreak multiplier tiles');
 
+        // ---------- +2 and +3 tiles: add to any touching number, either way, and must be used ----------
+        const { start: addStart, into: addInto, onto: addOnto } = addPick;
+        await open(sumbreakPage('easy', addPick.p.seed));
+        await ready();
+        await expectBoard(addStart, 'an easy puzzle with an adder matches its seed');
+        await shot('add');
+        const intoAmount = addStart.cells[addInto.to].amount, addend = addStart.cells[addInto.from].value;
+        await click(addInto.from);
+        await click(addInto.to);
+        await expectBoard(R.applyMerge(addStart, addInto), 'a number merged onto an adder');
+        assert.equal(await live(), `Merged into ${addend + intoAmount}.`, `${addend} onto +${intoAmount} makes ${addend + intoAmount}`);
+        await clickEl('#undo-btn');
+        await expectBoard(addStart, 'undo an adder merge');
+        const ontoAmount = addStart.cells[addOnto.from].amount, addDest = addStart.cells[addOnto.to].value;
+        await click(addOnto.from);
+        assert.equal(await live(), `Selected +${ontoAmount}. Tap a highlighted neighbour to merge into it.`);
+        const addNeighbours = R.neighbors(addStart, addOnto.from).filter((j) => addStart.cells[j] && addStart.cells[j].type === 'num');
+        assert.equal(await count('#board .sumbreak-target'), addNeighbours.length, 'an adder can merge onto every touching number');
+        await shot('add-selected');
+        await click(addOnto.to);
+        await expectBoard(R.applyMerge(addStart, addOnto), `+${ontoAmount} merged onto a number`);
+        assert.equal(await live(), `Merged into ${addDest + ontoAmount}.`, `+${ontoAmount} onto ${addDest} adds in place`);
+        await clickEl('#reset-btn');
+        await clickEl('#hint-btn');
+        assert.equal(await hidden('#hint-banner'), false);
+        await refRingsMatch();
+        await shot('hint-add');
+        await clickEl('#hint-btn');
+        await clickEl('#reveal-btn');
+        assert.deepEqual(await revealDrawn(), planned(addPick.p.solution[0], R.tileCount(addStart) - 1), 'reveal draws every merge, adders included');
+        await shot('reveal-add');
+        await clickEl('#reveal-btn');
+        await expectBoard(await play(addPick.p.solution, addStart), 'a solution using the adder');
+        assert.equal(await hidden('#win-message'), false, 'solved once the adder is used up');
+        noErrors('sumbreak adder tiles');
+
         // An old link with a board size opens the puzzle for its difficulty and seed, and the
         // size drops out of the address.
         await open(`/games/sumbreak.html?size=4&diff=easy&seed=${(12345).toString(36)}`);
@@ -613,12 +666,12 @@ function connect(wsUrl) {
         assert.equal(await text('#reveal-btn'), '解答');
         await clickEl('#hint-btn');
         assert.match(await text('#hint-banner'), /[\u4e00-\u9fff]/);
-        // Chinese copy has no ASCII spaces next to Chinese text; ×2 and ×4 are set apart as tiles instead.
+        // Chinese copy has no ASCII spaces next to Chinese text; ×2, ×4, +2 and +3 are set apart as tiles instead.
         const spaced = /[\u4e00-\u9fff，。：；] | [\u4e00-\u9fff，。：；]/;
         assert.doesNotMatch(await text('#hint-banner'), spaced, 'no spaces in the Chinese hint');
         const help = await evaluate(`[...document.querySelectorAll('.game-footer li')].map((li) => li.textContent)`);
         for (const line of help) assert.doesNotMatch(line, spaced, `no spaces in the Chinese help: ${line}`);
-        assert.equal(await count('.game-footer .sumbreak-chip'), 4, 'the Chinese help draws ×2 and ×4 as tiles');
+        assert.equal(await count('.game-footer .sumbreak-chip'), 8, 'the Chinese help draws ×2, ×4, +2 and +3 as tiles');
         await shot('zh-hint');
         await clickEl('#lang-toggle [data-lang="en"]');
         assert.match(await text('#hint-banner'), /^[\x20-\x7e]+$/, 'the open hint follows the language');
@@ -726,7 +779,7 @@ function connect(wsUrl) {
             noErrors(id);
         }
         console.log(`sumbreak browser: ok (${p.difficulty} ${start.rows}×${start.cols} seed ${p.seed.toString(36)}, ${solution.length}-merge solution, ghost frames ${ghost}; ` +
-            `hard ×4 seed ${mulPick.p.seed} load ${loadMs} ms (Node ${mulPick.ms} ms), hint ${hintMs} ms, reveal ${revealMs} ms; smoke ${SMOKE.length} pages)`);
+            `hard ×4 seed ${mulPick.p.seed} load ${loadMs} ms (Node ${mulPick.ms} ms), hint ${hintMs} ms, reveal ${revealMs} ms; easy adder seed ${addPick.p.seed}; smoke ${SMOKE.length} pages)`);
         if (shots) console.log(shots.join('\n'));
     } finally {
         if (cdp) cdp.close();

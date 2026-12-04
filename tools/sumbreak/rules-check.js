@@ -13,8 +13,9 @@ assert.equal(R.key(b0), '1,1,2,2,4,.,#,8,8,');
 assert.equal(b0.cells[5], R.EMPTY);
 assert.equal(b0.cells[6], R.BLOCK);
 assert.equal(R.num(4), R.num(4), 'number tiles are interned');
-assert.throws(() => R.num(3), RangeError);
+assert.equal(R.num(3).value, 3, 'any positive integer');
 assert.throws(() => R.num(0), RangeError);
+assert.throws(() => R.num(1.5), RangeError);
 assert.throws(() => R.parse('1 x/2 2'), SyntaxError);
 assert.throws(() => R.parse('1 1/2'), RangeError);
 assert.deepEqual(R.fromRows([[2, 0], ['#', null]]).cells, [R.num(2), R.EMPTY, R.BLOCK, R.EMPTY]);
@@ -107,18 +108,43 @@ assert.ok(has('2 2 8 x2/4 4 . .', 'subtotal'), 'a ×2 elsewhere keeps the group 
 assert.ok(has('4 16 4/. 8 .', 'half') && !has('4 16 4/x2 8 .', 'half'), 'no half rule while a ×2 is on the board');
 assert.ok(!has('2 2 2/8 x4 .', 'odd-group') && !has('2 2 8/4 4 x4', 'subtotal'), 'a ×4 touching the group counts like a ×2');
 
-// Random play: every merge doubles the number involved (or multiplies it by the multiplier),
-// removes exactly one tile, empties its source for good, and never touches an empty or
-// blocked cell; the number total only changes when a multiplier is used. Reverse-built
-// solutions replay to one tile.
+// +k tiles: wildcards like ×2 that add k instead, in either direction. No two wildcards merge.
+const ab = R.parse('5 +3 4/. x2 +2');
+assert.equal(R.serialize(ab), '5 +3 4/. x2 +2');
+assert.equal(ab.cells[1], R.add(3), 'adders are interned');
+assert.equal(R.add(3), Rules.add(3));
+assert.throws(() => R.add(0), RangeError);
+assert.throws(() => R.parse('+0 2'), RangeError);
+assert.ok(R.isWildcard(R.add(2)) && R.isWildcard(R.mul(2)) && !R.isWildcard(R.num(2)) && !R.isWildcard(R.EMPTY));
+assert.equal(R.serialize(R.applyMerge(ab, { from: 0, to: 1 })), '. 8 4/. x2 +2', '5 onto +3 leaves 8 in the +3 cell');
+assert.equal(R.serialize(R.applyMerge(ab, { from: 1, to: 0 })), '8 . 4/. x2 +2', '+3 onto 5 adds to it in place');
+assert.equal(R.serialize(R.applyMerge(ab, { from: 1, to: 2 })), '5 . 7/. x2 +2', 'any number');
+assert.equal(R.serialize(R.applyMerge(ab, { from: 5, to: 2 })), '5 +3 6/. x2 .');
+assert.equal(R.canMerge(ab, 1, 4), false, 'an adder and a multiplier never merge');
+assert.equal(R.canMerge(ab, 4, 5), false);
+assert.equal(R.canMerge(R.parse('+2 +3'), 0, 1), false, 'two adders never merge');
+assert.equal(R.numeric(ab), true);
+assert.equal(R.numberTotal(ab), null, 'no fixed total while an adder is on the board');
+assert.deepEqual(R.partners(R.parse('8 +2/16 4'), 3), [1], 'an adder is a possible partner');
+assert.ok(has('3 6/. 4', 'stuck') && !has('3 6/+2 4', 'stuck'), 'an adder neighbour is a partner');
+assert.ok(has('3 3 3/8 4 .', 'odd-group') && !has('3 3 3/8 +2 .', 'odd-group'), 'an adder can absorb the odd one');
+assert.ok(has('3 3 12/6 6 .', 'subtotal') && !has('3 3 12/6 6 +3', 'subtotal'), 'groups of 3s and 6s fill up 12s');
+assert.ok(!has('2 6 8/2 . .', 'subtotal'), 'a group holding a number that doubles past v is not checked');
+assert.ok(has('4 16 4/. 8 .', 'half') && !has('4 16 4/+2 8 .', 'half'), 'no half rule while an adder is on the board');
+
+// Random play: every merge doubles the number involved (or multiplies it by the multiplier,
+// or adds the adder), removes exactly one tile, empties its source for good, and never
+// touches an empty or blocked cell; the number total only changes when a wildcard is used.
+// Reverse-built solutions replay to one tile.
 const numberSum = (b) => b.cells.reduce((s, c) => s + (c && c.type === 'num' ? c.value : 0), 0);
-const rng = Gen.makeRng(99), mixes = [[], [2], [4], [2, 4], [2, 2]];
-let mulMerges = 0, x4Merges = 0;
-for (let n = 0; n < 400; n++) {
-    const rows = 2 + Math.floor(rng() * 2), muls = mixes[n % mixes.length];
-    const built = Gen.reverseBuild(rng, rows, 3, 3 + Math.floor(rng() * 4) + Gen.lift(muls), ['even', 'mixed', 'deep'][n % 3], muls);
+const rng = Gen.makeRng(99), mixes = [[], [2], [4], [2, 4], [2, 2], [R.add(2)], [R.add(3)], [2, R.add(3)]];
+let mulMerges = 0, x4Merges = 0, addMerges = 0;
+for (let n = 0; n < 640; n++) {
+    const rows = 2 + Math.floor(rng() * 2), wilds = mixes[n % mixes.length];
+    const built = Gen.reverseBuild(rng, rows, 3, 3 + Math.floor(rng() * 4) + Gen.lift(wilds), ['even', 'mixed', 'deep'][n % 3], wilds);
     if (!built) continue;
-    assert.deepEqual(built.board.cells.filter((c) => c.type === 'mul').map((c) => c.factor).sort(), muls.slice().sort(), 'the requested multipliers');
+    const tokens = (cells) => cells.map((w) => R.token(typeof w === 'number' ? R.mul(w) : w)).sort();
+    assert.deepEqual(tokens(built.board.cells.filter(R.isWildcard)), tokens(wilds), 'the requested wildcards');
     let replay = built.board;
     for (const m of built.solution) replay = R.applyMerge(replay, m);
     assert.equal(R.status(replay), 'won', 'the construction is a solution');
@@ -129,15 +155,17 @@ for (let n = 0; n < 400; n++) {
         for (const m of moves) {
             assert.ok(R.isTile(b.cells[m.from]) && R.isTile(b.cells[m.to]));
             assert.ok(!emptied.has(m.from) && !emptied.has(m.to));
-            assert.ok(b.cells[m.from].type === 'num' || b.cells[m.to].type === 'num', 'two multipliers never merge');
+            assert.ok(b.cells[m.from].type === 'num' || b.cells[m.to].type === 'num', 'two wildcards never merge');
         }
         const m = moves[Math.floor(rng() * moves.length)], next = R.applyMerge(b, m);
         const src = b.cells[m.from], dst = b.cells[m.to], number = src.type === 'num' ? src.value : dst.value;
-        const mul = src.type === 'mul' ? src : dst.type === 'mul' ? dst : null, factor = mul ? mul.factor : 2;
-        assert.equal(next.cells[m.to].value, factor * number);
-        if (mul) mulMerges++;
-        if (factor === 4) x4Merges++;
-        assert.equal(numberSum(next), numberSum(b) + (mul ? (factor - 1) * number : 0));
+        const wild = R.isWildcard(src) ? src : R.isWildcard(dst) ? dst : null;
+        const made = !wild ? 2 * number : wild.type === 'mul' ? wild.factor * number : number + wild.amount;
+        assert.equal(next.cells[m.to].value, made);
+        if (wild && wild.type === 'mul') mulMerges++;
+        if (wild && wild.factor === 4) x4Merges++;
+        if (wild && wild.type === 'add') addMerges++;
+        assert.equal(numberSum(next), numberSum(b) - (wild ? number : 2 * number) + made);
         assert.equal(R.tileCount(next), R.tileCount(b) - 1);
         assert.equal(next.cells[m.from], R.EMPTY);
         emptied.add(m.from);
@@ -146,6 +174,7 @@ for (let n = 0; n < 400; n++) {
     }
 }
 assert.ok(mulMerges > 100 && x4Merges > 50, `multiplier merges were played (${mulMerges}, ${x4Merges} with ×4)`);
+assert.ok(addMerges > 100, `adder merges were played (${addMerges})`);
 
 // Crafted contradictions, each with the evidence the hints explain.
 const expect = (text, id, check) => {
@@ -169,14 +198,15 @@ function bruteSolvable(b) {
     if (R.tileCount(b) === 1) return true;
     return R.legalMoves(b).some((m) => bruteSolvable(R.applyMerge(b, m)));
 }
-let checked = 0, checkedMul = 0;
-const values = [1, 1, 1, 2, 2, 2, 4, 4, 8, 16];
-for (let n = 0; n < 8000; n++) {
-    const rows = 2 + Math.floor(rng() * 2), cols = 2 + Math.floor(rng() * 2), mulRate = n % 2 ? 0.15 : 0;
-    const cells = [];
+let checked = 0, checkedMul = 0, checkedAdd = 0, checkedOdd = 0;
+const powers = [1, 1, 1, 2, 2, 2, 4, 4, 8, 16], mixed = [1, 1, 2, 2, 3, 3, 4, 5, 6, 6, 8, 12];
+const wildcards = [R.mul(2), R.mul(4), R.add(1), R.add(2), R.add(3)];
+for (let n = 0; n < 12000; n++) {
+    const rows = 2 + Math.floor(rng() * 2), cols = 2 + Math.floor(rng() * 2), wildRate = n % 2 ? 0.15 : 0;
+    const values = n % 3 ? powers : mixed, cells = [];
     for (let i = 0; i < rows * cols; i++) {
         const r = rng();
-        cells.push(r < 0.2 ? R.EMPTY : r < 0.2 + mulRate ? R.mul(r < 0.2 + mulRate / 3 ? 4 : 2) : R.num(values[Math.floor(rng() * values.length)]));
+        cells.push(r < 0.2 ? R.EMPTY : r < 0.2 + wildRate ? wildcards[Math.floor(rng() * wildcards.length)] : R.num(values[Math.floor(rng() * values.length)]));
     }
     if (!cells.some((c) => c !== R.EMPTY)) continue;
     const b = R.createBoard(rows, cols, cells);
@@ -184,11 +214,15 @@ for (let n = 0; n < 8000; n++) {
     for (const c of R.contradictions(b)) {
         assert.equal(bruteSolvable(b), false, `${c.id} claimed on solvable ${R.serialize(b)}`);
         checked++;
-        if (!R.numbersOnly(b)) checkedMul++;
+        if (b.cells.some((x) => x && x.type === 'mul')) checkedMul++;
+        if (b.cells.some((x) => x && x.type === 'add')) checkedAdd++;
+        if (b.cells.some((x) => x && x.type === 'num' && !Rules.isPowerOfTwo(x.value))) checkedOdd++;
     }
 }
 assert.ok(checked > 1000, `contradictions were exercised (${checked})`);
 assert.ok(checkedMul > 500, `contradictions were exercised with ×2 and ×4 tiles (${checkedMul})`);
+assert.ok(checkedAdd > 500, `contradictions were exercised with adders (${checkedAdd})`);
+assert.ok(checkedOdd > 500, `contradictions were exercised with numbers other than powers of two (${checkedOdd})`);
 
 // Extensibility: a test-only tile type plugs into the same validation. Number-specific
 // conditions switch off once other tile types are present; connectivity still applies.
@@ -208,4 +242,4 @@ assert.equal(X.contradictions(xb).some((c) => c.id === 'stuck'), false, 'number-
 assert.equal(X.findContradiction(X.parse('* . 2')).id, 'split');
 assert.throws(() => R.parse('*'), SyntaxError, 'the default rules do not know test-only tiles');
 
-console.log(`sumbreak rules: ok (${checked} contradiction claims cross-checked, ${checkedMul} with multipliers; ${mulMerges} random multiplier merges, ${x4Merges} with ×4)`);
+console.log(`sumbreak rules: ok (${checked} contradiction claims cross-checked, ${checkedMul} with multipliers, ${checkedAdd} with adders, ${checkedOdd} with other numbers; ${mulMerges} random multiplier merges, ${x4Merges} with ×4; ${addMerges} adder merges)`);

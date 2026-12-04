@@ -2,11 +2,11 @@
  * Sumbreak — puzzle generator.
  *
  * Each difficulty draws a board shape from SHAPES (Easy 3×3 to 4×3, Medium and Hard 4×4; any
- * may carry ×2 or ×4 tiles), then:
+ * may carry ×2, ×4, +2 or +3 tiles), then:
  * 1. Reverse construction: start from one tile holding the target total and repeatedly undo
  *    a forward merge (REVERSE_OPS) until every cell is filled. Each step is checked to be the
- *    exact inverse of a legal forward merge, so the construction is a known solution. The
- *    numbers are then divided by the smallest, so every board starts from 1.
+ *    exact inverse of a legal forward merge, so the construction is a known solution. Boards
+ *    without adders then have their numbers divided by the smallest, so they start from 1.
  * 2. Difficulty: Reasoning.trialMerges counts what trial and error costs a player who tries
  *    the smallest tiles first, skips visibly lost merges and undoes when stuck. The merges
  *    made and undone (`waste`) must fall in the tier's range (DIFFICULTY). For Medium and
@@ -57,16 +57,19 @@
         return items[items.length - 1];
     }
 
-    // Each way a number tile f·v at d could have been made from two tiles at d and an empty
-    // neighbour s by the merge s → d: { prior, move, value: f·v }.
-    function splits(board, factor, make) {
+    // Each way a number tile w at d could have been made from two tiles at d and an empty
+    // neighbour s by the merge s → d: { prior, move, value: w }. `make(w)` lists the
+    // [tile at d, tile at s] pairs that merge into w.
+    function splits(board, make) {
         const out = [];
         for (const d of R.tiles(board)) {
             const t = board.cells[d];
-            if (t.type !== 'num' || t.value < factor) continue;
+            if (t.type !== 'num') continue;
+            const pairs = make(t.value);
+            if (!pairs.length) continue;
             for (const s of R.neighbors(board, d)) {
                 if (board.cells[s] !== R.EMPTY) continue;
-                for (const [atD, atS] of make(t.value / factor)) {
+                for (const [atD, atS] of pairs) {
                     const cells = board.cells.slice();
                     cells[d] = atD;
                     cells[s] = atS;
@@ -76,17 +79,28 @@
         }
         return out;
     }
-    // Multiplier tiles as [factor, weight]: each one a board gets is ×2 twice as often as ×4.
-    const FACTORS = [[2, 2], [4, 1]];
+    // Either order of a wildcard and the number it meets.
+    const bothWays = (wild, v) => [[wild, R.num(v)], [R.num(v), wild]];
+    // An adder only ever meets a number at most ADD_REACH times what it adds (+3 meets 1 to 9),
+    // so the sums stay small enough to do at a glance.
+    const ADD_REACH = 3;
+
+    // Wildcard tiles as [tile, weight]: each one a board gets is drawn from these, so a board
+    // can mix them. Multipliers are ×2 twice as often as ×4; adders are +2 or +3, the ones
+    // LinkedIn's Sumbreak uses.
+    const WILDCARDS = [[R.mul(2), 4], [R.mul(4), 2], [R.add(2), 3], [R.add(3), 3]];
 
     // Reverse operations. Each lists { prior, move } where applying the forward `move` to
-    // `prior` yields `board`. New tile types extend generation by adding entries here; `mul`
-    // is the factor of the multiplier tile an entry adds, or 0.
+    // `prior` yields `board`. New tile types extend generation by adding entries here; `wild`
+    // is the wildcard tile an entry adds, or null.
     const REVERSE_OPS = [
         // Undo number + number: v at s merged into v at d.
-        { id: 'split-number', mul: 0, options: (board) => splits(board, 2, (v) => [[R.num(v), R.num(v)]]) },
-        // Undo a ×f merge, in either direction: v at s into ×f at d, or ×f at s into v at d.
-        ...FACTORS.map(([f]) => ({ id: 'split-x' + f, mul: f, options: (board) => splits(board, f, (v) => [[R.mul(f), R.num(v)], [R.num(v), R.mul(f)]]) })),
+        { id: 'split-number', wild: null, options: (board) => splits(board, (w) => (w % 2 ? [] : [[R.num(w / 2), R.num(w / 2)]])) },
+        ...WILDCARDS.map(([wild]) => (wild.type === 'mul'
+            // Undo a ×f merge, in either direction: v at s into ×f at d, or ×f at s into v at d.
+            ? { id: 'split-x' + wild.factor, wild, options: (board) => splits(board, (w) => (w % wild.factor ? [] : bothWays(wild, w / wild.factor))) }
+            // Undo a +k merge, in either direction.
+            : { id: 'split-plus' + wild.amount, wild, options: (board) => splits(board, (w) => (w > wild.amount && w <= (ADD_REACH + 1) * wild.amount ? bothWays(wild, w - wild.amount) : [])) })),
     ];
 
     // Construction styles vary which tile is split next, giving different value profiles.
@@ -96,35 +110,49 @@
         deep: (o) => 1 / Math.sqrt(o.value),  // split small tiles: long doubling chains
     };
 
-    // Merges only compare numbers with each other or multiply them, so dividing every number by
-    // the smallest gives the same puzzle. Served boards always start from 1.
+    // Merges only compare numbers with each other or multiply them, so on a board without
+    // adders dividing every number by the smallest gives the same puzzle, and such boards are
+    // served starting from 1. Dividing would change what an adder adds, so boards with one stay
+    // as built.
     function normalize(board) {
+        if (board.cells.some((c) => c && c.type === 'add')) return board;
         const unit = Math.min(...R.tiles(board).map((i) => board.cells[i]).filter((c) => c.type === 'num').map((c) => c.value));
         if (!(unit > 1) || !Number.isFinite(unit)) return board;
         return R.withCells(board, board.cells.map((c) => (c && c.type === 'num' ? R.num(c.value / unit) : c)));
     }
 
-    // A full board with exactly the multiplier tiles `muls` (factors such as [2, 4], or a count
-    // of ×2 tiles) and the solution that built it, normalized. Each step adds the next one with
-    // probability (multipliers left) / (steps left), so they spread evenly over the solution.
-    function reverseBuild(rng, rows, cols, exponent, style, muls) {
+    // A wildcard asked for by tile, or a multiplier by its factor.
+    const asWild = (w) => (typeof w === 'number' ? R.mul(w) : w);
+    // A full board with exactly the wildcard tiles `wilds` (tiles, multiplier factors such as
+    // [2, 4], or a count of ×2 tiles) and the solution that built it, normalized. Each step adds
+    // the next wildcard with probability (wildcards left) / (steps left), so they spread over
+    // the solution; when no tile can take it yet (an adder needs a small number) the step
+    // splits a number instead and the wildcard waits.
+    function reverseBuild(rng, rows, cols, exponent, style, wilds) {
         let board = R.createBoard(rows, cols, new Array(rows * cols).fill(R.EMPTY));
         board.cells[Math.floor(rng() * board.cells.length)] = R.num(Math.pow(2, exponent));
-        const solution = [], left = Array.isArray(muls) ? muls.slice() : new Array(muls || 0).fill(2);
+        const solution = [], left = Array.isArray(wilds) ? wilds.map(asWild) : new Array(wilds || 0).fill(R.mul(2));
+        const optionsFor = (wild) => [].concat(...REVERSE_OPS.filter((op) => op.wild === wild).map((op) => op.options(board)));
         while (board.cells.includes(R.EMPTY)) {
-            const steps = board.cells.filter((c) => c === R.EMPTY).length, mul = rng() * steps < left.length ? left[0] : 0;
-            const options = [].concat(...REVERSE_OPS.filter((op) => op.mul === mul).map((op) => op.options(board)));
+            const steps = board.cells.filter((c) => c === R.EMPTY).length;
+            if (left.length > steps) return null;
+            const wanted = rng() * steps < left.length ? left[0] : null;
+            let options = wanted ? optionsFor(wanted) : [];
+            const placing = options.length > 0;
+            if (!placing) options = optionsFor(null);
             if (!options.length) return null;
             const pick = pickWeighted(rng, options, STYLES[style]);
             if (R.key(R.applyMerge(pick.prior, pick.move)) !== R.key(board)) throw new Error('Reverse operation does not invert a legal merge');
             board = pick.prior;
             solution.unshift(pick.move);
-            if (mul) left.shift();
+            if (placing) left.shift();
         }
+        if (left.length) return null;
         return { board: normalize(board), solution };
     }
-    // How much multipliers raise the final tile's exponent: one per ×2, two per ×4.
-    const lift = (factors) => factors.reduce((s, f) => s + Math.log2(f), 0);
+    // How much wildcards raise the final tile's exponent: one per ×2, two per ×4; adders only
+    // act on small numbers, so they raise nothing.
+    const lift = (wilds) => wilds.map(asWild).reduce((s, w) => s + (w.type === 'mul' ? Math.log2(w.factor) : 0), 0);
 
     const TIERS = ['easy', 'medium', 'hard'];
     // Board shapes per difficulty as [rows, cols, weight]. Only 4×4 boards reach the waste
@@ -135,15 +163,17 @@
         hard: [[4, 4, 1]],
     };
     // Final tile exponents (the last tile is 2^e before normalizing) by cell count, and how
-    // many multiplier tiles each tier's boards get, by cell count and weight. Each multiplier
+    // many wildcard tiles each tier's boards get, by cell count and weight. Each multiplier
     // raises the exponent (`lift`), which keeps the other tiles in range and the construction
-    // from running out of tiles to split. Two multipliers on 4×4 qualify about half as often
+    // from running out of tiles to split. Two wildcards on 4×4 qualify about half as often
     // as one and cost more to judge, so they are weighted up on Hard to serve about half its
     // puzzles; Medium would take several times longer with them (tools/sumbreak/calibrate.js).
+    // An adder qualifies for Medium about half as often as a multiplier, so Medium draws one
+    // wildcard twice as often as none to serve adders in about one puzzle in five.
     const EXPONENTS = { 9: [4, 5, 6, 7], 12: [6, 7, 8], 16: [7, 8, 9] };
-    const MULS = {
+    const WILD_COUNTS = {
         easy: { 9: [[0, 1], [1, 1]], 12: [[0, 2], [1, 1], [2, 1]] },
-        medium: { 16: [[0, 1], [1, 1]] },
+        medium: { 16: [[0, 1], [1, 2]] },
         hard: { 16: [[0, 1], [1, 1], [2, 3]] },
     };
     // Per tier: the waste (merges made and undone by trial and error, Reasoning.trialMerges)
@@ -174,7 +204,7 @@
         if (solution) solver.learn(board, solution);
         const path = Reasoning.humanPath(R, board, { stopAtSearch: true, solver });
         if (!path.complete || solver.stats().exhausted) return null;
-        const metrics = { waste, maxLevel: path.maxLevel, muls: R.tiles(board).filter((i) => board.cells[i].type === 'mul').length };
+        const metrics = { waste, maxLevel: path.maxLevel, wilds: R.tiles(board).filter((i) => R.isWildcard(board.cells[i])).length };
         if (range.firstTry) {
             const chance = 100 * Reasoning.firstTryWin(R, board, solver);
             if (chance < range.firstTry.min || chance > range.firstTry.max) return null;
@@ -199,12 +229,12 @@
         const rng = makeRng(seed ^ 0x9e3779b9), styles = Object.keys(STYLES), seen = new Set();
         for (let attempt = 1; attempt <= limit; attempt++) {
             const [rows, cols] = pickWeighted(rng, SHAPES[difficulty], (s) => s[2]);
-            const cells = rows * cols, mulWeights = MULS[difficulty][cells];
-            const count = mulWeights ? pickWeighted(rng, mulWeights, (b) => b[1])[0] : 0;
-            const muls = Array.from({ length: count }, () => pickWeighted(rng, FACTORS, (f) => f[1])[0]);
-            const exponent = EXPONENTS[cells][Math.floor(rng() * EXPONENTS[cells].length)] + lift(muls);
+            const cells = rows * cols, counts = WILD_COUNTS[difficulty][cells];
+            const count = counts ? pickWeighted(rng, counts, (b) => b[1])[0] : 0;
+            const wilds = Array.from({ length: count }, () => pickWeighted(rng, WILDCARDS, (w) => w[1])[0]);
+            const exponent = EXPONENTS[cells][Math.floor(rng() * EXPONENTS[cells].length)] + lift(wilds);
             const style = styles[Math.floor(rng() * styles.length)];
-            const built = reverseBuild(rng, rows, cols, exponent, style, muls);
+            const built = reverseBuild(rng, rows, cols, exponent, style, wilds);
             if (built && !seen.has(R.key(built.board))) {
                 seen.add(R.key(built.board));
                 const metrics = judge(built.board, difficulty, built.solution);
@@ -222,17 +252,18 @@
     const CURATED = {
         easy: [
             '1 2 4/1 2 2/1 1 2', '1 1 2 2/2 16 8 4/4 8 16 64', '8 4 2/8 4 1/16 4 1/8 4 4',
-            '1 1 1/x2 2 1/16 8 1', '1 x2 4/1 2 4/4 4 8',
+            '1 1 1/x2 2 1/16 8 1', '1 x2 4/1 2 4/4 4 8', '2 2 4/5 16 8/+3 8 16',
         ],
         medium: [
             '16 16 16 16/16 8 8 8/1 8 8 1/1 2 2 1', '2 2 4 4/1 2 16 x2/1 16 32 256/8 8 128 512',
             '1 1 4 4/2 2 16 8/1 4 4 4/1 4 4 4', '4 64 64 32/2 4 16 32/1 2 8 x2/1 2 8 8',
-            '4 8 32 32/4 8 16 8/2 2 2 x2/1 1 2 2',
+            '4 8 32 32/4 8 16 8/2 2 2 x2/1 1 2 2', '8 32 16 16/4 8 8 8/2 8 4 2/2 +3 5 2',
         ],
         hard: [
             '16 16 8 8/16 16 8 4/16 4 4 4/4 2 1 1', '1 1 1 2/1 4 4 x2/2 4 4 8/2 2 4 8',
             '4 4 2 1/4 4 2 1/4 16 2 2/4 8 4 2', 'x2 8 8 2/2 4 4 2/2 8 2 2/1 1 1 1',
             '4 x2 4 4/4 8 16 2/2 2 4 1/4 2 2 1', '8 2 1 1/8 x2 2 2/16 16 4 2/x2 16 8 2',
+            '2 4 4 4/2 4 8 4/8 8 8 6/16 16 32 +2',
         ],
     };
 
@@ -264,7 +295,7 @@
     }
 
     return {
-        TIERS, SHAPES, EXPONENTS, MULS, FACTORS, DIFFICULTY, ATTEMPTS, SEARCH_BUDGET, CURATED, REVERSE_OPS, STYLES,
+        TIERS, SHAPES, EXPONENTS, WILD_COUNTS, WILDCARDS, ADD_REACH, DIFFICULTY, ATTEMPTS, SEARCH_BUDGET, CURATED, REVERSE_OPS, STYLES,
         makeRng, normalize, reverseBuild, lift, judge, generate, generatePuzzle,
     };
 });

@@ -1460,19 +1460,22 @@ stay fixed; only the camera rotates. Clear every piece to finish a puzzle.
 **Goal.** Merge touching tiles until a single tile remains.
 
 The name and rules follow LinkedIn's Sumbreak, in both languages. This version has
-LinkedIn's ×2 wildcards and adds ×4, but leaves out +3, so every number is a power of
-two.
+LinkedIn's ×2, +2 and +3 wildcards and adds ×4; it has no minus tiles.
 
 ### Board
 
 - The difficulty picks the grid: **Easy** is 3×3, sometimes 3×4 or 4×3; **Medium**
-  and **Hard** are 4×4. Every cell starts with a tile holding a power
-  of two (1, 2, 4, …) or a **multiplier tile** (×2 or ×4). The smallest number is always 1: halving
-  every number would give the same puzzle, so boards never start higher.
-- About half of Easy puzzles, two in five Medium ones and most Hard ones have
-  multiplier tiles: violet tiles marked ×2 or, about one time in four, ×4. 3×3 and
-  Medium boards have at most one; 3×4, 4×3 and Hard boards can have two, and about
-  half of Hard puzzles do.
+  and **Hard** are 4×4. Every cell starts with a number tile or a **wildcard tile**:
+  a violet **multiplier** (×2 or ×4) or an orange **adder** (+2 or +3). Without an
+  adder every number is a power of two (1, 2, 4, …) and the smallest is 1: halving
+  every number would give the same puzzle, so those boards never start higher. With
+  an adder, numbers such as 3, 5 or 6 appear, and an adder only ever meets a small
+  number (at most three times what it adds).
+- About half of Easy and Medium puzzles and most Hard ones have wildcard tiles.
+  Adders appear in about one Easy puzzle in five and one Medium or Hard puzzle in
+  six; the rest of the wildcards are multipliers, ×2 about twice as often as ×4.
+  3×3 and Medium boards have at most one wildcard; 3×4, 4×3 and Hard boards can
+  have two, and about half of Hard puzzles do.
 - Cells emptied by a merge stay empty for the rest of the puzzle. Nothing slides
   or falls into them.
 
@@ -1485,13 +1488,14 @@ two.
 3. A **×2 tile** merges with any touching number, equal or not, and doubles it, in
    either direction: drag 8 onto ×2 and the 16 is left in the ×2's cell; drag ×2
    onto 8 and that 8 becomes 16 where it is. A **×4 tile** works the same way and
-   quadruples the number. Two multiplier tiles never merge with each other.
-4. Every merge removes exactly one tile, and a multiplier counts as a tile: the
-   puzzle is only solved once every multiplier has been used. Merging two numbers
-   never changes the board total; a ×2 merge adds the number it doubles, and a ×4
-   merge adds three times the number.
+   quadruples the number. A **+2** or **+3 tile** works the same way but adds: drag 5
+   onto +3, or +3 onto 5, to make 8. Two wildcard tiles never merge with each other.
+4. Every merge removes exactly one tile, and a wildcard counts as a tile: the
+   puzzle is only solved once every wildcard has been used. Merging two numbers
+   never changes the board total; a ×2 merge adds the number it doubles, a ×4
+   merge adds three times the number, and a +3 merge adds 3.
 5. If two or more tiles remain and nothing can merge (no equal numbers touch and no
-   multiplier touches a number), the puzzle is at a **dead end**. A position can also be
+   wildcard touches a number), the puzzle is at a **dead end**. A position can also be
    lost while merges are still possible; the hint says so and explains why when a
    rule shows it.
 
@@ -1527,8 +1531,8 @@ Difficulty is measured, not labelled, with two model players. Neither makes a me
 whose result is visibly lost (no merge left, or a tile that can no longer find a
 partner).
 
-- **Trial and error:** this player tries the smallest tiles first (a multiplier merge
-  counts as the number it multiplies) and undoes when stuck. We count the merges made and then
+- **Trial and error:** this player tries the smallest tiles first (a wildcard merge
+  counts as the number it changes) and undoes when stuck. We count the merges made and then
   undone.
 - **First try:** this player makes the plainly forced merges (a tile with only one
   possible partner), guesses among the other merges and never undoes. We take the

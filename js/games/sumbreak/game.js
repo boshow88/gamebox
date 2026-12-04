@@ -14,12 +14,12 @@
         ['#4dbaa9', '#ffffff'], ['#22a090', '#ffffff'], ['#0f8577', '#ffffff'], ['#0d6b61', '#ffffff'],
         ['#0b564f', '#ffffff'], ['#08433d', '#ffffff'],
     ];
-    const MUL_COLOURS = ['#7c3aed', '#ffffff'];
+    const MUL_COLOURS = ['#7c3aed', '#ffffff'], ADD_COLOURS = ['#c2410c', '#ffffff'];
     const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-    // ×N in visible copy is drawn as a small tile, so Chinese text needs no spaces around it.
+    // ×N and +N in visible copy are drawn as small tiles, so Chinese text needs no spaces around them.
     const escapeHtml = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-    const withChips = (text) => escapeHtml(text).replace(/×\d+/g, (m) => `<span class="sumbreak-chip">${m}</span>`);
-    const X2 = withChips('×2'), X4 = withChips('×4');
+    const withChips = (text) => escapeHtml(text).replace(/×\d+|\+\d+/g, (m) => `<span class="sumbreak-chip${m[0] === '+' ? ' add' : ''}">${m}</span>`);
+    const X2 = withChips('×2'), X4 = withChips('×4'), P2 = withChips('+2'), P3 = withChips('+3');
 
     Object.assign(PC.i18n.STRINGS.en, {
         sumbreakName: 'Sumbreak',
@@ -42,6 +42,7 @@
         sumbreakHelp1: 'Merge two touching tiles with the same number: the tile you move disappears and the one it joins doubles.',
         sumbreakHelp2: 'Emptied cells stay empty and nothing slides, so plan which tiles meet. Reduce the board to a single tile to win.',
         sumbreakHelpMulHtml: `${X2} and ${X4} tiles merge with any touching number, in either direction, and double or quadruple it: drag 8 onto ${X2}, or ${X2} onto 8, to make 16. They count as tiles, so each one must be used.`,
+        sumbreakHelpAddHtml: `${P2} and ${P3} tiles work the same way but add: drag 5 onto ${P3}, or ${P3} onto 5, to make 8.`,
         sumbreakHelp3Html: 'Tap a tile, then a highlighted neighbour, or drag one onto the other. Keyboard: arrows move, <strong>Enter</strong> or <strong>Space</strong> selects and merges, <strong>Esc</strong> cancels, <strong>Ctrl+Z</strong> undoes.',
         sumbreakHelp4: 'Hint explains one merge you can work out; once the position can no longer be solved, it says how many merges to undo. Reveal shows a full solution from the current position, or warns that there is none.',
         sumbreakWhyFinal: 'Two tiles left: merging them finishes the puzzle, in either direction.',
@@ -101,6 +102,7 @@
         sumbreakHelp1: '把兩個相鄰且數字相同的方塊合併：移動的那塊消失，被併入的那塊數字加倍。',
         sumbreakHelp2: '清空的格子會一直空著，方塊也不會滑動，要先想好哪些方塊該碰在一起。最後只剩一塊即過關。',
         sumbreakHelpMulHtml: `${X2}和${X4}方塊可以和任何相鄰的數字合併，讓它變成兩倍或四倍，方向不拘：把8拖到${X2}上，或把${X2}拖到8上，都會變成16。它們也各算一塊，每個都要用掉才能過關。`,
+        sumbreakHelpAddHtml: `${P2}和${P3}方塊的用法相同，只是改成加上去：把5拖到${P3}上，或把${P3}拖到5上，都會變成8。`,
         sumbreakHelp3Html: '點一個方塊，再點標示的鄰居；也可以直接拖過去。鍵盤：方向鍵移動，<strong>Enter</strong>或<strong>空白鍵</strong>選取並合併，<strong>Esc</strong>取消，<strong>Ctrl+Z</strong>復原。',
         sumbreakHelp4: '「提示」會說明一步推得出來的合併；局面已經無解時，會告訴你要復原幾步。「解答」會顯示從目前局面到完成的一組解法，無解時則會提醒。',
         sumbreakWhyFinal: '只剩兩塊：把它們合併就完成了，方向不拘。',
@@ -172,7 +174,10 @@
 
     function say(key, ...args) { $('sumbreak-live').textContent = t(key, ...args); }
     function label(cell) { return cell.type === 'mul' ? '×' + cell.factor : R.token(cell); }
-    function mulLabels(b) { return [...new Set(b.cells.filter((c) => R.isTile(c) && c.type === 'mul').sort((x, y) => x.factor - y.factor).map(label))]; }
+    function wildLabels(b) {
+        const order = (c) => (c.type === 'mul' ? c.factor : 100 + c.amount);
+        return [...new Set(b.cells.filter((c) => R.isWildcard(c)).sort((x, y) => order(x) - order(y)).map(label))];
+    }
     function targetsOf(b, i) { return R.neighbors(b, i).filter((j) => R.canMerge(b, i, j)); }
 
     // ---------- drawing ----------
@@ -181,6 +186,7 @@
     function centre(b, i) { const o = origin(b, i); return { x: o.x + CELL / 2, y: o.y + CELL / 2 }; }
     function colours(cell) {
         if (cell.type === 'mul') return MUL_COLOURS;
+        if (cell.type === 'add') return ADD_COLOURS;
         const e = cell.type === 'num' ? Math.round(Math.log2(cell.value)) : PALETTE.length - 1;
         return PALETTE[Math.max(0, Math.min(PALETTE.length - 1, e))];
     }
@@ -451,7 +457,7 @@
             state.selected = null;
         } else if (!targetsOf(b, i).length) {
             state.selected = null; nudge(i);
-            say(b.cells[i].type === 'mul' ? 'sumbreakNoPartnerMul' : 'sumbreakNoPartner', label(b.cells[i]));
+            say(R.isWildcard(b.cells[i]) ? 'sumbreakNoPartnerMul' : 'sumbreakNoPartner', label(b.cells[i]));
         } else {
             state.selected = i; state.cursor = i; say('sumbreakSelected', label(b.cells[i]));
         }
@@ -486,7 +492,7 @@
         const step = tile.type === 'num' ? Math.min(12, Math.log2(tile.value)) : 6;
         PC.audio.tone(262 * Math.pow(2, step / 6), 0.09, { volume: 0.05 });
         if (status === 'won') { state.won = true; recordWin(); say('sumbreakWinSay'); }
-        else if (status === 'dead-end') { const muls = mulLabels(next); say(muls.length ? 'sumbreakDeadEndMul' : 'sumbreakDeadEnd', muls); }
+        else if (status === 'dead-end') { const wilds = wildLabels(next); say(wilds.length ? 'sumbreakDeadEndMul' : 'sumbreakDeadEnd', wilds); }
         else say('sumbreakMerged', label(tile));
         sync();
     }

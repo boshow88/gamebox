@@ -7,11 +7,12 @@
  *   1 lone        A tile with a single neighbour holding the same value merges into it.
  *   1 only-pair   Only one pair on the board can merge, so it must merge now.
  *   2 forced-pair A tile whose other neighbours are all larger (they never shrink) and none a
- *                 ×2 can only ever pair with its one equal neighbour, and must do so before
- *                 either changes.
+ *                 wildcard can only ever pair with its one equal neighbour, and must do so
+ *                 before either changes.
  *   2 stuck / rivals / odd-group   Pairing contradictions (see rules.js CONDITIONS).
  *   3 split       Emptying a cell that links two groups of tiles loses.
- *   4 subtotal    A connected group of tiles below v must add up to a multiple of v.
+ *   4 subtotal    A connected group of tiles below v, each v halved some number of times,
+ *                 must add up to a multiple of v.
  *   4 half        A tile worth half the total only merges last; the rest must stay connected.
  *   5 lookahead   Assume a merge, follow up to `depth` forced merges, reach a contradiction.
  *   5 trial       Make a merge and every later merge is forced through to a single tile.
@@ -56,7 +57,7 @@
     }
 
     // Pairs that provably must merge now (in some direction) whenever the board is solvable.
-    // A multiplier as the only partner is not forced: another number may use it first and
+    // A wildcard as the only partner is not forced: another number may use it first and
     // leave an equal number in its cell.
     function forcedPairs(R, board) {
         const out = [];
@@ -321,7 +322,7 @@
     // Trial-and-error cost, the difficulty measure: the merges a player makes before solving
     // when trying the smallest tiles first, never making a merge whose result is visibly lost,
     // undoing when stuck and remembering positions already seen to fail. A merge's size is the
-    // number it involves (a multiplier counts as the number it doubles); merges of equal size
+    // number it involves (a wildcard counts as the number it changes); merges of equal size
     // are tried in board order, so the count is reproducible. Counting stops at `cap`. The
     // excess over the minimum (tiles − 1) is the number of merges made and undone.
     function mergeSize(b, m) {

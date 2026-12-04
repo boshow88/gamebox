@@ -724,15 +724,21 @@ text form (`x2` and `×2`), both merge directions with equal and unequal numbers
 onto ×2 refused, a leftover ×2 blocking the win, `partners`, which contradictions a
 touching ×2 switches off, the same for ×4 (which quadruples), random play with ×2 and
 ×4 tiles (each merge multiplies the number involved by 2 or the multiplier), and
-errors for bad multipliers. It also compares every contradiction claim with brute
-force on random small boards, including a few thousand with ×2 and ×4 tiles. The solver check
+errors for bad multipliers. Adders get the same coverage: `+3` parsing and interning,
+both merge directions, no merge with another wildcard, which contradictions a touching
+adder switches off, `subtotal` on groups of 3s and 6s (and not on a group holding a
+number that doubles past v), and random play where each adder merge adds its amount.
+It also compares every contradiction claim with brute force on random small boards,
+including a few thousand with ×2, ×4, +1 to +3 or numbers other than powers of two. The solver check
 compares solvability, per-merge outcomes, sequence and plan counts and random-play
-odds with an independent brute force on over a thousand boards, about 400 with ×2 or ×4
-tiles, including two multipliers on one number in either order (one plan). It also covers the
+odds with an independent brute force on over 1,500 boards, about 400 with ×2 or ×4
+tiles and about 350 with +2 or +3 tiles, including two multipliers on one number in
+either order (one plan). It also covers the
 state budget and its exhausted count, memo reuse, `learn` (a learned line answers
 without search, a non-winning line is ignored) and unsolvable versus dead-end. The
-reasoning check walks every reachable state of generated boards (a third with ×2 or ×4
-tiles, one 3×4), after crafted cases such as a ×2 never being a forced partner. Each
+reasoning check walks every reachable state of generated boards (a third with wildcard
+tiles, adders included, one 3×4), after crafted cases such as a ×2 or +2 never being a
+forced partner. Each
 candidate step must win, each refuted merge must lose,
 `explainDead` must never fire on a solvable board, and search steps must be labelled
 and list every winning merge. `nextStep` must pick exactly the easiest valid
@@ -740,18 +746,19 @@ candidate, which checks the lazy validation against the definition. It also comp
 `trialMerges` and `firstTryWin` with independent reimplementations, `firstTryWin` on 40
 small boards and crafted cases, and checks that a 20-state solver gives the same
 first-try chance. The generator check covers
-reverse construction on every shape with zero to two ×2 and ×4 tiles (exactly the ones
-asked for, each multiplier op adds only its own tile, a ×4 needs a number of at least 4,
-and a count means that many ×2 tiles), normalization (scaled copies of a board have
-the same merges, contradictions, solvability, waste and reasoning path, and every
-served board's smallest number is 1), determinism, ids, solution replay, and the
-shapes and multipliers each tier may use (Medium and Hard: 4×4 with and without
-multipliers, at most one on Medium and two on Hard, Hard must serve some with two, and
-both ×2 and ×4 must be served).
+reverse construction on every shape with zero to two wildcard tiles (exactly the ones
+asked for, each wildcard op adds only its own tile, a ×4 needs a number of at least 4,
+a +3 only splits numbers from 4 to 12, and a count means that many ×2 tiles),
+normalization (scaled copies of a board have the same merges, contradictions,
+solvability, waste and reasoning path, every served board without an adder starts
+from 1, and boards with one are left as built), determinism, ids, solution replay, and the
+shapes and wildcards each tier may use (Medium and Hard: 4×4 with and without
+wildcards, at most one on Medium and two on Hard, Hard must serve some with two, and
+×2, ×4, +2 and +3 must all be served).
 It recomputes each generated and curated puzzle's waste, first-try chance and
 fairness without the generator's shortcuts, and checks the recorded first-try value.
 Easy's waste range must stay below the others and Medium's first-try range above
-Hard's. Each tier must mix its shapes and serve multiplier tiles. The worst puzzle must
+Hard's. Each tier must mix its shapes and serve wildcard tiles. The worst puzzle must
 generate in under 1 s (Easy), 5 s (Medium) and 25 s (Hard). It also covers the
 one-attempt fallback, unknown options and the async wrapper.
 
@@ -771,15 +778,17 @@ a Hard board with a ×4 tile it checks the violet multiplier tiles, the keyboard
 of the ×4, a number dragged onto the ×4 (quadrupled in the ×4's cell), a multiplier
 selected (every touching number highlighted) and merged onto a number (multiplied in
 place), load, hint and reveal timings, and that replaying the solution, which uses
-every multiplier, wins. It counts
+every multiplier, wins. On an Easy board with an adder it checks the orange adder tile,
+a number merged onto it and the adder merged onto a number (the sum in the destination
+cell either way), the hint's orange chips, the overlay, and a win. It counts
 worker requests to check prefetching. Loading a puzzle starts one more worker for
 the next puzzle. New Game takes that puzzle and starts only the one after it.
 Picking Hard starts a Hard puzzle before New Game is pressed. With the worker script
 blocked, the page falls back to the main thread and serves the same board as Node.
 It also checks that an old link's `size` is ignored and
 dropped, that the old address `games/fuse.html` forwards with its query and fragment
-to the same puzzle, both languages, reduced motion and the default medium start. Every ×2
-and ×4 in the help and in a hint must be drawn as a small tile, and the Chinese help and hint
+to the same puzzle, both languages, reduced motion and the default medium start. Every ×2,
+×4, +2 and +3 in the help and in a hint must be drawn as a small tile (adders in orange), and the Chinese help and hint
 must have no ASCII spaces next to Chinese text. Touch is
 tested at 375 and 320 px on a 4×4 and a rectangular board, with no horizontal
 overflow: the page must not widen past the screen and the top bar must fit inside it.
