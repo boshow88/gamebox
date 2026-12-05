@@ -761,8 +761,8 @@ final tiles (a power of two without an adder, an odd part from
 `ODD_PARTS` with one), determinism, ids, solution replay,
 and the
 shapes and wildcards each tier may use (Medium and Hard: 4×4 with and without
-wildcards, at most one on Medium and two on Hard, Hard must serve some with two, and
-×2, ×4, +2 and +3 must all be served).
+wildcards, at most one on Medium and two on Hard, Hard must serve some with two and some
+with two equal adders, and ×2, ×4, +2 and +3 must all be served).
 It recomputes each generated and curated puzzle's waste, first-try chance and
 fairness without the generator's shortcuts, and checks the recorded first-try value.
 Easy's waste range must stay below the others and Medium's first-try range above

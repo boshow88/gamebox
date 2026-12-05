@@ -129,7 +129,7 @@ function checkBoard(text, tier, label) {
 }
 
 // Generated puzzles: deterministic per seed, verified, and in the requested tier.
-const timings = {}, wastes = {}, chances = {}, shapes = {}, wildCounts = {}, served = new Set();
+const timings = {}, wastes = {}, chances = {}, shapes = {}, wildCounts = {}, served = new Set(), twins = new Set();
 let generated = 0, total = 0;
 for (const tier of Gen.TIERS) {
     const boards = new Set();
@@ -164,7 +164,9 @@ for (const tier of Gen.TIERS) {
         wastes[tier].push(Reasoning.trialMerges(R, board, 5000) - (R.tileCount(board) - 1));
         shapes[tier].add(shapeOf(board) + (wildCount(board) ? ' wild' : ''));
         wildCounts[tier].add(wildCount(board));
-        for (const w of wildsOf(board)) served.add(w);
+        const ws = wildsOf(board);
+        for (const w of ws) served.add(w);
+        if (ws.length === 2 && ws[0] === ws[1] && hasAdder(board)) twins.add(tier);
     }
     assert.equal(boards.size, 8, `${tier}: seeds give different puzzles`);
 }
@@ -181,6 +183,7 @@ assert.ok(shapes.easy.has('3×3') && [...shapes.easy].some((s) => s !== '3×3'),
 for (const tier of ['medium', 'hard']) assert.ok(shapes[tier].has('4×4') && shapes[tier].has('4×4 wild') && shapes[tier].size === 2, `${tier} shapes ${[...shapes[tier]]}`);
 for (const tier of Gen.TIERS) assert.ok([...shapes[tier]].some((s) => s.endsWith(' wild')), `${tier} serves wildcard tiles (${[...shapes[tier]]})`);
 assert.ok(wildCounts.hard.has(2), `hard serves boards with two wildcards (${[...wildCounts.hard]})`);
+assert.ok(twins.has('hard'), 'hard serves boards with two equal adders');
 assert.deepEqual([...served].sort(), Gen.WILDCARDS.map(([w]) => R.token(w)).sort(), `every wildcard is served (${[...served]})`);
 // Curated fallbacks are valid members of their tier, and the fallback path is bounded.
 for (const tier of Gen.TIERS) {

@@ -1778,6 +1778,15 @@ Calibration (`tools/sumbreak/calibrate.js`, 40 random boards per kind) found:
   losing equal merges go unrefuted. From the same seed, 2000 Medium attempts gave the
   same 49 puzzles and 3000 Hard attempts 31 instead of 28 (the 3 extra with two adders)
   at the same cost per attempt; 4 of 60 Hard seeds changed puzzle, none of 60 Easy.
+- Two equal adders on Hard. Traps come almost only from two equal adders: over every
+  run below, 12 of 33 served +2 +2 puzzles and 20 of 47 +3 +3 had one, and none of 35
+  +2 +3 (different amounts let odd parts settle which adder does what). Over Hard seeds
+  1–120, adding to Hard's `WILD_COUNTS` a bucket of two adders (any, weight 1 or 2) or of
+  two equal adders (weight 1 or 2) served 12 (as before), 23, 33, 11 and 36 two-adder
+  puzzles, 1, 3, 13, 2 and 13 with a trap, with first-try chances of 6/13/19% to
+  8/13/18% and no fallback to `CURATED`. Two equal adders at weight 2 cut puzzles with a
+  multiplier from 62 to 45 and raised the median attempts from 68 to 94, with the worst
+  seed about as slow (20 s with six runs side by side), so Hard draws them at weight 2.
 
 With 30 seeds per tier, generated waste (p10–p90) runs 0 (Easy), 90–1459 (Medium) and
 126–1562 (Hard). The first-try chance
@@ -1798,15 +1807,18 @@ appear in 27, 50 and 27 puzzles of the same seeds, none with a common factor (15
 and 9 before), and their last tiles take 11, 10 and 11 values (8, 6 and 8 before),
 with odd parts 1/3/5/7 in 9/1/6/11, 14/5/15/16 and 9/1/9/8 puzzles. Medium's
 first-try chance is 25/37/58% (adder puzzles 25/28/50%) and Hard's 6/13/19%; with
-300 and 800 attempts no seed falls back to `CURATED`.
+300 and 800 attempts no seed falls back to `CURATED`. With two equal adders drawn on
+their own, 88 of 120 Hard puzzles have wildcards, 58 two of them, 54 an adder and 36 two
+adders (33 equal), and Hard's first-try chance is 8/13/18%.
 
 ### Generation
 
 Each attempt draws a shape from `SHAPES[tier]` (`[rows, cols, weight]`: Easy 3×3 ×2,
 3×4, 4×3; Medium and Hard 4×4), a number of wildcard tiles from `WILD_COUNTS[tier][cells]`
 (`[count, weight]`: Easy 3×3 none or one, 3×4 none ×2, one, two; Medium none or one ×2;
-Hard none, one, two ×3), a tile for each from `WILDCARDS` (×2 at weight 4, ×4 at 2, +2
-and +3 at 3 each, in every tier), a final exponent from `EXPONENTS[cells]` (plus `lift`:
+Hard none, one, two ×3, and `[2, 2, 'twin']`), a tile for each from `WILDCARDS` (×2 at
+weight 4, ×4 at 2, +2 and +3 at 3 each, in every tier; a `twin` entry draws one adder and
+places it twice), a final exponent from `EXPONENTS[cells]` (plus `lift`:
 one per ×2 and two per ×4, which keeps the other values in range and the construction
 from running out of tiles to split; adders add nothing) and a construction style.
 `reverseBuild` then splits tiles backwards from one tile: `split-number` turns 2v into

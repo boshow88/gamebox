@@ -91,6 +91,7 @@
     // can mix them. Multipliers are ×2 twice as often as ×4; adders are +2 or +3, the ones
     // LinkedIn's Sumbreak uses.
     const WILDCARDS = [[R.mul(2), 4], [R.mul(4), 2], [R.add(2), 3], [R.add(3), 3]];
+    const ADDERS = WILDCARDS.filter(([w]) => w.type === 'add');
 
     // Reverse operations. Each lists { prior, move } where applying the forward `move` to
     // `prior` yields `board`. New tile types extend generation by adding entries here; `wild`
@@ -182,14 +183,17 @@
         hard: [[4, 4, 1]],
     };
     // Final tile exponents (the last tile is 2^e before normalizing) by cell count, and how
-    // many wildcard tiles each tier's boards get, by cell count and weight. Each multiplier
+    // many wildcard tiles each tier's boards get, by cell count as [count, weight] or
+    // [count, weight, 'twin'] (one adder drawn, placed count times). Each multiplier
     // raises the exponent (`lift`), which keeps the other tiles in range and the construction
     // from running out of tiles to split. Two wildcards on 4×4 qualify about half as often
-    // as one and cost more to judge, so they are weighted up on Hard to serve about a third
-    // of its puzzles; Medium would take several times longer with them
+    // as one and cost more to judge, so they are weighted up on Hard to serve about half of
+    // its puzzles; Medium would take several times longer with them
     // (tools/sumbreak/calibrate.js). An adder qualifies for Medium about half as often as a
     // multiplier, so Medium draws one wildcard twice as often as none to serve adders in
-    // about one puzzle in six.
+    // about one puzzle in six. Odd parts settle what each of two different adders does, but
+    // two equal ones leave which takes which tile open, the only adder choice a player has to
+    // think through, so Hard also draws them on their own, for about a quarter of its puzzles.
     const EXPONENTS = { 9: [4, 5, 6, 7], 12: [6, 7, 8], 16: [7, 8, 9] };
     // On boards with an adder the final tile is odd × 2^e, the odd part drawn as [odd, weight]
     // among those sharing no factor with some adder (not 3 when every adder is +3, which
@@ -202,7 +206,7 @@
     const WILD_COUNTS = {
         easy: { 9: [[0, 1], [1, 1]], 12: [[0, 2], [1, 1], [2, 1]] },
         medium: { 16: [[0, 1], [1, 2]] },
-        hard: { 16: [[0, 1], [1, 1], [2, 3]] },
+        hard: { 16: [[0, 1], [1, 1], [2, 3], [2, 2, 'twin']] },
     };
     // Per tier: the waste (merges made and undone by trial and error, Reasoning.trialMerges)
     // and, for 4×4, the first-try win chance in % (Reasoning.firstTryWin). Waste tells Easy
@@ -259,8 +263,10 @@
         for (let attempt = 1; attempt <= limit; attempt++) {
             const [rows, cols] = pickWeighted(rng, SHAPES[difficulty], (s) => s[2]);
             const cells = rows * cols, counts = WILD_COUNTS[difficulty][cells];
-            const count = counts ? pickWeighted(rng, counts, (b) => b[1])[0] : 0;
-            const wilds = Array.from({ length: count }, () => pickWeighted(rng, WILDCARDS, (w) => w[1])[0]);
+            const [count, , twin] = counts ? pickWeighted(rng, counts, (b) => b[1]) : [0];
+            const wilds = twin
+                ? Array(count).fill(pickWeighted(rng, ADDERS, (w) => w[1])[0])
+                : Array.from({ length: count }, () => pickWeighted(rng, WILDCARDS, (w) => w[1])[0]);
             const exponent = EXPONENTS[cells][Math.floor(rng() * EXPONENTS[cells].length)] + lift(wilds);
             const amounts = wilds.filter((w) => w.type === 'add').map((w) => w.amount);
             const odds = ODD_PARTS.filter(([o]) => amounts.some((k) => gcd(o, k) === 1));
