@@ -34,6 +34,7 @@
     // only (which collection / palette the game itself uses).
     // ---------------------------------------------------------------
     var GAMES = [
+        { id: 'tangle', theme: 'arcade', icon: 'unlink', color: '#65bcaf', wip: true, href: './games/tangle.html', tags: ['casual', 'single'] },
         {
             id: 'trash-toss', theme: 'arcade', icon: 'trash-2', color: '#92969e', wip: true,
             href: './games/trash-toss.html',
@@ -273,6 +274,7 @@
             'queens_name': 'Queens',
             'queens_tagline': 'Royal regions, one queen each.',
             'queens_body': 'Place N queens so that every row, column, colour region and 8-neighbourhood contains exactly one.',
+            'tangle_name': 'Tangle', 'tangle_tagline': 'Twist, slide, unwind.', 'tangle_body': 'A playful 3D loop. Grab a curve, reshape it, and explore. WIP.',
             'unshackle_name': 'Unshackle',
             'unshackle_tagline': 'A different angle. A way out.',
             'unshackle_body': 'Untangle interlocking frames: pull them free, match colours in a five-slot tray, or partly pull them out to let others pass.',
@@ -419,6 +421,7 @@
             'queens_name': 'Queens',
             'queens_tagline': '皇家領地，每區一后。',
             'queens_body': '在每個列、行、色塊區域與 8 鄰域中各放一個皇后。',
+            'tangle_name': 'Tangle', 'tangle_tagline': '轉動、滑動，放鬆一下。', 'tangle_body': '隨手把玩的立體環。抓住曲線改變造型，探索自己的玩法。WIP 開發中。',
             'unshackle_name': '枷鎖',
             'unshackle_tagline': '轉個角度，找到出口。',
             'unshackle_body': '解開交錯的立體枷鎖：依序拆解、五格暫存湊三消，或半抽零件替彼此讓路。',
