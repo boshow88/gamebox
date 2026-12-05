@@ -68,6 +68,8 @@
         sumbreakWhySplit: 'the tiles are split into groups that can never meet',
         sumbreakWhySubtotal: (below, sum) => `a group of tiles below ${below} totals ${sum}, but such tiles only leave their group as whole ${below}s`,
         sumbreakWhyHalf: (tile) => `${tile} is half the total, so it can only merge last, yet without it the other tiles are cut apart`,
+        sumbreakWhyOddParts: (n, m) => `halving each number as far as it goes leaves ${n} different odd numbers; only an adder changes that, for one tile each, and ${m === 0 ? 'none are' : m === 1 ? 'only one is' : `only ${m} are`} left`,
+        sumbreakWhyAdderSum: (sum, k, made) => `the numbers that differ total ${sum}; even merged into one and given the +${k}, that ${made} could never join the rest`,
         sumbreakWhyBlocked: (v) => `the ${v}s that must pair up can merge in neither direction`,
         sumbreakWhyNoSurvivor: 'every possible next merge fails',
         sumbreakWhyAhead: (k, why) => `it forces ${k === 1 ? 'one more merge' : `${k} more merges`}, and then ${why}`,
@@ -127,6 +129,8 @@
         sumbreakWhySplit: '方塊被分成永遠碰不到的幾群',
         sumbreakWhySubtotal: (below, sum) => `一群小於${below}的方塊總和是${sum}，但這種方塊只能湊成完整的${below}才離開這一群`,
         sumbreakWhyHalf: (tile) => `${tile}佔總和一半，只能在最後合併，但少了它其他方塊就被隔開`,
+        sumbreakWhyOddParts: (n, m) => `把每個數字一直除以2，會剩下${n}種不同的奇數；只有加法方塊能改變它，一個只能改一塊，卻${m === 0 ? '一個都不剩' : `只剩${m}個`}`,
+        sumbreakWhyAdderSum: (sum, k, made) => `不同的那些數字總和是${sum}，就算合成一塊再用+${k}，得到的${made}也永遠併不進其他數字`,
         sumbreakWhyBlocked: (v) => `必須配對的${v}兩個方向都併不了`,
         sumbreakWhyNoSurvivor: '下一步的每種合併都會失敗',
         sumbreakWhyAhead: (k, why) => `會被迫再合併${k}次，接著${why}`,
@@ -366,6 +370,8 @@
             case 'split': return t('sumbreakWhySplit');
             case 'subtotal': return t('sumbreakWhySubtotal', r.below, r.sum);
             case 'half': return t('sumbreakWhyHalf', one(r.cells[0]));
+            case 'odd-parts': return t('sumbreakWhyOddParts', r.parts, r.adders);
+            case 'adder-sum': return t('sumbreakWhyAdderSum', r.sum, r.amount, r.value);
             case 'pair-blocked': return t('sumbreakWhyBlocked', r.value);
             case 'no-survivor': return t('sumbreakWhyNoSurvivor');
             case 'lookahead': return r.chain.length ? t('sumbreakWhyAhead', r.chain.length, why(r.final, null, true)) : why(r.final, null, true);

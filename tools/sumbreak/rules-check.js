@@ -191,6 +191,13 @@ expect('4 x2 4/8 16 8', 'rivals', (c) => assert.equal(c.partner, 1));
 expect('2 2 . 4 4', 'split');
 expect('2 2 8/4 4 .', 'subtotal', (c) => { assert.equal(c.below, 8); assert.equal(c.sum, 12); });
 expect('4 16 4/. 8 .', 'half', (c) => assert.deepEqual(c.cells, [1]));
+expect('3 +2/4 5', 'odd-parts', (c) => { assert.equal(c.parts, 3); assert.equal(c.adders, 1); assert.equal(c.cells.length, 2); });
+expect('3 x2/6 4', 'odd-parts', (c) => assert.deepEqual(c.cells, [3]));
+assert.ok(!has('3 +2/4 8', 'odd-parts') && !has('3 6/+2 x2', 'odd-parts'), 'one adder joins two odd parts; a multiplier joins none');
+expect('5 +2/4 8', 'adder-sum', (c) => { assert.deepEqual(c.cells, [0]); assert.equal(c.sum, 5); assert.equal(c.amount, 2); assert.equal(c.value, 7); });
+assert.ok(!has('5 +3/8 2', 'adder-sum'), '5 and +3 make 8');
+assert.ok(!has('1 1/+1 3', 'adder-sum'), 'either odd part may be the one the adder takes');
+assert.ok(!has('5 +2/4 x2', 'adder-sum') && !has('5 +2/+3 4', 'adder-sum'), 'only with one adder and no multiplier');
 assert.equal(R.findContradiction(R.parse('4 4/8 16')), null);
 
 // Every contradiction is sound: brute force agrees the board is unsolvable.
@@ -199,6 +206,7 @@ function bruteSolvable(b) {
     return R.legalMoves(b).some((m) => bruteSolvable(R.applyMerge(b, m)));
 }
 let checked = 0, checkedMul = 0, checkedAdd = 0, checkedOdd = 0;
+const checkedById = {};
 const powers = [1, 1, 1, 2, 2, 2, 4, 4, 8, 16], mixed = [1, 1, 2, 2, 3, 3, 4, 5, 6, 6, 8, 12];
 const wildcards = [R.mul(2), R.mul(4), R.add(1), R.add(2), R.add(3)];
 for (let n = 0; n < 12000; n++) {
@@ -214,6 +222,7 @@ for (let n = 0; n < 12000; n++) {
     for (const c of R.contradictions(b)) {
         assert.equal(bruteSolvable(b), false, `${c.id} claimed on solvable ${R.serialize(b)}`);
         checked++;
+        checkedById[c.id] = (checkedById[c.id] || 0) + 1;
         if (b.cells.some((x) => x && x.type === 'mul')) checkedMul++;
         if (b.cells.some((x) => x && x.type === 'add')) checkedAdd++;
         if (b.cells.some((x) => x && x.type === 'num' && !Rules.isPowerOfTwo(x.value))) checkedOdd++;
@@ -223,6 +232,7 @@ assert.ok(checked > 1000, `contradictions were exercised (${checked})`);
 assert.ok(checkedMul > 500, `contradictions were exercised with ×2 and ×4 tiles (${checkedMul})`);
 assert.ok(checkedAdd > 500, `contradictions were exercised with adders (${checkedAdd})`);
 assert.ok(checkedOdd > 500, `contradictions were exercised with numbers other than powers of two (${checkedOdd})`);
+for (const id of R.conditionIds) assert.ok(checkedById[id] > 20, `${id} was cross-checked (${JSON.stringify(checkedById)})`);
 
 // Extensibility: a test-only tile type plugs into the same validation. Number-specific
 // conditions switch off once other tile types are present; connectivity still applies.
@@ -242,4 +252,4 @@ assert.equal(X.contradictions(xb).some((c) => c.id === 'stuck'), false, 'number-
 assert.equal(X.findContradiction(X.parse('* . 2')).id, 'split');
 assert.throws(() => R.parse('*'), SyntaxError, 'the default rules do not know test-only tiles');
 
-console.log(`sumbreak rules: ok (${checked} contradiction claims cross-checked, ${checkedMul} with multipliers, ${checkedAdd} with adders, ${checkedOdd} with other numbers; ${mulMerges} random multiplier merges, ${x4Merges} with ×4; ${addMerges} adder merges)`);
+console.log(`sumbreak rules: ok (${checked} contradiction claims cross-checked, ${checkedMul} with multipliers, ${checkedAdd} with adders, ${checkedOdd} with other numbers, ${checkedById['odd-parts']} odd-parts, ${checkedById['adder-sum']} adder-sum; ${mulMerges} random multiplier merges, ${x4Merges} with ×4; ${addMerges} adder merges)`);

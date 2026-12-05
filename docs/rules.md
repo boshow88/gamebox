@@ -1476,7 +1476,7 @@ LinkedIn's ×2, +2 and +3 wildcards and adds ×4; it has no minus tiles.
   like 1, 2, 4 with +1.
 - About two in five Easy puzzles, half of Medium and two thirds of Hard have
   wildcard tiles. Adders appear in about one Easy puzzle in seven, one Medium puzzle
-  in six and one Hard puzzle in four or five; the rest of the wildcards are
+  in six and one Hard puzzle in four; the rest of the wildcards are
   multipliers, ×2 about twice as often as ×4.
   3×3 and Medium boards have at most one wildcard; 3×4, 4×3 and Hard boards can
   have two, and about a third of Hard puzzles do.

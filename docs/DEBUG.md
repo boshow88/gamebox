@@ -728,8 +728,11 @@ errors for bad multipliers. Adders get the same coverage: `+3` parsing and inter
 both merge directions, no merge with another wildcard, which contradictions a touching
 adder switches off, `subtotal` on groups of 3s and 6s (and not on a group holding a
 number that doubles past v), and random play where each adder merge adds its amount.
+`odd-parts` and `adder-sum` get crafted boards both ways (three odd parts with one
+adder, a multiplier joining none, either odd part being the one the adder takes).
 It also compares every contradiction claim with brute force on random small boards,
-including a few thousand with ×2, ×4, +1 to +3 or numbers other than powers of two. The solver check
+including a few thousand with ×2, ×4, +1 to +3 or numbers other than powers of two,
+and every condition must make more than 20 of those claims. The solver check
 compares solvability, per-merge outcomes, sequence and plan counts and random-play
 odds with an independent brute force on over 1,500 boards, about 400 with ×2 or ×4
 tiles and about 350 with +2 or +3 tiles, including two multipliers on one number in

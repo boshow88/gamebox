@@ -372,6 +372,57 @@
                     return null;
                 },
             },
+            {
+                // Equal merges and multipliers (powers of two) keep a number's odd part (3 in
+                // 12), and an adder merge changes it for one tile only, so it removes at most
+                // one of the odd parts on the board. Every number ends in one tile, so each odd
+                // part but one needs an adder of its own.
+                id: 'odd-parts', numeric: true,
+                check(board, ts) {
+                    const parts = new Map();
+                    let adders = 0;
+                    for (const i of ts) {
+                        const c = board.cells[i];
+                        if (c.type === 'add') adders++;
+                        else if (c.type === 'num') {
+                            const o = oddPart(c.value);
+                            if (!parts.has(o)) parts.set(o, []);
+                            parts.get(o).push(i);
+                        }
+                    }
+                    if (parts.size - 1 <= adders) return null;
+                    const groups = [...parts.values()].sort((a, b) => b.length - a.length);
+                    return { cells: [].concat(...groups.slice(1)), parts: parts.size, adders };
+                },
+            },
+            {
+                // With one adder, no multiplier and numbers of two odd parts, the adder has to
+                // take all the numbers of one part merged into a single tile, worth their total
+                // since only equal merges come before it, and turn it into the other part.
+                id: 'adder-sum', numeric: true,
+                check(board, ts) {
+                    let adder = null;
+                    const parts = new Map();
+                    for (const i of ts) {
+                        const c = board.cells[i];
+                        if (c.type === 'mul') return null;
+                        if (c.type === 'add') {
+                            if (adder) return null;
+                            adder = c;
+                            continue;
+                        }
+                        const o = oddPart(c.value);
+                        if (!parts.has(o)) parts.set(o, { cells: [], sum: 0 });
+                        parts.get(o).cells.push(i);
+                        parts.get(o).sum += c.value;
+                    }
+                    if (!adder || parts.size !== 2) return null;
+                    const [[oa, a], [ob, b]] = [...parts.entries()];
+                    if (oddPart(a.sum + adder.amount) === ob || oddPart(b.sum + adder.amount) === oa) return null;
+                    const few = a.cells.length <= b.cells.length ? a : b;
+                    return { cells: few.cells, sum: few.sum, amount: adder.amount, value: few.sum + adder.amount };
+                },
+            },
         ].concat(cfg.conditions || []);
 
         // All failing conditions (`all`) or the first one, in CONDITIONS order.

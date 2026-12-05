@@ -1627,11 +1627,13 @@ The game never claims a unique solution.
 | `split` | Empty cells are permanent, so separated groups never meet |
 | `subtotal` | Numbers below v only merge with equal numbers until they reach v, so each connected below-v group of v-halvings that no wildcard touches sums to a multiple of v |
 | `half` | A tile worth half the total merges last, so the rest must stay connected without it (no wildcard on the board) |
+| `odd-parts` | Equal merges and multipliers keep a number's odd part (3 in 12) and an adder merge changes it for one tile, so every odd part on the board but one needs an adder of its own |
+| `adder-sum` | With one adder, no multiplier and two odd parts, one part's numbers merge into a tile worth their total (only equal merges come first) and the adder must turn it into the other part |
 
 ### Human reasoning and hints
 
 Levels: 1 `final`, `lone`, `only-pair`; 2 `forced-pair` and the pairing contradictions;
-3 `split`; 4 `subtotal`, `half`; 5 `lookahead` (assume a merge, follow up to 3 forced
+3 `split`, `odd-parts`; 4 `subtotal`, `half`, `adder-sum`; 5 `lookahead` (assume a merge, follow up to 3 forced
 merges, hit a contradiction) and `trial` (a merge after which every merge is forced
 through to one tile); 6 exhaustive search. A step is a forced merge (pair plus
 direction argument), an elimination (all other merges refuted, so exactly one
@@ -1763,6 +1765,19 @@ Calibration (`tools/sumbreak/calibrate.js`, 40 random boards per kind) found:
   and 3 adder boards without a common factor, this one 68, 8 and 11. A number outside
   the main odd family still touches an adder at the start in 89% (Easy) to 100%
   (Medium, Hard) of adder puzzles, and is the only one in 52–63%.
+- Odd-part reasoning. Odd parts decide what a lone adder does: with two odd parts, the
+  smaller family merges into one tile and takes the adder. `odd-parts` and `adder-sum`
+  teach the path and hints this; at levels 3 and 4 they sit above what `visiblyLost`
+  uses, so waste and first-try chances are unchanged. Over 300 4×4 builds per odd part
+  and mix, one adder (+2, +3, ×2 +3) qualified on 39 of 3000 attempts and none had an
+  adder trap (an adder merge that no contradiction flags right after it, yet loses,
+  checked along a solution); two adders (+2 +3, +3 +3, +2 +2) qualified on 23 of 3300,
+  7 with a trap, such as two +3s that both touch the 1 where only one also reaches
+  the 5. The rules barely raise how many boards pass the human path (two adders: 3% of
+  those within waste; +2 alone: 11%), which mostly stops in the 4×4 opening, where
+  losing equal merges go unrefuted. From the same seed, 2000 Medium attempts gave the
+  same 49 puzzles and 3000 Hard attempts 31 instead of 28 (the 3 extra with two adders)
+  at the same cost per attempt; 4 of 60 Hard seeds changed puzzle, none of 60 Easy.
 
 With 30 seeds per tier, generated waste (p10–p90) runs 0 (Easy), 90–1459 (Medium) and
 126–1562 (Hard). The first-try chance
