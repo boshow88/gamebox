@@ -423,6 +423,45 @@
                     return { cells: few.cells, sum: few.sum, amount: adder.amount, value: few.sum + adder.amount };
                 },
             },
+            {
+                // Equal merges keep the total of the numbers; an adder adds its amount and a
+                // multiplier adds the number it meets, (factor − 1) times over, so the last tile is
+                // the total plus those gains. With exactly one adder per odd part but one, each
+                // adder must take a part's last tile into another part, so no merge makes a new
+                // odd part: the last tile, and every number a multiplier meets, has one of the
+                // odd parts on the board now, times a power of two. Numbers only grow, so what a
+                // multiplier meets is no smaller than the smallest number now, and it can at most
+                // multiply the whole total, which bounds the last tile.
+                id: 'budget', numeric: true,
+                check(board, ts) {
+                    const parts = new Set(), factors = [];
+                    let total = 0, adders = 0, added = 0, min = Infinity;
+                    for (const i of ts) {
+                        const c = board.cells[i];
+                        if (c.type === 'add') { adders++; added += c.amount; }
+                        else if (c.type === 'mul') factors.push(c.factor);
+                        else { total += c.value; parts.add(oddPart(c.value)); min = Math.min(min, c.value); }
+                    }
+                    if (!parts.size || parts.size - 1 !== adders || factors.length > 2) return null;
+                    const base = total + added, top = factors.reduce((p, f) => p * f, base);
+                    const meets = (v) => v >= min && parts.has(oddPart(v));
+                    const gain = (rest, f) => rest > 0 && rest % (f - 1) === 0 && meets(rest / (f - 1));
+                    const reach = (rest) => {
+                        if (!factors.length) return rest === 0;
+                        if (factors.length === 1) return gain(rest, factors[0]);
+                        const [f, g] = factors;
+                        for (const p of parts) {
+                            for (let v = p; (f - 1) * v < rest; v *= 2) if (v >= min && gain(rest - (f - 1) * v, g)) return true;
+                        }
+                        return false;
+                    };
+                    for (const q of parts) {
+                        for (let last = q; last <= top; last *= 2) if (last >= base && reach(last - base)) return null;
+                    }
+                    const cells = ts.filter((i) => board.cells[i].type === 'num');
+                    return { cells, total, added, factors, parts: [...parts].sort((a, b) => a - b) };
+                },
+            },
         ].concat(cfg.conditions || []);
 
         // All failing conditions (`all`) or the first one, in CONDITIONS order.

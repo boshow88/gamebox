@@ -1629,11 +1629,12 @@ The game never claims a unique solution.
 | `half` | A tile worth half the total merges last, so the rest must stay connected without it (no wildcard on the board) |
 | `odd-parts` | Equal merges and multipliers keep a number's odd part (3 in 12) and an adder merge changes it for one tile, so every odd part on the board but one needs an adder of its own |
 | `adder-sum` | With one adder, no multiplier and two odd parts, one part's numbers merge into a tile worth their total (only equal merges come first) and the adder must turn it into the other part |
+| `budget` | Equal merges keep the total, an adder adds its amount and a multiplier adds (factor − 1) times the number it meets, so the last tile is the total plus those gains. With exactly one adder per odd part but one, no merge makes a new odd part, so the last tile and every number a multiplier meets are an odd part on the board times a power of two, the latter no smaller than the smallest number |
 
 ### Human reasoning and hints
 
 Levels: 1 `final`, `lone`, `only-pair`; 2 `forced-pair` and the pairing contradictions;
-3 `split`, `odd-parts`; 4 `subtotal`, `half`, `adder-sum`; 5 `lookahead` (assume a merge, follow up to 3 forced
+3 `split`, `odd-parts`; 4 `subtotal`, `half`, `adder-sum`, `budget`; 5 `lookahead` (assume a merge, follow up to 3 forced
 merges, hit a contradiction) and `trial` (a merge after which every merge is forced
 through to one tile); 6 exhaustive search. A step is a forced merge (pair plus
 direction argument), an elimination (all other merges refuted, so exactly one
@@ -1787,6 +1788,22 @@ Calibration (`tools/sumbreak/calibrate.js`, 40 random boards per kind) found:
   8/13/18% and no fallback to `CURATED`. Two equal adders at weight 2 cut puzzles with a
   multiplier from 62 to 45 and raised the median attempts from 68 to 94, with the worst
   seed about as slow (20 s with six runs side by side), so Hard draws them at weight 2.
+- Total budget. Boards mixing an adder and a multiplier mostly stopped in the human path:
+  nothing told a player that, say, ×2 must meet the number that fills the gap to the
+  next power of two. `budget` teaches that at level 4, so again waste and first-try
+  chances per board are unchanged. Over 4000 Hard attempts per mix, ×2 +2, ×2 +3, ×4 +2
+  and ×4 +3 served 29, 31, 40 and 17 puzzles instead of 15, 20, 25 and 11; over 12000
+  Hard attempts 121 instead of 105 (two multipliers 21 instead of 10, a multiplier and
+  an adder 14 instead of 9, every earlier puzzle kept), and 8000 Medium attempts gave
+  the same 312 puzzles. 8 of 60 Hard seeds changed puzzle (3 to a multiplier and an
+  adder, 5 to two multipliers), none of 60 Easy or Medium, and Hard's mean attempts
+  went from 130 to 120. Two further ideas were measured and left out: building the
+  second wildcard onto the piece the first one split off (add, then multiply) served
+  356 mixed puzzles on the same attempts, all with the two wildcards interacting, but
+  with larger numbers (more than 512 in 11% instead of 7%); and requiring a choice of
+  which tile a wildcard takes that only a level-3 or deeper rule refutes kept 78% of
+  today's yield at about 30–50 ms per board, while most traps that no rule refutes are
+  about which way an equal pair merges rather than which tile.
 
 With 30 seeds per tier, generated waste (p10–p90) runs 0 (Easy), 90–1459 (Medium) and
 126–1562 (Hard). The first-try chance
@@ -1809,7 +1826,9 @@ with odd parts 1/3/5/7 in 9/1/6/11, 14/5/15/16 and 9/1/9/8 puzzles. Medium's
 first-try chance is 25/37/58% (adder puzzles 25/28/50%) and Hard's 6/13/19%; with
 300 and 800 attempts no seed falls back to `CURATED`. With two equal adders drawn on
 their own, 88 of 120 Hard puzzles have wildcards, 58 two of them, 54 an adder and 36 two
-adders (33 equal), and Hard's first-try chance is 8/13/18%.
+adders (33 equal), and Hard's first-try chance is 8/13/18%. With `budget`, 93 have
+wildcards, 66 two of them (19 a multiplier and an adder, 18 two multipliers), 55 an
+adder and 29 two adders (26 equal), first-try 5/13/17%, and none falls back to `CURATED`.
 
 ### Generation
 

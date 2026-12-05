@@ -17,6 +17,8 @@
  *   4 half        A tile worth half the total only merges last; the rest must stay connected.
  *   4 adder-sum   With one adder and two odd parts, one part's total plus the adder must
  *                 land in the other part.
+ *   4 budget      The last tile is the total plus what the wildcards add, and must be one
+ *                 of the odd parts times a power of two.
  *   5 lookahead   Assume a merge, follow up to `depth` forced merges, reach a contradiction.
  *   5 trial       Make a merge and every later merge is forced through to a single tile.
  * A step is a forced merge (a pair plus the direction argument), an elimination (every other
@@ -32,11 +34,11 @@
     const SEARCH = 6;
     const LEVELS = {
         final: 1, lone: 1, 'only-pair': 1, 'dead-end': 1, 'forced-pair': 2, stuck: 2, rivals: 2, 'odd-group': 2,
-        split: 3, 'odd-parts': 3, subtotal: 4, half: 4, 'adder-sum': 4, lookahead: 5, 'pair-blocked': 5, 'no-survivor': 5, trial: 5, search: SEARCH,
+        split: 3, 'odd-parts': 3, subtotal: 4, half: 4, 'adder-sum': 4, budget: 4, lookahead: 5, 'pair-blocked': 5, 'no-survivor': 5, trial: 5, search: SEARCH,
     };
     const COSTS = {
         lone: 1, 'only-pair': 1, 'forced-pair': 2, 'dead-end': 1, stuck: 1, rivals: 2, 'odd-group': 2,
-        split: 2, 'odd-parts': 2, subtotal: 3, half: 3, 'adder-sum': 3, lookahead: 3, 'pair-blocked': 3, 'no-survivor': 3, trial: 3,
+        split: 2, 'odd-parts': 2, subtotal: 3, half: 3, 'adder-sum': 3, budget: 3, lookahead: 3, 'pair-blocked': 3, 'no-survivor': 3, trial: 3,
     };
     // depth: forced merges a lookahead follows; trialDepth: longest chain a trial may picture.
     const DEFAULTS = { maxLevel: 5, depth: 3, trialDepth: 8 };

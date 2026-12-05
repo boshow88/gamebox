@@ -128,13 +128,15 @@ function checkBoard(text, tier, label) {
     assert.equal(R.serialize(Gen.normalize(R.parse('4 +2/. 8'))), '4 +2/. 8', 'dividing would change what an adder adds');
 }
 
-// Generated puzzles: deterministic per seed, verified, and in the requested tier.
+// Generated puzzles: deterministic per seed, verified, and in the requested tier. Most Hard
+// puzzles have wildcards, so Hard takes ten seeds to include one without.
+const SEEDS = { easy: 8, medium: 8, hard: 10 };
 const timings = {}, wastes = {}, chances = {}, shapes = {}, wildCounts = {}, served = new Set(), twins = new Set();
 let generated = 0, total = 0;
 for (const tier of Gen.TIERS) {
     const boards = new Set();
     timings[tier] = []; wastes[tier] = []; chances[tier] = []; shapes[tier] = new Set(); wildCounts[tier] = new Set();
-    for (let seed = 1; seed <= 8; seed++) {
+    for (let seed = 1; seed <= SEEDS[tier]; seed++) {
         const t0 = Date.now();
         const p = Gen.generate({ difficulty: tier, seed });
         timings[tier].push(Date.now() - t0);
@@ -168,7 +170,7 @@ for (const tier of Gen.TIERS) {
         for (const w of ws) served.add(w);
         if (ws.length === 2 && ws[0] === ws[1] && hasAdder(board)) twins.add(tier);
     }
-    assert.equal(boards.size, 8, `${tier}: seeds give different puzzles`);
+    assert.equal(boards.size, SEEDS[tier], `${tier}: seeds give different puzzles`);
 }
 assert.equal(generated, total, `generated rather than curated (${generated}/${total})`);
 const big = Gen.generate({ difficulty: 'easy', seed: 4294967295 });

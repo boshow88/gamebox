@@ -729,10 +729,13 @@ both merge directions, no merge with another wildcard, which contradictions a to
 adder switches off, `subtotal` on groups of 3s and 6s (and not on a group holding a
 number that doubles past v), and random play where each adder merge adds its amount.
 `odd-parts` and `adder-sum` get crafted boards both ways (three odd parts with one
-adder, a multiplier joining none, either odd part being the one the adder takes).
+adder, a multiplier joining none, either odd part being the one the adder takes), and
+so does `budget` (a ×2 or ×4 that cannot fill the gap to a power of two, a ×2 beside an
+adder, a multiplier that can, and boards without exactly one adder per odd part but one).
 It also compares every contradiction claim with brute force on random small boards,
 including a few thousand with ×2, ×4, +1 to +3 or numbers other than powers of two,
-and every condition must make more than 20 of those claims. The solver check
+and every condition must make more than 20 of those claims (`budget` more than 20 with
+a multiplier and more than 20 with an adder). The solver check
 compares solvability, per-merge outcomes, sequence and plan counts and random-play
 odds with an independent brute force on over 1,500 boards, about 400 with ×2 or ×4
 tiles and about 350 with +2 or +3 tiles, including two multipliers on one number in
@@ -760,7 +763,8 @@ one are left as built, and no served or curated board with an adder has a common
 final tiles (a power of two without an adder, an odd part from
 `ODD_PARTS` with one), determinism, ids, solution replay,
 and the
-shapes and wildcards each tier may use (Medium and Hard: 4×4 with and without
+shapes and wildcards each tier may use over seeds 1–8 (Hard 1–10, as most Hard puzzles
+have wildcards) (Medium and Hard: 4×4 with and without
 wildcards, at most one on Medium and two on Hard, Hard must serve some with two and some
 with two equal adders, and ×2, ×4, +2 and +3 must all be served).
 It recomputes each generated and curated puzzle's waste, first-try chance and

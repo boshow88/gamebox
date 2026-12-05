@@ -1479,8 +1479,8 @@ LinkedIn's ×2, +2 and +3 wildcards and adds ×4; it has no minus tiles.
   in six and nearly half of Hard puzzles; the rest of the wildcards are
   multipliers, ×2 about twice as often as ×4.
   3×3 and Medium boards have at most one wildcard; 3×4, 4×3 and Hard boards can
-  have two, and about half of Hard puzzles do; about a quarter of all Hard puzzles
-  have the same adder twice (two +2 or two +3).
+  have two, and about half of Hard puzzles do; about one Hard puzzle in five has
+  the same adder twice (two +2 or two +3).
 - Cells emptied by a merge stay empty for the rest of the puzzle. Nothing slides
   or falls into them.
 

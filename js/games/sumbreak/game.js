@@ -70,6 +70,13 @@
         sumbreakWhyHalf: (tile) => `${tile} is half the total, so it can only merge last, yet without it the other tiles are cut apart`,
         sumbreakWhyOddParts: (n, m) => `halving each number as far as it goes leaves ${n} different odd numbers; only an adder changes that, for one tile each, and ${m === 0 ? 'none are' : m === 1 ? 'only one is' : `only ${m} are`} left`,
         sumbreakWhyAdderSum: (sum, k, made) => `the numbers that differ total ${sum}; even merged into one and given the +${k}, that ${made} could never join the rest`,
+        sumbreakWhyBudget: (sum, adders, muls, parts) => {
+            const kinds = parts.map((p) => (p === 1 ? 'a power of two' : `${p} times a power of two`)).join(' or ');
+            const total = `the numbers${adders ? ' and adders' : ''} add up to ${sum}`;
+            if (!muls.length) return `${total}, so the last tile would be ${sum}, which is not ${kinds}`;
+            const one = muls.length === 1;
+            return `${total}, and ${muls.join(' and ')} only add${one ? 's' : ''} the number${one ? '' : 's'} ${one ? 'it multiplies' : 'they multiply'}${muls.includes('×4') ? ' (×4 three times over)' : ''}; ${one ? 'that number and the last tile must both' : 'those numbers and the last tile must all'} be ${kinds}, and no choice adds up`;
+        },
         sumbreakWhyBlocked: (v) => `the ${v}s that must pair up can merge in neither direction`,
         sumbreakWhyNoSurvivor: 'every possible next merge fails',
         sumbreakWhyAhead: (k, why) => `it forces ${k === 1 ? 'one more merge' : `${k} more merges`}, and then ${why}`,
@@ -131,6 +138,12 @@
         sumbreakWhyHalf: (tile) => `${tile}佔總和一半，只能在最後合併，但少了它其他方塊就被隔開`,
         sumbreakWhyOddParts: (n, m) => `把每個數字一直除以2，會剩下${n}種不同的奇數；只有加法方塊能改變它，一個只能改一塊，卻${m === 0 ? '一個都不剩' : `只剩${m}個`}`,
         sumbreakWhyAdderSum: (sum, k, made) => `不同的那些數字總和是${sum}，就算合成一塊再用+${k}，得到的${made}也永遠併不進其他數字`,
+        sumbreakWhyBudget: (sum, adders, muls, parts) => {
+            const kinds = parts.map((p) => (p === 1 ? '2的次方' : `${p}乘以2的次方`)).join('或');
+            const total = `數字${adders ? '和加法方塊' : ''}總和是${sum}`;
+            if (!muls.length) return `${total}，最後一塊就是${sum}，但它不是${kinds}`;
+            return `${total}，${muls.join('和')}只會再加上被乘的數${muls.includes('×4') ? '（×4加三倍）' : ''}；被乘的數和最後一塊都得是${kinds}，怎麼加都湊不成`;
+        },
         sumbreakWhyBlocked: (v) => `必須配對的${v}兩個方向都併不了`,
         sumbreakWhyNoSurvivor: '下一步的每種合併都會失敗',
         sumbreakWhyAhead: (k, why) => `會被迫再合併${k}次，接著${why}`,
@@ -372,6 +385,7 @@
             case 'half': return t('sumbreakWhyHalf', one(r.cells[0]));
             case 'odd-parts': return t('sumbreakWhyOddParts', r.parts, r.adders);
             case 'adder-sum': return t('sumbreakWhyAdderSum', r.sum, r.amount, r.value);
+            case 'budget': return t('sumbreakWhyBudget', r.total + r.added, r.added > 0, r.factors.map((f) => '×' + f), r.parts);
             case 'pair-blocked': return t('sumbreakWhyBlocked', r.value);
             case 'no-survivor': return t('sumbreakWhyNoSurvivor');
             case 'lookahead': return r.chain.length ? t('sumbreakWhyAhead', r.chain.length, why(r.final, null, true)) : why(r.final, null, true);
