@@ -743,11 +743,15 @@ either order (one plan). It also covers the
 state budget and its exhausted count, memo reuse, `learn` (a learned line answers
 without search, a non-winning line is ignored) and unsolvable versus dead-end. The
 reasoning check walks every reachable state of generated boards (a third with wildcard
-tiles, adders included, one 3×4), after crafted cases such as a ×2 or +2 never being a
-forced partner. Each
-candidate step must win, each refuted merge must lose,
+tiles, adders included, one 3×4), after crafted cases such as `8 x2 4` (the 4 is forced
+to the ×2, the 8 is not), `forced-wild`, `forced-reach` and LinkedIn's daily
+`. 1 3 ./1 1 +2 5/1 +2 6 +2/. 50 +2 24`, which reasoning alone must solve. Each
+candidate step must win, each refuted merge must lose, each claimed forced pair must
+win in some direction,
 `explainDead` must never fire on a solvable board, and search steps must be labelled
-and list every winning merge. `nextStep` must pick exactly the easiest valid
+and list every winning merge. On 2500 random 3×3 to 4×4 boards with one to four
+wildcards, after up to five random merges, every forced pair must win in some direction
+by exact search, with more than 30 of each of `forced-wild` and `forced-reach`. `nextStep` must pick exactly the easiest valid
 candidate, which checks the lazy validation against the definition. It also compares
 `trialMerges` and `firstTryWin` with independent reimplementations, `firstTryWin` on 40
 small boards and crafted cases, and checks that a 20-state solver gives the same
@@ -763,8 +767,8 @@ one are left as built, and no served or curated board with an adder has a common
 final tiles (a power of two without an adder, an odd part from
 `ODD_PARTS` with one), determinism, ids, solution replay,
 and the
-shapes and wildcards each tier may use over seeds 1–8 (Hard 1–10, as most Hard puzzles
-have wildcards) (Medium and Hard: 4×4 with and without
+shapes and wildcards each tier may use over seeds 1–8 (Hard 1–14, the first to include
+two equal adders) (Medium and Hard: 4×4 with and without
 wildcards, at most one on Medium and two on Hard, Hard must serve some with two and some
 with two equal adders, and ×2, ×4, +2 and +3 must all be served).
 It recomputes each generated and curated puzzle's waste, first-try chance and

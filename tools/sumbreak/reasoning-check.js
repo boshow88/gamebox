@@ -51,8 +51,10 @@ assert.equal(Reasoning.nextStep(R, R.parse('. 8')).technique, 'won');
 assert.equal(Reasoning.explainDead(R, R.parse('4 4/8 16')), null);
 assert.equal(Reasoning.refute(Reasoning.context(R), R.parse('2 2 4'), { from: 1, to: 0 }, 1).reason.id, 'dead-end');
 // ×2 tiles. The 8's only partner is the ×2, yet merging them loses: the 4 has to use the ×2
-// first, leaving an 8 beside the 8. So a ×2 partner never makes a forced pair.
-assert.deepEqual(Reasoning.forcedPairs(R, R.parse('8 x2 4')), []);
+// first, leaving an 8 beside the 8. So the 8 is not forced, but the 4 is: nothing else can
+// turn the ×2 into a 4.
+assert.deepEqual(Reasoning.forcedPairs(R, R.parse('8 x2 4')).map((p) => [p.technique, p.a, p.b]), [['forced-wild', 2, 1]]);
+assert.deepEqual(Reasoning.forcedPairs(R, R.parse('8 x2 4'), true), []);
 {
     const s = Reasoning.nextStep(R, R.parse('8 x2 4'));
     assert.equal(s.technique, 'eliminate');
@@ -67,13 +69,38 @@ assert.equal(Reasoning.nextStep(R, R.parse('x2 x2')).technique, 'dead-end', 'two
 assert.equal(Reasoning.mergeSize(R.parse('8 x2'), { from: 1, to: 0 }), 8, 'a ×2 merge is as big as its number');
 assert.equal(Reasoning.mergeSize(R.parse('8 x2'), { from: 0, to: 1 }), 8);
 // Adders likewise: the 4 has to use the +2 first to make a 6 beside the 6.
-assert.deepEqual(Reasoning.forcedPairs(R, R.parse('6 +2 4')), []);
+assert.deepEqual(Reasoning.forcedPairs(R, R.parse('6 +2 4')).map((p) => [p.technique, p.a, p.b]), [['forced-wild', 2, 1]]);
 {
     const s = Reasoning.nextStep(R, R.parse('6 +2 4'));
     assert.equal(s.technique, 'eliminate');
     assert.deepEqual([s.move.from, s.move.to], [2, 1]);
 }
 assert.equal(Reasoning.mergeSize(R.parse('5 +3'), { from: 1, to: 0 }), 5, 'an adder merge is as big as its number');
+// A wildcard as the only partner is forced once nothing else can fill it: the 5 beside the +2
+// would make 7, so the 3 must take the +2, toward it (a 5 at the edge would touch nothing).
+{
+    const pairs = Reasoning.forcedPairs(R, R.parse('3 +2 5'));
+    assert.deepEqual(pairs.map((p) => [p.technique, p.a, p.b]), [['forced-wild', 0, 1]]);
+    assert.deepEqual(Reasoning.forcedPairs(R, R.parse('3 +2 5'), true), [], 'not at a glance');
+    const s = Reasoning.candidates(R, R.parse('3 +2 5')).find((c) => c.technique === 'forced-wild');
+    assert.deepEqual([s.move.from, s.move.to, s.level], [0, 1, 2]);
+}
+// A smaller neighbour that can never grow into the value drops out: the 4 beside the left 5
+// only doubles or takes the +2 (6, 8, 10, …), so the 5s must merge, toward the 4.
+{
+    const board = R.parse('+2 4 5 5/. 4 . .');
+    assert.ok(Reasoning.forcedPairs(R, board).some((p) => p.technique === 'forced-reach' && p.a === 2 && p.b === 3));
+    const s = Reasoning.candidates(R, board).find((c) => c.technique === 'forced-reach');
+    assert.deepEqual([s.move.from, s.move.to, s.level], [3, 2, 3]);
+}
+// LinkedIn's Sumbreak of 6 Dec 2026: after the first merge the 3 touches only a +2 that
+// nothing else can fill. Reasoning alone solves it.
+{
+    const path = Reasoning.humanPath(R, R.parse('. 1 3 ./1 1 +2 5/1 +2 6 +2/. 50 +2 24'), { stopAtSearch: true });
+    assert.equal(path.complete, true, 'reasoning solves the LinkedIn board');
+    assert.equal(path.steps[1].technique, 'forced-wild');
+    assert.deepEqual([path.steps[1].move.from, path.steps[1].move.to], [2, 6]);
+}
 
 // Every reachable state of generated boards: every candidate step on a solvable board wins,
 // every refuted merge loses, explainDead never fires on a solvable board, and nextStep only
@@ -105,6 +132,9 @@ for (let n = 0; n < 19; n++) {
         const dead = Reasoning.explainDead(R, b);
         if (exact.status === 'solvable') {
             assert.equal(dead, null, 'explainDead on solvable ' + R.serialize(b));
+            for (const p of Reasoning.forcedPairs(R, b)) {
+                assert.ok([{ from: p.a, to: p.b }, { from: p.b, to: p.a }].some((m) => outcome(m) === 'win'), `${p.technique} pair on ${R.serialize(b)}`);
+            }
             const valid = Reasoning.candidates(R, b).filter((s) => !s.verifiedBySearch || s.alternatives.every((m) => outcome(m) === 'win'));
             for (const step of valid) {
                 assert.equal(outcome(step.move), 'win', `${step.technique} on ${R.serialize(b)}`);
@@ -152,6 +182,37 @@ assert.ok(mulStates > 300, `states with a multiplier checked (${mulStates})`);
 assert.ok(addStates > 100, `states with an adder checked (${addStates})`);
 for (const id of ['final', 'lone', 'only-pair', 'forced-pair', 'trial', 'search']) assert.ok(techniques[id] > 0, `technique ${id} exercised`);
 for (const id of ['dead-end', 'stuck']) assert.ok(reasons[id] > 0, `reason ${id} exercised`);
+
+// Forced pairs past a glance against exact search: a few random merges into built boards with
+// one to four wildcards, and at every solvable position each such pair merges now in some
+// direction and still wins.
+const deepPairs = { 'forced-wild': 0, 'forced-reach': 0 };
+{
+    const rng2 = Gen.makeRng(77), W = [R.mul(2), R.mul(4), R.add(2), R.add(3)];
+    for (let n = 0; n < 2500; n++) {
+        const [rows, cols] = [[3, 3], [3, 4], [4, 3], [4, 4]][n % 4];
+        const wilds = Array.from({ length: 1 + Math.floor(rng2() * 4) }, () => W[Math.floor(rng2() * W.length)]);
+        const odd = wilds.some((w) => w.type === 'add') ? [1, 3, 5, 7][Math.floor(rng2() * 4)] : 1;
+        const exponent = { 9: 5, 12: 6, 16: 7 }[rows * cols] + Gen.lift(wilds) - Math.floor(Math.log2(odd));
+        const built = Gen.reverseBuild(rng2, rows, cols, exponent, styles[n % styles.length], wilds, odd);
+        if (!built) continue;
+        let b = built.board;
+        for (let k = Math.floor(rng2() * 6); k > 0 && R.legalMoves(b).length; k--) {
+            const moves = R.legalMoves(b);
+            b = R.applyMerge(b, moves[Math.floor(rng2() * moves.length)]);
+        }
+        const pairs = Reasoning.forcedPairs(R, b).filter((p) => p.technique in deepPairs);
+        if (!pairs.length) continue;
+        const solver = Solver.createSolver(R, { maxStates: 300000 });
+        if (solver.isSolvable(b) !== true) continue;
+        for (const p of pairs) {
+            deepPairs[p.technique]++;
+            const dirs = [{ from: p.a, to: p.b }, { from: p.b, to: p.a }].filter((m) => R.canMerge(b, m.from, m.to));
+            assert.ok(dirs.some((m) => solver.classify(b, m) === 'win'), `${p.technique} pair ${p.a}–${p.b} on ${R.serialize(b)}`);
+        }
+    }
+    assert.ok(deepPairs['forced-wild'] > 30 && deepPairs['forced-reach'] > 30, `deep forced pairs checked (${JSON.stringify(deepPairs)})`);
+}
 
 // Lower level caps never invent deductions: they fall back to search (or easier steps).
 {
@@ -288,4 +349,4 @@ for (const text of ['2 * 2/4 4 8', '* 1 1/2 * 4', '4 4 */8 * 16', '1 1 */2 4 *',
 assert.ok(starSteps > 5, `special-tile steps exercised (${starSteps})`);
 
 console.log(`sumbreak reasoning: ok (${states} states, ${mulStates} with a multiplier, ${addStates} with an adder, ${unsolvableStates} lost, ${unexplained} lost without a deduction; ` +
-    `next steps ${JSON.stringify(techniques)}; refutations ${JSON.stringify(reasons)}; first-try reference on 40 boards, ${guessed} losable)`);
+    `next steps ${JSON.stringify(techniques)}; refutations ${JSON.stringify(reasons)}; deep forced pairs ${JSON.stringify(deepPairs)}; first-try reference on 40 boards, ${guessed} losable)`);

@@ -186,14 +186,16 @@
     // many wildcard tiles each tier's boards get, by cell count as [count, weight] or
     // [count, weight, 'twin'] (one adder drawn, placed count times). Each multiplier
     // raises the exponent (`lift`), which keeps the other tiles in range and the construction
-    // from running out of tiles to split. Two wildcards on 4×4 qualify about half as often
-    // as one and cost more to judge, so they are weighted up on Hard to serve about half of
-    // its puzzles; Medium would take several times longer with them
-    // (tools/sumbreak/calibrate.js). An adder qualifies for Medium about half as often as a
-    // multiplier, so Medium draws one wildcard twice as often as none to serve adders in
-    // about one puzzle in six. Odd parts settle what each of two different adders does, but
-    // two equal ones leave which takes which tile open, the only adder choice a player has to
-    // think through, so Hard also draws them on their own, for about a quarter of its puzzles.
+    // from running out of tiles to split. A 4×4 board qualifies for Hard about 1.3% of the
+    // time without wildcards, 3% with one and 5.5–6% with two, so Hard draws none most often
+    // to keep about a fifth of its puzzles free of them, with two wildcards in about a third.
+    // Medium would take several times longer with two (tools/sumbreak/calibrate.js). An adder
+    // qualifies for Medium about half as often as a multiplier, and one wildcard about three
+    // quarters as often as none, so Medium draws one wildcard 3:2 against none, which keeps
+    // about half its puzzles free of wildcards and serves adders in about one in five. Odd
+    // parts settle what each of two different adders does, but two equal ones leave which
+    // takes which tile open, the only adder choice a player has to think through, so Hard
+    // also draws them on their own, for about a fifth of its puzzles.
     const EXPONENTS = { 9: [4, 5, 6, 7], 12: [6, 7, 8], 16: [7, 8, 9] };
     // On boards with an adder the final tile is odd × 2^e, the odd part drawn as [odd, weight]
     // among those sharing no factor with some adder (not 3 when every adder is +3, which
@@ -205,8 +207,8 @@
     const ODD_PARTS = [[1, 1], [3, 1], [5, 2], [7, 2]];
     const WILD_COUNTS = {
         easy: { 9: [[0, 1], [1, 1]], 12: [[0, 2], [1, 1], [2, 1]] },
-        medium: { 16: [[0, 1], [1, 2]] },
-        hard: { 16: [[0, 1], [1, 1], [2, 3], [2, 2, 'twin']] },
+        medium: { 16: [[0, 2], [1, 3]] },
+        hard: { 16: [[0, 8], [1, 3], [2, 3], [2, 2, 'twin']] },
     };
     // Per tier: the waste (merges made and undone by trial and error, Reasoning.trialMerges)
     // and, for 4×4, the first-try win chance in % (Reasoning.firstTryWin). Waste tells Easy
@@ -217,8 +219,8 @@
         medium: { min: 80, max: Infinity, firstTry: { min: 25, max: 70 } },
         hard: { min: 80, max: Infinity, firstTry: { min: 0, max: 20 } },
     };
-    // About 2.5–3% of 4×4 attempts qualify for Medium and 1% for Hard, so either runs out and
-    // serves a curated puzzle about once in a thousand puzzles or less.
+    // About 3% of 4×4 attempts qualify for Medium or Hard, so either runs out and serves a
+    // curated puzzle about once in ten thousand puzzles or less.
     const ATTEMPTS = { easy: 60, medium: 300, hard: 800 };
     // Boards solvable by reasoning stay under ~2700 states per position (tools/sumbreak/calibrate.js
     // --cost); boards that need search often run far past it.

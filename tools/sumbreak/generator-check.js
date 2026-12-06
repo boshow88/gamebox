@@ -128,9 +128,9 @@ function checkBoard(text, tier, label) {
     assert.equal(R.serialize(Gen.normalize(R.parse('4 +2/. 8'))), '4 +2/. 8', 'dividing would change what an adder adds');
 }
 
-// Generated puzzles: deterministic per seed, verified, and in the requested tier. Most Hard
-// puzzles have wildcards, so Hard takes ten seeds to include one without.
-const SEEDS = { easy: 8, medium: 8, hard: 10 };
+// Generated puzzles: deterministic per seed, verified, and in the requested tier. Hard takes
+// fourteen seeds to include two equal adders.
+const SEEDS = { easy: 8, medium: 8, hard: 14 };
 const timings = {}, wastes = {}, chances = {}, shapes = {}, wildCounts = {}, served = new Set(), twins = new Set();
 let generated = 0, total = 0;
 for (const tier of Gen.TIERS) {

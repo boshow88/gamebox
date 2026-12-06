@@ -9,6 +9,11 @@
  *   2 forced-pair A tile whose other neighbours are all larger (they never shrink) and none a
  *                 wildcard can only ever pair with its one equal neighbour, and must do so
  *                 before either changes.
+ *   2 forced-wild Likewise when that one partner is a wildcard that no other number can
+ *                 turn into the tile's value first.
+ *   3 forced-reach Likewise when the other neighbours include smaller numbers that can never
+ *                 grow into the tile's value (in place a number only doubles or meets a
+ *                 wildcard it touches now).
  *   2 stuck / rivals / odd-group   Pairing contradictions (see rules.js CONDITIONS).
  *   3 split       Emptying a cell that links two groups of tiles loses.
  *   3 odd-parts   Each odd part of the numbers but one needs an adder of its own.
@@ -33,12 +38,12 @@
 
     const SEARCH = 6;
     const LEVELS = {
-        final: 1, lone: 1, 'only-pair': 1, 'dead-end': 1, 'forced-pair': 2, stuck: 2, rivals: 2, 'odd-group': 2,
-        split: 3, 'odd-parts': 3, subtotal: 4, half: 4, 'adder-sum': 4, budget: 4, lookahead: 5, 'pair-blocked': 5, 'no-survivor': 5, trial: 5, search: SEARCH,
+        final: 1, lone: 1, 'only-pair': 1, 'dead-end': 1, 'forced-pair': 2, 'forced-wild': 2, stuck: 2, rivals: 2, 'odd-group': 2,
+        'forced-reach': 3, split: 3, 'odd-parts': 3, subtotal: 4, half: 4, 'adder-sum': 4, budget: 4, lookahead: 5, 'pair-blocked': 5, 'no-survivor': 5, trial: 5, search: SEARCH,
     };
     const COSTS = {
-        lone: 1, 'only-pair': 1, 'forced-pair': 2, 'dead-end': 1, stuck: 1, rivals: 2, 'odd-group': 2,
-        split: 2, 'odd-parts': 2, subtotal: 3, half: 3, 'adder-sum': 3, budget: 3, lookahead: 3, 'pair-blocked': 3, 'no-survivor': 3, trial: 3,
+        lone: 1, 'only-pair': 1, 'forced-pair': 2, 'forced-wild': 2, 'dead-end': 1, stuck: 1, rivals: 2, 'odd-group': 2,
+        'forced-reach': 3, split: 2, 'odd-parts': 2, subtotal: 3, half: 3, 'adder-sum': 3, budget: 3, lookahead: 3, 'pair-blocked': 3, 'no-survivor': 3, trial: 3,
     };
     // depth: forced merges a lookahead follows; trialDepth: longest chain a trial may picture.
     const DEFAULTS = { maxLevel: 5, depth: 3, trialDepth: 8 };
@@ -61,21 +66,78 @@
         return [...pairs.values()];
     }
 
-    // Pairs that provably must merge now (in some direction) whenever the board is solvable.
-    // A wildcard as the only partner is not forced: another number may use it first and
-    // leave an equal number in its cell.
-    function forcedPairs(R, board) {
+    // Whether the number in cell i, now `from`, could ever be `target` there: in place it only
+    // doubles or meets a wildcard that touches the cell now (each once, never `without`), and
+    // never shrinks.
+    function canReach(R, board, i, from, target, without) {
+        const wilds = R.neighbors(board, i).filter((j) => j !== without && R.isWildcard(board.cells[j])).map((j) => board.cells[j]);
+        const seen = new Set();
+        const go = (v, used) => {
+            if (v === target) return true;
+            if (v > target || seen.has(v + ':' + used)) return false;
+            seen.add(v + ':' + used);
+            if (go(v * 2, used)) return true;
+            return wilds.some((w, k) => !(used & (1 << k)) && go(w.type === 'add' ? v + w.amount : v * w.factor, used | (1 << k)));
+        };
+        return go(from, 0);
+    }
+    // Whether a tile other than x could ever put `target` in wildcard y's cell: a number beside
+    // y grows to some u, meets y (u + k or u × f), and the result grows on to `target` there. A
+    // wildcard beside y might later hold any number, so it always could.
+    function wildCellReaches(R, board, x, y, target) {
+        const w = board.cells[y];
+        return R.neighbors(board, y).some((z) => {
+            const c = board.cells[z];
+            if (z === x || !R.isTile(c)) return false;
+            if (c.type !== 'num') return true;
+            for (let u = c.value; ; u++) {
+                const made = w.type === 'add' ? u + w.amount : u * w.factor;
+                if (made > target) return false;
+                if (canReach(R, board, z, c.value, u, y) && canReach(R, board, y, made, target, y)) return true;
+            }
+        });
+    }
+
+    // Pairs that provably must merge now (in some direction) whenever the board is solvable: a
+    // number whose every other neighbour can never hold its value has one partner left. If that
+    // partner is a wildcard, no other number may be able to turn the wildcard's cell into the
+    // same value first (in '6 +2 4' the 4 can, leaving a 6 beside the 6). Until they merge
+    // nothing else touches either cell, so merging now loses nothing. `basic` keeps the pairs
+    // a glance shows (equal partner, other neighbours empty or larger).
+    function forcedPairs(R, board, basic) {
         const out = [];
         const pairs = pairsOf(R.legalMoves(board));
         if (pairs.length === 1) out.push({ technique: 'only-pair', anchor: pairs[0].a, a: pairs[0].a, b: pairs[0].b });
         if (!R.numeric(board)) return out;
         for (const x of R.tiles(board)) {
-            const cell = board.cells[x];
+            const cell = board.cells[x], v = cell.value;
             if (cell.type !== 'num') continue;
             const partners = R.partners(board, x), y = board.cells[partners[0]];
-            if (partners.length !== 1 || y.type !== 'num' || y.value !== cell.value) continue;
-            const occupied = R.neighbors(board, x).filter((j) => R.isTile(board.cells[j]));
-            out.push({ technique: occupied.length === 1 ? 'lone' : 'forced-pair', anchor: x, a: x, b: partners[0] });
+            if (partners.length === 1 && y.type === 'num' && y.value === v) {
+                const occupied = R.neighbors(board, x).filter((j) => R.isTile(board.cells[j]));
+                out.push({ technique: occupied.length === 1 ? 'lone' : 'forced-pair', anchor: x, a: x, b: partners[0] });
+                continue;
+            }
+            if (basic) continue;
+            let reach = false;
+            const live = partners.filter((j) => {
+                const c = board.cells[j];
+                if (c.type !== 'num' || c.value === v || canReach(R, board, j, c.value, v)) return true;
+                reach = true;
+                return false;
+            });
+            if (live.length !== 1) continue;
+            const j = live[0], c = board.cells[j];
+            if (c.type === 'num' && c.value !== v) continue;
+            if (c.type !== 'num') {
+                if (wildCellReaches(R, board, x, j, v)) continue;
+                // At a glance: every other number beside the wildcard is already too big.
+                reach = reach || R.neighbors(board, j).some((z) => {
+                    const d = board.cells[z];
+                    return z !== x && R.isTile(d) && (c.type === 'add' ? d.value <= v - c.amount : v % c.factor === 0 && d.value <= v / c.factor);
+                });
+            }
+            out.push({ technique: reach ? 'forced-reach' : c.type === 'num' ? 'forced-pair' : 'forced-wild', anchor: x, a: x, b: j });
         }
         return out;
     }
@@ -130,9 +192,19 @@
     // The next merge forced at level ≤ 4: a forced pair with one surviving direction, or the
     // only merge that survives refutation. `dead` when the assumption already fails.
     function forcedFollowUp(ctx, b) { return remember(ctx.memo.follow, ctx.R.key(b), () => followUp(ctx, b)); }
+    // Pairs only the deeper rules find come last, so they extend chains without changing any
+    // chain the basic pairs and elimination already decide.
     function followUp(ctx, b) {
         if (ctx.R.tileCount(b) <= 2) return null;
-        for (const pair of forcedPairs(ctx.R, b)) {
+        const basic = pairFollowUp(ctx, b, forcedPairs(ctx.R, b, true));
+        if (basic) return basic;
+        const alive = ctx.R.legalMoves(b).filter((m) => !refute(ctx, b, m, 4));
+        if (!alive.length) return { dead: { id: 'no-survivor', level: LEVELS['no-survivor'], cells: ctx.R.tiles(b) } };
+        if (alive.length === 1) return { move: alive[0] };
+        return pairFollowUp(ctx, b, forcedPairs(ctx.R, b).filter((p) => p.technique === 'forced-wild' || p.technique === 'forced-reach'));
+    }
+    function pairFollowUp(ctx, b, pairs) {
+        for (const pair of pairs) {
             if (pair.technique === 'lone') return { move: { from: pair.a, to: pair.b } };
             const dirs = directions(ctx.R, b, pair);
             const alive = dirs.filter((m) => !refute(ctx, b, m, 4));
@@ -143,9 +215,7 @@
             }
             if (alive.length === 1) return { move: alive[0] };
         }
-        const alive = ctx.R.legalMoves(b).filter((m) => !refute(ctx, b, m, 4));
-        if (!alive.length) return { dead: { id: 'no-survivor', level: LEVELS['no-survivor'], cells: ctx.R.tiles(b) } };
-        return alive.length === 1 ? { move: alive[0] } : null;
+        return null;
     }
 
     // Constructive check: after `move`, merges forced at level ≤ 4 run all the way to a single
@@ -369,7 +439,7 @@
         const memo = new Map();
         const fine = (b, moves) => { const ok = moves.filter((m) => !visiblyLost(R, R.applyMerge(b, m))); return ok.length ? ok : moves; };
         function choices(b) {
-            const pair = forcedPairs(R, b)[0];
+            const pair = forcedPairs(R, b, true)[0];
             if (!pair) return fine(b, R.legalMoves(b));
             return pair.technique === 'lone' ? [{ from: pair.a, to: pair.b }] : fine(b, directions(R, b, pair));
         }

@@ -48,6 +48,8 @@
         sumbreakWhyLone: (a, b) => `${cap(a)} touches only ${b}, so they must merge.`,
         sumbreakWhyOnlyPair: 'This is the only pair of tiles that can merge, so it has to merge now.',
         sumbreakWhyForcedPair: (a, b, v) => `Apart from ${b}, ${a} touches only empty cells and larger numbers, so these two ${v}s must merge before either one changes.`,
+        sumbreakWhyForcedWild: (a, b, v) => `Apart from ${b}, ${a} touches only empty cells and larger numbers, and no other number can turn ${b} into ${v} first, so these two must merge before ${b} is used.`,
+        sumbreakWhyForcedReach: (a, b, v, wild) => `${cap(a)} can only ever merge with ${b}: no other neighbour can ever be ${v}, since a number only doubles or meets a wildcard it touches now${wild ? `, and no other number can turn ${b} into ${v} first` : ''}. So they must merge before either one changes.`,
         sumbreakTop: (v) => `the top ${v}`, sumbreakBottom: (v) => `the bottom ${v}`, sumbreakLeft: (v) => `the left ${v}`, sumbreakRight: (v) => `the right ${v}`,
         sumbreakNewTile: (v) => `the new ${v}`, sumbreakRingedTile: (v) => `the ${v} ringed in red`, sumbreakRingedTwo: (v) => `the two ${v}s ringed in red`,
         sumbreakTile: (v) => `the ${v}`, sumbreakTwo: (v) => `two ${v}s`, sumbreakAnd: (a, b) => `${a} and ${b}`,
@@ -116,6 +118,8 @@
         sumbreakWhyLone: (a, b) => `${a}只碰到${b}，兩者只能合併。`,
         sumbreakWhyOnlyPair: '這是盤面上唯一能合併的一組方塊，現在就得合併。',
         sumbreakWhyForcedPair: (a, b, v) => `${a}除了${b}以外，其他鄰居都是空格或更大的數字，所以這兩個${v}必須在任一個改變前合併。`,
+        sumbreakWhyForcedWild: (a, b, v) => `${a}除了${b}以外，其他鄰居都是空格或更大的數字，也沒有別的數字能先把${b}變成${v}，所以兩者必須在${b}被用掉前合併。`,
+        sumbreakWhyForcedReach: (a, b, v, wild) => `${a}只能和${b}合併：其他鄰居永遠變不成${v}，因為數字只會翻倍，或和現在就碰到的萬用方塊合併${wild ? `；也沒有別的數字能先把${b}變成${v}` : ''}。所以兩者必須在任一個改變前合併。`,
         sumbreakTop: (v) => `上面的${v}`, sumbreakBottom: (v) => `下面的${v}`, sumbreakLeft: (v) => `左邊的${v}`, sumbreakRight: (v) => `右邊的${v}`,
         sumbreakNewTile: (v) => `合併出的${v}`, sumbreakRingedTile: (v) => `紅框的${v}`, sumbreakRingedTwo: (v) => `紅框的兩個${v}`,
         sumbreakTile: (v) => `${v}`, sumbreakTwo: (v) => `兩個${v}`, sumbreakAnd: (a, b) => `${a}和${b}`,
@@ -416,6 +420,11 @@
             case 'lone': return join([t('sumbreakWhyLone', ...pairNames(b, s)), directionText(s)]);
             case 'only-pair': return join([t('sumbreakWhyOnlyPair'), directionText(s)]);
             case 'forced-pair': return join([t('sumbreakWhyForcedPair', ...pairNames(b, s), v), directionText(s)]);
+            case 'forced-wild': return join([t('sumbreakWhyForcedWild', ...pairNames(b, s), v), directionText(s)]);
+            case 'forced-reach': {
+                const partner = s.pair[0] === s.anchor ? s.pair[1] : s.pair[0];
+                return join([t('sumbreakWhyForcedReach', ...pairNames(b, s), v, R.isWildcard(b.cells[partner])), directionText(s)]);
+            }
             case 'eliminate': return join([t('sumbreakWhyEliminate', s.eliminated.length), example && t('sumbreakExample', why(example.reason, example.move.to))]);
             case 'free': return join([t('sumbreakWhyFree', s.eliminated.length), example && t('sumbreakExample', why(example.reason, example.move.to))]);
             case 'trial': return t('sumbreakWhyTrial', s.chain.length - 1);

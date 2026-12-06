@@ -1633,16 +1633,23 @@ The game never claims a unique solution.
 
 ### Human reasoning and hints
 
-Levels: 1 `final`, `lone`, `only-pair`; 2 `forced-pair` and the pairing contradictions;
-3 `split`, `odd-parts`; 4 `subtotal`, `half`, `adder-sum`, `budget`; 5 `lookahead` (assume a merge, follow up to 3 forced
+Levels: 1 `final`, `lone`, `only-pair`; 2 `forced-pair`, `forced-wild` and the pairing contradictions;
+3 `forced-reach`, `split`, `odd-parts`; 4 `subtotal`, `half`, `adder-sum`, `budget`; 5 `lookahead` (assume a merge, follow up to 3 forced
 merges, hit a contradiction) and `trial` (a merge after which every merge is forced
 through to one tile); 6 exhaustive search. A step is a forced merge (pair plus
 direction argument), an elimination (all other merges refuted, so exactly one
 wins), a free choice (refuted merges are traps, the rest verified by search) or a
 trial (one merge shown to work; others may too). `span` counts the
-merges a player must picture in one step. A wildcard is never a forced partner: in
-`8 x2 4` the 8's only partner is the ×2, yet the 4 must use it first and leave an 8
-beside the 8 (likewise `6 +2 4`). Contradiction checks and forced follow-ups are cached per position in the reasoning
+merges a player must picture in one step. A number whose only partner is a wildcard is
+forced to it (`forced-wild`) only when no other number can turn the wildcard's cell into
+the same value first: in `8 x2 4` the 8's only partner is the ×2, yet the 4 must use it
+first and leave an 8 beside the 8 (likewise `6 +2 4`), so the 4 is forced and the 8 is
+not. `forced-reach` also drops smaller neighbours that can never grow into the number
+(`canReach`: in place a number only doubles or meets a wildcard touching it now, each
+once). Until a forced pair merges nothing else touches either cell, so merging it now
+loses nothing. Lookahead follows the basic pairs and elimination first and these two only
+when those leave the chain open, so they extend chains without changing any the basic
+ones decide. Contradiction checks and forced follow-ups are cached per position in the reasoning
 context, which `humanPath` shares across its steps; with ×2 tiles adding up to eight
 legal merges each, this halved the cost of judging a 4×4 board.
 
@@ -1679,8 +1686,9 @@ Two measures, both of a player who never makes a merge whose result is `visiblyL
   is the merges made beyond the minimum (tiles − 1), i.e. the merges made and undone.
   It is deterministic and can be capped.
 - `Reasoning.firstTryWin`: the chance that a player who never undoes wins. It makes
-  the first forced pair (`forcedPairs`: a `lone` pair in its only direction, else a
-  `forced-pair` in either direction not visibly lost) and otherwise picks uniformly
+  the first forced pair a glance shows (`forcedPairs(R, board, true)`: a `lone` pair in
+  its only direction, else a `forced-pair` in either direction not visibly lost; never
+  `forced-wild` or `forced-reach`) and otherwise picks uniformly
   among the merges not visibly lost. Exact and memoized per position; the solver
   only prunes lost positions, so the value does not depend on its budget.
 
@@ -1804,6 +1812,27 @@ Calibration (`tools/sumbreak/calibrate.js`, 40 random boards per kind) found:
   which tile a wildcard takes that only a level-3 or deeper rule refutes kept 78% of
   today's yield at about 30–50 ms per board, while most traps that no rule refutes are
   about which way an equal pair merges rather than which tile.
+- Wildcard partners. LinkedIn's daily `. 1 3 ./1 1 +2 5/1 +2 6 +2/. 50 +2 24` stopped
+  the human path at its second merge: once the top 1 has merged, the 3 touches only the
+  +2 and empty cells, and none of the 2, 5 and 6 beside the +2 can ever be a 1, so 3 + 2
+  must happen now, which no rule said. `forced-wild` (level 2) and `forced-reach` (level 3) say it, and with them
+  reasoning alone solves that board; looking further ahead did not. Exhaustive search
+  confirmed all 674 claimed pairs in a prototype run. On the old weights they took Hard's
+  mean attempts per seed from 108 to 19, since wildcard boards now pass the human path
+  far more often (per 4×4 Hard attempt: none about 1.3%, one wildcard 3%, two 5.5–6%),
+  and that crowded out boards without wildcards: 4 of 120 Hard seeds instead of 27, 17 of
+  60 Medium instead of 27. Hard now draws none at weight 8 against 3 (one), 3 (two) and 2
+  (two equal adders), and Medium none at 2 against one at 3. Over 240 seeds of each, Hard
+  serves 23% without wildcards (23% before, over 120), 20% with one, 35% with two and
+  23% with two equal adders (22%), and Medium 48% without (45%), 33% with a multiplier
+  (33%) and 19% with an adder (22%). Hard's first-try chance is 3/10/17% (5/13/17%) and
+  its mean attempts 34; over seeds 1–30, four runs side by side, the median Hard puzzle
+  takes 0.8 s instead of 2.8 s (worst 4.5 s instead of 7.7 s) and Medium 0.65 s instead
+  of 0.86 s. Every Hard seed changes puzzle, 38 of 60 Medium and 6 of 60 Easy. The human
+  paths of 169 of 240 Hard and 93 of 240 Medium puzzles take one of the two steps
+  (forced-wild 202 times and forced-reach 68 on Hard). Lookahead first tried every
+  forced pair in board order, which changed chains the basic pairs decided and cost a
+  curated Hard puzzle its level-5 refutation, hence the basic-first order.
 
 With 30 seeds per tier, generated waste (p10–p90) runs 0 (Easy), 90–1459 (Medium) and
 126–1562 (Hard). The first-try chance
@@ -1829,13 +1858,17 @@ their own, 88 of 120 Hard puzzles have wildcards, 58 two of them, 54 an adder an
 adders (33 equal), and Hard's first-try chance is 8/13/18%. With `budget`, 93 have
 wildcards, 66 two of them (19 a multiplier and an adder, 18 two multipliers), 55 an
 adder and 29 two adders (26 equal), first-try 5/13/17%, and none falls back to `CURATED`.
+With `forced-wild`, `forced-reach` and the new weights, 186 of 240 Hard puzzles have
+wildcards, 139 two of them (46 a multiplier and an adder, 25 two multipliers), 138 an
+adder and 68 two adders (54 equal), first-try 3/10/17%; 125 of 240 Medium puzzles have a
+wildcard (46 an adder); none falls back to `CURATED`.
 
 ### Generation
 
 Each attempt draws a shape from `SHAPES[tier]` (`[rows, cols, weight]`: Easy 3×3 ×2,
 3×4, 4×3; Medium and Hard 4×4), a number of wildcard tiles from `WILD_COUNTS[tier][cells]`
-(`[count, weight]`: Easy 3×3 none or one, 3×4 none ×2, one, two; Medium none or one ×2;
-Hard none, one, two ×3, and `[2, 2, 'twin']`), a tile for each from `WILDCARDS` (×2 at
+(`[count, weight]`: Easy 3×3 none or one, 3×4 none ×2, one, two; Medium none ×2, one ×3;
+Hard none ×8, one ×3, two ×3, and `[2, 2, 'twin']`), a tile for each from `WILDCARDS` (×2 at
 weight 4, ×4 at 2, +2 and +3 at 3 each, in every tier; a `twin` entry draws one adder and
 places it twice), a final exponent from `EXPONENTS[cells]` (plus `lift`:
 one per ×2 and two per ×4, which keeps the other values in range and the construction

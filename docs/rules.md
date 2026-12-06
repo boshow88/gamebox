@@ -1476,10 +1476,10 @@ LinkedIn's ×2, +2 and +3 wildcards and adds ×4; it has no minus tiles.
   like 1, 2, 4 with +1.
 - About two in five Easy puzzles, half of Medium and three quarters of Hard have
   wildcard tiles. Adders appear in about one Easy puzzle in seven, one Medium puzzle
-  in six and nearly half of Hard puzzles; the rest of the wildcards are
+  in five and more than half of Hard puzzles; the rest of the wildcards are
   multipliers, ×2 about twice as often as ×4.
   3×3 and Medium boards have at most one wildcard; 3×4, 4×3 and Hard boards can
-  have two, and about half of Hard puzzles do; about one Hard puzzle in five has
+  have two, and more than half of Hard puzzles do; about one Hard puzzle in five has
   the same adder twice (two +2 or two +3).
 - Cells emptied by a merge stay empty for the rest of the puzzle. Nothing slides
   or falls into them.
@@ -1549,13 +1549,13 @@ partner).
 | Chance to win on the first try | any | 25–70% | 20% or less |
 
 Medium and Hard both defeat a smallest-first habit. On Hard, the forced merges and
-a careful guess are not enough either: about one first try in eight wins. The gaps
+a careful guess are not enough either: about one first try in ten wins. The gaps
 between the ranges keep the tiers clearly apart. Every puzzle can also be solved by
 reasoning alone: each step has a deduction the hint can explain, so no puzzle relies
 on exhaustive search.
 
 Puzzles are generated on demand, so every seed gives a new puzzle. A Hard puzzle
-takes a few seconds to find, so the next puzzle of the same difficulty is prepared
+can take a few seconds to find, so the next puzzle of the same difficulty is prepared
 in the background while you play, and from the moment you pick a difficulty. New
 Game then usually starts at once.
 
