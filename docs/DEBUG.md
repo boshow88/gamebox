@@ -272,7 +272,7 @@ Select each QA trash type and check native `checkValidity()` before firing. In
 particular, carton 45g (minimum 11.25g) and peel 55g (minimum 13.75g) must not
 report `stepMismatch`; the 0.01g step accepts their integer defaults and quarter
 weight boundaries. Check the symmetric apple-core sprite, gray launcher card
-and WIP badge before publication.
+and its playable badge (no WIP gate).
 
 Four-scene checks also assert ten-item cycles without cross-scene duplication,
 indoor dry weather, child release height, physical baby/mother/rat blockers and
