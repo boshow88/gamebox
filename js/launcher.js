@@ -36,7 +36,7 @@
     var GAMES = [
         { id: 'tangle', theme: 'arcade', icon: 'unlink', color: '#65bcaf', wip: true, href: './games/tangle.html', tags: ['casual', 'single'] },
         {
-            id: 'trash-toss', theme: 'arcade', icon: 'trash-2', color: '#92969e',
+            id: 'trash-toss', theme: 'arcade', icon: 'trash-2', color: '#92969e', wip: true,
             href: './games/trash-toss.html',
             tags: ['action', 'single', 'multi'],
         },

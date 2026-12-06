@@ -8,7 +8,7 @@ body { --game-color: #92969e; }
 .tt-scene-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 16px 0 9px; font-size: .85rem; color: var(--text-secondary); }
 .tt-scene-bar { flex-wrap: wrap; }
 .tt-field-weather { position: absolute; left: 16px; top: 14px; display: grid; gap: 2px; padding: 10px 14px; background: #fbf7e8eb; border: 1px solid #819b8b55; border-radius: 9px; color: #31594c; font-size: .85rem; pointer-events: none; }
-.tt-field-weather #tt-wind { font: 700 1.1rem var(--font-mono); }
+.tt-field-weather #tt-wind { font: 700 1.1rem var(--font-body); }
 .tt-field-weather small { font-size: .7rem; color: #627269; }
 #tt-previous-wind { color: #6d7e77; font-size: .65rem; opacity: .8; font-variant-numeric: tabular-nums; }
 .tt-wind-line { display: flex; align-items: center; gap: 7px; }

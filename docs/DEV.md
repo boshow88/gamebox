@@ -690,7 +690,7 @@ on its page) and scale the backing store by `devicePixelRatio` in a
 `games/trash-toss.html` uses the existing arcade shell, bilingual chrome, sound,
 preferences and generic CloudSync best-score descriptor. No packages or assets
 are required. `css/trash-toss.css` owns the responsive control panel.
-The launcher lists the game as playable and uses gray (`#92969e`), matching its page accent.
+The launcher marks the game WIP and uses gray (`#92969e`), matching its page accent.
 Only CPU matches save personal highs, with stable `cpu-<scene>-<difficulty>` keys.
 The controller uses `canRecord()` and hides the Best HUD outside CPU mode.
 The launcher displays only current CPU keys. There is no Trash Toss-specific
