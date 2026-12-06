@@ -463,21 +463,42 @@
     async function generateStrategic(size, difficulty, seed, onProgress, version) {
         if (!(version === 3 ? SETTINGS[difficulty]?.sizes.includes(size) : SIZES.includes(size) && SETTINGS[difficulty])) throw new Error('Invalid match settings');
         const target = SETTINGS[difficulty].slots;
-        const geometryBudget = 6, assignmentBudget = 64;
+        // The first six geometries are the original budget; any seed that
+        // succeeded before still returns the identical puzzle from them. Only
+        // when all six fail do Hard boards try Classic-hard geometry (see below).
+        const primaryGeometries = 6, fallbackGeometries = difficulty === 'hard' ? 6 : 0;
+        const geometryBudget = primaryGeometries + fallbackGeometries, assignmentBudget = 64;
         const wantedDecisions = difficulty === 'hard' ? (size === 12 ? 1 : 2) : difficulty === 'medium' ? 1 : 0;
+        // Hard allows at most one complete triple among the initially free
+        // pieces. With k colours, k - 1 of them holding two and one holding five
+        // is the largest such opening: more free pieces force a second triple
+        // by pigeonhole, so no colour assignment of that geometry can qualify.
+        const colourCount = version === 2 ? Math.min(size / 3, 8) : difficulty === 'hard' ? 8 : size / 3;
+        const maxOpeningFree = difficulty === 'hard' ? 2 * (colourCount - 1) + 5 : Infinity;
+        // Progress: the primary pass fills the bar; fallback geometries refine
+        // its final stretch so the reported fraction stays monotonic.
+        const progressAt = (geometry, fraction) => geometry < primaryGeometries
+            ? (geometry + fraction) / primaryGeometries * (fallbackGeometries ? 0.9 : 1)
+            : 0.9 + 0.09 * (geometry - primaryGeometries + fraction) / fallbackGeometries;
         for (let geometry = 0; geometry < geometryBudget; geometry++) {
             const geometrySeed = (seed + Math.imul(geometry, 0x9e3779b9)) >>> 0;
-            const report = onProgress ? fraction => onProgress((geometry + fraction) / geometryBudget) : undefined;
-            const tier = difficulty === 'easy' ? 'easy' : 'medium';
+            const report = onProgress ? fraction => onProgress(progressAt(geometry, fraction)) : undefined;
+            // Medium geometry can open with ~20 free pieces on a 48-piece board,
+            // which rules out Hard's opening-triple limit for every assignment.
+            // Classic-hard geometry is deeper and caps the opening at a quarter
+            // of the board, so the fallback pass reliably yields Hard candidates.
+            const tier = difficulty === 'easy' ? 'easy' : geometry < primaryGeometries ? 'medium' : 'hard';
             let base;
             try {
                 base = await global.PuzzleGenerators.unshackle(size, tier, geometrySeed,
                     report ? fraction => report(fraction * 0.5) : undefined);
             } catch (_) { continue; }
+            // Skipping a provably hopeless geometry cannot change any result:
+            // every assignment would be rejected, and each geometry has its own rng.
+            if (base.stats.free > maxOpeningFree) continue;
             const rng = rngFor(geometrySeed ^ 0x8243a719);
             for (let attempt = 0; attempt < assignmentBudget; attempt++) {
                 if (report) await report(0.5 + 0.49 * attempt / assignmentBudget);
-                const colourCount = version === 2 ? Math.min(size / 3, 8) : difficulty === 'hard' ? 8 : size / 3;
                 const palette = shuffle(GROUPS.slice(0, version === 2 ? 8 : colourCount).map((_, i) => i), rng).slice(0, colourCount);
                 const labels = shuffle(Array.from({ length: size / 3 }, (_, i) => Array(3).fill(palette[i % palette.length])).flat(), rng);
                 const pieces = base.pieces.map((p, i) => ({ ...p, group: labels[i], ...GROUPS[labels[i]], color: version === 3 ? PALETTE[labels[i]] : GROUPS[labels[i]].color }));
