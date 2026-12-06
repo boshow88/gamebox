@@ -1660,7 +1660,9 @@ by search), and looks for trials only when no easier step holds. This picks the 
 step as classifying every merge up front (the reasoning check compares the two on
 every reachable state) without proving each losing merge loses, which on 4×4 was
 most of the cost. With no technique left it returns a `search` step listing every
-winning merge (unless `searchMoves` is false), and keeps any proved pair. Hint works like the other puzzles: one press
+winning merge (unless `searchMoves` is false), and keeps any proved pair. Only Hard
+puzzles meet such steps on their solution path; Easy and Medium ones meet them only once
+a player has left it. Hint works like the other puzzles: one press
 shows the step (pair ring, merge arrow, at most one refuted merge in red, and the
 explanation in `#hint-banner`), the next press or any move hides it. The wording
 never mentions search: a `search` step says only that no simple deduction applies,
@@ -1696,15 +1698,19 @@ Two measures, both of a player who never makes a merge whose result is `visiblyL
 
 | | Easy | Medium | Hard |
 | --- | --- | --- | --- |
-| `waste` | 0–2 | ≥ 80 | ≥ 80 |
-| `firstTry` (%) | — | 25–70 | ≤ 20 |
+| `waste` | 3–40 | ≥ 80 | ≥ 80 |
+| `firstTry` (%) | ≥ 25 | ≤ 20 | ≤ 5 |
+| `search` steps | no | no | yes |
 
 Waste tells Easy from the rest, but a player who makes the obvious merges skips most
 of a smallest-first player's trial and error, so waste alone stops telling hard 4×4
-boards apart. The old Hard (waste ≥ 80 only, now Medium) had a median first-try
-chance of about 28%. Medium's cap of 70% keeps out boards where every merge is forced.
-A puzzle must also be fair: `humanPath(..., { stopAtSearch: true })` must reach one
-tile with no step needing search, so every hint explains itself.
+boards apart; the first-try chance tells Medium from Hard. (An early Hard tested waste
+≥ 80 only and had a median first-try chance of about 28%.) Easy and Medium puzzles must
+also be fair: `humanPath(..., { stopAtSearch: true })` must reach one tile with no step
+needing search, so every hint explains itself. Hard drops that: its path may take steps
+no technique explains, whose hints show a winning merge and say only that no simple
+deduction applies, as long as no position on the path needs more than `HINT_BUDGET`
+solver states.
 
 The earlier tiers (`maxLevel` plus a casual player who merges at random among moves
 that do not look lost) modelled a random player; a real one merges small tiles first
@@ -1849,6 +1855,27 @@ Calibration (`tools/sumbreak/calibrate.js`, 40 random boards per kind) found:
   of 40. Mean attempts stay at 32; over seeds 1–30, four runs side by side, the median
   Hard puzzle takes 0.73 s instead of 0.76 s and the worst 2.3 s instead of 3.8 s. Every
   Hard seed changes puzzle; Easy and Medium are unchanged.
+- Tiers reshuffled. Hard's limits (reasoning alone, at most three wildcards, three adders
+  on milestone boards) came from fairness and speed rather than from what makes a puzzle
+  hard, so that Hard became Medium unchanged (seeds 1–120 give the same puzzles, metrics
+  and attempts) and the former Medium (first-try 25–70%) was dropped. The new Hard keeps
+  only speed as a limit. `WILD_COUNTS.hard` draws zero to eight wildcards of any kind
+  (neither build places nine on 4×4). Its milestone builds take multipliers too, with
+  adders reaching 25 times what they add and odd parts 1–25 (`MILESTONE_DRAWS`). Its path
+  may take search steps, and its first-try cap is 5%. Once search is allowed nearly every
+  4×4 board with waste ≥ 80 has a complete path, so the first-try chance does the
+  selecting and runs first. At ≤ 5% a full build qualifies on 2% (eight wildcards) to 26%
+  (three) of attempts, and a milestone build on 0.1% (eight) to 7.7% (four), at 0.07–1.2 s
+  a puzzle; the weights are set against those rates. Full boards with many multipliers
+  reached a last tile of 458752, so `MAX_TILE` (9999) drops builds whose last tile has
+  more than four digits. On some boards (all one number, or many multipliers)
+  `firstTryWin` explored up to 100k states and took 7–22 s, which over 300 seeds put the
+  p99 at 10.3 s and the worst at 27 s. Candidates take 400/3800/11000 states
+  (p50/p90/p99), so `FIRST_TRY_BUDGET` (10000; past it `firstTryWin` returns NaN and the
+  board is rejected) loses 3.4% of the boards that would qualify (20000: 1.7%). With it
+  the p99 is 5.3 s and the worst 6.1 s, four runs side by side. Easy moved from waste 0–2
+  to 3–40 with first-try ≥ 25%, which 9.7% of attempts meet, so the three tiers no
+  longer overlap.
 
 With 30 seeds per tier, generated waste (p10–p90) runs 0 (Easy), 90–1459 (Medium) and
 126–1562 (Hard). The first-try chance
@@ -1881,13 +1908,21 @@ wildcard (46 an adder); none falls back to `CURATED`. With milestone builds, 393
 Hard puzzles have wildcards: 174 are milestone boards (three adders, 12–14 tiles), 156
 have two wildcards (65 a multiplier and an adder, 24 two multipliers, 67 two adders, 54
 of them equal), and 348 have an adder; first-try 3/8.5/17%, none falls back to `CURATED`.
+With the tiers reshuffled, over 300 Easy, 100 Medium and 300 Hard seeds, none falls back
+to `CURATED`. Easy has wildcards in 39% of puzzles (two in 3%), waste 3/6/29 and
+first-try 28/47/73%. Medium (the former Hard) has first-try 3/7/17% and 35% milestone
+boards. Hard has none to eight wildcards (3, 10, 9, 15, 13, 18, 14, 10 and 7%), 58%
+milestone boards, 68% mixing multipliers and adders (19% multipliers only, 9% adders
+only), 0, 1, 2, 3 and more search steps in 7, 15, 21, 20 and 37%, first-try 0/0.6/3.7%,
+a largest starting number of 32/448/2048 (p50/p90/max) and a last tile of 144/1792/8192.
 
 ### Generation
 
 Each attempt draws a shape from `SHAPES[tier]` (`[rows, cols, weight]`: Easy 3×3 ×2,
 3×4, 4×3; Medium and Hard 4×4), a number of wildcard tiles from `WILD_COUNTS[tier][cells]`
-(`[count, weight]`: Easy 3×3 none or one, 3×4 none ×2, one, two; Medium none ×2, one ×3;
-Hard none ×11, one ×3, two ×3, `[2, 2, 'twin']` and `[3, 8, 'milestone']`), a tile for each from `WILDCARDS` (×2 at
+(`[count, weight]`: Easy 3×3 none or one, 3×4 none ×2, one, two; Medium none ×11, one ×3,
+two ×3, `[2, 2, 'twin']` and `[3, 8, 'milestone']`; Hard every count from none to eight,
+full and `milestone`, weighted against how often each qualifies), a tile for each from `WILDCARDS` (×2 at
 weight 4, ×4 at 2, +2 and +3 at 3 each, in every tier; a `twin` entry draws one adder and
 places it twice), a final exponent from `EXPONENTS[cells]` (plus `lift`:
 one per ×2 and two per ×4, which keeps the other values in range and the construction
@@ -1914,35 +1949,49 @@ every merge, contradiction, waste count and hint (`generator-check.js` compares 
 copies), and every board starts from 1. Dividing would change what an adder adds, so
 boards with an adder are served as built.
 
-A `milestone` entry draws three adders (+2 or +3 each, from `ADDERS`) and builds with
-`milestoneBuild` instead, after LinkedIn's daily boards, where each number reads as a
-snowball caught at some size. The final tile is the smallest odd × 2^e of at least
-`MILESTONE.final` (48), or twice that, and only active tiles split: halving one keeps a
-half as a milestone, never split again, with chance `MILESTONE.keep` (0.7), else both
-halves roll on; an adder (within `ADD_REACH`) steps an active number up, and the number it
-splits off halves before it takes another, so there are no 17, 19, 21 ladders. When no
-active tile can split, the milestones may split again. The build stops at 12–14 tiles
-(`MILESTONE.tiles`), so 2–4 cells start empty, and is dropped when it gets stuck before 12
-tiles, leaves an adder unplaced, has a common factor or leaves a whole row or column empty
-(that board plays like a 3×4). Milestone boards go through the same `judge`. `judge` runs the capped
-`trialMerges` first, then the human path for boards in range, then `firstTryWin` for
-tiers with a `firstTry` range, both on a solver seeded with the construction's solution
-(`learn`) and limited to `SEARCH_BUDGET` (5000) states per call. Running `firstTryWin`
-before the path cost more than the path itself. A board that runs out is rejected:
-`calibrate.js --cost` showed
-reason-solvable 4×4 boards peak below about 2700 states (1712 at most for 24 boards
-with and without ×2), while boards that need search often run far past it. This also
-bounds a hint's cost in the game.
+A `milestone` entry builds with `milestoneBuild` instead, after LinkedIn's daily boards,
+where each number reads as a snowball caught at some size. Its wildcards, adder reach and
+odd parts come from `MILESTONE_DRAWS[tier]`: on Medium three adders (+2 or +3 each, from
+`ADDERS`) within `ADD_REACH` and odd parts from `ODD_PARTS`; on Hard any wildcards from
+`WILDCARDS`, adders meeting numbers up to 25 times what they add, and odd parts 1–25. The
+final tile is the smallest odd × 2^e of at least `MILESTONE.final` (48), or twice that,
+and only active tiles split: halving one keeps a half as a milestone, never split again,
+with chance `MILESTONE.keep` (0.7), else both halves roll on; a wildcard steps an active
+number up, and the number it splits off halves before it takes another wildcard, so
+there are no 17, 19, 21 ladders. When no active tile can split, the milestones may split
+again. The build stops at 12–14 tiles (`MILESTONE.tiles`), so 2–4 cells start empty, and
+is dropped when it gets stuck before 12 tiles, leaves a wildcard unplaced, gives an adder
+board a common factor or leaves a whole row or column empty (that board plays like a
+3×4). Boards without adders are normalized. Builds whose last tile exceeds `MAX_TILE`
+(9999) are dropped before judging. Milestone boards go through the same `judge`. `judge`
+runs the capped `trialMerges` first. On Easy and Medium the human path follows for
+boards in range, then `firstTryWin`, both on a solver seeded with the construction's
+solution (`learn`) and limited to `SEARCH_BUDGET` (5000) states per call. Running
+`firstTryWin` before the path cost more than the path itself. A board that runs out is
+rejected: `calibrate.js --cost` showed reason-solvable 4×4 boards peak below about 2700
+states (1712 at most for 24 boards with and without ×2), while boards that need search
+often run far past it. This also bounds a hint's cost in the game. On Hard nearly every
+path completes, so `firstTryWin` runs first, stopping past `FIRST_TRY_BUDGET` (10000
+states), then the path with search allowed, on a solver limited to `HINT_BUDGET` (50000)
+states per call; a board that runs out is rejected. On the paths of 160 Hard puzzles a
+hint from scratch explores at most about 14k states, well inside the page solver's
+300000, and takes a median of 70 ms in Node (p90 0.5 s, worst 2.9 s).
 
-Attempts are counted, never timed (`ATTEMPTS`: 60 / 300 / 800), so `(difficulty,
+Attempts are counted, never timed (`ATTEMPTS`: 150 / 800 / 2000), so `(difficulty,
 seed)` always gives the same puzzle in Node and the browser. The PRNG is the
 generator's own mulberry32, seeded with `seed ^ 0x9e3779b9`; repeated boards within a
 seed are skipped by key. The async wrapper yields about every 40 ms for the progress
 bar. When no attempt fits the tier, `CURATED[tier][seed % n]` is used;
-`generator-check.js` re-verifies every curated board; each tier's list includes boards
-with ×2 tiles and one with an adder, and Hard's includes one with two ×2. About 2.5–3% of 4×4 attempts qualify for
+`generator-check.js` re-verifies every curated board. Easy's and Medium's lists include
+boards with ×2 tiles and one with an adder, and Medium's one with two ×2; Hard's covers
+none to seven wildcards, ×4, adders and empty cells. Since the tiers were reshuffled
+about 9% of Easy attempts qualify, 3% of Medium's and 1% of Hard's (mean attempts 11, 31
+and 107; at most 58, 121 and 633), so 150, 800 and 2000 attempts run out about once in a
+million puzzles or less. With three or four runs side by side a puzzle takes a median of
+25 ms (Easy, worst 0.24 s of 300 seeds), 0.97 s (Medium, p90 2.9 s, worst 4.7 s of 100)
+and 0.70 s (Hard, p90 2.5 s, p99 5.3 s, worst 6.1 s of 300). Before that, about 2.5–3% of 4×4 attempts qualified for
 Medium and 1% for Hard (2000 and 3000 attempts: 2.5% and 0.9%), so 300 and 800 attempts
-run out about once in a thousand puzzles or less; at 400, Hard ran out on 9 of 120 seeds. In Node a puzzle takes a median of 6 ms (Easy), 0.4 s (Medium)
+ran out about once in a thousand puzzles or less; at 400, Hard ran out on 9 of 120 seeds. In Node a puzzle then took a median of 6 ms (Easy), 0.4 s (Medium)
 and 1.8 s (Hard); the p90 is 1.8 s and 4 s and the worst of 30 seeds 2.3 s and 11 s,
 measured before ×4 (run side by side under the same load, ×4 did not slow it down).
 With +2 and +3 the medians are 6 ms, 0.5 s and 2.4 s, the p90 1.7 s and 5.9 s, and the

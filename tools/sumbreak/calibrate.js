@@ -5,10 +5,10 @@
  *             undone by trial and error, Reasoning.trialMerges), the first-try win chance
  *             (Reasoning.firstTryWin) of those wasteful enough for Medium or Hard, and each
  *             tier's hit rate
- *   cost      `samples` hard 4×4 candidates: the most solver states one step along the
+ *   cost      `samples` medium 4×4 candidates: the most solver states one step along the
  *             reasoning path needs (one hint's cost), to set the generator's SEARCH_BUDGET
  *   combos    `samples` 4×4 boards per exponent, style and ×2 count: how often each yields a
- *             hard puzzle and the generator time per hit
+ *             medium puzzle and the generator time per hit
  *   generate  the real generator per tier: time per puzzle, attempts, curated fallbacks, the
  *             shapes and wildcards served, waste and first-try win chance */
 'use strict';
@@ -58,16 +58,16 @@ if (!process.argv.includes('--skip-shapes')) {
     }
 }
 
-// Exact-search cost of hard candidates (`--cost`): the most solver states one step along the
+// Exact-search cost of medium candidates (`--cost`): the most solver states one step along the
 // reasoning path needs, which is also what one hint costs in the game.
 if (process.argv.includes('--cost')) {
-    const rng = Gen.makeRng(4242), styles = Object.keys(Gen.STYLES), hard = Gen.DIFFICULTY.hard, rowsOut = [];
+    const rng = Gen.makeRng(4242), styles = Object.keys(Gen.STYLES), medium = Gen.DIFFICULTY.medium, rowsOut = [];
     for (let tries = 0; rowsOut.length < samples && tries < samples * 200; tries++) {
         const muls = rng() < 0.5 ? 0 : 1 + Math.floor(rng() * 2), exps = Gen.EXPONENTS[16];
         const built = Gen.reverseBuild(rng, 4, 4, exps[Math.floor(rng() * exps.length)] + muls, styles[Math.floor(rng() * styles.length)], muls);
         if (!built) continue;
         const minimum = R.tileCount(built.board) - 1;
-        if (Reasoning.trialMerges(R, built.board, minimum + hard.min) - minimum < hard.min) continue;
+        if (Reasoning.trialMerges(R, built.board, minimum + medium.min) - minimum < medium.min) continue;
         const solver = Solver.createSolver(R), t = Date.now();
         let peak = 0, peakMs = 0, b = built.board;
         while (R.status(b) === 'playing') {
@@ -80,7 +80,7 @@ if (process.argv.includes('--cost')) {
         rowsOut.push({ complete: R.status(b) === 'won', peak, peakMs, ms: Date.now() - t });
     }
     const ok = rowsOut.filter((r) => r.complete), bad = rowsOut.filter((r) => !r.complete);
-    console.log(`hard candidates ${rowsOut.length}, reason-solvable ${ok.length}`);
+    console.log(`medium candidates ${rowsOut.length}, reason-solvable ${ok.length}`);
     console.log(`  peak states p10/p50/p75/p90: solvable ${spread(ok.map((r) => r.peak))}, rejected ${spread(bad.map((r) => r.peak))}`);
     console.log(`  peak step ms: solvable ${spread(ok.map((r) => r.peakMs))}, worst ${Math.max(...rowsOut.map((r) => r.peakMs))}; path ms worst ${Math.max(...rowsOut.map((r) => r.ms))}`);
     console.log(`  most states for a solvable board ${Math.max(...ok.map((r) => r.peak))}`);
@@ -90,19 +90,19 @@ if (process.argv.includes('--cost')) {
     }
 }
 
-// Hard-tier yield per construction choice (`--combos`): `samples` 4×4 boards per exponent,
+// Medium-tier yield per construction choice (`--combos`): `samples` 4×4 boards per exponent,
 // style and ×2 count, each judged exactly as the generator does.
 if (process.argv.includes('--combos')) {
     const rng = Gen.makeRng(777), out = [];
     for (const e of Gen.EXPONENTS[16]) {
         for (const style of Object.keys(Gen.STYLES)) {
-            for (const muls of new Set(Gen.WILD_COUNTS.hard[16].map(([n]) => n))) {
+            for (const muls of new Set(Gen.WILD_COUNTS.medium[16].map(([n]) => n))) {
                 let ms = 0, hits = 0, n = 0;
                 for (let k = 0; k < samples; k++) {
                     const built = Gen.reverseBuild(rng, 4, 4, e + muls, style, muls);
                     if (!built) continue;
                     const t = Date.now();
-                    if (Gen.judge(built.board, 'hard', built.solution)) hits++;
+                    if (Gen.judge(built.board, 'medium', built.solution)) hits++;
                     ms += Date.now() - t; n++;
                 }
                 out.push({ combo: `e${e} ${style} x2×${muls}`, rate: hits / n, ms: ms / n, perHit: hits ? ms / hits : Infinity });

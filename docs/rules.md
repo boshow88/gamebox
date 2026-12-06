@@ -1465,27 +1465,30 @@ LinkedIn's ×2, +2 and +3 wildcards and adds ×4; it has no minus tiles.
 ### Board
 
 - The difficulty picks the grid: **Easy** is 3×3, sometimes 3×4 or 4×3; **Medium**
-  and **Hard** are 4×4. Apart from a few empty cells on some Hard puzzles (below),
-  every cell starts with a number tile or a **wildcard tile**: a violet
+  and **Hard** are 4×4. Apart from a few empty cells on some Medium and Hard puzzles
+  (below), every cell starts with a number tile or a **wildcard tile**: a violet
   **multiplier** (×2 or ×4) or an orange **adder** (+2 or +3). Without an
   adder every number is a power of two (1, 2, 4, …) and the smallest is 1: halving
   every number would give the same puzzle, so those boards never start higher. With
-  an adder, numbers such as 3, 5, 7, 13 or 37 appear, and the last tile is 1, 3, 5
-  or 7 times a power of two (80, 112, 128, 320, 448, 640, 896, …). An adder only
-  ever meets a number at most fifteen times what it adds, so its sum is at most 48.
-  The numbers and adders never all share a factor: 3, 6, 12 with +3 would play just
-  like 1, 2, 4 with +1.
-- About two in five Easy puzzles, half of Medium and four in five Hard puzzles have
-  wildcard tiles. Adders appear in about one Easy puzzle in seven, one Medium puzzle
-  in five and nearly three quarters of Hard puzzles; the rest of the wildcards are
+  an adder, numbers such as 3, 5, 7, 13 or 37 appear, and the last tile is an odd
+  number times a power of two (80, 112, 128, 320, 448, 640, 896, …), the odd number
+  1, 3, 5 or 7 except on some Hard puzzles. An adder only ever meets a number at most
+  fifteen times what it adds, so its sum is at most 48 (on some Hard puzzles, 25 times).
+  The last tile never has more than four digits. The numbers and adders never all
+  share a factor: 3, 6, 12 with +3 would play just like 1, 2, 4 with +1.
+- About two in five Easy puzzles, five in six Medium puzzles and nearly every Hard
+  puzzle have wildcard tiles. Adders appear in about one Easy puzzle in eight and
+  three quarters of Medium and Hard puzzles; the rest of the wildcards are
   multipliers, ×2 about twice as often as ×4.
-  3×3 and Medium boards have at most one wildcard; 3×4, 4×3 and Hard boards can
-  have two, and about a third of Hard puzzles do; about one Hard puzzle in nine has
-  the same adder twice (two +2 or two +3).
-- About a third of Hard puzzles are built the way LinkedIn's read: each number is a
-  running total caught at some size, three adders (+2 or +3) step totals up, and 2–4
-  cells start empty, never a whole row or column. They are the hardest: about one
-  first try in fifteen wins.
+  3×3 boards have at most one wildcard, 3×4 and 4×3 boards rarely two, and Medium
+  boards up to three; about a third of Medium puzzles have two, and about one in nine
+  the same adder twice (two +2 or two +3). Hard has no set limit: anything from none
+  to eight wildcards, five or more in about half its puzzles, and two thirds of them
+  mix multipliers and adders.
+- About a third of Medium puzzles and over half of Hard puzzles are built the way
+  LinkedIn's read: each number is a running total caught at some size, wildcards step
+  totals up (three adders on Medium, any wildcards on Hard), and 2–4 cells start
+  empty, never a whole row or column. On Medium they are the hardest.
 - Cells emptied by a merge stay empty for the rest of the puzzle. Nothing slides
   or falls into them.
 
@@ -1550,19 +1553,23 @@ partner).
 
 | | Easy | Medium | Hard |
 | --- | --- | --- | --- |
-| Merges undone by trial and error | 0–2 | 80 or more | 80 or more |
-| Chance to win on the first try | any | 25–70% | 20% or less |
+| Merges undone by trial and error | 3–40 | 80 or more | 80 or more |
+| Chance to win on the first try | 25% or more | 20% or less | 5% or less |
+| Steps no deduction explains | none | none | allowed |
 
-Medium and Hard both defeat a smallest-first habit. On Hard, the forced merges and
-a careful guess are not enough either: about one first try in twelve wins. The gaps
-between the ranges keep the tiers clearly apart. Every puzzle can also be solved by
-reasoning alone: each step has a deduction the hint can explain, so no puzzle relies
-on exhaustive search.
+Easy takes a little trial and error, and a first try usually wins about half the time.
+Medium and Hard both defeat a smallest-first habit, and the forced merges and a careful
+guess are not enough either: on Medium about one first try in fourteen wins, on Hard
+typically fewer than one in a hundred. The gaps between the ranges keep the tiers
+clearly apart. Easy and Medium puzzles can always be solved by reasoning alone: each
+step has a deduction the hint can explain, so they never rely on exhaustive search.
+Hard drops that promise: nearly every Hard puzzle has steps (typically three) that no
+simple deduction explains, where the hint just shows a merge that still wins.
 
-Puzzles are generated on demand, so every seed gives a new puzzle. A Hard puzzle
-can take a few seconds to find, so the next puzzle of the same difficulty is prepared
-in the background while you play, and from the moment you pick a difficulty. New
-Game then usually starts at once.
+Puzzles are generated on demand, so every seed gives a new puzzle. A Medium or Hard
+puzzle can take a few seconds to find, so the next puzzle of the same difficulty is
+prepared in the background while you play, and from the moment you pick a difficulty.
+New Game then usually starts at once.
 
 ### Win
 

@@ -755,33 +755,42 @@ by exact search, with more than 30 of each of `forced-wild` and `forced-reach`. 
 candidate, which checks the lazy validation against the definition. It also compares
 `trialMerges` and `firstTryWin` with independent reimplementations, `firstTryWin` on 40
 small boards and crafted cases, and checks that a 20-state solver gives the same
-first-try chance. The generator check covers
+first-try chance and that a state budget gives either that chance or NaN (a budget of 5
+gives up on some boards). The generator check covers
 reverse construction on every shape with zero to two wildcard tiles and odd parts 1, 3
 and 5 (exactly the wildcards asked for, with an adder the final tile keeps the odd part, each wildcard
 op adds only its own tile, a ×4 needs a number of at least 4, a +3 only splits numbers
 from 4 to 48, adder builds never have a factor shared by every number and adder, odd
 part 3 with only a +3 builds nothing, and a count means that many ×2 tiles), milestone
-builds over 300 draws (12 tiles up to the count asked, no empty row or column, exactly the
-adders asked for, no common factor, a solution down to the final tile in which a number
-fresh from an adder merge meets an equal number before another adder), normalization (scaled copies of a
+builds over 300 draws of three adders and 1200 of Hard's (one to eight of any wildcard,
+adders reaching 25, odd parts up to 25; more than 100 built, some with multipliers and
+some mixing them with adders): 12 tiles up to the count asked, no empty row or column,
+exactly the wildcards asked for, no common factor, a solution down to the final tile
+(over a power of two on boards without adders) in which an adder meets numbers only
+within its reach and a number fresh from a wildcard merge meets an equal number before
+another wildcard; normalization (scaled copies of a
 board have the same merges, contradictions, solvability, waste and reasoning path, every
 served board without an adder is made of powers of two starting from 1, and boards with
 one are left as built, and no served or curated board with an adder has a common factor),
-final tiles (a power of two without an adder, an odd part from
-`ODD_PARTS` with one), determinism, ids, solution replay,
+final tiles (a power of two without an adder, with one an odd part the build draws, and
+at most `MAX_TILE`), determinism, ids, solution replay,
 and the
-shapes and wildcards each tier may use over seeds 1–8 (Medium and Hard: 4×4 with and without
-wildcards, at most one on Medium and three on Hard, Hard must serve some with two, some
-with two equal adders and some milestone boards, and ×2, ×4, +2 and +3 must all be served).
+shapes and wildcards each tier may use over seeds 1–8 (Medium: 4×4 with and without
+wildcards, at most three, some with two, some with two equal adders and some milestone
+boards; Hard: 4×4, at most eight, some with five or more and some milestone boards; ×2,
+×4, +2 and +3 must all be served).
 Only a tier with milestone builds may serve a board that starts with empty cells, and
-only with 12–14 tiles, its three adders and no empty row or column; served milestone
+only with 12–14 tiles, as many wildcards as one of its milestone entries draws, of the
+kinds its `MILESTONE_DRAWS` allow, and no empty row or column; served milestone
 boards get the same build checks as above.
 It recomputes each generated and curated puzzle's waste, first-try chance and
-fairness without the generator's shortcuts, and checks the recorded first-try value.
-Easy's waste range must stay below the others and Medium's first-try range above
-Hard's. Each tier must mix its shapes and serve wildcard tiles. The worst puzzle must
-generate in under 15 s (Easy and Medium) and 25 s (Hard). It also covers the
-one-attempt fallback, unknown options and the async wrapper.
+fairness without the generator's shortcuts (Easy and Medium: reasoning alone; Hard:
+reasoning and search, with no position on the path past `HINT_BUDGET`), and checks the
+recorded first-try value and Hard's search-step count. Easy's waste must stay below
+Medium's, every Easy first-try chance above Medium's median and that median above every
+Hard one, and Hard must serve some search steps. Each tier must mix its shapes and serve
+wildcard tiles. The worst puzzle must generate in under 15 s (Easy) and 25 s (Medium and
+Hard). It also covers the one-attempt fallback, unknown options and the async wrapper.
 
 The browser check serves the repo locally, stubs `js/net/net.js` (Firebase is never
 loaded) and drives headless Chrome over its debugging protocol. It first compares
@@ -795,7 +804,7 @@ that after a merge the rings move to a winning merge and the numbering restarts,
 the last two tiles are ringed, that no arrow is drawn, and the "No solution from here"
 warning.
 The main flow uses a 3×4 or 4×3 board of numbers only and checks its proportions. On
-a Hard board with a ×4 tile it checks the violet multiplier tiles, the keyboard read-out
+a Medium board with a ×4 tile it checks the violet multiplier tiles, the keyboard read-out
 of the ×4, a number dragged onto the ×4 (quadrupled in the ×4's cell), a multiplier
 selected (every touching number highlighted) and merged onto a number (multiplied in
 place), load, hint and reveal timings, and that replaying the solution, which uses
@@ -803,7 +812,9 @@ every multiplier, wins. On an Easy board with an adder it checks the orange adde
 a number merged onto it and the adder merged onto a number (the sum in the destination
 cell either way), the hint's orange chips, the overlay, and a win. On a Hard milestone
 board it checks that the cells empty from the start are drawn like emptied ones, that
-the hint works there, and that the solution wins. It counts
+the hint works there, and that the solution wins. On a Hard board whose first hint is a
+search step it checks that the hint still shows a merge, says that no simple deduction
+applies (or that the highlighted pair must merge) and answers in time. It counts
 worker requests to check prefetching. Loading a puzzle starts one more worker for
 the next puzzle. New Game takes that puzzle and starts only the one after it.
 Picking Hard starts a Hard puzzle before New Game is pressed. With the worker script
@@ -826,13 +837,13 @@ seed. `--shots` saves screenshots of key states to the temp folder.
 is a tuning report, not a pass/fail check. It has four sections:
 
 - **shapes**: per shape and ×2 count, how many random boards reasoning alone solves,
-  their waste spread, the first-try chance of those wasteful enough for Medium or
-  Hard, and each tier's hit rate.
+  their waste spread, the first-try chance of those within a tier's waste range, and
+  each tier's hit rate among them (so Hard's leaves out boards that need search).
 - **generate**: the real generator per tier, with time, attempts, curated fallbacks,
   shapes served, waste, first-try chance, and boards to use as `CURATED`.
-- **`--cost`**: the most solver states one step of the reasoning path needs on hard
+- **`--cost`**: the most solver states one step of the reasoning path needs on medium
   candidates (one hint's cost), used to set `SEARCH_BUDGET`.
-- **`--combos`**: Hard yield and time per hit for each exponent, style and ×2 count.
+- **`--combos`**: Medium yield and time per hit for each exponent, style and ×2 count.
 
 It replaces the earlier `bank.js` (the 4×4 bank is gone) and `profile.js`.
 

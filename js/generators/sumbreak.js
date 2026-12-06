@@ -7,16 +7,18 @@
  *    a forward merge (REVERSE_OPS) until every cell is filled. Each step is checked to be the
  *    exact inverse of a legal forward merge, so the construction is a known solution. Boards
  *    without adders then have their numbers divided by the smallest, so they start from 1.
- *    Some Hard boards are built as milestones instead (milestoneBuild), stopping with a few
- *    cells still empty.
+ *    Some Medium and Hard boards are built as milestones instead (milestoneBuild), stopping
+ *    with a few cells still empty.
  * 2. Difficulty: Reasoning.trialMerges counts what trial and error costs a player who tries
  *    the smallest tiles first, skips visibly lost merges and undoes when stuck. The merges
- *    made and undone (`waste`) must fall in the tier's range (DIFFICULTY). For Medium and
- *    Hard, Reasoning.firstTryWin (a player who makes the obvious merges and otherwise guesses
- *    among merges that do not look lost) must also fall in range.
- * 3. Fairness: the easiest human path reaches one tile without exhaustive search, so every
- *    hint can explain itself, and no position on it needs more than SEARCH_BUDGET solver
- *    states to classify its merges (what one hint costs in the game).
+ *    made and undone (`waste`) must fall in the tier's range (DIFFICULTY), and so must
+ *    Reasoning.firstTryWin (a player who makes the obvious merges and otherwise guesses
+ *    among merges that do not look lost).
+ * 3. Fairness: on Easy and Medium the easiest human path reaches one tile without exhaustive
+ *    search, so every hint can explain itself, and no position on it needs more than
+ *    SEARCH_BUDGET solver states to classify its merges (what one hint costs in the game).
+ *    Hard allows steps no technique explains, whose hints show a winning merge found by
+ *    search, within HINT_BUDGET states per position.
  * Attempts are counted, never timed, so (difficulty, seed) always yields the same puzzle. When
  * no attempt fits the tier, a verified curated puzzle is returned instead.
  *
@@ -173,19 +175,23 @@
         return { board: normalize(board), solution };
     }
     // A board built back from `final` the way LinkedIn's read, each number a snowball caught at
-    // some size, with exactly the adders `wilds` and `tiles` tiles (a few cells start empty),
-    // and the solution that built it; null when the build gets stuck before
-    // MILESTONE.tiles[0] tiles, leaves an adder unplaced, has a common factor, or leaves a
-    // whole row or column empty (that board plays like a smaller one). Only active tiles
-    // split: halving one keeps a half as a milestone, never split again, with chance
-    // MILESTONE.keep (else both halves roll on), and an adder steps an active number up. The
-    // number an adder splits off halves before it takes another, so no ladders such as
-    // 17, 19, 21. When no active tile can split, the milestones may split again.
-    function milestoneBuild(rng, rows, cols, final, wilds, tiles) {
+    // some size, with exactly the wildcards `wilds` and `tiles` tiles (a few cells start
+    // empty), and the solution that built it; null when the build gets stuck before
+    // MILESTONE.tiles[0] tiles, leaves a wildcard unplaced, gives an adder board with a common
+    // factor, or leaves a whole row or column empty (that board plays like a smaller one).
+    // Only active tiles split: halving one keeps a half as a milestone, never split again,
+    // with chance MILESTONE.keep (else both halves roll on), and a wildcard steps an active
+    // number up (an adder only within `reach`, by default ADD_REACH). The number a wildcard
+    // splits off halves before it takes another, so no ladders such as 17, 19, 21. When no
+    // active tile can split, the milestones may split again. Boards without adders are
+    // normalized.
+    function milestoneBuild(rng, rows, cols, final, wilds, tiles, reach) {
+        reach = reach || ADD_REACH;
         let board = R.createBoard(rows, cols, new Array(rows * cols).fill(R.EMPTY));
         const startCell = Math.floor(rng() * board.cells.length);
         board.cells[startCell] = R.num(final);
         const active = new Set([startCell]), stepped = new Set(), left = wilds.slice(), solution = [];
+        const adders = wilds.some((w) => w.type === 'add');
         while (R.tileCount(board) < tiles) {
             const steps = tiles - R.tileCount(board);
             if (left.length > steps) return null;
@@ -196,8 +202,11 @@
                 if (c.type !== 'num') return;
                 for (const s of R.neighbors(board, d)) {
                     if (board.cells[s] !== R.EMPTY) continue;
-                    if (w && !stepped.has(d) && c.value > w.amount && c.value <= (ADD_REACH + 1) * w.amount) {
-                        const u = R.num(c.value - w.amount);
+                    const fits = w && !stepped.has(d) && (w.type === 'add'
+                        ? c.value > w.amount && c.value <= (reach + 1) * w.amount
+                        : c.value % w.factor === 0);
+                    if (fits) {
+                        const u = R.num(w.type === 'add' ? c.value - w.amount : c.value / w.factor);
                         wildOpts.push({ wild: true, d, s, atD: u, atS: w, grows: d }, { wild: true, d, s, atD: w, atS: u, grows: s });
                     }
                     if (c.value % 2 === 0) halfOpts.push({ d, s, atD: R.num(c.value / 2), atS: R.num(c.value / 2) });
@@ -235,8 +244,8 @@
                 if (c.type !== 'num' || (c.value % 2 && !left.length)) active.delete(i);
             }
         }
-        if (left.length || commonFactor(board) > 1 || emptyLine(board)) return null;
-        return { board, solution };
+        if (left.length || (adders && commonFactor(board) > 1) || emptyLine(board)) return null;
+        return { board: normalize(board), solution };
     }
     function emptyLine(board) {
         const lines = [];
@@ -259,18 +268,16 @@
     };
     // Final tile exponents (the last tile is 2^e before normalizing) by cell count, and how
     // many wildcard tiles each tier's boards get, by cell count as [count, weight] or
-    // [count, weight, 'twin'] (one adder drawn, placed count times). Each multiplier
-    // raises the exponent (`lift`), which keeps the other tiles in range and the construction
-    // from running out of tiles to split. A 4×4 board qualifies for Hard about 1.3% of the
-    // time without wildcards, 3% with one and 5.5–6% with two, so Hard draws none most often
-    // to keep about a fifth of its puzzles free of them, with two wildcards in about a third.
-    // Medium would take several times longer with two (tools/sumbreak/calibrate.js). An adder
-    // qualifies for Medium about half as often as a multiplier, and one wildcard about three
-    // quarters as often as none, so Medium draws one wildcard 3:2 against none, which keeps
-    // about half its puzzles free of wildcards and serves adders in about one in five. Odd
+    // [count, weight, kind]: 'twin' draws one adder and places it count times, 'milestone'
+    // builds with milestoneBuild (MILESTONE_DRAWS). Each multiplier raises the exponent
+    // (`lift`), which keeps the other tiles in range and the construction from running out of
+    // tiles to split. A 4×4 board qualifies for Medium about 1.3% of the time without
+    // wildcards, 3% with one and 5.5–6% with two, so Medium draws none most often to keep
+    // about a fifth of its puzzles free of them, with two wildcards in about a third. Odd
     // parts settle what each of two different adders does, but two equal ones leave which
-    // takes which tile open, the only adder choice a player has to think through, so Hard
-    // also draws them on their own, for about one in nine of its puzzles.
+    // takes which tile open, the only adder choice a player has to think through, so Medium
+    // also draws them on their own, for about one in nine of its puzzles. Hard's weights are
+    // explained at WILD_COUNTS.
     const EXPONENTS = { 9: [4, 5, 6, 7], 12: [6, 7, 8], 16: [7, 8, 9] };
     // On boards with an adder the final tile is odd × 2^e, the odd part drawn as [odd, weight]
     // among those sharing no factor with some adder (not 3 when every adder is +3, which
@@ -280,53 +287,93 @@
     // twice as often and end about as many adder puzzles; 3, skipped beside +3 alone, ends
     // fewer. 9 and up rarely qualify and put numbers in the hundreds on the board.
     const ODD_PARTS = [[1, 1], [3, 1], [5, 2], [7, 2]];
-    // A [count, weight, 'milestone'] entry draws count adders and builds with milestoneBuild,
-    // which leaves `tiles` tiles and builds from the smallest odd × 2^e of at least `final`,
-    // or twice that. About 3.5% of such 4×4 attempts qualify for Hard, at a first-try chance
-    // of 2/7/15% (p10/p50/p90) against 3/10/17% for Hard's other boards, so at weight 8 they
-    // serve about a third of Hard.
+    // A [count, weight, 'milestone'] entry builds with milestoneBuild, which leaves `tiles`
+    // tiles and builds from the smallest odd × 2^e of at least `final`, or twice that, its
+    // wildcards, adder reach and odd parts drawn as the tier's MILESTONE_DRAWS say. Medium's
+    // draw three adders like LinkedIn's: about 3.5% of such 4×4 attempts qualify, at a
+    // first-try chance of 2/7/15% (p10/p50/p90) against 3/10/17% for Medium's other boards, so
+    // at weight 8 they serve about a third of Medium. Hard's draw any wildcards, and adders
+    // reach far enough for LinkedIn's 48 and +2 and odd parts up to its 25 (in 100).
     const MILESTONE = { tiles: [12, 14], keep: 0.7, final: 48 };
+    const MILESTONE_DRAWS = {
+        medium: { wilds: ADDERS, reach: ADD_REACH, odds: ODD_PARTS },
+        hard: { wilds: WILDCARDS, reach: 25, odds: Array.from({ length: 13 }, (_, i) => [2 * i + 1, 1]) },
+    };
+    // Hard takes every number of wildcards the builds can place (on 4×4 neither places 9),
+    // each entry weighted against how often its attempts qualify (a quarter of full builds with
+    // three wildcards, 2% with eight, 0.1% of milestone builds with eight), so each count from
+    // one to eight ends 7–18% of Hard's puzzles and none about 3%. Over half are milestone
+    // boards, and two thirds mix multipliers and adders.
     const WILD_COUNTS = {
         easy: { 9: [[0, 1], [1, 1]], 12: [[0, 2], [1, 1], [2, 1]] },
-        medium: { 16: [[0, 2], [1, 3]] },
-        hard: { 16: [[0, 11], [1, 3], [2, 3], [2, 2, 'twin'], [3, 8, 'milestone']] },
+        medium: { 16: [[0, 11], [1, 3], [2, 3], [2, 2, 'twin'], [3, 8, 'milestone']] },
+        hard: {
+            16: [
+                [0, 11], [1, 9], [2, 3], [3, 2], [4, 2], [5, 4], [6, 5], [7, 8], [8, 10],
+                [1, 86, 'milestone'], [2, 22, 'milestone'], [3, 14, 'milestone'], [4, 10, 'milestone'],
+                [5, 14, 'milestone'], [6, 21, 'milestone'], [7, 78, 'milestone'], [8, 615, 'milestone'],
+            ],
+        },
     };
+    // The last tile has at most four digits, which fit a tile; Hard's full boards with many
+    // multipliers would otherwise reach six (458752 with eight wildcards).
+    const MAX_TILE = 9999;
     // Per tier: the waste (merges made and undone by trial and error, Reasoning.trialMerges)
-    // and, for 4×4, the first-try win chance in % (Reasoning.firstTryWin). Waste tells Easy
-    // from the rest; the first-try chance tells Medium from Hard, since a player who makes the
-    // obvious merges skips most of the trial and error. The gaps keep the tiers clearly apart.
+    // and the first-try win chance in % (Reasoning.firstTryWin). Waste tells Easy from the
+    // rest; the first-try chance tells Medium from Hard, since a player who makes the obvious
+    // merges skips most of the trial and error. `search` allows steps no technique explains.
+    // The gaps keep the tiers clearly apart.
     const DIFFICULTY = {
-        easy: { min: 0, max: 2 },
-        medium: { min: 80, max: Infinity, firstTry: { min: 25, max: 70 } },
-        hard: { min: 80, max: Infinity, firstTry: { min: 0, max: 20 } },
+        easy: { min: 3, max: 40, firstTry: { min: 25, max: 100 } },
+        medium: { min: 80, max: Infinity, firstTry: { min: 0, max: 20 } },
+        hard: { min: 80, max: Infinity, firstTry: { min: 0, max: 5 }, search: true },
     };
-    // About 3% of 4×4 attempts qualify for Medium or Hard, so either runs out and serves a
-    // curated puzzle about once in ten thousand puzzles or less.
-    const ATTEMPTS = { easy: 60, medium: 300, hard: 800 };
+    // About 10% of Easy attempts qualify, 3% of Medium's and 1% of Hard's (107 attempts on
+    // average, at most 633 over 300 seeds), so each runs out and serves a curated puzzle about
+    // once in a million puzzles or less.
+    const ATTEMPTS = { easy: 150, medium: 800, hard: 2000 };
     // Boards solvable by reasoning stay under ~2700 states per position (tools/sumbreak/calibrate.js
     // --cost); boards that need search often run far past it.
     const SEARCH_BUDGET = 5000;
+    // Hard's search steps cost hints more: on its puzzles' paths a hint from scratch explores at
+    // most ~14k states (up to 3 s in Node, 0.5 s at p90). Capping each position well inside the
+    // game solver's 300000 keeps any board whose hint would run it out from being served.
+    const HINT_BUDGET = 50000;
+    // Hard candidates' first-try chance takes 400 solver states at p50 and 11k at p99, but some
+    // boards (all one number, or many multipliers) take up to 100k and 20 s. Skipping those
+    // past this budget loses about 3% of the boards that would qualify and keeps a Hard puzzle
+    // under ~6 s to generate.
+    const FIRST_TRY_BUDGET = 10000;
 
     // Metrics when `board` belongs to `difficulty`, else null. The cheap trial count runs first,
-    // then the human path, then the first-try chance for boards still in range. Counting stops
-    // just past the range, so for Medium and Hard `waste` reads "at least". A known `solution`
-    // only speeds up the search.
+    // then the human path and the first-try chance for boards still in range: the path first
+    // when it may not search (the cheaper of the two), else the first-try chance, since nearly
+    // every board's path completes once search is allowed. Counting stops just past the range,
+    // so for Medium and Hard `waste` reads "at least". A known `solution` only speeds up the
+    // search.
     function judge(board, difficulty, solution) {
         const range = DIFFICULTY[difficulty], minimum = R.tileCount(board) - 1;
         const cap = minimum + (range.max === Infinity ? range.min : range.max + 1);
         const waste = Reasoning.trialMerges(R, board, cap) - minimum;
         if (waste < range.min || waste > range.max) return null;
-        const solver = Solver.createSolver(R, { maxStates: SEARCH_BUDGET });
+        const solver = Solver.createSolver(R, { maxStates: range.search ? HINT_BUDGET : SEARCH_BUDGET });
         if (solution) solver.learn(board, solution);
-        const path = Reasoning.humanPath(R, board, { stopAtSearch: true, solver });
-        if (!path.complete || solver.stats().exhausted) return null;
-        const metrics = { waste, maxLevel: path.maxLevel, wilds: R.tiles(board).filter((i) => R.isWildcard(board.cells[i])).length };
-        if (range.firstTry) {
-            const chance = 100 * Reasoning.firstTryWin(R, board, solver);
-            if (chance < range.firstTry.min || chance > range.firstTry.max) return null;
-            metrics.firstTry = Math.round(chance * 10) / 10;
-        }
+        const inRange = (chance) => chance >= range.firstTry.min && chance <= range.firstTry.max;
+        let chance = range.search ? 100 * Reasoning.firstTryWin(R, board, solver, FIRST_TRY_BUDGET) : null;
+        if (chance !== null && !inRange(chance)) return null;
+        const exhausted = solver.stats().exhausted;
+        const path = Reasoning.humanPath(R, board, { stopAtSearch: !range.search, solver });
+        if (!path.complete || solver.stats().exhausted > exhausted) return null;
+        if (chance === null) chance = 100 * Reasoning.firstTryWin(R, board, solver);
+        if (!inRange(chance)) return null;
+        const metrics = { waste, maxLevel: path.maxLevel, wilds: R.tiles(board).filter((i) => R.isWildcard(board.cells[i])).length, firstTry: Math.round(chance * 10) / 10 };
+        if (range.search) metrics.searchSteps = path.searchSteps;
         return metrics;
+    }
+    // The last tile `solution` leaves.
+    function finalTile(board, solution) {
+        const end = solution.reduce((b, m) => R.applyMerge(b, m), board);
+        return end.cells[R.tiles(end)[0]].value;
     }
 
     function puzzleFrom(board, difficulty, seed, extra) {
@@ -347,12 +394,13 @@
             const [rows, cols] = pickWeighted(rng, SHAPES[difficulty], (s) => s[2]);
             const cells = rows * cols, counts = WILD_COUNTS[difficulty][cells];
             const [count, , kind] = counts ? pickWeighted(rng, counts, (b) => b[1]) : [0];
+            const draws = kind === 'milestone' ? MILESTONE_DRAWS[difficulty] : null;
             const wilds = kind === 'twin'
                 ? Array(count).fill(pickWeighted(rng, ADDERS, (w) => w[1])[0])
-                : Array.from({ length: count }, () => pickWeighted(rng, kind === 'milestone' ? ADDERS : WILDCARDS, (w) => w[1])[0]);
+                : Array.from({ length: count }, () => pickWeighted(rng, draws ? draws.wilds : WILDCARDS, (w) => w[1])[0]);
             const exponent = EXPONENTS[cells][Math.floor(rng() * EXPONENTS[cells].length)] + lift(wilds);
             const amounts = wilds.filter((w) => w.type === 'add').map((w) => w.amount);
-            const odds = ODD_PARTS.filter(([o]) => amounts.some((k) => gcd(o, k) === 1));
+            const odds = (draws ? draws.odds : ODD_PARTS).filter(([o]) => amounts.some((k) => gcd(o, k) === 1));
             const odd = amounts.length ? pickWeighted(rng, odds, (o) => o[1])[0] : 1;
             const style = styles[Math.floor(rng() * styles.length)];
             let built;
@@ -361,8 +409,9 @@
                 while (final < MILESTONE.final) final *= 2;
                 if (rng() < 0.5) final *= 2;
                 const tiles = MILESTONE.tiles[0] + Math.floor(rng() * (MILESTONE.tiles[1] - MILESTONE.tiles[0] + 1));
-                built = milestoneBuild(rng, rows, cols, final, wilds, tiles);
+                built = milestoneBuild(rng, rows, cols, final, wilds, tiles, draws.reach);
             } else built = reverseBuild(rng, rows, cols, exponent - Math.floor(Math.log2(odd)), style, wilds, odd);
+            if (built && finalTile(built.board, built.solution) > MAX_TILE) built = null;
             if (built && !seen.has(R.key(built.board))) {
                 seen.add(R.key(built.board));
                 const metrics = judge(built.board, difficulty, built.solution);
@@ -379,19 +428,20 @@
     // lists candidates; tools/sumbreak/generator-check.js re-verifies them).
     const CURATED = {
         easy: [
-            '1 2 4/1 2 2/1 1 2', '1 1 2 2/2 16 8 4/4 8 16 64', '8 4 2/8 4 1/16 4 1/8 4 4',
-            '1 1 1/x2 2 1/16 8 1', '1 x2 4/1 2 4/4 4 8', '2 2 4/5 16 8/+3 8 16',
+            '2 1 1/1 1 4/1 1 4', '1 1 1/2 2 1/8 4 4/16 8 16', '8 4 2/4 x2 1/4 4 1',
+            '2 2 4/16 x4 1/32 2 2', '14 +2 12/56 7 7/112 7 7', '4 16 16 2/4 8 x2 2/1 1 2 4',
         ],
         medium: [
-            '16 16 16 16/16 8 8 8/1 8 8 1/1 2 2 1', '2 2 4 4/1 2 16 x2/1 16 32 256/8 8 128 512',
-            '1 1 4 4/2 2 16 8/1 4 4 4/1 4 4 4', '4 64 64 32/2 4 16 32/1 2 8 x2/1 2 8 8',
-            '4 8 32 32/4 8 16 8/2 2 2 x2/1 1 2 2', '8 32 16 16/4 8 8 8/2 8 4 2/2 +3 5 2',
-        ],
-        hard: [
             '16 16 8 8/16 16 8 4/16 4 4 4/4 2 1 1', '1 1 1 2/1 4 4 x2/2 4 4 8/2 2 4 8',
             '4 4 2 1/4 4 2 1/4 16 2 2/4 8 4 2', 'x2 8 8 2/2 4 4 2/2 8 2 2/1 1 1 1',
             '4 x2 4 4/4 8 16 2/2 2 4 1/4 2 2 1', '8 2 1 1/8 x2 2 2/16 16 4 2/x2 16 8 2',
             '11 11 3 3/48 +2 6 6/24 12 12 6/24 12 6 6',
+        ],
+        hard: [
+            '2 2 4 8/1 1 2 2/1 1 2 1/1 1 2 1', '8 1 1 ./8 2 2 ./32 x2 1 1/64 2 1 1',
+            '64 32 32 32/16 16 16 32/x4 1 2 2/2 2 2 2', '40 40 40 40/40 40 +2 20/20 160 9 x2/20 80 40 40',
+            '28 7 7 14/14 56 14 12/7 112 x2 +2/7 x4 56 56', '44 4 +2 1/22 +2 +3 1/44 9 . ./22 11 11 .',
+            '+2 28 x2 7/13 +3 x4 7/3 5 7 ./+2 . . .', '+3 +3 . ./9 6 11 ./21 x2 +3 1/+2 1 +3 x4',
         ],
     };
 
@@ -423,7 +473,7 @@
     }
 
     return {
-        TIERS, SHAPES, EXPONENTS, ODD_PARTS, MILESTONE, WILD_COUNTS, WILDCARDS, ADD_REACH, OFF_FAMILY, DIFFICULTY, ATTEMPTS, SEARCH_BUDGET, CURATED, REVERSE_OPS, STYLES,
-        makeRng, normalize, commonFactor, reverseBuild, milestoneBuild, lift, judge, generate, generatePuzzle,
+        TIERS, SHAPES, EXPONENTS, ODD_PARTS, MILESTONE, MILESTONE_DRAWS, WILD_COUNTS, MAX_TILE, WILDCARDS, ADDERS, ADD_REACH, OFF_FAMILY, DIFFICULTY, ATTEMPTS, SEARCH_BUDGET, HINT_BUDGET, FIRST_TRY_BUDGET, CURATED, REVERSE_OPS, STYLES,
+        makeRng, normalize, commonFactor, reverseBuild, milestoneBuild, finalTile, lift, judge, generate, generatePuzzle,
     };
 });

@@ -282,7 +282,7 @@ function firstTryReference(board) {
 
 // Human path: the replayable easiest-step walk. Trial merges: as defined, at least the
 // minimum on a solvable board, reproducible, capped, and finite on lost boards.
-let backtracked = 0, guessed = 0;
+let backtracked = 0, guessed = 0, overBudget = 0;
 for (let n = 0; n < 40; n++) {
     const wilds = n % 3 === 0 ? [[2, 4, R.add(2), R.add(3)][(n / 3) % 4]] : [];
     const built = Gen.reverseBuild(rng, 3, 3, exps[n % exps.length] + Gen.lift(wilds), styles[(n + 1) % styles.length], wilds);
@@ -304,8 +304,13 @@ for (let n = 0; n < 40; n++) {
     const chance = Reasoning.firstTryWin(R, built.board);
     assert.ok(Math.abs(chance - firstTryReference(built.board)) < 1e-12, 'first-try chance follows the definition on ' + R.serialize(built.board));
     assert.equal(Reasoning.firstTryWin(R, built.board, Solver.createSolver(R, { maxStates: 20 })), chance, 'a solver only prunes');
+    const capped = Reasoning.firstTryWin(R, built.board, Solver.createSolver(R), 5);
+    assert.ok(Number.isNaN(capped) || capped === chance, 'a state budget gives the chance or NaN');
+    if (Number.isNaN(capped)) overBudget++;
+    assert.equal(Reasoning.firstTryWin(R, built.board, Solver.createSolver(R), 1e9), chance, 'a large state budget changes nothing');
     if (chance < 1) guessed++;
 }
+assert.ok(overBudget > 0, 'a small state budget gives up on some boards');
 assert.ok(backtracked > 0, 'some boards need undoing');
 assert.ok(guessed > 0, 'some boards can be lost on the first try');
 assert.equal(Reasoning.firstTryWin(R, R.parse('2 2')), 1);

@@ -434,9 +434,10 @@
     // partner, otherwise either direction whose result is not visibly lost) and otherwise picks
     // uniformly among merges whose result is not visibly lost, never undoing. Exact and
     // memoized by position. `solver` only skips positions it proves lost, so the value does not
-    // depend on its budget.
-    function firstTryWin(R, board, solver) {
-        const memo = new Map();
+    // depend on its budget. With `budget`, the chance is NaN once the solver has explored more
+    // than `budget` states for it, which bounds what it costs.
+    function firstTryWin(R, board, solver, budget) {
+        const memo = new Map(), start = solver ? solver.stats().explored : 0;
         const fine = (b, moves) => { const ok = moves.filter((m) => !visiblyLost(R, R.applyMerge(b, m))); return ok.length ? ok : moves; };
         function choices(b) {
             const pair = forcedPairs(R, b, true)[0];
@@ -449,6 +450,7 @@
             if (n === 2) return R.legalMoves(b).length ? 1 : 0;
             const k = R.key(b);
             if (memo.has(k)) return memo.get(k);
+            if (budget && solver && solver.stats().explored - start > budget) return NaN;
             let p = 0;
             if (!solver || solver.isSolvable(b) !== false) {
                 const moves = choices(b);

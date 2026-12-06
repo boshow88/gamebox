@@ -1,6 +1,6 @@
 /** node tools/sumbreak/browser-check.js [chrome-path] [--shots] — Sumbreak in real headless Chrome
  * over CDP: the shared puzzle layout (compared with Tango), mouse, touch and keyboard merging,
- * undo / reset, hints, dead ends, the solution overlay, win and new game, rectangular boards,
+ * undo / reset, hints (Hard's search steps too), dead ends, the solution overlay, win and new game, rectangular boards,
  * ×2, ×4, +2 and +3 tiles, difficulty-chosen shapes and old links, puzzles made ahead in a worker (and
  * without one), language, responsive layout, the launcher card, and smoke loads of other
  * puzzle pages.
@@ -56,16 +56,25 @@ function pickPuzzle() {
     }
     throw new Error('No suitable seed');
 }
-// A hard 4×4 with a ×4 tile, a number merging onto it and a multiplier merging onto a number.
+// A medium 4×4 with a ×4 tile, a number merging onto it and a multiplier merging onto a number.
 function pickMul() {
     for (let seed = 1; seed < 100; seed++) {
-        const t0 = Date.now(), p = Gen.generate({ difficulty: 'hard', seed }), ms = Date.now() - t0;
+        const t0 = Date.now(), p = Gen.generate({ difficulty: 'medium', seed }), ms = Date.now() - t0;
         const start = R.parse(p.board), moves = R.legalMoves(start), isMul = (i) => start.cells[i].type === 'mul';
         const into = moves.find((m) => start.cells[m.to] === R.mul(4) && R.status(R.applyMerge(start, m)) === 'playing');
         const onto = moves.find((m) => isMul(m.from) && R.status(R.applyMerge(start, m)) === 'playing');
         if (into && onto) return { p, start, into, onto, ms };
     }
-    throw new Error('No hard puzzle with a ×4 tile');
+    throw new Error('No medium puzzle with a ×4 tile');
+}
+// A Hard puzzle whose first hint is a search step: a winning merge no technique explains.
+function pickSearch() {
+    for (let seed = 1; seed < 100; seed++) {
+        const p = Gen.generate({ difficulty: 'hard', seed }), start = R.parse(p.board);
+        const t0 = Date.now(), step = Reasoning.nextStep(R, start, { solver: Solver.createSolver(R) }), ms = Date.now() - t0;
+        if (step.technique === 'search') return { p, start, step, ms };
+    }
+    throw new Error('No hard puzzle that starts with a search step');
 }
 // A Hard puzzle from a milestone build, which starts with empty cells.
 function pickHoles() {
@@ -141,7 +150,7 @@ function connect(wsUrl) {
 }
 
 (async () => {
-    const pick = pickPuzzle(), mulPick = pickMul(), addPick = pickAdd(), holePick = pickHoles();
+    const pick = pickPuzzle(), mulPick = pickMul(), addPick = pickAdd(), holePick = pickHoles(), searchPick = pickSearch();
     const missing = [], errors = [], hits = {}, blocked = new Set();
     const server = serve(missing, hits, blocked);
     const WORKER = '/js/games/sumbreak/worker.js', workers = () => hits[WORKER] || 0;
@@ -548,14 +557,14 @@ function connect(wsUrl) {
         // ---------- ×2 and ×4 tiles: merge with any touching number, either way, and must be used ----------
         const { start: mulStart, into, onto } = mulPick, mulCell = into.to;
         const intoFactor = mulStart.cells[into.to].factor, ontoFactor = mulStart.cells[onto.from].factor;
-        // The page also starts making the next hard puzzle, so allow for the two sharing the CPU.
+        // The page also starts making the next medium puzzle, so allow for the two sharing the CPU.
         const loadBudget = 3 * mulPick.ms + 3000;
         let t0 = Date.now();
-        await open(sumbreakPage('hard', mulPick.p.seed));
+        await open(sumbreakPage('medium', mulPick.p.seed));
         await ready(loadBudget + 1000);
         const loadMs = Date.now() - t0;
-        await expectBoard(mulStart, 'a hard puzzle with a ×4 tile matches its seed');
-        assert.ok(loadMs < loadBudget, `a hard puzzle loads in time (${loadMs} ms, Node ${mulPick.ms} ms)`);
+        await expectBoard(mulStart, 'a medium puzzle with a ×4 tile matches its seed');
+        assert.ok(loadMs < loadBudget, `a medium puzzle loads in time (${loadMs} ms, Node ${mulPick.ms} ms)`);
         await shot('mul');
         await evaluate('document.getElementById("board").focus()');
         await key('ArrowUp'); await cursorTo(mulCell);
@@ -583,15 +592,15 @@ function connect(wsUrl) {
         await clickEl('#hint-btn');
         const hintMs = Date.now() - t0;
         assert.equal(await hidden('#hint-banner'), false);
-        assert.ok(hintMs < 3000, `a hard hint answers quickly (${hintMs} ms)`);
+        assert.ok(hintMs < 3000, `a medium hint answers quickly (${hintMs} ms)`);
         await refRingsMatch();
         await shot('hint-mul');
         await clickEl('#hint-btn');
         t0 = Date.now();
         await clickEl('#reveal-btn');
         const revealMs = Date.now() - t0;
-        assert.deepEqual(await revealDrawn(), planned(mulPick.p.solution[0], 15), 'a hard reveal draws all 15 merges, multipliers included');
-        assert.ok(revealMs < 3000, `a hard reveal answers quickly (${revealMs} ms)`);
+        assert.deepEqual(await revealDrawn(), planned(mulPick.p.solution[0], 15), 'a medium reveal draws all 15 merges, multipliers included');
+        assert.ok(revealMs < 3000, `a medium reveal answers quickly (${revealMs} ms)`);
         await shot('reveal-mul');
         await clickEl('#reveal-btn');
         const mulWin = await play(mulPick.p.solution, mulStart);
@@ -649,6 +658,23 @@ function connect(wsUrl) {
         await expectBoard(await play(holeP.solution, holeStart), 'a solution from a board with empty cells');
         assert.equal(await hidden('#win-message'), false, 'solved from a board that started with empty cells');
         noErrors('sumbreak milestone puzzle');
+
+        // ---------- a Hard search step: the hint shows a winning merge and says no technique explains it ----------
+        const { p: searchP, start: searchStart, step: searchStep } = searchPick;
+        await open(sumbreakPage('hard', searchP.seed));
+        await ready();
+        await expectBoard(searchStart, 'a hard puzzle that starts with a search step matches its seed');
+        t0 = Date.now();
+        await clickEl('#hint-btn');
+        const searchMs = Date.now() - t0;
+        assert.equal(await hidden('#hint-banner'), false);
+        assert.equal(await hasClass('#hint-banner', 'error'), false, 'a search step still shows a merge');
+        const searchSays = await text('#hint-banner');
+        assert.ok(searchSays.startsWith(searchStep.pair ? 'The highlighted pair must merge.' : 'No simple deduction applies here.'), `a search hint says so (${searchSays})`);
+        assert.ok(searchMs < 3000 + 3 * searchPick.ms, `a hard search hint answers in time (${searchMs} ms, Node ${searchPick.ms} ms)`);
+        await shot('hint-search');
+        await clickEl('#hint-btn');
+        noErrors('sumbreak search hint');
 
         // An old link with a board size opens the puzzle for its difficulty and seed, and the
         // size drops out of the address.
@@ -746,7 +772,7 @@ function connect(wsUrl) {
                 assert.ok(layout.left >= 0 && layout.right <= width, `board fits at ${width}px, ${what}`);
                 assert.ok((layout.width / (board.cols * 108 + 8)) * 100 >= 44, `cells stay at least 44px wide at ${width}px, ${what}`);
             };
-            await open(sumbreakPage('hard', mulPick.p.seed));
+            await open(sumbreakPage('medium', mulPick.p.seed));
             await ready(loadBudget + 1000);
             await fits(mulStart, '4×4');
             await shot('mobile-4x4-' + width);
@@ -802,7 +828,8 @@ function connect(wsUrl) {
             noErrors(id);
         }
         console.log(`sumbreak browser: ok (${p.difficulty} ${start.rows}×${start.cols} seed ${p.seed.toString(36)}, ${solution.length}-merge solution, ghost frames ${ghost}; ` +
-            `hard ×4 seed ${mulPick.p.seed} load ${loadMs} ms (Node ${mulPick.ms} ms), hint ${hintMs} ms, reveal ${revealMs} ms; easy adder seed ${addPick.p.seed}; hard with empty cells seed ${holePick.p.seed}; smoke ${SMOKE.length} pages)`);
+            `medium ×4 seed ${mulPick.p.seed} load ${loadMs} ms (Node ${mulPick.ms} ms), hint ${hintMs} ms, reveal ${revealMs} ms; easy adder seed ${addPick.p.seed}; hard with empty cells seed ${holePick.p.seed}; ` +
+            `hard search hint seed ${searchPick.p.seed} ${searchMs} ms (Node ${searchPick.ms} ms); smoke ${SMOKE.length} pages)`);
         if (shots) console.log(shots.join('\n'));
     } finally {
         if (cdp) cdp.close();
