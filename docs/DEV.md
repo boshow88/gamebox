@@ -1833,6 +1833,22 @@ Calibration (`tools/sumbreak/calibrate.js`, 40 random boards per kind) found:
   (forced-wild 202 times and forced-reach 68 on Hard). Lookahead first tried every
   forced pair in board order, which changed chains the basic pairs decided and cost a
   curated Hard puzzle its level-5 refutation, hence the basic-first order.
+- Milestone builds. LinkedIn's boards read as snowballs: each number is a running total
+  caught at some size, and adders step one up a notch. Splitting only active tiles
+  (`milestoneBuild`) and stopping before the board is full built such boards; on a
+  prototype engine, leaving cells empty raised four +2s from 3 to 22 Hard puzzles per 1000
+  attempts and banning adder ladders to 38. Judged by the shipped engine over 3000
+  attempts per mix, +2 +2 +2 and +2 +3 +3 gave 43 and 46 Hard puzzles per 1000 within
+  `ADD_REACH` 15 and 41 and 52 with reach 25, so they keep the usual reach; 7% more had an
+  empty row or column and are dropped. An attempt takes about 11 ms. In Hard, at weights
+  none 11, one 3, two 3, two equal adders 2 and milestone 8, 480 seeds served 36%
+  milestone puzzles, 18% without wildcards, 13% with one, 21% with two and 11% with two
+  equal adders. The first-try chance is 1.6/6.6/15.2% on milestone puzzles and
+  3.5/10.3/17.3% on the rest (3.0/8.5/16.9% overall); milestone boards have 12, 13 and 14
+  tiles in 56, 71 and 47 puzzles, and their largest number has a median of 28 and a p90
+  of 40. Mean attempts stay at 32; over seeds 1–30, four runs side by side, the median
+  Hard puzzle takes 0.73 s instead of 0.76 s and the worst 2.3 s instead of 3.8 s. Every
+  Hard seed changes puzzle; Easy and Medium are unchanged.
 
 With 30 seeds per tier, generated waste (p10–p90) runs 0 (Easy), 90–1459 (Medium) and
 126–1562 (Hard). The first-try chance
@@ -1861,14 +1877,17 @@ adder and 29 two adders (26 equal), first-try 5/13/17%, and none falls back to `
 With `forced-wild`, `forced-reach` and the new weights, 186 of 240 Hard puzzles have
 wildcards, 139 two of them (46 a multiplier and an adder, 25 two multipliers), 138 an
 adder and 68 two adders (54 equal), first-try 3/10/17%; 125 of 240 Medium puzzles have a
-wildcard (46 an adder); none falls back to `CURATED`.
+wildcard (46 an adder); none falls back to `CURATED`. With milestone builds, 393 of 480
+Hard puzzles have wildcards: 174 are milestone boards (three adders, 12–14 tiles), 156
+have two wildcards (65 a multiplier and an adder, 24 two multipliers, 67 two adders, 54
+of them equal), and 348 have an adder; first-try 3/8.5/17%, none falls back to `CURATED`.
 
 ### Generation
 
 Each attempt draws a shape from `SHAPES[tier]` (`[rows, cols, weight]`: Easy 3×3 ×2,
 3×4, 4×3; Medium and Hard 4×4), a number of wildcard tiles from `WILD_COUNTS[tier][cells]`
 (`[count, weight]`: Easy 3×3 none or one, 3×4 none ×2, one, two; Medium none ×2, one ×3;
-Hard none ×8, one ×3, two ×3, and `[2, 2, 'twin']`), a tile for each from `WILDCARDS` (×2 at
+Hard none ×11, one ×3, two ×3, `[2, 2, 'twin']` and `[3, 8, 'milestone']`), a tile for each from `WILDCARDS` (×2 at
 weight 4, ×4 at 2, +2 and +3 at 3 each, in every tier; a `twin` entry draws one adder and
 places it twice), a final exponent from `EXPONENTS[cells]` (plus `lift`:
 one per ×2 and two per ×4, which keeps the other values in range and the construction
@@ -1893,7 +1912,19 @@ does not stay the one number that gives its merge away. `normalize` then divides
 smallest: merges only compare numbers with each other or multiply them, so this keeps
 every merge, contradiction, waste count and hint (`generator-check.js` compares scaled
 copies), and every board starts from 1. Dividing would change what an adder adds, so
-boards with an adder are served as built. `judge` runs the capped
+boards with an adder are served as built.
+
+A `milestone` entry draws three adders (+2 or +3 each, from `ADDERS`) and builds with
+`milestoneBuild` instead, after LinkedIn's daily boards, where each number reads as a
+snowball caught at some size. The final tile is the smallest odd × 2^e of at least
+`MILESTONE.final` (48), or twice that, and only active tiles split: halving one keeps a
+half as a milestone, never split again, with chance `MILESTONE.keep` (0.7), else both
+halves roll on; an adder (within `ADD_REACH`) steps an active number up, and the number it
+splits off halves before it takes another, so there are no 17, 19, 21 ladders. When no
+active tile can split, the milestones may split again. The build stops at 12–14 tiles
+(`MILESTONE.tiles`), so 2–4 cells start empty, and is dropped when it gets stuck before 12
+tiles, leaves an adder unplaced, has a common factor or leaves a whole row or column empty
+(that board plays like a 3×4). Milestone boards go through the same `judge`. `judge` runs the capped
 `trialMerges` first, then the human path for boards in range, then `firstTryWin` for
 tiers with a `firstTry` range, both on a solver seeded with the construction's solution
 (`learn`) and limited to `SEARCH_BUDGET` (5000) states per call. Running `firstTryWin`

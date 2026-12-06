@@ -760,17 +760,22 @@ reverse construction on every shape with zero to two wildcard tiles and odd part
 and 5 (exactly the wildcards asked for, with an adder the final tile keeps the odd part, each wildcard
 op adds only its own tile, a ×4 needs a number of at least 4, a +3 only splits numbers
 from 4 to 48, adder builds never have a factor shared by every number and adder, odd
-part 3 with only a +3 builds nothing, and a count means that many ×2 tiles), normalization (scaled copies of a
+part 3 with only a +3 builds nothing, and a count means that many ×2 tiles), milestone
+builds over 300 draws (12 tiles up to the count asked, no empty row or column, exactly the
+adders asked for, no common factor, a solution down to the final tile in which a number
+fresh from an adder merge meets an equal number before another adder), normalization (scaled copies of a
 board have the same merges, contradictions, solvability, waste and reasoning path, every
 served board without an adder is made of powers of two starting from 1, and boards with
 one are left as built, and no served or curated board with an adder has a common factor),
 final tiles (a power of two without an adder, an odd part from
 `ODD_PARTS` with one), determinism, ids, solution replay,
 and the
-shapes and wildcards each tier may use over seeds 1–8 (Hard 1–14, the first to include
-two equal adders) (Medium and Hard: 4×4 with and without
-wildcards, at most one on Medium and two on Hard, Hard must serve some with two and some
-with two equal adders, and ×2, ×4, +2 and +3 must all be served).
+shapes and wildcards each tier may use over seeds 1–8 (Medium and Hard: 4×4 with and without
+wildcards, at most one on Medium and three on Hard, Hard must serve some with two, some
+with two equal adders and some milestone boards, and ×2, ×4, +2 and +3 must all be served).
+Only a tier with milestone builds may serve a board that starts with empty cells, and
+only with 12–14 tiles, its three adders and no empty row or column; served milestone
+boards get the same build checks as above.
 It recomputes each generated and curated puzzle's waste, first-try chance and
 fairness without the generator's shortcuts, and checks the recorded first-try value.
 Easy's waste range must stay below the others and Medium's first-try range above
@@ -796,7 +801,9 @@ selected (every touching number highlighted) and merged onto a number (multiplie
 place), load, hint and reveal timings, and that replaying the solution, which uses
 every multiplier, wins. On an Easy board with an adder it checks the orange adder tile,
 a number merged onto it and the adder merged onto a number (the sum in the destination
-cell either way), the hint's orange chips, the overlay, and a win. It counts
+cell either way), the hint's orange chips, the overlay, and a win. On a Hard milestone
+board it checks that the cells empty from the start are drawn like emptied ones, that
+the hint works there, and that the solution wins. It counts
 worker requests to check prefetching. Loading a puzzle starts one more worker for
 the next puzzle. New Game takes that puzzle and starts only the one after it.
 Picking Hard starts a Hard puzzle before New Game is pressed. With the worker script

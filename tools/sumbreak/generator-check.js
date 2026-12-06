@@ -19,18 +19,56 @@ const tokensOf = (wilds) => wilds.map((w) => R.token(typeof w === 'number' ? R.m
 const hasAdder = (board) => board.cells.some((c) => c && c.type === 'add');
 const finalOf = (board, moves) => { const b = replay(board, moves); return b.cells[R.tiles(b)[0]].value; };
 const mostWilds = (tier, cells) => Math.max(0, ...(Gen.WILD_COUNTS[tier][cells] || []).filter((m) => m[1] > 0).map((m) => m[0]));
+const milestoneOf = (tier, cells) => (Gen.WILD_COUNTS[tier][cells] || []).find((m) => m[2] === 'milestone' && m[1] > 0);
+const emptyLine = (board) => {
+    const row = (r) => Array.from({ length: board.cols }, (_, c) => board.cells[r * board.cols + c]);
+    const col = (c) => Array.from({ length: board.rows }, (_, r) => board.cells[r * board.cols + c]);
+    return [...Array.from({ length: board.rows }, (_, r) => row(r)), ...Array.from({ length: board.cols }, (_, c) => col(c))]
+        .some((line) => line.every((cell) => cell === R.EMPTY));
+};
+// Milestone builds: as many tiles as asked or at least MILESTONE.tiles[0], no row or column
+// empty, exactly the adders asked for, no common factor, and a solution that merges down to
+// the final tile in which a number fresh from an adder merge always meets an equal number
+// before it meets another adder.
+function checkMilestone(built, final, wilds, tiles, label) {
+    const board = built.board;
+    assert.ok(R.tileCount(board) >= Gen.MILESTONE.tiles[0] && R.tileCount(board) <= tiles, `${label}: ${R.tileCount(board)} tiles`);
+    assert.equal(emptyLine(board), false, `${label}: no row or column starts empty`);
+    assert.deepEqual(wildsOf(board), tokensOf(wilds), `${label}: the adders asked for`);
+    assert.equal(Gen.commonFactor(board), 1, `${label}: no common factor`);
+    let b = board;
+    const fresh = new Set();
+    for (const m of built.solution) {
+        assert.ok(R.canMerge(b, m.from, m.to), `${label}: solution move is legal`);
+        const adder = b.cells[m.from].type === 'add' || b.cells[m.to].type === 'add';
+        if (adder) assert.ok(!fresh.has(m.from) && !fresh.has(m.to), `${label}: no adder ladder`);
+        fresh.delete(m.from);
+        fresh.delete(m.to);
+        if (adder) fresh.add(m.to);
+        b = R.applyMerge(b, m);
+    }
+    assert.equal(R.tileCount(b), 1, `${label}: the solution wins`);
+    assert.equal(b.cells[R.tiles(b)[0]].value, final, `${label}: down to the final tile`);
+}
 
 // A puzzle text belongs to `tier`, recomputed without the generator's shortcuts: the board
-// starts full in one of the tier's shapes, with no more wildcards than the tier allows there, the
-// waste (merges a smallest-first player makes and undoes) and the first-try chance are in
-// range, and reasoning alone solves it.
+// starts full in one of the tier's shapes (or, from a tier's milestone builds, with
+// MILESTONE.tiles tiles, its adders and no row or column empty), with no more wildcards than
+// the tier allows there, the waste (merges a smallest-first player makes and undoes) and the
+// first-try chance are in range, and reasoning alone solves it.
 function checkBoard(text, tier, label) {
     const board = R.parse(text);
     assert.ok(Gen.SHAPES[tier].some(([rows, cols]) => rows === board.rows && cols === board.cols), `${label}: ${shapeOf(board)} is a ${tier} shape`);
-    assert.equal(R.tileCount(board), board.rows * board.cols, `${label}: starts full`);
+    if (R.tileCount(board) < board.rows * board.cols) {
+        const milestone = milestoneOf(tier, board.rows * board.cols);
+        assert.ok(milestone, `${label}: starts full`);
+        assert.ok(R.tileCount(board) >= Gen.MILESTONE.tiles[0] && R.tileCount(board) <= Gen.MILESTONE.tiles[1], `${label}: ${R.tileCount(board)} tiles`);
+        assert.ok(board.cells.filter(R.isWildcard).length === milestone[0] && board.cells.filter(R.isWildcard).every((c) => c.type === 'add'), `${label}: ${milestone[0]} adders`);
+        assert.equal(emptyLine(board), false, `${label}: no row or column starts empty`);
+    }
     const wilds = wildCount(board);
     assert.ok(wilds <= mostWilds(tier, board.rows * board.cols), `${label}: ${wilds} wildcards on ${shapeOf(board)}`);
-    assert.ok(board.cells.every((c) => c.type === 'num' || Gen.WILDCARDS.some(([w]) => c === w)), `${label}: only numbers, ×2, ×4, +2 and +3 tiles`);
+    assert.ok(board.cells.every((c) => c === R.EMPTY || c.type === 'num' || Gen.WILDCARDS.some(([w]) => c === w)), `${label}: only numbers, ×2, ×4, +2 and +3 tiles`);
     if (!hasAdder(board)) {
         const values = board.cells.filter((c) => c.type === 'num').map((c) => c.value);
         assert.ok(values.every(Rules.isPowerOfTwo), `${label}: without adders every number is a power of two`);
@@ -98,6 +136,24 @@ function checkBoard(text, tier, label) {
     }
 }
 
+// Milestone builds hold their shape over many draws, and a build that would leave a row or
+// column empty is dropped rather than served.
+{
+    const rng = Gen.makeRng(41);
+    let built = 0;
+    for (let n = 0; n < 300; n++) {
+        const final = [48, 56, 80, 64, 112, 160][n % 6], tiles = Gen.MILESTONE.tiles[0] + (n % 3);
+        const wilds = [0, 1, 2].map(() => R.add(rng() < 0.5 ? 2 : 3));
+        const b = Gen.milestoneBuild(rng, 4, 4, final, wilds, tiles);
+        if (!b) continue;
+        built++;
+        checkMilestone(b, final, wilds, tiles, `milestone build ${n}`);
+    }
+    assert.ok(built > 100, `milestone builds checked (${built}/300)`);
+    assert.equal(emptyLine(R.parse('1 1 . ./2 . . ./2 . . ./4 . . .')), true);
+    assert.equal(emptyLine(R.parse('1 . . ./. 1 . ./. . 1 ./. . . 1')), false);
+}
+
 // Normalizing (dividing every number by the smallest) keeps the puzzle: the same merges,
 // contradictions, solvability, waste and reasoning path.
 {
@@ -128,10 +184,9 @@ function checkBoard(text, tier, label) {
     assert.equal(R.serialize(Gen.normalize(R.parse('4 +2/. 8'))), '4 +2/. 8', 'dividing would change what an adder adds');
 }
 
-// Generated puzzles: deterministic per seed, verified, and in the requested tier. Hard takes
-// fourteen seeds to include two equal adders.
-const SEEDS = { easy: 8, medium: 8, hard: 14 };
-const timings = {}, wastes = {}, chances = {}, shapes = {}, wildCounts = {}, served = new Set(), twins = new Set();
+// Generated puzzles: deterministic per seed, verified, and in the requested tier.
+const SEEDS = { easy: 8, medium: 8, hard: 8 };
+const timings = {}, wastes = {}, chances = {}, shapes = {}, wildCounts = {}, served = new Set(), twins = new Set(), holed = new Set();
 let generated = 0, total = 0;
 for (const tier of Gen.TIERS) {
     const boards = new Set();
@@ -169,6 +224,11 @@ for (const tier of Gen.TIERS) {
         const ws = wildsOf(board);
         for (const w of ws) served.add(w);
         if (ws.length === 2 && ws[0] === ws[1] && hasAdder(board)) twins.add(tier);
+        if (R.tileCount(board) < board.rows * board.cols) {
+            holed.add(tier);
+            const tiles = R.tileCount(board);
+            checkMilestone({ board, solution: p.solution }, finalOf(board, p.solution), board.cells.filter(R.isWildcard), tiles, `${tier}#${seed}`);
+        }
     }
     assert.equal(boards.size, SEEDS[tier], `${tier}: seeds give different puzzles`);
 }
@@ -186,6 +246,7 @@ for (const tier of ['medium', 'hard']) assert.ok(shapes[tier].has('4×4') && sha
 for (const tier of Gen.TIERS) assert.ok([...shapes[tier]].some((s) => s.endsWith(' wild')), `${tier} serves wildcard tiles (${[...shapes[tier]]})`);
 assert.ok(wildCounts.hard.has(2), `hard serves boards with two wildcards (${[...wildCounts.hard]})`);
 assert.ok(twins.has('hard'), 'hard serves boards with two equal adders');
+assert.deepEqual([...holed], ['hard'], 'only hard serves milestone boards, which start with empty cells');
 assert.deepEqual([...served].sort(), Gen.WILDCARDS.map(([w]) => R.token(w)).sort(), `every wildcard is served (${[...served]})`);
 // Curated fallbacks are valid members of their tier, and the fallback path is bounded.
 for (const tier of Gen.TIERS) {

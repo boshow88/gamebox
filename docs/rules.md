@@ -1465,8 +1465,9 @@ LinkedIn's ×2, +2 and +3 wildcards and adds ×4; it has no minus tiles.
 ### Board
 
 - The difficulty picks the grid: **Easy** is 3×3, sometimes 3×4 or 4×3; **Medium**
-  and **Hard** are 4×4. Every cell starts with a number tile or a **wildcard tile**:
-  a violet **multiplier** (×2 or ×4) or an orange **adder** (+2 or +3). Without an
+  and **Hard** are 4×4. Apart from a few empty cells on some Hard puzzles (below),
+  every cell starts with a number tile or a **wildcard tile**: a violet
+  **multiplier** (×2 or ×4) or an orange **adder** (+2 or +3). Without an
   adder every number is a power of two (1, 2, 4, …) and the smallest is 1: halving
   every number would give the same puzzle, so those boards never start higher. With
   an adder, numbers such as 3, 5, 7, 13 or 37 appear, and the last tile is 1, 3, 5
@@ -1474,13 +1475,17 @@ LinkedIn's ×2, +2 and +3 wildcards and adds ×4; it has no minus tiles.
   ever meets a number at most fifteen times what it adds, so its sum is at most 48.
   The numbers and adders never all share a factor: 3, 6, 12 with +3 would play just
   like 1, 2, 4 with +1.
-- About two in five Easy puzzles, half of Medium and three quarters of Hard have
+- About two in five Easy puzzles, half of Medium and four in five Hard puzzles have
   wildcard tiles. Adders appear in about one Easy puzzle in seven, one Medium puzzle
-  in five and more than half of Hard puzzles; the rest of the wildcards are
+  in five and nearly three quarters of Hard puzzles; the rest of the wildcards are
   multipliers, ×2 about twice as often as ×4.
   3×3 and Medium boards have at most one wildcard; 3×4, 4×3 and Hard boards can
-  have two, and more than half of Hard puzzles do; about one Hard puzzle in five has
+  have two, and about a third of Hard puzzles do; about one Hard puzzle in nine has
   the same adder twice (two +2 or two +3).
+- About a third of Hard puzzles are built the way LinkedIn's read: each number is a
+  running total caught at some size, three adders (+2 or +3) step totals up, and 2–4
+  cells start empty, never a whole row or column. They are the hardest: about one
+  first try in fifteen wins.
 - Cells emptied by a merge stay empty for the rest of the puzzle. Nothing slides
   or falls into them.
 
@@ -1549,7 +1554,7 @@ partner).
 | Chance to win on the first try | any | 25–70% | 20% or less |
 
 Medium and Hard both defeat a smallest-first habit. On Hard, the forced merges and
-a careful guess are not enough either: about one first try in ten wins. The gaps
+a careful guess are not enough either: about one first try in twelve wins. The gaps
 between the ranges keep the tiers clearly apart. Every puzzle can also be solved by
 reasoning alone: each step has a deduction the hint can explain, so no puzzle relies
 on exhaustive search.

@@ -7,6 +7,8 @@
  *    a forward merge (REVERSE_OPS) until every cell is filled. Each step is checked to be the
  *    exact inverse of a legal forward merge, so the construction is a known solution. Boards
  *    without adders then have their numbers divided by the smallest, so they start from 1.
+ *    Some Hard boards are built as milestones instead (milestoneBuild), stopping with a few
+ *    cells still empty.
  * 2. Difficulty: Reasoning.trialMerges counts what trial and error costs a player who tries
  *    the smallest tiles first, skips visibly lost merges and undoes when stuck. The merges
  *    made and undone (`waste`) must fall in the tier's range (DIFFICULTY). For Medium and
@@ -170,6 +172,79 @@
         if (left.length || (adders && commonFactor(board) > 1)) return null;
         return { board: normalize(board), solution };
     }
+    // A board built back from `final` the way LinkedIn's read, each number a snowball caught at
+    // some size, with exactly the adders `wilds` and `tiles` tiles (a few cells start empty),
+    // and the solution that built it; null when the build gets stuck before
+    // MILESTONE.tiles[0] tiles, leaves an adder unplaced, has a common factor, or leaves a
+    // whole row or column empty (that board plays like a smaller one). Only active tiles
+    // split: halving one keeps a half as a milestone, never split again, with chance
+    // MILESTONE.keep (else both halves roll on), and an adder steps an active number up. The
+    // number an adder splits off halves before it takes another, so no ladders such as
+    // 17, 19, 21. When no active tile can split, the milestones may split again.
+    function milestoneBuild(rng, rows, cols, final, wilds, tiles) {
+        let board = R.createBoard(rows, cols, new Array(rows * cols).fill(R.EMPTY));
+        const startCell = Math.floor(rng() * board.cells.length);
+        board.cells[startCell] = R.num(final);
+        const active = new Set([startCell]), stepped = new Set(), left = wilds.slice(), solution = [];
+        while (R.tileCount(board) < tiles) {
+            const steps = tiles - R.tileCount(board);
+            if (left.length > steps) return null;
+            const wantWild = left.length > 0 && rng() * steps < left.length;
+            const wildOpts = [], halfOpts = [];
+            const optionsAt = (d) => {
+                const c = board.cells[d], w = left[0];
+                if (c.type !== 'num') return;
+                for (const s of R.neighbors(board, d)) {
+                    if (board.cells[s] !== R.EMPTY) continue;
+                    if (w && !stepped.has(d) && c.value > w.amount && c.value <= (ADD_REACH + 1) * w.amount) {
+                        const u = R.num(c.value - w.amount);
+                        wildOpts.push({ wild: true, d, s, atD: u, atS: w, grows: d }, { wild: true, d, s, atD: w, atS: u, grows: s });
+                    }
+                    if (c.value % 2 === 0) halfOpts.push({ d, s, atD: R.num(c.value / 2), atS: R.num(c.value / 2) });
+                }
+            };
+            active.forEach(optionsAt);
+            if (!wildOpts.length && !halfOpts.length) R.tiles(board).filter((i) => !active.has(i)).forEach(optionsAt);
+            const opts = wantWild && wildOpts.length ? wildOpts : halfOpts.length ? halfOpts : wildOpts;
+            if (!opts.length) {
+                if (!left.length && R.tileCount(board) >= MILESTONE.tiles[0]) break;
+                return null;
+            }
+            const o = opts[Math.floor(rng() * opts.length)];
+            const cells = board.cells.slice();
+            cells[o.d] = o.atD;
+            cells[o.s] = o.atS;
+            const prior = R.withCells(board, cells), move = { from: o.s, to: o.d };
+            if (R.key(R.applyMerge(prior, move)) !== R.key(board)) throw new Error('Reverse operation does not invert a legal merge');
+            board = prior;
+            solution.unshift(move);
+            if (o.wild) {
+                left.shift();
+                active.delete(o.d);
+                stepped.delete(o.d);
+                active.add(o.grows);
+                stepped.add(o.grows);
+            } else {
+                stepped.delete(o.d);
+                const r = rng();
+                if (r < MILESTONE.keep / 2) { active.delete(o.d); active.add(o.s); } else active.add(o.d);
+                if (r >= MILESTONE.keep) active.add(o.s);
+            }
+            for (const i of [...active]) {
+                const c = board.cells[i];
+                if (c.type !== 'num' || (c.value % 2 && !left.length)) active.delete(i);
+            }
+        }
+        if (left.length || commonFactor(board) > 1 || emptyLine(board)) return null;
+        return { board, solution };
+    }
+    function emptyLine(board) {
+        const lines = [];
+        for (let r = 0; r < board.rows; r++) lines.push(Array.from({ length: board.cols }, (_, c) => r * board.cols + c));
+        for (let c = 0; c < board.cols; c++) lines.push(Array.from({ length: board.rows }, (_, r) => r * board.cols + c));
+        return lines.some((line) => line.every((i) => board.cells[i] === R.EMPTY));
+    }
+
     // How much wildcards raise the final tile's exponent: one per ×2, two per ×4; adders add
     // only a little, so they raise nothing.
     const lift = (wilds) => wilds.map(asWild).reduce((s, w) => s + (w.type === 'mul' ? Math.log2(w.factor) : 0), 0);
@@ -195,7 +270,7 @@
     // about half its puzzles free of wildcards and serves adders in about one in five. Odd
     // parts settle what each of two different adders does, but two equal ones leave which
     // takes which tile open, the only adder choice a player has to think through, so Hard
-    // also draws them on their own, for about a fifth of its puzzles.
+    // also draws them on their own, for about one in nine of its puzzles.
     const EXPONENTS = { 9: [4, 5, 6, 7], 12: [6, 7, 8], 16: [7, 8, 9] };
     // On boards with an adder the final tile is odd × 2^e, the odd part drawn as [odd, weight]
     // among those sharing no factor with some adder (not 3 when every adder is +3, which
@@ -205,10 +280,16 @@
     // twice as often and end about as many adder puzzles; 3, skipped beside +3 alone, ends
     // fewer. 9 and up rarely qualify and put numbers in the hundreds on the board.
     const ODD_PARTS = [[1, 1], [3, 1], [5, 2], [7, 2]];
+    // A [count, weight, 'milestone'] entry draws count adders and builds with milestoneBuild,
+    // which leaves `tiles` tiles and builds from the smallest odd × 2^e of at least `final`,
+    // or twice that. About 3.5% of such 4×4 attempts qualify for Hard, at a first-try chance
+    // of 2/7/15% (p10/p50/p90) against 3/10/17% for Hard's other boards, so at weight 8 they
+    // serve about a third of Hard.
+    const MILESTONE = { tiles: [12, 14], keep: 0.7, final: 48 };
     const WILD_COUNTS = {
         easy: { 9: [[0, 1], [1, 1]], 12: [[0, 2], [1, 1], [2, 1]] },
         medium: { 16: [[0, 2], [1, 3]] },
-        hard: { 16: [[0, 8], [1, 3], [2, 3], [2, 2, 'twin']] },
+        hard: { 16: [[0, 11], [1, 3], [2, 3], [2, 2, 'twin'], [3, 8, 'milestone']] },
     };
     // Per tier: the waste (merges made and undone by trial and error, Reasoning.trialMerges)
     // and, for 4×4, the first-try win chance in % (Reasoning.firstTryWin). Waste tells Easy
@@ -265,16 +346,23 @@
         for (let attempt = 1; attempt <= limit; attempt++) {
             const [rows, cols] = pickWeighted(rng, SHAPES[difficulty], (s) => s[2]);
             const cells = rows * cols, counts = WILD_COUNTS[difficulty][cells];
-            const [count, , twin] = counts ? pickWeighted(rng, counts, (b) => b[1]) : [0];
-            const wilds = twin
+            const [count, , kind] = counts ? pickWeighted(rng, counts, (b) => b[1]) : [0];
+            const wilds = kind === 'twin'
                 ? Array(count).fill(pickWeighted(rng, ADDERS, (w) => w[1])[0])
-                : Array.from({ length: count }, () => pickWeighted(rng, WILDCARDS, (w) => w[1])[0]);
+                : Array.from({ length: count }, () => pickWeighted(rng, kind === 'milestone' ? ADDERS : WILDCARDS, (w) => w[1])[0]);
             const exponent = EXPONENTS[cells][Math.floor(rng() * EXPONENTS[cells].length)] + lift(wilds);
             const amounts = wilds.filter((w) => w.type === 'add').map((w) => w.amount);
             const odds = ODD_PARTS.filter(([o]) => amounts.some((k) => gcd(o, k) === 1));
             const odd = amounts.length ? pickWeighted(rng, odds, (o) => o[1])[0] : 1;
             const style = styles[Math.floor(rng() * styles.length)];
-            const built = reverseBuild(rng, rows, cols, exponent - Math.floor(Math.log2(odd)), style, wilds, odd);
+            let built;
+            if (kind === 'milestone') {
+                let final = odd;
+                while (final < MILESTONE.final) final *= 2;
+                if (rng() < 0.5) final *= 2;
+                const tiles = MILESTONE.tiles[0] + Math.floor(rng() * (MILESTONE.tiles[1] - MILESTONE.tiles[0] + 1));
+                built = milestoneBuild(rng, rows, cols, final, wilds, tiles);
+            } else built = reverseBuild(rng, rows, cols, exponent - Math.floor(Math.log2(odd)), style, wilds, odd);
             if (built && !seen.has(R.key(built.board))) {
                 seen.add(R.key(built.board));
                 const metrics = judge(built.board, difficulty, built.solution);
@@ -335,7 +423,7 @@
     }
 
     return {
-        TIERS, SHAPES, EXPONENTS, ODD_PARTS, WILD_COUNTS, WILDCARDS, ADD_REACH, OFF_FAMILY, DIFFICULTY, ATTEMPTS, SEARCH_BUDGET, CURATED, REVERSE_OPS, STYLES,
-        makeRng, normalize, commonFactor, reverseBuild, lift, judge, generate, generatePuzzle,
+        TIERS, SHAPES, EXPONENTS, ODD_PARTS, MILESTONE, WILD_COUNTS, WILDCARDS, ADD_REACH, OFF_FAMILY, DIFFICULTY, ATTEMPTS, SEARCH_BUDGET, CURATED, REVERSE_OPS, STYLES,
+        makeRng, normalize, commonFactor, reverseBuild, milestoneBuild, lift, judge, generate, generatePuzzle,
     };
 });

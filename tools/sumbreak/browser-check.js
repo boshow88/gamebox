@@ -67,6 +67,14 @@ function pickMul() {
     }
     throw new Error('No hard puzzle with a ×4 tile');
 }
+// A Hard puzzle from a milestone build, which starts with empty cells.
+function pickHoles() {
+    for (let seed = 1; seed < 100; seed++) {
+        const p = Gen.generate({ difficulty: 'hard', seed }), start = R.parse(p.board);
+        if (R.tileCount(start) < start.rows * start.cols) return { p, start };
+    }
+    throw new Error('No hard puzzle with empty cells');
+}
 // An easy puzzle with an adder, a number merging onto it and the adder merging onto a number.
 function pickAdd() {
     for (let seed = 1; seed < 300; seed++) {
@@ -133,7 +141,7 @@ function connect(wsUrl) {
 }
 
 (async () => {
-    const pick = pickPuzzle(), mulPick = pickMul(), addPick = pickAdd();
+    const pick = pickPuzzle(), mulPick = pickMul(), addPick = pickAdd(), holePick = pickHoles();
     const missing = [], errors = [], hits = {}, blocked = new Set();
     const server = serve(missing, hits, blocked);
     const WORKER = '/js/games/sumbreak/worker.js', workers = () => hits[WORKER] || 0;
@@ -627,6 +635,21 @@ function connect(wsUrl) {
         assert.equal(await hidden('#win-message'), false, 'solved once the adder is used up');
         noErrors('sumbreak adder tiles');
 
+        // ---------- a milestone puzzle: the cells its build never reached start empty ----------
+        const { p: holeP, start: holeStart } = holePick;
+        await open(sumbreakPage('hard', holeP.seed));
+        await ready();
+        await expectBoard(holeStart, 'a hard puzzle that starts with empty cells matches its seed');
+        assert.equal(await count('#board .sumbreak-hole'), holeStart.rows * holeStart.cols - R.tileCount(holeStart), 'its empty cells are drawn like emptied ones');
+        await clickEl('#hint-btn');
+        assert.equal(await hasClass('#hint-banner', 'error'), false);
+        await refRingsMatch();
+        await shot('holes-hint');
+        await clickEl('#hint-btn');
+        await expectBoard(await play(holeP.solution, holeStart), 'a solution from a board with empty cells');
+        assert.equal(await hidden('#win-message'), false, 'solved from a board that started with empty cells');
+        noErrors('sumbreak milestone puzzle');
+
         // An old link with a board size opens the puzzle for its difficulty and seed, and the
         // size drops out of the address.
         await open(`/games/sumbreak.html?size=4&diff=easy&seed=${(12345).toString(36)}`);
@@ -779,7 +802,7 @@ function connect(wsUrl) {
             noErrors(id);
         }
         console.log(`sumbreak browser: ok (${p.difficulty} ${start.rows}×${start.cols} seed ${p.seed.toString(36)}, ${solution.length}-merge solution, ghost frames ${ghost}; ` +
-            `hard ×4 seed ${mulPick.p.seed} load ${loadMs} ms (Node ${mulPick.ms} ms), hint ${hintMs} ms, reveal ${revealMs} ms; easy adder seed ${addPick.p.seed}; smoke ${SMOKE.length} pages)`);
+            `hard ×4 seed ${mulPick.p.seed} load ${loadMs} ms (Node ${mulPick.ms} ms), hint ${hintMs} ms, reveal ${revealMs} ms; easy adder seed ${addPick.p.seed}; hard with empty cells seed ${holePick.p.seed}; smoke ${SMOKE.length} pages)`);
         if (shots) console.log(shots.join('\n'));
     } finally {
         if (cdp) cdp.close();
