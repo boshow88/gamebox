@@ -22,11 +22,11 @@
         const opts = Object.assign({ maxStates: 300000, prune: true, maxMemo: 2000000 }, options);
         // key -> LOST | WON | the winning move found from that state.
         const memo = new Map();
-        let explored = 0, budget = Infinity, pruned = 0, exhausted = 0;
+        let explored = 0, budget = Infinity, ceiling = Infinity, pruned = 0, exhausted = 0;
 
         function guard(fn) {
             if (memo.size > opts.maxMemo) memo.clear();
-            budget = explored + opts.maxStates;
+            budget = Math.min(explored + opts.maxStates, ceiling);
             try { return fn(); } catch (err) { if (err instanceof BudgetExceeded) { exhausted++; return undefined; } throw err; } finally { budget = Infinity; }
         }
         function spend() { if (++explored > budget) throw new BudgetExceeded(); }
@@ -190,6 +190,9 @@
         return {
             rules: R, isSolvable, learn, analyze, solve, classify, countSequences, countPlans, randomPlayWin,
             reset() { memo.clear(); },
+            // Caps every later call at `total` states explored in all (stats().explored), on top
+            // of maxStates per call; Infinity lifts the cap.
+            limit(total) { ceiling = total; },
             stats: () => ({ explored, pruned, exhausted, memo: memo.size }),
         };
     }

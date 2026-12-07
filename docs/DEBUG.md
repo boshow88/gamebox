@@ -740,7 +740,8 @@ compares solvability, per-merge outcomes, sequence and plan counts and random-pl
 odds with an independent brute force on over 1,500 boards, about 400 with ×2 or ×4
 tiles and about 350 with +1 to +5 tiles, including two multipliers on one number in
 either order (one plan). It also covers the
-state budget and its exhausted count, memo reuse, `learn` (a learned line answers
+state budget and its exhausted count, `limit` (a cap on states in all that holds across
+calls and lifts again), memo reuse, `learn` (a learned line answers
 without search, a non-winning line is ignored) and unsolvable versus dead-end. The
 reasoning check walks every reachable state of generated boards (a third with wildcard
 tiles, adders included, one 3×4), after crafted cases such as `8 x2 4` (the 4 is forced
@@ -764,7 +765,8 @@ from 4 to 48, adder builds never have a factor shared by every number and adder,
 part 3 with only a +3 builds nothing, and a count means that many ×2 tiles), milestone
 builds over 300 draws of three adders and 1200 of Hard's (one to eight of any wildcard,
 adders reaching 25, odd parts up to 25; more than 100 built, some with multipliers and
-some mixing them with adders): 12 tiles up to the count asked, no empty row or column,
+some mixing them with adders) and 1000 of Hard's on 4×5 and 5×4: at most 4 cells empty
+and no more tiles than asked, no empty row or column,
 exactly the wildcards asked for, no common factor, a solution down to the final tile
 (over a power of two on boards without adders) in which an adder meets numbers only
 within its reach and a number fresh from a wildcard merge meets an equal number before
@@ -777,10 +779,10 @@ at most `MAX_TILE`), determinism, ids, solution replay,
 and the
 shapes and wildcards each tier may use over seeds 1–8 (Medium: 4×4 with and without
 wildcards, at most three, some with two, some with two equal adders and some milestone
-boards; Hard: 4×4, at most eight, some with five or more and some milestone boards; ×2,
-×4 and +1 to +5 must all be served).
+boards; Hard: 4×4, 4×5 and 5×4, at most eight, some with five or more and some milestone
+boards; ×2, ×4 and +1 to +5 must all be served).
 Only a tier with milestone builds may serve a board that starts with empty cells, and
-only with 12–14 tiles, as many wildcards as one of its milestone entries draws, of the
+only with 2–4 of them, as many wildcards as one of its milestone entries draws, of the
 kinds its `MILESTONE_DRAWS` allow, and no empty row or column; served milestone
 boards get the same build checks as above.
 It recomputes each generated and curated puzzle's waste, first-try chance and
@@ -798,7 +800,7 @@ the toolbar, action row, status row and the blocks under the board with Tango's.
 then covers mouse tap-tap and drag, keyboard, Ctrl+Z, reset, the toggling hint (pair
 tiles named by position, red rings exactly when the text mentions them), the
 lost-position hint, the dead-end warning, the solution overlay, win, undo out of a
-win, New Game, and Hard serving 4×4. For the overlay it checks that every merge is
+win, New Game, and Hard serving one of its shapes. For the overlay it checks that every merge is
 numbered from 1, that step 1 is ringed, drawn stronger and matches the puzzle's solution,
 that after a merge the rings move to a winning merge and the numbering restarts, that
 the last two tiles are ringed, that no arrow is drawn, and the "No solution from here"
@@ -827,6 +829,7 @@ must be drawn as a small tile (adders in orange), and the Chinese help and hint
 must have no ASCII spaces next to Chinese text. Touch is
 tested at 375 and 320 px on a 4×4 and a rectangular board, with no horizontal
 overflow: the page must not widen past the screen and the top bar must fit inside it.
+Hard's first 4×5 and 5×4 puzzles must fit at both widths too, with cells at least 44 px.
 The other puzzle pages share that top bar, so each is also loaded at 320 px and must fit.
 Finally it checks the launcher card (marked playable, and a click opens the game with
 no WIP gate) and smoke-loads the other puzzle pages. Every UI merge is mirrored by the Node engine and the rendered board

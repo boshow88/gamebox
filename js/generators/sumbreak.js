@@ -1,7 +1,7 @@
 /**
  * Sumbreak — puzzle generator.
  *
- * Each difficulty draws a board shape from SHAPES (Easy 3×3 to 4×3, Medium and Hard 4×4; any
+ * Each difficulty draws a board shape from SHAPES (Easy 3×3 to 4×3, Medium 4×4, Hard 4×4 to 5×4; any
  * may carry ×2, ×4 or +1 to +5 tiles), then:
  * 1. Reverse construction: start from one tile holding the target total and repeatedly undo
  *    a forward merge (REVERSE_OPS) until every cell is filled. Each step is checked to be the
@@ -177,8 +177,8 @@
     }
     // A board built back from `final` the way LinkedIn's read, each number a snowball caught at
     // some size, with exactly the wildcards `wilds` and `tiles` tiles (a few cells start
-    // empty), and the solution that built it; null when the build gets stuck before
-    // MILESTONE.tiles[0] tiles, leaves a wildcard unplaced, gives an adder board with a common
+    // empty), and the solution that built it; null when the build gets stuck with more than
+    // MILESTONE.holes[1] cells empty, leaves a wildcard unplaced, gives an adder board with a common
     // factor, or leaves a whole row or column empty (that board plays like a smaller one).
     // Only active tiles split: halving one keeps a half as a milestone, never split again,
     // with chance MILESTONE.keep (else both halves roll on), and a wildcard steps an active
@@ -217,7 +217,7 @@
             if (!wildOpts.length && !halfOpts.length) R.tiles(board).filter((i) => !active.has(i)).forEach(optionsAt);
             const opts = wantWild && wildOpts.length ? wildOpts : halfOpts.length ? halfOpts : wildOpts;
             if (!opts.length) {
-                if (!left.length && R.tileCount(board) >= MILESTONE.tiles[0]) break;
+                if (!left.length && R.tileCount(board) >= rows * cols - MILESTONE.holes[1]) break;
                 return null;
             }
             const o = opts[Math.floor(rng() * opts.length)];
@@ -260,12 +260,15 @@
     const lift = (wilds) => wilds.map(asWild).reduce((s, w) => s + (w.type === 'mul' ? Math.log2(w.factor) : 0), 0);
 
     const TIERS = ['easy', 'medium', 'hard'];
-    // Board shapes per difficulty as [rows, cols, weight]. Only 4×4 boards reach the waste
-    // Medium and Hard need (tools/sumbreak/calibrate.js).
+    // Board shapes per difficulty as [rows, cols, weight]. Only boards of 4×4 and up reach the
+    // waste Medium and Hard need (tools/sumbreak/calibrate.js). Hard also takes 4×5 and 5×4:
+    // their candidates are harder (a median first-try chance of 4% against 11% on 4×4) and
+    // qualify on 1.6% of attempts against 0.9%, so at a third of the weight each they serve
+    // about half of Hard. Medium stays 4×4, where it is several times faster.
     const SHAPES = {
         easy: [[3, 3, 2], [3, 4, 1], [4, 3, 1]],
         medium: [[4, 4, 1]],
-        hard: [[4, 4, 1]],
+        hard: [[4, 4, 3], [4, 5, 1], [5, 4, 1]],
     };
     // Final tile exponents (the last tile is 2^e before normalizing) by cell count, and how
     // many wildcard tiles each tier's boards get, by cell count as [count, weight] or
@@ -279,7 +282,7 @@
     // takes which tile open, the only adder choice a player has to think through, so Medium
     // also draws them on their own, for about one in nine of its puzzles. Hard's weights are
     // explained at WILD_COUNTS.
-    const EXPONENTS = { 9: [4, 5, 6, 7], 12: [6, 7, 8], 16: [7, 8, 9] };
+    const EXPONENTS = { 9: [4, 5, 6, 7], 12: [6, 7, 8], 16: [7, 8, 9], 20: [7, 8, 9] };
     // On boards with an adder the final tile is odd × 2^e, the odd part drawn as [odd, weight]
     // among those sharing no factor with some adder (not 3 when every adder is +3, which
     // builds only boards with a common factor), and e drops by ⌊log2 odd⌋ so the tile stays
@@ -288,14 +291,14 @@
     // twice as often and end about as many adder puzzles; 3 and 5, skipped beside +3 or +5
     // alone, end fewer. 9 and up rarely qualify and put numbers in the hundreds on the board.
     const ODD_PARTS = [[1, 1], [3, 1], [5, 2], [7, 2]];
-    // A [count, weight, 'milestone'] entry builds with milestoneBuild, which leaves `tiles`
-    // tiles and builds from the smallest odd × 2^e of at least `final`, or twice that, its
+    // A [count, weight, 'milestone'] entry builds with milestoneBuild, which leaves `holes`
+    // cells empty and builds from the smallest odd × 2^e of at least `final`, or twice that, its
     // wildcards, adder reach and odd parts drawn as the tier's MILESTONE_DRAWS say. Medium's
     // draw three adders like LinkedIn's: about 3.5% of such 4×4 attempts qualify, at a
     // first-try chance of 2/6/14% (p10/p50/p90) against 3/11/18% for Medium's other boards, so
     // at weight 8 they serve about a third of Medium. Hard's draw any wildcards, and adders
     // reach far enough for LinkedIn's 48 and +2 and odd parts up to its 25 (in 100).
-    const MILESTONE = { tiles: [12, 14], keep: 0.7, final: 48 };
+    const MILESTONE = { holes: [2, 4], keep: 0.7, final: 48 };
     const MILESTONE_DRAWS = {
         medium: { wilds: ADDERS, reach: ADD_REACH, odds: ODD_PARTS },
         hard: { wilds: WILDCARDS, reach: 25, odds: Array.from({ length: 13 }, (_, i) => [2 * i + 1, 1]) },
@@ -303,8 +306,13 @@
     // Hard takes every number of wildcards the builds can place (on 4×4 neither places 9),
     // each entry weighted against how often its attempts qualify (a third of full builds with
     // three wildcards, under 1% with eight, 0.06% of milestone builds with eight), so each count
-    // from one to eight ends 6–17% of Hard's puzzles and none about 2%. Over half are milestone
-    // boards, and two thirds mix multipliers and adders.
+    // from one to eight ends 5–17% of Hard's puzzles and none about 1%. Nearly two thirds are
+    // milestone boards, and two thirds mix multipliers and adders. 4×5 and 5×4 are weighted the same way
+    // from their own rates (a quarter of full builds with three or four wildcards, 0.4% of
+    // milestone builds with eight), but their full builds stop at five: with six to eight, a
+    // candidate's first-try chance takes seconds, and such builds took two thirds of Hard's
+    // time for a tenth of its puzzles. Milestone builds place six to eight there at twice the
+    // weight instead.
     const WILD_COUNTS = {
         easy: { 9: [[0, 1], [1, 1]], 12: [[0, 2], [1, 1], [2, 1]] },
         medium: { 16: [[0, 11], [1, 3], [2, 3], [2, 2, 'twin'], [3, 8, 'milestone']] },
@@ -313,6 +321,11 @@
                 [0, 11], [1, 9], [2, 3], [3, 2], [4, 2], [5, 4], [6, 5], [7, 8], [8, 10],
                 [1, 86, 'milestone'], [2, 22, 'milestone'], [3, 14, 'milestone'], [4, 10, 'milestone'],
                 [5, 14, 'milestone'], [6, 21, 'milestone'], [7, 78, 'milestone'], [8, 615, 'milestone'],
+            ],
+            20: [
+                [0, 3], [1, 5], [2, 3], [3, 2], [4, 2], [5, 4],
+                [1, 24, 'milestone'], [2, 13, 'milestone'], [3, 6, 'milestone'], [4, 11, 'milestone'],
+                [5, 16, 'milestone'], [6, 48, 'milestone'], [7, 118, 'milestone'], [8, 284, 'milestone'],
             ],
         },
     };
@@ -329,21 +342,23 @@
         medium: { min: 80, max: Infinity, firstTry: { min: 0, max: 20 } },
         hard: { min: 80, max: Infinity, firstTry: { min: 0, max: 5 }, search: true },
     };
-    // About 10% of Easy attempts qualify, 3% of Medium's and 1% of Hard's (115 attempts on
-    // average, at most 668 over 300 seeds), so each runs out and serves a curated puzzle about
+    // About 10% of Easy attempts qualify, 3% of Medium's and 1% of Hard's (86 attempts on
+    // average, at most 483 over 300 seeds), so each runs out and serves a curated puzzle about
     // once in a million puzzles or less.
     const ATTEMPTS = { easy: 150, medium: 800, hard: 2000 };
     // Boards solvable by reasoning stay under ~2700 states per position (tools/sumbreak/calibrate.js
     // --cost); boards that need search often run far past it.
     const SEARCH_BUDGET = 5000;
     // Hard's search steps cost hints more: on its puzzles' paths a hint from scratch explores at
-    // most ~14k states (up to 2.5 s in Node, 1.1 s at p90). Capping each position well inside the
+    // most ~14k states (up to 2.5 s in Node on 4×4, 7 s on 4×5; the game's solver, which learns
+    // the stored solution, took at most 2 s on 4×5). Capping each position well inside the
     // game solver's 300000 keeps any board whose hint would run it out from being served.
     const HINT_BUDGET = 50000;
     // Hard candidates' first-try chance takes 400 solver states at p50 and 11k at p99, but some
     // boards (all one number, or many multipliers) take up to 100k and 20 s. Skipping those
-    // past this budget loses about 3% of the boards that would qualify and keeps a Hard puzzle
-    // under ~6 s to generate.
+    // past this budget loses about 3% of the boards that would qualify. The budget holds for
+    // the solver's calls too (Solver limit), since one position on a 4×5 board with eight
+    // wildcards ran to 50k states and 14 s. A Hard puzzle takes at most ~11 s (p90 3.5 s).
     const FIRST_TRY_BUDGET = 10000;
 
     // Metrics when `board` belongs to `difficulty`, else null. The cheap trial count runs first,
@@ -409,7 +424,7 @@
                 let final = odd;
                 while (final < MILESTONE.final) final *= 2;
                 if (rng() < 0.5) final *= 2;
-                const tiles = MILESTONE.tiles[0] + Math.floor(rng() * (MILESTONE.tiles[1] - MILESTONE.tiles[0] + 1));
+                const tiles = rows * cols - MILESTONE.holes[1] + Math.floor(rng() * (MILESTONE.holes[1] - MILESTONE.holes[0] + 1));
                 built = milestoneBuild(rng, rows, cols, final, wilds, tiles, draws.reach);
             } else built = reverseBuild(rng, rows, cols, exponent - Math.floor(Math.log2(odd)), style, wilds, odd);
             if (built && finalTile(built.board, built.solution) > MAX_TILE) built = null;

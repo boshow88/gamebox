@@ -435,7 +435,8 @@
     // uniformly among merges whose result is not visibly lost, never undoing. Exact and
     // memoized by position. `solver` only skips positions it proves lost, so the value does not
     // depend on its budget. With `budget`, the chance is NaN once the solver has explored more
-    // than `budget` states for it, which bounds what it costs.
+    // than `budget` states for it, and no single solver call runs past that, which bounds what
+    // it costs.
     function firstTryWin(R, board, solver, budget) {
         const memo = new Map(), start = solver ? solver.stats().explored : 0;
         const fine = (b, moves) => { const ok = moves.filter((m) => !visiblyLost(R, R.applyMerge(b, m))); return ok.length ? ok : moves; };
@@ -460,7 +461,9 @@
             memo.set(k, p);
             return p;
         }
-        return chance(board);
+        if (!budget || !solver) return chance(board);
+        solver.limit(start + budget);
+        try { return chance(board); } finally { solver.limit(Infinity); }
     }
 
     return { SEARCH, LEVELS, COSTS, context, explainDead, visiblyLost, forcedPairs, refute, candidates, nextStep, humanPath, mergeSize, trialMerges, firstTryWin };

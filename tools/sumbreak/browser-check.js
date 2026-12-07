@@ -76,6 +76,16 @@ function pickSearch() {
     }
     throw new Error('No hard puzzle that starts with a search step');
 }
+// The first Hard puzzles on 4×5 and on 5×4.
+function pickWide() {
+    const found = {};
+    for (let seed = 1; seed < 100 && Object.keys(found).length < 2; seed++) {
+        const p = Gen.generate({ difficulty: 'hard', seed }), start = R.parse(p.board), shape = `${start.rows}×${start.cols}`;
+        if ((shape === '4×5' || shape === '5×4') && !found[shape]) found[shape] = { p, start };
+    }
+    assert.ok(found['4×5'] && found['5×4'], 'hard serves 4×5 and 5×4 boards');
+    return [found['4×5'], found['5×4']];
+}
 // A Hard puzzle from a milestone build, which starts with empty cells.
 function pickHoles() {
     for (let seed = 1; seed < 100; seed++) {
@@ -150,7 +160,7 @@ function connect(wsUrl) {
 }
 
 (async () => {
-    const pick = pickPuzzle(), mulPick = pickMul(), addPick = pickAdd(), holePick = pickHoles(), searchPick = pickSearch();
+    const pick = pickPuzzle(), mulPick = pickMul(), addPick = pickAdd(), holePick = pickHoles(), searchPick = pickSearch(), widePicks = pickWide();
     const missing = [], errors = [], hits = {}, blocked = new Set();
     const server = serve(missing, hits, blocked);
     const WORKER = '/js/games/sumbreak/worker.js', workers = () => hits[WORKER] || 0;
@@ -538,7 +548,7 @@ function connect(wsUrl) {
         await pause(300);
         assert.equal(workers(), beforeNew + 1, 'New Game takes the prepared puzzle instead of making one');
 
-        // ---------- difficulty picks the board: hard is 4×4, started as soon as it is picked ----------
+        // ---------- difficulty picks the board: hard is 4×4, 4×5 or 5×4, started as soon as it is picked ----------
         const beforeHard = workers();
         await clickEl('#difficulty-seg [data-value="hard"]');
         await until(() => workers() === beforeHard + 1, 'picking Hard starts making a hard puzzle');
@@ -548,7 +558,8 @@ function connect(wsUrl) {
         const hardSeed = parseInt(await urlParam('seed'), 36);
         const hard = R.parse(Gen.generate({ difficulty: 'hard', seed: hardSeed }).board);
         await expectBoard(hard, 'hard puzzle matches its seed');
-        assert.equal(await viewBox(), '0 0 440 440');
+        assert.ok(Gen.SHAPES.hard.some(([rows, cols]) => rows === hard.rows && cols === hard.cols), `hard is ${hard.rows}×${hard.cols}`);
+        assert.equal(await viewBox(), viewBoxOf(hard));
         assert.equal(await urlParam('size'), null, 'links carry difficulty and seed only');
         await until(() => workers() === beforeHard + 2, 'the next hard puzzle is prepared');
         await pause(300);
@@ -776,6 +787,14 @@ function connect(wsUrl) {
             await ready(loadBudget + 1000);
             await fits(mulStart, '4×4');
             await shot('mobile-4x4-' + width);
+            for (const { p: wideP, start: wideStart } of widePicks) {
+                const shape = `${wideStart.rows}×${wideStart.cols}`;
+                await open(sumbreakPage('hard', wideP.seed));
+                await ready();
+                await expectBoard(wideStart, `a hard ${shape} puzzle at ${width}px`);
+                await fits(wideStart, shape);
+                await shot(`mobile-${wideStart.rows}x${wideStart.cols}-${width}`);
+            }
             await open(sumbreakPage(p.difficulty, p.seed));
             await ready();
             await expectBoard(start, `mobile start at ${width}px`);
@@ -828,7 +847,7 @@ function connect(wsUrl) {
             noErrors(id);
         }
         console.log(`sumbreak browser: ok (${p.difficulty} ${start.rows}×${start.cols} seed ${p.seed.toString(36)}, ${solution.length}-merge solution, ghost frames ${ghost}; ` +
-            `medium ×4 seed ${mulPick.p.seed} load ${loadMs} ms (Node ${mulPick.ms} ms), hint ${hintMs} ms, reveal ${revealMs} ms; easy adder seed ${addPick.p.seed}; hard with empty cells seed ${holePick.p.seed}; ` +
+            `medium ×4 seed ${mulPick.p.seed} load ${loadMs} ms (Node ${mulPick.ms} ms), hint ${hintMs} ms, reveal ${revealMs} ms; easy adder seed ${addPick.p.seed}; hard with empty cells seed ${holePick.p.seed}; hard 4×5 seed ${widePicks[0].p.seed}, 5×4 seed ${widePicks[1].p.seed}; ` +
             `hard search hint seed ${searchPick.p.seed} ${searchMs} ms (Node ${searchPick.ms} ms); smoke ${SMOKE.length} pages)`);
         if (shots) console.log(shots.join('\n'));
     } finally {

@@ -172,6 +172,16 @@ roomy.reset();
 assert.equal(roomy.stats().memo, 0);
 assert.equal(tiny.stats().exhausted > 0, true, 'exhausted budgets are counted');
 assert.equal(roomy.stats().exhausted, 0);
+// limit caps the states explored in all, across calls, on top of the per-call budget.
+{
+    const capped = Solver.createSolver(R, { prune: false }), cap = capped.stats().explored + 3;
+    capped.limit(cap);
+    assert.equal(capped.isSolvable(big), undefined, 'a call that would pass the limit gives up');
+    assert.ok(capped.stats().explored <= cap + 1, `the limit holds (${capped.stats().explored})`);
+    assert.equal(capped.isSolvable(R.parse('2 . 2')), undefined, 'so does every later call');
+    capped.limit(Infinity);
+    assert.equal(capped.isSolvable(big), roomy.isSolvable(big), 'lifting it restores the per-call budget');
+}
 
 // A learned winning line answers without search; a line that does not win is ignored, and
 // learning never changes an exact classification.

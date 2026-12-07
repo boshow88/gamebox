@@ -1465,7 +1465,8 @@ LinkedIn's ×2, +2 and +3 wildcards and adds ×4, +1, +4 and +5; it has no minus
 ### Board
 
 - The difficulty picks the grid: **Easy** is 3×3, sometimes 3×4 or 4×3; **Medium**
-  and **Hard** are 4×4. Apart from a few empty cells on some Medium and Hard puzzles
+  is 4×4; **Hard** is 4×4 about half the time, else 4×5 or 5×4. Apart from a few empty
+  cells on some Medium and Hard puzzles
   (below), every cell starts with a number tile or a **wildcard tile**: a violet
   **multiplier** (×2 or ×4) or an orange **adder** (+1 to +5). Without an
   adder every number is a power of two (1, 2, 4, …) and the smallest is 1: halving

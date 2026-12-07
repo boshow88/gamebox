@@ -28,7 +28,7 @@ const emptyLine = (board) => {
     return [...Array.from({ length: board.rows }, (_, r) => row(r)), ...Array.from({ length: board.cols }, (_, c) => col(c))]
         .some((line) => line.every((cell) => cell === R.EMPTY));
 };
-// Milestone builds: as many tiles as asked or at least MILESTONE.tiles[0], no row or column
+// Milestone builds: as many tiles as asked or at most MILESTONE.holes[1] cells empty, no row or column
 // empty, exactly the wildcards asked for, no common factor, and a solution that merges down
 // to the final tile (on boards without adders, normalized, the final tile over a power of
 // two) in which an adder only meets numbers up to `reach` times what it adds and a number
@@ -36,7 +36,7 @@ const emptyLine = (board) => {
 function checkMilestone(built, final, wilds, tiles, label, reach) {
     const board = built.board;
     reach = reach || Gen.ADD_REACH;
-    assert.ok(R.tileCount(board) >= Gen.MILESTONE.tiles[0] && R.tileCount(board) <= tiles, `${label}: ${R.tileCount(board)} tiles`);
+    assert.ok(R.tileCount(board) >= board.rows * board.cols - Gen.MILESTONE.holes[1] && R.tileCount(board) <= tiles, `${label}: ${R.tileCount(board)} tiles`);
     assert.equal(emptyLine(board), false, `${label}: no row or column starts empty`);
     assert.deepEqual(wildsOf(board), tokensOf(wilds), `${label}: the wildcards asked for`);
     assert.equal(Gen.commonFactor(board), 1, `${label}: no common factor`);
@@ -61,7 +61,7 @@ function checkMilestone(built, final, wilds, tiles, label, reach) {
 
 // A puzzle text belongs to `tier`, recomputed without the generator's shortcuts: the board
 // starts full in one of the tier's shapes (or, from a tier's milestone builds, with
-// MILESTONE.tiles tiles, as many wildcards as one of them draws, of the kinds it draws, and
+// MILESTONE.holes cells empty, as many wildcards as one of them draws, of the kinds it draws, and
 // no row or column empty), with no more wildcards than the tier allows there, the waste
 // (merges a smallest-first player makes and undoes) and the first-try chance are in range,
 // and reasoning alone solves it, or on Hard reasoning and search with no position needing
@@ -72,7 +72,8 @@ function checkBoard(text, tier, label) {
     if (R.tileCount(board) < board.rows * board.cols) {
         const counts = milestonesOf(tier, board.rows * board.cols).map((m) => m[0]), ws = board.cells.filter(R.isWildcard);
         assert.ok(counts.length, `${label}: starts full`);
-        assert.ok(R.tileCount(board) >= Gen.MILESTONE.tiles[0] && R.tileCount(board) <= Gen.MILESTONE.tiles[1], `${label}: ${R.tileCount(board)} tiles`);
+        const holes = board.rows * board.cols - R.tileCount(board);
+        assert.ok(holes >= Gen.MILESTONE.holes[0] && holes <= Gen.MILESTONE.holes[1], `${label}: ${holes} cells start empty`);
         assert.ok(counts.includes(ws.length), `${label}: ${ws.length} wildcards, which no milestone build draws`);
         assert.ok(ws.every((c) => Gen.MILESTONE_DRAWS[tier].wilds.some(([w]) => w === c)), `${label}: only the wildcards ${tier}'s milestone builds draw`);
         assert.equal(emptyLine(board), false, `${label}: no row or column starts empty`);
@@ -161,7 +162,7 @@ function checkBoard(text, tier, label) {
     const rng = Gen.makeRng(41);
     let built = 0;
     for (let n = 0; n < 300; n++) {
-        const final = [48, 56, 80, 64, 112, 160][n % 6], tiles = Gen.MILESTONE.tiles[0] + (n % 3);
+        const final = [48, 56, 80, 64, 112, 160][n % 6], tiles = 16 - Gen.MILESTONE.holes[1] + (n % 3);
         const wilds = [0, 1, 2].map(() => R.add(rng() < 0.5 ? 2 : 3));
         const b = Gen.milestoneBuild(rng, 4, 4, final, wilds, tiles);
         if (!b) continue;
@@ -178,7 +179,7 @@ function checkBoard(text, tier, label) {
         const odds = hard.odds.map(([o]) => o).filter((o) => amounts.some((k) => gcd(o, k) === 1));
         let final = amounts.length ? odds[n % odds.length] : 1;
         while (final < Gen.MILESTONE.final) final *= 2;
-        const tiles = Gen.MILESTONE.tiles[0] + (n % 3);
+        const tiles = 16 - Gen.MILESTONE.holes[1] + (n % 3);
         const b = Gen.milestoneBuild(rng, 4, 4, final, wilds, tiles, hard.reach);
         if (!b) continue;
         hardBuilt++;
@@ -187,6 +188,22 @@ function checkBoard(text, tier, label) {
         checkMilestone(b, final, wilds, tiles, `hard milestone build ${n}`, hard.reach);
     }
     assert.ok(hardBuilt > 100 && multiplied > 60 && mixed > 8, `hard milestone builds checked (${hardBuilt}/1200, ${multiplied} with multipliers, ${mixed} mixed)`);
+    // The same draws on Hard's 4×5 and 5×4 boards leave as many cells empty.
+    let wideBuilt = 0;
+    for (let n = 0; n < 1000; n++) {
+        const [rows, cols] = n % 2 ? [4, 5] : [5, 4];
+        const wilds = Array.from({ length: 1 + (Math.floor(n / 2) % 8) }, () => hard.wilds[Math.floor(rng() * hard.wilds.length)][0]);
+        const amounts = wilds.filter((w) => w.type === 'add').map((w) => w.amount);
+        const odds = hard.odds.map(([o]) => o).filter((o) => amounts.some((k) => gcd(o, k) === 1));
+        let final = amounts.length ? odds[n % odds.length] : 1;
+        while (final < Gen.MILESTONE.final) final *= 2;
+        const tiles = rows * cols - Gen.MILESTONE.holes[1] + (n % 3);
+        const b = Gen.milestoneBuild(rng, rows, cols, final, wilds, tiles, hard.reach);
+        if (!b) continue;
+        wideBuilt++;
+        checkMilestone(b, final, wilds, tiles, `hard ${rows}×${cols} milestone build ${n}`, hard.reach);
+    }
+    assert.ok(wideBuilt > 30, `hard 4×5 and 5×4 milestone builds checked (${wideBuilt}/1000)`);
     assert.equal(emptyLine(R.parse('1 1 . ./2 . . ./2 . . ./4 . . .')), true);
     assert.equal(emptyLine(R.parse('1 . . ./. 1 . ./. . 1 ./. . . 1')), false);
 }
@@ -289,7 +306,7 @@ assert.ok(Math.min(...chances.easy) > median(chances.medium) && median(chances.m
 assert.ok(searches.hard.some((n) => n > 0), `hard serves steps no technique explains (${searches.hard})`);
 assert.ok(shapes.easy.has('3×3') && [...shapes.easy].some((s) => s !== '3×3'), `easy shapes ${[...shapes.easy]}`);
 assert.ok(shapes.medium.has('4×4') && shapes.medium.has('4×4 wild') && shapes.medium.size === 2, `medium shapes ${[...shapes.medium]}`);
-assert.ok([...shapes.hard].every((s) => s.startsWith('4×4')), `hard shapes ${[...shapes.hard]}`);
+assert.ok(['4×4', '4×5', '5×4'].every((s) => [...shapes.hard].some((h) => h.startsWith(s))) && [...shapes.hard].every((s) => /^(4×4|4×5|5×4)/.test(s)), `hard shapes ${[...shapes.hard]}`);
 for (const tier of Gen.TIERS) assert.ok([...shapes[tier]].some((s) => s.endsWith(' wild')), `${tier} serves wildcard tiles (${[...shapes[tier]]})`);
 assert.ok(wildCounts.medium.has(2), `medium serves boards with two wildcards (${[...wildCounts.medium]})`);
 assert.ok(Math.max(...wildCounts.hard) >= 5, `hard serves boards with many wildcards (${[...wildCounts.hard]})`);

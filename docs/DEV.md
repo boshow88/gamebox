@@ -1604,7 +1604,9 @@ exist, all lose), `unknown` (state budget exhausted, default 300,000 states per 
 or `invalid`, with a `win`/`lose`/`unknown` outcome for every directed merge and one
 solution. Results are memoized by canonical board key and pruned with the
 contradictions below. `stats().exhausted` counts calls that ran out of budget.
-`learn(board, moves)` records a known winning line (replayed first, ignored if it does
+`limit(total)` also caps every later call at `total` states explored in all
+(`stats().explored`), until `limit(Infinity)`; `firstTryWin` uses it so its budget holds
+inside each call. `learn(board, moves)` records a known winning line (replayed first, ignored if it does
 not win), so the generator and the page start from the construction's solution
 instead of searching for one; it never changes an exact answer.
 
@@ -1889,6 +1891,22 @@ Calibration (`tools/sumbreak/calibrate.js`, 40 random boards per kind) found:
   Hard seeds), Medium took a median of 1.1 s against 0.9 s (worst 7.9 s against 5.8 s)
   and Hard 0.75 s against 0.68 s (worst 6.3 s against 5.2 s). Every tier's puzzle per
   seed changes.
+- 4×5 and 5×4 on Hard. With only 4×5 drawn (40 seeds each, four runs side by side),
+  candidates are harder than on 4×4: the first-try chance of boards reaching it has a
+  median of 14% on Medium (22% on 4×4) and 4% on Hard (11%), and served puzzles stay in
+  range (Medium 8%, Hard 1%). Medium took 2.6 s a puzzle (p90 7.1 s, worst 11 s) against
+  0.5 s, so it stays 4×4. Hard took 1.0 s (worst 8.6 s) against 0.4 s and needs fewer
+  attempts (63 against 127), so Hard draws 4×4 at weight 3 and each of 4×5 and 5×4 at 1,
+  milestone builds leave 2–4 cells empty on either (`MILESTONE.holes`), and
+  `WILD_COUNTS.hard[20]` is weighted from rates measured there. Full 4×5 builds with six
+  to eight wildcards took 65% of judging time for 9% of puzzles (16 s per puzzle with
+  eight), mostly in `firstTryWin`, where one solver call could run to 50k states (14 s)
+  before the budget was checked; full builds there stop at five, milestone builds carry
+  six to eight at twice the weight, and `Solver.limit` makes the budget hold inside a
+  call. A fresh hint at the start of a 4×5 board can explore 14k states and take 3–7 s
+  in Node; the page's solver learns the stored solution, and with it the slowest hint on
+  25 such puzzles took 2.0 s (p90 0.57 s), with the same steps. Hard seeds change; Easy
+  and Medium give the same puzzles (seeds 1–40 compared).
 
 With 30 seeds per tier, generated waste (p10–p90) runs 0 (Easy), 90–1459 (Medium) and
 126–1562 (Hard). The first-try chance
@@ -1937,14 +1955,20 @@ and ×4 in 12%, and first-try 3/9/17%. Hard has none to eight wildcards (2, 7, 1
 multipliers only, 13% adders only), each adder in 30–40% of puzzles, 0, 1, 2, 3 and
 more search steps in 4, 13, 26, 20 and 37%, first-try 0/0.6/4.2%, a largest starting
 number of 36/384/4096 and a last tile of 160/1792/8192.
+With 4×5 and 5×4 on Hard, over 300 seeds none falls back to `CURATED`; 54% of Hard
+puzzles are 4×5 or 5×4, none to eight wildcards end 1, 12, 13, 10, 12, 17, 15, 15 and 5%,
+63% are milestone boards (72% of the 4×5 and 5×4 ones), 64% mix multipliers and adders,
+first-try is 0/0.6/3.7% (4×4 0/0.9/3.8%, 4×5 and 5×4 0/0.4/3.6%), and the largest
+starting number is 32/448/3072 and the last tile 152/1792/8192.
 
 ### Generation
 
 Each attempt draws a shape from `SHAPES[tier]` (`[rows, cols, weight]`: Easy 3×3 ×2,
-3×4, 4×3; Medium and Hard 4×4), a number of wildcard tiles from `WILD_COUNTS[tier][cells]`
+3×4, 4×3; Medium 4×4; Hard 4×4 ×4, 4×5, 5×4), a number of wildcard tiles from `WILD_COUNTS[tier][cells]`
 (`[count, weight]`: Easy 3×3 none or one, 3×4 none ×2, one, two; Medium none ×11, one ×3,
 two ×3, `[2, 2, 'twin']` and `[3, 8, 'milestone']`; Hard every count from none to eight,
-full and `milestone`, weighted against how often each qualifies), a tile for each from `WILDCARDS` (×2 at
+full and `milestone`, weighted against how often each qualifies, with full 4×5 and 5×4
+builds only up to five), a tile for each from `WILDCARDS` (×2 at
 weight 10, ×4 at 5, +1 to +5 at 3 each, in every tier, so adders and multipliers are drawn
 equally often; a `twin` entry draws one adder and places it twice), a final exponent from `EXPONENTS[cells]` (plus `lift`:
 one per ×2 and two per ×4, which keeps the other values in range and the construction
@@ -1982,8 +2006,8 @@ and only active tiles split: halving one keeps a half as a milestone, never spli
 with chance `MILESTONE.keep` (0.7), else both halves roll on; a wildcard steps an active
 number up, and the number it splits off halves before it takes another wildcard, so
 there are no 17, 19, 21 ladders. When no active tile can split, the milestones may split
-again. The build stops at 12–14 tiles (`MILESTONE.tiles`), so 2–4 cells start empty, and
-is dropped when it gets stuck before 12 tiles, leaves a wildcard unplaced, gives an adder
+again. The build stops with 2–4 cells empty (`MILESTONE.holes`: 12–14 tiles on 4×4, 16–18
+on 4×5 and 5×4), and is dropped when it gets stuck with more empty, leaves a wildcard unplaced, gives an adder
 board a common factor or leaves a whole row or column empty (that board plays like a
 3×4). Boards without adders are normalized. Builds whose last tile exceeds `MAX_TILE`
 (9999) are dropped before judging. Milestone boards go through the same `judge`. `judge`
@@ -1995,12 +2019,15 @@ rejected: `calibrate.js --cost` showed reason-solvable 4×4 boards peak below ab
 states (1712 at most for 24 boards with and without ×2), while boards that need search
 often run far past it. This also bounds a hint's cost in the game. On Hard nearly every
 path completes, so `firstTryWin` runs first, stopping past `FIRST_TRY_BUDGET` (10000
-states), then the path with search allowed, on a solver limited to `HINT_BUDGET` (50000)
+states, held inside each solver call by `limit`), then the path with search allowed, on a solver limited to `HINT_BUDGET` (50000)
 states per call; a board that runs out is rejected. On the paths of 160 Hard puzzles a
 hint from scratch explores at most about 14k states, well inside the page solver's
 300000, and the slowest on each path takes a median of 0.21 s in Node (p90 1.1 s, worst
 2.4 s, four runs side by side). With only +2 and +3 the same seeds took 0.10 s, 0.6 s
 and 2.1 s for as many states: more adder amounts cost the techniques, not the search.
+With 4×5 and 5×4 the slowest takes 0.27 s (p90 1.4 s, worst 6.6 s at the start of a 4×5
+board, still about 14k states); the page's solver, which learns the stored solution,
+took at most 2.0 s on 25 of the 4×5 and 5×4 puzzles and 0.8 s on 35 of the 4×4 ones.
 
 Attempts are counted, never timed (`ATTEMPTS`: 150 / 800 / 2000), so `(difficulty,
 seed)` always gives the same puzzle in Node and the browser. The PRNG is the
@@ -2009,12 +2036,13 @@ seed are skipped by key. The async wrapper yields about every 40 ms for the prog
 bar. When no attempt fits the tier, `CURATED[tier][seed % n]` is used;
 `generator-check.js` re-verifies every curated board. Easy's and Medium's lists include
 boards with ×2 tiles and one with an adder, and Medium's one with two ×2; Hard's covers
-none to seven wildcards, ×4, adders and empty cells. With +1 to +5 about 10% of Easy
-attempts qualify, 3% of Medium's and 1% of Hard's (mean attempts 10, 35 and 115; at most
-55, 221 and 668 of 300 seeds), so 150, 800 and 2000 attempts run out about once in a
-million puzzles or less. With four runs side by side a Medium puzzle takes a median of
-0.53 s (p90 1.8 s, worst 4.8 s of 300 seeds) and a Hard one 0.44 s (p90 1.6 s, p99
-3.5 s, worst 4.6 s of 300); an Easy one alone takes 18 ms (worst 0.18 s). With the four
+none to seven wildcards, ×4, adders and empty cells, all on 4×4. With +1 to +5 about 10%
+of Easy attempts qualify, 3% of Medium's and 1% of Hard's (mean attempts 10, 35 and 86;
+at most 55, 221 and 483 of 300 seeds), so 150, 800 and 2000 attempts run out about once
+in a million puzzles or less. With four runs side by side a Medium puzzle takes a median
+of 0.53 s (p90 1.8 s, worst 4.8 s of 300 seeds) and a Hard one 0.72 s (p90 3.5 s, p99
+7.2 s, worst 11 s of 300; 0.44 s, 1.6 s, 3.5 s and 4.6 s on 4×4 alone); an Easy one
+alone takes 18 ms (worst 0.18 s). With the four
 wildcards and the tiers just reshuffled, three or four runs side by side took 25 ms
 (Easy, worst 0.24 s), 0.97 s (Medium, p90 2.9 s, worst 4.7 s of 100) and 0.70 s (Hard,
 p90 2.5 s, p99 5.3 s, worst 6.1 s of 300). Before that, about 2.5–3% of 4×4 attempts qualified for
