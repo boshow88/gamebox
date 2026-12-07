@@ -110,7 +110,7 @@
     const cpu = window.TrashTossCPU.create();
     const ANGLE_REPEAT_DELAY = .3, ANGLE_REPEAT_SPEED = 12;
     let hudAt = -Infinity, paintAt = -Infinity, nextScenario = null, nextScenarioKey = '';
-    let hudState = [], hudAngle = null, hudPower = null;
+    let hudAngle = null, hudPower = null;
     let online = null, netCache = null, netKey = '', netFinished = '', sending = false, pendingRelease = null, inputMessage = '';
     let shell, match, scene, pendingMatch, phase = 'aim', time = 0, power = 0, angle = 45;
     let ball = null, trail = [], ghost = [], result = null, resultTime = 0, plan = null;
@@ -273,82 +273,122 @@
         if (result.rim) return t('ttRim');
         return t(resultPosition.x < scene.bins[0].x ? 'ttShort' : resultPosition.x > scene.bins[scene.bins.length - 1].x ? 'ttLong' : 'ttGap');
     }
+    // HUD writes touch the DOM only when a value changes, so an idle HUD causes no mutations.
+    // Each section also skips its work while its own inputs, listed at its top, are unchanged.
     function putText(id, value) {
         const node = $(id);
         if (String(node.textContent) !== String(value)) node.textContent = value;
     }
-    function sync(force = true) {
-        if (!match) return;
-        if (!force && (document.hidden || online && online.isOpen())) return;
-        // Match the 60 Hz charge calculation; only the other HUD work is capped at 30 Hz.
-        if (force || hudPower !== power) {
-            if (force || Math.round(hudPower) !== Math.round(power)) $('tt-power-meter').setAttribute('aria-valuenow', Math.round(power));
-            hudPower = power; putText('tt-power-value', Math.round(power));
-            $('tt-power-fill').style.transform = 'scaleX(' + power / 100 + ')';
-        }
-        if (!force && worldTime >= hudAt && worldTime - hudAt < 1 / 30 - .0001) return;
-        hudAt = worldTime;
-        // Angle changes touch only their own controls, not every label.
+    function putHidden(id, value) { const node = $(id); if (node.hidden !== value) node.hidden = value; }
+    function putDisabled(id, value) { const node = $(id); if (node.disabled !== value) node.disabled = value; }
+    function putClass(node, name, on) { if (node.classList.contains(name) !== on) node.classList.toggle(name, on); }
+    // For writes whose DOM value reads back normalized (styles) or that go through other modules.
+    const written = new Map();
+    function putOnce(key, value, write) { if (written.get(key) !== value) { written.set(key, value); write(value); } }
+    let sectionInputs = {};
+    function unchanged(section, ...inputs) {
+        const old = sectionInputs[section];
+        if (old && old.length === inputs.length && inputs.every((value, i) => value === old[i])) return true;
+        sectionInputs[section] = inputs; return false;
+    }
+    function syncPower(force) {
+        // Match the 60 Hz charge calculation; the rest of the HUD is capped at 30 Hz.
+        if (!force && hudPower === power) return;
+        if (force || Math.round(hudPower) !== Math.round(power)) $('tt-power-meter').setAttribute('aria-valuenow', Math.round(power));
+        hudPower = power; putText('tt-power-value', Math.round(power));
+        $('tt-power-fill').style.transform = 'scaleX(' + power / 100 + ')';
+    }
+    function syncAngle(force) {
         const shownAngle = Math.round(angle);
-        if (force || hudAngle !== shownAngle) {
-            hudAngle = shownAngle; $('tt-angle').value = shownAngle;
-            putText('tt-angle-value', shownAngle + '°');
-        }
-        // Physics and the canvas keep moving; unchanged labels/attributes do not
-        // need to be written again on every HUD tick.
-        const state = [scene, match, pendingMatch, result, phase, match.active, match.round, match.turn,
-            match.scores[0], match.scores[1], previousThrow, last[match.active], debris.length,
-            !!(ball && ball.hits.length), sending, inputMessage, canInput(),
-            shell && shell.isPlaying(), isOnline() && online.canControl(), AC.i18n.locale,
-            !isFree() && ['aim', 'charge'].includes(phase) ? Math.max(0, Math.ceil(R.WORLD.turnSeconds - time)) : 0,
-            cleaning.active, cleaning.active && cleaning.active.cleared,
-            cleaning.active && worldTime >= cleaning.active.arriveAt];
-        if (!force && state.length === hudState.length && state.every((value, i) => value === hudState[i])) return;
-        hudState = state;
-        const practice = isFree(), scores = (pendingMatch ? pendingMatch.scores : match.scores).slice();
+        if (!force && hudAngle === shownAngle) return;
+        hudAngle = shownAngle; $('tt-angle').value = shownAngle;
+        putText('tt-angle-value', shownAngle + '°');
+    }
+    function syncScores() {
+        if (unchanged('scores', match, pendingMatch, result, phase, !!(ball && ball.hits.length), AC.i18n.locale)) return;
+        const scores = (pendingMatch ? pendingMatch.scores : match.scores).slice();
         if (phase === 'flight' && ball.hits.length) scores[match.active] -= 5;
-        putText('tt-round', practice ? '∞' : match.round > 5 ? t('ttExtra', match.round - 5) : match.round + ' / 5');
         putText('tt-score-a', isQa() ? result ? result.points : 0 : scores[0]); putText('tt-score-b', scores[1]);
         putText('tt-player-label', isQa() ? t('ttQaScore') : playerName(0)); putText('tt-rival-label', playerName(1));
-        $('tt-rival-stat').hidden = practice; $('tt-best-stat').hidden = match.config.mode !== 'cpu';
-        $('tt-score-a').parentElement.classList.toggle('is-active', match.active === 0);
-        $('tt-rival-stat').classList.toggle('is-active', match.active === 1);
+        putHidden('tt-rival-stat', isFree()); putHidden('tt-best-stat', match.config.mode !== 'cpu');
+        putClass($('tt-score-a').parentElement, 'is-active', match.active === 0);
+        putClass($('tt-rival-stat'), 'is-active', match.active === 1);
+    }
+    function syncTurn() {
+        if (unchanged('turn', match, AC.i18n.locale)) return;
+        const practice = isFree();
+        putText('tt-round', practice ? '∞' : match.round > 5 ? t('ttExtra', match.round - 5) : match.round + ' / 5');
         putText('tt-turn', isQa() ? t('ttQaName') : practice ? t('ttPractice') : t('ttTurn', playerName(match.active)));
         putText('tt-turn-order', practice ? '' : t(match.turn === 0 ? 'ttFirstThrow' : 'ttSecondThrow'));
+    }
+    function weatherName(s) { return t('tt' + s.weather[0].toUpperCase() + s.weather.slice(1) + 'Weather'); }
+    function syncConditions() {
+        const job = cleaning.active;
+        if (unchanged('conditions', scene, match, previousThrow, debris.length, job, job && job.cleared, job && worldTime >= job.arriveAt, AC.i18n.locale)) return;
         putText('tt-material', material(scene));
-        $('tt-previous-material').hidden = !previousThrow;
+        putHidden('tt-previous-material', !previousThrow);
         putText('tt-previous-material', previousThrow ? t('ttPreviousWind', material(previousThrow)) : '');
         putText('tt-points', t('ttPoints', scene.bins.map(bin => bin.points)));
-        const nextRound = practice || match.turn === 1 ? match.round + 1 : match.round;
+        const nextRound = isFree() || match.turn === 1 ? match.round + 1 : match.round;
         const nextKey = [match.seed, match.config.mode, match.config.scene, match.config.item, nextRound].join(':');
         if (nextKey !== nextScenarioKey) { nextScenarioKey = nextKey; nextScenario = R.scenario(match.config, nextRound, match.seed); }
         putText('tt-next', t('ttNext', material(nextScenario)));
-        $('tt-next').hidden = isQa(); $('tt-qa-panel').hidden = !isQa(); $('tt-qa-hud').hidden = !isQa(); $('tt-qa-legend').hidden = !isQa(); $('tt-normal-controls').hidden = isQa();
-        $('stage').parentElement.classList.toggle('is-qa', isQa());
-        putText('tt-qa-hud-title', t(scene.freeFlight ? 'ttQaHudFree' : 'ttQaHudBins'));
-        qa.ready(isQa() && shell && shell.isPlaying() && phase === 'aim');
         putText('tt-debris', t('ttDebris', debris.length));
-        const job = cleaning.active;
-        $('tt-cleaning').hidden = !job || isQa();
+        putHidden('tt-cleaning', !job || isQa());
         putText('tt-cleaning', job ? t(job.cleared ? 'ttCleaned' : worldTime >= job.arriveAt ? 'ttCleaningWork' : 'ttCleaning', job.points) : '');
-        putText('tt-weather-name', t('tt' + scene.weather[0].toUpperCase() + scene.weather.slice(1) + 'Weather'));
-        $('tt-rain-effect').hidden = !scene.rain;
+        putText('tt-weather-name', weatherName(scene));
+        putHidden('tt-rain-effect', !scene.rain);
         putText('tt-wind', windLabel(scene));
-        $('tt-previous-wind').hidden = !previousThrow;
+        putHidden('tt-previous-wind', !previousThrow);
         putText('tt-previous-wind', previousThrow ? t('ttPreviousWind', windLabel(previousThrow) +
-            (R.SCENES[previousThrow.scene].outdoor ? ' · ' + t('tt' + previousThrow.weather[0].toUpperCase() + previousThrow.weather.slice(1) + 'Weather') : '')) : '');
-        $('tt-wind-icon').classList.toggle('is-left', scene.wind < 0);
+            (R.SCENES[previousThrow.scene].outdoor ? ' · ' + weatherName(previousThrow) : '')) : '');
+        putClass($('tt-wind-icon'), 'is-left', scene.wind < 0);
+    }
+    function syncModePanels() {
+        const qaMode = isQa();
+        if (unchanged('modes', qaMode, scene, phase, shell && shell.isPlaying(), AC.i18n.locale)) return;
+        putHidden('tt-next', qaMode); putHidden('tt-qa-panel', !qaMode); putHidden('tt-qa-hud', !qaMode); putHidden('tt-qa-legend', !qaMode); putHidden('tt-normal-controls', qaMode);
+        putClass($('stage').parentElement, 'is-qa', qaMode);
+        putText('tt-qa-hud-title', t(scene.freeFlight ? 'ttQaHudFree' : 'ttQaHudBins'));
+        putOnce('qa-ready', qaMode && !!shell && shell.isPlaying() && phase === 'aim', value => qa.ready(value));
+    }
+    function syncControls() {
         const input = canInput();
-        for (const id of ['tt-angle', 'tt-angle-down', 'tt-angle-up', 'tt-throw']) $(id).disabled = !input || (phase === 'charge' && id !== 'tt-throw');
-        $('tt-throw').classList.toggle('is-charging', phase === 'charge');
+        if (unchanged('controls', input, phase, match, last[match.active], AC.i18n.locale)) return;
+        for (const id of ['tt-angle', 'tt-angle-down', 'tt-angle-up', 'tt-throw']) putDisabled(id, !input || (phase === 'charge' && id !== 'tt-throw'));
+        putClass($('tt-throw'), 'is-charging', phase === 'charge');
         putText('tt-throw-label', t(phase === 'charge' ? 'ttCharging' : input ? 'ttHold' : 'ttWait'));
         const previous = last[match.active];
         putText('tt-last', previous ? material(previous) + ' · ' + t('ttLast', Math.round(previous.angle), Math.round(previous.power)) : t('ttNoLast'));
-        $('tt-last-mark').hidden = !previous; if (previous) $('tt-last-mark').style.left = previous.power + '%';
-        const status = inputMessage || (sending ? t('ttNetSending') : isOnline() && !online.canControl() && phase === 'aim' ? t('ttNetTurn') : result ? resultText() : phase === 'handoff' ? t('ttHandoff', playerName(match.active)) : phase === 'launch' ? t('ttLaunching') : phase === 'flight' ? t(ball && ball.hits.length ? 'ttHitContinue' : 'ttFlying') : isCpu() ? t('ttCpuAim') : t('ttAim'));
-        if ($('tt-status').textContent !== status) putText('tt-status', status);
-        $('tt-ready').hidden = phase !== 'handoff'; $('tt-ready').disabled = !shell || !shell.isPlaying();
-        putText('tt-clock', !practice && ['aim', 'charge'].includes(phase) && shell && shell.isPlaying() ? t('ttTime', Math.max(0, Math.ceil(R.WORLD.turnSeconds - time))) : '');
+        putHidden('tt-last-mark', !previous);
+        if (previous) putOnce('last-mark', previous.power + '%', value => { $('tt-last-mark').style.left = value; });
+    }
+    function statusText() {
+        if (inputMessage) return inputMessage;
+        if (sending) return t('ttNetSending');
+        if (isOnline() && !online.canControl() && phase === 'aim') return t('ttNetTurn');
+        if (result) return resultText();
+        if (phase === 'handoff') return t('ttHandoff', playerName(match.active));
+        if (phase === 'launch') return t('ttLaunching');
+        if (phase === 'flight') return t(ball && ball.hits.length ? 'ttHitContinue' : 'ttFlying');
+        return isCpu() ? t('ttCpuAim') : t('ttAim');
+    }
+    function syncStatus() {
+        const clock = !isFree() && ['aim', 'charge'].includes(phase) ? Math.max(0, Math.ceil(R.WORLD.turnSeconds - time)) : null;
+        if (unchanged('status', inputMessage, sending, isOnline() && online.canControl(), result, phase, match, !!(ball && ball.hits.length),
+            shell && shell.isPlaying(), clock, AC.i18n.locale)) return;
+        putText('tt-status', statusText());
+        putHidden('tt-ready', phase !== 'handoff'); putDisabled('tt-ready', !shell || !shell.isPlaying());
+        putText('tt-clock', clock != null && shell && shell.isPlaying() ? t('ttTime', clock) : '');
+    }
+    function sync(force = true) {
+        if (!match) return;
+        if (!force && (document.hidden || online && online.isOpen())) return;
+        syncPower(force);
+        if (!force && worldTime >= hudAt && worldTime - hudAt < 1 / 30 - .0001) return;
+        hudAt = worldTime;
+        if (force) sectionInputs = {};
+        syncAngle(force); syncScores(); syncTurn(); syncConditions(); syncModePanels(); syncControls(); syncStatus();
     }
     function applyOnline() {
         const g = online && online.game();

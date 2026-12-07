@@ -260,7 +260,7 @@
         const SKIN = '#deb38c', SKIN_FAR = '#c99d79', EAR = '#d2a37d', PANTS = '#465d61', SHOES = '#354f51';
         const LOOKS = {
             employee: { shirt: ['#6f9d90', '#7393b8'], hair: 'short', hairColor: '#4c655a', detail: 'lanyard' },
-            child: { shirt: ['#cc8f88', '#7d9bbb'], hair: 'tuft', hairColor: '#4c655a', detail: 'star' },
+            child: { shirt: ['#cc8f88', '#7d9bbb'], hair: 'tuft', hairColor: '#4c655a', detail: 'star', size: .72 },
             grandma: { shirt: ['#a18ba7', '#8c9cbf'], hair: 'bun', hairColor: '#d4d4c8', detail: 'cardigan', glasses: true },
             skater: { shirt: ['#5f9481', '#6a88b3'], hair: 'short', hairColor: '#4c655a', hat: 'cap', hatColor: '#9a7f99', detail: 'backpack' },
             foreman: { shirt: '#d79856', hair: 'short', hairColor: '#4c655a', hat: 'hardhat', hatColor: ['#eee6d2', '#a9c9cf'], detail: 'vest' },
@@ -316,13 +316,19 @@
                 rect(-19, -10, 40, 4.5, shade(hat, .9), 2);
             }
         }
+        const THROW_REACH = 37;
+        // Stand the thrower so the raised hand lands on (launchX, launchY) at its own scale.
+        function throwerStand(role, launchY) {
+            const look = LOOKS[role] || LOOKS.walker;
+            return { x: W.launchX - THROW_REACH * (look.size || 1), launchY };
+        }
         function person(box, time, thrower, charging) {
             const role = box.role || box.id, look = LOOKS[role] || LOOKS.walker;
             const pick = value => Array.isArray(value) ? value[box.player === 1 ? 1 : 0] : value;
             const shirt = pick(look.shirt), sleeveFar = shade(shirt, .82);
             const pose = thrower ? 'throw' : box.waiting ? 'rest' : look.pose || 'rest';
             const stride = thrower || box.waiting || box.working ? 0 : Math.sin(time * 5) * 9;
-            ctx.save(); ctx.translate(box.x, W.floor); if (role === 'child') ctx.scale(.72, .72);
+            ctx.save(); ctx.translate(box.x, W.floor); if (look.size) ctx.scale(look.size, look.size);
             ctx.fillStyle = '#263e3420'; ctx.beginPath(); ctx.ellipse(0, 4, 27, 6, 0, 0, Math.PI * 2); ctx.fill();
             // Far side, darker: leg and arm behind the torso.
             line([[-1, -42], [-3 - stride, -6]], shade(PANTS, .85), 10); rect(-8 - stride, -8, 17, 8, shade(SHOES, .85), [3, 5, 2, 2]);
@@ -360,7 +366,9 @@
                 line([[25, -70], [42 + sway, -4 - (box.working ? box.reach || 0 : 0)]], '#987b55', 4);
                 rect(29 + sway, -7, 29, 7, '#a5b58a', 3);
             }
-            const near = pose === 'throw' ? [[25, -90 - lift], [37, -102 - lift]] : pose === 'hold' ? [[13, -64], [look.holdX, look.holdY]]
+            // The throwing hand holds the trash exactly at the launch point (see throwerStand()).
+            const handY = -(box.launchY || 102) / (look.size || 1);
+            const near = pose === 'throw' ? [[THROW_REACH - 12, handY + 12 - lift], [THROW_REACH, handY - lift]] : pose === 'hold' ? [[13, -64], [look.holdX, look.holdY]]
                 : pose === 'overhead' ? [[24, -95], [25, -128]] : pose === 'push' ? [[look.handX - 2, -66], [look.handX, -60]]
                 : pose === 'broom' ? [[13, -60], [25, -66]] : [[4, -63], [6, -50]];
             arm([1, -79], near[0], near[1], shirt, SKIN);
@@ -369,7 +377,7 @@
         function drawPlayer(box, time, thrower, charging) {
             if (!root.document) { person(box, time, thrower, charging); return; }
             // Throwers and waiting players have a fixed pose (no walking stride).
-            const key = [box.role, box.player, thrower, charging].join(':');
+            const key = [box.role, box.player, thrower, charging, box.launchY].join(':');
             let sprite = personLayers.get(key);
             if (!sprite) {
                 sprite = layer(-32, W.floor - 136, 80, 148, () => person({ ...box, x: 0 }, time, thrower, charging));
@@ -509,24 +517,30 @@
             }
             if (front) binCount(b, contents);
         }
-        function trash(item, x, y, rotation) {
-            ctx.save(); ctx.translate(x, y); ctx.rotate(rotation || 0);
-            if (item === 'paper') {
+        // One drawing per item in local coordinates around (0, 0); trash() translates and rotates.
+        const ITEM_ART = {
+            paper() {
                 ctx.fillStyle = '#faf5e6'; ctx.strokeStyle = '#b2ac97'; ctx.lineWidth = 1.5;
                 ctx.beginPath(); [[-7, -6], [1, -9], [8, -4], [7, 5], [0, 8], [-8, 3]].forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p)); ctx.closePath(); ctx.fill(); ctx.stroke();
                 line([[-5, -4], [0, 0], [5, -4]], '#c7c1ae', 1); line([[0, 0], [-2, 6]], '#c7c1ae', 1);
-            } else if (item === 'can') {
+            },
+            can() {
                 rect(-7, -10, 14, 20, '#d09461', 3); rect(-7, -2, 14, 7, '#f1d5ab'); rect(-6, -10, 12, 3, '#d9ded4', 2);
-            } else if (item === 'bottle') {
+            },
+            bottle() {
                 rect(-7, -8, 14, 19, '#8bb5a8', 4); rect(-4, -15, 8, 9, '#9ec4b7', 2); rect(-4, -16, 8, 3, '#658b80', 1); rect(-7, -1, 14, 7, '#dfebd0', 1);
-            } else if (item === 'cup') {
+            },
+            cup() {
                 ctx.fillStyle = '#f5e8cd'; ctx.beginPath(); ctx.moveTo(-10, -11); ctx.lineTo(10, -11); ctx.lineTo(6, 11); ctx.lineTo(-6, 11); ctx.closePath(); ctx.fill();
                 line([[-10, -11], [10, -11]], '#ba9d7c', 2); rect(-5, -2, 10, 6, '#a1b49a', 1);
-            } else if (item === 'carton') {
+            },
+            carton() {
                 rect(-12, -10, 24, 22, '#c9a776', 2); ctx.fillStyle = '#e1c393'; ctx.beginPath(); ctx.moveTo(-12, -10); ctx.lineTo(-5, -17); ctx.lineTo(12, -10); ctx.fill(); line([[0, -10], [0, 12]], '#ad875d', 2);
-            } else if (item === 'peel') {
+            },
+            peel() {
                 line([[-11, 7], [-3, 1], [0, -9], [4, 1], [13, 7]], '#d0aa46', 6); line([[0, -7], [-3, 6], [3, 10]], '#ecd173', 5);
-            } else if (item === 'apple') {
+            },
+            apple() {
                 // custom: symmetric bitten apple core with flat peel caps and visible seeds.
                 ctx.fillStyle = '#eee0b5'; ctx.beginPath(); ctx.moveTo(-8, -9);
                 ctx.quadraticCurveTo(0, -4, -4, 0); ctx.quadraticCurveTo(0, 4, -8, 9);
@@ -536,112 +550,159 @@
                 line([[0, -11], [2, -15]], '#7e7954', 2);
                 ctx.fillStyle = '#88634b'; ctx.beginPath(); ctx.ellipse(-1.8, -.5, 1.3, 2.3, -.3, 0, Math.PI * 2); ctx.fill();
                 ctx.beginPath(); ctx.ellipse(1.8, 1, 1.3, 2.3, .3, 0, Math.PI * 2); ctx.fill();
-            } else if (item === 'screwdriver') {
+            },
+            screwdriver() {
                 line([[-14, 0], [6, 0]], '#a8b5b1', 4); rect(3, -5, 16, 10, '#bd8055', 3); line([[-17, 0], [-12, 0]], '#6c807b', 3);
-            } else if (item === 'screw' || item === 'bolt') {
+            },
+            screw(item) {
                 line([[-9, 0], [9, 0]], '#8fa19a', item === 'bolt' ? 5 : 3);
                 rect(-12, -5, 5, 10, '#9daaa4', 1);
                 for (let x = -3; x <= 7; x += 4) line([[x, -3], [x - 2, 3]], '#607c73', 1);
-            } else if (item === 'wrench') {
+            },
+            bolt() { ITEM_ART.screw('bolt'); },
+            wrench() {
                 line([[-9, 7], [10, -8]], '#9aacaa', 7);
                 line([[2, -12], [10, -5], [18, -12]], '#849a98', 6); circle(-10, 8, 6, '#8c9f9b'); circle(-10, 8, 2.5, '#dce3d5');
-            } else if (item === 'nut' || item === 'washer') {
+            },
+            nut(item) {
                 if (item === 'washer') circle(0, 0, 9, '#a4b4ab');
                 else { ctx.fillStyle = '#9aaa9f'; ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; i ? ctx.lineTo(Math.cos(a) * 10, Math.sin(a) * 10) : ctx.moveTo(10, 0); } ctx.closePath(); ctx.fill(); }
                 circle(0, 0, 4, '#e3dfc7');
-            } else if (item === 'offcut') {
+            },
+            washer() { ITEM_ART.nut('washer'); },
+            offcut() {
                 rect(-15, -6, 30, 12, '#c49d6e', 1); line([[-10, -3], [10, -2]], '#a78258', 1); line([[-7, 3], [13, 2]], '#a78258', 1);
-            } else if (item === 'tape') {
+            },
+            tape() {
                 circle(0, 0, 11, '#b7a77d'); circle(0, 0, 5, '#efe5ce'); rect(6, -7, 11, 5, '#d1c299', 1);
-            } else if (item === 'laptop') {
+            },
+            laptop() {
                 rect(-17, -12, 34, 23, '#687e82', 3); rect(-14, -9, 28, 16, '#b2c8bd', 1); line([[-8, -4], [6, 4]], '#8ea69d', 1);
                 rect(-20, 9, 40, 4, '#8fa2a0', 2); rect(-4, 9, 8, 2, '#c5cabc', 1);
-            } else if (item === 'mouse') {
+            },
+            mouse() {
                 ctx.fillStyle = '#879b9b'; ctx.beginPath(); ctx.ellipse(0, 0, 9, 13, .2, 0, Math.PI * 2); ctx.fill();
                 line([[0, -11], [1, -2]], '#d1d5c8', 1); rect(-1, -8, 3, 5, '#5c7776', 1); line([[0, -13], [-5, -18], [1, -21]], '#687d75', 1);
-            } else if (item === 'folder') {
+            },
+            folder() {
                 rect(-14, -10, 28, 23, '#be9b63', 2); rect(-12, -14, 14, 6, '#d5b77d', 2); rect(-10, -8, 22, 17, '#f3e9cf', 1);
                 for (let y = -4; y < 7; y += 4) line([[-7, y], [8, y]], '#a1ad9a', 1);
-            } else if (item === 'voodoo') {
+            },
+            voodoo() {
                 circle(0, -8, 8, '#c3a078'); rect(-6, 0, 12, 13, '#c3a078', 4);
                 line([[-5, 3], [-12, -1]], '#c3a078', 5); line([[5, 3], [12, 0]], '#c3a078', 5);
                 line([[-3, 11], [-6, 18]], '#c3a078', 4); line([[3, 11], [6, 18]], '#c3a078', 4);
                 for (const x of [-3, 3]) { line([[x - 2, -11], [x + 2, -7]], '#685e55', 1); line([[x + 2, -11], [x - 2, -7]], '#685e55', 1); }
                 line([[3, 5], [13, -6]], '#8e8e7c', 1); circle(13, -6, 2.5, '#bc6f67');
-            } else if (item === 'keyboard') {
+            },
+            keyboard() {
                 rect(-19, -8, 38, 16, '#829395', 3);
                 for (let y = -4; y <= 3; y += 6) for (let x = -14; x < 16; x += 7) if (!(x === 0 && y === -4)) rect(x, y, 5, 4, '#d6d8ca', 1);
-            } else if (item === 'badge') {
+            },
+            badge() {
                 line([[-4, -8], [0, -18], [5, -8]], '#78968c', 2); rect(-8, -9, 16, 21, '#eee3c6', 2); circle(-2, -2, 3, '#b8b99b');
                 line([[-4, 5], [5, 5]], '#94ac9a', 2); rect(-8, -9, 16, 4, '#8ea99a', 1);
-            } else if (item === 'stapler') {
+            },
+            stapler() {
                 rect(-12, 4, 25, 5, '#6a807b', 2); ctx.save(); ctx.rotate(-.2); rect(-12, -7, 25, 9, '#b37669', 3); ctx.restore(); rect(-10, 0, 4, 6, '#8d9a8a', 1);
-            } else if (item === 'overtime') {
+            },
+            overtime() {
                 circle(0, 0, 11, '#b98670'); circle(0, 0, 8, '#eee4c8'); line([[0, -5], [0, 0], [5, 3]], '#64796e', 1.5);
                 rect(-12, -13, 8, 4, '#a77c64', 2); rect(4, -13, 8, 4, '#a77c64', 2); line([[-6, 9], [-9, 14]], '#98735e', 3); line([[6, 9], [9, 14]], '#98735e', 3);
-            } else if (item === 'sock') {
+            },
+            sock() {
                 ctx.fillStyle = '#a794ae'; ctx.beginPath(); [[-7, -14], [4, -14], [4, 3], [13, 6], [13, 13], [-1, 13], [-7, 8]].forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p)); ctx.closePath(); ctx.fill();
                 line([[-6, -10], [3, -10]], '#d9c6d3', 3); line([[6, 10], [12, 10]], '#d9c6d3', 2);
-            } else if (item === 'remote') {
+            },
+            remote() {
                 rect(-7, -16, 14, 32, '#667d7d', 4); circle(0, -10, 2, '#c58572'); circle(0, -1, 4, '#b2c0ad');
                 for (const x of [-3, 3]) for (const y of [7, 12]) circle(x, y, 1.4, '#dedbc1');
-            } else if (item === 'block') {
+            },
+            block() {
                 rect(-10, -6, 20, 16, '#c88772', 2); rect(-7, -10, 5, 5, '#dcaa89', 1); rect(2, -10, 5, 5, '#dcaa89', 1); line([[-8, 1], [8, 1]], '#aa735f', 1);
-            } else if (item === 'duck') {
+            },
+            duck() {
                 ctx.fillStyle = '#e4c567'; ctx.beginPath(); ctx.ellipse(-2, 4, 12, 8, 0, 0, Math.PI * 2); ctx.fill(); circle(7, -6, 7, '#edcf70');
                 circle(9, -8, 1.5, '#617566'); line([[12, -4], [18, -3]], '#c28f4f', 4); line([[-9, 0], [-15, -4]], '#ddbd61', 4);
-            } else if (item === 'pacifier') {
+            },
+            pacifier() {
                 ctx.fillStyle = '#bda2b5'; ctx.beginPath(); ctx.ellipse(0, 1, 11, 5, 0, 0, Math.PI * 2); ctx.fill(); circle(0, -5, 4, '#d5c6b5');
                 ctx.strokeStyle = '#8c98b1'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 6, 5, 0, Math.PI * 2); ctx.stroke();
-            } else if (item === 'plush') {
+            },
+            plush() {
                 ctx.fillStyle = '#8ba78a'; ctx.beginPath(); ctx.ellipse(-1, 4, 11, 12, .2, 0, Math.PI * 2); ctx.fill(); circle(6, -9, 8, '#91ad8e'); circle(10, -10, 1.5, '#566f5a');
                 line([[-8, 9], [-19, 10]], '#8ba78a', 7); line([[-5, 13], [-8, 19]], '#79997d', 5); line([[5, 13], [8, 19]], '#79997d', 5); line([[-5, 0], [4, 8]], '#c8d3a5', 5);
-            } else if (item === 'slipper') {
+            },
+            slipper() {
                 ctx.fillStyle = '#8aafae'; ctx.beginPath(); ctx.ellipse(0, 0, 8, 17, -.25, 0, Math.PI * 2); ctx.fill(); rect(-7, -7, 14, 9, '#b6cbba', 4); line([[-4, 9], [4, 11]], '#6a9596', 2);
-            } else if (item === 'robot') {
+            },
+            robot() {
                 rect(-9, -7, 18, 21, '#90a7a5', 3); rect(-9, -18, 18, 12, '#b1bcb0', 3); circle(-4, -12, 2, '#647d79'); circle(4, -12, 2, '#647d79');
                 line([[0, -18], [2, -24]], '#8a9a8e', 2); circle(2, -24, 2, '#c48c74'); line([[-10, 0], [-15, 6]], '#96a8a0', 4); line([[10, 0], [15, 6]], '#96a8a0', 4); circle(0, 3, 4, '#cabd8a');
-            } else if (item === 'leaf') {
+            },
+            leaf() {
                 ctx.fillStyle = '#a9b779'; ctx.beginPath(); ctx.moveTo(-13, 9); ctx.quadraticCurveTo(-16, -12, 14, -13); ctx.quadraticCurveTo(15, 10, -13, 9); ctx.fill(); line([[-15, 13], [10, -9]], '#7e9a64', 2);
-            } else if (item === 'frisbee') {
+            },
+            frisbee() {
                 ctx.fillStyle = '#ce956a'; ctx.beginPath(); ctx.ellipse(0, 1, 16, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#e9c495'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, -1, 11, 4, 0, 0, Math.PI * 2); ctx.stroke();
-            } else if (item === 'shuttlecock') {
+            },
+            shuttlecock() {
                 ctx.fillStyle = '#e9e5cd'; ctx.beginPath(); ctx.moveTo(-5, 7); ctx.lineTo(-13, -13); ctx.lineTo(13, -13); ctx.lineTo(5, 7); ctx.closePath(); ctx.fill();
                 for (const x of [-9, -3, 3, 9]) line([[x, -12], [x / 3, 5]], '#b5c0aa', 1); circle(0, 9, 5, '#b59b78');
-            } else if (item === 'dogbag') {
+            },
+            dogbag() {
                 ctx.fillStyle = '#7e9c7c'; ctx.beginPath(); ctx.moveTo(-5, -8); ctx.quadraticCurveTo(-17, 12, 0, 14); ctx.quadraticCurveTo(16, 11, 5, -8); ctx.closePath(); ctx.fill(); line([[-5, -13], [4, -7], [7, -14]], '#6d8b6c', 4);
-            } else if (item === 'seedbag') {
+            },
+            seedbag() {
                 rect(-11, -14, 22, 28, '#c8ae7b', 3); rect(-11, -14, 22, 4, '#a79067', 1); circle(1, -2, 5, '#8a9f83'); circle(6, -6, 3, '#8a9f83');
                 for (const x of [-6, 0, 6]) circle(x, 8, 1.5, '#8f7853');
-            } else if (item === 'gnome') {
+            },
+            gnome() {
                 rect(-9, 0, 18, 15, '#7b9ba0', 4); circle(0, -4, 7, '#d5af8b');
                 ctx.fillStyle = '#be7f71'; ctx.beginPath(); ctx.moveTo(-9, -6); ctx.lineTo(0, -23); ctx.lineTo(9, -6); ctx.fill();
                 ctx.fillStyle = '#e7dfc5'; ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(0, 10); ctx.lineTo(6, 0); ctx.fill(); circle(0, -2, 3, '#d8aa86');
-            } else if (item === 'helmet') {
+            },
+            helmet() {
                 ctx.fillStyle = '#ddbd62'; ctx.beginPath(); ctx.arc(0, 3, 14, Math.PI, Math.PI * 2); ctx.fill(); rect(-18, 2, 36, 5, '#ceb066', 3); line([[-2, -10], [2, -5], [-2, -1]], '#9b865b', 1.5);
-            } else if (item === 'brick') {
+            },
+            brick() {
                 rect(-17, -10, 34, 20, '#b47e64', 2); rect(-14, -8, 28, 5, '#cf9b7a', 1); for (const x of [-9, 0, 9]) rect(x - 2, -6, 4, 3, '#926c58', 1);
-            } else if (item === 'receipt') {
+            },
+            receipt() {
                 rect(-7, -13, 14, 26, '#eee6ce', 1); for (let y = -8; y < 11; y += 5) line([[-4, y], [4, y]], '#9d9e8a', 1);
-            } else if (item === 'spraycap') {
+            },
+            spraycap() {
                 rect(-8, -9, 16, 19, '#a783a0', 3); rect(-5, -11, 10, 4, '#c8aac0', 2); line([[-5, 8], [5, 8]], '#786b83', 2);
-            } else if (item === 'cassette') {
+            },
+            cassette() {
                 rect(-14, -9, 28, 18, '#677a7e', 3); rect(-11, -6, 22, 9, '#c9c3a3', 1); circle(-6, -1, 3, '#64736e'); circle(6, -1, 3, '#64736e'); line([[-6, 12], [-13, 18], [5, 18], [8, 11]], '#75675b', 1);
-            } else if (item === 'bottlecap') {
+            },
+            bottlecap() {
                 circle(0, 0, 7, '#c99276'); circle(0, 0, 4, '#e5bf94'); for (let a = 0; a < 6.2; a += .8) line([[Math.cos(a) * 6, Math.sin(a) * 6], [Math.cos(a) * 8, Math.sin(a) * 8]], '#a87565', 2);
-            } else if (item === 'wristband') {
+            },
+            wristband() {
                 ctx.strokeStyle = '#b78aa4'; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(0, 0, 10, 7, .3, 0, Math.PI * 2); ctx.stroke(); rect(-4, -8, 10, 7, '#dcc291', 2);
-            } else if (item === 'padlock') {
+            },
+            padlock() {
                 ctx.strokeStyle = '#94a6a1'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, -6, 7, Math.PI, Math.PI * 2); ctx.stroke(); rect(-10, -5, 20, 18, '#baa46e', 3); circle(0, 2, 2, '#727b6d'); line([[0, 3], [0, 7]], '#727b6d', 2);
-            } else if (item === 'skatewheel') {
+            },
+            skatewheel() {
                 circle(0, 0, 12, '#d4ba83'); circle(0, 0, 7, '#8c9f97'); circle(0, 0, 3, '#d7dfcc');
-            } else if (item === 'noodlebox') {
+            },
+            noodlebox() {
                 rect(-11, -9, 22, 21, '#d7c7a3', 2); line([[-11, -9], [-15, -16], [0, -12], [14, -16], [11, -9]], '#b7a888', 2); line([[-4, -4], [5, 6], [-4, 6], [5, -4]], '#ba8271', 2);
-            } else if (item === 'vinyl') {
+            },
+            vinyl() {
                 circle(0, 0, 15, '#526467'); ctx.strokeStyle = '#81908a'; ctx.lineWidth = 1; for (const r of [9, 12]) { ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke(); } circle(0, 0, 5, '#ba8d9b'); circle(0, 0, 1.5, '#dfddc4');
-            } else if (item === 'sneaker') {
+            },
+            sneaker() {
                 rect(-15, -5, 29, 15, '#98a5b4', 5); rect(-16, 7, 33, 5, '#ddd7bd', 3); rect(-13, -10, 11, 12, '#8c8ca4', 2); for (let x = -3; x < 9; x += 4) line([[x, -4], [x + 2, 1]], '#efdfba', 2);
-            } else { rect(-11, -8, 22, 16, '#9a6e61', 2); rect(-7, -6, 18, 12, '#eee4c9', 1); rect(-11, -8, 4, 16, '#7f594e', 1); }
+            },
+            book() { rect(-11, -8, 22, 16, '#9a6e61', 2); rect(-7, -6, 18, 12, '#eee4c9', 1); rect(-11, -8, 4, 16, '#7f594e', 1); },
+        };
+        function trash(item, x, y, rotation) {
+            ctx.save(); ctx.translate(x, y); ctx.rotate(rotation || 0);
+            (ITEM_ART[item] || ITEM_ART.book)(item);
             ctx.restore();
         }
         function body(scene, item) {
@@ -671,8 +732,8 @@
             ctx.strokeRect(x + 1, y + 5, width * scale - 2, 40);
             const drawRuler = () => {
                 line([[12, y + 38], [width - 12, y + 38]], '#93a697', 2);
-                for (let distance = 0; distance <= worldWidth - 96; distance += worldWidth > W.width ? 400 : 200) {
-                    const tick = (96 + distance) * scale;
+                for (let distance = 0; distance <= worldWidth - W.launchX; distance += worldWidth > W.width ? 400 : 200) {
+                    const tick = (W.launchX + distance) * scale;
                     line([[tick, y + 44], [tick, y + 49]], '#95a899', 1);
                     text(String(distance), tick, y + 63, 14, '#71877a', 'center');
                 }
@@ -683,7 +744,7 @@
             } else drawRuler();
             for (const p of model.debris) circle(p.x * scale, y + 37 - Math.min(24, p.y * .05), 2.5, '#8a9280');
             if (model.trail && model.trail.length) line(model.trail.map(p => [p.x * scale, y + 37 - R.clamp(p.y * .05, 0, 24)]), '#4b8b7790', 2);
-            circle(96 * scale, y + 37, 5, '#3e8c7b');
+            circle(W.launchX * scale, y + 37, 5, '#3e8c7b');
             // Every person and animal gets a dot; carried props do not. Flyers sit on the top row.
             for (const box of boxes) {
                 if (CARRIED_PROPS.has(box.id)) continue;
@@ -739,14 +800,15 @@
                 text(model.playerLabels[1 - model.active], 23, W.floor + 27, 14, '#38564d', 'center');
             }
             if (visible(73, 100)) {
-                drawPlayer({ x: scene.thrower === 'child' ? 69 : 59, player: model.active, role: scene.thrower }, model.time, true, model.charging);
+                const stand = throwerStand(scene.thrower, scene.launchY || layout.launchY);
+                drawPlayer({ x: stand.x, launchY: stand.launchY, player: model.active, role: scene.thrower }, model.time, true, model.charging);
                 text(model.playerLabels[model.active], 73, W.floor + 27, 15, model.active ? '#47638b' : '#2e6657', 'center');
             }
-            if (model.aiming && visible(96, 80)) {
+            if (model.aiming && visible(W.launchX, 80)) {
                 const angle = model.angle * Math.PI / 180;
                 const launchY = scene.launchY || layout.launchY;
-                ctx.setLineDash([5, 7]); line([[96, W.floor - launchY], [96 + Math.cos(angle) * 72, W.floor - launchY - Math.sin(angle) * 72]], '#315d51', 2); ctx.setLineDash([]);
-                trash(scene.item, 96, W.floor - launchY, -.3);
+                ctx.setLineDash([5, 7]); line([[W.launchX, W.floor - launchY], [W.launchX + Math.cos(angle) * 72, W.floor - launchY - Math.sin(angle) * 72]], '#315d51', 2); ctx.setLineDash([]);
+                trash(scene.item, W.launchX, W.floor - launchY, -.3);
             }
             if (model.trail) line(model.trail.map(p => [p.x, W.floor - p.y]), model.qa ? '#2f8570d9' : '#ffffff99', 2);
             for (const scrap of model.debris) body(scene, scrap);

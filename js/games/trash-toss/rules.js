@@ -5,7 +5,8 @@
     else root.TrashTossRules = factory();
 })(typeof window === 'object' ? window : globalThis, function () {
     'use strict';
-    const WORLD = Object.freeze({ width: 960, height: 540, floor: 466, binFloor: 8, gravity: 700, step: 1 / 240, chargeSeconds: 1.3, turnSeconds: 12, resultSeconds: .45, debrisLimit: 40 });
+    // launchX is where every throw leaves the thrower's hand; minimap distances count from it.
+    const WORLD = Object.freeze({ width: 960, height: 540, floor: 466, launchX: 96, binFloor: 8, gravity: 700, step: 1 / 240, chargeSeconds: 1.3, turnSeconds: 12, resultSeconds: .45, debrisLimit: 40 });
     const ITEMS = Object.freeze({
         paper: Object.freeze({ grams: 8, drag: .14, wind: 1, speed: 1, radius: 8 }),
         can: Object.freeze({ grams: 16, drag: .07, wind: .85, speed: .96, radius: 9 }),
@@ -213,7 +214,17 @@
         const item = ITEMS[scene.item], grams = scene.grams || item.grams;
         return Object.assign({}, item, { grams, mass: grams / 8, speed: item.speed * Math.sqrt(item.grams / grams) });
     }
-    function actorPosition(actor, scene, time, owners) {
+    // Physics steps 240 times a second. The helpers below compute exactly the same numbers as
+    // the public functions, but reuse objects instead of allocating new ones on every step.
+    const propertyCache = new Map();
+    function itemProperties(item, grams) {
+        const key = item + ':' + grams;
+        let value = propertyCache.get(key);
+        if (!value) { value = Object.freeze(properties({ item, grams })); propertyCache.set(key, value); }
+        return value;
+    }
+    // Writes into `into` when given (a reused scratch box); otherwise returns a new box.
+    function actorPosition(actor, scene, time, owners, into) {
         if (actor.rainOnly && !scene.rain) return null;
         let x, y = actor.y || 0, direction;
         if (actor.follow) {
@@ -235,6 +246,11 @@
             direction = Math.cos(phase) >= 0 ? 1 : -1;
             if (actor.minY != null) y = (actor.minY + actor.maxY) / 2 + Math.sin(time * actor.verticalSpeed + scene.phase) * ((actor.maxY - actor.minY) / 2);
         }
+        if (into) {
+            into.id = actor.id; into.x = x; into.y = y; into.width = actor.width; into.height = actor.height;
+            into.direction = direction == null ? undefined : direction;
+            return into;
+        }
         const box = { id: actor.id, x, y, width: actor.width, height: actor.height };
         if (direction != null) box.direction = direction;
         return box;
@@ -249,15 +265,30 @@
         }
         return out;
     }
+    // Same boxes, same order as obstacles(), visited one by one in reused scratch objects.
+    // The visitor must not keep a box past its call.
+    const scratchBoxes = new WeakMap(), scratchOwners = new Map();
+    function eachObstacle(scene, time, visit) {
+        if (scene.qa) return;
+        const layout = SCENES[scene.scene];
+        let boxes = scratchBoxes.get(layout);
+        if (!boxes) { boxes = { cleaner: {}, actors: layout.actors.map(() => ({})) }; scratchBoxes.set(layout, boxes); }
+        if (cleaner(scene, time, boxes.cleaner)) visit(boxes.cleaner);
+        scratchOwners.clear();
+        for (let i = 0; i < layout.actors.length; i++) {
+            const box = actorPosition(layout.actors[i], scene, time, scratchOwners, boxes.actors[i]);
+            if (box) { scratchOwners.set(box.id, box); visit(box); }
+        }
+    }
     function launch(scene, angle, power, releaseAt) {
         const item = properties(scene), radians = clamp(angle, 15, 80) * Math.PI / 180;
         const speed = (100 + clamp(power, 0, 100) * 4.8) * item.speed * 1.64 * (scene.launchScale || SCENES[scene.scene].launchScale);
-        return { x: 96, y: scene.launchY || SCENES[scene.scene].launchY, vx: Math.cos(radians) * speed, vy: Math.sin(radians) * speed,
+        return { x: WORLD.launchX, y: scene.launchY || SCENES[scene.scene].launchY, vx: Math.cos(radians) * speed, vy: Math.sin(radians) * speed,
             time: releaseAt || 0, age: 0, rotation: 0, radius: item.radius, item: scene.item, grams: item.grams,
             rim: false, blocked: false, quiet: 0, supported: false, supportAt: -1e9, hits: [], entries: {}, resting: false, result: null, crossing: null };
     }
     function acceleration(scene, ball) {
-        const item = properties(Object.assign({}, scene, { item: ball.item, grams: ball.grams }));
+        const item = itemProperties(ball.item, ball.grams);
         const drag = item.drag * (1 + (scene.rain || 0) * 1.8) * 1.64 / item.mass;
         const wind = scene.wind * 2.7 * item.wind / item.mass;
         return { x: wind - drag * ball.vx, y: -WORLD.gravity - drag * ball.vy, wind, drag };
@@ -304,6 +335,13 @@
             ball.blocked = true;
         }
     }
+    let struck = null;
+    function hitObstacle(box) { if (wall(struck, box, .35, false) && !struck.hits.includes(box.id)) struck.hits.push(box.id); }
+    const binEdge = { x: 0, y: 0, width: 0, height: 0, support: false };
+    function edge(x, y, width, height, support) {
+        binEdge.x = x; binEdge.y = y; binEdge.width = width; binEdge.height = height; binEdge.support = support;
+        return binEdge;
+    }
     function tick(scene, ball, dt, debris, aftermath) {
         const previous = { x: ball.x, y: ball.y }, force = acceleration(scene, ball);
         ball.supported = false;
@@ -324,13 +362,11 @@
                 if (Math.abs(x - bin.x) <= bin.width / 2 + ball.radius) ball.entries[bin.id] = true;
             }
         }
-        for (const box of aftermath ? [] : obstacles(scene, ball.time)) {
-            if (wall(ball, box, .35, false) && !ball.hits.includes(box.id)) ball.hits.push(box.id);
-        }
+        if (!aftermath) { struck = ball; eachObstacle(scene, ball.time, hitObstacle); struck = null; }
         collideDebris(ball, debris);
         for (const bin of bins) {
-            for (const side of [-1, 1]) wall(ball, { x: bin.x + side * (bin.width / 2 - 3), y: bin.y || 0, width: 6, height: bin.height });
-            if (bin.y) wall(ball, { x: bin.x, y: bin.y, width: bin.width, height: WORLD.binFloor, support: true }, .2, false);
+            for (const side of [-1, 1]) wall(ball, edge(bin.x + side * (bin.width / 2 - 3), bin.y || 0, 6, bin.height, false));
+            if (bin.y) wall(ball, edge(bin.x, bin.y, bin.width, WORLD.binFloor, true), .2, false);
         }
         if (!aftermath) for (const bin of bins) {
             const level = (bin.y || 0) + bin.height + ball.radius;
@@ -392,14 +428,14 @@
         }));
     }
     function createCleaning() { return { active: null, readyAt: 0 }; }
-    function cleaner(scene, time) {
+    function cleaner(scene, time, into) {
         const job = scene.cleaning && scene.cleaning.active;
         if (!job || time < job.startAt || time >= job.endAt) return null;
         const progress = time < job.arriveAt ? (time - job.startAt) / job.travel :
             time > job.leaveAt ? 1 - (time - job.leaveAt) / job.travel : 1;
-        return { id: 'cleaner', x: job.from + (job.to - job.from) * clamp(progress, 0, 1),
+        return Object.assign(into || {}, { id: 'cleaner', x: job.from + (job.to - job.from) * clamp(progress, 0, 1),
             direction: (job.to >= job.from ? 1 : -1) * (time < job.leaveAt ? 1 : -1),
-            y: 0, width: CLEANER_SETTINGS.width, height: CLEANER_SETTINGS.height, working: time >= job.arriveAt && time < job.leaveAt, reach: job.height || 0, carrying: time >= job.clearAt };
+            y: 0, width: CLEANER_SETTINGS.width, height: CLEANER_SETTINGS.height, working: time >= job.arriveAt && time < job.leaveAt, reach: job.height || 0, carrying: time >= job.clearAt });
     }
     function advanceCleaning(scene, state, debris, time) {
         if (scene.qa) return;
