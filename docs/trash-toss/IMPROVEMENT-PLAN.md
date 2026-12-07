@@ -165,6 +165,13 @@ node tools/trash-toss/performance-check.js /usr/bin/google-chrome
 | 工地 | small | 30 | 40 | 2.19 |
 
 難度接近的桶給同分（shelf-front／floor-front、high-mid／rear-floor、small／deep-high）。
+
+**後續修正（2026-12-07）**：實際試玩發現 70 分（deep-mid）幾乎丟不進。原因是 deep-high
+擋住了通往 deep-mid 的拋物線：拿到最適合的收據／瓶蓋，可得分範圍也只有 1.25／2.25
+（16～29 ms），其他物件 3～6 ms。原本「至少一種物件達到 2」的檢查太寬鬆，沒有抓到。
+調整：deep-high 改窄（110 → 80）並左移到 x=1055，deep-mid 抬高到 y=205（開口 273）。
+現在收據／瓶蓋進 70 分有 4.25（約 55 ms），deep-high、rear-mid 也都維持 3 以上。
+檢查改為「每個桶至少兩種物件在無風時達到 3（約 40 ms）」，五個場景全部通過；分數不變。
 ### 2.2 高分桶的最小可得分範圍
 
 在最佳角度下，力度可得分範圍低於約 2 的桶：競技場 deep-mid（0.5）、small（1.0）、

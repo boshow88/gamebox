@@ -142,8 +142,8 @@
                 { id: 'small', x: 920, y: 145, width: 56, height: 70, points: 55, metal: true },
                 { id: 'rear-floor', x: 1005, width: 108, height: 66, points: 40, metal: true },
                 { id: 'rear-mid', x: 1090, y: 145, width: 100, height: 60, points: 45, metal: true },
-                { id: 'deep-high', x: 1070, y: 300, width: 110, height: 58, points: 55, metal: true },
-                { id: 'deep-mid', x: 1220, y: 175, width: 104, height: 68, points: 70, metal: true },
+                { id: 'deep-high', x: 1055, y: 300, width: 80, height: 58, points: 55, metal: true },
+                { id: 'deep-mid', x: 1220, y: 205, width: 104, height: 68, points: 70, metal: true },
             ]),
             actors: Object.freeze([]), // 競技場只有依滿桶派出的清潔員。
             items: Object.freeze(['receipt', 'spraycap', 'cassette', 'bottlecap', 'wristband', 'padlock', 'skatewheel', 'noodlebox', 'vinyl', 'sneaker']) }),

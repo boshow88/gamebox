@@ -6,13 +6,14 @@
  * widest run of consecutive scoring powers at the best angle, in power units (1 unit = 13 ms of
  * the 1.3 s charge sweep). A bin's difficulty is its mean window over all conditions (0 when out
  * of reach). Checks: within a scene, points never fall as the mean window narrows, and every bin
- * keeps a best-case window of at least MIN_WINDOW in calm weather for some native item.
+ * gives at least MIN_ITEMS native items a calm window of MIN_WINDOW or more, so even the top bin is
+ * a skill shot for the right object rather than a few-millisecond lottery.
  */
 'use strict';
 const { Worker, isMainThread, parentPort, workerData } = require('node:worker_threads');
 const path = require('node:path');
 const R = require('../../js/games/trash-toss/rules.js');
-const POWER_STEP = .25, ANGLE_STEP = 2, MIN_WINDOW = 2;
+const POWER_STEP = .25, ANGLE_STEP = 2, MIN_WINDOW = 3, MIN_ITEMS = 2;
 const CONDITIONS = {
     indoor: [['calm', 1], ['calm', -1], ['breeze', 1], ['breeze', -1]],
     outdoor: [['calm', 1], ['strong', 1], ['strong', -1], ['rain', 1], ['storm', -1]],
@@ -68,18 +69,20 @@ if (!isMainThread) {
         const rows = R.SCENES[scene].bins.map(bin => {
             const own = jobs.map((job, i) => [job, results[i]]).filter(([job]) => job.scene === scene);
             const values = own.map(([, result]) => result[bin.id] ? result[bin.id].window : 0);
-            const calm = own.filter(([job]) => job.weather === 'calm').map(([, result]) => result[bin.id] ? result[bin.id].window : 0);
+            const calmByItem = {};
+            for (const [job, result] of own) if (job.weather === 'calm') calmByItem[job.item] = Math.max(calmByItem[job.item] || 0, result[bin.id] ? result[bin.id].window : 0);
+            const calm = Object.values(calmByItem).sort((a, b) => b - a);
             return { id: bin.id, points: bin.points, meanWindow: +(values.reduce((a, b) => a + b, 0) / values.length).toFixed(3),
-                reach: +(values.filter(v => v > 0).length / values.length).toFixed(3), bestCalmWindow: Math.max(...calm) };
+                reach: +(values.filter(v => v > 0).length / values.length).toFixed(3), bestCalmWindow: calm[0], calmWindowForMinItems: calm[MIN_ITEMS - 1] };
         }).sort((a, b) => b.meanWindow - a.meanWindow);
         report[scene] = rows;
         console.log('\n== ' + scene);
-        console.log('bin          points  meanWindow  reach  bestCalm');
-        for (const row of rows) console.log(row.id.padEnd(12), String(row.points).padStart(6), row.meanWindow.toFixed(2).padStart(11), (row.reach * 100).toFixed(0).padStart(5) + '%', row.bestCalmWindow.toFixed(2).padStart(9));
+        console.log('bin          points  meanWindow  reach  bestCalm  ' + MIN_ITEMS + 'ndCalm');
+        for (const row of rows) console.log(row.id.padEnd(12), String(row.points).padStart(6), row.meanWindow.toFixed(2).padStart(11), (row.reach * 100).toFixed(0).padStart(5) + '%', row.bestCalmWindow.toFixed(2).padStart(9), row.calmWindowForMinItems.toFixed(2).padStart(8));
         for (let i = 1; i < rows.length; i++) if (rows[i].points < rows[i - 1].points) failures.push(scene + ': ' + rows[i].id + ' (' + rows[i].points + ') is harder than ' + rows[i - 1].id + ' (' + rows[i - 1].points + ') but scores less');
-        for (const row of rows) if (row.bestCalmWindow < MIN_WINDOW) failures.push(scene + ': ' + row.id + ' best calm window ' + row.bestCalmWindow + ' < ' + MIN_WINDOW);
+        for (const row of rows) if (row.calmWindowForMinItems < MIN_WINDOW) failures.push(scene + ': ' + row.id + ' gives only ' + row.calmWindowForMinItems + ' power units to its #' + MIN_ITEMS + ' item in calm weather (< ' + MIN_WINDOW + ')');
     }
-    if (outputArg) require('node:fs').writeFileSync(path.resolve(outputArg.slice(9)), JSON.stringify({ powerStep: POWER_STEP, angleStep: ANGLE_STEP, minWindow: MIN_WINDOW, conditions: CONDITIONS, scenes: report }, null, 2) + '\n');
+    if (outputArg) require('node:fs').writeFileSync(path.resolve(outputArg.slice(9)), JSON.stringify({ powerStep: POWER_STEP, angleStep: ANGLE_STEP, minWindow: MIN_WINDOW, minItems: MIN_ITEMS, conditions: CONDITIONS, scenes: report }, null, 2) + '\n');
     if (failures.length) { console.log('\nFAIL:\n' + failures.join('\n')); process.exitCode = 1; }
-    else console.log('\nPASS: points rise with difficulty in every scene and every bin keeps a calm window of at least ' + MIN_WINDOW + ' power units.');
+    else console.log('\nPASS: points rise with difficulty in every scene and every bin gives ' + MIN_ITEMS + '+ items a calm window of at least ' + MIN_WINDOW + ' power units.');
 })();

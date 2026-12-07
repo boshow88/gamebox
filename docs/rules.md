@@ -596,11 +596,12 @@ predicted landing point. Previous angle and power remain visible.
   Outdoor wind/rain applies with the same strength as before.
 - Street arena has twelve metal bins. Front to back: large 10, front shelf 15, front floor 15,
   front high 25, middle shelf 20, middle floor 30, middle high 40, small 55, then four rear targets:
-  ground x=1005 (40 points), middle x=1090 (45 points), high x=1070 (55 points),
+  ground x=1005 (40 points), middle x=1090 (45 points), high x=1055, 80 wide (55 points),
   and far middle x=1220 (70 points). The high opening sits above the original highest target.
   The 45-point opening is at height 205, near the small 55-point opening at 215;
-  the 70-point bin starts at height 175 with its opening at 243, allowing direct
-  entry past the earlier bins instead of requiring a rim rebound.
+  the 70-point bin starts at height 205 with its opening at 273. The narrower high bin
+  leaves the arc to the 70-point bin open, so it is a direct skill shot for the receipt
+  and bottle cap (about 40–55 ms of release window in calm air) rather than a rim gamble.
   Faster objects such as the receipt and bottle cap can reach all four new targets in calm weather;
   slower objects have the earlier/lower targets to choose from. Wind and rain still affect reach.
   Size and height both matter. Raised bins have real bottoms; underneath them remains open space.
