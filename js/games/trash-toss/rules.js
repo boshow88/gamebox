@@ -221,7 +221,8 @@
     }
     // The funnel drifts slowly between the thrower's side and the back of the field.
     function tornadoAt(scene, time) {
-        if (scene.event !== 'tornado' || scene.qa) return null;
+        // Physics QA has no tornado unless its Event field forces one (qaEvent).
+        if (scene.event !== 'tornado' || scene.qa && !scene.qaEvent) return null;
         const t = EVENTS.tornado, min = WORLD.launchX + t.margin, max = fieldWidth(scene) - t.margin * .6;
         return { x: (min + max) / 2 + Math.sin(time * t.speed + scene.phase * 3) * (max - min) / 2, height: t.height, base: t.base, top: t.top };
     }

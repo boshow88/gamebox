@@ -5,7 +5,7 @@
     const strings = {
         en: {
             ttQaName: 'Physics QA', ttQaIntro: 'Start, enter exact angle, power and wind values, then press Test throw. No charging required.', ttQaWeight: 'Weight (g)', ttQaWind: 'Wind (−100 to +100)', ttQaWindShort: 'Wind',
-            ttQaRain: 'Rain', ttQaDry: 'Dry', ttQaFire: 'Test throw', ttQaSweep: 'Compare wind', ttQaClear: 'Clear tests',
+            ttQaRain: 'Rain', ttQaDry: 'Dry', ttQaEvent: 'Event', ttQaNoEvent: 'None', ttQaFire: 'Test throw', ttQaSweep: 'Compare wind', ttQaClear: 'Clear tests',
             ttQaCollision: 'Bins', ttQaOn: 'On', ttQaOff: 'Off',
             ttQaHud: 'QA data · px / s', ttQaRepeat: 'Repeat numeric throw', ttQaFreeFlight: 'Free flight: ignore bin collisions', ttQaDetails: 'Full diagnostics and test history',
             ttQaHudFree: 'QA · free flight (no bin collisions)', ttQaHudBins: 'QA · bin collisions on',
@@ -21,7 +21,7 @@
         },
         zh: {
             ttQaName: '物理QA', ttQaIntro: '開始後輸入角度、力度與風力，按「測試投擲」即可，不必按住蓄力。', ttQaWeight: '重量（g）', ttQaWind: '風力（−100～＋100）', ttQaWindShort: '風力',
-            ttQaRain: '雨量', ttQaDry: '無雨', ttQaFire: '測試投擲', ttQaSweep: '比較風力', ttQaClear: '清除測試',
+            ttQaRain: '雨量', ttQaDry: '無雨', ttQaEvent: '事件', ttQaNoEvent: '無', ttQaFire: '測試投擲', ttQaSweep: '比較風力', ttQaClear: '清除測試',
             ttQaCollision: '桶碰撞', ttQaOn: '開啟', ttQaOff: '關閉',
             ttQaHud: 'QA數據・px／s', ttQaRepeat: '重投目前數值', ttQaFreeFlight: '自由飛行：忽略垃圾桶碰撞', ttQaDetails: '完整數值與測試紀錄',
             ttQaHudFree: 'QA・自由飛行（無桶碰撞）', ttQaHudBins: 'QA・桶碰撞開啟',
@@ -58,12 +58,18 @@
         function read() {
             const item = R.ITEMS[$('tt-qa-item').value] ? $('tt-qa-item').value : 'paper', grams = R.ITEMS[item].grams;
             return { item, grams: number('tt-qa-weight', grams, grams / 4, grams * 4), angle: number('tt-qa-angle', 45, 15, 80),
-                power: number('tt-qa-power', 65, 0, 100), wind: number('tt-qa-wind', 30, -100, 100), rain: number('tt-qa-rain', 0, 0, 1.6), freeFlight: $('tt-qa-freeflight').checked === true };
+                power: number('tt-qa-power', 65, 0, 100), wind: number('tt-qa-wind', 30, -100, 100), rain: number('tt-qa-rain', 0, 0, 1.6), freeFlight: $('tt-qa-freeflight').checked === true,
+                event: ['hurricane', 'tornado'].includes($('tt-qa-event').value) ? $('tt-qa-event').value : null };
         }
         function environment(base, input) {
             const c = input || read();
-            return Object.assign({}, base, { qa: true, event: null, freeFlight: c.freeFlight, item: c.item, grams: c.grams, wind: c.wind, rain: c.rain,
+            const scene = Object.assign({}, base, { qa: true, event: null, qaEvent: false, freeFlight: c.freeFlight, item: c.item, grams: c.grams, wind: c.wind, rain: c.rain,
                 weather: c.rain > 1 ? 'storm' : c.rain > .3 ? 'rain' : c.rain > 0 ? 'drizzle' : Math.abs(c.wind) > 40 ? 'strong' : 'breeze' });
+            // A forced event replaces the wind/rain inputs exactly as a real event round would.
+            if (c.event === 'hurricane') Object.assign(scene, { event: 'hurricane', weather: 'hurricane', wind: R.EVENTS.hurricaneWind,
+                rain: R.SCENES[scene.scene].outdoor ? R.EVENTS.hurricaneRain : 0 });
+            else if (c.event === 'tornado') Object.assign(scene, { event: 'tornado', qaEvent: true });
+            return scene;
         }
         function set(key, value) {
             const node = metrics.get(key).value, text = Number.isFinite(value) ? value.toFixed(key === 'ttQaDrag' ? 4 : 2) : '—';
@@ -86,7 +92,7 @@
             comparison = R.traceFlight(Object.assign({}, scene, { wind: 0 }), input.angle, input.power, mode);
             baseline = comparison.points;
             if (save !== false) {
-                rows.unshift(Object.assign({}, input, { seconds: current.seconds, range: current.range, drift: current.ball.x - comparison.ball.x }));
+                rows.unshift(Object.assign({}, input, { wind: scene.wind, rain: scene.rain, seconds: current.seconds, range: current.range, drift: current.ball.x - comparison.ball.x }));
                 rows.length = Math.min(rows.length, 10); renderRows();
             }
             for (const [key, value] of Object.entries({ ttQaSpeed: Math.hypot(current.initial.vx, current.initial.vy), ttQaVx: current.initial.vx,

@@ -566,7 +566,7 @@ predicted landing point. Previous angle and power remain visible.
   - **Tornado** (indoors: *indoor whirlwind*): a funnel drifting slowly across the middle of the
     field. Trash that enters is lifted to the top and flung on a seeded, repeatable path; it then
     flies normally and may still land in a bin and score. The minimap marks the funnel.
-  Physics QA never has events.
+  Physics QA has no events unless its **Event** field forces a hurricane or tornado for testing.
 - Objects rotate in a seeded ten-item order; each type always uses its fixed native weight.
   Each scene has its own item pool; next object and actual grams remain visible.
   All scenes use the same launch multiplier. The living room's closer targets need less power;

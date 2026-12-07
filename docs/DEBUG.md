@@ -108,7 +108,8 @@ Firebase rule evaluator or a live-project check after publishing rules.
 
 The Physics QA mode (exact angle/power/wind test throws) is listed in the mode menu
 only on `localhost`, `127.0.0.1` or a `file://` page; elsewhere the option is removed
-and a saved QA preference falls back to practice.
+and a saved QA preference falls back to practice. Its **Event** field forces a hurricane
+(2000 tailwind, scene rain rules) or a drifting tornado for the next test throws.
 
 ```text
 node tools/trash-toss/rules-check.js

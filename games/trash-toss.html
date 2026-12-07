@@ -77,6 +77,7 @@
                 <label><span data-i18n="ttPower">Power</span><input id="tt-qa-power" type="number" min="0" max="100" step="0.1" value="65" required></label>
                 <label><span data-i18n="ttQaWind">Wind (−100 to +100)</span><input id="tt-qa-wind" type="number" min="-100" max="100" step="1" value="30" required></label>
                 <label><span data-i18n="ttQaRain">Rain intensity</span><select id="tt-qa-rain"><option value="0" data-i18n="ttQaDry">Dry</option><option value="0.22" data-i18n="ttDrizzleWeather">Drizzle</option><option value="0.7" data-i18n="ttRainWeather">Rain</option><option value="1.6" data-i18n="ttStormWeather">Heavy rain</option></select></label>
+                <label><span data-i18n="ttQaEvent">Event</span><select id="tt-qa-event"><option value="" data-i18n="ttQaNoEvent">None</option><option value="hurricane" data-i18n="ttHurricaneWeather">Hurricane!</option><option value="tornado" data-i18n="ttTornado">Tornado</option></select></label>
                 <label class="tt-qa-check"><input id="tt-qa-freeflight" type="checkbox"><span data-i18n="ttQaFreeFlight">Free flight: ignore bin collisions</span></label>
                 <div class="tt-qa-actions"><button class="btn btn-primary" id="tt-qa-fire" type="submit" data-i18n="ttQaFire">Test throw</button><button class="btn" id="tt-qa-sweep" type="button" data-i18n="ttQaSweep">Compare wind</button><button class="btn" id="tt-qa-clear" type="button" data-i18n="ttQaClear">Clear tests</button></div>
             </form>
