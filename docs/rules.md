@@ -1460,29 +1460,30 @@ stay fixed; only the camera rotates. Clear every piece to finish a puzzle.
 **Goal.** Merge touching tiles until a single tile remains.
 
 The name and rules follow LinkedIn's Sumbreak, in both languages. This version has
-LinkedIn's ×2, +2 and +3 wildcards and adds ×4; it has no minus tiles.
+LinkedIn's ×2, +2 and +3 wildcards and adds ×4, +1, +4 and +5; it has no minus tiles.
 
 ### Board
 
 - The difficulty picks the grid: **Easy** is 3×3, sometimes 3×4 or 4×3; **Medium**
   and **Hard** are 4×4. Apart from a few empty cells on some Medium and Hard puzzles
   (below), every cell starts with a number tile or a **wildcard tile**: a violet
-  **multiplier** (×2 or ×4) or an orange **adder** (+2 or +3). Without an
+  **multiplier** (×2 or ×4) or an orange **adder** (+1 to +5). Without an
   adder every number is a power of two (1, 2, 4, …) and the smallest is 1: halving
   every number would give the same puzzle, so those boards never start higher. With
   an adder, numbers such as 3, 5, 7, 13 or 37 appear, and the last tile is an odd
   number times a power of two (80, 112, 128, 320, 448, 640, 896, …), the odd number
   1, 3, 5 or 7 except on some Hard puzzles. An adder only ever meets a number at most
-  fifteen times what it adds, so its sum is at most 48 (on some Hard puzzles, 25 times).
+  fifteen times what it adds, so +3 makes at most 48 and +5 at most 80 (on some Hard
+  puzzles, 25 times).
   The last tile never has more than four digits. The numbers and adders never all
   share a factor: 3, 6, 12 with +3 would play just like 1, 2, 4 with +1.
 - About two in five Easy puzzles, five in six Medium puzzles and nearly every Hard
-  puzzle have wildcard tiles. Adders appear in about one Easy puzzle in eight and
-  three quarters of Medium and Hard puzzles; the rest of the wildcards are
-  multipliers, ×2 about twice as often as ×4.
+  puzzle have wildcard tiles. Adders appear in about one Easy puzzle in six, two
+  thirds of Medium puzzles and three quarters of Hard puzzles, each of +1 to +5 about
+  as often; the rest of the wildcards are multipliers, ×2 about twice as often as ×4.
   3×3 boards have at most one wildcard, 3×4 and 4×3 boards rarely two, and Medium
   boards up to three; about a third of Medium puzzles have two, and about one in nine
-  the same adder twice (two +2 or two +3). Hard has no set limit: anything from none
+  the same adder twice (two +2, say). Hard has no set limit: anything from none
   to eight wildcards, five or more in about half its puzzles, and two thirds of them
   mix multipliers and adders.
 - About a third of Medium puzzles and over half of Hard puzzles are built the way
@@ -1501,8 +1502,9 @@ LinkedIn's ×2, +2 and +3 wildcards and adds ×4; it has no minus tiles.
 3. A **×2 tile** merges with any touching number, equal or not, and doubles it, in
    either direction: drag 8 onto ×2 and the 16 is left in the ×2's cell; drag ×2
    onto 8 and that 8 becomes 16 where it is. A **×4 tile** works the same way and
-   quadruples the number. A **+2** or **+3 tile** works the same way but adds: drag 5
-   onto +3, or +3 onto 5, to make 8. Two wildcard tiles never merge with each other.
+   quadruples the number. A **+1** to **+5 tile** works the same way but adds its
+   number: drag 5 onto +3, or +3 onto 5, to make 8. Two wildcard tiles never merge with
+   each other.
 4. Every merge removes exactly one tile, and a wildcard counts as a tile: the
    puzzle is only solved once every wildcard has been used. Merging two numbers
    never changes the board total; a ×2 merge adds the number it doubles, a ×4

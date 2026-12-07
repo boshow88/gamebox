@@ -188,7 +188,7 @@ for (const id of ['dead-end', 'stuck']) assert.ok(reasons[id] > 0, `reason ${id}
 // direction and still wins.
 const deepPairs = { 'forced-wild': 0, 'forced-reach': 0 };
 {
-    const rng2 = Gen.makeRng(77), W = [R.mul(2), R.mul(4), R.add(2), R.add(3)];
+    const rng2 = Gen.makeRng(77), W = Gen.WILDCARDS.map(([w]) => w);
     for (let n = 0; n < 2500; n++) {
         const [rows, cols] = [[3, 3], [3, 4], [4, 3], [4, 4]][n % 4];
         const wilds = Array.from({ length: 1 + Math.floor(rng2() * 4) }, () => W[Math.floor(rng2() * W.length)]);

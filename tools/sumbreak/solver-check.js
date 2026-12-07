@@ -75,21 +75,21 @@ for (let n = 0; n < 200; n++) {
     const built = Gen.reverseBuild(rng, 2, 3, 3 + Gen.lift(muls) + Math.floor(rng() * 3), ['even', 'mixed', 'deep'][n % 3], muls);
     if (built) { pool.push(built.board); mulBoards++; }
 }
-// Boards with +2 and +3 tiles and numbers other than powers of two, random and reverse-built.
+// Boards with +1 to +5 tiles and numbers other than powers of two, random and reverse-built.
 let addBoards = 0;
 const odd = [1, 2, 3, 3, 4, 5, 6, 8];
 while (addBoards < 250) {
     const rows = 2 + Math.floor(rng() * 2), cols = 2 + Math.floor(rng() * 2), grid = [];
     for (let r = 0; r < rows; r++) {
         const row = [];
-        for (let c = 0; c < cols; c++) { const x = rng(); row.push(x < 0.15 ? '.' : x < 0.22 ? '+2' : x < 0.29 ? '+3' : x < 0.32 ? 'x2' : String(odd[Math.floor(rng() * odd.length)])); }
+        for (let c = 0; c < cols; c++) { const x = rng(); row.push(x < 0.15 ? '.' : x < 0.29 ? '+' + (1 + Math.floor(rng() * 5)) : x < 0.32 ? 'x2' : String(odd[Math.floor(rng() * odd.length)])); }
         grid.push(row.join(' '));
     }
     const b = R.parse(grid.join('/'));
     if (R.tileCount(b) >= 2 && R.tileCount(b) <= 7 && b.cells.some((c) => c && c.type === 'add')) { pool.push(b); addBoards++; }
 }
 for (let n = 0; n < 200; n++) {
-    const wilds = [[R.add(2)], [R.add(3)], [R.add(2), R.add(3)], [2, R.add(3)]][n % 4];
+    const wilds = [[R.add(2)], [R.add(3)], [R.add(2), R.add(3)], [2, R.add(3)], [R.add(1)], [R.add(4), R.add(5)]][n % 6];
     const built = Gen.reverseBuild(rng, 2, 3, 3 + Gen.lift(wilds) + Math.floor(rng() * 3), ['even', 'mixed', 'deep'][n % 3], wilds);
     if (built) { pool.push(built.board); addBoards++; }
 }

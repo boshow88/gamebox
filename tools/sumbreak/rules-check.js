@@ -137,7 +137,7 @@ assert.ok(has('4 16 4/. 8 .', 'half') && !has('4 16 4/+2 8 .', 'half'), 'no half
 // touches an empty or blocked cell; the number total only changes when a wildcard is used.
 // Reverse-built solutions replay to one tile.
 const numberSum = (b) => b.cells.reduce((s, c) => s + (c && c.type === 'num' ? c.value : 0), 0);
-const rng = Gen.makeRng(99), mixes = [[], [2], [4], [2, 4], [2, 2], [R.add(2)], [R.add(3)], [2, R.add(3)]];
+const rng = Gen.makeRng(99), mixes = [[], [2], [4], [2, 4], [2, 2], [R.add(2)], [R.add(3)], [2, R.add(3)], [R.add(1)], [R.add(4), R.add(5)]];
 let mulMerges = 0, x4Merges = 0, addMerges = 0;
 for (let n = 0; n < 640; n++) {
     const rows = 2 + Math.floor(rng() * 2), wilds = mixes[n % mixes.length];
@@ -213,7 +213,7 @@ function bruteSolvable(b) {
 let checked = 0, checkedMul = 0, checkedAdd = 0, checkedOdd = 0, budgetMul = 0, budgetAdd = 0;
 const checkedById = {};
 const powers = [1, 1, 1, 2, 2, 2, 4, 4, 8, 16], mixed = [1, 1, 2, 2, 3, 3, 4, 5, 6, 6, 8, 12];
-const wildcards = [R.mul(2), R.mul(4), R.add(1), R.add(2), R.add(3)];
+const wildcards = [R.mul(2), R.mul(4), R.add(1), R.add(2), R.add(3), R.add(4), R.add(5)];
 for (let n = 0; n < 12000; n++) {
     const rows = 2 + Math.floor(rng() * 2), cols = 2 + Math.floor(rng() * 2), wildRate = n % 2 ? 0.15 : 0;
     const values = n % 3 ? powers : mixed, cells = [];

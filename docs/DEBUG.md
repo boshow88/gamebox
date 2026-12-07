@@ -733,12 +733,12 @@ adder, a multiplier joining none, either odd part being the one the adder takes)
 so does `budget` (a ×2 or ×4 that cannot fill the gap to a power of two, a ×2 beside an
 adder, a multiplier that can, and boards without exactly one adder per odd part but one).
 It also compares every contradiction claim with brute force on random small boards,
-including a few thousand with ×2, ×4, +1 to +3 or numbers other than powers of two,
+including a few thousand with ×2, ×4, +1 to +5 or numbers other than powers of two,
 and every condition must make more than 20 of those claims (`budget` more than 20 with
 a multiplier and more than 20 with an adder). The solver check
 compares solvability, per-merge outcomes, sequence and plan counts and random-play
 odds with an independent brute force on over 1,500 boards, about 400 with ×2 or ×4
-tiles and about 350 with +2 or +3 tiles, including two multipliers on one number in
+tiles and about 350 with +1 to +5 tiles, including two multipliers on one number in
 either order (one plan). It also covers the
 state budget and its exhausted count, memo reuse, `learn` (a learned line answers
 without search, a non-winning line is ignored) and unsolvable versus dead-end. The
@@ -751,7 +751,7 @@ win in some direction,
 `explainDead` must never fire on a solvable board, and search steps must be labelled
 and list every winning merge. On 2500 random 3×3 to 4×4 boards with one to four
 wildcards, after up to five random merges, every forced pair must win in some direction
-by exact search, with more than 30 of each of `forced-wild` and `forced-reach`. `nextStep` must pick exactly the easiest valid
+(drawn from `WILDCARDS`) by exact search, with more than 30 of each of `forced-wild` and `forced-reach`. `nextStep` must pick exactly the easiest valid
 candidate, which checks the lazy validation against the definition. It also compares
 `trialMerges` and `firstTryWin` with independent reimplementations, `firstTryWin` on 40
 small boards and crafted cases, and checks that a 20-state solver gives the same
@@ -778,7 +778,7 @@ and the
 shapes and wildcards each tier may use over seeds 1–8 (Medium: 4×4 with and without
 wildcards, at most three, some with two, some with two equal adders and some milestone
 boards; Hard: 4×4, at most eight, some with five or more and some milestone boards; ×2,
-×4, +2 and +3 must all be served).
+×4 and +1 to +5 must all be served).
 Only a tier with milestone builds may serve a board that starts with empty cells, and
 only with 12–14 tiles, as many wildcards as one of its milestone entries draws, of the
 kinds its `MILESTONE_DRAWS` allow, and no empty row or column; served milestone
@@ -822,7 +822,7 @@ blocked, the page falls back to the main thread and serves the same board as Nod
 It also checks that an old link's `size` is ignored and
 dropped, that the old address `games/fuse.html` forwards with its query and fragment
 to the same puzzle, both languages, reduced motion and the default medium start. One help
-line must explain ×2, ×4, +2 and +3 together. Every one of them in the help and in a hint
+line must explain ×2, ×4 and +1 to +5 together. Every one of them in the help and in a hint
 must be drawn as a small tile (adders in orange), and the Chinese help and hint
 must have no ASCII spaces next to Chinese text. Touch is
 tested at 375 and 320 px on a 4×4 and a rectangular board, with no horizontal

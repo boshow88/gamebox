@@ -1541,7 +1541,7 @@ solve logs still count and the launcher's `fuse_*` strings still apply) and puzz
 
 | File | Global | Role |
 | --- | --- | --- |
-| `js/games/sumbreak/rules.js` | `SumbreakRules` | Tile types (numbers, ×2, ×4, +2 and +3), board model, the one merge definition, status, solvability conditions |
+| `js/games/sumbreak/rules.js` | `SumbreakRules` | Tile types (numbers, ×2, ×4 and +1 to +5), board model, the one merge definition, status, solvability conditions |
 | `js/games/sumbreak/solver.js` | `SumbreakSolver` | Exact search: outcomes per merge, solutions, counts, state budget |
 | `js/games/sumbreak/reasoning.js` | `SumbreakReasoning` | Human techniques, hint steps, the trial-and-error difficulty measure |
 | `js/generators/sumbreak.js` | `PuzzleGenerators.sumbreak`, `sumbreakInternals` | Shapes per tier, reverse construction, tier and fairness checks, curated fallbacks |
@@ -1568,7 +1568,7 @@ merge. Adder tiles (`add(3)`, `{ type: 'add', amount: 3 }`, text `+3`) work the 
 but add: `num>add` and `add>num` leave the number plus the amount. Two wildcards (any
 multiplier or adder) never merge. A wildcard counts toward the tile count, so it must be
 used before the puzzle is won. The rules accept any power-of-two factor, any positive
-amount and any positive number; puzzles use ×2, ×4, +2 and +3, so numbers such as 3, 5
+amount and any positive number; puzzles use ×2, ×4 and +1 to +5, so numbers such as 3, 5
 and 6 appear once an adder is on the board.
 
 Invariants that only hold for numbers and wildcards (numbers only grow, a number
@@ -1584,14 +1584,14 @@ when every number in it is v halved some number of times, since only those doubl
 exactly v (3 doubles past 8). It tries v over doublings of the smallest number of each odd
 part (1, 3, 5, …), so on boards of powers of two it is the old check. Connectivity
 (`split`) holds for every type. The rules check confirms every contradiction against
-brute force, thousands of claims on boards with ×2, ×4, +1 to +3 and numbers other than
+brute force, thousands of claims on boards with ×2, ×4, +1 to +5 and numbers other than
 powers of two included. The solver never assumes a sum or power-of-two invariant: it
 only calls the rules. The generator's `REVERSE_OPS` list `{ prior, move }` pairs where
 `applyMerge(prior, move)` reproduces the board, and `reverseBuild` re-checks every
 step, so new tile types extend generation by adding an op. Blocked cells are supported
 by the model, renderer and checks but no puzzle uses them yet. LinkedIn has not been
-seen to use ×4; it is this version's own addition. LinkedIn's +N tiles are in, with
-+2 and +3 as on LinkedIn; minus tiles are not.
+seen to use ×4; it is this version's own addition. LinkedIn's +N tiles are in: +2 and
++3 as on LinkedIn, and +1, +4 and +5 of this version's own; minus tiles are not.
 
 ×2 cells (a bonus under the tile, so 4 + 4 there made 16) were the first version of ×2
 and were replaced by ×2 tiles. Walls (blocked cells inside the board) were tried as a
@@ -1876,6 +1876,19 @@ Calibration (`tools/sumbreak/calibrate.js`, 40 random boards per kind) found:
   the p99 is 5.3 s and the worst 6.1 s, four runs side by side. Easy moved from waste 0–2
   to 3–40 with first-try ≥ 25%, which 9.7% of attempts meet, so the three tiers no
   longer overlap.
+- +1 to +5. Adding one more wildcard to the four (+1, +4, +5, +7 or ×8; 300 Easy, 100
+  Medium and 100 Hard seeds each, four runs side by side) left every tier's first-try
+  chances and Easy's speed as they were and no seed fell back to `CURATED`, so like ×4
+  they add variety, not difficulty. +1 and +5 cost Medium nothing (median 0.6–0.7 s
+  against 0.6 s); +4 took 1.0 s and +7 1.5 s (worst 14 s). ×8 put last tiles up to 8192
+  on Hard and needed 28% more attempts there. All of +1 to +5 at weight 3 each, like +2
+  and +3, made adders 2.5 times as likely as multipliers, and Medium served ×2 in 8% of
+  puzzles instead of 19%; with ×2 at 10 and ×4 at 5 multipliers keep their share (Medium
+  21% and 11%, Hard 76% and 36%) and each adder appears in 21–27% of Medium puzzles
+  (+2 and +3 were in about half each). Side by side with the four (150 Medium and 150
+  Hard seeds), Medium took a median of 1.1 s against 0.9 s (worst 7.9 s against 5.8 s)
+  and Hard 0.75 s against 0.68 s (worst 6.3 s against 5.2 s). Every tier's puzzle per
+  seed changes.
 
 With 30 seeds per tier, generated waste (p10–p90) runs 0 (Easy), 90–1459 (Medium) and
 126–1562 (Hard). The first-try chance
@@ -1915,6 +1928,15 @@ boards. Hard has none to eight wildcards (3, 10, 9, 15, 13, 18, 14, 10 and 7%), 
 milestone boards, 68% mixing multipliers and adders (19% multipliers only, 9% adders
 only), 0, 1, 2, 3 and more search steps in 7, 15, 21, 20 and 37%, first-try 0/0.6/3.7%,
 a largest starting number of 32/448/2048 (p50/p90/max) and a last tile of 144/1792/8192.
+With +1 to +5, over 300 seeds per tier, none falls back to `CURATED`. Easy has
+wildcards in 45% of puzzles (two in 4%, an adder in 17%), waste 3/6/27 and first-try
+29/50/73%. Medium has wildcards in 83% (two in 32%, three in 36%), 36% milestone boards,
+10% with two equal adders on their own, each of +1 to +5 in 19–30% of puzzles, ×2 in 19%
+and ×4 in 12%, and first-try 3/9/17%. Hard has none to eight wildcards (2, 7, 12, 17,
+15, 16, 13, 13 and 6%), 54% milestone boards, 64% mixing multipliers and adders (20%
+multipliers only, 13% adders only), each adder in 30–40% of puzzles, 0, 1, 2, 3 and
+more search steps in 4, 13, 26, 20 and 37%, first-try 0/0.6/4.2%, a largest starting
+number of 36/384/4096 and a last tile of 160/1792/8192.
 
 ### Generation
 
@@ -1923,16 +1945,16 @@ Each attempt draws a shape from `SHAPES[tier]` (`[rows, cols, weight]`: Easy 3×
 (`[count, weight]`: Easy 3×3 none or one, 3×4 none ×2, one, two; Medium none ×11, one ×3,
 two ×3, `[2, 2, 'twin']` and `[3, 8, 'milestone']`; Hard every count from none to eight,
 full and `milestone`, weighted against how often each qualifies), a tile for each from `WILDCARDS` (×2 at
-weight 4, ×4 at 2, +2 and +3 at 3 each, in every tier; a `twin` entry draws one adder and
-places it twice), a final exponent from `EXPONENTS[cells]` (plus `lift`:
+weight 10, ×4 at 5, +1 to +5 at 3 each, in every tier, so adders and multipliers are drawn
+equally often; a `twin` entry draws one adder and places it twice), a final exponent from `EXPONENTS[cells]` (plus `lift`:
 one per ×2 and two per ×4, which keeps the other values in range and the construction
 from running out of tiles to split; adders add nothing) and a construction style.
 `reverseBuild` then splits tiles backwards from one tile: `split-number` turns 2v into
-v + v, `split-x2` / `split-x4` turn f·v into v and a ×f, and `split-plus2` /
-`split-plus3` turn w into w − k and a +k, each either way round (undoing `num>mul` or
+v + v, `split-x2` / `split-x4` turn f·v into v and a ×f, and `split-plus1` to
+`split-plus5` turn w into w − k and a +k, each either way round (undoing `num>mul` or
 `mul>num`, `num>add` or `add>num`). An adder only splits w when k < w ≤ (`ADD_REACH` + 1)·k
 (`ADD_REACH` = 15), so the number it meets is at most fifteen times what it adds (+3 meets
-1 to 45, +2 meets 1 to 30) and its sum is at most 48. Each step adds the next wildcard
+1 to 45, +5 meets 1 to 75) and its sum at most sixteen times. Each step adds the next wildcard
 with probability (wildcards left) / (steps left); when no tile can take it yet the
 step splits a number instead. A build that cannot place every wildcard is dropped, so
 the board gets exactly the ones drawn, and so is an adder board whose numbers and
@@ -1941,7 +1963,8 @@ adders share a factor (`commonFactor` above 1), since it plays like a smaller on
 half for +2, which often leaves every number even; one in twelve without adders), which
 costs little, since only built boards are judged. With an adder the final tile is odd ×
 2^e, the odd part drawn from `ODD_PARTS` (1, 3, 5 or 7 at weights 1, 1, 2 and 2,
-skipping 3 when every adder is +3) and e lowered by ⌊log2 odd⌋, and splitting a number
+skipping one that shares a factor with every adder, such as 3 beside +3 alone) and e
+lowered by ⌊log2 odd⌋, and splitting a number
 outside that odd family is `OFF_FAMILY` (8) times as likely, so the adder's partner
 does not stay the one number that gives its merge away. `normalize` then divides every number by the
 smallest: merges only compare numbers with each other or multiply them, so this keeps
@@ -1951,7 +1974,7 @@ boards with an adder are served as built.
 
 A `milestone` entry builds with `milestoneBuild` instead, after LinkedIn's daily boards,
 where each number reads as a snowball caught at some size. Its wildcards, adder reach and
-odd parts come from `MILESTONE_DRAWS[tier]`: on Medium three adders (+2 or +3 each, from
+odd parts come from `MILESTONE_DRAWS[tier]`: on Medium three adders (+1 to +5 each, from
 `ADDERS`) within `ADD_REACH` and odd parts from `ODD_PARTS`; on Hard any wildcards from
 `WILDCARDS`, adders meeting numbers up to 25 times what they add, and odd parts 1–25. The
 final tile is the smallest odd × 2^e of at least `MILESTONE.final` (48), or twice that,
@@ -1975,7 +1998,9 @@ path completes, so `firstTryWin` runs first, stopping past `FIRST_TRY_BUDGET` (1
 states), then the path with search allowed, on a solver limited to `HINT_BUDGET` (50000)
 states per call; a board that runs out is rejected. On the paths of 160 Hard puzzles a
 hint from scratch explores at most about 14k states, well inside the page solver's
-300000, and takes a median of 70 ms in Node (p90 0.5 s, worst 2.9 s).
+300000, and the slowest on each path takes a median of 0.21 s in Node (p90 1.1 s, worst
+2.4 s, four runs side by side). With only +2 and +3 the same seeds took 0.10 s, 0.6 s
+and 2.1 s for as many states: more adder amounts cost the techniques, not the search.
 
 Attempts are counted, never timed (`ATTEMPTS`: 150 / 800 / 2000), so `(difficulty,
 seed)` always gives the same puzzle in Node and the browser. The PRNG is the
@@ -1984,12 +2009,15 @@ seed are skipped by key. The async wrapper yields about every 40 ms for the prog
 bar. When no attempt fits the tier, `CURATED[tier][seed % n]` is used;
 `generator-check.js` re-verifies every curated board. Easy's and Medium's lists include
 boards with ×2 tiles and one with an adder, and Medium's one with two ×2; Hard's covers
-none to seven wildcards, ×4, adders and empty cells. Since the tiers were reshuffled
-about 9% of Easy attempts qualify, 3% of Medium's and 1% of Hard's (mean attempts 11, 31
-and 107; at most 58, 121 and 633), so 150, 800 and 2000 attempts run out about once in a
-million puzzles or less. With three or four runs side by side a puzzle takes a median of
-25 ms (Easy, worst 0.24 s of 300 seeds), 0.97 s (Medium, p90 2.9 s, worst 4.7 s of 100)
-and 0.70 s (Hard, p90 2.5 s, p99 5.3 s, worst 6.1 s of 300). Before that, about 2.5–3% of 4×4 attempts qualified for
+none to seven wildcards, ×4, adders and empty cells. With +1 to +5 about 10% of Easy
+attempts qualify, 3% of Medium's and 1% of Hard's (mean attempts 10, 35 and 115; at most
+55, 221 and 668 of 300 seeds), so 150, 800 and 2000 attempts run out about once in a
+million puzzles or less. With four runs side by side a Medium puzzle takes a median of
+0.53 s (p90 1.8 s, worst 4.8 s of 300 seeds) and a Hard one 0.44 s (p90 1.6 s, p99
+3.5 s, worst 4.6 s of 300); an Easy one alone takes 18 ms (worst 0.18 s). With the four
+wildcards and the tiers just reshuffled, three or four runs side by side took 25 ms
+(Easy, worst 0.24 s), 0.97 s (Medium, p90 2.9 s, worst 4.7 s of 100) and 0.70 s (Hard,
+p90 2.5 s, p99 5.3 s, worst 6.1 s of 300). Before that, about 2.5–3% of 4×4 attempts qualified for
 Medium and 1% for Hard (2000 and 3000 attempts: 2.5% and 0.9%), so 300 and 800 attempts
 ran out about once in a thousand puzzles or less; at 400, Hard ran out on 9 of 120 seeds. In Node a puzzle then took a median of 6 ms (Easy), 0.4 s (Medium)
 and 1.8 s (Hard); the p90 is 1.8 s and 4 s and the worst of 30 seeds 2.3 s and 11 s,
@@ -2031,8 +2059,8 @@ and gaps below 400 px and again below 340 px, on every puzzle page.
 Rectangular boards set `--sumbreak-aspect` (viewBox width / height) on the SVG, which keeps
 their proportions inside the same 420 px square as a square board. A ×2 or ×4 tile is
 drawn like any tile, violet with a white "×2" or "×4" (text boards say `x2`, `x4`), and
-the live region reads it as "×2" or "×4". An adder is orange (`#c2410c`) with "+2" or
-"+3". One help line (`sumbreakHelpWildHtml`) explains all four, and the help and hints
+the live region reads it as "×2" or "×4". An adder is orange (`#c2410c`) with "+1" to
+"+5". One help line (`sumbreakHelpWildHtml`) explains them all, and the help and hints
 draw them inline as small chips (`.sumbreak-chip`, violet; `.sumbreak-chip.add`,
 orange). Selecting a wildcard highlights every touching
 number; one with no number beside it shakes and says so. Links

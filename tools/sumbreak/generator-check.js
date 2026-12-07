@@ -79,7 +79,7 @@ function checkBoard(text, tier, label) {
     }
     const wilds = wildCount(board);
     assert.ok(wilds <= mostWilds(tier, board.rows * board.cols), `${label}: ${wilds} wildcards on ${shapeOf(board)}`);
-    assert.ok(board.cells.every((c) => c === R.EMPTY || c.type === 'num' || Gen.WILDCARDS.some(([w]) => c === w)), `${label}: only numbers, ×2, ×4, +2 and +3 tiles`);
+    assert.ok(board.cells.every((c) => c === R.EMPTY || c.type === 'num' || Gen.WILDCARDS.some(([w]) => c === w)), `${label}: only numbers, ×2, ×4 and +1 to +5 tiles`);
     if (!hasAdder(board)) {
         const values = board.cells.filter((c) => c && c.type === 'num').map((c) => c.value);
         assert.ok(values.every(Rules.isPowerOfTwo), `${label}: without adders every number is a power of two`);

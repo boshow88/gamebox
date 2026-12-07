@@ -19,7 +19,7 @@
     // ×N and +N in visible copy are drawn as small tiles, so Chinese text needs no spaces around them.
     const escapeHtml = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     const withChips = (text) => escapeHtml(text).replace(/×\d+|\+\d+/g, (m) => `<span class="sumbreak-chip${m[0] === '+' ? ' add' : ''}">${m}</span>`);
-    const X2 = withChips('×2'), X4 = withChips('×4'), P2 = withChips('+2'), P3 = withChips('+3');
+    const X2 = withChips('×2'), X4 = withChips('×4'), P1 = withChips('+1'), P3 = withChips('+3'), P5 = withChips('+5');
 
     Object.assign(PC.i18n.STRINGS.en, {
         sumbreakName: 'Sumbreak',
@@ -41,7 +41,7 @@
         sumbreakEmpty: 'empty', sumbreakBlocked: 'blocked', sumbreakIsSelected: 'selected', sumbreakIsTarget: 'can merge here',
         sumbreakHelp1: 'Merge two touching tiles with the same number: the tile you move disappears and the one it joins doubles.',
         sumbreakHelp2: 'Emptied cells stay empty and nothing slides, so plan which tiles meet. Reduce the board to a single tile to win.',
-        sumbreakHelpWildHtml: `${X2}, ${X4}, ${P2} and ${P3} tiles merge with any touching number, in either direction, and double, quadruple or add to it: drag 8 onto ${X2}, or ${X2} onto 8, to make 16; 5 and ${P3} make 8. They count as tiles, so each one must be used.`,
+        sumbreakHelpWildHtml: `${X2}, ${X4} and ${P1} to ${P5} tiles merge with any touching number, in either direction, and double it, quadruple it or add the number shown: drag 8 onto ${X2}, or ${X2} onto 8, to make 16; 5 and ${P3} make 8. They count as tiles, so each one must be used.`,
         sumbreakHelp3Html: 'Tap a tile, then a highlighted neighbour, or drag one onto the other. Keyboard: arrows move, <strong>Enter</strong> or <strong>Space</strong> selects and merges, <strong>Esc</strong> cancels, <strong>Ctrl+Z</strong> undoes.',
         sumbreakHelp4: 'Hint explains one merge you can work out; on Hard some steps have no simple explanation, and the hint then shows a merge that still wins. Once the position can no longer be solved, it says how many merges to undo. Reveal shows a full solution from the current position, or warns that there is none.',
         sumbreakWhyFinal: 'Two tiles left: merging them finishes the puzzle, in either direction.',
@@ -111,7 +111,7 @@
         sumbreakEmpty: '空格', sumbreakBlocked: '障礙', sumbreakIsSelected: '已選取', sumbreakIsTarget: '可併入',
         sumbreakHelp1: '把兩個相鄰且數字相同的方塊合併：移動的那塊消失，被併入的那塊數字加倍。',
         sumbreakHelp2: '清空的格子會一直空著，方塊也不會滑動，要先想好哪些方塊該碰在一起。最後只剩一塊即過關。',
-        sumbreakHelpWildHtml: `${X2}、${X4}、${P2}、${P3}方塊可以和任何相鄰的數字合併，方向不拘，讓它變成兩倍、四倍，或加上2、3：把8拖到${X2}上，或把${X2}拖到8上，都會變成16；5和${P3}合併會變成8。它們也各算一塊，每個都要用掉才能過關。`,
+        sumbreakHelpWildHtml: `${X2}、${X4}和${P1}到${P5}方塊可以和任何相鄰的數字合併，方向不拘，讓它變成兩倍、四倍，或加上方塊上的數：把8拖到${X2}上，或把${X2}拖到8上，都會變成16；5和${P3}合併會變成8。它們也各算一塊，每個都要用掉才能過關。`,
         sumbreakHelp3Html: '點一個方塊，再點標示的鄰居；也可以直接拖過去。鍵盤：方向鍵移動，<strong>Enter</strong>或<strong>空白鍵</strong>選取並合併，<strong>Esc</strong>取消，<strong>Ctrl+Z</strong>復原。',
         sumbreakHelp4: '「提示」會說明一步推得出來的合併；困難模式有些步驟沒有簡單的推理，這時提示只會標出一步仍能過關的合併。局面已經無解時，會告訴你要復原幾步。「解答」會顯示從目前局面到完成的一組解法，無解時則會提醒。',
         sumbreakWhyFinal: '只剩兩塊：把它們合併就完成了，方向不拘。',
