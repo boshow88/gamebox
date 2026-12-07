@@ -7,7 +7,7 @@
     <link rel="icon" type="image/svg+xml" href="../favicon.svg">
     <link rel="stylesheet" href="../css/common.css">
     <link rel="stylesheet" href="../css/arcade.css">
-    <link rel="stylesheet" href="../css/trash-toss.css">
+    <link rel="stylesheet" href="../css/trash-toss.css?v=2">
     <link rel="stylesheet" href="../css/room-lobby.css">
 </head>
 <body>
@@ -49,7 +49,16 @@
             <div id="tt-qa-legend" class="tt-qa-legend" data-i18n="ttQaLegend" hidden>Green: current · Orange: previous · Blue: no wind</div>
             <span class="tt-field-debris" id="tt-debris"></span>
             <span class="tt-field-cleaning" id="tt-cleaning" hidden></span>
-            <div class="tt-field-event" id="tt-event" role="status" hidden><strong><svg class="tt-event-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><!-- custom: spiral (hurricane) and narrowing funnel (tornado) --><path class="tt-icon-hurricane" d="M12 12a1.5 1.5 0 1 1 3 0a3.5 3.5 0 1 1-7 0a5.5 5.5 0 1 1 11 0a7.5 7.5 0 1 1-15 0"/><path class="tt-icon-tornado" d="M3 4h18M5 8.5h14M7.5 13h9M10 17.5h5M12 21h2"/></svg><span id="tt-event-title"></span></strong><small id="tt-event-hint"></small></div>
+            <div class="tt-field-event" id="tt-event" role="status" hidden>
+                <strong>
+                    <svg class="tt-event-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                        <path class="tt-icon-hurricane" d="M12 12a1.5 1.5 0 1 1 3 0a3.5 3.5 0 1 1-7 0a5.5 5.5 0 1 1 11 0a7.5 7.5 0 1 1-15 0"/>
+                        <path class="tt-icon-tornado" d="M3 4h18M5 8.5h14M7.5 13h9M10 17.5h5M12 21h2"/>
+                    </svg>
+                    <span id="tt-event-title"></span>
+                </strong>
+                <small id="tt-event-hint"></small>
+            </div>
             <div class="overlay" id="overlay" hidden><div class="overlay-card">
                 <span class="overlay-badge" id="overlay-badge" aria-hidden="true"></span>
                 <h2 class="overlay-title" id="overlay-title"></h2><p class="overlay-message" id="overlay-message"></p>
