@@ -1891,13 +1891,14 @@ Calibration (`tools/sumbreak/calibrate.js`, 40 random boards per kind) found:
   Hard seeds), Medium took a median of 1.1 s against 0.9 s (worst 7.9 s against 5.8 s)
   and Hard 0.75 s against 0.68 s (worst 6.3 s against 5.2 s). Every tier's puzzle per
   seed changes.
-- 4×5 and 5×4 on Hard. With only 4×5 drawn (40 seeds each, four runs side by side),
+- 4×5 on Hard. With only 4×5 drawn (40 seeds each, four runs side by side),
   candidates are harder than on 4×4: the first-try chance of boards reaching it has a
   median of 14% on Medium (22% on 4×4) and 4% on Hard (11%), and served puzzles stay in
   range (Medium 8%, Hard 1%). Medium took 2.6 s a puzzle (p90 7.1 s, worst 11 s) against
   0.5 s, so it stays 4×4. Hard took 1.0 s (worst 8.6 s) against 0.4 s and needs fewer
-  attempts (63 against 127), so Hard draws 4×4 at weight 3 and each of 4×5 and 5×4 at 1,
-  milestone builds leave 2–4 cells empty on either (`MILESTONE.holes`), and
+  attempts (63 against 127), so Hard draws 4×4 at weight 3 and 4×5 at 2 (at first 4×5
+  and 5×4 at 1 each, measured below), milestone builds leave 2–4 cells empty on either
+  (`MILESTONE.holes`), and
   `WILD_COUNTS.hard[20]` is weighted from rates measured there. Full 4×5 builds with six
   to eight wildcards took 65% of judging time for 9% of puzzles (16 s per puzzle with
   eight), mostly in `firstTryWin`, where one solver call could run to 50k states (14 s)
@@ -1907,6 +1908,16 @@ Calibration (`tools/sumbreak/calibrate.js`, 40 random boards per kind) found:
   in Node; the page's solver learns the stored solution, and with it the slowest hint on
   25 such puzzles took 2.0 s (p90 0.57 s), with the same steps. Hard seeds change; Easy
   and Medium give the same puzzles (seeds 1–40 compared).
+- Boards never taller than wide. A 4×5 board on a phone is about 140 px shorter than a
+  5×4 one, so the difficulty buttons, the board and the hint fit on screen together, and
+  its cells stay over 44 px at 320 px; on a computer the board fits the same 420 px
+  square at the same cell size and leaves the page shorter. So Hard draws 4×5 at the
+  weight 4×5 and 5×4 had together, Easy 3×4 at the weight 3×4 and 4×3 had, and the curated
+  4×3 Easy board is turned to 3×4 (orthogonal merges make it the same puzzle). Side by
+  side over Hard seeds 1–150 the two took the same time (mean 0.87 s against 0.86 s,
+  worst 4.1 s against 3.7 s), and Easy keeps its measures (first-try 28/47/73% over 300
+  seeds). Easy seeds whose attempts drew 4×3 change (51 of the first 100); Medium's do
+  not.
 
 With 30 seeds per tier, generated waste (p10–p90) runs 0 (Easy), 90–1459 (Medium) and
 126–1562 (Hard). The first-try chance
@@ -1955,8 +1966,8 @@ and ×4 in 12%, and first-try 3/9/17%. Hard has none to eight wildcards (2, 7, 1
 multipliers only, 13% adders only), each adder in 30–40% of puzzles, 0, 1, 2, 3 and
 more search steps in 4, 13, 26, 20 and 37%, first-try 0/0.6/4.2%, a largest starting
 number of 36/384/4096 and a last tile of 160/1792/8192.
-With 4×5 and 5×4 on Hard, over 300 seeds none falls back to `CURATED`; 54% of Hard
-puzzles are 4×5 or 5×4, none to eight wildcards end 1, 12, 13, 10, 12, 17, 15, 15 and 5%,
+With 4×5 and 5×4 on Hard (at 1 each), over 300 seeds none falls back to `CURATED`; 54% of
+Hard puzzles are 4×5 or 5×4, none to eight wildcards end 1, 12, 13, 10, 12, 17, 15, 15 and 5%,
 63% are milestone boards (72% of the 4×5 and 5×4 ones), 64% mix multipliers and adders,
 first-try is 0/0.6/3.7% (4×4 0/0.9/3.8%, 4×5 and 5×4 0/0.4/3.6%), and the largest
 starting number is 32/448/3072 and the last tile 152/1792/8192.
@@ -1964,7 +1975,7 @@ starting number is 32/448/3072 and the last tile 152/1792/8192.
 ### Generation
 
 Each attempt draws a shape from `SHAPES[tier]` (`[rows, cols, weight]`: Easy 3×3 ×2,
-3×4, 4×3; Medium 4×4; Hard 4×4 ×4, 4×5, 5×4), a number of wildcard tiles from `WILD_COUNTS[tier][cells]`
+3×4 ×2; Medium 4×4; Hard 4×4 ×3, 4×5 ×2; never taller than wide), a number of wildcard tiles from `WILD_COUNTS[tier][cells]`
 (`[count, weight]`: Easy 3×3 none or one, 3×4 none ×2, one, two; Medium none ×11, one ×3,
 two ×3, `[2, 2, 'twin']` and `[3, 8, 'milestone']`; Hard every count from none to eight,
 full and `milestone`, weighted against how often each qualifies, with full 4×5 and 5×4
@@ -2007,7 +2018,7 @@ with chance `MILESTONE.keep` (0.7), else both halves roll on; a wildcard steps a
 number up, and the number it splits off halves before it takes another wildcard, so
 there are no 17, 19, 21 ladders. When no active tile can split, the milestones may split
 again. The build stops with 2–4 cells empty (`MILESTONE.holes`: 12–14 tiles on 4×4, 16–18
-on 4×5 and 5×4), and is dropped when it gets stuck with more empty, leaves a wildcard unplaced, gives an adder
+on 4×5), and is dropped when it gets stuck with more empty, leaves a wildcard unplaced, gives an adder
 board a common factor or leaves a whole row or column empty (that board plays like a
 3×4). Boards without adders are normalized. Builds whose last tile exceeds `MAX_TILE`
 (9999) are dropped before judging. Milestone boards go through the same `judge`. `judge`

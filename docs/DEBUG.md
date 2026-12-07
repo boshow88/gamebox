@@ -765,7 +765,7 @@ from 4 to 48, adder builds never have a factor shared by every number and adder,
 part 3 with only a +3 builds nothing, and a count means that many ×2 tiles), milestone
 builds over 300 draws of three adders and 1200 of Hard's (one to eight of any wildcard,
 adders reaching 25, odd parts up to 25; more than 100 built, some with multipliers and
-some mixing them with adders) and 1000 of Hard's on 4×5 and 5×4: at most 4 cells empty
+some mixing them with adders) and 1000 of Hard's on 4×5: at most 4 cells empty
 and no more tiles than asked, no empty row or column,
 exactly the wildcards asked for, no common factor, a solution down to the final tile
 (over a power of two on boards without adders) in which an adder meets numbers only
@@ -777,9 +777,9 @@ one are left as built, and no served or curated board with an adder has a common
 final tiles (a power of two without an adder, with one an odd part the build draws, and
 at most `MAX_TILE`), determinism, ids, solution replay,
 and the
-shapes and wildcards each tier may use over seeds 1–8 (Medium: 4×4 with and without
+shapes (never taller than wide) and wildcards each tier may use over seeds 1–8 (Medium: 4×4 with and without
 wildcards, at most three, some with two, some with two equal adders and some milestone
-boards; Hard: 4×4, 4×5 and 5×4, at most eight, some with five or more and some milestone
+boards; Hard: 4×4 and 4×5, at most eight, some with five or more and some milestone
 boards; ×2, ×4 and +1 to +5 must all be served).
 Only a tier with milestone builds may serve a board that starts with empty cells, and
 only with 2–4 of them, as many wildcards as one of its milestone entries draws, of the
@@ -805,7 +805,7 @@ numbered from 1, that step 1 is ringed, drawn stronger and matches the puzzle's 
 that after a merge the rings move to a winning merge and the numbering restarts, that
 the last two tiles are ringed, that no arrow is drawn, and the "No solution from here"
 warning.
-The main flow uses a 3×4 or 4×3 board of numbers only and checks its proportions. On
+The main flow uses a 3×4 board of numbers only and checks its proportions. On
 a Medium board with a ×4 tile it checks the violet multiplier tiles, the keyboard read-out
 of the ×4, a number dragged onto the ×4 (quadrupled in the ×4's cell), a multiplier
 selected (every touching number highlighted) and merged onto a number (multiplied in
@@ -829,7 +829,7 @@ must be drawn as a small tile (adders in orange), and the Chinese help and hint
 must have no ASCII spaces next to Chinese text. Touch is
 tested at 375 and 320 px on a 4×4 and a rectangular board, with no horizontal
 overflow: the page must not widen past the screen and the top bar must fit inside it.
-Hard's first 4×5 and 5×4 puzzles must fit at both widths too, with cells at least 44 px.
+Hard's first 4×5 puzzle must fit at both widths too, with cells at least 44 px.
 The other puzzle pages share that top bar, so each is also loaded at 320 px and must fit.
 Finally it checks the launcher card (marked playable, and a click opens the game with
 no WIP gate) and smoke-loads the other puzzle pages. Every UI merge is mirrored by the Node engine and the rendered board

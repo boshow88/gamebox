@@ -1,7 +1,7 @@
 /**
  * Sumbreak — puzzle generator.
  *
- * Each difficulty draws a board shape from SHAPES (Easy 3×3 to 4×3, Medium 4×4, Hard 4×4 to 5×4; any
+ * Each difficulty draws a board shape from SHAPES (Easy 3×3 or 3×4, Medium 4×4, Hard 4×4 or 4×5; any
  * may carry ×2, ×4 or +1 to +5 tiles), then:
  * 1. Reverse construction: start from one tile holding the target total and repeatedly undo
  *    a forward merge (REVERSE_OPS) until every cell is filled. Each step is checked to be the
@@ -261,14 +261,16 @@
 
     const TIERS = ['easy', 'medium', 'hard'];
     // Board shapes per difficulty as [rows, cols, weight]. Only boards of 4×4 and up reach the
-    // waste Medium and Hard need (tools/sumbreak/calibrate.js). Hard also takes 4×5 and 5×4:
-    // their candidates are harder (a median first-try chance of 4% against 11% on 4×4) and
-    // qualify on 1.6% of attempts against 0.9%, so at a third of the weight each they serve
-    // about half of Hard. Medium stays 4×4, where it is several times faster.
+    // waste Medium and Hard need (tools/sumbreak/calibrate.js). Hard also takes 4×5: its
+    // candidates are harder (a median first-try chance of 4% against 11% on 4×4) and qualify
+    // on 1.6% of attempts against 0.9%, so at two thirds of the weight it serves about half of
+    // Hard. Medium stays 4×4, where it is several times faster. Boards are never taller than
+    // wide: a phone then shows the difficulty buttons, the board and the hint together, with
+    // cells still over 44 px at 320 px, and on a computer the board is no taller than a square.
     const SHAPES = {
-        easy: [[3, 3, 2], [3, 4, 1], [4, 3, 1]],
+        easy: [[3, 3, 2], [3, 4, 2]],
         medium: [[4, 4, 1]],
-        hard: [[4, 4, 3], [4, 5, 1], [5, 4, 1]],
+        hard: [[4, 4, 3], [4, 5, 2]],
     };
     // Final tile exponents (the last tile is 2^e before normalizing) by cell count, and how
     // many wildcard tiles each tier's boards get, by cell count as [count, weight] or
@@ -307,9 +309,9 @@
     // each entry weighted against how often its attempts qualify (a third of full builds with
     // three wildcards, under 1% with eight, 0.06% of milestone builds with eight), so each count
     // from one to eight ends 5–17% of Hard's puzzles and none about 1%. Nearly two thirds are
-    // milestone boards, and two thirds mix multipliers and adders. 4×5 and 5×4 are weighted the same way
-    // from their own rates (a quarter of full builds with three or four wildcards, 0.4% of
-    // milestone builds with eight), but their full builds stop at five: with six to eight, a
+    // milestone boards, and two thirds mix multipliers and adders. 4×5 is weighted the same way
+    // from its own rates (a quarter of full builds with three or four wildcards, 0.4% of
+    // milestone builds with eight), but its full builds stop at five: with six to eight, a
     // candidate's first-try chance takes seconds, and such builds took two thirds of Hard's
     // time for a tenth of its puzzles. Milestone builds place six to eight there at twice the
     // weight instead.
@@ -444,7 +446,7 @@
     // lists candidates; tools/sumbreak/generator-check.js re-verifies them).
     const CURATED = {
         easy: [
-            '2 1 1/1 1 4/1 1 4', '1 1 1/2 2 1/8 4 4/16 8 16', '8 4 2/4 x2 1/4 4 1',
+            '2 1 1/1 1 4/1 1 4', '1 2 8 16/1 2 4 8/1 1 4 16', '8 4 2/4 x2 1/4 4 1',
             '2 2 4/16 x4 1/32 2 2', '14 +2 12/56 7 7/112 7 7', '4 16 16 2/4 8 x2 2/1 1 2 4',
         ],
         medium: [

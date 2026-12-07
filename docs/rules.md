@@ -1464,8 +1464,9 @@ LinkedIn's ×2, +2 and +3 wildcards and adds ×4, +1, +4 and +5; it has no minus
 
 ### Board
 
-- The difficulty picks the grid: **Easy** is 3×3, sometimes 3×4 or 4×3; **Medium**
-  is 4×4; **Hard** is 4×4 about half the time, else 4×5 or 5×4. Apart from a few empty
+- The difficulty picks the grid: **Easy** is 3×3 or 3×4; **Medium** is 4×4; **Hard**
+  is 4×4 or 4×5, about half each. Rectangular boards are always wider than tall (3 rows
+  of 4, 4 rows of 5), on phones and computers alike. Apart from a few empty
   cells on some Medium and Hard puzzles
   (below), every cell starts with a number tile or a **wildcard tile**: a violet
   **multiplier** (×2 or ×4) or an orange **adder** (+1 to +5). Without an
@@ -1482,7 +1483,7 @@ LinkedIn's ×2, +2 and +3 wildcards and adds ×4, +1, +4 and +5; it has no minus
   puzzle have wildcard tiles. Adders appear in about one Easy puzzle in six, two
   thirds of Medium puzzles and three quarters of Hard puzzles, each of +1 to +5 about
   as often; the rest of the wildcards are multipliers, ×2 about twice as often as ×4.
-  3×3 boards have at most one wildcard, 3×4 and 4×3 boards rarely two, and Medium
+  3×3 boards have at most one wildcard, 3×4 boards rarely two, and Medium
   boards up to three; about a third of Medium puzzles have two, and about one in nine
   the same adder twice (two +2, say). Hard has no set limit: anything from none
   to eight wildcards, five or more in about half its puzzles, and two thirds of them

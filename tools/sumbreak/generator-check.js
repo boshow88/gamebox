@@ -188,11 +188,11 @@ function checkBoard(text, tier, label) {
         checkMilestone(b, final, wilds, tiles, `hard milestone build ${n}`, hard.reach);
     }
     assert.ok(hardBuilt > 100 && multiplied > 60 && mixed > 8, `hard milestone builds checked (${hardBuilt}/1200, ${multiplied} with multipliers, ${mixed} mixed)`);
-    // The same draws on Hard's 4×5 and 5×4 boards leave as many cells empty.
+    // The same draws on Hard's 4×5 boards leave as many cells empty.
     let wideBuilt = 0;
     for (let n = 0; n < 1000; n++) {
-        const [rows, cols] = n % 2 ? [4, 5] : [5, 4];
-        const wilds = Array.from({ length: 1 + (Math.floor(n / 2) % 8) }, () => hard.wilds[Math.floor(rng() * hard.wilds.length)][0]);
+        const [rows, cols] = [4, 5];
+        const wilds = Array.from({ length: 1 + (n % 8) }, () => hard.wilds[Math.floor(rng() * hard.wilds.length)][0]);
         const amounts = wilds.filter((w) => w.type === 'add').map((w) => w.amount);
         const odds = hard.odds.map(([o]) => o).filter((o) => amounts.some((k) => gcd(o, k) === 1));
         let final = amounts.length ? odds[n % odds.length] : 1;
@@ -203,7 +203,7 @@ function checkBoard(text, tier, label) {
         wideBuilt++;
         checkMilestone(b, final, wilds, tiles, `hard ${rows}×${cols} milestone build ${n}`, hard.reach);
     }
-    assert.ok(wideBuilt > 30, `hard 4×5 and 5×4 milestone builds checked (${wideBuilt}/1000)`);
+    assert.ok(wideBuilt > 30, `hard 4×5 milestone builds checked (${wideBuilt}/1000)`);
     assert.equal(emptyLine(R.parse('1 1 . ./2 . . ./2 . . ./4 . . .')), true);
     assert.equal(emptyLine(R.parse('1 . . ./. 1 . ./. . 1 ./. . . 1')), false);
 }
@@ -306,7 +306,8 @@ assert.ok(Math.min(...chances.easy) > median(chances.medium) && median(chances.m
 assert.ok(searches.hard.some((n) => n > 0), `hard serves steps no technique explains (${searches.hard})`);
 assert.ok(shapes.easy.has('3×3') && [...shapes.easy].some((s) => s !== '3×3'), `easy shapes ${[...shapes.easy]}`);
 assert.ok(shapes.medium.has('4×4') && shapes.medium.has('4×4 wild') && shapes.medium.size === 2, `medium shapes ${[...shapes.medium]}`);
-assert.ok(['4×4', '4×5', '5×4'].every((s) => [...shapes.hard].some((h) => h.startsWith(s))) && [...shapes.hard].every((s) => /^(4×4|4×5|5×4)/.test(s)), `hard shapes ${[...shapes.hard]}`);
+assert.ok(Gen.TIERS.every((t) => Gen.SHAPES[t].every(([rows, cols]) => rows <= cols)), 'no tier draws a board taller than wide');
+assert.ok(['4×4', '4×5'].every((s) => [...shapes.hard].some((h) => h.startsWith(s))) && [...shapes.hard].every((s) => /^(4×4|4×5)/.test(s)), `hard shapes ${[...shapes.hard]}`);
 for (const tier of Gen.TIERS) assert.ok([...shapes[tier]].some((s) => s.endsWith(' wild')), `${tier} serves wildcard tiles (${[...shapes[tier]]})`);
 assert.ok(wildCounts.medium.has(2), `medium serves boards with two wildcards (${[...wildCounts.medium]})`);
 assert.ok(Math.max(...wildCounts.hard) >= 5, `hard serves boards with many wildcards (${[...wildCounts.hard]})`);
