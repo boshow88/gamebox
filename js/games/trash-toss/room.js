@@ -216,7 +216,7 @@
                         const old = current.game, match = old.outcome.match, last = old.last.slice();
                         if (!old.shot.timeout) {
                             const s = environment(old, old.world);
-                            last[old.active] = { angle: old.shot.angle, power: old.shot.power, item: s.item, grams: s.grams, scene: s.scene, wind: s.wind, weather: s.weather };
+                            last[old.active] = { angle: old.shot.angle, power: old.shot.power, item: s.item, grams: s.grams, scene: s.scene, wind: s.wind, weather: s.weather, event: s.event };
                         }
                         const game = Object.assign({}, old, { match, last, round: match.round, active: match.active, seq: old.seq + 1,
                             status: match.over ? 'over' : 'aim', turnStartedAt: at, world: clone(old.outcome.world) });

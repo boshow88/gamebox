@@ -747,6 +747,25 @@
                 }
             }
         }
+        // A translucent swaying funnel with spinning rings, dust kicked up at its base.
+        function drawTornado(scene, time) {
+            const funnel = R.tornadoAt(scene, time);
+            if (!funnel || !visible(funnel.x, funnel.top + 30)) return;
+            const ground = W.floor, color = layout.outdoor ? '#5f665f' : '#8c806e', rings = 16;
+            const at = f => ({ x: funnel.x + Math.sin(time * 2.4 + f * 8.8) * 7 * f, y: ground - funnel.height * f, half: funnel.base + (funnel.top - funnel.base) * f });
+            ctx.save(); ctx.fillStyle = color;
+            ctx.globalAlpha = .25; ctx.beginPath(); ctx.ellipse(funnel.x, ground - 2, funnel.base * 3.4, 7, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = .2; ctx.beginPath();
+            for (let i = 0; i <= rings; i++) { const p = at(i / rings); i ? ctx.lineTo(p.x - p.half, p.y) : ctx.moveTo(p.x - p.half, p.y); }
+            for (let i = rings; i >= 0; i--) { const p = at(i / rings); ctx.lineTo(p.x + p.half, p.y); }
+            ctx.closePath(); ctx.fill();
+            ctx.globalAlpha = .6; ctx.strokeStyle = color; ctx.lineWidth = 2.5;
+            for (let i = 1; i <= rings; i++) {
+                const f = i / rings, p = at(f), spin = (time * 4 + i * .7) % (Math.PI * 2);
+                ctx.beginPath(); ctx.ellipse(p.x, p.y, p.half, 2.5 + 4 * f, 0, spin, spin + Math.PI * 1.3); ctx.stroke();
+            }
+            ctx.restore();
+        }
         const CARRIED_PROPS = new Set(['files', 'laundry', 'cart', 'umbrella', 'planks', 'wheelbarrow']);
         function overview(model, boxes) {
             const y = W.height, width = frameWidth(), scale = width / Math.max(worldWidth, width);
@@ -770,6 +789,8 @@
             for (const p of model.debris) circle(p.x * scale, y + 37 - Math.min(24, p.y * .05), 2.5, '#8a9280');
             if (model.trail && model.trail.length) line(model.trail.map(p => [p.x * scale, y + 37 - R.clamp(p.y * .05, 0, 24)]), '#4b8b7790', 2);
             circle(W.launchX * scale, y + 37, 5, '#3e8c7b');
+            const funnel = R.tornadoAt(model.scene, model.time);
+            if (funnel) circle(funnel.x * scale, y + 24, 5, '#6f746d');
             // Every person and animal gets a dot; carried props do not. Flyers sit on the top row.
             for (const box of boxes) {
                 if (CARRIED_PROPS.has(box.id)) continue;
@@ -799,7 +820,8 @@
             const rain = model.visualRain == null ? scene.rain : model.visualRain;
             if (rain) { ctx.fillStyle = '#6c8d9e22'; ctx.globalAlpha = rain / 1.6; ctx.fillRect(cameraX, cameraY, width, height); ctx.globalAlpha = 1; }
             if (Math.abs(scene.wind) > 1) {
-                const magnitude = Math.abs(scene.wind), direction = Math.sign(scene.wind);
+                // Streak speed and length stop growing past gale force; a hurricane reads through the flag and rain.
+                const magnitude = Math.min(Math.abs(scene.wind), 160), direction = Math.sign(scene.wind);
                 ctx.save(); ctx.globalAlpha = .10 + Math.min(magnitude, 100) / 700;
                 for (let i = 0; i < Math.min(15, Math.ceil(magnitude / 15) * worldWidth / W.width); i++) {
                     const wrap = worldWidth + 140;
@@ -819,6 +841,7 @@
                 ctx.setLineDash([2, 7]); line(model.reference.map(p => [p.x, W.floor - p.y]), '#467eafb0', 2); ctx.setLineDash([]);
             }
             if (!model.qa && visible(FLAG_X, 40)) windFlag(scene, model.time, layout.outdoor);
+            drawTornado(scene, model.time);
             scene.bins.forEach(b => drawBin(b, false));
             if (model.players === 2 && visible(22, 80)) {
                 ctx.save(); ctx.translate(22, W.floor); ctx.scale(.78, .78); ctx.translate(-22, -W.floor);
@@ -866,11 +889,11 @@
                 text('−5', event.x, W.floor - event.y - 35 - age * 28, 32, '#a05043', 'center'); ctx.restore();
             }
             if (rain) {
-                const count = Math.round(35 * rain);
+                const count = Math.round(35 * rain), drift = R.clamp(scene.wind, -160, 160);
                 for (let i = 0; i < count; i++) {
-                    const x = cameraX + ((i * 103 + model.time * (40 + scene.wind * 2)) % width + width) % width;
+                    const x = cameraX + ((i * 103 + model.time * (40 + drift * 2)) % width + width) % width;
                     const y = cameraY + (i * 79 + model.time * 480) % height;
-                    line([[x, y], [x + scene.wind * .15 + 3, y + 14]], '#6e95a75c', 1.5);
+                    line([[x, y], [x + drift * .15 + 3, y + 14]], '#6e95a75c', 1.5);
                 }
             }
             ctx.restore();

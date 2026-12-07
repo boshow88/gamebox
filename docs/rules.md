@@ -556,6 +556,17 @@ predicted landing point. Previous angle and power remain visible.
   (outdoors) or paper streamers (indoors) beside the thrower hang in calm air and lift and flutter
   faster as the wind strengthens. Weight is inside the field, with the active player’s previous object/grams shown
   faintly alongside it, just like previous wind.
+- **Rare events** (each about 8% of rounds, every scene, drawn from their own seeded stream so
+  both throws of a round share them and ordinary rounds keep their weather):
+  - **Hurricane** (indoors: *A/C meltdown* in the office, *Runaway fan* in the living room): a
+    2000-strength tailwind toward the bins, with heavy rain outdoors. Normal throws are blown off
+    the field; a gentle tap may ride the wind into a bin. Heavy objects barely move.
+    `balance-check` requires most objects in every scene to keep at least one bin within reach.
+    The CPU also tries low power in a hurricane.
+  - **Tornado** (indoors: *indoor whirlwind*): a funnel drifting slowly across the middle of the
+    field. Trash that enters is lifted to the top and flung on a seeded, repeatable path; it then
+    flies normally and may still land in a bin and score. The minimap marks the funnel.
+  Physics QA never has events.
 - Objects rotate in a seeded ten-item order; each type always uses its fixed native weight.
   Each scene has its own item pool; next object and actual grams remain visible.
   All scenes use the same launch multiplier. The living room's closer targets need less power;

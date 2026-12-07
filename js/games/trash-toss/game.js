@@ -26,6 +26,8 @@
             ttHitContinue: 'Collision −5. Still in flight — a basket can still score.',
             ttMaterial: (name, grams) => name + ' · ' + grams + 'g', ttNext: label => 'Next: ' + label,
             ttCalmWeather: 'Calm', ttBreezeWeather: 'Breeze', ttStrongWeather: 'Strong wind', ttRainWeather: 'Rain', ttStormWeather: 'Wind & rain',
+            ttHurricaneWeather: 'Hurricane!', ttAcMeltdownWeather: 'A/C meltdown!', ttFanMeltdownWeather: 'Runaway fan!', ttTornado: 'Tornado', ttWhirlwind: 'Indoor whirlwind',
+            ttFlungBasket: points => 'Flung by the whirlwind… and in! +' + points, ttFlungMiss: 'Caught by the whirlwind and flung away.',
             ttWeather: 'Weather and wind', ttRainEffect: 'Rain increases air resistance', ttDebris: n => n + (n === 1 ? ' piece' : ' pieces') + ' on the field',
             ttFiles: 'the files', ttUmbrella: 'the umbrella', ttBlocked: 'Blocked by earlier trash. Try a higher arc.',
             ttStrength: 'CPU strength', ttEasy: 'Easy', ttNormal: 'Normal', ttHard: 'Hard', ttNew: 'New game', ttRound: 'Round', ttBestFive: 'Best five rounds',
@@ -70,6 +72,8 @@
             ttHitContinue: '碰撞扣５分，仍在飛行，入桶還能得分。',
             ttMaterial: (name, grams) => name + '・' + grams + 'g', ttNext: label => '下一投：' + label,
             ttCalmWeather: '微風', ttBreezeWeather: '和風', ttStrongWeather: '強風', ttRainWeather: '下雨', ttStormWeather: '風雨',
+            ttHurricaneWeather: '颶風！', ttAcMeltdownWeather: '冷氣暴走！', ttFanMeltdownWeather: '電扇失控！', ttTornado: '龍捲風', ttWhirlwind: '室內旋風',
+            ttFlungBasket: points => '被旋風甩進桶！加' + points + '分', ttFlungMiss: '被旋風捲走，甩飛了。',
             ttWeather: '天氣與風力', ttRainEffect: '雨天增加空氣阻力', ttDebris: n => '場上垃圾：' + n + '件',
             ttFiles: '文件堆', ttUmbrella: '雨傘', ttBlocked: '被之前的垃圾擋住了，試著提高拋物線。',
             ttStrength: '電腦強度', ttEasy: '簡單', ttNormal: '普通', ttHard: '困難', ttNew: '新遊戲', ttRound: '回合', ttBestFive: '五回合最佳',
@@ -235,7 +239,7 @@
         drag = null; view.follow();
         ball = R.launch(scene, angle, power, worldTime); trail = [{ x: ball.x, y: ball.y }];
         last[match.active] = { angle, power, item: scene.item, grams: scene.grams,
-            scene: scene.scene, wind: scene.wind, weather: scene.weather }; phase = 'flight'; AC.audio.play('click'); sync();
+            scene: scene.scene, wind: scene.wind, weather: scene.weather, event: scene.event }; phase = 'flight'; AC.audio.play('click'); sync();
     }
     function startQaThrow(input) {
         if (!isQa() || !shell.isPlaying() || phase !== 'aim') return;
@@ -268,6 +272,7 @@
     function resultText() {
         if (!result) return '';
         if (isQa()) return scene.freeFlight ? t('ttQaFreeComplete') : result.kind === 'basket' ? t('ttQaBasket', result.points) : t('ttQaComplete');
+        if (result.flung) return result.kind === 'basket' ? t('ttFlungBasket', result.points) : t('ttFlungMiss');
         if (result.kind === 'basket') return result.penalty ? t('ttBasketAfterHit', result.basketPoints) : t('ttBasket', result.points);
         if (result.kind === 'timeout') return t('ttTimeout');
         if (result.kind === 'obstacle') return t('ttObstacle', t(OBSTACLE_NAMES[result.obstacle]));
@@ -323,7 +328,12 @@
         putText('tt-turn', isQa() ? t('ttQaName') : practice ? t('ttPractice') : t('ttTurn', playerName(match.active)));
         putText('tt-turn-order', practice ? '' : t(match.turn === 0 ? 'ttFirstThrow' : 'ttSecondThrow'));
     }
-    function weatherName(s) { return t('tt' + s.weather[0].toUpperCase() + s.weather.slice(1) + 'Weather'); }
+    // Indoors a hurricane is the A/C (office) or the fan (living room) running wild; a tornado is a whirlwind.
+    function weatherName(s) {
+        const indoor = !R.SCENES[s.scene].outdoor;
+        const key = s.weather === 'hurricane' && indoor ? s.scene === 'living' ? 'ttFanMeltdown' : 'ttAcMeltdown' : 'tt' + s.weather[0].toUpperCase() + s.weather.slice(1);
+        return t(key + 'Weather') + (s.event === 'tornado' ? ' · ' + t(indoor ? 'ttWhirlwind' : 'ttTornado') : '');
+    }
     function syncConditions() {
         const job = cleaning.active;
         if (unchanged('conditions', scene, match, previousThrow, debris.length, job, job && job.cleared, job && worldTime >= job.arriveAt, AC.i18n.locale)) return;

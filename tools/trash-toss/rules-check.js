@@ -121,7 +121,37 @@ for (let t = 0; t < 72; t += .1) {
 assert.ok(sightings.filter(Boolean).length < sightings.length / 2, 'Bird leaves quiet intervals between passes');
 assert.ok(Math.max(...heights) - Math.min(...heights) > 200, 'Bird alternates high and low flight');
 assert.equal(new Set(rounds.map(s => s.item)).size, 10, 'All ten scene items rotate before repetition');
-assert.equal(new Set(rounds.map(s => s.weather)).size, 6, 'Outdoor cycle visits all weather profiles');
+assert.equal(new Set(rounds.filter(s => !s.event).map(s => s.weather)).size, 6, 'Outdoor cycle visits all weather profiles');
+// Rare events: own seeded stream, about 8% each, same for both throws of a round.
+{
+    const counts = { hurricane: 0, tornado: 0, none: 0 };
+    for (let seed = 1; seed <= 400; seed++) for (let round = 1; round <= 5; round++) counts[R.scenario({ scene: 'park' }, round, seed).event || 'none']++;
+    for (const event of ['hurricane', 'tornado']) assert.ok(counts[event] > 120 && counts[event] < 200, event + ' appears in about 8% of rounds: ' + counts[event] + '/2000');
+    let hurricane = null, tornado = null;
+    for (let seed = 1; !hurricane || !tornado; seed++) {
+        const s = R.scenario({ scene: 'arena' }, 1, seed);
+        if (s.event === 'hurricane' && !hurricane) hurricane = s;
+        if (s.event === 'tornado' && !tornado) tornado = s;
+        // Ordinary rounds keep exactly the weather they had before events existed.
+        if (!s.event) assert.ok(R.WEATHER[s.weather] && Math.abs(s.wind) <= R.WEATHER[s.weather].wind * R.SCENES.arena.windScale);
+    }
+    assert.equal(hurricane.weather, 'hurricane'); assert.equal(hurricane.wind, R.EVENTS.hurricaneWind, 'Hurricanes always blow toward the bins');
+    let indoor = null;
+    for (let seed = 1; !indoor; seed++) { const s = R.scenario({ scene: 'office' }, 1, seed); if (s.event === 'hurricane') indoor = s; }
+    assert.equal(indoor.rain, 0, 'An indoor hurricane (A/C meltdown) brings no rain');
+    const funnel = R.tornadoAt(tornado, 3);
+    assert.ok(funnel && funnel.x > R.WORLD.launchX && funnel.x < R.fieldWidth(tornado), 'The tornado stands inside the field');
+    assert.equal(R.tornadoAt({ ...tornado, qa: true }, 3), null, 'Physics QA never has a tornado');
+    assert.notEqual(R.tornadoAt(tornado, 0).x, R.tornadoAt(tornado, 20).x, 'The tornado drifts over time');
+    // Trash thrown straight into the funnel is flung on a repeatable path.
+    const into = env => { const ball = R.launch(env, 45, 50, 3); const f = R.tornadoAt(env, 3); Object.assign(ball, { x: f.x, y: 60, vx: 0, vy: 0 }); R.advance(env, ball, 1 / 60); return ball; };
+    const a = into(tornado), b = into(tornado);
+    assert.ok(a.flung && a.y > 200, 'Entering the funnel lifts the trash to its top');
+    assert.deepEqual([a.x, a.y, a.vx, a.vy], [b.x, b.y, b.vx, b.vy], 'The fling is deterministic');
+    let whole = R.launch(tornado, 45, 50, 3); Object.assign(whole, { x: R.tornadoAt(tornado, 3).x, y: 60, vx: 0, vy: 0 });
+    while (!whole.result) R.advance(tornado, whole, 1 / 60);
+    assert.equal(whole.result.flung, true, 'The result records that the trash was flung');
+}
 for (let i = 0; i < rounds.length; i++) {
     const a = rounds[i].rain, b = rounds[(i + 1) % rounds.length].rain;
     assert.ok(Math.abs(a - b) <= .91, 'Heavy rain never jumps directly to/from dry weather');
@@ -362,4 +392,4 @@ assert.equal(tie.over, true); assert.equal(tie.winner, null); assert.equal(tie.r
 let practice = R.createMatch({ mode: 'practice' }, 1);
 for (let i = 0; i < 30; i++) practice = R.settle(practice, { kind: 'obstacle', points: -5 }, {});
 assert.equal(practice.over, false); assert.equal(practice.scores[0], -150);
-console.log('PASS: five exclusive ten-item pools, living-room blockers, five construction targets, collection lifecycle, deterministic physics, rim/ricochet scoring, QA collision modes and match rules.');
+console.log('PASS: five exclusive ten-item pools, living-room blockers, five construction targets, collection lifecycle, deterministic physics, rim/ricochet scoring, QA collision modes, rare hurricane/tornado rounds and match rules.');

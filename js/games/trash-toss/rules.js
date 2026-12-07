@@ -172,8 +172,13 @@
             items: Object.freeze(['screwdriver', 'screw', 'wrench', 'nut', 'washer', 'bolt', 'offcut', 'tape', 'helmet', 'brick']) }),
     });
     function fieldWidth(scene) { return scene.width || SCENES[scene.scene].width; }
-    const WEATHER = Object.freeze({ calm: { wind: 8, rain: 0 }, breeze: { wind: 28, rain: 0 },
+    const WEATHER = Object.freeze({ calm: { wind: 8, rain: 0 }, breeze: { wind: 28, rain: 0 }, hurricane: { wind: 2000, rain: .7 },
         strong: { wind: 68, rain: 0 }, drizzle: { wind: 18, rain: .22 }, rain: { wind: 22, rain: .7 }, storm: { wind: 48, rain: 1.6 } });
+    // Rare round events, drawn from their own seeded stream so ordinary rounds keep their weather.
+    // hurricane: a tailwind strong enough that a gentle tap can ride it into a bin (heavy objects barely move).
+    // tornado: a funnel drifting across the field; trash that enters is lifted and flung somewhere.
+    const EVENTS = Object.freeze({ chance: .08, hurricaneWind: 2000, hurricaneRain: .7,
+        tornado: Object.freeze({ height: 290, base: 9, top: 38, speed: .16, margin: 180 }) });
     function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
     function random(seed) {
         let value = seed >>> 0;
@@ -205,10 +210,34 @@
         const strength = WEATHER[weather].wind * layout.windScale;
         // Reserve the former weight draw so seeded wind keeps its existing values.
         rng();
-        return { scene: c.scene, width: layout.width, launchScale: layout.launchScale, launchY: layout.launchY, thrower: layout.thrower, item, grams: ITEMS[item].grams, weather,
+        const out = { scene: c.scene, width: layout.width, launchScale: layout.launchScale, launchY: layout.launchY, thrower: layout.thrower, item, grams: ITEMS[item].grams, weather,
             rain: WEATHER[weather].rain, wind: Math.round((rng() < .5 ? -1 : 1) * strength * (.75 + rng() * .25)),
             phase: random(seed ^ 0x182f)() * Math.PI * 2,
-            bins: layout.bins.map(bin => Object.assign({}, bin)) };
+            bins: layout.bins.map(bin => Object.assign({}, bin)), event: null };
+        const roll = random(((seed ^ 0x7e57ab1e) + round * 104729) >>> 0)();
+        if (roll < EVENTS.chance) Object.assign(out, { event: 'hurricane', weather: 'hurricane', wind: EVENTS.hurricaneWind, rain: layout.outdoor ? EVENTS.hurricaneRain : 0 });
+        else if (roll < EVENTS.chance * 2) out.event = 'tornado';
+        return out;
+    }
+    // The funnel drifts slowly between the thrower's side and the back of the field.
+    function tornadoAt(scene, time) {
+        if (scene.event !== 'tornado' || scene.qa) return null;
+        const t = EVENTS.tornado, min = WORLD.launchX + t.margin, max = fieldWidth(scene) - t.margin * .6;
+        return { x: (min + max) / 2 + Math.sin(time * t.speed + scene.phase * 3) * (max - min) / 2, height: t.height, base: t.base, top: t.top };
+    }
+    // Inside the funnel: narrow at the ground, wide at the top.
+    function inTornado(funnel, ball) {
+        if (!funnel || ball.y < 0 || ball.y > funnel.height) return false;
+        const half = funnel.base + (funnel.top - funnel.base) * ball.y / funnel.height;
+        return Math.abs(ball.x - funnel.x) < half + ball.radius * .5;
+    }
+    // Lift the trash to the top of the funnel and fling it on a seeded, repeatable path.
+    function fling(scene, ball, funnel) {
+        const pick = random(((Math.floor(ball.time * 240) * 2654435761) ^ Math.floor(scene.phase * 1e6)) >>> 0);
+        const angle = (20 + pick() * 140) * Math.PI / 180, speed = 260 + pick() * 300;
+        ball.x = funnel.x; ball.y = funnel.height + ball.radius + 4;
+        ball.vx = Math.cos(angle) * speed; ball.vy = Math.sin(angle) * speed;
+        ball.flung = true;
     }
     function properties(scene) {
         const item = ITEMS[scene.item], grams = scene.grams || item.grams;
@@ -363,6 +392,10 @@
             }
         }
         if (!aftermath) { struck = ball; eachObstacle(scene, ball.time, hitObstacle); struck = null; }
+        if (!aftermath && !ball.flung && scene.event === 'tornado') {
+            const funnel = tornadoAt(scene, ball.time);
+            if (inTornado(funnel, ball)) fling(scene, ball, funnel);
+        }
         collideDebris(ball, debris);
         for (const bin of bins) {
             for (const side of [-1, 1]) wall(ball, edge(bin.x + side * (bin.width / 2 - 3), bin.y || 0, 6, bin.height, false));
@@ -373,7 +406,7 @@
             if (ball.entries[bin.id]) {
                 if (ball.vy < 0 && ball.y + ball.radius <= (bin.y || 0) + bin.height && Math.abs(ball.x - bin.x) <= bin.width / 2 - 6 - ball.radius) {
                     const penalty = ball.hits.length ? -5 : 0;
-                    ball.result = { kind: 'basket', bin: bin.id, points: bin.points + penalty, basketPoints: bin.points, penalty }; return;
+                    ball.result = { kind: 'basket', bin: bin.id, points: bin.points + penalty, basketPoints: bin.points, penalty, flung: !!ball.flung }; return;
                 }
                 if (Math.abs(ball.x - bin.x) > bin.width / 2 + ball.radius || ball.y > level) delete ball.entries[bin.id];
             }
@@ -397,7 +430,7 @@
         }
     }
     function missResult(ball) {
-        return { kind: ball.hits.length ? 'obstacle' : 'miss', obstacle: ball.hits[0], points: ball.hits.length ? -5 : 0, rim: ball.rim, blocked: ball.blocked };
+        return { kind: ball.hits.length ? 'obstacle' : 'miss', obstacle: ball.hits[0], points: ball.hits.length ? -5 : 0, rim: ball.rim, blocked: ball.blocked, flung: !!ball.flung };
     }
     function advance(scene, ball, dt, debris, aftermath) {
         // The shell supplies 1/60 s; four small steps prevent thin-rim tunnelling.
@@ -468,7 +501,9 @@
                     -Math.abs((shot.crossing == null ? shot.x : shot.crossing) - target.x) - (shot.result.kind === 'obstacle' ? 400 : 0);
                 if (!best || value > best.value) best = { angle, power, releaseAt, value };
         }
-        for (const at of [1.4, 2.2]) for (let angle = 30; angle <= 78; angle += 6) for (let power = 35; power <= 100; power += 5) {
+        // In a hurricane the only hope is a gentle tap, so the CPU also tries low power.
+        const lowest = scene.event === 'hurricane' ? 5 : 35;
+        for (const at of [1.4, 2.2]) for (let angle = 30; angle <= 78; angle += 6) for (let power = lowest; power <= 100; power += 5) {
             evaluate(angle, power, at); yield;
         }
         const coarse = Object.assign({}, best);
@@ -506,5 +541,5 @@
         }
         return next;
     }
-    return { WORLD, ITEMS, SCENES, CLEANER_SETTINGS, WEATHER, fieldWidth, createCleaning, advanceCleaning, cleaner, clamp, random, config, chargePower, scenario, properties, obstacles, launch, acceleration, advance, simulate, traceFlight, binContents, cpuPlanSteps, cpuPlan, createMatch, settle };
+    return { WORLD, ITEMS, SCENES, CLEANER_SETTINGS, WEATHER, EVENTS, tornadoAt, fieldWidth, createCleaning, advanceCleaning, cleaner, clamp, random, config, chargePower, scenario, properties, obstacles, launch, acceleration, advance, simulate, traceFlight, binContents, cpuPlanSteps, cpuPlan, createMatch, settle };
 });

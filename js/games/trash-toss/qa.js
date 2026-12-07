@@ -62,7 +62,7 @@
         }
         function environment(base, input) {
             const c = input || read();
-            return Object.assign({}, base, { qa: true, freeFlight: c.freeFlight, item: c.item, grams: c.grams, wind: c.wind, rain: c.rain,
+            return Object.assign({}, base, { qa: true, event: null, freeFlight: c.freeFlight, item: c.item, grams: c.grams, wind: c.wind, rain: c.rain,
                 weather: c.rain > 1 ? 'storm' : c.rain > .3 ? 'rain' : c.rain > 0 ? 'drizzle' : Math.abs(c.wind) > 40 ? 'strong' : 'breeze' });
         }
         function set(key, value) {
