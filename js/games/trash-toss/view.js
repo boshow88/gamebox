@@ -722,6 +722,31 @@
             } else trash(item.item, item.x, W.floor - item.y, item.rotation);
             ctx.restore();
         }
+        // Wind at a glance beside the thrower: a pennant outdoors, paper streamers on a stand indoors.
+        // Stronger wind lifts the cloth toward horizontal and flutters it faster; calm air lets it hang.
+        const FLAG_X = 150;
+        function windFlag(scene, time, outdoor) {
+            const sign = scene.wind < 0 ? -1 : 1, strength = R.clamp(Math.abs(scene.wind) / 60, 0, 1);
+            const top = W.floor - (outdoor ? 82 : 50), droop = (1 - strength) * 1.35;
+            const dx = Math.cos(droop) * sign, dy = Math.sin(droop), nx = -dy, ny = dx;
+            const length = outdoor ? 30 : 24, speed = 4 + strength * 10, amplitude = 1 + strength * 3;
+            const wave = (i, phase) => Math.sin(time * speed - i * 1.3 + phase) * amplitude * i / 4;
+            if (outdoor) {
+                line([[FLAG_X, W.floor], [FLAG_X, top - 4]], '#7d867c', 3); circle(FLAG_X, top - 5, 2.5, '#b9a26a');
+                const along = i => [FLAG_X + dx * length * i / 4, top + dy * length * i / 4];
+                ctx.fillStyle = '#d98b5f'; ctx.beginPath(); ctx.moveTo(FLAG_X, top);
+                for (let i = 1; i <= 4; i++) { const [x, y] = along(i), half = 7 * (1 - i / 4); ctx.lineTo(x + nx * (wave(i, 0) - half), y + ny * (wave(i, 0) - half)); }
+                for (let i = 3; i >= 0; i--) { const [x, y] = along(i), half = 7 * (1 - i / 4); ctx.lineTo(x + nx * (wave(i, 0) + half), y + ny * (wave(i, 0) + half)); }
+                ctx.closePath(); ctx.fill();
+            } else {
+                rect(FLAG_X - 7, W.floor - 4, 14, 4, '#a89a83', 2); line([[FLAG_X, W.floor - 3], [FLAG_X, top]], '#a89a83', 2);
+                for (const [offset, phase, color] of [[-3, 0, '#c9a46e'], [0, 2, '#7fa894'], [3, 4, '#d28c6c']]) {
+                    const points = [];
+                    for (let i = 0; i <= 4; i++) points.push([FLAG_X + dx * length * i / 4 + nx * (wave(i, phase) + offset), top + dy * length * i / 4 + ny * (wave(i, phase) + offset)]);
+                    line(points, color, 3);
+                }
+            }
+        }
         const CARRIED_PROPS = new Set(['files', 'laundry', 'cart', 'umbrella', 'planks', 'wheelbarrow']);
         function overview(model, boxes) {
             const y = W.height, width = frameWidth(), scale = width / Math.max(worldWidth, width);
@@ -787,12 +812,13 @@
                 }
                 ctx.restore();
             }
-            if (model.ghost && model.practice) {
+            if (model.ghost && model.ghost.length > 1) {
                 ctx.setLineDash([7, 5]); line(model.ghost.map(p => [p.x, W.floor - p.y]), model.qa ? '#c9853ed0' : '#527c7370', 2); ctx.setLineDash([]);
             }
             if (model.reference) {
                 ctx.setLineDash([2, 7]); line(model.reference.map(p => [p.x, W.floor - p.y]), '#467eafb0', 2); ctx.setLineDash([]);
             }
+            if (!model.qa && visible(FLAG_X, 40)) windFlag(scene, model.time, layout.outdoor);
             scene.bins.forEach(b => drawBin(b, false));
             if (model.players === 2 && visible(22, 80)) {
                 ctx.save(); ctx.translate(22, W.floor); ctx.scale(.78, .78); ctx.translate(-22, -W.floor);
@@ -811,6 +837,13 @@
                 trash(scene.item, W.launchX, W.floor - launchY, -.3);
             }
             if (model.trail) line(model.trail.map(p => [p.x, W.floor - p.y]), model.qa ? '#2f8570d9' : '#ffffff99', 2);
+            if (model.hint) {
+                // Landing hint: a ring where the trash would come down, and a small arrow above it.
+                const x = model.hint.x, y = W.floor - model.hint.y, color = model.hint.basket ? '#2b6958' : '#8a6a4f';
+                ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = color; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.ellipse(x, y, 13, 5, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+                ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x - 6, y - 22); ctx.lineTo(x + 6, y - 22); ctx.lineTo(x, y - 13); ctx.closePath(); ctx.fill();
+            }
             for (const scrap of model.debris) body(scene, scrap);
             if (model.ball) {
                 const b = model.ball;

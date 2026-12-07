@@ -551,7 +551,9 @@ predicted landing point. Previous angle and power remain visible.
   rounds pass through drizzle and rain before heavy wind/rain, then ease back.
   Rain visuals fade gradually; the displayed round conditions govern physics
   for both players. Rain adds air resistance. Office wind is gentler and labeled
-  A/C airflow; the living room uses a fan. Wind streaks show direction/strength. Weight is inside the field, with the active player’s previous object/grams shown
+  A/C airflow; the living room uses a fan. Wind streaks show direction/strength, and a pennant
+  (outdoors) or paper streamers (indoors) beside the thrower hang in calm air and lift and flutter
+  faster as the wind strengthens. Weight is inside the field, with the active player’s previous object/grams shown
   faintly alongside it, just like previous wind.
 - Objects rotate in a seeded ten-item order; each type always uses its fixed native weight.
   Each scene has its own item pool; next object and actual grams remain visible.
@@ -622,7 +624,11 @@ predicted landing point. Previous angle and power remain visible.
   and carries the trash away. Other bins and ground trash remain, accepted points
   stay earned, and hitting the cleaner costs five like other actor collisions.
 - **Practice:** unlimited throws, no clock. Trash rotates automatically. Weather also changes, and the
-  previous flight stays visible for reference. No best is saved.
+  previous flight stays visible for reference. While charging, a ring marks where the throw would
+  land if released now (people and earlier trash are left out of that estimate). No best is saved.
+- In every mode, each player's own previous flight is drawn dashed on their turn (a timeout keeps
+  the last real flight). The landing ring also appears on the human's turns against an Easy CPU,
+  never in two-player, online or Normal/Hard matches.
 - **Vs CPU:** five rounds against an Easy, Normal or Hard CPU. Each player gets
   one throw per round and 12 seconds to release, including charging time.
   Timeout scores zero. Both receive identical trash weights and weather in a

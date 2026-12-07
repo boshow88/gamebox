@@ -867,9 +867,20 @@ when event delivery fits within the lead. A reconnect or event delayed beyond th
 lead still catches up to the common timeline rather than replaying an obsolete
 turn or changing the score/deadline. This is a bounded synchronization allowance,
 not an arbitrary-latency guarantee.
-Both clients replay the accepted input from that same initial world at fixed
-1/60 s steps with 1/240 s physics substeps. No frame stream or client-submitted
-score is used. Cached projection catches a hidden tab up using the same steps.
+The thrower's transaction simulates the accepted input from that same initial world
+at fixed 1/60 s steps with 1/240 s physics substeps, and stores the outcome: result,
+resulting world and the flight path (one rounded point per tick, plus the first-contact
+tick). Every device plays that path back rather than re-simulating the flight, so a
+browser whose floating point differs still shows the accepted flight; at impact the
+field becomes the stored outcome world. Outcomes written without a path (older
+clients) fall back to local replay. Actors and resting debris between throws are
+still stepped locally. Cached projection catches a hidden tab up using the same steps.
+
+**Trust boundary (decided 2026-12-07):** the outcome is computed in the thrower's
+browser and written as-is; RTDB Rules check membership, not physics. A modified
+client could write any result. Trash Toss has no public leaderboard or rewards, so
+this is accepted for now. Before adding either, re-run `rules.js` on the server (or a
+trusted peer) to verify `outcome` against `shot`, and reject mismatches.
 The outcome boundary plus 0.45 s result pause advances to the next turn once;
 any connected participant can commit that guarded boundary or a timeout. The
 world and moving actors continue through aims/throws/results, without resetting

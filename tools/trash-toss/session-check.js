@@ -91,6 +91,8 @@ precise.get('tt-mode').value = 'practice'; precise.get('tt-apply').fire('click')
 precise.pointer('pointerdown');
 for (let i = 0; i < 30; i++) precise.frame(1000 / 60);
 const stepPower = Number(precise.get('tt-power-value').textContent);
+const hint = precise.model().hint;
+assert.ok(hint && hint.x > R.WORLD.launchX && hint.y >= 0, 'Practice shows where the charging throw would land');
 precise.frame(8); precise.pointer('pointerup');
 const released = parseFloat(precise.get('tt-last-mark').style.left);
 assert.ok(Math.abs(released - R.chargePower(.5 + .008)) < 1e-6, 'Sub-frame release power: ' + released);
@@ -168,6 +170,7 @@ assert.equal(Number(f.get('tt-angle').value), captureAngle - 2, 'Keyboard hold u
 const keyboardAngle = f.get('tt-angle').value; f.tick(.2);
 assert.equal(f.get('tt-angle').value, keyboardAngle, 'Key release stops repeat');
 f.pointer('pointerdown'); f.tick(1.3); assert.equal(f.get('tt-power-value').textContent, 100);
+assert.equal(f.model().hint, null, 'Two-player matches never show a landing hint');
 f.tick(1.3); assert.equal(f.get('tt-power-value').textContent, 0);
 f.tick(.5); f.pointer('pointerup');
 const releaseTime = f.model().time;
@@ -194,8 +197,10 @@ assert.ok(Math.abs(f.model().visualRain - f.model().scene.rain) < 1e-8);
 assert.ok(f.model().debris.length > 0, 'Debris survives a round transition');
 assert.equal(f.model().active, 1, 'Round two starts with player B, who keeps the device');
 assert.equal(f.get('tt-ready').hidden, true, 'The same player throwing again needs no handoff');
+assert.equal(f.model().ghost.length, 0, 'Player B timed out, so has no previous flight to show');
 f.tick(12.6);
 assert.equal(f.model().active, 0); assert.equal(f.get('tt-ready').hidden, false, 'Switching to player A hands the device over');
+assert.ok(f.model().ghost.length > 1, 'Player A sees their own previous flight as a dashed reference');
 assert.equal(f.get('tt-previous-wind').textContent, 'Last throw: ' + first[1] + ' · ' + first[2], 'Player A sees their own previous wind and weather across rounds');
 f.get('tt-ready').fire('click');
 f.pointer('pointerdown'); f.tick(.4); f.shell.pause(); f.pointer('pointerup');
@@ -291,4 +296,4 @@ cancelledCpu.get('tt-mode').value = 'cpu'; cancelledCpu.get('tt-apply').fire('cl
 assert.equal(cancelledCpu.model().active, 1);
 cancelledCpu.get('tt-mode').value = 'practice'; cancelledCpu.get('tt-apply').fire('click'); cancelledCpu.shell.start(); cancelledCpu.tick(2);
 assert.equal(cancelledCpu.model().active, 0); assert.equal(cancelledCpu.model().ball, null, 'New game cancels pending CPU work without a late throw');
-console.log('PASS: controller clock continuity, collection lifecycle, separate penalty/basket feedback, construction CPU turn, handoff/pause/cancel, alternating first thrower, per-player wind references and numeric QA.');
+console.log('PASS: controller clock continuity, collection lifecycle, separate penalty/basket feedback, construction CPU turn, handoff/pause/cancel, alternating first thrower, per-player wind and flight references, practice-only landing hint and numeric QA.');

@@ -59,7 +59,15 @@
         const launchTick = timeout ? start.tick : Math.max(start.tick, Math.ceil((now + LAUNCH_LEAD_MS - game.originAt) * .06));
         const world = advance(game, clone(start), launchTick), scene = environment(game, world);
         const ball = timeout ? null : R.launch(scene, angle, power, world.tick / 60);
-        while (ball && !ball.result) step(scene, world, ball);
+        // The accepted flight, one point per tick, so other devices play back exactly this path
+        // instead of re-simulating it (floating point may differ between browsers).
+        const path = [], round = value => Math.round(value * 100) / 100;
+        let hitAt = -1;
+        while (ball && !ball.result) {
+            step(scene, world, ball);
+            path.push([round(ball.x), round(ball.y), round(ball.rotation)]);
+            if (hitAt < 0 && ball.hits.length) hitAt = path.length - 1;
+        }
         const result = timeout ? { kind: 'timeout', points: 0 } : ball.result;
         const position = ball ? { x: ball.x, y: ball.y } : null;
         if (ball && !ball.removed) world.debris.push(ball);
@@ -68,7 +76,7 @@
         const duration = (world.tick - launchTick) / 60;
         return clone(Object.assign({}, game, { status: 'flight', seq: game.seq + 1, world: start,
             shot: { angle, power, at: game.originAt + launchTick / 60 * 1000, timeout: !!timeout },
-            outcome: { match, world, result, position, duration }, readyAt: game.originAt + (world.tick / 60 + R.WORLD.resultSeconds) * 1000 }));
+            outcome: { match, world, result, position, duration, path: timeout ? null : path, hitAt }, readyAt: game.originAt + (world.tick / 60 + R.WORLD.resultSeconds) * 1000 }));
     }
     // Keep the world moving during the shared launch lead, then replay identical fixed steps.
     function project(game, now, cache) {
@@ -84,6 +92,12 @@
             cache.ball = R.launch(cache.scene, game.shot.angle, game.shot.power, launchTick / 60);
             cache.trail.push({ x: cache.ball.x, y: cache.ball.y });
         }
+        function playback(ball, index) {
+            const path = game.outcome.path, point = path[Math.min(index, path.length - 1)];
+            ball.x = point[0]; ball.y = point[1]; ball.rotation = point[2];
+            if (game.outcome.hitAt >= 0 && index >= game.outcome.hitAt && !ball.hits.length) ball.hits.push(game.outcome.result.obstacle || 'contact');
+            if (index >= path.length - 1) ball.result = game.outcome.result;
+        }
         launchDue();
         const target = game.status === 'over' ? game.world.tick : tickAt(game, now);
         while (cache.world.tick < target) {
@@ -91,14 +105,21 @@
                 launchDue(); continue;
             }
             const ball = cache.ball, hadHit = ball && ball.hits.length;
-            step(cache.scene, cache.world, ball);
+            const recorded = ball && game.outcome && game.outcome.path;
+            step(cache.scene, cache.world, recorded ? null : ball);
+            if (recorded) playback(ball, cache.world.tick - launchTick - 1);
             if (ball) {
                 cache.trail.push({ x: ball.x, y: ball.y });
                 if (!hadHit && ball.hits.length) cache.feedback.push({ x: ball.x, y: ball.y, time: cache.world.tick / 60 });
                 if (ball.result) {
                     cache.result = clone(game.outcome.result);
-                    if (!ball.removed) cache.world.debris.push(ball);
-                    cache.world.debris = cache.world.debris.slice(-R.WORLD.debrisLimit); cache.ball = null;
+                    // At impact the field is the accepted outcome, whatever this device computed.
+                    if (recorded) cache.world = clone(game.outcome.world);
+                    else {
+                        if (!ball.removed) cache.world.debris.push(ball);
+                        cache.world.debris = cache.world.debris.slice(-R.WORLD.debrisLimit);
+                    }
+                    cache.ball = null;
                 }
             }
             launchDue();

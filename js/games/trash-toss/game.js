@@ -113,13 +113,14 @@
     let hudAngle = null, hudPower = null;
     let online = null, netCache = null, netKey = '', netFinished = '', sending = false, pendingRelease = null, inputMessage = '';
     let shell, match, scene, pendingMatch, phase = 'aim', time = 0, power = 0, angle = 45;
-    let ball = null, trail = [], ghost = [], result = null, resultTime = 0, plan = null;
+    // ghost is the dashed path drawn this turn: the active player's own last flight (QA: the previous test).
+    let ball = null, trail = [], ghost = [], ghosts = [null, null], result = null, resultTime = 0, plan = null;
     let charging = null, pointerId = null, chargeStart = 0, last = [null, null], angleCarry = 0;
     let angleHold = null;
     let angleDirection = 0, angleHeldSeconds = 0;
     let worldTime = 0, debris = [], resultPosition = null;
     let visualRain = 0, previousThrow = null, cleaning = R.createCleaning(), feedback = [], drag = null;
-    let previousFrame = null, updateStamp = null;
+    let previousFrame = null, updateStamp = null, hint = null, hintAge = 0;
     const qa = window.TrashTossQA.create({ onThrow: startQaThrow, onClear: clearQa, getScene: () => scene });
     function isOnline() { return !!(online && online.game()); }
     function isQa() { return match && match.config.mode === 'qa'; }
@@ -135,6 +136,15 @@
         return ['local', 'online'].includes(match.config.mode) ? t('ttPlayer', index + 1) : index === 0 ? t('ttYou') : t('ttComputer');
     }
     function isCpu() { return match.config.mode === 'cpu' && match.active === 1; }
+    // Landing hint while charging: practice, and the human's turns against an Easy CPU only.
+    function hintAllowed() {
+        return !isQa() && !isOnline() && (match.config.mode === 'practice' || match.config.mode === 'cpu' && match.config.difficulty === 'easy' && !isCpu());
+    }
+    // Where the trash would come down if released now, with people and earlier trash left out.
+    function landingHint() {
+        const probe = R.simulate(Object.assign({}, scene, { qa: true }), angle, power, worldTime, []);
+        return { x: probe.x, y: probe.y, basket: probe.result.kind === 'basket' };
+    }
     function canInput() { return shell && shell.isPlaying() && !isCpu() && !isQa() && !sending && !(online && online.isOpen()) && (match.config.mode !== 'online' || isOnline() && online.canControl()) && ['aim', 'charge'].includes(phase); }
     function modeKey() { const c = match ? match.config : chosen(); return [c.mode, c.scene, c.mode === 'cpu' ? c.difficulty : 'standard'].join('-'); }
     function setupLabel(c) { return t({ practice: 'ttPractice', cpu: 'ttCpu', local: 'ttLocal', qa: 'ttQaName', online: 'ttOnline' }[c.mode]) + ' · ' + t('tt' + c.scene[0].toUpperCase() + c.scene.slice(1)) +
@@ -163,6 +173,7 @@
         cpu.cancel();
         cancelCharge(); time = 0; ball = null; trail = []; result = null; pendingMatch = null;
         previousThrow = last[match.active];
+        if (!isQa()) ghost = ghosts[match.active] || [];
         scene = R.scenario(match.config, match.round, match.seed);
         scene.cleaning = cleaning;
         if (isQa()) { qa.configureScene(scene); scene = qa.environment(scene); }
@@ -188,7 +199,7 @@
         hudAt = -Infinity; paintAt = -Infinity;
         pendingRelease = null; sending = false; inputMessage = '';
         if (isOnline()) { applyOnline(); return; }
-        match = R.createMatch(chosen(), Date.now()); last = [null, null]; ghost = []; debris = []; worldTime = 0;
+        match = R.createMatch(chosen(), Date.now()); last = [null, null]; ghost = []; ghosts = [null, null]; debris = []; worldTime = 0;
         cleaning = R.createCleaning(); feedback = []; drag = null;
         view.follow();
         qa.clear();
@@ -197,7 +208,7 @@
     }
     function beginCharge(source) {
         if (!canInput() || phase !== 'aim') return;
-        inputMessage = ''; angleHold = null; AC.audio.unlock(); charging = source; chargeStart = time; power = 0; phase = 'charge'; sync();
+        inputMessage = ''; angleHold = null; AC.audio.unlock(); charging = source; chargeStart = time; power = 0; phase = 'charge'; hint = null; sync();
     }
     function stamp() { return window.performance ? window.performance.now() : Date.now(); }
     // The power bar is sampled once per 60 Hz step, but a person releases between steps.
@@ -395,6 +406,8 @@
         if (!g) return;
         const key = g.matchId + ':' + g.seq;
         const changed = key !== netKey;
+        if (changed && !netKey.startsWith(g.matchId + ':')) ghosts = [null, null];
+        else if (changed && netCache && netCache.launched && netCache.trail.length > 1 && match) ghosts[match.active] = netCache.trail.slice();
         if (changed) {
             previousFrame = null;
             pendingRelease = null; sending = false; inputMessage = '';
@@ -407,6 +420,7 @@
         netCache = window.TrashTossRoom.project(g, now, netCache);
         if (netCache.launched && !wasLaunched) paintAt = -Infinity;
         match = g.match; last = g.last; previousThrow = last[match.active];
+        if (changed) ghost = ghosts[match.active] || [];
         scene = netCache.scene; cleaning = netCache.world.cleaning; worldTime = netCache.world.tick / 60;
         visualRain += R.clamp(scene.rain - visualRain, -.011, .011);
         debris = netCache.world.debris; ball = netCache.ball; trail = netCache.trail; feedback = netCache.feedback;
@@ -471,7 +485,8 @@
             if (isQa()) { if (resultTime >= R.WORLD.resultSeconds) { phase = 'aim'; sync(false); } return; }
             if (resultTime >= R.WORLD.resultSeconds) {
                 const previousPlayer = match.active;
-                if (match.config.mode === 'practice') ghost = trail.slice();
+                // A timeout has no flight; the player keeps their last real path.
+                if (trail.length > 1) ghosts[previousPlayer] = trail.slice();
                 match = pendingMatch;
                 if (match.over) {
                     const regulationScore = match.history.filter(entry => entry.player === 0 && entry.round <= 5).reduce((total, entry) => total + entry.result.points, 0);
@@ -501,6 +516,9 @@
             }
             if (phase === 'charge') {
                 power = R.chargePower(time - chargeStart);
+                // Each estimate simulates a whole flight, so refresh it at 20 Hz rather than every step.
+                if (!hintAllowed()) hint = null;
+                else if (!hint || ++hintAge >= 3) { hint = landingHint(); hintAge = 0; }
                 if (isCpu() && time >= plan.releaseAt) { power = plan.power; release(); }
             }
             if (['aim', 'charge'].includes(phase) && !isFree() && time >= R.WORLD.turnSeconds) finish({ kind: 'timeout', points: 0 });
@@ -532,7 +550,7 @@
             binContents: R.binContents(scene, debris), players: isFree() ? 1 : 2, active: match.active,
             playerLabels: ['P1', match.config.mode === 'cpu' ? 'CPU' : 'P2'],
             practice: isFree(), qa: isQa(),
-            charging: phase === 'charge', aiming: ['aim', 'charge', 'handoff', 'sending', 'launch'].includes(phase) });
+            charging: phase === 'charge', hint: phase === 'charge' ? hint : null, aiming: ['aim', 'charge', 'handoff', 'sending', 'launch'].includes(phase) });
     }
     // Capture before the shared shell: the Space that starts a game must not also charge it.
     window.addEventListener('keydown', e => {

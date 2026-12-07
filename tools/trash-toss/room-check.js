@@ -63,6 +63,15 @@ const Room = require('../../js/games/trash-toss/room.js');
     assert.deepEqual(cache.world, skipped.world, 'Foreground playback and background catch-up match');
     assert.deepEqual(skipped.result, flight.outcome.result);
     const impact = Room.project(flight, flight.shot.at + flight.outcome.duration * 1000 + .001);
+    // Observers play back the accepted path rather than re-simulating it.
+    assert.equal(flight.outcome.path.length, Math.round(flight.outcome.duration * 60), 'One recorded point per flight tick');
+    const midway = flight.shot.at + flight.outcome.duration * 500, shifted = JSON.parse(JSON.stringify(flight));
+    shifted.outcome.path = shifted.outcome.path.map(([x, y, r]) => [x + 1000, y, r]);
+    const real = Room.project(flight, midway).ball, played = Room.project(shifted, midway).ball;
+    assert.ok(real && played && Math.abs(played.x - real.x - 1000) < .02, 'The observer ball follows the recorded path');
+    const legacy = JSON.parse(JSON.stringify(flight)); delete legacy.outcome.path;
+    assert.ok(Math.abs(Room.project(legacy, midway).ball.x - real.x) < .02, 'Outcomes without a path fall back to local replay');
+    assert.deepEqual(JSON.parse(JSON.stringify(Room.project(legacy, flight.shot.at + flight.outcome.duration * 1000 + .001).world)), flight.outcome.world, 'Legacy replay still lands on the accepted field');
     assert.deepEqual(JSON.parse(JSON.stringify(impact.world)), flight.outcome.world, 'Rendered field equals accepted physical outcome at impact');
     assert.ok(skipped.world.tick > impact.world.tick, 'Background and debris keep moving through the result pause');
     assert.equal(JSON.stringify(flight), before, 'Projection never mutates the room snapshot');
