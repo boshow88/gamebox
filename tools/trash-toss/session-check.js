@@ -263,12 +263,17 @@ f.tick(6);
 // QA's Event field forces the rare rounds so they can be tried on demand.
 f.get('tt-qa-event').value = 'hurricane'; f.get('tt-qa-form').fire('submit'); f.tick(1 / 60);
 assert.equal(f.model().scene.event, 'hurricane'); assert.equal(f.model().scene.wind, R.EVENTS.hurricaneWind, 'QA can force a hurricane tailwind');
+assert.equal(f.get('tt-event').hidden, false, 'Events get a banner over the field');
+assert.match(f.get('tt-event-title').textContent, /A\/C meltdown/, 'An office hurricane is the A/C running wild');
 f.tick(6);
 f.get('tt-qa-event').value = 'tornado'; f.get('tt-qa-form').fire('submit'); f.tick(1 / 60);
 assert.ok(R.tornadoAt(f.model().scene, f.model().time), 'QA can force a tornado onto the field');
 assert.equal(f.model().scene.wind, -30, 'A forced tornado keeps the typed wind');
+assert.match(f.get('tt-event-title').textContent, /whirlwind/, 'An indoor tornado is a whirlwind');
 f.tick(6);
 f.get('tt-qa-event').value = '';
+f.get('tt-qa-form').fire('submit'); f.tick(1 / 60);
+assert.equal(f.get('tt-event').hidden, true, 'No banner without an event'); f.tick(6);
 assert.equal(f.get('tt-qa-hud-metrics').children.length, 19, 'All diagnostics have in-field HUD values');
 f.get('tt-qa-freeflight').checked = true;
 f.get('tt-qa-form').fire('submit'); f.tick(1 / 60);

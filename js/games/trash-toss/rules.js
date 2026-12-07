@@ -178,7 +178,7 @@
     // hurricane: a tailwind strong enough that a gentle tap can ride it into a bin (heavy objects barely move).
     // tornado: a funnel drifting across the field; trash that enters is lifted and flung somewhere.
     const EVENTS = Object.freeze({ chance: .08, hurricaneWind: 2000, hurricaneRain: .7,
-        tornado: Object.freeze({ height: 290, base: 9, top: 38, speed: .16, margin: 180 }) });
+        tornado: Object.freeze({ height: 290, base: 9, top: 58, speed: .16, margin: 180 }) });
     function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
     function random(seed) {
         let value = seed >>> 0;
@@ -393,7 +393,8 @@
             }
         }
         if (!aftermath) { struck = ball; eachObstacle(scene, ball.time, hitObstacle); struck = null; }
-        if (!aftermath && !ball.flung && scene.event === 'tornado') {
+        // Trash flung out above the funnel can fall back in and be caught again.
+        if (!aftermath && scene.event === 'tornado') {
             const funnel = tornadoAt(scene, ball.time);
             if (inTornado(funnel, ball)) fling(scene, ball, funnel);
         }
@@ -433,9 +434,15 @@
     function missResult(ball) {
         return { kind: ball.hits.length ? 'obstacle' : 'miss', obstacle: ball.hits[0], points: ball.hits.length ? -5 : 0, rim: ball.rim, blocked: ball.blocked, flung: !!ball.flung };
     }
+    // A step may move the trash at most this far, so it can never cross a 6-unit bin wall's
+    // midline (3 + the smallest radius, 6) in one step and be pushed out on the wrong side.
+    const MAX_TRAVEL = 6;
     function advance(scene, ball, dt, debris, aftermath) {
-        // The shell supplies 1/60 s; four small steps prevent thin-rim tunnelling.
-        const steps = Math.max(1, Math.ceil(dt / WORLD.step));
+        // The shell supplies 1/60 s; four small steps prevent thin-rim tunnelling. Very fast trash
+        // (hurricane tailwinds) gets more steps; ordinary throws keep exactly four.
+        const force = acceleration(scene, ball);
+        const reach = (Math.hypot(ball.vx, ball.vy) + Math.hypot(force.x, force.y) * dt) * dt;
+        const steps = Math.max(1, Math.ceil(dt / WORLD.step), Math.ceil(reach / MAX_TRAVEL));
         for (let i = 0; i < steps && !ball.resting && !ball.removed && (!ball.result || aftermath); i++) tick(scene, ball, dt / steps, debris || [], aftermath);
         return ball;
     }

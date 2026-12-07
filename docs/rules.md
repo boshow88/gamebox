@@ -533,7 +533,8 @@ Space or the throw button. The angle stays adjustable while charging (arrow keys
 angle buttons with a second finger). Release to launch. Power cycles 0–100–0 continuously,
 with 1.3 seconds per sweep. Power is read at the instant of release, not snapped
 to the last 60 Hz display step. The same angle, power, release time and scene
-conditions produce the same flight. A short aim line shows direction, not the
+conditions produce the same flight. Very fast trash (hurricane tailwinds) is stepped more finely
+so it can never pass through a thin bin wall; ordinary throws keep the same four substeps. A short aim line shows direction, not the
 predicted landing point. Previous angle and power remain visible.
 
 - Enter a bin **from above**, with the whole object fitting through the opening:
@@ -565,7 +566,10 @@ predicted landing point. Previous angle and power remain visible.
     The CPU also tries low power in a hurricane.
   - **Tornado** (indoors: *indoor whirlwind*): a funnel drifting slowly across the middle of the
     field. Trash that enters is lifted to the top and flung on a seeded, repeatable path; it then
-    flies normally and may still land in a bin and score. The minimap marks the funnel.
+    flies normally and may still land in a bin and score. Falling back into the funnel catches it
+    again. The minimap marks the funnel.
+  Either event shows a pulsing banner over the field (with a one-line hint) and an alert-tinted
+  weather card.
   Physics QA has no events unless its **Event** field forces a hurricane or tornado for testing.
 - Objects rotate in a seeded ten-item order; each type always uses its fixed native weight.
   Each scene has its own item pool; next object and actual grams remain visible.

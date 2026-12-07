@@ -28,6 +28,9 @@
             ttCalmWeather: 'Calm', ttBreezeWeather: 'Breeze', ttStrongWeather: 'Strong wind', ttRainWeather: 'Rain', ttStormWeather: 'Wind & rain',
             ttHurricaneWeather: 'Hurricane!', ttAcMeltdownWeather: 'A/C meltdown!', ttFanMeltdownWeather: 'Runaway fan!', ttTornado: 'Tornado', ttWhirlwind: 'Indoor whirlwind',
             ttFlungBasket: points => 'Flung by the whirlwind… and in! +' + points, ttFlungMiss: 'Caught by the whirlwind and flung away.',
+            ttEventHurricane: 'Hurricane incoming!', ttEventAcMeltdown: 'A/C meltdown!', ttEventFanMeltdown: 'Runaway fan!',
+            ttEventHurricaneHint: 'Normal power blows off the field — only a gentle tap can ride it in.',
+            ttEventTornado: 'Tornado on the field!', ttEventWhirlwind: 'Indoor whirlwind!', ttEventTornadoHint: 'Trash that flies into the funnel gets flung somewhere.',
             ttWeather: 'Weather and wind', ttRainEffect: 'Rain increases air resistance', ttDebris: n => n + (n === 1 ? ' piece' : ' pieces') + ' on the field',
             ttFiles: 'the files', ttUmbrella: 'the umbrella', ttBlocked: 'Blocked by earlier trash. Try a higher arc.',
             ttStrength: 'CPU strength', ttEasy: 'Easy', ttNormal: 'Normal', ttHard: 'Hard', ttNew: 'New game', ttRound: 'Round', ttBestFive: 'Best five rounds',
@@ -74,6 +77,9 @@
             ttCalmWeather: '微風', ttBreezeWeather: '和風', ttStrongWeather: '強風', ttRainWeather: '下雨', ttStormWeather: '風雨',
             ttHurricaneWeather: '颶風！', ttAcMeltdownWeather: '冷氣暴走！', ttFanMeltdownWeather: '電扇失控！', ttTornado: '龍捲風', ttWhirlwind: '室內旋風',
             ttFlungBasket: points => '被旋風甩進桶！加' + points + '分', ttFlungMiss: '被旋風捲走，甩飛了。',
+            ttEventHurricane: '颶風來襲！', ttEventAcMeltdown: '冷氣暴走！', ttEventFanMeltdown: '電扇失控！',
+            ttEventHurricaneHint: '正常力道會被吹出場外，只有輕輕一按才有機會。',
+            ttEventTornado: '龍捲風出沒！', ttEventWhirlwind: '室內旋風出沒！', ttEventTornadoHint: '飛進漏斗的垃圾會被甩到不知道哪裡去。',
             ttWeather: '天氣與風力', ttRainEffect: '雨天增加空氣阻力', ttDebris: n => '場上垃圾：' + n + '件',
             ttFiles: '文件堆', ttUmbrella: '雨傘', ttBlocked: '被之前的垃圾擋住了，試著提高拋物線。',
             ttStrength: '電腦強度', ttEasy: '簡單', ttNormal: '普通', ttHard: '困難', ttNew: '新遊戲', ttRound: '回合', ttBestFive: '五回合最佳',
@@ -355,6 +361,15 @@
         putText('tt-previous-wind', previousThrow ? t('ttPreviousWind', windLabel(previousThrow) +
             (R.SCENES[previousThrow.scene].outdoor ? ' · ' + weatherName(previousThrow) : '')) : '');
         putClass($('tt-wind-icon'), 'is-left', scene.wind < 0);
+        // Rare events get a pulsing banner over the field and an alert-tinted weather card.
+        const event = scene.event, indoor = !R.SCENES[scene.scene].outdoor;
+        putHidden('tt-event', !event);
+        putClass($('tt-event'), 'is-tornado', event === 'tornado');
+        putClass($('tt-weather-name').parentElement, 'is-alert', !!event);
+        const title = event === 'hurricane' ? t(indoor ? scene.scene === 'living' ? 'ttEventFanMeltdown' : 'ttEventAcMeltdown' : 'ttEventHurricane')
+            : event === 'tornado' ? t(indoor ? 'ttEventWhirlwind' : 'ttEventTornado') : '';
+        putText('tt-event-title', title);
+        putText('tt-event-hint', event ? t(event === 'hurricane' ? 'ttEventHurricaneHint' : 'ttEventTornadoHint') : '');
     }
     function syncModePanels() {
         const qaMode = isQa();

@@ -151,6 +151,27 @@ assert.equal(new Set(rounds.filter(s => !s.event).map(s => s.weather)).size, 6, 
     let whole = R.launch(tornado, 45, 50, 3); Object.assign(whole, { x: R.tornadoAt(tornado, 3).x, y: 60, vx: 0, vy: 0 });
     while (!whole.result) R.advance(tornado, whole, 1 / 60);
     assert.equal(whole.result.flung, true, 'The result records that the trash was flung');
+    // Hurricane-fast trash never passes through a bin wall (these three did before adaptive steps).
+    for (const [id, item, grams, angle, power] of [['office', 'paper', 8, 54, 8], ['park', 'leaf', 6, 50, 0], ['arena', 'receipt', 1, 50, 8]]) {
+        const env = { ...R.scenario({ scene: id }, 1, 1), qa: true, event: 'hurricane', weather: 'hurricane', wind: R.EVENTS.hurricaneWind,
+            rain: R.SCENES[id].outdoor ? R.EVENTS.hurricaneRain : 0, item, grams, freeFlight: false };
+        const ball = R.launch(env, angle, power, 0);
+        while (!ball.result) {
+            const x0 = ball.x; R.advance(env, ball, 1 / 240);
+            for (const b of env.bins) {
+                const left = b.x - b.width / 2, right = b.x + b.width / 2, top = (b.y || 0) + b.height;
+                const crossed = (x0 < left || x0 > right) && ball.x > left + 3 && ball.x < right - 3 && ball.y < top - 2 && ball.y > (b.y || 0);
+                assert.ok(!crossed, id + ' ' + item + ' passed through the ' + b.id + ' wall');
+            }
+        }
+    }
+    // Falling back into the funnel catches the trash again.
+    const again = R.launch(tornado, 45, 50, 3), f3 = R.tornadoAt(tornado, 3);
+    Object.assign(again, { x: f3.x, y: 60, vx: 0, vy: 0 }); R.advance(tornado, again, 1 / 240);
+    const firstFling = [again.vx, again.vy];
+    const f4 = R.tornadoAt(tornado, again.time);
+    Object.assign(again, { x: f4.x, y: 120, vx: 0, vy: -50 }); R.advance(tornado, again, 1 / 240);
+    assert.ok(again.y > f4.height && (again.vx !== firstFling[0] || again.vy !== firstFling[1]), 'A second entry flings the trash again');
 }
 for (let i = 0; i < rounds.length; i++) {
     const a = rounds[i].rain, b = rounds[(i + 1) % rounds.length].rain;
