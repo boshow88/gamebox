@@ -1,0 +1,234 @@
+{
+  "powerStep": 0.25,
+  "angleStep": 2,
+  "minWindow": 2,
+  "conditions": {
+    "indoor": [
+      [
+        "calm",
+        1
+      ],
+      [
+        "calm",
+        -1
+      ],
+      [
+        "breeze",
+        1
+      ],
+      [
+        "breeze",
+        -1
+      ]
+    ],
+    "outdoor": [
+      [
+        "calm",
+        1
+      ],
+      [
+        "strong",
+        1
+      ],
+      [
+        "strong",
+        -1
+      ],
+      [
+        "rain",
+        1
+      ],
+      [
+        "storm",
+        -1
+      ]
+    ]
+  },
+  "scenes": {
+    "office": [
+      {
+        "id": "large",
+        "points": 10,
+        "meanWindow": 10.644,
+        "reach": 1,
+        "bestCalmWindow": 12.5
+      },
+      {
+        "id": "medium",
+        "points": 15,
+        "meanWindow": 5.269,
+        "reach": 1,
+        "bestCalmWindow": 6.5
+      },
+      {
+        "id": "small",
+        "points": 25,
+        "meanWindow": 3.25,
+        "reach": 1,
+        "bestCalmWindow": 4
+      }
+    ],
+    "living": [
+      {
+        "id": "large",
+        "points": 10,
+        "meanWindow": 13.444,
+        "reach": 1,
+        "bestCalmWindow": 14
+      },
+      {
+        "id": "small",
+        "points": 25,
+        "meanWindow": 6.662,
+        "reach": 1,
+        "bestCalmWindow": 7.75
+      }
+    ],
+    "park": [
+      {
+        "id": "large",
+        "points": 10,
+        "meanWindow": 11.71,
+        "reach": 1,
+        "bestCalmWindow": 12.5
+      },
+      {
+        "id": "medium",
+        "points": 15,
+        "meanWindow": 6.375,
+        "reach": 1,
+        "bestCalmWindow": 6.75
+      },
+      {
+        "id": "small",
+        "points": 25,
+        "meanWindow": 3.445,
+        "reach": 1,
+        "bestCalmWindow": 3.75
+      }
+    ],
+    "arena": [
+      {
+        "id": "large",
+        "points": 10,
+        "meanWindow": 21.855,
+        "reach": 1,
+        "bestCalmWindow": 22.5
+      },
+      {
+        "id": "shelf-front",
+        "points": 15,
+        "meanWindow": 10.05,
+        "reach": 1,
+        "bestCalmWindow": 10.25
+      },
+      {
+        "id": "floor-front",
+        "points": 15,
+        "meanWindow": 9.785,
+        "reach": 1,
+        "bestCalmWindow": 11.25
+      },
+      {
+        "id": "shelf-mid",
+        "points": 20,
+        "meanWindow": 6.5,
+        "reach": 1,
+        "bestCalmWindow": 7.25
+      },
+      {
+        "id": "high-front",
+        "points": 25,
+        "meanWindow": 4.555,
+        "reach": 1,
+        "bestCalmWindow": 5.25
+      },
+      {
+        "id": "floor-mid",
+        "points": 30,
+        "meanWindow": 3.06,
+        "reach": 1,
+        "bestCalmWindow": 3.5
+      },
+      {
+        "id": "high-mid",
+        "points": 40,
+        "meanWindow": 2.03,
+        "reach": 0.96,
+        "bestCalmWindow": 3.25
+      },
+      {
+        "id": "rear-floor",
+        "points": 40,
+        "meanWindow": 1.94,
+        "reach": 1,
+        "bestCalmWindow": 3.25
+      },
+      {
+        "id": "rear-mid",
+        "points": 45,
+        "meanWindow": 1.72,
+        "reach": 0.92,
+        "bestCalmWindow": 3.25
+      },
+      {
+        "id": "small",
+        "points": 55,
+        "meanWindow": 1.17,
+        "reach": 0.96,
+        "bestCalmWindow": 4.25
+      },
+      {
+        "id": "deep-high",
+        "points": 55,
+        "meanWindow": 1.09,
+        "reach": 0.9,
+        "bestCalmWindow": 4.75
+      },
+      {
+        "id": "deep-mid",
+        "points": 70,
+        "meanWindow": 0.37,
+        "reach": 0.86,
+        "bestCalmWindow": 2.25
+      }
+    ],
+    "construction": [
+      {
+        "id": "large",
+        "points": 10,
+        "meanWindow": 17.33,
+        "reach": 1,
+        "bestCalmWindow": 19.5
+      },
+      {
+        "id": "drum-near",
+        "points": 15,
+        "meanWindow": 11.305,
+        "reach": 1,
+        "bestCalmWindow": 12.25
+      },
+      {
+        "id": "drum-mid",
+        "points": 20,
+        "meanWindow": 7.94,
+        "reach": 1,
+        "bestCalmWindow": 9
+      },
+      {
+        "id": "drum-far",
+        "points": 25,
+        "meanWindow": 4.61,
+        "reach": 1,
+        "bestCalmWindow": 6.75
+      },
+      {
+        "id": "small",
+        "points": 40,
+        "meanWindow": 2.195,
+        "reach": 1,
+        "bestCalmWindow": 5.25
+      }
+    ]
+  }
+}

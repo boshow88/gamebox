@@ -253,59 +253,117 @@
             }
             ctx.drawImage(backdrop, 0, 0, backdrop.width, backdrop.height, 0, 0, Math.max(worldWidth, frameWidth()), W.height);
         }
+        // People: one profile figure facing +x (obstacle() mirrors anyone heading left), dressed from a
+        // per-role look. The head is a single circle that hair is clipped to and that at most one hat sits on.
+        // Poses put the near hand where the prop is: throw = launch point (96, launchY), hold = under the
+        // files/laundry, overhead = under the planks, push = the cart handle (see the cart drawing).
+        const SKIN = '#deb38c', SKIN_FAR = '#c99d79', EAR = '#d2a37d', PANTS = '#465d61', SHOES = '#354f51';
+        const LOOKS = {
+            employee: { shirt: ['#6f9d90', '#7393b8'], hair: 'short', hairColor: '#4c655a', detail: 'lanyard' },
+            child: { shirt: ['#cc8f88', '#7d9bbb'], hair: 'tuft', hairColor: '#4c655a', detail: 'star' },
+            grandma: { shirt: ['#a18ba7', '#8c9cbf'], hair: 'bun', hairColor: '#d4d4c8', detail: 'cardigan', glasses: true },
+            skater: { shirt: ['#5f9481', '#6a88b3'], hair: 'short', hairColor: '#4c655a', hat: 'cap', hatColor: '#9a7f99', detail: 'backpack' },
+            foreman: { shirt: '#d79856', hair: 'short', hairColor: '#4c655a', hat: 'hardhat', hatColor: ['#eee6d2', '#a9c9cf'], detail: 'vest' },
+            boss: { shirt: '#647785', hair: 'short', hairColor: '#596365', detail: 'tie', pose: 'hold', holdX: 28, holdY: -93 },
+            mother: { shirt: '#c99591', hair: 'ponytail', hairColor: '#655c52', detail: 'apron', pose: 'hold', holdX: 22, holdY: -81 },
+            walker: { shirt: '#c49567', hair: 'short', hairColor: '#6a6358', hat: 'bucket', hatColor: '#829585', pose: 'push', handX: 8 },
+            worker: { shirt: '#d79856', hair: 'short', hairColor: '#4c655a', hat: 'hardhat', hatColor: '#edcc70', detail: 'vest', pose: 'overhead' },
+            'worker-far': { shirt: '#d79856', hair: 'short', hairColor: '#4c655a', hat: 'hardhat', hatColor: '#edcc70', detail: 'vest', pose: 'push', handX: 18 },
+            cleaner: { shirt: '#6096a1', hair: 'short', hairColor: '#4c655a', hat: 'cap', hatColor: '#527d89', pose: 'broom' },
+        };
+        const shades = new Map();
+        function shade(hex, f) {
+            const key = hex + f;
+            if (!shades.has(key)) {
+                const n = parseInt(hex.slice(1, 7), 16), c = s => Math.round((n >> s & 255) * f);
+                shades.set(key, 'rgb(' + c(16) + ',' + c(8) + ',' + c(0) + ')');
+            }
+            return shades.get(key);
+        }
+        function arm(shoulder, elbow, hand, sleeve, skin) {
+            line([shoulder, elbow], sleeve, 9);
+            line([elbow, hand], skin, 8); circle(hand[0], hand[1], 4.6, skin);
+        }
+        function head(look, hat) {
+            // Local coordinates: (0, 0) is the head's centre, radius 15, facing +x.
+            const hair = look.hairColor;
+            if (look.hair === 'bun') circle(-8, -15, 7.5, hair);
+            if (look.hair === 'ponytail') {
+                ctx.fillStyle = hair; ctx.beginPath(); ctx.ellipse(-16, 6, 6, 12, .35, 0, Math.PI * 2); ctx.fill();
+            }
+            circle(0, 0, 15, SKIN); circle(14, 2, 3.4, SKIN);
+            ctx.save(); ctx.beginPath(); ctx.arc(0, 0, 16.2, 0, Math.PI * 2); ctx.clip();
+            ctx.fillStyle = hair; ctx.beginPath();
+            ctx.moveTo(20, -24); ctx.lineTo(20, -7); ctx.quadraticCurveTo(6, -10, 0, -3);
+            ctx.quadraticCurveTo(-5, 3, -6, look.hair === 'ponytail' ? 18 : 13); ctx.lineTo(-20, 20); ctx.lineTo(-20, -24); ctx.closePath(); ctx.fill();
+            ctx.restore();
+            if (look.hair === 'tuft') line([[-5, -14], [-1, -21], [3, -15]], hair, 4);
+            circle(-3, 3, 3.4, EAR);
+            circle(7, -1, 1.8, '#3d5853'); circle(6, 5, 2.6, '#e7a28a66');
+            line([[9, 8.5], [12.5, 8]], '#b07d64', 1.4);
+            if (look.glasses) {
+                ctx.strokeStyle = '#7f7772'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(7, -1, 4, 4.5, 0, 0, Math.PI * 2); ctx.stroke();
+                line([[-2, -2], [3, -1.5]], '#7f7772', 1.4);
+            }
+            if (look.hat === 'hardhat') {
+                ctx.fillStyle = hat; ctx.beginPath(); ctx.arc(0, -5, 16.5, Math.PI, Math.PI * 2); ctx.closePath(); ctx.fill();
+                rect(-3, -21, 6, 15, shade(hat, .9), 3); rect(-17, -8, 40, 4.5, shade(hat, .82), 2);
+            } else if (look.hat === 'cap') {
+                ctx.fillStyle = hat; ctx.beginPath(); ctx.arc(0, -4, 16, Math.PI, Math.PI * 2); ctx.closePath(); ctx.fill();
+                rect(9, -7.5, 15, 4, shade(hat, .8), 2); circle(0, -20, 1.8, shade(hat, .8));
+            } else if (look.hat === 'bucket') {
+                rect(-12, -25, 24, 17, hat, [9, 9, 0, 0]); rect(-12, -12, 24, 3, shade(hat, .82));
+                rect(-19, -10, 40, 4.5, shade(hat, .9), 2);
+            }
+        }
         function person(box, time, thrower, charging) {
-            const x = box.x, y = W.floor, boss = box.id === 'boss';
-            const role = box.role || (box.id === 'mother' ? 'mother' : ''), size = role === 'child' ? .72 : 1;
-            ctx.save(); ctx.translate(x, y); ctx.scale(size, size); ctx.translate(-x, -y);
-            ctx.fillStyle = '#263e3420'; ctx.beginPath(); ctx.ellipse(x, y + 4, 27, 6, 0, 0, Math.PI * 2); ctx.fill();
+            const role = box.role || box.id, look = LOOKS[role] || LOOKS.walker;
+            const pick = value => Array.isArray(value) ? value[box.player === 1 ? 1 : 0] : value;
+            const shirt = pick(look.shirt), sleeveFar = shade(shirt, .82);
+            const pose = thrower ? 'throw' : box.waiting ? 'rest' : look.pose || 'rest';
             const stride = thrower || box.waiting || box.working ? 0 : Math.sin(time * 5) * 9;
-            line([[x - 8, y - 42], [x - 10 - stride, y - 5]], '#465d61', 10);
-            line([[x + 8, y - 42], [x + 11 + stride, y - 5]], '#465d61', 10);
-            rect(x - 18 - stride, y - 7, 17, 7, '#354f51', 3); rect(x + 5 + stride, y - 7, 18, 7, '#354f51', 3);
-            const worker = box.id === 'worker' || box.id === 'worker-far' || role === 'foreman';
-            const shirt = box.id === 'cleaner' ? '#6096a1' : worker ? '#d79856' : role === 'child' ? box.player === 0 ? '#cc8f88' : '#7d9bbb' : role === 'grandma' ? '#a18ba7' : role === 'employee' ? '#7a9aa6' : role === 'mother' ? '#c99591' : box.player != null ? box.player === 0 ? '#3e8c7b' : '#6688b0' : boss ? '#647785' : '#c49567';
-            rect(x - 17, y - 85, 34, 48, shirt, 8);
-            if (boss) { line([[x, y - 81], [x, y - 58]], '#e4a48b', 6); rect(x + 7, y - 74, 6, 3, '#d8e4de', 1); }
-            const armY = thrower ? y - 96 - (charging ? 5 : 0) : role === 'mother' ? y - 92 : y - 55;
-            line([[x + 12, y - 78], [x + 26, armY], [x + 37, armY - 6]], '#d6a982', 9);
-            line([[x - 13, y - 77], [x - 23, y - 53]], shirt, 9);
-            circle(x, y - 101, 16, '#deb38c');
-            if (boss || thrower || box.player != null || role === 'mother') { ctx.fillStyle = boss ? '#596365' : '#4c655a'; ctx.beginPath(); ctx.arc(x, y - 105, 16, Math.PI, Math.PI * 2); ctx.fill(); }
-            else { rect(x - 19, y - 116, 39, 5, '#829585', 3); rect(x - 12, y - 128, 25, 14, '#829585', 5); }
-            circle(x + 6, y - 102, 1.7, '#3d5853');
-            if (worker || box.id === 'cleaner') {
-                const helmet = role === 'foreman' ? box.player === 0 ? '#eee6d2' : '#a9c9cf' : worker ? '#edcc70' : '#76a5ac';
-                rect(x - 18, y - 117, 36, 7, worker ? '#c1ac7c' : '#527d89', 3);
-                rect(x - 12, y - 128, 24, 13, helmet, 6);
-                if (worker) { line([[x - 9, y - 82], [x - 9, y - 40]], '#f2df9c', 4); line([[x + 9, y - 82], [x + 9, y - 40]], '#f2df9c', 4); }
+            ctx.save(); ctx.translate(box.x, W.floor); if (role === 'child') ctx.scale(.72, .72);
+            ctx.fillStyle = '#263e3420'; ctx.beginPath(); ctx.ellipse(0, 4, 27, 6, 0, 0, Math.PI * 2); ctx.fill();
+            // Far side, darker: leg and arm behind the torso.
+            line([[-1, -42], [-3 - stride, -6]], shade(PANTS, .85), 10); rect(-8 - stride, -8, 17, 8, shade(SHOES, .85), [3, 5, 2, 2]);
+            const far = pose === 'throw' ? [[-8, -64], [-15, -56]] : pose === 'hold' ? [[9, -66], [look.holdX - 5, look.holdY]]
+                : pose === 'overhead' ? [[4, -103], [6, -128]] : pose === 'push' ? [[look.handX - 5, -66], [look.handX - 2, -60]]
+                : pose === 'broom' && box.carrying ? [[-12, -62], [-24, -55]] : [[-5, -64], [-9, -51]];
+            arm([-1, -79], far[0], far[1], sleeveFar, SKIN_FAR);
+            if (pose === 'broom' && box.carrying) { ctx.fillStyle = '#718878'; ctx.beginPath(); ctx.ellipse(-32, -31, 18, 25, -.15, 0, Math.PI * 2); ctx.fill(); }
+            if (look.detail === 'backpack') rect(-21, -83, 11, 30, shade(look.hatColor, .85), 4);
+            // Near leg, hips, torso.
+            line([[3, -42], [4 + stride, -6]], PANTS, 10); rect(-1 + stride, -8, 17, 8, SHOES, [3, 5, 2, 2]);
+            rect(-11, -50, 23, 12, PANTS, 4);
+            rect(-3, -91, 7, 8, SKIN_FAR);
+            rect(-12, -86, 25, 49, shirt, [11, 11, 7, 7]);
+            if (look.detail === 'lanyard') {
+                line([[3, -86], [11, -80]], '#efe3ce', 3); line([[1, -85], [8, -66]], '#efe3ce', 2);
+                rect(4, -66, 9, 12, '#e4d7b7', 2); rect(6, -63, 5, 3, '#869f9a');
+            } else if (look.detail === 'tie') {
+                line([[3, -86], [10, -81]], '#d8e4de', 4); line([[10, -81], [12, -62]], '#e4a48b', 5);
+            } else if (look.detail === 'vest') {
+                line([[-3, -84], [-3, -40]], '#f2df9c', 4); line([[-11, -52], [12, -52]], '#f2df9c', 4);
+            } else if (look.detail === 'cardigan') {
+                line([[11, -84], [12, -40]], shade(shirt, .85), 2);
+                for (const dy of [-74, -63, -52]) circle(9, dy, 2, '#e6d3df');
+            } else if (look.detail === 'apron') {
+                line([[-12, -66], [8, -66]], '#e0d7b9', 2); line([[2, -85], [9, -70]], '#e0d7b9', 2);
+                rect(4, -71, 11, 33, '#b8c4a6', [3, 6, 6, 3]);
+            } else if (look.detail === 'star') {
+                circle(6, -64, 5.5, '#eed38f'); circle(6.5, -64.5, 1.8, '#77765a');
+            } else if (look.detail === 'backpack') line([[-6, -85], [-2, -58]], shade(look.hatColor, .7), 3);
+            ctx.save(); ctx.translate(1, -101); head(look, pick(look.hatColor)); ctx.restore();
+            // Near arm, on top of everything.
+            const lift = charging ? 5 : 0, sway = box.working ? Math.sin(time * 8) * 9 : 0;
+            if (pose === 'broom') {
+                line([[25, -70], [42 + sway, -4 - (box.working ? box.reach || 0 : 0)]], '#987b55', 4);
+                rect(29 + sway, -7, 29, 7, '#a5b58a', 3);
             }
-            if (box.id === 'cleaner') {
-                const sway = box.working ? Math.sin(time * 8) * 9 : 0;
-                line([[x + 25, y - 70], [x + 42 + sway, y - 4 - (box.working ? box.reach || 0 : 0)]], '#987b55', 4);
-                rect(x + 29 + sway, y - 7, 29, 7, '#a5b58a', 3);
-                if (box.carrying) { ctx.fillStyle = '#718878'; ctx.beginPath(); ctx.ellipse(x - 32, y - 31, 18, 25, -.15, 0, Math.PI * 2); ctx.fill(); }
-            }
-            if (role === 'employee') {
-                line([[x - 7, y - 83], [x, y - 64], [x + 7, y - 83]], '#efe3ce', 2);
-                rect(x - 5, y - 66, 10, 13, '#e4d7b7', 2); rect(x - 3, y - 63, 6, 4, '#869f9a');
-            } else if (role === 'grandma') {
-                ctx.fillStyle = '#d4d4c8'; ctx.beginPath(); ctx.arc(x, y - 107, 17, Math.PI, Math.PI * 2); ctx.fill();
-                circle(x - 16, y - 113, 8, '#c6cac0');
-                ctx.strokeStyle = '#7f7772'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(x + 7, y - 103, 4, 5, 0, 0, Math.PI * 2); ctx.stroke();
-                line([[x - 9, y - 105], [x + 3, y - 103]], '#7f7772', 1.4);
-                line([[x + 13, y - 103], [x + 17, y - 99]], '#c99a79', 2);
-                for (const dx of [-8, 5]) circle(x + dx, y - 65, 2, '#d6b8ca');
-            } else if (role === 'skater') {
-                rect(x - 18, y - 120, 34, 12, '#9a7f99', 4); rect(x + 7, y - 112, 17, 4, '#7f6d83', 2);
-                line([[x - 10, y - 72], [x + 7, y - 61]], '#dcc78e', 3);
-            } else if (role === 'mother') {
-                circle(x - 15, y - 112, 10, '#655c52');
-                ctx.fillStyle = '#655c52'; ctx.beginPath(); ctx.arc(x, y - 107, 17, Math.PI, Math.PI * 2); ctx.fill();
-                rect(x - 13, y - 69, 26, 31, '#b8c4a6', 5); line([[x - 10, y - 81], [x - 5, y - 66], [x + 6, y - 66], [x + 11, y - 81]], '#e0d7b9', 2);
-            } else if (role === 'child') {
-                line([[x - 7, y - 111], [x - 2, y - 123], [x + 2, y - 113]], '#4c655a', 5); circle(x, y - 64, 7, '#eed38f');
-                circle(x + 2, y - 65, 2, '#77765a');
-            }
+            const near = pose === 'throw' ? [[25, -90 - lift], [37, -102 - lift]] : pose === 'hold' ? [[13, -64], [look.holdX, look.holdY]]
+                : pose === 'overhead' ? [[24, -95], [25, -128]] : pose === 'push' ? [[look.handX - 2, -66], [look.handX, -60]]
+                : pose === 'broom' ? [[13, -60], [25, -66]] : [[4, -63], [6, -50]];
+            arm([1, -79], near[0], near[1], shirt, SKIN);
             ctx.restore();
         }
         function drawPlayer(box, time, thrower, charging) {
@@ -345,9 +403,10 @@
                 line([[x - 17, y - 12 - flap], [x - 3, y - 6], [x + 13, y - 15 - flap]], '#536e68', 5);
                 circle(x + 10, y - 8, 5, '#536e68'); line([[x + 13, y - 8], [x + 19, y - 7]], '#c88c51', 3);
             } else if (box.id === 'files') {
+                const left = x - box.width / 2;
                 for (let i = 0; i < 5; i++) {
-                    rect(x - 29 + i % 2 * 3, y - 12 - i * 13, 55 - i % 2 * 4, 12, ['#c0a77f', '#8ca59b', '#e4d5b7'][i % 3], 2);
-                    rect(x - 22, y - 8 - i * 13, 14, 3, '#f5eddb', 1);
+                    rect(left + i % 2 * 3, y - 12 - i * 13, box.width - 3 - i % 2 * 4, 12, ['#c0a77f', '#8ca59b', '#e4d5b7'][i % 3], 2);
+                    rect(left + 7, y - 8 - i * 13, 14, 3, '#f5eddb', 1);
                 }
             } else if (box.id === 'umbrella') {
                 line([[x, y], [x, y + 80]], '#6b7776', 3);
@@ -357,7 +416,7 @@
             } else if (box.id === 'planks') {
                 for (let i = 0; i < 3; i++) rect(x - 47 + i * 3, y - 8 - i * 8, 91, 7, i % 2 ? '#c49b6c' : '#d7b180', 2);
             } else if (box.id === 'cart' || box.id === 'wheelbarrow') {
-                rect(x - 24, y - 45, 48, 31, '#879f94', 5); line([[x - 24, y - 41], [x - 33, y - 60]], '#657e75', 3);
+                rect(x - 24, y - 45, 48, 31, '#879f94', 5); line([[x - 24, y - 41], [x - 20, y - 60]], '#657e75', 3);
                 circle(x - 14, y - 7, 7, '#5e766d'); circle(x + 14, y - 7, 7, '#5e766d');
             } else person(box, time, false, false);
             ctx.restore();
@@ -602,6 +661,7 @@
             } else trash(item.item, item.x, W.floor - item.y, item.rotation);
             ctx.restore();
         }
+        const CARRIED_PROPS = new Set(['files', 'laundry', 'cart', 'umbrella', 'planks', 'wheelbarrow']);
         function overview(model, boxes) {
             const y = W.height, width = frameWidth(), scale = width / Math.max(worldWidth, width);
             rect(0, y, width, overviewHeight, '#e7e9da');
@@ -624,8 +684,10 @@
             for (const p of model.debris) circle(p.x * scale, y + 37 - Math.min(24, p.y * .05), 2.5, '#8a9280');
             if (model.trail && model.trail.length) line(model.trail.map(p => [p.x * scale, y + 37 - R.clamp(p.y * .05, 0, 24)]), '#4b8b7790', 2);
             circle(96 * scale, y + 37, 5, '#3e8c7b');
+            // Every person and animal gets a dot; carried props do not. Flyers sit on the top row.
             for (const box of boxes) {
-                if (['boss', 'walker', 'worker', 'worker-far', 'cleaner', 'bird'].includes(box.id)) circle(box.x * scale, y + (box.id === 'bird' ? 12 : 33), box.id === 'cleaner' ? 5 : 4, box.id === 'cleaner' ? '#478aa0' : '#8e9b9b');
+                if (CARRIED_PROPS.has(box.id)) continue;
+                circle(box.x * scale, y + (box.y > 100 ? 12 : 33), box.id === 'cleaner' ? 5 : 4, box.id === 'cleaner' ? '#478aa0' : '#8e9b9b');
             }
             for (const b of model.scene.bins) {
                 const bx = b.x * scale, color = b.id === 'large' ? '#3c8f7d' : '#bf7955';

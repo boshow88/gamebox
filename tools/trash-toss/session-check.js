@@ -85,6 +85,16 @@ function fixture(mobile = false) {
         touchEnd() { for (const fn of events.touchend || []) fn({ touches: [] }); },
     };
 }
+// Release between two 60 Hz steps uses the bar's value at that instant, not the last step's.
+const precise = fixture(false);
+precise.get('tt-mode').value = 'practice'; precise.get('tt-apply').fire('click'); precise.shell.start();
+precise.pointer('pointerdown');
+for (let i = 0; i < 30; i++) precise.frame(1000 / 60);
+const stepPower = Number(precise.get('tt-power-value').textContent);
+precise.frame(8); precise.pointer('pointerup');
+const released = parseFloat(precise.get('tt-last-mark').style.left);
+assert.ok(Math.abs(released - R.chargePower(.5 + .008)) < 1e-6, 'Sub-frame release power: ' + released);
+assert.notEqual(Math.round(released), stepPower, 'The released power is not snapped to the last 60 Hz step');
 const phone = fixture(true);
 phone.get('tt-mode').value = 'practice'; phone.get('tt-apply').fire('click'); phone.shell.start();
 const beforePaint = phone.renders(); phone.pointer('pointerdown'); phone.highRefresh(1.3);
@@ -176,13 +186,17 @@ assert.equal(f.get('tt-clock').textContent, '', 'Handoff does not consume releas
 assert.notEqual(R.obstacles(f.model().scene, f.model().time)[0].x, actorBefore);
 f.get('tt-ready').fire('click'); f.tick(12.6);
 assert.equal(f.get('tt-round').textContent, '2 / 5');
-assert.equal(f.get('tt-previous-wind').textContent, 'Last throw: ' + first[1] + ' · ' + first[2], 'Player A sees their own previous wind and weather across rounds');
+assert.equal(f.get('tt-previous-wind').hidden, true, 'Player B timed out in round one, so has no previous reference');
 assert.notEqual(f.get('tt-weather-name').textContent, first[2], 'New round changes weather');
 assert.ok(f.model().visualRain > 0 && f.model().visualRain < f.model().scene.rain, 'Rain particles fade in rather than jumping to the new intensity');
 f.tick(1);
 assert.ok(Math.abs(f.model().visualRain - f.model().scene.rain) < 1e-8);
 assert.ok(f.model().debris.length > 0, 'Debris survives a round transition');
-assert.equal(f.model().active, 0, 'Round two returns to player A');
+assert.equal(f.model().active, 1, 'Round two starts with player B, who keeps the device');
+assert.equal(f.get('tt-ready').hidden, true, 'The same player throwing again needs no handoff');
+f.tick(12.6);
+assert.equal(f.model().active, 0); assert.equal(f.get('tt-ready').hidden, false, 'Switching to player A hands the device over');
+assert.equal(f.get('tt-previous-wind').textContent, 'Last throw: ' + first[1] + ' · ' + first[2], 'Player A sees their own previous wind and weather across rounds');
 f.get('tt-ready').fire('click');
 f.pointer('pointerdown'); f.tick(.4); f.shell.pause(); f.pointer('pointerup');
 const paused = f.model().time; f.tick(2); assert.equal(f.model().time, paused);
@@ -199,7 +213,8 @@ assert.notEqual(f.get('tt-material').textContent, oldItem, 'Mixed practice advan
 assert.equal(f.result(), undefined, 'Practice never ends or submits a score');
 const retained = f.model().debris.length;
 for (const y of [20, 44, 68]) f.model().debris.push({ x: f.model().scene.bins[0].x, y, radius: 12, item: 'book', grams: 280, resting: true, result: { kind: 'basket', points: 10 } });
-f.tick(1 / 60);
+// Two steps: the HUD refreshes at most every 1/30 s.
+f.tick(2 / 60);
 assert.equal(f.get('tt-cleaning').hidden, false, 'The real controller announces a full-bin collection');
 const collection = f.model().scene.cleaning.active;
 f.tick(collection.clearAt - f.model().time + .1);
@@ -276,4 +291,4 @@ cancelledCpu.get('tt-mode').value = 'cpu'; cancelledCpu.get('tt-apply').fire('cl
 assert.equal(cancelledCpu.model().active, 1);
 cancelledCpu.get('tt-mode').value = 'practice'; cancelledCpu.get('tt-apply').fire('click'); cancelledCpu.shell.start(); cancelledCpu.tick(2);
 assert.equal(cancelledCpu.model().active, 0); assert.equal(cancelledCpu.model().ball, null, 'New game cancels pending CPU work without a late throw');
-console.log('PASS: controller clock continuity, collection lifecycle, separate penalty/basket feedback, construction CPU turn, handoff/pause/cancel, fixed AB order, per-player wind references and numeric QA.');
+console.log('PASS: controller clock continuity, collection lifecycle, separate penalty/basket feedback, construction CPU turn, handoff/pause/cancel, alternating first thrower, per-player wind references and numeric QA.');

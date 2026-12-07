@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const R = require('../../js/games/trash-toss/rules.js');
 const actors = new Set(['mother', 'baby', 'parrot', 'boss', 'walker', 'worker', 'worker-far', 'bird']);
 const seen = new Map();
-const carried = { laundry: ['mother', 38], files: ['boss', 26], cart: ['walker', 28], planks: ['worker', 26], wheelbarrow: ['worker-far', 38] };
+const carried = { laundry: ['mother', 38], files: ['boss', 44], cart: ['walker', 28], planks: ['worker', 26], wheelbarrow: ['worker-far', 38] };
 let maximumBabySpeed = 0;
 for (const name of Object.keys(R.SCENES)) for (const seed of [0, 7, 42]) {
     const scene = R.scenario({ scene: name }, 1, seed);

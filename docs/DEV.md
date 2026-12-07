@@ -820,10 +820,11 @@ The room has a crawling baby, walking mother with laundry and a pet parrot. Baby
 velocity, including reversals; grandma uses profile glasses.
 Indoor scenes use fan/A/C wind and never random rain. All outdoor scenes share
 the gradual weather cycle. Construction has five wider metal barrels:
-x=880/1220/1600/1970/2240, widths 190/160/135/110/90, points 5/10/15/20/30.
+x=880/1220/1600/1970/2240, widths 190/160/135/110/90 (points since rebalanced to 10/15/20/25/40;
+see `tools/trash-toss/balance-check.js` and `docs/trash-toss/balance-results.json`).
 All ten tools can reach all five targets at +15% weight in strong headwind/rain.
 Office/park have three bins at x=480/660/840, scoring 10/15/25.
-Street arena has eight bins, scoring 5/15/10/35/25/20/50/40, with base heights
+Street arena has eight front bins (points since rebalanced, see above), with base heights
 0/100/0/220/105/0/270/145. Optional `bin.y` is the physical base; bin height remains
 the container's own height. Side walls, solid bottom, entry plane, internal floor,
 contents, cleaning and clipping all include that base. Throws can pass underneath

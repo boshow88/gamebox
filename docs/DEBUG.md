@@ -106,8 +106,13 @@ Firebase rule evaluator or a live-project check after publishing rules.
 
 ## Trash Toss checks
 
+The Physics QA mode (exact angle/power/wind test throws) is listed in the mode menu
+only on `localhost`, `127.0.0.1` or a `file://` page; elsewhere the option is removed
+and a saved QA preference falls back to practice.
+
 ```text
 node tools/trash-toss/rules-check.js
+node tools/trash-toss/balance-check.js --output=docs/trash-toss/balance-results.json  # ~3 min, all cores
 node tools/trash-toss/cpu-check.js
 node tools/trash-toss/session-check.js
 node tools/trash-toss/view-check.js

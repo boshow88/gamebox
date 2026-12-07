@@ -530,13 +530,16 @@ site or street arena. Each scene has ten exclusive objects and its own thrower. 
 office by default.
 Set an angle (15–80 degrees) with the slider, buttons (hold to repeat) or arrow keys, then hold
 Space or the throw button. Release to launch. Power cycles 0–100–0 continuously,
-with 1.3 seconds per sweep. The same angle, power, release time and scene
+with 1.3 seconds per sweep. Power is read at the instant of release, not snapped
+to the last 60 Hz display step. The same angle, power, release time and scene
 conditions produce the same flight. A short aim line shows direction, not the
 predicted landing point. Previous angle and power remain visible.
 
 - Enter a bin **from above**, with the whole object fitting through the opening:
-  Office/park bins score **10/15/25**; living-room bins score **10/25**. Construction barrels score **5/10/15/20/30**;
-  wider openings award fewer points. The entire collision circle must descend below the rim; merely dipping into
+  Office/park bins score **10/15/25**; living-room bins score **10/25**. Construction barrels score **10/15/20/25/40**;
+  the street arena's twelve bins score 10–70. Points follow measured release precision
+  (`tools/trash-toss/balance-check.js`): a bin that needs a more precise release never pays less,
+  and the cheapest bin in every scene is 10, so a basket after a −5 contact still gains points. The entire collision circle must descend below the rim; merely dipping into
   the opening and bouncing out is not a basket. Rims and sides bounce. Missing scores zero.
 - Hit the boss/files in the office, or the walker, cart, umbrella or bird in the park: **−5**
   once per throw, and the garbage continues flying. A later large/small basket
@@ -580,7 +583,7 @@ predicted landing point. Previous angle and power remain visible.
   Park openings remain reachable for each native object in adverse weather.
   Park bins use green frames, wooden slats and a litter-disposal badge.
 - Construction has five metal barrels with decreasing widths and increasing points.
-  Centers are 210 units apart; the 30-point barrel ends 20 units before the map boundary.
+  Centers are 210 units apart; the 40-point barrel ends 20 units before the map boundary.
   All native objects can reach the first three barrels in adverse weather; the last two are
   distance challenges whose reach depends on the object and weather.
   Office and park fields are 1080 units wide. Normal play uses the construction viewport
@@ -588,11 +591,12 @@ predicted landing point. Previous angle and power remain visible.
   Camera width changes no physics coordinates or distances. The 720-unit living room
   remains fully visible; its background extends into the wider desktop viewport.
   Outdoor wind/rain applies with the same strength as before.
-- Street arena retains its original eight metal bins and adds four rear targets:
-  ground x=1005 (30 points), middle x=1090 (45 points), high x=1070 (70 points),
-  and far middle x=1220 (55 points). The high opening sits above the original highest target.
-  The 45-point opening is at height 205, near the 40-point opening at 215;
-  the 55-point bin starts at height 175 with its opening at 243, allowing direct
+- Street arena has twelve metal bins. Front to back: large 10, front shelf 15, front floor 15,
+  front high 25, middle shelf 20, middle floor 30, middle high 40, small 55, then four rear targets:
+  ground x=1005 (40 points), middle x=1090 (45 points), high x=1070 (55 points),
+  and far middle x=1220 (70 points). The high opening sits above the original highest target.
+  The 45-point opening is at height 205, near the small 55-point opening at 215;
+  the 70-point bin starts at height 175 with its opening at 243, allowing direct
   entry past the earlier bins instead of requiring a rim rebound.
   Faster objects such as the receipt and bottle cap can reach all four new targets in calm weather;
   slower objects have the earlier/lower targets to choose from. Wind and rain still affect reach.
@@ -625,8 +629,11 @@ predicted landing point. Previous angle and power remain visible.
   round. The background clock and shared debris
   keep evolving, including during handoff; obstacles never reset on a throw.
   CPUs choose a target and execute imperfect angle/power
-  controls through the same physics as humans.
-  Every round, including extras, is A then B. Each player gets one throw.
+  controls through the same physics as humans; a clean basket is preferred over
+  one that touches a person or carried object.
+  The first thrower alternates: odd rounds (including extras) are A then B, even
+  rounds B then A, so neither seat always sees the other's shot first. Each player gets one throw.
+  When the same player throws twice in a row across a round boundary, no handoff is shown.
   The HUD labels first and second throw. Birds make occasional low/high passes
   with quiet intervals, rather than occupying the throwing lane continuously.
 - **Two players:** the same rules on one device. Confirm Ready after handing

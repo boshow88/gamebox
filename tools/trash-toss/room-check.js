@@ -77,7 +77,7 @@ const Room = require('../../js/games/trash-toss/room.js');
     assert.equal(game().last[1], null, 'Previous-throw references are per player');
     assert.deepEqual(game().world, handoffWorld, 'Handoff preserves the fully replayed field, including settling or leaving during the result pause');
     await flush(b.submit(55, 70)); clock = game().readyAt + 1; await beatBoth(); await flush(a.poll());
-    assert.equal(game().round, 2); assert.equal(game().active, 0);
+    assert.equal(game().round, 2); assert.equal(game().active, 1, 'Round two starts with the other seat');
     assert.deepEqual(game().match.history.map(h => h.player), [0, 1]);
     // A deadline is settled once, even when both clients observe it simultaneously.
     clock = game().turnStartedAt + R.WORLD.turnSeconds * 1000 + 1; await beatBoth();
@@ -85,7 +85,7 @@ const Room = require('../../js/games/trash-toss/room.js');
     assert.equal(game().outcome.result.kind, 'timeout');
     assert.equal(game().outcome.match.history.length, 3);
     clock = game().readyAt + 1; await beatBoth(); await flush(a.poll());
-    assert.equal(game().active, 1); assert.equal(game().round, 2);
+    assert.equal(game().active, 0); assert.equal(game().round, 2);
     await flush(b.leave());
     assert.equal(game().status, 'over'); assert.equal(game().match.winner, 0); assert.equal(game().endReason, 'left');
     const oldId = game().matchId;
@@ -101,7 +101,7 @@ const Room = require('../../js/games/trash-toss/room.js');
     }
     assert.equal(game().status, 'over'); assert.equal(game().match.round, 8);
     assert.equal(game().match.winner, null); assert.equal(game().match.history.length, 16);
-    assert.deepEqual(game().match.history.map(h => h.player), Array.from({ length: 16 }, (_, i) => i % 2));
+    assert.deepEqual(game().match.history.map(h => h.player), Array.from({ length: 16 }, (_, i) => (i + Math.floor(i / 2)) % 2), 'Rounds alternate the first thrower');
     const retainedSeats = data().slots.slice();
     await flush(a.rematch()); await flush(a.configure('living')); await flush(b.ready(true)); await flush(a.start());
     assert.deepEqual(data().slots, retainedSeats, 'Completed matches retain both players when the map changes');

@@ -298,15 +298,15 @@ for (const name of ['office', 'park']) assert.equal(R.SCENES[name].bins.length, 
 const arena = { ...R.scenario({ scene: 'arena' }, 1, 42), qa: true, wind: 0, rain: 0 };
 assert.equal(arena.bins.length, 12);
 assert.deepEqual(arena.bins.slice(0, 8), [
-    { id: 'large', x: 350, width: 96, height: 66, points: 5, metal: true },
-    { id: 'shelf-15', x: 475, y: 100, width: 86, height: 68, points: 15, metal: true },
-    { id: 'floor-10', x: 585, width: 90, height: 72, points: 10, metal: true },
-    { id: 'high-35', x: 650, y: 220, width: 70, height: 70, points: 35, metal: true },
-    { id: 'shelf-25', x: 735, y: 105, width: 74, height: 76, points: 25, metal: true },
-    { id: 'floor-20', x: 820, width: 66, height: 84, points: 20, metal: true },
-    { id: 'high-50', x: 850, y: 270, width: 60, height: 66, points: 50, metal: true },
-    { id: 'small', x: 920, y: 145, width: 56, height: 70, points: 40, metal: true },
-], 'The eight existing arena bins keep their positions, sizes and scores');
+    { id: 'large', x: 350, width: 96, height: 66, points: 10, metal: true },
+    { id: 'shelf-front', x: 475, y: 100, width: 86, height: 68, points: 15, metal: true },
+    { id: 'floor-front', x: 585, width: 90, height: 72, points: 15, metal: true },
+    { id: 'high-front', x: 650, y: 220, width: 70, height: 70, points: 25, metal: true },
+    { id: 'shelf-mid', x: 735, y: 105, width: 74, height: 76, points: 20, metal: true },
+    { id: 'floor-mid', x: 820, width: 66, height: 84, points: 30, metal: true },
+    { id: 'high-mid', x: 850, y: 270, width: 60, height: 66, points: 40, metal: true },
+    { id: 'small', x: 920, y: 145, width: 56, height: 70, points: 55, metal: true },
+], 'The eight original arena bins keep their positions and sizes; points follow measured difficulty');
 const newArenaBins = arena.bins.slice(8);
 assert.ok(newArenaBins.every(bin => bin.x > 920 && bin.x + bin.width / 2 < arena.width), 'New arena targets extend the back of the field');
 assert.ok(newArenaBins.some(bin => (bin.y || 0) + bin.height > 336), 'A rear target is higher than the original highest opening');
@@ -349,11 +349,11 @@ const firstTurn = R.settle(match, score(25), { angle: 45, power: 70 });
 assert.equal(JSON.stringify(match), original, 'Settlement does not mutate accepted state');
 assert.equal(firstTurn.active, 1); assert.equal(firstTurn.round, 1);
 match = R.settle(firstTurn, score(10), {});
-assert.equal(match.active, 0); assert.equal(match.round, 2, 'Every round starts with A');
+assert.equal(match.active, 1); assert.equal(match.round, 2, 'Round two starts with B');
 assert.deepEqual(R.scenario(match.config, 2, match.seed), R.scenario({ ...match.config, item: 'book' }, 2, match.seed), 'Competitive item choice cannot alter the shared round');
 while (!match.over) match = R.settle(match, score(0), {});
 assert.equal(match.round, 5); assert.equal(match.history.length, 10); assert.equal(match.winner, 0);
-assert.deepEqual(match.history.map(entry => entry.player), [0, 1, 0, 1, 0, 1, 0, 1, 0, 1], 'All rounds keep AB order');
+assert.deepEqual(match.history.map(entry => entry.player), [0, 1, 1, 0, 0, 1, 1, 0, 0, 1], 'Rounds alternate the first thrower');
 assert.equal(R.settle(match, score(25), {}), match, 'Finished matches cannot settle twice');
 let tie = R.createMatch({ mode: 'cpu' }, 1);
 for (let i = 0; i < 15; i++) { tie = R.settle(tie, score(0), {}); assert.equal(tie.over, false); }

@@ -79,9 +79,9 @@
                 { id: 'boss', // 主管
                     minX: 280, maxX: 780, speed: .28, easing: 'quadratic',
                     y: 0, width: 35, height: 112 },
-                { id: 'files', // 主管手中的文件
-                    follow: 'boss', offsetX: 26,
-                    y: 95, width: 58, height: 66 },
+                { id: 'files', // 主管手中的文件（捧在身前，不擋住主管的臉）
+                    follow: 'boss', offsetX: 44,
+                    y: 95, width: 46, height: 66 },
             ]),
             items: Object.freeze(['paper', 'cup', 'laptop', 'mouse', 'folder', 'voodoo', 'keyboard', 'badge', 'stapler', 'overtime']) }),
         living: Object.freeze({ width: 720, viewWidth: 720, phoneWidth: 720, launchScale: 1, launchY: 76, outdoor: false, windScale: .35, thrower: 'child',
@@ -127,30 +127,32 @@
                     width: 28, height: 16 },
             ]),
             items: Object.freeze(['can', 'bottle', 'peel', 'apple', 'leaf', 'frisbee', 'shuttlecock', 'dogbag', 'seedbag', 'gnome']) }),
+        // Bin points follow measured release precision (tools/trash-toss/balance-check.js):
+        // a narrower scoring window never pays less. The lowest bin in every scene is 10.
         arena: Object.freeze({ width: 1320, viewWidth: 840, phoneWidth: 720, launchScale: 1, launchY: 102, outdoor: true, windScale: .7, thrower: 'skater',
             bins: Object.freeze([
-                { id: 'large', x: 350, width: 96, height: 66, points: 5, metal: true },
-                { id: 'shelf-15', x: 475, y: 100, width: 86, height: 68, points: 15, metal: true },
-                { id: 'floor-10', x: 585, width: 90, height: 72, points: 10, metal: true },
-                { id: 'high-35', x: 650, y: 220, width: 70, height: 70, points: 35, metal: true },
-                { id: 'shelf-25', x: 735, y: 105, width: 74, height: 76, points: 25, metal: true },
-                { id: 'floor-20', x: 820, width: 66, height: 84, points: 20, metal: true },
-                { id: 'high-50', x: 850, y: 270, width: 60, height: 66, points: 50, metal: true },
-                { id: 'small', x: 920, y: 145, width: 56, height: 70, points: 40, metal: true },
-                { id: 'rear-floor', x: 1005, width: 108, height: 66, points: 30, metal: true },
+                { id: 'large', x: 350, width: 96, height: 66, points: 10, metal: true },
+                { id: 'shelf-front', x: 475, y: 100, width: 86, height: 68, points: 15, metal: true },
+                { id: 'floor-front', x: 585, width: 90, height: 72, points: 15, metal: true },
+                { id: 'high-front', x: 650, y: 220, width: 70, height: 70, points: 25, metal: true },
+                { id: 'shelf-mid', x: 735, y: 105, width: 74, height: 76, points: 20, metal: true },
+                { id: 'floor-mid', x: 820, width: 66, height: 84, points: 30, metal: true },
+                { id: 'high-mid', x: 850, y: 270, width: 60, height: 66, points: 40, metal: true },
+                { id: 'small', x: 920, y: 145, width: 56, height: 70, points: 55, metal: true },
+                { id: 'rear-floor', x: 1005, width: 108, height: 66, points: 40, metal: true },
                 { id: 'rear-mid', x: 1090, y: 145, width: 100, height: 60, points: 45, metal: true },
-                { id: 'deep-high', x: 1070, y: 300, width: 110, height: 58, points: 70, metal: true },
-                { id: 'deep-mid', x: 1220, y: 175, width: 104, height: 68, points: 55, metal: true },
+                { id: 'deep-high', x: 1070, y: 300, width: 110, height: 58, points: 55, metal: true },
+                { id: 'deep-mid', x: 1220, y: 175, width: 104, height: 68, points: 70, metal: true },
             ]),
             actors: Object.freeze([]), // 競技場只有依滿桶派出的清潔員。
             items: Object.freeze(['receipt', 'spraycap', 'cassette', 'bottlecap', 'wristband', 'padlock', 'skatewheel', 'noodlebox', 'vinyl', 'sneaker']) }),
         construction: Object.freeze({ width: 1440, viewWidth: 960, phoneWidth: 720, launchScale: 1, launchY: 102, outdoor: true, windScale: 1, thrower: 'foreman',
             bins: Object.freeze([
-                { id: 'large', x: 520, width: 152, height: 100, points: 5, metal: true },
-                { id: 'drum-10', x: 730, width: 144, height: 106, points: 10, metal: true },
-                { id: 'drum-15', x: 940, width: 136, height: 112, points: 15, metal: true },
-                { id: 'drum-20', x: 1150, width: 128, height: 118, points: 20, metal: true },
-                { id: 'small', x: 1360, width: 120, height: 72, points: 30, metal: true },
+                { id: 'large', x: 520, width: 152, height: 100, points: 10, metal: true },
+                { id: 'drum-near', x: 730, width: 144, height: 106, points: 15, metal: true },
+                { id: 'drum-mid', x: 940, width: 136, height: 112, points: 20, metal: true },
+                { id: 'drum-far', x: 1150, width: 128, height: 118, points: 25, metal: true },
+                { id: 'small', x: 1360, width: 120, height: 72, points: 40, metal: true },
             ]),
             actors: Object.freeze([
                 { id: 'worker', // 搬木板的工人
@@ -425,7 +427,8 @@
         let best = null;
         function evaluate(angle, power, releaseAt) {
                 const shot = simulate(scene, angle, power, (worldTime || 0) + releaseAt, debris);
-                const value = shot.result.kind === 'basket' ? (shot.result.bin === target.id ? 1000 : 500) - Math.abs(shot.crossing - scene.bins.find(bin => bin.id === shot.result.bin).x) * 2 :
+                // A basket that touched a person or prop still costs 5, so a clean basket must win.
+                const value = shot.result.kind === 'basket' ? (shot.result.bin === target.id ? 1000 : 500) - Math.abs(shot.crossing - scene.bins.find(bin => bin.id === shot.result.bin).x) * 2 - (shot.hits.length ? 300 : 0) :
                     -Math.abs((shot.crossing == null ? shot.x : shot.crossing) - target.x) - (shot.result.kind === 'obstacle' ? 400 : 0);
                 if (!best || value > best.value) best = { angle, power, releaseAt, value };
         }
@@ -447,6 +450,7 @@
         do { next = steps.next(); } while (!next.done);
         return next.value;
     }
+    function firstThrower(round) { return (round - 1) % 2; }
     function createMatch(settings, seed) {
         return { config: config(settings), seed: seed >>> 0, round: 1, turn: 0, active: 0,
             scores: [0, 0], history: [], over: false, winner: null };
@@ -458,10 +462,11 @@
         next.history.push({ round: next.round, player: next.active, result: Object.assign({}, result), controls: Object.assign({}, controls) });
         if (next.config.mode === 'practice' || next.config.mode === 'qa') { next.round++; return next; }
         if (next.turn === 0) { next.turn = 1; next.active = 1 - next.active; return next; }
+        // Rounds alternate who throws first, so neither seat always sees the other's shot first.
         if (next.round >= 5 && (next.scores[0] !== next.scores[1] || next.round >= 8)) {
             next.over = true; next.winner = next.scores[0] === next.scores[1] ? null : next.scores[0] > next.scores[1] ? 0 : 1;
         } else {
-            next.round++; next.turn = 0; next.active = 0;
+            next.round++; next.turn = 0; next.active = firstThrower(next.round);
         }
         return next;
     }

@@ -17,7 +17,7 @@
             ttConstruction: 'Construction · long', ttFanWind: (arrow, n) => arrow + ' Fan ' + n,
             ttScrewdriver: 'Screwdriver', ttScrew: 'Screw', ttWrench: 'Wrench', ttNut: 'Nut', ttWasher: 'Washer', ttBolt: 'Bolt', ttOffcut: 'Wood offcut', ttTape: 'Tape roll',
             ttCleaner: 'the cleaner', ttWorker: 'a worker', ttPlanks: 'the planks', ttWheelbarrow: 'the wheelbarrow',
-            ttMother: 'Mom', ttBaby: 'the crawling baby', ttRat: 'the pet parrot', ttLaundry: 'the laundry basket',
+            ttMother: 'Mom', ttBaby: 'the crawling baby', ttLaundry: 'the laundry basket',
             ttCleaning: n => n + '-point bin: cleaner on the way', ttCleaningWork: n => n + '-point bin: collecting trash', ttCleaned: n => n + '-point bin cleared; cleaner leaving',
             ttFirstThrow: 'First throw', ttSecondThrow: 'Second throw', ttQaScore: 'Test points',
             ttQaComplete: 'Test: no basket, 0 points. No score is saved.', ttQaBasket: points => 'Test: basket, +' + points + ' points. No score is saved.',
@@ -61,7 +61,7 @@
             ttConstruction: '工地・長距離', ttFanWind: (arrow, n) => arrow + '電扇風量' + n,
             ttScrewdriver: '螺絲起子', ttScrew: '螺絲', ttWrench: '板手', ttNut: '螺帽', ttWasher: '墊圈', ttBolt: '螺栓', ttOffcut: '木料', ttTape: '膠帶捲',
             ttCleaner: '清潔人員', ttWorker: '工人', ttPlanks: '木板', ttWheelbarrow: '推車',
-            ttMother: '媽媽', ttBaby: '爬行寶寶', ttRat: '寵物鸚鵡', ttLaundry: '洗衣籃',
+            ttMother: '媽媽', ttBaby: '爬行寶寶', ttLaundry: '洗衣籃',
             ttCleaning: n => n + '分桶：清潔人員前往清運', ttCleaningWork: n => n + '分桶：清運中', ttCleaned: n => n + '分桶已清空，清潔人員離場中',
             ttFirstThrow: '本回合先手', ttSecondThrow: '本回合後手', ttQaScore: '本投測試分數',
             ttQaComplete: '測試判定：未入桶，０分；不寫入遊戲成績。', ttQaBasket: points => '測試判定：進桶，加' + points + '分；不寫入遊戲成績。',
@@ -98,7 +98,12 @@
         return nodes.get(id);
     };
     const fields = { mode: $('tt-mode'), scene: $('tt-scene'), difficulty: $('tt-difficulty') };
+    // Physics QA is dev surface: offered only on a local server or a file:// page.
+    // A saved QA preference elsewhere falls back to practice through R.config.
+    const devHost = !window.location || ['localhost', '127.0.0.1', ''].includes(window.location.hostname);
+    if (!devHost) { const option = fields.mode.querySelector('option[value="qa"]'); if (option) option.remove(); }
     const prefs = AC.prefs.get('trash-toss');
+    // Every page opens on the office (documented design); other settings keep their preferences.
     const saved = R.config(Object.assign({}, prefs, { scene: 'office', item: 'mixed' }));
     Object.keys(fields).forEach(key => { fields[key].value = saved[key]; });
     const view = window.TrashTossView.create($('stage'));
@@ -114,7 +119,7 @@
     let angleDirection = 0, angleHeldSeconds = 0;
     let worldTime = 0, debris = [], resultPosition = null;
     let visualRain = 0, previousThrow = null, cleaning = R.createCleaning(), feedback = [], drag = null;
-    let previousFrame = null;
+    let previousFrame = null, updateStamp = null;
     const qa = window.TrashTossQA.create({ onThrow: startQaThrow, onClear: clearQa, getScene: () => scene });
     function isOnline() { return !!(online && online.game()); }
     function isQa() { return match && match.config.mode === 'qa'; }
@@ -194,8 +199,17 @@
         if (!canInput() || phase !== 'aim') return;
         inputMessage = ''; angleHold = null; AC.audio.unlock(); charging = source; chargeStart = time; power = 0; phase = 'charge'; sync();
     }
-    function release() {
+    function stamp() { return window.performance ? window.performance.now() : Date.now(); }
+    // The power bar is sampled once per 60 Hz step, but a person releases between steps.
+    // Read the bar's value at the release instant, so power is not snapped to 1.28 steps.
+    function releasePower() {
+        if (isOnline()) return R.chargePower(Math.max(0, (online.now() - online.game().turnStartedAt) / 1000) - chargeStart);
+        const since = updateStamp == null ? 0 : R.clamp((stamp() - updateStamp) / 1000, 0, 1 / 60);
+        return R.chargePower(time - chargeStart + since);
+    }
+    function release(manual) {
         if (!shell.isPlaying() || phase !== 'charge') return;
+        if (manual) power = releasePower();
         charging = null; pointerId = null;
         if (isOnline()) {
             drag = null; view.follow();
@@ -247,12 +261,14 @@
         ball = null;
         AC.audio.tone(value.points > 0 ? 880 : value.points < 0 ? 160 : 330, .12, { type: 'triangle', volume: .12 }); sync();
     }
+    const OBSTACLE_NAMES = { boss: 'ttBoss', walker: 'ttWalker', cart: 'ttCart', bird: 'ttBird', files: 'ttFiles', umbrella: 'ttUmbrella', cleaner: 'ttCleaner',
+        worker: 'ttWorker', 'worker-far': 'ttWorker', planks: 'ttPlanks', wheelbarrow: 'ttWheelbarrow', mother: 'ttMother', baby: 'ttBaby', parrot: 'ttParrot', laundry: 'ttLaundry' };
     function resultText() {
         if (!result) return '';
         if (isQa()) return scene.freeFlight ? t('ttQaFreeComplete') : result.kind === 'basket' ? t('ttQaBasket', result.points) : t('ttQaComplete');
         if (result.kind === 'basket') return result.penalty ? t('ttBasketAfterHit', result.basketPoints) : t('ttBasket', result.points);
         if (result.kind === 'timeout') return t('ttTimeout');
-        if (result.kind === 'obstacle') return t('ttObstacle', t({ boss: 'ttBoss', walker: 'ttWalker', cart: 'ttCart', bird: 'ttBird', files: 'ttFiles', umbrella: 'ttUmbrella', cleaner: 'ttCleaner', worker: 'ttWorker', 'worker-far': 'ttWorker', planks: 'ttPlanks', wheelbarrow: 'ttWheelbarrow', mother: 'ttMother', baby: 'ttBaby', parrot: 'ttParrot', laundry: 'ttLaundry' }[result.obstacle]));
+        if (result.kind === 'obstacle') return t('ttObstacle', t(OBSTACLE_NAMES[result.obstacle]));
         if (result.blocked) return t('ttBlocked');
         if (result.rim) return t('ttRim');
         return t(resultPosition.x < scene.bins[0].x ? 'ttShort' : resultPosition.x > scene.bins[scene.bins.length - 1].x ? 'ttLong' : 'ttGap');
@@ -401,7 +417,7 @@
             if (document.hidden || online.isOpen()) return;
             adjustAngle(dt); return;
         }
-        rememberFrame();
+        rememberFrame(); updateStamp = stamp();
         worldTime += dt;
         const rainStep = dt * .65;
         visualRain += R.clamp(scene.rain - visualRain, -rainStep, rainStep);
@@ -500,7 +516,7 @@
     }, true);
     window.addEventListener('keyup', e => {
         if (e.key && e.key.startsWith('Arrow')) resetAngleRepeat();
-        if (charging === 'key:' + e.code) { e.preventDefault(); release(); }
+        if (charging === 'key:' + e.code) { e.preventDefault(); release(true); }
     }, true);
     shell = AC.shell.create({ gameId: 'trash-toss', mode: modeKey, step: 1 / 60, restartToReady: true,
         canRecord: () => match.config.mode === 'cpu',
@@ -561,8 +577,8 @@
         e.preventDefault(); beginCharge('pointer'); pointerId = e.pointerId;
         try { $('tt-throw').setPointerCapture(e.pointerId); } catch (_) { /* Window/touch release still works without capture. */ }
     });
-    window.addEventListener('pointerup', e => { if (charging === 'pointer' && e.pointerId === pointerId) release(); }, true);
-    window.addEventListener('touchend', e => { if (!e.touches.length && charging === 'pointer') release(); }, { capture: true, passive: true });
+    window.addEventListener('pointerup', e => { if (charging === 'pointer' && e.pointerId === pointerId) release(true); }, true);
+    window.addEventListener('touchend', e => { if (!e.touches.length && charging === 'pointer') release(true); }, { capture: true, passive: true });
     window.addEventListener('pointercancel', e => { if (e.pointerId === pointerId) interruptCharge(); }, true);
     // Losing capture alone is not a cancelled gesture. Window pointerup/touchend
     // still releases the throw; pointercancel or blur explicitly cancels it.
