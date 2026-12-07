@@ -284,7 +284,7 @@ indoor dry weather, child release height, physical baby/mother/rat blockers and
 monotonic barrel width/score ordering. View checks cover the fixed living room,
 small medium-map pan ranges, five-target construction, opposite drag direction
 for field/overview, overview tap selection and preserving the grab offset.
-Browser checks: reload after choosing a different map and confirm Office is the
+Browser checks: reload after choosing a different map and confirm the street arena is the
 default; verify the four throwers, ten scene-specific QA options, all forty native
 weight defaults, and no overview heading text. Drag the preview right while the
 world is moving: the camera must go right; dragging the field right goes left.

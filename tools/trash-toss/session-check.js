@@ -91,12 +91,21 @@ precise.get('tt-mode').value = 'practice'; precise.get('tt-apply').fire('click')
 precise.pointer('pointerdown');
 for (let i = 0; i < 30; i++) precise.frame(1000 / 60);
 const stepPower = Number(precise.get('tt-power-value').textContent);
-const hint = precise.model().hint;
-assert.ok(hint && hint.x > R.WORLD.launchX && hint.y >= 0, 'Practice shows where the charging throw would land');
 precise.frame(8); precise.pointer('pointerup');
 const released = parseFloat(precise.get('tt-last-mark').style.left);
 assert.ok(Math.abs(released - R.chargePower(.5 + .008)) < 1e-6, 'Sub-frame release power: ' + released);
 assert.notEqual(Math.round(released), stepPower, 'The released power is not snapped to the last 60 Hz step');
+// The angle stays adjustable mid-charge: a second finger on the angle button, or the arrow keys.
+const steer = fixture(false);
+steer.get('tt-mode').value = 'practice'; steer.get('tt-apply').fire('click'); steer.shell.start();
+const steerStart = Number(steer.get('tt-angle').value);
+steer.pointer('pointerdown'); steer.tick(.2);
+assert.equal(steer.get('tt-angle-up').disabled, false, 'Angle controls stay enabled while charging');
+steer.get('tt-angle-up').fire('pointerdown', { isPrimary: false, pointerId: 2 }); steer.get('tt-angle-up').fire('pointerup', { pointerId: 2 });
+steer.key('keydown', 'ArrowUp'); steer.tick(1 / 60); steer.key('keyup', 'ArrowUp');
+assert.equal(Number(steer.get('tt-angle').value), steerStart + 2, 'A second finger and the keyboard both adjust the angle mid-charge');
+steer.pointer('pointerup'); steer.tick(1 / 60);
+assert.match(steer.get('tt-last').textContent, new RegExp(' ' + (steerStart + 2) + '°'), 'The throw leaves at the angle set during the charge');
 const phone = fixture(true);
 phone.get('tt-mode').value = 'practice'; phone.get('tt-apply').fire('click'); phone.shell.start();
 const beforePaint = phone.renders(); phone.pointer('pointerdown'); phone.highRefresh(1.3);
@@ -146,7 +155,7 @@ interrupted.pointer('pointerdown'); interrupted.tick(.2); interrupted.pointer('p
 assert.equal(interrupted.model().ball, null, 'A cancelled gesture must not become an unintended throw');
 assert.ok(interrupted.get('tt-status').textContent.includes('interrupted'), 'Gesture cancellation must be explained');
 const f = fixture();
-assert.equal(f.get('tt-scene').value, 'office', 'Each page starts at the office despite old scene preferences');
+assert.equal(f.get('tt-scene').value, 'arena', 'Each page starts at the street arena despite old scene preferences');
 f.get('tt-scene').value = 'park'; f.get('tt-apply').fire('click'); f.shell.start();
 assert.equal(f.model().players, 2);
 assert.equal(f.get('tt-previous-wind').hidden, true, 'A first throw has no invented wind reference');
@@ -170,7 +179,6 @@ assert.equal(Number(f.get('tt-angle').value), captureAngle - 2, 'Keyboard hold u
 const keyboardAngle = f.get('tt-angle').value; f.tick(.2);
 assert.equal(f.get('tt-angle').value, keyboardAngle, 'Key release stops repeat');
 f.pointer('pointerdown'); f.tick(1.3); assert.equal(f.get('tt-power-value').textContent, 100);
-assert.equal(f.model().hint, null, 'Two-player matches never show a landing hint');
 f.tick(1.3); assert.equal(f.get('tt-power-value').textContent, 0);
 f.tick(.5); f.pointer('pointerup');
 const releaseTime = f.model().time;
@@ -296,4 +304,4 @@ cancelledCpu.get('tt-mode').value = 'cpu'; cancelledCpu.get('tt-apply').fire('cl
 assert.equal(cancelledCpu.model().active, 1);
 cancelledCpu.get('tt-mode').value = 'practice'; cancelledCpu.get('tt-apply').fire('click'); cancelledCpu.shell.start(); cancelledCpu.tick(2);
 assert.equal(cancelledCpu.model().active, 0); assert.equal(cancelledCpu.model().ball, null, 'New game cancels pending CPU work without a late throw');
-console.log('PASS: controller clock continuity, collection lifecycle, separate penalty/basket feedback, construction CPU turn, handoff/pause/cancel, alternating first thrower, per-player wind and flight references, practice-only landing hint and numeric QA.');
+console.log('PASS: controller clock continuity, collection lifecycle, separate penalty/basket feedback, construction CPU turn, handoff/pause/cancel, alternating first thrower, per-player wind and flight references, aiming while charging and numeric QA.');

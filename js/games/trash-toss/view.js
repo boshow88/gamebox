@@ -837,13 +837,6 @@
                 trash(scene.item, W.launchX, W.floor - launchY, -.3);
             }
             if (model.trail) line(model.trail.map(p => [p.x, W.floor - p.y]), model.qa ? '#2f8570d9' : '#ffffff99', 2);
-            if (model.hint) {
-                // Landing hint: a ring where the trash would come down, and a small arrow above it.
-                const x = model.hint.x, y = W.floor - model.hint.y, color = model.hint.basket ? '#2b6958' : '#8a6a4f';
-                ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = color; ctx.lineWidth = 2;
-                ctx.beginPath(); ctx.ellipse(x, y, 13, 5, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-                ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x - 6, y - 22); ctx.lineTo(x + 6, y - 22); ctx.lineTo(x, y - 13); ctx.closePath(); ctx.fill();
-            }
             for (const scrap of model.debris) body(scene, scrap);
             if (model.ball) {
                 const b = model.ball;

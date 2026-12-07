@@ -527,9 +527,10 @@ timings (`ANSWER_SEC`, `countSec`, memorise scaling), and the late-match speed-u
 
 **Goal.** Toss objects into bins in an office, living room, park, construction
 site or street arena. Each scene has ten exclusive objects and its own thrower. Pages open on the
-office by default.
+street arena by default.
 Set an angle (15–80 degrees) with the slider, buttons (hold to repeat) or arrow keys, then hold
-Space or the throw button. Release to launch. Power cycles 0–100–0 continuously,
+Space or the throw button. The angle stays adjustable while charging (arrow keys, slider, or the
+angle buttons with a second finger). Release to launch. Power cycles 0–100–0 continuously,
 with 1.3 seconds per sweep. Power is read at the instant of release, not snapped
 to the last 60 Hz display step. The same angle, power, release time and scene
 conditions produce the same flight. A short aim line shows direction, not the
@@ -624,11 +625,9 @@ predicted landing point. Previous angle and power remain visible.
   and carries the trash away. Other bins and ground trash remain, accepted points
   stay earned, and hitting the cleaner costs five like other actor collisions.
 - **Practice:** unlimited throws, no clock. Trash rotates automatically. Weather also changes, and the
-  previous flight stays visible for reference. While charging, a ring marks where the throw would
-  land if released now (people and earlier trash are left out of that estimate). No best is saved.
+  previous flight stays visible for reference. No best is saved.
 - In every mode, each player's own previous flight is drawn dashed on their turn (a timeout keeps
-  the last real flight). The landing ring also appears on the human's turns against an Easy CPU,
-  never in two-player, online or Normal/Hard matches.
+  the last real flight).
 - **Vs CPU:** five rounds against an Easy, Normal or Hard CPU. Each player gets
   one throw per round and 12 seconds to release, including charging time.
   Timeout scores zero. Both receive identical trash weights and weather in a

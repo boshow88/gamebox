@@ -807,7 +807,7 @@ and Clear tests remove the corresponding references.
 
 `SCENES` owns map width, desktop/phone camera width, release height, thrower,
 indoor/outdoor climate, launch scale, bins and exclusive item pools. Every page
-opens on Office even if a different scene was previously selected; other settings
+opens on the street arena even if a different scene was previously selected; other settings
 retain their preferences. The living room is 600px wide and always fully visible.
 Office/park/arena are 960px, viewed through 840px desktop / 720px phone windows.
 Construction is 2400px, with 960px desktop / 720px phone windows. Desktop fields

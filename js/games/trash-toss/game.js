@@ -103,8 +103,8 @@
     const devHost = !window.location || ['localhost', '127.0.0.1', ''].includes(window.location.hostname);
     if (!devHost) { const option = fields.mode.querySelector('option[value="qa"]'); if (option) option.remove(); }
     const prefs = AC.prefs.get('trash-toss');
-    // Every page opens on the office (documented design); other settings keep their preferences.
-    const saved = R.config(Object.assign({}, prefs, { scene: 'office', item: 'mixed' }));
+    // Every page opens on the street arena (documented design); other settings keep their preferences.
+    const saved = R.config(Object.assign({}, prefs, { scene: 'arena', item: 'mixed' }));
     Object.keys(fields).forEach(key => { fields[key].value = saved[key]; });
     const view = window.TrashTossView.create($('stage'));
     const cpu = window.TrashTossCPU.create();
@@ -120,7 +120,7 @@
     let angleDirection = 0, angleHeldSeconds = 0;
     let worldTime = 0, debris = [], resultPosition = null;
     let visualRain = 0, previousThrow = null, cleaning = R.createCleaning(), feedback = [], drag = null;
-    let previousFrame = null, updateStamp = null, hint = null, hintAge = 0;
+    let previousFrame = null, updateStamp = null;
     const qa = window.TrashTossQA.create({ onThrow: startQaThrow, onClear: clearQa, getScene: () => scene });
     function isOnline() { return !!(online && online.game()); }
     function isQa() { return match && match.config.mode === 'qa'; }
@@ -136,15 +136,6 @@
         return ['local', 'online'].includes(match.config.mode) ? t('ttPlayer', index + 1) : index === 0 ? t('ttYou') : t('ttComputer');
     }
     function isCpu() { return match.config.mode === 'cpu' && match.active === 1; }
-    // Landing hint while charging: practice, and the human's turns against an Easy CPU only.
-    function hintAllowed() {
-        return !isQa() && !isOnline() && (match.config.mode === 'practice' || match.config.mode === 'cpu' && match.config.difficulty === 'easy' && !isCpu());
-    }
-    // Where the trash would come down if released now, with people and earlier trash left out.
-    function landingHint() {
-        const probe = R.simulate(Object.assign({}, scene, { qa: true }), angle, power, worldTime, []);
-        return { x: probe.x, y: probe.y, basket: probe.result.kind === 'basket' };
-    }
     function canInput() { return shell && shell.isPlaying() && !isCpu() && !isQa() && !sending && !(online && online.isOpen()) && (match.config.mode !== 'online' || isOnline() && online.canControl()) && ['aim', 'charge'].includes(phase); }
     function modeKey() { const c = match ? match.config : chosen(); return [c.mode, c.scene, c.mode === 'cpu' ? c.difficulty : 'standard'].join('-'); }
     function setupLabel(c) { return t({ practice: 'ttPractice', cpu: 'ttCpu', local: 'ttLocal', qa: 'ttQaName', online: 'ttOnline' }[c.mode]) + ' · ' + t('tt' + c.scene[0].toUpperCase() + c.scene.slice(1)) +
@@ -208,7 +199,7 @@
     }
     function beginCharge(source) {
         if (!canInput() || phase !== 'aim') return;
-        inputMessage = ''; angleHold = null; AC.audio.unlock(); charging = source; chargeStart = time; power = 0; phase = 'charge'; hint = null; sync();
+        inputMessage = ''; AC.audio.unlock(); charging = source; chargeStart = time; power = 0; phase = 'charge'; sync();
     }
     function stamp() { return window.performance ? window.performance.now() : Date.now(); }
     // The power bar is sampled once per 60 Hz step, but a person releases between steps.
@@ -366,7 +357,7 @@
     function syncControls() {
         const input = canInput();
         if (unchanged('controls', input, phase, match, last[match.active], AC.i18n.locale)) return;
-        for (const id of ['tt-angle', 'tt-angle-down', 'tt-angle-up', 'tt-throw']) putDisabled(id, !input || (phase === 'charge' && id !== 'tt-throw'));
+        for (const id of ['tt-angle', 'tt-angle-down', 'tt-angle-up', 'tt-throw']) putDisabled(id, !input);
         putClass($('tt-throw'), 'is-charging', phase === 'charge');
         putText('tt-throw-label', t(phase === 'charge' ? 'ttCharging' : input ? 'ttHold' : 'ttWait'));
         const previous = last[match.active];
@@ -442,8 +433,10 @@
     function resetAngleRepeat() {
         angleCarry = 0; angleDirection = 0; angleHeldSeconds = 0;
     }
+    // The angle stays adjustable while charging, so aim can be corrected up to the release.
+    function canAim() { return canInput() && (phase === 'aim' || phase === 'charge'); }
     function adjustAngle(dt) {
-        if (!canInput() || phase !== 'aim') return;
+        if (!canAim()) return;
         const keys = shell.keyboard;
         const editing = document.activeElement && document.activeElement.matches('select, input, button:not(#tt-throw)');
         const direction = angleHold ? angleHold.delta : editing ? 0 : (keys.isDown('ArrowRight', 'ArrowUp') ? 1 : 0) - (keys.isDown('ArrowLeft', 'ArrowDown') ? 1 : 0);
@@ -511,14 +504,9 @@
                 if (phase === 'aim' && time >= plan.releaseAt - plan.power / 100 * R.WORLD.chargeSeconds) {
                     phase = 'charge'; chargeStart = plan.releaseAt - plan.power / 100 * R.WORLD.chargeSeconds;
                 }
-            } else if (phase === 'aim') {
-                adjustAngle(dt);
-            }
+            } else adjustAngle(dt);
             if (phase === 'charge') {
                 power = R.chargePower(time - chargeStart);
-                // Each estimate simulates a whole flight, so refresh it at 20 Hz rather than every step.
-                if (!hintAllowed()) hint = null;
-                else if (!hint || ++hintAge >= 3) { hint = landingHint(); hintAge = 0; }
                 if (isCpu() && time >= plan.releaseAt) { power = plan.power; release(); }
             }
             if (['aim', 'charge'].includes(phase) && !isFree() && time >= R.WORLD.turnSeconds) finish({ kind: 'timeout', points: 0 });
@@ -550,7 +538,7 @@
             binContents: R.binContents(scene, debris), players: isFree() ? 1 : 2, active: match.active,
             playerLabels: ['P1', match.config.mode === 'cpu' ? 'CPU' : 'P2'],
             practice: isFree(), qa: isQa(),
-            charging: phase === 'charge', hint: phase === 'charge' ? hint : null, aiming: ['aim', 'charge', 'handoff', 'sending', 'launch'].includes(phase) });
+            charging: phase === 'charge', aiming: ['aim', 'charge', 'handoff', 'sending', 'launch'].includes(phase) });
     }
     // Capture before the shared shell: the Space that starts a game must not also charge it.
     window.addEventListener('keydown', e => {
@@ -563,7 +551,7 @@
         if (!shell.isPlaying()) { if (e.code === 'Space') e.preventDefault(); return; }
         if (e.key.startsWith('Arrow') && canInput()) {
             e.preventDefault();
-            if (!e.repeat && phase === 'aim') {
+            if (!e.repeat && canAim()) {
                 resetAngleRepeat();
                 angle = R.clamp(angle + (['ArrowRight', 'ArrowUp'].includes(e.key) ? 1 : -1), 15, 80); sync();
             }
@@ -616,22 +604,24 @@
         drag.lastX = e.clientX;
     });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) $('stage').addEventListener(type, () => { drag = null; });
-    $('tt-angle').addEventListener('input', e => { if (canInput() && phase === 'aim') { angle = Number(e.target.value); sync(); } });
+    $('tt-angle').addEventListener('input', e => { if (canAim()) { angle = Number(e.target.value); sync(); } });
     for (const [id, delta] of [['tt-angle-down', -1], ['tt-angle-up', 1]]) {
         const button = $(id);
         button.addEventListener('pointerdown', e => {
-            if (e.button !== 0 || e.isPrimary === false || !canInput() || phase !== 'aim') return;
+            // A second finger may adjust the angle while the first one holds the throw button.
+            if (e.button !== 0 || (e.isPrimary === false && phase !== 'charge') || !canAim()) return;
             e.preventDefault(); angle = R.clamp(angle + delta, 15, 80); resetAngleRepeat();
             angleHold = { id: e.pointerId, delta }; button.setPointerCapture(e.pointerId); sync();
         });
         for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(type, () => { angleHold = null; resetAngleRepeat(); });
         button.addEventListener('click', e => {
-            if (e.detail === 0 && canInput() && phase === 'aim') { angle = R.clamp(angle + delta, 15, 80); sync(); }
+            if (e.detail === 0 && canAim()) { angle = R.clamp(angle + delta, 15, 80); sync(); }
         });
         button.addEventListener('contextmenu', e => e.preventDefault());
     }
     $('tt-throw').addEventListener('pointerdown', e => {
-        if (e.button !== 0 || e.isPrimary === false || !canInput() || phase !== 'aim') return;
+        // Also accept a second finger when the first one is holding an angle button.
+        if (e.button !== 0 || (e.isPrimary === false && !angleHold) || !canInput() || phase !== 'aim') return;
         e.preventDefault(); beginCharge('pointer'); pointerId = e.pointerId;
         try { $('tt-throw').setPointerCapture(e.pointerId); } catch (_) { /* Window/touch release still works without capture. */ }
     });
