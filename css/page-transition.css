@@ -1,28 +1,27 @@
-/* Page entry, shared by every page: the page-to-page transition (homepage ⇄
- * games) plus a few first-paint guards so a page never visibly assembles itself.
- *
- * Page-to-page transition.
- *
- * Cross-document View Transitions: when one GameBox page navigates to another
- * (same origin, link click / location change / Back), the browser snapshots the old
- * page, renders the new one, and animates between them instead of cutting over.
- * Browsers without support (e.g. Firefox today) simply navigate as before.
- *
- * Both pages must opt in, and the animation is styled by the page being entered,
- * so every page links this file. Pure CSS: games need no code changes.
- */
-@view-transition { navigation: auto; }
+/* Both pages share this stylesheet so navigation can animate between the
+   launcher and each game, including when going back. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    @view-transition { navigation: auto; }
+
+    ::view-transition-group(root) { animation-name: none; }
+
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+        animation-duration: 200ms;
+    }
+}
+
+@media (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+    @view-transition { navigation: auto; }
+
+    ::view-transition-old(root) { animation: gb-page-out 180ms cubic-bezier(0.4, 0, 1, 1) both; }
+    ::view-transition-new(root) { animation: gb-page-in 340ms cubic-bezier(0.05, 0.7, 0.1, 1) 70ms both; }
+}
 
 /* Old page sinks back and fades; the new one rises in a beat later, so the hand-off
    reads as "going into" the game (or back out of it) rather than a hard cut. */
 @keyframes gb-page-out { to { opacity: 0; transform: scale(0.97); } }
 @keyframes gb-page-in { from { opacity: 0; transform: translateY(18px) scale(0.99); } }
-::view-transition-old(root) { animation: gb-page-out 180ms cubic-bezier(0.4, 0, 1, 1) both; }
-::view-transition-new(root) { animation: gb-page-in 340ms cubic-bezier(0.05, 0.7, 0.1, 1) 70ms both; }
-
-@media (prefers-reduced-motion: reduce) {
-    @view-transition { navigation: none; }
-}
 
 /* Untranslated placeholder text, hidden while Chinese is pending (see the inline
    script in each game page's <head>). visibility keeps the layout in place, so
