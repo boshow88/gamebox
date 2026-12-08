@@ -108,4 +108,4 @@ function close(doc){doc.querySelector('.modal-head button').click();}
  a.remove();admin.remove();document.getElementById('result').textContent='PASS: public/draft boards, bilingual fallback, safe game links/plain text, admin draft/publish/edit/withdraw, profile and guest read markers, revision notifications, account isolation, shared feedback dots and mobile layout.';
 })().catch(error=>{document.getElementById('result').textContent='FAIL: '+error.stack;});
 </script>`;
-module.exports = { accountStub, runner };
+module.exports = { accountStub, runner, fixedClock: base.fixedClock };

@@ -2,8 +2,6 @@
 'use strict';
 const accountStub = `
 const query = new URLSearchParams(location.search), callbacks = [], noticeCallbacks = [];
-const createHub = window.GameBoxNotifications.create;
-window.GameBoxNotifications.create = options => { const hub = createHub(options); window.testNoticeHub = hub; return hub; };
 let user = { uid: query.get('testAccount') || 'player-a', name: 'Alex', email: 'alex@example.com', anon: false };
 const key = 'feedback-browser-fixture';
 function records() { return JSON.parse(localStorage.getItem(key) || '[]'); }
@@ -247,4 +245,17 @@ function dots(doc, active) {
  document.getElementById('result').textContent='PASS: private feedback UI, collapsed admin editors, preserved drafts, structured metadata, admin shared notifications and viewport acknowledgement, bounded queue, listener/write failures, background lifecycle, nested independent dots, replies, account isolation, bilingual labels and mobile layout.';
 })().catch(error=>{document.getElementById('result').textContent='FAIL: '+error.stack;});
 </script>`;
-module.exports = { accountStub, runner };
+// Expose the launcher's notification hub as window.testNoticeHub. The launcher
+// creates it as soon as the page is parsed, before this module stub (served as
+// js/net/net.js) runs, so the hook goes in <head>, ahead of js/notifications.js.
+const noticeHubHook = `<script>(function () {
+    var api;
+    Object.defineProperty(window, 'GameBoxNotifications', { configurable: true, get: function () { return api; }, set: function (value) {
+        var create = value.create;
+        value.create = function (options) { var hub = create(options); window.testNoticeHub = hub; return hub; };
+        api = value;
+    } });
+})();</script>`;
+const fixedClock = require('./birthday-browser-fixtures.js').fixedClock + noticeHubHook;
+
+module.exports = { accountStub, runner, fixedClock };

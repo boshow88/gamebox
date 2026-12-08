@@ -32,6 +32,8 @@ jobs:
         shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
+        # Full history (a few MB): some checks compare against earlier commits.
+        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node tools/ci/run.mjs --group node --shard ${{ matrix.shard }}/3
@@ -49,7 +51,10 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       # Ubuntu 24.04 blocks the unprivileged user namespaces Chrome's sandbox uses.
-      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      # Layout checks measure Chinese text, which needs a CJK font installed.
+      - run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fonts-noto-cjk > /dev/null
       - run: node tools/ci/run.mjs --group browser --shard ${{ matrix.shard }}/5 --jobs 2 --chrome "$(command -v google-chrome)"
 
   emulator:
