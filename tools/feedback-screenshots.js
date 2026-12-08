@@ -99,7 +99,7 @@ const seed = [
             await open(`locale=${locale}&testAccount=admin-1&admin=1`);
             await until('!document.getElementById("drawer-feedback-admin").hidden', 'admin entry');
             await evaluate('document.getElementById("drawer-feedback-admin").click()');
-            await until('document.querySelectorAll(".fb-item").length >= 3', 'admin inbox');
+            await until('document.querySelectorAll(".fb-item").length >= 2', 'admin inbox');
             await shot(`${locale}-4-admin`);
             await evaluate('const r = document.querySelector(".feedback-admin-reply"); if (r) r.open = true; true');
             await shot(`${locale}-5-admin-reply-open`);
