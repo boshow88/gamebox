@@ -207,7 +207,8 @@ async function check(game, group, prefix) {
     if (Object.keys(read().ready).length) throw new Error('Rematch must clear readiness');
     button(b, prefix + 'ReadyUp'); await until(() => Object.values(read().ready).some(Boolean), 'rematch ready');
     await until(() => enabled(a, prefix + 'StartMatch'), 'rematch button enabled'); button(a, prefix + 'StartMatch');
-    await until(() => read().game.status === 'playing' && a.contentDocument.getElementById('lobby').hidden, 'rematch start');
+    await until(() => read().game.status === 'playing' &&
+        a.contentDocument.getElementById('lobby').hidden && b.contentDocument.getElementById('lobby').hidden, 'rematch start');
     end(); await until(() => !b.contentDocument.getElementById('lobby').hidden, 'second results');
     button(b, prefix + 'LeaveRoom');
     await until(() => Object.keys(read().players).length === 1, 'leave');
@@ -220,10 +221,27 @@ async function check(game, group, prefix) {
     }
     await until(() => enabled(b, prefix + 'ReadyUp'), 'ready after rejoin');
     button(b, prefix + 'ReadyUp'); await until(() => enabled(a, prefix + 'StartMatch'), 'start after rejoin');
-    button(a, prefix + 'StartMatch'); await until(() => read().game.status === 'playing', 'third match');
-    end(); await until(() => !b.contentDocument.getElementById('lobby').hidden, 'third results');
-    button(b, prefix + 'Close');
-    await until(() => Object.keys(read().players).length === 1, 'closing results leaves room');
+    const guestLobby = b.contentDocument.getElementById('lobby');
+    const guestTitle = b.contentDocument.getElementById('lobby-title');
+    const resultTitle = b.contentWindow.ArcadeCommon.i18n.t('rdYouLose');
+    try {
+        button(a, prefix + 'StartMatch');
+        await until(() => read().game.status === 'playing' && guestLobby.hidden, 'guest entered third match');
+        end();
+        await until(() => !guestLobby.hidden && guestTitle.textContent === resultTitle, 'guest sees third match result');
+        button(b, prefix + 'Close');
+        await until(() => Object.keys(read().players).length === 1, 'closing results leaves room');
+    } catch (error) {
+        const room = read();
+        const state = {
+            gameStatus: room?.game?.status,
+            players: Object.keys(room?.players || {}),
+            lobbyHidden: guestLobby.hidden,
+            lobbyTitle: guestTitle.textContent,
+            lobbyStatus: guestLobby.querySelector('.lobby-status')?.textContent,
+        };
+        throw new Error(error.message + ' | Room state: ' + JSON.stringify(state));
+    }
     if (!b.contentDocument.getElementById('lobby').hidden || b.contentDocument.getElementById('overlay').hidden) throw new Error('Closing results must restore the solo ready screen');
     a.remove(); b.remove(); await sleep(50);
 }
