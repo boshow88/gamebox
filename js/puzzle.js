@@ -1454,15 +1454,32 @@
     function bootstrapI18n() {
         document.documentElement.lang = currentLocale === 'zh' ? 'zh-Hant' : 'en';
         translateNode(document); // also renders [data-icon] placeholders
+        document.documentElement.classList.remove('i18n-pending'); // see the inline script in the page <head>
         wireLangToggle();
         wireSoundToggle();
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', bootstrapI18n);
-    } else {
-        bootstrapI18n();
+    // Translate as soon as parsing finishes (readyState 'interactive'): every page
+    // script sits at the end of <body> and registers its strings when it runs, so
+    // they're all in by then. DOMContentLoaded would additionally wait for module
+    // scripts (js/net/net.js and the files it imports, fetched one after another),
+    // which translation doesn't need: with Chinese chosen that wait was spent with
+    // the text hidden.
+    // Run fn once the document is parsed (readyState 'interactive'). Pages load their
+    // scripts at the end of <body>, so by then every script has run; unlike
+    // DOMContentLoaded it doesn't also wait for module scripts (js/net/net.js and
+    // its imports). Network-backed features announce themselves later through the
+    // arcade-net-ready / arcade-auth-ready events either way. Exposed as
+    // whenParsed for game boot code, so a game draws itself in the first frame.
+    function whenParsed(fn) {
+        if (document.readyState !== 'loading') { fn(); return; }
+        document.addEventListener('readystatechange', function onReady() {
+            if (document.readyState === 'loading') return;
+            document.removeEventListener('readystatechange', onReady);
+            fn();
+        });
     }
+    whenParsed(bootstrapI18n);
 
     // -----------------------------------------------------------------
     // Progress indicator
@@ -1764,6 +1781,7 @@
     }
 
     global.PuzzleCommon = {
+        whenParsed,
         storage: { readJSON, writeJSON, storageKey },
         solves: { log: logSolve },
         timer: createTimer,

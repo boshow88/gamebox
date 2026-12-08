@@ -750,7 +750,7 @@
         actions.appendChild(stay); actions.appendChild(go);
         card.appendChild(msg); card.appendChild(actions);
         ov.appendChild(card);
-        function close() { if (!ov.isConnected) return; ov.remove(); document.removeEventListener('keydown', onKey); overlayClosed(close); }
+        function close() { if (!ov.isConnected) return; dismissOverlay(ov); document.removeEventListener('keydown', onKey); overlayClosed(close); }
         function onKey(e) { if (e.key === 'Escape') close(); }
         ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
         stay.addEventListener('click', close);
@@ -813,7 +813,7 @@
         function close() {
             if (!ov.isConnected) return;
             var hadFocus = ov.contains(document.activeElement) || document.activeElement === document.body;
-            ov.remove(); document.removeEventListener('keydown', onKey);
+            dismissOverlay(ov); document.removeEventListener('keydown', onKey);
             overlayClosed(close);
             if (hadFocus && opener && opener.isConnected && opener !== document.body) opener.focus({ preventScroll: true });
         }
@@ -944,7 +944,36 @@
         return blocks;
     }
 
-    // Shared modal shell. Menu entries close the drawer before opening one. Returns { ov, body }.
+    // Close an overlay with a short fade/sink instead of a hard cut. The real overlay
+    // is removed at once, exactly as before (isConnected checks, Esc/Tab stacking, the
+    // scroll lock and tests all see it gone immediately). What fades out is a copy: no
+    // listeners, inert, hidden from assistive tech, without ids / data-* hooks or the
+    // .wip-gate class, placed after <body> so lookups find any live dialog first.
+    function dismissOverlay(ov) {
+        if (!ov || !ov.isConnected) return;
+        var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduce) { ov.remove(); return; }
+        var ghost = ov.cloneNode(true);
+        var from = ov.querySelectorAll('*'), to = ghost.querySelectorAll('*'), scrolled = [];
+        for (var i = 0; i < from.length; i++) if (from[i].scrollTop) scrolled.push([to[i], from[i].scrollTop]);
+        [ghost].concat(Array.prototype.slice.call(to)).forEach(function (el) {
+            Array.prototype.slice.call(el.attributes).forEach(function (a) {
+                if (a.name === 'id' || a.name.indexOf('data-') === 0) el.removeAttribute(a.name);
+            });
+        });
+        ghost.classList.remove('wip-gate'); ghost.classList.add('wip-gate-exiting');
+        ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true;
+        ov.remove();
+        document.documentElement.appendChild(ghost);
+        scrolled.forEach(function (p) { p[0].scrollTop = p[1]; });   // a fresh node starts scrolled to the top
+        var gone = false;
+        function done() { if (gone) return; gone = true; ghost.remove(); }
+        ghost.addEventListener('animationend', function (e) { if (e.target === ghost) done(); });
+        setTimeout(done, 400);                          // in case animationend never comes
+    }
+
+    // Shared modal shell. Menu entries open it on top of the still-open drawer, and
+    // closing it lands back in the menu (focus returns to the entry). Returns { ov, body }.
     function openModal(titleText) {
         var ov = document.createElement('div'); ov.className = 'wip-gate';
         var card = document.createElement('div'); card.className = 'modal-card'; card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true');
@@ -975,7 +1004,7 @@
         function close() {
             if (!ov.isConnected) return;
             var hadFocus = ov.contains(document.activeElement) || document.activeElement === document.body;
-            ov.remove(); document.removeEventListener('keydown', onKey);
+            dismissOverlay(ov); document.removeEventListener('keydown', onKey);
             overlayClosed(close);
             if (modal.onClose) modal.onClose();
             // Hand focus back to what opened the dialog (the ☰ button for menu entries).
@@ -1121,7 +1150,7 @@
     // Closed, the drawer is visibility:hidden (CSS) so it is out of the Tab order.
     // Open, focus moves in and Tab is kept inside; closing hands focus back to the
     // ☰ button (only when focus was in the drawer, so a tap elsewhere isn't hijacked).
-    var drawerHideTimer = null, drawerReturnFocus = null;
+    var drawerHideTimer = null, drawerEnterTimer = null, drawerReturnFocus = null;
     function drawerEls() {
         return { d: document.getElementById('drawer'), s: document.getElementById('drawer-scrim'), b: document.getElementById('menu-btn') };
     }
@@ -1135,38 +1164,35 @@
         e.d.classList.remove('dragging'); e.s.classList.remove('dragging');
         var fromDrag = !!(opts && opts.fromDrag);
         if (!wasOpen) drawerReturnFocus = document.activeElement;
-        function show() {
-            e.s.classList.add('show'); e.d.classList.add('open');
-            // Keyboard / button users get focus inside; a swipe doesn't pop a focus ring.
-            if (!wasOpen && !fromDrag) { var c = document.getElementById('drawer-close'); if (c) c.focus({ preventScroll: true }); }
+        // The scrim was display:none a moment ago. Make the browser lay it out at
+        // opacity 0 first, or the fade has no starting point and the tint snaps on.
+        void e.s.offsetWidth;
+        if (!wasOpen && !fromDrag) {
+            // Tap-opened: let the contents trail the panel in (css .entering).
+            e.d.classList.add('entering');
+            clearTimeout(drawerEnterTimer);
+            drawerEnterTimer = setTimeout(function () { e.d.classList.remove('entering'); }, 600);
         }
-        // From a drag the drawer is already partly out: settle it straight away.
-        if (fromDrag) show(); else requestAnimationFrame(show);
+        e.s.classList.add('show'); e.d.classList.add('open');
+        // Keyboard / button users get focus inside; a swipe doesn't pop a focus ring.
+        if (!wasOpen && !fromDrag) { var c = document.getElementById('drawer-close'); if (c) c.focus({ preventScroll: true }); }
         if (!wasOpen) overlayOpened(closeDrawer);
         document.documentElement.classList.add('drawer-lock');
         e.d.setAttribute('aria-hidden', 'false');
         if (e.b) e.b.setAttribute('aria-expanded', 'true');
     }
-    // opts.instant: vanish without the slide (a menu entry swapping the drawer for its
-    // dialog: a slide-out visible behind the new dialog looks like a glitch).
-    function closeDrawer(opts) {
+    function closeDrawer() {
         var e = drawerEls(); if (!e.d || !e.s) return;
-        var instant = !!(opts && opts.instant);
         var focusInside = e.d.contains(document.activeElement);
         overlayClosed(closeDrawer);
-        if (instant) { e.d.classList.add('instant'); e.s.classList.add('instant'); }
+        clearTimeout(drawerEnterTimer); e.d.classList.remove('entering');
         e.d.classList.remove('open', 'dragging'); e.s.classList.remove('show', 'dragging');
         e.d.style.transform = ''; e.s.style.opacity = '';
-        if (instant) {
-            e.s.hidden = true;
-            void e.d.offsetWidth;                  // commit the closed state with no transition…
-            e.d.classList.remove('instant'); e.s.classList.remove('instant');   // …then restore it for next time
-        }
         document.documentElement.classList.remove('drawer-lock');
         e.d.setAttribute('aria-hidden', 'true');
         if (e.b) e.b.setAttribute('aria-expanded', 'false');
         clearTimeout(drawerHideTimer);
-        if (!instant) drawerHideTimer = setTimeout(function () { if (!isDrawerOpen()) e.s.hidden = true; }, 240);
+        drawerHideTimer = setTimeout(function () { if (!isDrawerOpen()) e.s.hidden = true; }, 240);
         if (focusInside) {
             var back = (drawerReturnFocus && drawerReturnFocus.isConnected && drawerReturnFocus !== document.body) ? drawerReturnFocus : e.b;
             if (back) back.focus({ preventScroll: true });
@@ -1294,7 +1320,7 @@
         var yes = document.createElement('button'); yes.type = 'button'; yes.className = 'wip-gate-btn go'; yes.textContent = t('claimYes');
         actions.appendChild(no); actions.appendChild(yes);
         card.appendChild(msg); card.appendChild(list); card.appendChild(note); card.appendChild(actions); ov.appendChild(card);
-        function close() { if (!ov.isConnected) return; ov.remove(); overlayClosed(close); }
+        function close() { if (!ov.isConnected) return; dismissOverlay(ov); overlayClosed(close); }
         no.addEventListener('click', close);
         yes.addEventListener('click', function () { try { offer.claim(); } catch (e) { /* ignore */ } close(); });
         ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
@@ -1493,14 +1519,6 @@
 
         var menuBtn = document.getElementById('menu-btn'); if (menuBtn) menuBtn.addEventListener('click', function () { openDrawer(); });
         var drawerClose = document.getElementById('drawer-close'); if (drawerClose) drawerClose.addEventListener('click', closeDrawer);
-        // Every menu entry (here or in feedback.js / announcements.js) behaves the same:
-        // the drawer slides away first, then the entry's own handler opens its dialog.
-        // Capture phase, so the close (and its focus hand-back) runs before the dialog
-        // opens and can't pull focus out of it.
-        var drawerEl = document.getElementById('drawer');
-        if (drawerEl) drawerEl.addEventListener('click', function (ev) {
-            if (ev.target.closest && ev.target.closest('.drawer-item')) closeDrawer({ instant: true });
-        }, true);
         var drawerScrim = document.getElementById('drawer-scrim'); if (drawerScrim) drawerScrim.addEventListener('click', closeDrawer);
         var drawerRec = document.getElementById('drawer-records'); if (drawerRec) drawerRec.addEventListener('click', showRecords);
         var drawerPersonalization = document.getElementById('drawer-personalization');
@@ -1589,10 +1607,21 @@
 
         renderAll();
         if (wipJustUnlocked) showToast(t('wipUnlockedToast'));
+        // The page-load entrance (css: html.intro) plays once; afterwards a search,
+        // tag or language re-render must not replay it on every keystroke.
+        setTimeout(function () { document.documentElement.classList.remove('intro'); }, 1500);
     }
 
+    // Build the page as soon as parsing finishes (readyState 'interactive'), not at
+    // DOMContentLoaded, which also waits for the js/net/net.js module and its imports.
+    // Nothing here needs it yet: auth and Firestore announce themselves later through
+    // the arcade-auth-ready / arcade-net-ready events, which boot() listens for.
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', boot);
+        document.addEventListener('readystatechange', function onReady() {
+            if (document.readyState === 'loading') return;
+            document.removeEventListener('readystatechange', onReady);
+            boot();
+        });
     } else {
         boot();
     }

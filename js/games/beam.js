@@ -1402,5 +1402,7 @@
         openLobby();                                                                                  // the Room is the start screen (open on load)
     }
     function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+    // Boot once the page is parsed, not at DOMContentLoaded (which also waits for
+    // module scripts): the game is drawn in the first frame.
+    AC.whenParsed(boot);
 })();

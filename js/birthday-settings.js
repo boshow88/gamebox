@@ -27,6 +27,7 @@
         var element = document.createElement(tag); if (className) element.className = className;
         if (text != null) element.textContent = text; return element;
     }
+    function finePointer() { return !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches); }
     function create(options) {
         var user, profile = null, draft = null, dirty = false, busy = false, message = '', dialog = null, serial = 0, armed = false, armTimer = null;
         function copy() { return COPY[options.getLocale() === 'zh' ? 'zh' : 'en']; }
@@ -95,7 +96,10 @@
                         if (field === 'month') {
                             var limit = new Date(2000, draft.month, 0).getDate();
                             if (draft.day > limit) draft.day = limit;
-                            render(); dialog.body.querySelector('#birthday-day').focus();
+                            render();
+                            // Desktop: carry on to the day. Touch: focusing a <select> pops its
+                            // picker open by itself, so leave focus alone there.
+                            if (finePointer()) dialog.body.querySelector('#birthday-day').focus();
                         }
                     }); label.append(input); dates.append(label);
                 }
@@ -125,7 +129,9 @@
                 serial++; busy = false; message = ''; armed = false; clearTimeout(armTimer);
                 if (dialog && dialog.ov.isConnected) dialog.close();
                 dialog = options.openModal(copy().title); render();
-                var first = dialog.body.querySelector('button:not(:disabled), select, a'); if (first) first.focus();
+                // On touch, focusing the first field (the month <select>) would pop its
+                // picker open uninvited; the shared modal focuses its close button instead.
+                if (finePointer()) { var first = dialog.body.querySelector('button:not(:disabled), select, a'); if (first) first.focus(); }
             },
             setUser: function (next) {
                 if (!next || !user || next.uid !== user.uid || next.anon) { serial++; profile = null; draft = null; dirty = false; busy = false; message = ''; armed = false; clearTimeout(armTimer); }

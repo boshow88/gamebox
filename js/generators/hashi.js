@@ -815,6 +815,11 @@
         // keep trying past the soft cap until a few turn up or the hard cap hits.
         const hardCap = attempts * 6;
         for (let t = 0; t < hardCap; t++) {
+            // Report (and so yield to the browser) every 8 tries, counted before any
+            // rejection: most tries `continue` out early, and yielding only after the
+            // accepted ones could still block for seconds on Medium/Hard. The rng is
+            // untouched, so a seed still produces the same board.
+            if (onProgress && t > 0 && (t & 7) === 0) await onProgress(0.03 + 0.9 * Math.min(1, t / attempts));
             const net = growNetwork(N, rng, cfg);
             if (net.islands.length < 4 || net.bridges.length < 3) continue;
             const needs = net.islands.map(() => 0);
@@ -841,7 +846,6 @@
             const needSum = needs.reduce((s, n) => s + n, 0);
             const satFrac = saturatedFraction(G, needs);
             pool.push({ islands, needs, solVal, G, rc, depth: rc === 0 ? propDepth(G, needs) : 99, m: islands.length, needSum, satFrac, bridges: net.bridges.length });
-            if (onProgress && (t & 7) === 0) await onProgress(0.03 + 0.9 * Math.min(1, (t + 1) / attempts));
             // Easy/Medium need a spread of depths to pick the shallow/deep extreme.
             if (pool.length >= (cfg.mode === 'lookahead' ? 6 : 18)) break;
         }

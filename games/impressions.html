@@ -3,9 +3,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+        // Chinese chosen: hide the English placeholder text until the page's own
+        // script has translated it (css/page-transition.css), so a slow first load
+        // never flashes English. Layout is kept; a 2s fallback unhides regardless.
+        try {
+            if (JSON.parse(localStorage.getItem('gamebox:lang')) === 'zh') {
+                document.documentElement.lang = 'zh-Hant';
+                document.documentElement.classList.add('i18n-pending');
+                setTimeout(function () { document.documentElement.classList.remove('i18n-pending'); }, 2000);
+            }
+        } catch (e) { /* no storage: English as before */ }
+    </script>
     <meta name="description" content="A quick look or listen, then recreate the color, quantity or pitch by feel. Practise on your own, play with friends or take on CPU players.">
     <title>Impressions · GameBox</title>
     <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <!-- Hold the first paint until the whole document is parsed, i.e. until the
+         scripts at the end of <body> have built and translated the page, so a slow
+         first load never shows half-built HTML (English text, missing icons and
+         controls) that then jumps. The id is deliberately absent: the hold ends when
+         parsing finishes. Chromium only; other browsers ignore it. -->
+    <link rel="expect" href="#document-parsed" blocking="render">
+    <link rel="stylesheet" href="../css/page-transition.css">
     <link rel="stylesheet" href="../css/common.css">
     <link rel="stylesheet" href="../css/arcade.css">
     <link rel="stylesheet" href="../css/impressions.css">

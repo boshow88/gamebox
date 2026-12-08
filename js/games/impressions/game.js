@@ -599,6 +599,7 @@
         if (window.ImpressionsOnline) window.ImpressionsOnline.create({ root: document.getElementById('impressions-game'), view: local });
         try { if (window.ImpressionsPlaytestUI) window.ImpressionsPlaytestUI.mount(local); } catch (_) { /* Optional diagnostics cannot prevent game initialization. */ }
     }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
-    else init();
+    // Boot once the page is parsed, not at DOMContentLoaded (which also waits for
+    // module scripts): the game is drawn in the first frame.
+    AC.whenParsed(init);
 })();

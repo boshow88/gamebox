@@ -5,6 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Birthday Proceedings · GameBox</title>
     <link rel="icon" href="../favicon.svg">
+    <!-- js/net/net.js is a module that imports these; hinting them lets all four
+         download at once instead of one after another (it gates DOMContentLoaded). -->
+    <link rel="modulepreload" href="../js/net/net.js">
+    <link rel="modulepreload" href="../js/net/feedback.mjs">
+    <link rel="modulepreload" href="../js/net/announcements.mjs">
+    <link rel="modulepreload" href="../js/net/impressions-analytics.mjs">
+    <!-- Hold the first paint until the whole document is parsed, i.e. until the
+         scripts at the end of <body> have built and translated the page, so a slow
+         first load never shows half-built HTML (English text, missing icons and
+         controls) that then jumps. The id is deliberately absent: the hold ends when
+         parsing finishes. Chromium only; other browsers ignore it. -->
+    <link rel="expect" href="#document-parsed" blocking="render">
+    <link rel="stylesheet" href="../css/page-transition.css">
     <link rel="stylesheet" href="../css/launcher.css">
     <link rel="stylesheet" href="../css/birthday.css">
 </head>

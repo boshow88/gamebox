@@ -63,8 +63,19 @@
     };
     let shell = null, board = null, undoHistory = null;
 
+    // Same shape as Queens / Tango / Sudoku: the generator reports progress and, by
+    // awaiting the next paint each time, gives the browser room to render. With a
+    // null callback it ran every attempt in one blocking stretch: the page froze
+    // (no progress bar, and the page-to-page transition into Hashi never played).
     async function generatePuzzle(size, difficulty, seed) {
-        return window.PuzzleGenerators.hashi(size, difficulty, seed, null);
+        const progress = PC.progress;
+        const onProgress = progress
+            ? async (fraction) => {
+                progress.setFraction(fraction);
+                await progress.waitNextPaint();
+            }
+            : null;
+        return window.PuzzleGenerators.hashi(size, difficulty, seed, onProgress);
     }
 
     function parsePuzzle(p) {
@@ -947,6 +958,7 @@
         shell.start();
     }
 
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-    else init();
+    // Boot once the page is parsed, not at DOMContentLoaded (which also waits for
+    // module scripts): the game is drawn in the first frame.
+    PC.whenParsed(init);
 })();

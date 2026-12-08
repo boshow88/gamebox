@@ -297,9 +297,9 @@ sideways-scrolling or draggable widget on the launcher. Closed, the drawer is
 closing returns focus to whatever opened it. `openModal` dialogs do the same: focus
 moves in, Tab stays inside, Esc closes only the topmost, and focus goes back to the
 opener. On touch devices the page behind an open drawer or dialog doesn't scroll.
-Every `.drawer-item` closes the drawer instantly (no slide, so nothing animates behind
-the new dialog) before its dialog opens (one capture-phase
-listener on `#drawer`), so a new menu entry gets that behaviour without extra code.
+Menu entries open their dialog on top of the drawer, which stays open behind it.
+Closing the dialog lands back in the menu with focus on the entry, so you can open
+another; Back closes the dialog first, then the menu.
 
 Back (Android button, browser ←) closes the topmost overlay instead of leaving the
 page. While the drawer or any dialog is open, one `{ gameboxOverlay: true }` history
@@ -309,6 +309,51 @@ when shown and `overlayClosed(close)` in its close function, and navigate away
 with `leaveTo(href)` (which replaces the overlay entry). Same-origin `<a>` links
 inside an overlay are routed through `leaveTo` automatically. All of this is off
 when the launcher runs inside an iframe, because frames share one history.
+
+Dialogs fade in, and the card rises slightly as it appears. Closing goes through
+`dismissOverlay(ov)`, which removes the real overlay at once, so `isConnected`
+checks, stacking and tests behave as before. It then fades out a detached copy
+after `<body>`: the copy is inert, `aria-hidden`, and stripped of ids, `data-*`
+attributes and the `.wip-gate` class. Hand-built overlays should close through it
+instead of calling `ov.remove()`. Menu and dialog buttons shrink slightly while
+pressed (`scale`), and their hover styles apply only on devices that hover, so they
+don't stick after a tap. On touch devices, dialogs don't auto-focus text boxes or
+`<select>`s: that would pop the keyboard or a picker open uninvited.
+
+Moving between pages (homepage ⇄ a game, including Back) animates through
+cross-document View Transitions in `css/page-transition.css`, which every page
+links. The old page sinks and fades, and the new one rises in. It's pure CSS:
+browsers without support just navigate as before, and it's off under
+`prefers-reduced-motion`.
+
+Startup doesn't wait on the network layer. `launcher.js` `boot()`, the shells'
+`bootstrapI18n()` (`arcade.js`, `puzzle.js`) and every game's own boot run when
+`readyState` turns `interactive`, not at `DOMContentLoaded`. Games boot through
+`AC.whenParsed(init)` / `PC.whenParsed(init)`. By then every classic `<script>` at the end
+of `<body>` has run and registered its strings, but `DOMContentLoaded` would also
+wait for the `js/net/net.js` module and its imports. Pages that load `net.js`
+`modulepreload` it and its three static imports, so they download together instead
+of one after another. Auth and Firestore still announce themselves via the
+`arcade-auth-ready` and `arcade-net-ready` events, so early code must listen for
+those rather than expect `window.ArcadeNet` to be set.
+
+Pages are built before they're shown. Each page's head has
+`<link rel="expect" href="#document-parsed" blocking="render">`; the id is
+deliberately absent. Chromium holds the first paint until the document is fully
+parsed: by then the end-of-`<body>` scripts have translated the page, rendered the
+icons, injected the sound toggle and drawn the game. So a slow first load shows the
+previous page (then the transition) instead of half-built HTML that jumps. Other
+browsers ignore the hint. For them, `css/page-transition.css` reserves a
+zero-specificity 1em box for each not-yet-rendered `[data-icon]`, and the
+`i18n-pending` guard hides untranslated text.
+
+On a fresh visit (not when returning from a game, which the page transition
+already covers), an inline script in `index.html` adds `<html class="intro">`. While that class is
+present, the header, search bar, tags and game cards rise in one after another,
+using only opacity and translate, so layout and measured sizes don't change.
+`boot()` removes the class after 1.5s, so later re-renders (search, tag or language
+changes) don't replay it. The birthday entry and the feedback notice ease in whenever
+they're unhidden. All of this is off under `prefers-reduced-motion`.
 
 ## Shared unread indicators
 
@@ -671,6 +716,23 @@ mobile scroll cue and brief finished-cake pause; detailed mechanics live in
    footer. Load `../js/arcade.js` then `../js/games/<id>.js` (add
    `../js/firebase-config.js` + `../js/net/net.js` + `../js/cloud-sync.js` before
    the game script only if it syncs scores or goes online).
+   Keep `<link rel="stylesheet" href="../css/page-transition.css">` in the head
+   (colour-ladder.html already has it): without it, entering and leaving the game
+   cuts over instead of animating. Also copy colour-ladder's small inline `<head>` script
+   right after the viewport meta. When Chinese is chosen it adds
+   `<html class="i18n-pending">`, which hides the `[data-i18n]` English placeholders
+   until `bootstrapI18n()` has translated them. Without it, a slow first load
+   flashes English. Keep the `rel="expect"` render hint too, and boot the
+   game with `AC.whenParsed(init)` / `PC.whenParsed(init)` rather than
+   `DOMContentLoaded`.
+   If the page generates a puzzle on load, never block the main thread for long:
+   pass the generator an `onProgress` that awaits `PC.progress.waitNextPaint()`
+   (see `generatePuzzle` in `js/games/queens.js`), or run it in a Worker like
+   Sumbreak. Inside the generator, yield at the top of the attempt loop, before
+   any `continue`, so rejected tries still yield. A blocked first paint freezes the
+   page, leaves the progress bar static, and makes the browser skip the page
+   transition (it gives up after ~4s). Only skip this for generators that are
+   reliably fast (Nonogram, Zip).
 4. **Game module** `js/games/<id>.js`: an IIFE that
    - registers its strings on `AC.i18n.STRINGS`,
    - grabs the canvas + its own HUD nodes,
