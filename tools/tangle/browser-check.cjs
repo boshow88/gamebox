@@ -3,7 +3,7 @@ const fs = require('node:fs'), path = require('node:path'), http = require('node
 const assert = require('node:assert/strict'), {spawn} = require('node:child_process');
 const {pathToFileURL} = require('node:url');
 const root = path.resolve(__dirname, '..', '..'), pause = ms => new Promise(r => setTimeout(r, ms));
-const files = ['games/tangle.html', 'css/common.css', 'css/tangle.css', 'favicon.svg', 'js/arcade.js',
+const files = ['games/tangle.html', 'css/common.css', 'css/tangle.css', 'favicon.svg', 'css/page-transition.css', 'js/shell-core.js', 'js/arcade.js',
     ...['coiled-preview.html','coiled-preview.js','coiled-analysis.js','fixtures/constructive.js'].map(n=>'tools/tangle/'+n),
     ...['geometry','simulation','templates','generator','view','input','game'].map(n => `js/games/tangle/${n}.js`)];
 const missing = [], errors = [], external = [], reports = [];
@@ -45,7 +45,7 @@ function connect(url) {
     const profile=fs.mkdtempSync(path.join(root,'.cache','tangle-restore-browser-'));
     let browser,cdp;
     try {
-        browser=spawn('C:/Program Files/Google/Chrome/Application/chrome.exe',[
+        browser=spawn(process.argv.slice(2).find(a=>!a.startsWith('--'))||'C:/Program Files/Google/Chrome/Application/chrome.exe',[
             '--headless=new','--no-first-run','--no-default-browser-check','--disable-background-networking',
             '--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port=0',
             '--remote-debugging-address=127.0.0.1','--user-data-dir='+profile,'about:blank'],{windowsHide:true});

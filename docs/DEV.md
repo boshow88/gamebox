@@ -42,6 +42,8 @@ css/common.css               Theme tokens (both themes, scoped under [data-theme
 css/launcher.css             Launcher-only hub styles
 css/arcade.css               Arcade game-page chrome: topbar, HUD pills, stamina bar,
                              controls, canvas stage, start/pause/over overlay
+js/shell-core.js             GameBoxCore — plumbing both shells share: storage, i18n,
+                             icons, audio synth, toast, rng, whenParsed
 js/arcade.js                 ArcadeCommon — all shared arcade plumbing (see below)
 js/launcher.js               Game manifest (GAMES) + tags + render/filter + account UI
 js/net/net.js                Firebase room layer (window.ArcadeNet)
@@ -294,9 +296,13 @@ start on form fields, open modals (`.wip-gate`), horizontally scrollable strips 
 anything marked `data-no-swipe` are ignored, so add that attribute to any future
 sideways-scrolling or draggable widget on the launcher. Closed, the drawer is
 `visibility: hidden` (out of the Tab order); open, Tab is trapped inside it and
-closing returns focus to whatever opened it. `openModal` dialogs do the same: focus
-moves in, Tab stays inside, Esc closes only the topmost, and focus goes back to the
-opener. On touch devices the page behind an open drawer or dialog doesn't scroll.
+closing returns focus to whatever opened it. Every launcher dialog is built on
+`openDialog(card, opts)`, and behaves the same way: focus moves in, Tab stays
+inside, Esc and a backdrop click close only the topmost, and focus goes back to the
+opener. `openModal(title)` (records, admins, the feedback inbox, announcements,
+birthday settings) adds a titled card with a close button; `confirmCard(...)` builds
+the message + two-button card used by the WIP gate, feedback composer and claim
+prompt. Build new dialogs on these rather than by hand. On touch devices the page behind an open drawer or dialog doesn't scroll.
 Menu entries open their dialog on top of the drawer, which stays open behind it.
 Closing the dialog lands back in the menu with focus on the entry, so you can open
 another; Back closes the dialog first, then the menu.
@@ -304,9 +310,10 @@ another; Back closes the dialog first, then the menu.
 Back (Android button, browser ←) closes the topmost overlay instead of leaving the
 page. While the drawer or any dialog is open, one `{ gameboxOverlay: true }` history
 entry sits on top; closing from the UI pops it again. New launcher dialogs get this
-for free through `openModal`. A hand-built overlay must call `overlayOpened(close)`
-when shown and `overlayClosed(close)` in its close function, and navigate away
-with `leaveTo(href)` (which replaces the overlay entry). Same-origin `<a>` links
+for free through `openDialog`. The drawer, the only overlay not built on it, calls
+`overlayOpened(close)` when shown and `overlayClosed(close)` when closed. Code
+that navigates away from an open overlay uses `leaveTo(href)` (which replaces the
+overlay entry). Same-origin `<a>` links
 inside an overlay are routed through `leaveTo` automatically. All of this is off
 when the launcher runs inside an iframe, because frames share one history.
 
@@ -314,8 +321,7 @@ Dialogs fade in, and the card rises slightly as it appears. Closing goes through
 `dismissOverlay(ov)`, which removes the real overlay at once, so `isConnected`
 checks, stacking and tests behave as before. It then fades out a detached copy
 after `<body>`: the copy is inert, `aria-hidden`, and stripped of ids, `data-*`
-attributes and the `.wip-gate` class. Hand-built overlays should close through it
-instead of calling `ov.remove()`. Menu and dialog buttons shrink slightly while
+attributes and the `.wip-gate` class. `openDialog` closes through it. Menu and dialog buttons shrink slightly while
 pressed (`scale`), and their hover styles apply only on devices that hover, so they
 don't stick after a tap. On touch devices, dialogs don't auto-focus text boxes or
 `<select>`s: that would pop the keyboard or a picker open uninvited.
@@ -327,7 +333,7 @@ browsers without support just navigate as before, and it's off under
 `prefers-reduced-motion`.
 
 Startup doesn't wait on the network layer. `launcher.js` `boot()`, the shells'
-`bootstrapI18n()` (`arcade.js`, `puzzle.js`) and every game's own boot run when
+i18n bootstrap (`js/shell-core.js`) and every game's own boot run when
 `readyState` turns `interactive`, not at `DOMContentLoaded`. Games boot through
 `AC.whenParsed(init)` / `PC.whenParsed(init)`. By then every classic `<script>` at the end
 of `<body>` has run and registered its strings, but `DOMContentLoaded` would also
@@ -713,18 +719,18 @@ mobile scroll cue and brief finished-cake pause; detailed mechanics live in
 3. **Game page** `games/<id>.html`: copy `colour-ladder.html` — topbar,
    the HUD pills **your** game needs, a `.stage-wrap` with the
    `<canvas id="stage">` + overlay, controls, and the *How to play*
-   footer. Load `../js/arcade.js` then `../js/games/<id>.js` (add
+   footer. Load `../js/shell-core.js`, `../js/arcade.js`, then `../js/games/<id>.js` (add
    `../js/firebase-config.js` + `../js/net/net.js` + `../js/cloud-sync.js` before
    the game script only if it syncs scores or goes online).
-   Keep `<link rel="stylesheet" href="../css/page-transition.css">` in the head
-   (colour-ladder.html already has it): without it, entering and leaving the game
-   cuts over instead of animating. Also copy colour-ladder's small inline `<head>` script
-   right after the viewport meta. When Chinese is chosen it adds
-   `<html class="i18n-pending">`, which hides the `[data-i18n]` English placeholders
-   until `bootstrapI18n()` has translated them. Without it, a slow first load
-   flashes English. Keep the `rel="expect"` render hint too, and boot the
+   The shared `<head>` blocks come from one place: run
+   `node tools/ci/pages-check.mjs --fix` and it adds or rewrites them on every page
+   (CI runs it without `--fix` and fails on any drift). They are the
+   `css/page-transition.css` link (page-to-page animation), the inline script that
+   hides English placeholders while Chinese is pending (`i18n-pending`), the
+   `rel="expect"` render hint, `modulepreload` hints for `net.js` and its imports
+   (read from `net.js` itself), and `shell-core.js` right before the shell. Boot the
    game with `AC.whenParsed(init)` / `PC.whenParsed(init)` rather than
-   `DOMContentLoaded`.
+   `DOMContentLoaded`; the check flags `DOMContentLoaded` listeners in `js/`.
    If the page generates a puzzle on load, never block the main thread for long:
    pass the generator an `onProgress` that awaits `PC.progress.waitNextPaint()`
    (see `generatePuzzle` in `js/games/queens.js`), or run it in a Worker like
@@ -743,6 +749,36 @@ mobile scroll cue and brief finished-cake pause; detailed mechanics live in
 5. **Launcher strings** (`<id>_name` / `_tagline` / `_body`, EN + 中) go in
    `STRINGS` in `js/launcher.js`; per-game gameplay strings stay in the game file.
 6. Add a rules section to `docs/rules.md`.
+7. Register the game's checks in `tools/ci/checks.mjs` so CI runs them.
+
+## Continuous integration
+
+`.github/workflows/checks.yml` runs on every push (docs-only pushes skip it). It
+never delays the site: Pages deploys from `main` by itself, alongside it, and a
+newer push cancels the older run on the same branch.
+
+All checks are listed once, in `tools/ci/checks.mjs`, with a group (`node`,
+`browser`, or a Firebase emulator) and a measured duration. `tools/ci/run.mjs`
+splits each group across parallel machines, longest checks first onto the
+least-loaded machine, so they finish together. On each machine it then runs
+several checks at once (every core for `node`, two headless Chromes for
+`browser`), buffering each check's log so the output stays readable. Every job
+starts at the same time: 3 node machines, 5 browser machines, and one emulator
+machine per pair of emulator checks. The run's summary page lists each check
+with its time.
+
+```text
+node tools/ci/run.mjs --list                                  # groups and sizes
+node tools/ci/run.mjs --group node                            # one group, locally
+node tools/ci/run.mjs --group browser --chrome /path/to/chrome --jobs 2
+node tools/ci/run.mjs --group node --shard 2/3                # what CI machine 2 runs
+```
+
+A new check goes into `checks.mjs` with its rough duration. Checks marked
+`quarantined` were already failing before CI existed: they still run and show a
+warning, but don't fail the build, and CI says when one starts passing again so
+the flag can be dropped. `EXCLUDED` lists what deliberately stays out of CI (live
+site and real Firebase, benchmarks, tools that need a hand-started browser).
 
 ### WIP gating (the `wip` flag)
 
@@ -2218,8 +2254,8 @@ before the drag.
 ## Logging
 
 No debug URL flags or cheat console remain. The only arcade logging left is
-defensive `console.warn` in `js/arcade.js` (storage read/write + i18n subscriber
-failures) plus `[duel]` / `[lobby]` network warnings in the online games. The full
+defensive `console.warn` in `js/shell-core.js` (storage read/write + i18n
+subscriber failures) plus `[duel]` / `[lobby]` network warnings in the online games. The full
 inventory (both engines + dev tools) lives in [`DEBUG.md`](DEBUG.md).
 
 ## Run locally & deploy

@@ -3,119 +3,23 @@
  *
  * Everything in here is intentionally framework-free so it works on
  * GitHub Pages / file:// / `python -m http.server` without any build.
+ *
+ * The plumbing shared with the arcade shell (js/arcade.js) — storage, i18n,
+ * icons, audio synth, toast, rng, whenParsed — lives in js/shell-core.js,
+ * which every page loads just before this file.
  */
 (function (global) {
     'use strict';
 
-    // -----------------------------------------------------------------
-    // localStorage helpers
-    // -----------------------------------------------------------------
-
-    const STORAGE_PREFIX = 'puzzleGames';
-
-    function storageKey(...parts) {
-        return [STORAGE_PREFIX, ...parts].join(':');
-    }
-
-    function readJSON(key, fallback) {
-        try {
-            const raw = localStorage.getItem(key);
-            if (raw == null) return fallback;
-            return JSON.parse(raw);
-        } catch (e) {
-            console.warn('[puzzle] readJSON failed for', key, e);
-            return fallback;
-        }
-    }
-
-    function writeJSON(key, value) {
-        try {
-            localStorage.setItem(key, JSON.stringify(value));
-        } catch (e) {
-            console.warn('[puzzle] writeJSON failed for', key, e);
-        }
-    }
+    const core = global.GameBoxCore;   // js/shell-core.js, loaded just before this file
+    const { storageKey, readJSON, writeJSON } = core.storage('puzzleGames', 'puzzle');
 
     // -----------------------------------------------------------------
     // Audio — a minimal WebAudio synth (no asset files), mirrored from the arcade
     // shell. Mute is the SHARED global preference `gamebox:muted`, so one toggle
     // silences every game. Games pass a `solveSound` to shell.create for the win.
     // -----------------------------------------------------------------
-    const audio = (function () {
-        let ctx = null;
-        const MUTE_KEY = 'gamebox:muted';
-        let muted = readJSON(MUTE_KEY, false) === true;
-        function ensureCtx() {
-            if (ctx) return ctx;
-            const A = window.AudioContext || window.webkitAudioContext;
-            if (!A) return null;
-            try { ctx = new A(); } catch (e) { ctx = null; }
-            return ctx;
-        }
-        function tone(freq, dur, opts) {
-            if (muted) return;
-            const c = ensureCtx(); if (!c) return;
-            if (c.state === 'suspended') { try { c.resume(); } catch (e) {} }
-            const o = opts || {}, now = c.currentTime;
-            const osc = c.createOscillator(), gain = c.createGain();
-            osc.type = o.type || 'triangle';
-            osc.frequency.setValueAtTime(freq, now);
-            if (o.slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(1, o.slideTo), now + dur);
-            const vol = (o.volume != null ? o.volume : 0.14), atk = (o.attack != null ? o.attack : 0.008);
-            gain.gain.setValueAtTime(0.0001, now);
-            gain.gain.exponentialRampToValueAtTime(vol, now + atk);
-            gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-            gain.connect(c.destination);
-            let entry = gain;
-            if (o.filter) {
-                const f = c.createBiquadFilter();
-                f.type = o.filter.type || 'lowpass';
-                f.frequency.setValueAtTime(o.filter.freq || 1200, now);
-                if (o.filter.to) f.frequency.exponentialRampToValueAtTime(Math.max(40, o.filter.to), now + dur);
-                f.connect(gain); entry = f;
-            }
-            osc.connect(entry); osc.start(now); osc.stop(now + dur + 0.02);
-            if (o.detune) {
-                const osc2 = c.createOscillator();
-                osc2.type = osc.type; osc2.detune.setValueAtTime(o.detune, now);
-                osc2.frequency.setValueAtTime(freq, now);
-                if (o.slideTo) osc2.frequency.exponentialRampToValueAtTime(Math.max(1, o.slideTo), now + dur);
-                osc2.connect(entry); osc2.start(now); osc2.stop(now + dur + 0.02);
-            }
-        }
-        function noise(dur, opts) {
-            if (muted) return;
-            const c = ensureCtx(); if (!c) return;
-            if (c.state === 'suspended') { try { c.resume(); } catch (e) {} }
-            const o = opts || {}, now = c.currentTime;
-            const len = Math.max(1, Math.floor(c.sampleRate * dur));
-            const buf = c.createBuffer(1, len, c.sampleRate), data = buf.getChannelData(0);
-            for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
-            const src = c.createBufferSource(); src.buffer = buf;
-            const gain = c.createGain();
-            const vol = (o.volume != null ? o.volume : 0.1), atk = (o.attack != null ? o.attack : 0.004);
-            gain.gain.setValueAtTime(0.0001, now);
-            gain.gain.exponentialRampToValueAtTime(vol, now + atk);
-            gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-            gain.connect(c.destination);
-            let entry = gain;
-            if (o.filter) {
-                const f = c.createBiquadFilter();
-                f.type = o.filter.type || 'lowpass';
-                f.frequency.setValueAtTime(o.filter.freq || 2000, now);
-                if (o.filter.to) f.frequency.exponentialRampToValueAtTime(Math.max(40, o.filter.to), now + dur);
-                f.connect(gain); entry = f;
-            }
-            src.connect(entry); src.start(now); src.stop(now + dur + 0.02);
-        }
-        return {
-            tone, noise,
-            unlock() { const c = ensureCtx(); if (c && c.state === 'suspended') { try { c.resume(); } catch (e) {} } },
-            isMuted() { return muted; },
-            setMuted(m) { muted = !!m; writeJSON(MUTE_KEY, muted); },
-            toggleMuted() { this.setMuted(!muted); return muted; },
-        };
-    })();
+    const audio = core.createAudio({ type: 'triangle', volume: 0.14, noiseVolume: 0.1 });
 
     // -----------------------------------------------------------------
     // Solved-puzzle log
@@ -203,44 +107,12 @@
         };
     }
 
-    // -----------------------------------------------------------------
-    // Tiny PRNG so puzzle generation is reproducible from a seed.
-    // mulberry32 — small, fast, good-enough for level shuffling.
-    // -----------------------------------------------------------------
-
-    function makeRng(seed) {
-        let a = (seed >>> 0) || 1;
-        return function () {
-            a |= 0;
-            a = (a + 0x6d2b79f5) | 0;
-            let t = a;
-            t = Math.imul(t ^ (t >>> 15), t | 1);
-            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-        };
-    }
-
-    function pickRandomInt(rng, min, maxExclusive) {
-        return Math.floor(rng() * (maxExclusive - min)) + min;
-    }
-
-    function shuffleInPlace(arr, rng) {
-        for (let i = arr.length - 1; i > 0; i--) {
-            const j = Math.floor(rng() * (i + 1));
-            const tmp = arr[i];
-            arr[i] = arr[j];
-            arr[j] = tmp;
-        }
-        return arr;
-    }
 
     // -----------------------------------------------------------------
     // Misc
     // -----------------------------------------------------------------
 
-    function clamp(value, min, max) {
-        return Math.min(max, Math.max(min, value));
-    }
+    const clamp = core.clamp;
 
     // Nearest entry in a discrete values list (for stepped sliders).
     function nearestValue(v, values) {
@@ -409,30 +281,7 @@
             '<path d="M18 7V5a1 1 0 0 0-1-1H7l6 8-6 8h10a1 1 0 0 0 1-1v-2"/>',
     };
 
-    function icon(name, opts) {
-        const inner = ICONS[name];
-        if (!inner) return null;
-        const cls = 'icon' + (opts && opts.className ? ' ' + opts.className : '');
-        const markup = `<svg class="${cls}" viewBox="0 0 24 24"`
-            + ' width="1em" height="1em" fill="none" stroke="currentColor"'
-            + ' stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'
-            + ' aria-hidden="true">' + inner + '</svg>';
-        const tmp = document.createElement('div');
-        tmp.innerHTML = markup;
-        return tmp.firstElementChild;
-    }
-
-    function renderIcons(root) {
-        const scope = root || document;
-        const nodes = scope.querySelectorAll('[data-icon]');
-        for (const node of nodes) {
-            if (node.getAttribute('data-icon-done') === '1') continue;
-            const svg = icon(node.getAttribute('data-icon'));
-            if (!svg) continue;
-            node.insertBefore(svg, node.firstChild);
-            node.setAttribute('data-icon-done', '1');
-        }
-    }
+    const { icon, renderIcons } = core.createIcons(ICONS);
 
     // Build a positioned board symbol: a Lucide icon centred at (cx, cy)
     // and scaled to `size`, wrapped so it can "pop" in place on win.
@@ -1343,143 +1192,8 @@
         },
     };
 
-    const LANG_KEY = 'gamebox:lang';   // shared with the GameBox launcher + the arcade shell so the language carries across
-    const LANG_SUPPORTED = ['en', 'zh'];
-    const localeSubscribers = new Set();
-    let currentLocale = readJSON(LANG_KEY, 'en');
-    if (!LANG_SUPPORTED.includes(currentLocale)) currentLocale = 'en';
-
-    function tForLocale(loc, key, ...args) {
-        const table = STRINGS[loc] || STRINGS.en;
-        let entry = table[key];
-        if (entry == null) entry = STRINGS.en[key];
-        if (entry == null) return key;
-        return typeof entry === 'function' ? entry(...args) : entry;
-    }
-
-    function t(key, ...args) {
-        return tForLocale(currentLocale, key, ...args);
-    }
-
-    function translateNode(rootEl) {
-        if (!rootEl) return;
-        const isHtmlKey = (key) => /Html$/.test(key);
-        const textNodes = rootEl.querySelectorAll('[data-i18n]');
-        for (const el of textNodes) {
-            const key = el.getAttribute('data-i18n');
-            const text = t(key);
-            if (isHtmlKey(key)) el.innerHTML = text;
-            else el.textContent = text;
-        }
-        const titleNodes = rootEl.querySelectorAll('[data-i18n-title]');
-        for (const el of titleNodes) {
-            el.setAttribute('title', t(el.getAttribute('data-i18n-title')));
-        }
-        const ariaNodes = rootEl.querySelectorAll('[data-i18n-aria-label]');
-        for (const el of ariaNodes) {
-            el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria-label')));
-        }
-        // HTML i18n strings can embed [data-icon] placeholders (e.g. the
-        // help text). Re-injecting the string wipes any previously
-        // rendered icon, so re-render after every translate.
-        renderIcons(rootEl);
-    }
-
-    function setLocale(newLoc) {
-        if (!LANG_SUPPORTED.includes(newLoc)) return;
-        if (newLoc === currentLocale) return;
-        currentLocale = newLoc;
-        writeJSON(LANG_KEY, currentLocale);
-        document.documentElement.lang = currentLocale === 'zh' ? 'zh-Hant' : 'en';
-        translateNode(document);
-        syncLangToggle();
-        for (const cb of localeSubscribers) {
-            try { cb(currentLocale); } catch (e) { console.warn('[i18n] subscriber threw', e); }
-        }
-    }
-
-    function subscribe(cb) {
-        localeSubscribers.add(cb);
-        return () => localeSubscribers.delete(cb);
-    }
-
-    function syncLangToggle() {
-        const tog = document.getElementById('lang-toggle');
-        if (!tog) return;
-        for (const btn of tog.querySelectorAll('button[data-lang]')) {
-            const isActive = btn.dataset.lang === currentLocale;
-            btn.classList.toggle('active', isActive);
-            btn.setAttribute('aria-checked', isActive ? 'true' : 'false');
-        }
-    }
-
-    function wireLangToggle() {
-        const tog = document.getElementById('lang-toggle');
-        if (!tog) return;
-        tog.addEventListener('click', (ev) => {
-            const btn = ev.target.closest('button[data-lang]');
-            if (!btn) return;
-            setLocale(btn.dataset.lang);
-        });
-        syncLangToggle();
-    }
-
-    // A global sound on/off toggle, injected beside the language toggle so it reads
-    // like a sibling control. It flips the shared `gamebox:muted` preference, so it
-    // silences every game (arcade + puzzle), everywhere.
-    function wireSoundToggle() {
-        const tog = document.getElementById('lang-toggle');
-        if (!tog || !tog.parentNode || document.getElementById('sound-toggle')) return;
-        const btn = document.createElement('button');
-        btn.id = 'sound-toggle'; btn.type = 'button'; btn.className = 'sound-toggle';
-        btn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path class="wave" d="M15.5 8.5a5 5 0 0 1 0 7"/><path class="wave" d="M18.5 5.5a9 9 0 0 1 0 13"/><path class="off" d="m23 9-6 6"/><path class="off" d="m17 9 6 6"/></svg>';
-        function sync() {
-            const m = audio.isMuted();
-            btn.classList.toggle('is-muted', m);
-            btn.setAttribute('aria-pressed', m ? 'false' : 'true');
-            btn.setAttribute('title', t(m ? 'soundOff' : 'soundOn'));
-        }
-        btn.addEventListener('click', () => { audio.unlock(); audio.toggleMuted(); sync(); });
-        // Wrap the toggle + language control in one right-side group so adding the
-        // toggle keeps the topbar's three-item balance (the title stays put).
-        const group = document.createElement('div');
-        group.className = 'topbar-actions';
-        tog.parentNode.insertBefore(group, tog);
-        group.appendChild(btn);
-        group.appendChild(tog);
-        sync();
-        subscribe(sync);
-    }
-
-    function bootstrapI18n() {
-        document.documentElement.lang = currentLocale === 'zh' ? 'zh-Hant' : 'en';
-        translateNode(document); // also renders [data-icon] placeholders
-        document.documentElement.classList.remove('i18n-pending'); // see the inline script in the page <head>
-        wireLangToggle();
-        wireSoundToggle();
-    }
-
-    // Translate as soon as parsing finishes (readyState 'interactive'): every page
-    // script sits at the end of <body> and registers its strings when it runs, so
-    // they're all in by then. DOMContentLoaded would additionally wait for module
-    // scripts (js/net/net.js and the files it imports, fetched one after another),
-    // which translation doesn't need: with Chinese chosen that wait was spent with
-    // the text hidden.
-    // Run fn once the document is parsed (readyState 'interactive'). Pages load their
-    // scripts at the end of <body>, so by then every script has run; unlike
-    // DOMContentLoaded it doesn't also wait for module scripts (js/net/net.js and
-    // its imports). Network-backed features announce themselves later through the
-    // arcade-net-ready / arcade-auth-ready events either way. Exposed as
-    // whenParsed for game boot code, so a game draws itself in the first frame.
-    function whenParsed(fn) {
-        if (document.readyState !== 'loading') { fn(); return; }
-        document.addEventListener('readystatechange', function onReady() {
-            if (document.readyState === 'loading') return;
-            document.removeEventListener('readystatechange', onReady);
-            fn();
-        });
-    }
-    whenParsed(bootstrapI18n);
+    const i18n = core.createI18n({ strings: STRINGS, renderIcons, audio });
+    const { t, subscribe } = i18n;
 
     // -----------------------------------------------------------------
     // Progress indicator
@@ -1719,36 +1433,7 @@
     // attention should still go through a modal/alert.
     // -----------------------------------------------------------------
 
-    const toast = (function () {
-        let el = null;
-        let hideTimer = null;
-
-        function ensureEl() {
-            if (el) return el;
-            el = document.createElement('div');
-            el.className = 'toast';
-            el.setAttribute('role', 'status');
-            el.setAttribute('aria-live', 'polite');
-            document.body.appendChild(el);
-            return el;
-        }
-
-        function show(text, ms) {
-            const node = ensureEl();
-            node.textContent = text || '';
-            // Restart the fade so consecutive show() calls reset
-            // their own timer rather than inheriting the previous.
-            node.classList.remove('toast-visible');
-            void node.offsetWidth;
-            node.classList.add('toast-visible');
-            if (hideTimer) clearTimeout(hideTimer);
-            hideTimer = setTimeout(() => {
-                node.classList.remove('toast-visible');
-            }, ms || 1800);
-        }
-
-        return { show };
-    })();
+    const toast = core.toast;
 
     // -----------------------------------------------------------------
     // Undo history
@@ -1781,28 +1466,20 @@
     }
 
     global.PuzzleCommon = {
-        whenParsed,
+        whenParsed: core.whenParsed,
         storage: { readJSON, writeJSON, storageKey },
         solves: { log: logSolve },
         timer: createTimer,
         shell: { create: createShell },
         audio,
-        rng: { make: makeRng, pickInt: pickRandomInt, shuffle: shuffleInPlace },
+        rng: { make: core.rng.make, pickInt: core.rng.int, shuffle: core.rng.shuffle },
         clamp,
         el,
         svgEl,
         icon,
         icons: { render: renderIcons },
         boardIcon,
-        i18n: {
-            get locale() { return currentLocale; },
-            setLocale,
-            t,
-            tForLocale,
-            subscribe,
-            translateNode,
-            STRINGS,
-        },
+        i18n,
         progress,
         share,
         toast,

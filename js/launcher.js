@@ -726,41 +726,18 @@
     // in anyway" is the trap. Unlocked (via ?backstage): a tester's confirmation —
     // visually distinct (green "backstage" styling) — whose button really opens it.
     function openWipGate(href) {
-        var ov = document.createElement('div');
-        ov.className = 'wip-gate' + (wipUnlocked ? ' unlocked' : '');
-        var card = document.createElement('div');
-        card.className = 'wip-gate-card' + (wipUnlocked ? ' unlocked' : '');
-        card.setAttribute('role', 'dialog');
-        card.setAttribute('aria-modal', 'true');
-        if (wipUnlocked) {
-            var eyebrow = document.createElement('div');
-            eyebrow.className = 'wip-gate-eyebrow';
-            eyebrow.textContent = t('wipGateUnlockedEyebrow');
-            card.appendChild(eyebrow);
-        }
-        var msg = document.createElement('p');
-        msg.className = 'wip-gate-msg';
-        msg.textContent = wipUnlocked ? t('wipGateUnlockedMsg') : t('wipGateMsg');
-        var actions = document.createElement('div');
-        actions.className = 'wip-gate-actions';
-        var stay = document.createElement('button');
-        stay.type = 'button'; stay.className = 'wip-gate-btn stay'; stay.textContent = t('wipGateStay');
-        var go = document.createElement('button');
-        go.type = 'button'; go.className = 'wip-gate-btn go'; go.textContent = wipUnlocked ? t('wipGateEnter') : t('wipGateGo');
-        actions.appendChild(stay); actions.appendChild(go);
-        card.appendChild(msg); card.appendChild(actions);
-        ov.appendChild(card);
-        function close() { if (!ov.isConnected) return; dismissOverlay(ov); document.removeEventListener('keydown', onKey); overlayClosed(close); }
-        function onKey(e) { if (e.key === 'Escape') close(); }
-        ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
-        stay.addEventListener('click', close);
-        go.addEventListener('click', function () {
+        var parts = [textEl('p', 'wip-gate-msg', wipUnlocked ? t('wipGateUnlockedMsg') : t('wipGateMsg'))];
+        if (wipUnlocked) parts.unshift(textEl('div', 'wip-gate-eyebrow', t('wipGateUnlockedEyebrow')));
+        var c = confirmCard(wipUnlocked ? 'unlocked' : '', parts, t('wipGateStay'), wipUnlocked ? t('wipGateEnter') : t('wipGateGo'));
+        var dialog = openDialog(c.card, {
+            overlayClass: wipUnlocked ? 'unlocked' : '',
+            // Unlocked: Enter proceeds; locked: Enter just closes (safe).
+            focus: function () { (wipUnlocked ? c.go : c.stay).focus(); },
+        });
+        c.stay.addEventListener('click', dialog.close);
+        c.go.addEventListener('click', function () {
             leaveTo(wipUnlocked ? href : 'https://youtu.be/dQw4w9WgXcQ');
         });
-        document.addEventListener('keydown', onKey);
-        document.body.appendChild(ov);
-        overlayOpened(close);
-        (wipUnlocked ? go : stay).focus();  // unlocked: Enter proceeds; locked: Enter just closes (safe)
     }
 
     // Brief auto-dismissing toast (used to confirm the ?backstage unlock worked).
@@ -778,12 +755,7 @@
 
     // Feedback submission; account history and replies live in js/feedback.js.
     function showFeedback() {
-        var ov = document.createElement('div'); ov.className = 'wip-gate';
-        ov.dataset.feedbackComposer = 'true';
-        var card = document.createElement('div'); card.className = 'wip-gate-card'; card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true');
-        var msg = document.createElement('p'); msg.className = 'wip-gate-msg'; msg.textContent = t('feedbackTitle');
-        var hint = document.createElement('p'); hint.className = 'feedback-hint';
-        hint.textContent = t('feedbackHint') + ' ' + t(accountUser && !accountUser.anon ? 'feedbackAccountHint' : 'feedbackGuestHint');
+        var hint = textEl('p', 'feedback-hint', t('feedbackHint') + ' ' + t(accountUser && !accountUser.anon ? 'feedbackAccountHint' : 'feedbackGuestHint'));
         // Category + target-game selectors (both optional context for triage).
         var row = document.createElement('div'); row.className = 'feedback-row';
         var kindSel = document.createElement('select'); kindSel.className = 'feedback-select';
@@ -800,27 +772,20 @@
         var gs = document.createElement('span'); gs.textContent = t('feedbackGameLabel'); gameLab.appendChild(gs); gameLab.appendChild(gameSel);
         row.appendChild(kindLab); row.appendChild(gameLab);
         var ta = document.createElement('textarea'); ta.className = 'feedback-input'; ta.maxLength = 2000; ta.rows = 4; ta.placeholder = t('feedbackPlaceholder');
-        var actions = document.createElement('div'); actions.className = 'wip-gate-actions';
-        var cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'wip-gate-btn stay'; cancel.textContent = t('feedbackCancel');
-        var send = document.createElement('button'); send.type = 'button'; send.className = 'wip-gate-btn go'; send.textContent = t('feedbackSend');
-        actions.appendChild(cancel); actions.appendChild(send);
-        card.appendChild(msg); card.appendChild(hint); card.appendChild(row); card.appendChild(ta); card.appendChild(actions); ov.appendChild(card);
-        var opener = document.activeElement;
-        function onKey(e) {
-            var all = document.querySelectorAll('.wip-gate');
-            if (e.key === 'Escape' && all[all.length - 1] === ov) close();
-        }
-        function close() {
-            if (!ov.isConnected) return;
-            var hadFocus = ov.contains(document.activeElement) || document.activeElement === document.body;
-            dismissOverlay(ov); document.removeEventListener('keydown', onKey);
-            overlayClosed(close);
-            if (hadFocus && opener && opener.isConnected && opener !== document.body) opener.focus({ preventScroll: true });
-        }
-        document.addEventListener('keydown', onKey);
-        overlayOpened(close);
-        cancel.addEventListener('click', close);
-        ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+        var c = confirmCard('', [textEl('p', 'wip-gate-msg', t('feedbackTitle')), hint, row, ta], t('feedbackCancel'), t('feedbackSend'));
+        var card = c.card, send = c.go;
+        var dialog = openDialog(card, {
+            // Desktop: start in the text box so you can just type. Touch: focusing it would
+            // pop the keyboard plus a blinking caret and Android's blue caret handle before
+            // the user asked to write, so focus the dialog itself; a tap on the box starts typing.
+            focus: function () {
+                if (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) ta.focus();
+                else { card.tabIndex = -1; card.focus({ preventScroll: true }); }
+            },
+        });
+        var ov = dialog.ov, close = dialog.close;
+        ov.dataset.feedbackComposer = 'true';
+        c.stay.addEventListener('click', close);
         send.addEventListener('click', function () {
             var text = (ta.value || '').trim();
             if (!text) { ta.focus(); return; }
@@ -835,12 +800,6 @@
                     .catch(function () { if (ov.isConnected) { showToast(t('feedbackError')); send.disabled = false; } });
             });
         });
-        document.body.appendChild(ov);
-        // Desktop: start in the text box so you can just type. Touch: focusing it would
-        // pop the keyboard plus a blinking caret and Android's blue caret handle before
-        // the user asked to write, so focus the dialog itself; a tap on the box starts typing.
-        if (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) ta.focus();
-        else { card.tabIndex = -1; card.focus({ preventScroll: true }); }
     }
 
     // --- Global sound toggle (shared with every game via `gamebox:muted`) --------
@@ -972,19 +931,27 @@
         setTimeout(done, 400);                          // in case animationend never comes
     }
 
-    // Shared modal shell. Menu entries open it on top of the still-open drawer, and
-    // closing it lands back in the menu (focus returns to the entry). Returns { ov, body }.
-    function openModal(titleText) {
-        var ov = document.createElement('div'); ov.className = 'wip-gate';
-        var card = document.createElement('div'); card.className = 'modal-card'; card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true');
-        var head = document.createElement('div'); head.className = 'modal-head';
-        var ttl = document.createElement('span'); ttl.className = 'modal-title'; ttl.textContent = titleText;
-        var x = document.createElement('button'); x.type = 'button'; x.className = 'drawer-close'; x.setAttribute('aria-label', t('close'));
-        x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
-        head.appendChild(ttl); head.appendChild(x);
-        var body = document.createElement('div'); body.className = 'modal-body';
-        card.appendChild(head); card.appendChild(body); ov.appendChild(card);
+    // The one dialog behaviour every launcher overlay shares (feature modules get it
+    // through openModal). Wraps `card` in a dimmed .wip-gate overlay and gives it:
+    //   - Esc closes the topmost dialog only (dialogs can stack: menu → modal → confirm)
+    //   - Tab stays inside the topmost dialog (unless a feature trapped it already)
+    //   - a click on the backdrop closes it
+    //   - one Back-button step closes it (overlayOpened / overlayClosed)
+    //   - closing fades out (dismissOverlay) and hands focus back to whatever had it
+    //     before, e.g. the menu entry or game card that opened it
+    // opts: focus()        called once the dialog is in the page, to place focus
+    //       fallbackFocus  focused on the next tick if nothing inside has focus by then
+    //       overlayClass   extra class on the overlay
+    //       onClose()      also settable later as dialog.onClose
+    // Returns { ov, card, close, onClose }.
+    function openDialog(card, opts) {
+        opts = opts || {};
+        var ov = document.createElement('div');
+        ov.className = 'wip-gate' + (opts.overlayClass ? ' ' + opts.overlayClass : '');
+        card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true');
+        ov.appendChild(card);
         var opener = document.activeElement;
+        var dialog = { ov: ov, card: card, close: close, onClose: opts.onClose || null };
         function topmost() { var all = document.querySelectorAll('.wip-gate'); return all[all.length - 1] === ov; }
         function onKey(e) {
             if (!topmost()) return;                    // a dialog stacked on top handles its own keys
@@ -1006,19 +973,51 @@
             var hadFocus = ov.contains(document.activeElement) || document.activeElement === document.body;
             dismissOverlay(ov); document.removeEventListener('keydown', onKey);
             overlayClosed(close);
-            if (modal.onClose) modal.onClose();
-            // Hand focus back to what opened the dialog (the ☰ button for menu entries).
+            if (dialog.onClose) dialog.onClose();
             if (hadFocus && opener && opener.isConnected && opener !== document.body) opener.focus({ preventScroll: true });
         }
-        x.addEventListener('click', close);
         ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
         document.addEventListener('keydown', onKey);
         document.body.appendChild(ov);
         overlayOpened(close);
+        if (opts.focus) opts.focus();
+        if (opts.fallbackFocus) setTimeout(function () {
+            if (ov.isConnected && !ov.contains(document.activeElement)) opts.fallbackFocus.focus({ preventScroll: true });
+        }, 0);
+        return dialog;
+    }
+
+    // The two-button confirm card (WIP gate, feedback composer, claim prompt):
+    // `parts` above a [stay | go] row. Returns { card, stay, go }.
+    function confirmCard(cardClass, parts, stayText, goText) {
+        var card = document.createElement('div'); card.className = 'wip-gate-card' + (cardClass ? ' ' + cardClass : '');
+        parts.forEach(function (el) { card.appendChild(el); });
+        var actions = document.createElement('div'); actions.className = 'wip-gate-actions';
+        var stay = document.createElement('button'); stay.type = 'button'; stay.className = 'wip-gate-btn stay'; stay.textContent = stayText;
+        var go = document.createElement('button'); go.type = 'button'; go.className = 'wip-gate-btn go'; go.textContent = goText;
+        actions.appendChild(stay); actions.appendChild(go); card.appendChild(actions);
+        return { card: card, stay: stay, go: go };
+    }
+    function textEl(tag, className, text) {
+        var el = document.createElement(tag); el.className = className; el.textContent = text; return el;
+    }
+
+    // Titled modal (records, admins, feedback inbox, announcements, birthday settings).
+    // Menu entries open it on top of the still-open drawer, and closing it lands back
+    // in the menu (focus returns to the entry). Returns { ov, card, body, close, onClose }.
+    function openModal(titleText) {
+        var card = document.createElement('div'); card.className = 'modal-card';
+        var head = document.createElement('div'); head.className = 'modal-head';
+        var x = document.createElement('button'); x.type = 'button'; x.className = 'drawer-close'; x.setAttribute('aria-label', t('close'));
+        x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+        head.appendChild(textEl('span', 'modal-title', titleText)); head.appendChild(x);
+        var body = document.createElement('div'); body.className = 'modal-body';
+        card.appendChild(head); card.appendChild(body);
         // Callers usually focus their own first control right after this returns; if
         // none did (records, admin roster), start on the close button.
-        setTimeout(function () { if (ov.isConnected && !ov.contains(document.activeElement)) x.focus({ preventScroll: true }); }, 0);
-        var modal = { ov: ov, body: body, close: close };
+        var modal = openDialog(card, { fallbackFocus: x });
+        modal.body = body;
+        x.addEventListener('click', modal.close);
         return modal;
     }
 
@@ -1305,28 +1304,14 @@
     function gameName(id) { var n = t(id + '_name'); return (n === id + '_name') ? id : n; }
     function showClaimPrompt(offer) {
         if (claimShown || !offer || !offer.games || !offer.games.length) return; claimShown = true;
-        var ov = document.createElement('div');
-        ov.className = 'wip-gate';
-        var card = document.createElement('div');
-        card.className = 'wip-gate-card';
-        card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true');
-        var msg = document.createElement('p'); msg.className = 'wip-gate-msg'; msg.textContent = t('claimTitle');
         var list = document.createElement('ul'); list.className = 'wip-gate-list';
-        offer.games.forEach(function (id) { var li = document.createElement('li'); li.textContent = gameName(id); list.appendChild(li); });
+        offer.games.forEach(function (id) { list.appendChild(textEl('li', '', gameName(id))); });
         var note = document.createElement('ul'); note.className = 'wip-gate-note';
-        [t('claimNote1'), t('claimNote2')].forEach(function (line) { var li = document.createElement('li'); li.textContent = line; note.appendChild(li); });
-        var actions = document.createElement('div'); actions.className = 'wip-gate-actions';
-        var no = document.createElement('button'); no.type = 'button'; no.className = 'wip-gate-btn stay'; no.textContent = t('claimNo');
-        var yes = document.createElement('button'); yes.type = 'button'; yes.className = 'wip-gate-btn go'; yes.textContent = t('claimYes');
-        actions.appendChild(no); actions.appendChild(yes);
-        card.appendChild(msg); card.appendChild(list); card.appendChild(note); card.appendChild(actions); ov.appendChild(card);
-        function close() { if (!ov.isConnected) return; dismissOverlay(ov); overlayClosed(close); }
-        no.addEventListener('click', close);
-        yes.addEventListener('click', function () { try { offer.claim(); } catch (e) { /* ignore */ } close(); });
-        ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
-        document.body.appendChild(ov);
-        overlayOpened(close);
-        yes.focus();
+        [t('claimNote1'), t('claimNote2')].forEach(function (line) { note.appendChild(textEl('li', '', line)); });
+        var c = confirmCard('', [textEl('p', 'wip-gate-msg', t('claimTitle')), list, note], t('claimNo'), t('claimYes'));
+        var dialog = openDialog(c.card, { focus: function () { c.go.focus(); } });
+        c.stay.addEventListener('click', dialog.close);
+        c.go.addEventListener('click', function () { try { offer.claim(); } catch (e) { /* ignore */ } dialog.close(); });
     }
 
     function clearLoginAttempt() {

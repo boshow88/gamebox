@@ -11,6 +11,7 @@ module.exports = function loadPhysics() {
             DartsFeedback: require('../../../js/games/darts/feedback.js'),
             DartsCpuGesture: require('../../../js/games/darts/cpu-gesture.js'),
             ArcadeCommon: { i18n: { STRINGS: { en: {}, zh: {} }, t: key => key },
+                whenParsed() { /* page never finishes parsing here: boot stays off, as before */ },
                 math: { clamp: (v, a, b) => Math.max(a, Math.min(b, v)) } }
         },
         document: { readyState: 'loading', addEventListener() {},
