@@ -39,8 +39,19 @@
         var el = node('button', className || 'feedback-action', label); el.type = 'button';
         el.addEventListener('click', handler); return el;
     }
-    function date(at) { try { return at && at.toDate ? at.toDate().toLocaleString() : ''; } catch (_) { return ''; } }
+    // Short and in the page's language: "10月31日 14:05" / "Oct 31, 14:05" (year only
+    // when it isn't this year). The old toLocaleString() gave "10/31/2026, 2:05:00 PM"
+    // in every language, which wrapped awkwardly on phones.
+    function date(at, locale) {
+        try {
+            if (!at || !at.toDate) return '';
+            var d = at.toDate(), opts = { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false };
+            if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
+            return new Intl.DateTimeFormat(locale === 'zh' ? 'zh-Hant' : 'en', opts).format(d);
+        } catch (_) { return ''; }
+    }
     function create(options) {
+        function when(at) { return date(at, options.getLocale()); }
         var user = null, epoch = 0, watchEpoch = 0, stop = null, notices = [], noticeError = false, modal = null;
         var mine = document.getElementById('drawer-feedback-mine'), notice = document.getElementById('feedback-notification');
         var hub = options.notifications, source = null;
@@ -178,20 +189,24 @@
                 var card = node('article', 'fb-item'), text = node('div', 'fb-text', fb.text || '');
                 card.dataset.feedbackId = fb.id;
                 card.classList.toggle('is-resolved', fb.resolved === true);
-                var metaParts = [fb.resolved ? c.resolved : c.pending, date(fb.at)];
                 var kind = fb.kind && options.translate('feedbackKind' + fb.kind.charAt(0).toUpperCase() + fb.kind.slice(1));
                 if (admin) {
                     var meta = node('header', 'fb-meta fb-admin-meta');
-                    meta.append(node('span', 'fb-author', fb.anon ? c.guest : fb.name || fb.email || c.guest), document.createTextNode(' '), node('time', 'fb-date', date(fb.at)));
+                    meta.append(node('span', 'fb-author', fb.anon ? c.guest : fb.name || fb.email || c.guest), document.createTextNode(' '), node('time', 'fb-date', when(fb.at)));
                     var tags = node('div', 'fb-tags');
                     tags.append(node('span', 'fb-tag fb-state', fb.resolved ? c.resolved : c.pending));
                     if (kind) tags.append(node('span', 'fb-tag', kind));
                     if (fb.game) tags.append(node('span', 'fb-tag', options.gameName(fb.game)));
                     card.append(meta, tags, text);
                 } else {
-                    if (kind) metaParts.push(kind);
-                    if (fb.game) metaParts.push(options.gameName(fb.game));
-                    card.append(text, node('div', 'fb-meta', metaParts.filter(Boolean).join(' · ')));
+                    // Status, kind and game as chips with the date beside them: on a phone
+                    // the old "Pending · date · Bug report · Hashi" line broke mid-word.
+                    var foot = node('div', 'fb-meta fb-foot'), chips = node('div', 'fb-tags');
+                    chips.append(node('span', 'fb-tag fb-state', fb.resolved ? c.resolved : c.pending));
+                    if (kind) chips.append(node('span', 'fb-tag', kind));
+                    if (fb.game) chips.append(node('span', 'fb-tag', options.gameName(fb.game)));
+                    foot.append(chips, node('time', 'fb-date', when(fb.at)));
+                    card.append(text, foot);
                 }
                 if (admin) {
                     paintSubmission(fb, card);
@@ -204,9 +219,9 @@
                 }
                 if (!admin && fb.reply && fb.reply.text) {
                     var details = node('details', 'feedback-reply');
-                    var summary = node('summary', '', c.read + (fb.unread && !admin ? ' · ' + c.unread : ''));
-                    indicator(summary, fb.unread && !admin, summary.textContent);
-                    details.append(summary, node('h3', '', c.reply), node('div', 'fb-text', fb.reply.text), node('p', 'fb-meta', date(fb.reply.at)));
+                    var summary = node('summary', '', c.read);
+                    indicator(summary, fb.unread && !admin, fb.unread && !admin ? c.read + ' · ' + c.unread : c.read);
+                    details.append(summary, node('h3', '', c.reply), node('div', 'fb-text', fb.reply.text), node('p', 'fb-meta', when(fb.reply.at)));
                     var acknowledging = false;
                     details.addEventListener('toggle', function () {
                         if (!current() || !details.open || admin || !fb.unread || acknowledging) return;
@@ -244,11 +259,12 @@
                     var editorSummary = node('summary', 'feedback-reply-summary');
                     editorSummary.append(node('span', '', c.reply), node('span', 'fb-reply-state', fb.reply && fb.reply.text ? c.replied : c.noReply));
                     editor.append(editorSummary);
-                    var form = node('form', 'feedback-reply-form'), inputLabel = node('label', '', c.reply);
+                    var form = node('form', 'feedback-reply-form'), inputLabel = node('label');
                     var input = node('textarea', 'feedback-input'); input.rows = 3; input.maxLength = 2000; input.required = true;
+                    input.setAttribute('aria-label', c.reply);   // the summary above already says it
                     input.placeholder = c.replyPlaceholder; input.value = fb.reply && fb.reply.text || ''; inputLabel.append(input);
                     var submit = node('button', 'feedback-action primary', fb.reply ? c.updateReply : c.sendReply); submit.type = 'submit';
-                    if (fb.reply && fb.reply.at) form.append(node('p', 'fb-meta', c.lastReply + date(fb.reply.at)));
+                    if (fb.reply && fb.reply.at) form.append(node('p', 'fb-meta', c.lastReply + when(fb.reply.at)));
                     form.append(inputLabel, node('p', 'fb-meta', c.latest), submit);
                     if (fb.anon) form.append(node('p', 'fb-meta', c.anonReply));
                     form.addEventListener('submit', function (event) {

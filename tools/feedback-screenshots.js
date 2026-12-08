@@ -23,7 +23,7 @@ const seed = [
         reply: { text: '已經在規劃中。', by: 'admin-1', at: now - 5 * day } },
     { id: 'm3', uid: 'player-a', kind: 'other', game: 'sudoku', text: 'Sudoku is great, thanks!', at: now - 9 * day, replyVersion: 0, unread: false },
     { id: 'o1', uid: 'player-b', kind: 'bug', game: 'darts', text: '線上對戰時對手斷線後，房間一直卡在等待中，要重新整理才能離開。', at: now - 2 * day, replyVersion: 0, unread: false, adminUnread: true },
-    { id: 'o2', uid: 'player-c', kind: 'idea', game: 'impressions', text: 'Could the colour rounds show how far off my guess was, maybe as a small swatch next to the target?', at: now - 4 * day, replyVersion: 0, unread: false, adminUnread: true },
+    { id: 'o2', uid: 'player-c', kind: 'idea', game: 'memory', text: 'Could the colour rounds show how far off my guess was, maybe as a small swatch next to the target?', at: now - 4 * day, replyVersion: 0, unread: false, adminUnread: true },
 ];
 
 (async () => {
