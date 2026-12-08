@@ -530,6 +530,11 @@ node tools/rooms-browser-check.js --darts-mobile
 node tools/rooms-browser-check.js --darts-desktop
 ```
 
+Saving a screenshot needs Chrome's virtual time, which fast-forwards the page's
+timers but not real async work, so those runs can time out at random. Add
+`--no-screenshot` to run the same layout checks in real time without the image
+(CI does).
+
 These checks never access production Firebase; published-rule
 authorization still needs the Firebase evaluator or a deployed two-tab check.
 

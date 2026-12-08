@@ -362,21 +362,28 @@ async function main() {
     let browser;
     try {
         const extra = [];
-        if (preview) {
+        // Preview modes normally also save a screenshot, which needs --dump-dom with a
+        // virtual-time budget. Virtual time fast-forwards the page's timers but not real
+        // async work (module loads, the fake room relay, animation frames), so waits can
+        // expire before the work they wait for: flaky. --no-screenshot keeps the preview
+        // layout but runs in real time through CDP, like every other check (CI uses it).
+        const shoot = preview && !args.includes('--no-screenshot');
+        if (preview && !shoot) extra.push('--window-size=' + (preview === 'mobile' ? '390,844' : '1200,800'), '--hide-scrollbars');
+        if (shoot) {
             const target = path.join(root, '.cache'); fs.mkdirSync(target, { recursive: true });
             extra.push('--screenshot=' + path.join(target, 'darts-' + (cricketFocusOnly ? 'cricket-focus-' : turnHitOnly ? 'turn-hit-' : openingOnly ? 'opening-' : guideOnly ? 'guide-' : cpuOnly ? 'cpu-' : '') + (lobbyPreview ? 'lobby-' : corkPreview ? 'cork-' : '') + preview + '.png'), '--window-size=' + (preview === 'mobile' ? '390,844' : '1200,800'), '--hide-scrollbars');
         }
         const targetUrl = 'http://127.0.0.1:' + server.address().port + '/__check';
         browser = spawn(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', ...extra,
             '--disable-background-networking', '--disable-background-timer-throttling', '--user-data-dir=' + profile,
-            ...(preview ? ['--dump-dom', '--virtual-time-budget=' + (dartsOnly ? 180000 : 45000)] : ['--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1']),
+            ...(shoot ? ['--dump-dom', '--virtual-time-budget=' + (dartsOnly ? 180000 : 45000)] : ['--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1']),
             targetUrl], { windowsHide: true });
         let output = '', diagnostics = '';
         browser.stdout.on('data', chunk => { output += chunk; }); browser.stderr.on('data', chunk => { diagnostics += chunk; });
         const timeoutMs = dartsOnly ? 90000 : 45000;
         const timeout = setTimeout(() => browser.kill(), timeoutMs);
         try {
-            if (preview) await new Promise((resolve, reject) => { browser.on('error', reject); browser.on('exit', resolve); });
+            if (shoot) await new Promise((resolve, reject) => { browser.on('error', reject); browser.on('exit', resolve); });
             else output = '<pre id="result">' + await require('./helpers/chrome-result.js')(profile, targetUrl, timeoutMs - 5000) + '</pre>';
         }
         finally { clearTimeout(timeout); }

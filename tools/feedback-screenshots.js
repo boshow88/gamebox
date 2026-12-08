@@ -2,7 +2,7 @@
  * same local fake accounts as tools/feedback-browser-check.js; never touches Firebase.
  *   node tools/feedback-screenshots.js [/path/to/chrome] [--out=dir] [--width=390]
  * Writes composer / my feedback (with a reply opened) / admin inbox, in Chinese and
- * English, to .cache/screenshots/ by default. CI: the "screenshots" workflow.
+ * English, to .cache/screenshots/ by default. A manual tool; not run in CI.
  */
 'use strict';
 const fs = require('node:fs'), http = require('node:http'), os = require('node:os'), path = require('node:path');
