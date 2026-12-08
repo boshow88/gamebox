@@ -662,8 +662,12 @@
             // WIP games always open a confirm dialog first. On a locked device it's a
             // "not open yet" deterrent (insisting → a well-known video); once unlocked
             // via the ?backstage link it's a tester's "take a look?" that really enters.
-            if (g.wip && !adminUnlock) {
+            // Admins skip it. That's decided at click time, so confirming admin rights
+            // (which arrives a moment after the page shows) never rebuilds the grid:
+            // a rebuild there replayed the page-load entrance, a visible flash.
+            if (g.wip) {
                 card.addEventListener('click', function (ev) {
+                    if (adminUnlock) return;
                     ev.preventDefault();
                     requestWipAccess(ev.currentTarget.getAttribute('href'));
                 });
@@ -1419,10 +1423,8 @@
         });
     }
     function setAdmin(value, state) {
-        var changed = adminUnlock !== value;
         adminUnlock = value; adminState = state; paintAdmin();
         if (feedback && accountUser) feedback.setAdmin(value, accountUser.uid);
-        if (changed) renderGrid();
         settleAccess();
     }
     function refreshAdmin(force) {

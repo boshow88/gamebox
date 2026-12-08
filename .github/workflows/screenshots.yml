@@ -1,0 +1,37 @@
+# Phone screenshots of the feedback dialogs (tools/feedback-screenshots.js), taken
+# when their code changes or on demand, and attached to the run as an artifact.
+# Fake local accounts only; it never touches Firebase. Doesn't affect deployment.
+name: screenshots
+
+on:
+  push:
+    paths:
+      - 'css/feedback.css'
+      - 'css/launcher.css'
+      - 'js/feedback.js'
+      - 'tools/feedback-screenshots.js'
+  workflow_dispatch:
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  feedback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fonts-noto-cjk > /dev/null
+      - run: |
+          node tools/feedback-screenshots.js "$(command -v google-chrome)" --out=shots/390
+          node tools/feedback-screenshots.js "$(command -v google-chrome)" --out=shots/320 --width=320
+      - uses: actions/upload-artifact@v4
+        with: { name: feedback-screenshots, path: shots }
