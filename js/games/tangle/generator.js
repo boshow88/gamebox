@@ -56,7 +56,7 @@
     }
     function base(options={}){
         const {category='baseline',seed=0,count=18,percent=100}=options;
-        if(!Number.isInteger(seed)||seed<0||seed>0xffffffff||!Number.isFinite(percent)||percent<60||percent>175)throw new RangeError('Invalid seed or thickness.');
+        if(!Number.isInteger(seed)||seed<0||seed>0xffffffff||!Number.isFinite(percent)||percent<50||percent>250)throw new RangeError('Invalid seed or thickness.');
         const config=S.configuration({count,topology:'closed',tube:.18*percent/100});
         if(category==='baseline')return record(config,S.initial(config),category,seed);
         if(category==='extended'){
@@ -83,13 +83,13 @@
     function* steps(options={}){
         if(options.generatorVersion!==undefined&&options.generatorVersion!==VERSION)throw new RangeError('Unsupported generator version.');
         const {seed=0,count=18,percent=100}=options;let {category='baseline'}=options;
-        if(!Number.isInteger(seed)||seed<0||seed>0xffffffff||!Number.isFinite(percent)||percent<60||percent>175)throw new RangeError('Invalid seed or thickness.');
+        if(!Number.isInteger(seed)||seed<0||seed>0xffffffff||!Number.isFinite(percent)||percent<50||percent>250)throw new RangeError('Invalid seed or thickness.');
         const rng=random(seed);
         for(let i=0;i<4;i++)rng(); // Decorrelate the first choice for consecutive UI seeds.
         if(category==='surprise'){const choices=categories(count);if(!choices.length)throw new RangeError('Unsupported loop count.');category=choices[Math.floor(rng()*choices.length)];}
         if(category!=='freeform')return base({count,percent,seed,category,candidate:options.category==='coiled'?options.candidate:undefined});
         if(!categories(count).includes(category))throw new RangeError('Freeform is not supported for this count.');
-        const startCategory=count===18&&rng()<.5?'coiled':'extended',start=base({count,percent,seed,category:startCategory,legacyCoiled:true});
+        const startCategory=count===18&&rng()<.5&&percent<=175?'coiled':'extended',start=base({count,percent,seed,category:startCategory,legacyCoiled:true});
         let state=start.state,accepted=0;
         for(let attempt=0;attempt<160;attempt++){
             const proposal=clone(state);

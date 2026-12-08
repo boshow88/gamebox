@@ -172,7 +172,7 @@
         if(now-debugAt>300&&el('debug').open){debug();debugAt=now;}
         raf=requestAnimationFrame(frame);
     }
-    try{const initial=C.generate({category:'extended',count:18,percent:100,seed:0});setup(initial.config,initial);raf=requestAnimationFrame(frame);}catch(error){console.error('[Tangle]',error);fatal('tgWebGL');return;}
+    try{const initial=C.generate({category:'extended',count:18,percent:160,seed:0});setup(initial.config,initial);thicknessStatus();raf=requestAnimationFrame(frame);}catch(error){console.error('[Tangle]',error);fatal('tgWebGL');return;}
     el('reset').addEventListener('click',reset);
     function feelStatus(){
         for(const k of ['resistance','friction','locality']){el('feel-'+k).value=sim.feel[k];el('value-'+k).textContent=sim.feel[k].toFixed(2);}
@@ -205,7 +205,7 @@
             if(shuffle){seed=(seed+1)>>>0;el('shape-seed').value=seed;}
             const category=el('shape-category').value;
             const iterator=C.steps({count:options.count,percent:options.tube/.18*100,seed,category,candidate:category==='coiled'&&options.tube<=.18?'constructive14':'existing'});
-            input.clear();busy=true;shapeMessage='tgGenerating';status();const start=performance.now();
+            busy=true;shapeMessage='tgGenerating';status();const start=performance.now();
             let next;do{if(token!==generation||disposed||contextLost)return;next=iterator.next();if(!next.done)await new Promise(resolve=>setTimeout(resolve,0));}while(!next.done);
             if(token!==generation||disposed||contextLost)return;
             generationMs=performance.now()-start;setup(next.value.config,next.value);committedCategory=category;thicknessBlocked=false;thicknessStatus();shapeMessage='';

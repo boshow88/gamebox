@@ -16,8 +16,8 @@
         if (!Number.isInteger(config.count) || config.count < 2 || config.count > 128) throw new RangeError('Segment count must be an integer from 2 to 128.');
         if (!['closed','open'].includes(config.topology)) throw new RangeError('Unknown topology.');
         if (!Number.isFinite(config.radius) || config.radius < 0.25 || config.radius > 4 ||
-            !Number.isFinite(config.tube) || config.tube < config.radius*0.08 || config.tube > .18*config.radius*175/100)
-            throw new RangeError('Bend radius must be 0.25–4; tube radius must be 8–31.5% of bend radius.');
+            !Number.isFinite(config.tube) || config.tube < config.radius*0.08 || config.tube > .18*config.radius*250/100)
+            throw new RangeError('Bend radius must be 0.25–4; tube radius must be 8–45% of bend radius.');
         return Object.freeze(config);
     }
     function initial(config) {
@@ -135,7 +135,7 @@
             releaseAll();dragResponse=value;
         }
         function setThickness(percent){
-            if(!Number.isFinite(percent)||percent<60||percent>175)throw new RangeError('Thickness must be 60–175%.');
+            if(!Number.isFinite(percent)||percent<50||percent>250)throw new RangeError('Thickness must be 50–250%.');
             const next=configuration({...config,tube:.18*config.radius*percent/100});
             if(G.collision(bodies,next,true).penetration>1e-9)throw new RangeError('Thickness intersects the current shape. Reset before increasing it.');
             if(seed)validateState(seed,next);else initial(next); // Reset must also remain valid.

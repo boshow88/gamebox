@@ -455,7 +455,7 @@
       ],
       "coilSegments": 12,
       "twist": 0.29037534844363105,
-      "maxPercent": 175,
+      "maxPercent": 250,
       "fallback": true
     }
   ]

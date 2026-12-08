@@ -4,6 +4,24 @@ Playable WIP. Entry: `games/tangle.html`, linked from the GameBox launcher.
 Release default: Reshape + Sliding. Research history remains on
 `experiment/tangle-smart-grip`; see Phase 1.6 below for the public release.
 
+## Phase 3.5 local feature work
+
+Branch `feature/tangle-appearance-thickness` starts at published `80fd9a8`.
+No merge, push or deployment is authorized for this phase. Thickness is now
+50–250% in 5% increments, preserving tube radius `0.18R × percent/100`.
+The requested default is circular Extended 18 at 160%, Sliding/Relaxed/Responsive.
+This is a visual preference, not a measured commercial-product calibration.
+
+Existing Extended templates at every supported count and the thick Coiled 12+6
+template remain legal through 250%. Freeform above 175% starts from Extended,
+then uses the existing bounded, collision-validated walk. Older seeds through
+175% retain their starting strategy. The original 18-segment baseline still
+intersects at 200% and is correctly rejected; that does not constrain all loops.
+`expansion-check.cjs` passed 2,132 cases / 63,960 manipulated states over every
+5% step, all published closed category/count combinations, seeds 0/1/5, and open
+counts 2/18/64/128. Failed configuration generation now preserves existing grabs
+until a successful commit. Contact tolerances and kinematics remain unchanged.
+
 Phase 3.3 research history remains on `experiment/tangle-closed-generator`.
 The Phase 3.4 section below owns the current player interface and defaults;
 later historical sections retain the settings and conclusions of earlier phases.

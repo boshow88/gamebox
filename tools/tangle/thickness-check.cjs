@@ -11,7 +11,7 @@ for(const percent of [60,100,135,150,175])for(const count of [2,18,36,64,128]){
  const snapshot=JSON.stringify(s.snapshot()),holds=s.grabs.size;
  try{s.setThickness(175);}catch(_){refusals++;assert.equal(JSON.stringify(s.snapshot()),snapshot);assert.equal(s.grabs.size,holds);}
  s.reset();assert.equal(s.diagnostics().penetration,0);assert.equal(s.grabs.size,0);
- for(const x of [NaN,Infinity,59,176,200,-1]){const saved=JSON.stringify(s.snapshot());assert.throws(()=>s.setThickness(x));assert.equal(JSON.stringify(s.snapshot()),saved);}
+ for(const x of [NaN,Infinity,49,251,-1]){const saved=JSON.stringify(s.snapshot());assert.throws(()=>s.setThickness(x));assert.equal(JSON.stringify(s.snapshot()),saved);}
 }
 assert.ok(refusals>0);assert.equal(new Set(sizes).size,1);
 const baseline=vm.createContext({});for(const f of ['geometry','simulation'])vm.runInContext(execFileSync('git',['show','82b52b9:js/games/tangle/'+f+'.js'],{encoding:'utf8'}),baseline);
@@ -20,7 +20,7 @@ for(const mode of ['legacy','reshape','move','sliding']){const a=S.create(),b=ba
 // Check arbitrary twists, scales, surface parameters and the common end disk,
 // independently of the adjacent-pair capsule exemption (including proposed 200%).
 let seamSamples=0;
-for(const radius of [.25,1,4])for(const percent of [100,135,150,175,200])for(let twist=0;twist<72;twist++){
+for(const radius of [.25,1,4])for(const percent of [50,55,100,135,150,175,200,225,250])for(let twist=0;twist<72;twist++){
  const tube=.18*radius*percent/100,c={count:2,topology:'open',radius,tube};
  const [a,b]=G.forward({p:[0,0,0],u:[1,0,0],v:[0,1,0],angles:[twist*Math.PI/36]},c);
  assert.ok(G.length(G.sub(a.end,b.p))<1e-12&&G.length(G.sub(a.v,b.u))<1e-12);
@@ -51,7 +51,7 @@ const pa=G.worldPoint(a,G.localPoint(t)),pb=G.worldPoint(b,G.localPoint(u)),v=G.
 const tangent=(body,x)=>G.add(G.mul(body.u,Math.cos(x)),G.mul(body.v,Math.sin(x)));
 assert.ok(Math.abs(G.dot(v,tangent(a,t)))<1e-7&&Math.abs(G.dot(v,tangent(b,u)))<1e-7);
 assert.ok(G.length(v)<2*.36);assert.throws(()=>S.initial({...seed.config,tube:.36}));
-assert.throws(()=>S.configuration({...seed.config,tube:.36}));
+assert.doesNotThrow(()=>S.configuration({...seed.config,tube:.36})); // Radius is supported; the invalid seed above still rejects.
 for(const count of [2,18,36,64,128])assert.doesNotThrow(()=>S.initial({count,topology:'open',radius:1,tube:.36}));
 for(const radius of [.25,4]){const s=S.create({radius,tube:.18*radius});s.setThickness(175);assert.equal(s.config.tube,.18*radius*175/100);s.reset();assert.equal(s.diagnostics().penetration,0);}
 

@@ -36,7 +36,7 @@ for(const count of C.COUNTS.filter(n=>n!==4))for(const percent of [60,100,135,17
  for(let i=0;i<30;i++){s.tick();S.validateState(s.state,s.config);}s.reset();assert.deepEqual(s.state,r.state);
 }
 let minimumDiversity=Infinity;for(let i=0;i<descriptors.length;i++)for(let j=i+1;j<descriptors.length;j++){const rms=Math.sqrt(descriptors[i].reduce((sum,x,k)=>sum+(x-descriptors[j][k])**2,0)/descriptors[i].length);minimumDiversity=Math.min(minimumDiversity,rms);}assert.ok(minimumDiversity>.05);
-for(const options of [{category:'coiled',count:8},{category:'extended',count:10},{category:'freeform',count:4},{category:'extended',seed:NaN},{category:'extended',percent:200},{category:'bogus'},{generatorVersion:99}])assert.throws(()=>C.generate(options));
+for(const options of [{category:'coiled',count:8},{category:'extended',count:10},{category:'freeform',count:4},{category:'extended',seed:NaN},{category:'extended',percent:251},{category:'bogus'},{generatorVersion:99}])assert.throws(()=>C.generate(options));
 for(const seed of [0,1,0xffffffff])C.validate(C.generate({category:'surprise',seed}));
 for(const category of ['coiled','extended','freeform']){
  const r=C.generate({category,seed:5,percent:175}),b=G.forward(r.state,r.config);
