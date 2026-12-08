@@ -8,20 +8,9 @@
 //   browser   real headless Chrome; '$CHROME' is replaced with its path
 //   firestore / database / analytics   need a Firebase emulator (see the workflow)
 //
-// quarantined: failing already before CI existed, for reasons unrelated to the
-// change that introduced CI. They still run and report, but don't fail the job;
-// the runner says so when one starts passing again, so it can be released.
-//
 // Not listed on purpose (see EXCLUDED below): live-site smoke tests, calibration /
 // benchmark / search tools, checks that need a manually started browser, and
 // comparisons against historical commits that aren't in this repository.
-
-const quarantine = 'Failing before CI was introduced (stale expectations); fix or re-baseline, then drop the flag.';
-// These browser checks had only ever run on Windows Chrome. On the Linux runners they
-// already failed at the commit before CI existed (verified by running CI on it):
-// Impressions' native clicks miss the join button, and the Sumbreak/Tangle top bar
-// ends a few px short of its 8px margin at 320px with Linux fonts.
-const linuxOnly = 'Fails on Linux Chrome since before CI (passes on Windows); see the note above.';
 
 export const CHECKS = [
     // ---- node ---------------------------------------------------------------

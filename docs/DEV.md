@@ -775,11 +775,10 @@ node tools/ci/run.mjs --group browser --chrome /path/to/chrome --jobs 2
 node tools/ci/run.mjs --group node --shard 2/3                # what CI machine 2 runs
 ```
 
-A new check goes into `checks.mjs` with its rough duration. Checks marked
-`quarantined` were already failing before CI existed, verified by running CI on the
-commit before it (some only on Linux Chrome). They still run and show a warning,
-but don't fail the build, and CI says when one starts passing again so
-the flag can be dropped. `EXCLUDED` lists what deliberately stays out of CI (live
+A new check goes into `checks.mjs` with its rough duration. Every listed check must
+pass: there is no allowed-to-fail list. CI runs Node 24, the version the Impressions
+fixtures were recorded with (Node 22's math differs in the last bit of some
+floats), and installs a CJK font for the browser checks. `EXCLUDED` lists what deliberately stays out of CI (live
 site and real Firebase, benchmarks, tools that need a hand-started browser).
 
 ### WIP gating (the `wip` flag)

@@ -74,23 +74,20 @@ const queue = [...mine], results = [];
 async function worker() {
     for (let c = queue.shift(); c; c = queue.shift()) {
         const r = await run(c); results.push(r);
-        const status = r.ok ? 'PASS' : r.check.quarantined ? 'FAIL (quarantined)' : 'FAIL';
+        const status = r.ok ? 'PASS' : 'FAIL';
         const head = `${status}  ${label(c)}  (${(r.ms / 1000).toFixed(1)}s)`;
         if (onCI) console.log(`::group::${head}`); else console.log(head);
         if (onCI || !r.ok) process.stdout.write(r.out.endsWith('\n') || !r.out ? r.out : r.out + '\n');
         if (onCI) console.log('::endgroup::');
-        if (onCI && !r.ok && !c.quarantined) console.log(`::error title=${label(c)}::exited with ${r.code}; expand its log group above`);
-        if (onCI && !r.ok && c.quarantined) console.log(`::warning title=${label(c)}::quarantined check still failing`);
-        if (onCI && r.ok && c.quarantined) console.log(`::notice title=${label(c)}::quarantined check now passes; drop its quarantine flag in tools/ci/checks.mjs`);
+        if (onCI && !r.ok) console.log(`::error title=${label(c)}::exited with ${r.code}; expand its log group above`);
     }
 }
 await Promise.all(Array.from({ length: Math.min(jobs, mine.length) }, worker));
 
-const failed = results.filter(r => !r.ok && !r.check.quarantined);
-const passed = results.filter(r => r.ok).length, known = results.length - passed - failed.length;
-const tally = `${passed} passed` + (failed.length ? `, ${failed.length} failed` : '') + (known ? `, ${known} quarantined still failing` : '');
+const failed = results.filter(r => !r.ok);
+const tally = `${results.length - failed.length} passed` + (failed.length ? `, ${failed.length} failed` : '');
 results.sort((a, b) => b.ms - a.ms);
-const rows = results.map(r => `| ${r.ok ? '✅' : r.check.quarantined ? '⚠️' : '❌'} | \`${label(r.check)}\` | ${(r.ms / 1000).toFixed(1)}s |`);
+const rows = results.map(r => `| ${r.ok ? '✅' : '❌'} | \`${label(r.check)}\` | ${(r.ms / 1000).toFixed(1)}s |`);
 const summary = [`### ${group} ${k}/${n}: ${tally}`, '', '| | check | time |', '|---|---|---|', ...rows, ''].join('\n');
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
 console.log(`\n${tally}` + (failed.length ? `: ${failed.map(r => label(r.check)).join(', ')}` : ''));
