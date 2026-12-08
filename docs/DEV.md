@@ -781,11 +781,6 @@ fixtures were recorded with (Node 22's math differs in the last bit of some
 floats), and installs a CJK font for the browser checks. `EXCLUDED` lists what deliberately stays out of CI (live
 site and real Firebase, benchmarks, tools that need a hand-started browser).
 
-To eyeball the feedback dialogs on a phone, run
-`node tools/feedback-screenshots.js /path/to/chrome [--width=320]`: it photographs
-them (Chinese and English) with the same fake local accounts as the checks and
-writes the images to `.cache/screenshots/`. It's a manual tool, not part of CI.
-
 ### WIP gating (the `wip` flag)
 
 A game whose `GAMES` entry has `wip: true` is still shown on the launcher, but

@@ -55,6 +55,11 @@ jobs:
       - run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fonts-noto-cjk > /dev/null
+      # A fresh runner's first Chrome launch builds its font and profile caches and can
+      # take over 15s; doing it once here keeps that out of the checks' startup waits.
+      - run: |
+          fc-cache -f > /dev/null
+          timeout 120 google-chrome --headless=new --disable-gpu --dump-dom about:blank > /dev/null 2>&1 || true
       - run: node tools/ci/run.mjs --group browser --shard ${{ matrix.shard }}/5 --jobs 2 --chrome "$(command -v google-chrome)"
 
   emulator:

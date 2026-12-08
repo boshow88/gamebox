@@ -101,7 +101,7 @@ async function until(check, label, timeout = 15000) {
             try { const lines = fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').trim().split(/\r?\n/); if (lines.length >= 2) { debug = lines; return true; } }
             catch (e) { if (!['ENOENT', 'EBUSY', 'EACCES'].includes(e.code)) throw e; }
             return false;
-        }, 'Chrome debugger');
+        }, 'Chrome debugger', 60000);
         const socket = new WebSocket('ws://127.0.0.1:' + debug[0] + debug[1]);
         await Promise.race([new Promise((resolve, reject) => { socket.addEventListener('open', resolve, { once: true }); socket.addEventListener('error', reject, { once: true }); }), pause(10000).then(() => { throw new Error('Debugger connection timed out'); })]);
         protocol = new Protocol(socket);
