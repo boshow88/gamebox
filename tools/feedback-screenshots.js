@@ -48,8 +48,13 @@ const seed = [
         '--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1', '--user-data-dir=' + profile, 'about:blank']);
     let socket;
     try {
+        let log = '', exited = null;
+        browser.stderr.on('data', d => { log += d; });
+        browser.on('exit', code => { exited = code; });
+        browser.on('error', e => { exited = e.message; });
         const portFile = path.join(profile, 'DevToolsActivePort');
-        for (let i = 0; i < 200 && !fs.existsSync(portFile); i++) await pause(50);
+        for (let i = 0; i < 600 && !fs.existsSync(portFile) && exited === null; i++) await pause(50);
+        if (!fs.existsSync(portFile)) throw Error('Chrome did not start (' + (exited ?? 'timeout') + '): ' + log.slice(-1500));
         const port = fs.readFileSync(portFile, 'utf8').split('\n')[0];
         const target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(t => t.type === 'page');
         socket = new WebSocket(target.webSocketDebuggerUrl);
