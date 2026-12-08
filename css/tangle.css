@@ -137,6 +137,10 @@ summary { padding: 10px 0; cursor: pointer; font-size: .875rem; color: #c4d8e4; 
 details[open] { flex-basis: 100%; order: 1; }
 #setup-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px; padding: 10px 0; }
 #setup-form label { display: grid; gap: 6px; font-size: .875rem; }
+#feel-controls { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 12px 20px; padding: 12px; border: 1px solid #344654; min-width: 0; }
+#feel-controls legend, #feel-controls p { font-size: .875rem; }
+#feel-controls p { flex-basis: 100%; color: #b9c9d3; }
+#feel-controls label { max-width: 100%; }
 #segment-count { width: 110px; }
 select {
     appearance: none;

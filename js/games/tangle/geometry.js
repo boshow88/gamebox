@@ -93,8 +93,11 @@
             const i = order[ai], j = order[bi], a = shapes[i], b = shapes[j];
             if (b.lo[0] > a.hi[0]) break;
             if (a.lo[1] > b.hi[1] || b.lo[1] > a.hi[1] || a.lo[2] > b.hi[2] || b.lo[2] > a.hi[2]) continue;
-            // Two tangent quarter-arcs (tube/radius <= .25) cannot collide away from their
-            // common connector for any axial twist. Only these immediate neighbours are exempt.
+            // For tube < radius, adjacent tangent quarter-tubes lie on opposite sides
+            // of their connector plane for ANY axial twist: axial coordinates are
+            // -(radius + tube*cos(phi))*sin(s) and +(radius + tube*cos(phi))*sin(t).
+            // Only the shared end disk meets. Capsule endcaps overlap artificially;
+            // exempt only immediate neighbours, never second neighbours. See thickness-check.
             if (Math.abs(i-j) === 1 || (config.topology === 'closed' && Math.abs(i-j) === config.count-1)) continue;
             let depth = 0;
             for (let x = 0; x < SLICES; x++) for (let y = 0; y < SLICES; y++) {

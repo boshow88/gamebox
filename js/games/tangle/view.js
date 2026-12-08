@@ -42,7 +42,8 @@
         if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
         const loc={};for(const n of ['body','camera','origin','center','scale','color','selected'])loc[n]=gl.getUniformLocation(program,n);
         const position=gl.getAttribLocation(program,'position'),normal=gl.getAttribLocation(program,'normal');
-        const vertices=mesh(config),buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
+        let vertices=mesh(config);
+        const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
         let right=[1,0,0],up=[0,1,0],forward=[0,0,1],center=[0,0,0],span=8,zoom=1,rect,unitPixels=1;
         const palette=['#52bcb0','#52bcb0','#ea9e61','#ea9e61','#df7c72','#df7c72','#799cd5','#799cd5','#d9cfad'];
         const colors=palette.map(c=>c.slice(1).match(/../g).map(x=>parseInt(x,16)/255));
@@ -52,9 +53,18 @@
             if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
             unitPixels=Math.min(rect.width,rect.height)*zoom/span;
         }
-        function fit(bodies,resetRotation=false){
+        function fit(bodies,resetRotation=false,outlineView=false){
             center=mul(bodies.reduce((s,b)=>add(s,G.worldPoint(b,G.localPoint(Math.PI/4,config.radius))),[0,0,0]),1/bodies.length);
             if(resetRotation){right=[1,0,0];up=[0,1,0];forward=[0,0,1];orbit(-.35,.35);}
+            if(resetRotation&&outlineView){
+                // Face a generated Extended outline, whose plane need not match the
+                // first segment's local plane. This changes only the camera.
+                const q=bodies.map(b=>sub(G.worldPoint(b,G.localPoint(Math.PI/4,config.radius)),center));
+                right=unit(q.reduce((a,b)=>length(a)>length(b)?a:b));
+                const transverse=q.map(p=>sub(p,mul(right,dot(p,right))));
+                up=unit(transverse.reduce((a,b)=>length(a)>length(b)?a:b));forward=unit(cross(right,up));
+                orbit(-.12,.12);
+            }
             resize();
             const points=bodies.flatMap(b=>[b.p,b.end,G.worldPoint(b,G.localPoint(Math.PI/4,config.radius))]);
             const extentX=Math.max(...points.map(p=>Math.abs(dot(sub(p,center),right))))+config.tube;
@@ -88,7 +98,7 @@
                 }
             });return hit;
         }
-        function draw(bodies,grabs){
+        function draw(bodies,grabs,options={}){
             if(disposed||gl.isContextLost())return;
             resize();gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(.047,.071,.102,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
             gl.enable(gl.DEPTH_TEST);gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
@@ -98,10 +108,21 @@
             gl.uniform3fv(loc.center,center);gl.uniform2f(loc.scale,unitPixels*2/rect.width,unitPixels*2/rect.height);
             const selected=new Set([...grabs.values()].map(g=>g.segment));
             bodies.forEach((b,i)=>{gl.uniformMatrix3fv(loc.body,false,[...b.u,...b.v,...b.w]);gl.uniform3fv(loc.origin,b.p);
-                gl.uniform3fv(loc.color,colors[i%colors.length]);gl.uniform1f(loc.selected,selected.has(i)?1:0);gl.drawArrays(gl.TRIANGLES,0,vertices.length/6);});
+                gl.uniform3fv(loc.color,options.colors?.[i]||colors[i%colors.length]);gl.uniform1f(loc.selected,selected.has(i)?1:0);gl.drawArrays(gl.TRIANGLES,0,vertices.length/6);});
         }
         resize();
-        return {draw,fit,resize,orbit,project,plane,pick,zoom:factor=>{zoom=G.clamp(zoom*factor,.25,5);resize();},
+        return {draw,fit,resize,orbit,project,plane,pick,
+            // Explicit orthographic frame for equal-scale diagnostic comparisons.
+            // Normal gameplay continues to use fit/orbit/zoom unchanged.
+            setCamera(frame){
+                right=unit(frame.right);up=unit(frame.up);forward=unit(cross(right,up));
+                center=frame.center.slice();span=frame.span;zoom=1;resize();
+            },setTube(tube){
+                if(disposed||gl.isContextLost())throw new Error('View unavailable');
+                const next={...config,tube},updated=mesh(next);
+                gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,updated,gl.STATIC_DRAW);
+                config=next;vertices=updated;
+            },zoom:factor=>{zoom=G.clamp(zoom*factor,.25,5);resize();},
             get camera(){return {right:right.slice(),up:up.slice(),forward:forward.slice(),zoom,span};},
             dispose(){disposed=true;gl.deleteBuffer(buffer);gl.deleteProgram(program);}};
     }

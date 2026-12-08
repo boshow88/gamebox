@@ -4,7 +4,8 @@ const assert = require('node:assert/strict'), {spawn} = require('node:child_proc
 const {pathToFileURL} = require('node:url');
 const root = path.resolve(__dirname, '..', '..'), pause = ms => new Promise(r => setTimeout(r, ms));
 const files = ['games/tangle.html', 'css/common.css', 'css/tangle.css', 'favicon.svg', 'js/arcade.js',
-    ...['geometry','simulation','view','input','game'].map(n => `js/games/tangle/${n}.js`)];
+    ...['coiled-preview.html','coiled-preview.js','coiled-analysis.js','fixtures/constructive.js'].map(n=>'tools/tangle/'+n),
+    ...['geometry','simulation','templates','generator','view','input','game'].map(n => `js/games/tangle/${n}.js`)];
 const missing = [], errors = [], external = [], reports = [];
 function connect(url) {
     return new Promise((resolve,reject) => {
@@ -57,6 +58,7 @@ function connect(url) {
         const port=fs.readFileSync(portFile,'utf8').split('\n')[0];
         const targets=await(await fetch(`http://127.0.0.1:${port}/json/list`,{signal:AbortSignal.timeout(5000)})).json();
         cdp=await connect(targets.find(t=>t.type==='page').webSocketDebuggerUrl);
+        await cdp.send('Page.addScriptToEvaluateOnNewDocument',{source: `window.glResources={buffers:0,programs:0};for(const [name,key,delta] of [['createBuffer','buffers',1],['deleteBuffer','buffers',-1],['createProgram','programs',1],['deleteProgram','programs',-1]]){const fn=WebGLRenderingContext.prototype[name];WebGLRenderingContext.prototype[name]=function(...args){const result=fn.apply(this,args);if(delta<0?args[0]:result)glResources[key]+=delta;return result;};}`});
         await cdp.send('Page.enable'); await cdp.send('Runtime.enable'); await cdp.send('Network.enable');
         cdp.on('Runtime.exceptionThrown',p=>errors.push(p.exceptionDetails.exception?.description||p.exceptionDetails.text));
         cdp.on('Runtime.consoleAPICalled',p=>{if(p.type==='error')errors.push(p.args.map(a=>a.value||a.description).join(' '));});
@@ -83,13 +85,148 @@ function connect(url) {
         };
         const shot=async name=>fs.writeFileSync(path.join(root,'.cache',`tangle-experiment-${name}.png`),Buffer.from((await cdp.send('Page.captureScreenshot',{format:'png'})).data,'base64'));
         const pickPoints=async count=>{
-            const pts=await evaluate(`(()=>{const out=[],r=document.querySelector('canvas').getBoundingClientRect();for(let i=0;i<18;i++){const p=TanglePrototype.project(i),h=TanglePrototype.pick(p.x,p.y);if(h&&h.segment===i&&p.x>10&&p.x<r.width-10&&p.y>70&&p.y<r.height-60)out.push({x:r.left+p.x,y:r.top+p.y});}return out;})()`);
+            const pts=await evaluate(`(()=>{const out=[],used=new Set(),r=document.querySelector('canvas').getBoundingClientRect();for(const angle of [4,2,6,1,3,5,7].map(x=>Math.PI*x/16))for(let i=0;i<18;i++){if(used.has(i))continue;const p=TanglePrototype.project(i,angle),h=TanglePrototype.pick(p.x,p.y);if(h&&h.segment===i&&p.x>10&&p.x<r.width-10&&p.y>70&&p.y<r.height-60&&out.every(q=>Math.hypot(q.x-r.left-p.x,q.y-r.top-p.y)>12)){out.push({x:r.left+p.x,y:r.top+p.y});used.add(i);}}return out;})()`);
             assert.ok(pts.length>=count,'Visible grab points '+pts.length);return pts.slice(0,count);
         };
+        if(process.argv.includes('--coiled-preview')){
+            await resize(1280,900);await cdp.send('Page.navigate',{url:base+'tools/tangle/coiled-preview.html'});await wait('window.coiledReviewReady');
+            if(process.argv.includes('--research')){
+                const entries=JSON.parse(fs.readFileSync(path.join(root,'.cache/coiled-polished.json'),'utf8')).output.map(x=>({...x,id:'trial-'+x.seedTrial,label:'Polished '+x.seedTrial+' · '+x.coilSegments+' + '+(18-x.coilSegments)}));
+                await evaluate('renderCoiledReview('+JSON.stringify(entries)+')');
+            }
+            if(process.argv.includes('--constructive-research')){
+                const closed=JSON.parse(fs.readFileSync(path.join(root,'.cache/constructive-preserved.json'),'utf8')).output;
+                const entries=closed.map(x=>({id:'constructive-'+x.coil+'-'+x.level,label:'Constructive '+x.coil+' + '+(18-x.coil)+' / '+x.level+' (research)',coilSegments:x.coil,angles:x.state.angles,changedJoints:x.quality.changedJoints}));
+                await evaluate('renderCoiledReview('+JSON.stringify(entries)+')');
+            }
+            if(process.argv.includes('--reference')){
+                // Optional locally downloaded official photo. It is never a runtime
+                // dependency and never committed; photo scale is explicitly unknown.
+                const data='data:image/png;base64,'+fs.readFileSync(path.join(root,'.cache/tangle-reference-0.png')).toString('base64');
+                await evaluate(`(async()=>{const section=document.createElement('section');section.className='row';section.id='reference-comparison';section.innerHTML='<h2>Official reference vs candidates / 官方照片與候選</h2><p>Photo: Tangle Creations Classic Jr. · Uncalibrated camera and scale. Simulator panels all retain 46.875 px/R. This is a silhouette comparison, not metrology. / 照片比例未校準；模型比例相同，僅比較輪廓。</p>';const views=document.createElement('div');views.className='views';const f=document.createElement('figure');f.className='view';const caption=document.createElement('figcaption');caption.textContent='Official Classic Jr. / 官方照片';const img=new Image();img.width=300;img.height=300;img.style.objectFit='contain';const loaded=new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;});img.src=${JSON.stringify(data)};f.append(caption,img);views.append(f);for(const [id,label] of [['existing','13 + 5'],['return3','15 + 3'],['return4','14 + 4']]){const figure=document.querySelector('#'+id+' .view').cloneNode(true);figure.querySelector('figcaption').textContent=label+' · front';views.append(figure);}section.append(views);document.querySelector('#gallery').prepend(section);await loaded;})()`);
+            }
+            const dimensions=await evaluate('({height:document.documentElement.scrollHeight,rows:[...document.querySelectorAll(".row")].map(x=>({id:x.id,y:x.getBoundingClientRect().y,height:x.getBoundingClientRect().height}))})');
+            for(const row of dimensions.rows){const screenshot=await cdp.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:row.y,width:1280,height:Math.ceil(row.height),scale:1}});fs.writeFileSync(path.join(root,'.cache','coiled-'+row.id+'.png'),Buffer.from(screenshot.data,'base64'));}
+            await resize(1280,dimensions.height);await shot('coiled-comparison');
+            assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);assert.deepEqual(external,[]);
+            fs.writeFileSync(path.join(root,'.cache/coiled-preview-report.json'),JSON.stringify(await evaluate('coiledReviewReport'),null,2));
+            const fullGeometry=await evaluate('JSON.stringify(coiledReviewReport)');
+            for(const part of ['helix','return']){
+                await evaluate(`document.querySelector('#view-part').value='${part}';document.querySelector('#view-part').dispatchEvent(new Event('change'))`);
+                assert.equal(await evaluate('JSON.stringify(coiledReviewReport)'),fullGeometry);
+                const rows=await evaluate(`[...document.querySelectorAll('.row')].filter(x=>['existing','return3','constructive13','constructive14'].includes(x.id)).map(x=>({id:x.id,y:x.getBoundingClientRect().y,height:x.getBoundingClientRect().height}))`);
+                for(const row of rows){const screenshot=await cdp.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:row.y,width:1280,height:Math.ceil(row.height),scale:1}});fs.writeFileSync(path.join(root,'.cache','coiled-'+row.id+'-'+part+'.png'),Buffer.from(screenshot.data,'base64'));}
+            }
+            await evaluate(`document.querySelector('#view-part').value='full';renderCoiledReview()`);
+            for(const percent of [60,150,175]){
+                const report=await evaluate(`document.querySelector('#thickness').value=${percent};renderCoiledReview();coiledReviewReport`);
+                for(const id of ['return3','return4','constructive13','constructive14','open-13','open-14','open-15','open-16'])assert.equal(report.find(x=>x.id===id).valid,percent===60);
+            }
+            await cdp.send('Page.navigate',{url:pathToFileURL(path.join(root,'tools/tangle/coiled-preview.html')).href});await wait('window.coiledReviewReady');
+            assert.equal(await evaluate('coiledReviewReport.filter(x=>x.valid).length'),await evaluate('3+Object.keys(TangleShapeTemplates.coiledCandidates).length+TangleConstructiveResearch.open.length'));
+            assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);assert.deepEqual(external,[]);
+            console.log(JSON.stringify({passed:true,rows:dimensions.rows.map(x=>x.id),errors,missing,external}));return;
+        }
+        await resize(1280,900);await open(base+'games/tangle.html');await layout();
+        assert.equal(await evaluate('TanglePrototype.diagnostics().dragResponse'),'adaptive');
+        assert.equal(await evaluate(`(()=>{const before=JSON.stringify(TanglePrototype.snapshot());for(const value of ['baseline','adaptive']){document.querySelector('#drag-response').value=value;document.querySelector('#drag-response').dispatchEvent(new Event('change'));if(TanglePrototype.diagnostics().dragResponse!==value)throw Error('Response mismatch');}return before===JSON.stringify(TanglePrototype.snapshot());})()`),true);
+        const generate=async(category,seed=0,count=18)=>{
+            await evaluate(`document.querySelector('#shape-category').value='${category}';document.querySelector('#shape-seed').value=${seed};document.querySelector('#segment-count').value=${count};document.querySelector('#topology').value='closed';document.querySelector('#setup-form').requestSubmit()`);
+            await evaluate(`new Promise((resolve,reject)=>{let n=0;function poll(){if(!TanglePrototype.diagnostics().generating)return resolve();if(++n>300)return reject(Error('Generation timeout'));setTimeout(poll,20);}poll();})`);
+            assert.equal(await evaluate('document.querySelector("#shape-status").textContent'),'');
+            assert.equal(await evaluate('TanglePrototype.snapshot().config.count'),count);
+        };
+        const resources=await evaluate('JSON.stringify(glResources)');
+        for(const [category,seed] of [['coiled',0],['coiled',1],['extended',0],['extended',1],['freeform',5],['surprise',27]]){
+            await generate(category,seed);await shot('generator-'+category+'-'+seed);
+            const saved=await evaluate('JSON.stringify(TanglePrototype.snapshot())');await click('#reset');assert.equal(await evaluate('JSON.stringify(TanglePrototype.snapshot())'),saved);
+            await generate(category,seed);assert.equal(await evaluate('JSON.stringify(TanglePrototype.snapshot())'),saved);
+        }
+        await generate('freeform',5);const freeform=await evaluate('JSON.stringify(TanglePrototype.snapshot())');
+        await click('#shuffle-shape');await evaluate(`new Promise(resolve=>{function poll(){if(!TanglePrototype.diagnostics().generating)resolve();else setTimeout(poll,20);}poll();})`);
+        assert.notEqual(await evaluate('JSON.stringify(TanglePrototype.snapshot())'),freeform);
+        const beforeCancel=await evaluate('JSON.stringify(TanglePrototype.snapshot())');
+        await evaluate(`document.querySelector('#shuffle-shape').click();document.querySelector('#cancel-shape').click()`);await pause(100);
+        assert.equal(await evaluate('JSON.stringify(TanglePrototype.snapshot())'),beforeCancel);
+        await evaluate(`document.querySelector('#segment-count').value=10;document.querySelector('#setup-form').requestSubmit()`);
+        assert.equal(await evaluate('JSON.stringify(TanglePrototype.snapshot())'),beforeCancel);assert.ok(await evaluate('document.querySelector("#shape-status").textContent.length>0'));
+        for(const count of [4,8,12,16,20,24,32])await generate('extended',0,count);
+        assert.equal(await evaluate('JSON.stringify(glResources)'),resources);
+        await resize(390,844,true);await generate('coiled',0);await layout();
+        assert.equal(await evaluate('document.querySelector("#shuffle-shape").disabled'),true);
+        const thinCoil=await evaluate('JSON.stringify(TanglePrototype.snapshot())');
+        await evaluate(`document.querySelector('#tube-thickness').value=175;document.querySelector('#tube-thickness').dispatchEvent(new Event('change'))`);
+        assert.equal(await evaluate('JSON.stringify(TanglePrototype.snapshot())'),thinCoil);
+        assert.ok(await evaluate('document.querySelector("#thickness-error").textContent.length>0'));
+        await generate('baseline',0);
+        await evaluate(`document.querySelector('#tube-thickness').value=175;document.querySelector('#tube-thickness').dispatchEvent(new Event('change'))`);
+        await generate('coiled',0);
+        assert.equal(await evaluate('TanglePrototype.snapshot().config.tube'),.315);
+        const generatedTouches=(await pickPoints(5)).map((p,i)=>({...p,id:i+1,radiusX:3,radiusY:3,force:1}));
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:generatedTouches});
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:generatedTouches.map(p=>({...p,x:p.x+6,y:p.y+5}))});await pause(100);
+        assert.equal(await evaluate('TanglePrototype.diagnostics().activeGrabs'),5);
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await click('#reset');
+        assert.equal(await evaluate('JSON.stringify(TanglePrototype.snapshot().state)===JSON.stringify(TanglePrototype.shape().state)'),true);
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:generatedTouches});
+        await generate('extended',1);assert.equal(await evaluate('TanglePrototype.diagnostics().pointers'),0);
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+        await evaluate(`document.querySelector('#topology').value='open';document.querySelector('#segment-count').value=18;document.querySelector('#setup-form').requestSubmit()`);
+        assert.equal(await evaluate('TanglePrototype.snapshot().config.topology'),'open');
+        await generate('freeform',5);assert.equal(await evaluate('TanglePrototype.snapshot().config.topology'),'closed');
+        reports.push('Generator: categories, previews, seeds, Shuffle/Reset, cancel/failure atomicity, all supported counts, stable GPU objects, native five-touch coiled input');
+        await evaluate(`document.querySelector('#tube-thickness').value=100;document.querySelector('#tube-thickness').dispatchEvent(new Event('change'))`);
+        for(const candidate of ['return3','return4','constructive13','constructive14']){
+            await evaluate(`document.querySelector('#coiled-candidate').value='${candidate}'`);await generate('coiled');
+            assert.equal(await evaluate('TanglePrototype.shape().details.candidate'),candidate);
+            for(const [lang,fragment] of [['en',candidate.startsWith('constructive')?'Constructive':'Previous'],['zh',candidate.startsWith('constructive')?'構造式候選':'前期候選']]){
+                await click('[data-lang="'+lang+'"]');
+                assert.ok(await evaluate(`document.querySelector('#coiled-candidate').selectedOptions[0].textContent.includes('${fragment}')`));
+                assert.ok(await evaluate(`document.querySelector('#shape-current').textContent.includes('${fragment}')`));
+            }
+            const seed=await evaluate('JSON.stringify(TanglePrototype.snapshot())');
+            for(const [width,height] of [[320,640],[390,844],[844,390],[768,1024]]){
+                await resize(width,height,true);await evaluate(`document.querySelector('.settings').open=true;window.scrollTo(0,0)`);await layout();
+            }
+            await resize(390,844,true);await evaluate(`document.querySelector('.settings').open=false;window.scrollTo(0,0)`);await layout();
+            // The unchanged default camera looks partly down the coil. Orbit via
+            // the existing control to expose five distinct surfaces, like a player.
+            await evaluate(`for(let i=0;i<8;i++)document.querySelector('canvas').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp'}))`);
+            await shot('candidate-'+candidate+'-touch');
+            for(const response of ['baseline','adaptive']){
+                await evaluate(`document.querySelector('#drag-response').value='${response}';document.querySelector('#drag-response').dispatchEvent(new Event('change'))`);
+                assert.equal(await evaluate('TanglePrototype.diagnostics().dragResponse'),response);
+                const touches=(await pickPoints(5)).map((p,i)=>({...p,id:i+1,radiusX:3,radiusY:3,force:1}));
+                await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:touches});
+                assert.equal(await evaluate('TanglePrototype.diagnostics().activeGrabs'),5);
+                for(let k=1;k<=5;k++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:touches.map((p,i)=>({...p,x:p.x+(i%2?-1:1)*k*3,y:p.y+k}))});await pause(30);}
+                assert.notEqual(await evaluate('JSON.stringify(TanglePrototype.snapshot())'),seed);
+                await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await click('#reset');
+                assert.equal(await evaluate('JSON.stringify(TanglePrototype.snapshot())'),seed);
+            }
+            for(const value of [60,100])await evaluate(`document.querySelector('#tube-thickness').value=${value};document.querySelector('#tube-thickness').dispatchEvent(new Event('change'))`);
+            assert.equal(await evaluate('JSON.stringify(TanglePrototype.snapshot())'),seed);
+            await evaluate(`document.querySelector('#tube-thickness').value=150;document.querySelector('#tube-thickness').dispatchEvent(new Event('change'))`);
+            assert.equal(await evaluate('JSON.stringify(TanglePrototype.snapshot())'),seed);
+            assert.ok(await evaluate('document.querySelector("#thickness-error").textContent.length>0'));
+            const held=(await pickPoints(1)).map(p=>({...p,id:1,radiusX:3,radiusY:3,force:1}));
+            await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:held});assert.equal(await evaluate('TanglePrototype.diagnostics().activeGrabs'),1);await generate('coiled');
+            assert.equal(await evaluate('TanglePrototype.diagnostics().pointers'),0);
+            await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+        }
+        await generate('baseline');await evaluate(`document.querySelector('#tube-thickness').value=175;document.querySelector('#tube-thickness').dispatchEvent(new Event('change'))`);
+        assert.equal(await evaluate(`document.querySelector('#coiled-candidate').value`),'existing');
+        assert.equal(await evaluate(`[...document.querySelector('#coiled-candidate').options].filter(o=>!o.hidden&&!o.disabled).map(o=>o.value).join()`),'existing');
+        assert.equal(await evaluate('JSON.stringify(glResources)'),resources);
+        reports.push('Four Coiled research candidates: EN/zh labels, five native moving touches with Standard/Responsive drag, switch clears holds, exact Reset, 60/100 transitions, 150 rejection, 175 hides invalid choices, expanded-panel layouts at 320/390/844/768 widths, stable GPU resources');
         await resize(1280,900);await open(base+'games/tangle.html');await layout();
         assert.equal(await evaluate('TanglePrototype.diagnostics().mode'),'sliding');
         assert.equal(await evaluate('document.querySelector("#debug").open'),false);
         assert.equal(await evaluate('document.querySelector(".settings").open'),false);
+        const feelChange=await evaluate(`(()=>{const before=JSON.stringify(TanglePrototype.snapshot());document.querySelector('#feel-preset').value='inspired';document.querySelector('#feel-preset').dispatchEvent(new Event('change'));const inspired=TanglePrototype.feel();document.querySelector('#feel-preset').value='comfort';document.querySelector('#feel-preset').dispatchEvent(new Event('change'));const comfort=TanglePrototype.feel();document.querySelector('#feel-preset').value='relaxed';document.querySelector('#feel-preset').dispatchEvent(new Event('change'));return {same:before===JSON.stringify(TanglePrototype.snapshot()),inspired,comfort,relaxed:TanglePrototype.feel()};})()`);
+        assert.equal(feelChange.same,true);assert.deepEqual(feelChange.comfort,{resistance:.05,locality:.7,friction:.15});assert.deepEqual(feelChange.inspired,{resistance:.35,locality:.7,friction:.25});assert.deepEqual(feelChange.relaxed,{resistance:0,locality:0,friction:0});
+        const thickness=await evaluate(`(()=>{const before=JSON.stringify(TanglePrototype.snapshot().state),camera=JSON.stringify(TanglePrototype.camera()),resources=JSON.stringify(glResources);for(let i=0;i<30;i++){const input=document.querySelector('#tube-thickness');input.value=[60,135,150,175,100][i%5];input.dispatchEvent(new Event('change'));if(Math.abs(TanglePrototype.snapshot().config.tube-.18*Number(input.value)/100)>1e-12)throw Error('Thickness mismatch');}return {samePose:before===JSON.stringify(TanglePrototype.snapshot().state),sameCamera:camera===JSON.stringify(TanglePrototype.camera()),stableResources:resources===JSON.stringify(glResources)};})()`);
+        assert.deepEqual(thickness,{samePose:true,sameCamera:true,stableResources:true});
         const [p]=await pickPoints(1),before=await evaluate('JSON.stringify(TanglePrototype.snapshot().state)');
         await cdp.send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',buttons:1,clickCount:1,...p});
         assert.equal(await evaluate('TanglePrototype.diagnostics().activeGrabs'),1);
@@ -106,12 +243,20 @@ function connect(url) {
         await click('[data-lang="zh"]');assert.equal(await evaluate('document.querySelector("#reset").textContent'),'重設');
         await click('[data-lang="en"]');assert.equal(await evaluate('document.querySelector("#reset").textContent'),'Reset');
         await shot('desktop');reports.push('Desktop: HTTP subpath, mouse drag, shift pin, release, zoom, EN/zh');
+        await click('#reset');const [strongPoint]=await pickPoints(1);
+        await cdp.send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',buttons:1,clickCount:1,...strongPoint});
+        await cdp.send('Input.dispatchMouseEvent',{type:'mouseMoved',button:'left',buttons:1,x:strongPoint.x+300,y:strongPoint.y+100});await pause(200);
+        assert.ok(await evaluate('TanglePrototype.diagnostics().extraSteps>0'));
+        assert.equal(await evaluate(`(()=>{const before=JSON.stringify(TanglePrototype.snapshot());document.querySelector('#drag-response').value='baseline';document.querySelector('#drag-response').dispatchEvent(new Event('change'));return before===JSON.stringify(TanglePrototype.snapshot())&&TanglePrototype.diagnostics().activeGrabs===0&&TanglePrototype.diagnostics().pointers===0;})()`),true);
+        await cdp.send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',buttons:0,clickCount:1,...strongPoint});
+        reports.push('Responsive drag: native large mouse target adds bounded solver steps; response switching preserves pose and clears pointers');
         for(const mode of ['legacy','reshape','move','sliding'])for(const [width,height] of [[390,844],[320,640],[844,390],[768,1024]]) {
             await resize(width,height,true);await open(base+'games/tangle.html');await layout();
             const same=await evaluate('JSON.stringify(TanglePrototype.snapshot())');
             await evaluate(`document.querySelector('#interaction-mode').value='${mode}';document.querySelector('#interaction-mode').dispatchEvent(new Event('change'))`);
             assert.equal(await evaluate('JSON.stringify(TanglePrototype.snapshot())'),same);
             assert.equal(await evaluate('TanglePrototype.diagnostics().mode'),mode);
+            if(mode==='sliding')await evaluate(`document.querySelector('#feel-preset').value='comfort';document.querySelector('#feel-preset').dispatchEvent(new Event('change'));const input=document.querySelector('#tube-thickness');input.value=${width===320?150:175};input.dispatchEvent(new Event('change'));`);
             const points=(await pickPoints(5)).map((p,i)=>({...p,id:i+1,radiusX:3,radiusY:3,force:1}));
             await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:points});
             assert.equal(await evaluate('TanglePrototype.diagnostics().activeGrabs'),5);
@@ -142,7 +287,7 @@ function connect(url) {
         assert.equal(await evaluate('TanglePrototype.snapshot().config.count'),36);
         await evaluate(`document.querySelector('#topology').value='closed';document.querySelector('#setup-form').requestSubmit()`);
         assert.equal(await evaluate('TanglePrototype.snapshot().config.topology'),'open');
-        assert.ok(await evaluate('document.querySelector("#setup-error").textContent.length>0'));
+        assert.ok(await evaluate('document.querySelector("#shape-status").textContent.length>0'));
         await click('#show-markers');assert.equal(await evaluate('document.querySelector("#grab-markers").hasAttribute("hidden")'),true);
         await click('#show-markers');
         await evaluate(`document.querySelector('#interaction-mode').value='sliding';document.querySelector('#interaction-mode').dispatchEvent(new Event('change'));`);
@@ -167,7 +312,7 @@ function connect(url) {
         await resize(1280,900);await open(pathToFileURL(path.join(root,'games/tangle.html')).href);await layout();
         assert.equal(await evaluate('TanglePrototype.snapshot().config.count'),18);
         reports.push('36-segment configuration, unsupported loop rejection, direct file:// load');
-        const contactCPU=await evaluate(`(()=>{const reports=[];for(const mode of ['reshape','sliding']){const s=TangleSimulation.create();s.setMode(mode);const G=TangleGeometry,local=G.localPoint(Math.PI/4),p=G.worldPoint(s.bodies[5],local);s.grab(0,5,local,p);let ms=0;for(let k=0;k<1200;k++){s.target(0,G.add(p,[Math.sin(k*.015),(1-Math.cos(k*.015))*.5,0]));const start=performance.now();s.tick();ms+=performance.now()-start;}reports.push({mode,msPerStep:ms/1200,diagnostics:s.diagnostics()});}return reports;})()`);
+        const contactCPU=await evaluate(`(()=>{const reports=[];for(const mode of ['relaxed','inspired']){const s=TangleSimulation.create();s.setMode('sliding');s.setFeel(TangleSimulation.FEEL_PRESETS[mode]);const G=TangleGeometry,local=G.localPoint(Math.PI/4),p=G.worldPoint(s.bodies[5],local);s.grab(0,5,local,p);let ms=0;for(let k=0;k<1200;k++){s.target(0,G.add(p,[Math.sin(k*.015),(1-Math.cos(k*.015))*.5,0]));const start=performance.now();s.tick();ms+=performance.now()-start;}reports.push({mode,msPerStep:ms/1200,diagnostics:s.diagnostics()});}return reports;})()`);
         assert.ok(contactCPU[1].diagnostics.slidingSteps>100);
         for(const r of contactCPU)assert.ok(r.diagnostics.positionError<1e-6&&r.diagnostics.penetration<=1e-9);
         reports.push('Chrome isolated contact workload CPU: '+JSON.stringify(contactCPU));

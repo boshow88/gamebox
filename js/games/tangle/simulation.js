@@ -4,6 +4,9 @@
     const G = global.TangleGeometry;
     const {add, sub, mul, dot, cross, length, unit, clamp, finite, rotate} = G;
     const STEP = 1/120;
+    const FEEL_PRESETS=Object.freeze({relaxed:Object.freeze({resistance:0,locality:0,friction:0}),
+        comfort:Object.freeze({resistance:.05,locality:.7,friction:.15}),
+        inspired:Object.freeze({resistance:.35,locality:.7,friction:.25})});
     const POSITION_TOLERANCE = 1e-6, AXIS_TOLERANCE = 1e-6;
     // A closed orthogonal tangent walk: sum(tangent)=0, consecutive tangents perpendicular.
     // Each entry is the axial twist in quarter-turns, not a guessed body transform.
@@ -13,13 +16,12 @@
         if (!Number.isInteger(config.count) || config.count < 2 || config.count > 128) throw new RangeError('Segment count must be an integer from 2 to 128.');
         if (!['closed','open'].includes(config.topology)) throw new RangeError('Unknown topology.');
         if (!Number.isFinite(config.radius) || config.radius < 0.25 || config.radius > 4 ||
-            !Number.isFinite(config.tube) || config.tube < config.radius*0.08 || config.tube > config.radius*0.25)
-            throw new RangeError('Bend radius must be 0.25–4; tube radius must be 8–25% of bend radius.');
-        if (config.topology === 'closed' && config.count !== 18)
-            throw new RangeError('No validated closed configuration for this count. This does not prove that it is impossible.');
+            !Number.isFinite(config.tube) || config.tube < config.radius*0.08 || config.tube > .18*config.radius*175/100)
+            throw new RangeError('Bend radius must be 0.25–4; tube radius must be 8–31.5% of bend radius.');
         return Object.freeze(config);
     }
     function initial(config) {
+        if(config.topology==='closed'&&config.count!==18)throw new RangeError('A validated initial state is required for this closed-loop count.');
         const state = {p:[0,0,0], u:[1,0,0], v:[0,1,0], angles:config.topology === 'closed'
             ? LOOP18.map(a => a*Math.PI/2) : Array(config.count-1).fill(Math.PI)};
         const bodies = G.forward(state, config), c = center(bodies, config);
@@ -33,6 +35,23 @@
         return mul(bodies.reduce((s,b) => add(s,G.worldPoint(b,G.localPoint(Math.PI/4,config.radius))),[0,0,0]),1/bodies.length);
     }
     const copy = state => ({p:state.p.slice(),u:state.u.slice(),v:state.v.slice(),angles:state.angles.slice()});
+    function validateState(state,config){
+        if(!state||!finite(state.p)||!finite(state.u)||!finite(state.v)||!Array.isArray(state.angles)||
+            state.angles.length!==config.count-1||!state.angles.every(Number.isFinite)||
+            Math.abs(length(state.u)-1)>1e-10||Math.abs(length(state.v)-1)>1e-10||Math.abs(dot(state.u,state.v))>1e-10)
+            throw new RangeError('Invalid rigid-chain state.');
+        const metrics=G.metrics(G.forward(state,config),config);
+        if(!Object.values(metrics).every(Number.isFinite)||metrics.positionError>POSITION_TOLERANCE*config.radius||
+            metrics.axisError>AXIS_TOLERANCE||metrics.rigidityError>1e-10||metrics.penetration>1e-9)
+            throw new RangeError('Configuration failed independent geometry/collision validation.');
+        return metrics;
+    }
+    // Generation-only projection on a detached state. Never accepts collision or
+    // changes an interactive simulation; the caller must validate the final result.
+    function projectClosedState(source,config,mobility=Array(config.count-1).fill(1)){
+        const state=copy(source),result=correctLoop(state,config,mobility);
+        return {state,ok:result.ok};
+    }
 
     // Six-row damped normal solve. The tangent residual has rank two; damping makes
     // the redundant row and singular configurations safe without removing the free twist.
@@ -70,16 +89,18 @@
         const c=closure(bodies,config,mobility);
         return {bodies,iterations,ok:length(c.residual.slice(0,3))<POSITION_TOLERANCE && length(c.residual.slice(3))<AXIS_TOLERANCE};
     }
-    function projectContactVelocity(velocity,rows,stats,r) {
+    function projectContactVelocity(velocity,rows,stats,r,trackImpulse=false) {
         // Sequential half-space projections in the closure tangent space. No
         // tangential friction force: only approaching normal motion is removed.
         for(let sweep=0;sweep<12;sweep++){
             let violation=0;
-            for(const {row,direction,denom,bound} of rows){
+            for(const constraint of rows){
+                const {row,direction,denom,bound}=constraint;
                 const missing=bound-row.reduce((s,x,k)=>s+x*velocity[k+6],0);
                 violation=Math.max(violation,missing);
                 if(missing>1e-8*r&&denom>1e-12){
                     const scale=missing/denom;
+                    if(trackImpulse)constraint.impulse=(constraint.impulse||0)+scale;
                     direction.forEach((x,k)=>velocity[k+6]+=x*scale);stats.contactCorrections++;
                 }
             }
@@ -87,15 +108,19 @@
         }
         stats.contactResidual=Math.max(0,...rows.map(({row,bound})=>bound-row.reduce((s,x,k)=>s+x*velocity[k+6],0)));
     }
-    function create(options = {}) {
-        const config=configuration(options);
+    function create(options = {}, initialState) {
+        let config=configuration(options);
         let mode='legacy';
-        let state=initial(config),bodies=G.forward(state,config),velocity=Array(config.count+5).fill(0),accumulator=0;
+        let feel=FEEL_PRESETS.relaxed;
+        let dragResponse='baseline',effortCredit=0;
+        const seed=initialState?copy(initialState):null;
+        if(seed)validateState(seed,config);
+        let state=seed?copy(seed):initial(config),bodies=G.forward(state,config),velocity=Array(config.count+5).fill(0),accumulator=0;
         const grabs=new Map();
-        const stats={steps:0,accepted:0,rejected:0,backtracks:0,iterations:0,maxMotion:0,droppedTime:0,
+        const stats={steps:0,clockTicks:0,extraSteps:0,forceLimited:0,speedLimited:0,accepted:0,rejected:0,backtracks:0,iterations:0,maxMotion:0,droppedTime:0,
             closureRejected:0,motionRejected:0,collisionRejected:0,midpointRejected:0,
-            contactTruncated:0,contactRows:0,contactCorrections:0,contactSweeps:0,contactResidual:0,contactMs:0,contactSteps:0,slidingSteps:0,tangentTravel:0};
-        function reset(){state=initial(config);bodies=G.forward(state,config);grabs.clear();velocity.fill(0);accumulator=0;for(const k in stats)stats[k]=0;}
+            frictionCorrections:0,contactTruncated:0,contactRows:0,contactCorrections:0,contactSweeps:0,contactResidual:0,contactMs:0,contactSteps:0,slidingSteps:0,tangentTravel:0};
+        function reset(){state=seed?copy(seed):initial(config);bodies=G.forward(state,config);grabs.clear();velocity.fill(0);accumulator=0;effortCredit=0;for(const k in stats)stats[k]=0;}
         function grab(id,segment,local,target,pinned=false){
             if(!Number.isInteger(segment)||segment<0||segment>=config.count||!finite(local)||!finite(target))return false;
             // Only accept points on or near this segment's bounding volume.
@@ -104,12 +129,29 @@
         }
         function target(id,point){const g=grabs.get(id);if(!g||!finite(point))return false;g.target=point.map(x=>clamp(x,-1e4*config.radius,1e4*config.radius));return true;}
         function release(id){return grabs.delete(id);}
-        function releaseAll(){grabs.clear();velocity.fill(0);accumulator=0;}
+        function releaseAll(){grabs.clear();velocity.fill(0);accumulator=0;effortCredit=0;}
+        function setDragResponse(value){
+            if(!['baseline','adaptive'].includes(value))throw new RangeError('Unknown drag response.');
+            releaseAll();dragResponse=value;
+        }
+        function setThickness(percent){
+            if(!Number.isFinite(percent)||percent<60||percent>175)throw new RangeError('Thickness must be 60–175%.');
+            const next=configuration({...config,tube:.18*config.radius*percent/100});
+            if(G.collision(bodies,next,true).penetration>1e-9)throw new RangeError('Thickness intersects the current shape. Reset before increasing it.');
+            if(seed)validateState(seed,next);else initial(next); // Reset must also remain valid.
+            config=next;releaseAll();return config;
+        }
         function setMode(value){
             if(!['legacy','reshape','move','sliding'].includes(value))throw new RangeError('Unknown interaction mode.');
             releaseAll();mode=value;
         }
-        function tick(){
+        function setFeel(options){
+            const next={...feel,...options};
+            if(Object.keys(next).some(k=>!['resistance','locality','friction'].includes(k))||
+                Object.values(next).some(x=>!Number.isFinite(x)||x<0||x>1))throw new RangeError('Feel parameters must be 0–1.');
+            releaseAll();feel=Object.freeze(next);
+        }
+        function solveStep(){
             stats.steps++;stats.iterations=0;stats.maxMotion=0;
             if(!grabs.size && Math.max(...velocity.map(Math.abs))<1e-7){velocity.fill(0);return;}
             const r=config.radius,c=center(bodies,config),mid=bodies.map(b=>G.worldPoint(b,G.localPoint(Math.PI/4,r)));
@@ -130,9 +172,20 @@
                 mobility[k]=1/(mid.reduce((s,p,i)=>s+dot(field(p,i),field(p,i)),0)+r*r*.2);
                 return {mean,omega,field};
             }):null;
+            if(balanced&&(feel.resistance||feel.locality)){
+                // Weighted kinematic resistance, not measured torque or physical friction.
+                // Distance is to either endpoint of the joint on the chain graph.
+                const distance=(a,b)=>{const d=Math.abs(a-b);return config.topology==='closed'?Math.min(d,config.count-d):d;};
+                for(let k=0;k<mobility.length;k++){
+                    let d=config.count;for(const g of grabs.values())d=Math.min(d,distance(k,g.segment),distance(k+1,g.segment));
+                    const localWeight=Math.max(.15,1/(1+feel.locality*(d/3)**2));
+                    mobility[k]*=localWeight/(1+2*feel.resistance);
+                }
+            }
             const force=Array(config.count+5).fill(0),countScale=1/Math.max(1,grabs.size/2);
             for(const g of grabs.values()){
                 const point=G.worldPoint(bodies[g.segment],g.local),error=sub(g.target,point);
+                if(length(error)>1.5*r)stats.forceLimited++;
                 const f=mul(error,32*countScale*Math.min(1,1.5*r/(length(error)||1)));
                 const torque=cross(sub(point,c),f);
                 const rigidWeight=balanced ? .04 : 1;
@@ -164,14 +217,43 @@
                         const lambda=solve6(cl.matrix,rhs);
                         direction=direction.map((x,k)=>x-mobility[k]*cl.columns[k].reduce((s,v,l)=>s+v*lambda[l],0));
                     }
-                    return {row,direction,denom:row.reduce((s,x,k)=>s+x*direction[k],0),bound:(2e-5*r-gap)/STEP};
+                    return {contact,row,direction,denom:row.reduce((s,x,k)=>s+x*direction[k],0),bound:(2e-5*r-gap)/STEP};
                 });
                 stats.contactRows=rows.length;stats.contactResidual=0;stats.contactSweeps=0;
-                projectContactVelocity(velocity,rows,stats,r);
+                projectContactVelocity(velocity,rows,stats,r,feel.friction>0);
+                if(feel.friction){
+                    // Coulomb-inspired *kinematic* budget from normal velocity correction,
+                    // not physical force. No persistent static friction or contact history.
+                    const colliderRadius=config.tube+r*(1-Math.cos(Math.PI/(4*G.SLICES)));
+                    for(const constraint of rows){
+                        if(constraint.contact.gap>.002*r)continue; // Friction only at near contact, not throughout the predictive band.
+                        const budget=feel.friction*(constraint.impulse||0);if(budget<=0)continue;
+                        const {i,j,a,b,normal}=constraint.contact;
+                        const pa=sub(a,mul(normal,colliderRadius)),pb=add(b,mul(normal,colliderRadius));
+                        const t1=unit(cross(normal,Math.abs(normal[0])<.8?[1,0,0]:[0,1,0])),t2=cross(normal,t1);
+                        const tangents=[t1,t2].map(t=>{
+                            const row=columns.map(col=>dot(t,sub(col.field(pa,i),col.field(pb,j))));
+                            let direction=row.map((x,k)=>x*mobility[k]);
+                            if(cl){const rhs=Array(6).fill(0);cl.columns.forEach((col,k)=>col.forEach((x,l)=>rhs[l]+=x*direction[k]));
+                                const lambda=solve6(cl.matrix,rhs);direction=direction.map((x,k)=>x-mobility[k]*cl.columns[k].reduce((s,v,l)=>s+v*lambda[l],0));}
+                            return {row,direction,speed:row.reduce((s,x,k)=>s+x*velocity[k+6],0)};
+                        });
+                        const [x,y]=tangents,product=(a,b)=>a.reduce((s,v,k)=>s+v*b[k],0);
+                        const aa=product(x.row,x.direction)+1e-10,bb=product(x.row,y.direction),cc=product(y.row,y.direction)+1e-10,det=aa*cc-bb*bb;
+                        if(det<=1e-18)continue;
+                        let u=(-cc*x.speed+bb*y.speed)/det,v=(bb*x.speed-aa*y.speed)/det;
+                        const scale=Math.min(1,budget/(Math.hypot(u,v)||1));u*=scale;v*=scale;
+                        x.direction.forEach((d,k)=>velocity[k+6]+=d*u+y.direction[k]*v);stats.frictionCorrections++;
+                    }
+                    // Tangent corrections can approach another contact. Restore the normal
+                    // inequalities; nonlinear closure/collision checks still decide acceptance.
+                    projectContactVelocity(velocity,rows,stats,r);
+                }
                 stats.contactMs=(global.performance?.now()??0)-started;
             }
             const speed=Math.max(length(velocity.slice(0,3))/(3*r),length(velocity.slice(3,6))/2,
                 ...velocity.slice(6).map(v=>Math.abs(v)/2),1);
+            if(speed>1)stats.speedLimited++;
             velocity=velocity.map(v=>v/speed);
             const base=copy(state),oldBodies=bodies;
             let accepted=false;
@@ -227,6 +309,18 @@
             }
             if(!accepted){stats.rejected++;velocity.fill(0);}
         }
+        function tick(){
+            stats.clockTicks++;
+            let error=0;for(const g of grabs.values())error=Math.max(error,length(sub(g.target,G.worldPoint(bodies[g.segment],g.local)))/config.radius);
+            // Bounded extra relaxation work, not a larger unsafe integration step.
+            // Every effort step retains closure, motion, endpoint and midpoint tests.
+            // <=0.5R follows exactly the baseline arithmetic; at >=3R, at most 3
+            // solver steps per fixed clock tick. This is kinematic response, not force.
+            if(dragResponse==='adaptive'&&error>.5)effortCredit+=2*clamp((error-.5)/2.5,0,1);else effortCredit=0;
+            const extra=Math.min(2,Math.floor(effortCredit+1e-12));effortCredit-=extra;
+            solveStep();
+            for(let i=0;i<extra;i++){solveStep();stats.extraSteps++;}
+        }
         function advance(seconds){
             if(!Number.isFinite(seconds)||seconds<0)return 0;
             const time=Math.min(seconds,STEP*8);stats.droppedTime+=seconds-time;accumulator+=time;
@@ -234,9 +328,9 @@
             return steps;
         }
         function snapshot(){return {version:1,config:{...config},state:copy(state)};}
-        return {config,grabs,stats,grab,target,release,releaseAll,reset,tick,advance,snapshot,setMode,get mode(){return mode;},
+        return {get config(){return config;},get feel(){return feel;},get dragResponse(){return dragResponse;},setDragResponse,setFeel,setThickness,grabs,stats,grab,target,release,releaseAll,reset,tick,advance,snapshot,setMode,get mode(){return mode;},
             get bodies(){return bodies;},get state(){return copy(state);},
             diagnostics:()=>({...G.metrics(bodies,config),...stats,activeGrabs:grabs.size,maxSpeed:Math.max(...velocity.map(Math.abs))})};
     }
-    global.TangleSimulation={projectContactVelocity,create,configuration,initial,STEP,POSITION_TOLERANCE,AXIS_TOLERANCE};
+    global.TangleSimulation={FEEL_PRESETS,projectContactVelocity,create,configuration,initial,validateState,projectClosedState,STEP,POSITION_TOLERANCE,AXIS_TOLERANCE};
 })(typeof window === 'undefined' ? globalThis : window);

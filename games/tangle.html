@@ -45,10 +45,38 @@
                 <p id="mode-help"></p>
             </div>
                 <form id="setup-form">
+                    <fieldset>
+                        <legend data-i18n="tgInitialShape">Initial shape</legend>
+                        <label><span data-i18n="tgCategory">Category</span><select id="shape-category"><option value="baseline" data-i18n="tgOriginal">Original</option><option value="coiled" data-i18n="tgCoiled">Coiled</option><option value="extended" data-i18n="tgExtended">Extended</option><option value="freeform" data-i18n="tgFreeform">Freeform</option><option value="surprise" data-i18n="tgSurprise">Surprise me</option></select></label>
+                        <div id="coiled-research" hidden>
+                            <label><span data-i18n="tgCoiledCandidate">Coiled comparison</span><select id="coiled-candidate"><option value="existing" data-i18n="tgCoiledExisting">Existing Coiled</option><option value="return3" data-i18n="tgCoiledReturn3">Previous · 15 + 3</option><option value="return4" data-i18n="tgCoiledReturn4">Previous · 14 + 4</option><option value="constructive13" data-i18n="tgCoiledConstructive13">Constructive · 13 + 5</option><option value="constructive14" data-i18n="tgCoiledConstructive14">Constructive · 14 + 4</option></select></label>
+                            <p id="coiled-candidate-note"></p>
+                            <a href="../tools/tangle/coiled-preview.html" target="_blank" rel="noopener" data-i18n="tgCoiledCompare">Fixed-scale front / side / top / debug comparison</a>
+                        </div>
+                        <label><span data-i18n="tgSeed">Seed</span><input id="shape-seed" type="number" min="0" max="4294967295" step="1" value="0" required></label>
+                        <button id="shuffle-shape" type="button" data-i18n="tgShuffle">Shuffle</button>
+                        <button id="cancel-shape" type="button" data-i18n="tgCancel" hidden>Cancel</button>
+                        <p id="shape-status" role="status" aria-live="polite"></p>
+                        <p id="shape-current"></p>
+                        <p data-i18n="tgShapeVariants">Existing Coiled has one shape per thickness range. Coiled choices do not use Shuffle. Other Extended counts have one variant; choose Freeform for more variation.</p>
+                    </fieldset>
+                    <label><span data-i18n="tgDragResponse">Drag response</span><select id="drag-response"><option value="adaptive" data-i18n="tgResponsive" selected>Responsive</option><option value="baseline" data-i18n="tgStandardResponse">Standard</option></select></label>
+                    <p data-i18n="tgResponseNote">Small drags stay precise. Responsive uses extra bounded work for large drags; blocked motion still respects geometry.</p>
+                    <fieldset id="feel-controls">
+                        <legend data-i18n="tgFeel">Experimental feel</legend>
+                        <label><span data-i18n="tgPreset">Preset</span><select id="feel-preset"><option value="relaxed">Relaxed</option><option value="comfort">Comfort</option><option value="inspired">Realistic-inspired</option><option value="custom" data-i18n="tgCustom">Custom</option></select></label>
+                        <label><span data-i18n="tgResistance">Joint resistance</span><input id="feel-resistance" type="range" min="0" max="1" step=".05" value="0"><output id="value-resistance">0</output></label>
+                        <label><span data-i18n="tgFriction">Surface friction</span><input id="feel-friction" type="range" min="0" max="1" step=".05" value="0"><output id="value-friction">0</output></label>
+                        <label><span data-i18n="tgLocality">Local deformation preference</span><input id="feel-locality" type="range" min="0" max="1" step=".05" value="0"><output id="value-locality">0</output></label>
+                        <p data-i18n="tgFeelNote">Experimental kinematic controls, not validated physical friction. Applies to Reshape; surface friction requires Sliding. Controls influence each other.</p>
+                    </fieldset>
+                    <label><span data-i18n="tgThickness">Tube thickness</span><input id="tube-thickness" type="range" min="60" max="175" step="5" value="100"><output id="thickness-value">100%</output></label>
+                    <button id="standard-thickness" type="button" data-i18n="tgStandard">Standard thickness</button>
+                    <p id="thickness-error" role="status"></p>
                     <label><span data-i18n="tgTopology">Shape</span><select id="topology"><option value="closed" data-i18n="tgClosed">Closed loop</option><option value="open" data-i18n="tgOpen">Open chain</option></select></label>
                     <label><span data-i18n="tgSegments">Segments</span><input id="segment-count" type="number" min="2" max="128" step="1" value="18" required></label>
                     <p id="pending-configuration" aria-live="polite"></p>
-                    <p class="setting-note" data-i18n="tgCountNote">Closed loop: 18 segments. Open chain: 2–128.</p>
+                    <p class="setting-note" data-i18n="tgCountNote">Closed: 4, 8, 12, 16, 18, 20, 24, 32 (category dependent). Open: 2–128.</p>
                     <button type="submit" data-i18n="tgApply">New tangle</button>
                     <p id="setup-error" role="alert"></p>
                 </form>
@@ -65,6 +93,8 @@
     <script src="../js/arcade.js"></script>
     <script src="../js/games/tangle/geometry.js"></script>
     <script src="../js/games/tangle/simulation.js"></script>
+    <script src="../js/games/tangle/templates.js"></script>
+    <script src="../js/games/tangle/generator.js"></script>
     <script src="../js/games/tangle/view.js"></script>
     <script src="../js/games/tangle/input.js"></script>
     <script src="../js/games/tangle/game.js"></script>
