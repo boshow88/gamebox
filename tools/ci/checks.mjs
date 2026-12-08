@@ -117,6 +117,7 @@ export const CHECKS = [
     { group: 'browser', ms: 18500, cmd: ['tools/rooms-browser-check.js', '$CHROME', '--darts-mobile'] },
     { group: 'browser', ms: 3900, cmd: ['tools/rooms-browser-check.js', '$CHROME', '--darts-opening'] },
     { group: 'browser', ms: 4000, cmd: ['tools/rooms-browser-check.js', '$CHROME', '--darts-turn-hit'] },
+    { group: 'browser', ms: 5000, cmd: ['tools/dialogs-browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 5500, cmd: ['tools/feedback-browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 2100, cmd: ['tools/announcements-browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 22400, cmd: ['tools/birthday-browser-check.js', '$CHROME'] },
