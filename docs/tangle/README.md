@@ -9,7 +9,47 @@ Current local research: Phase 3.3 constructive Coiled generation on
 are optional comparisons; the existing initial shape and Coiled default are
 unchanged. This research has not been pushed, merged or deployed.
 
-## Phase 3.4 integration checkpoint (2026-12-08)
+## Phase 3.4 player UX (2026-12-08)
+
+Primary controls are Coiled/Extended/Freeform, count, thickness, Loop/Chain, Reset
+and Shuffle. Changing configuration commits on `change`, after generation and
+canonical validation, with a fresh Reset snapshot. Cancellation and failure restore
+all visible committed settings; stale results are discarded. Reset never reseeds.
+All 60–175% thickness steps generate compatible starting shapes, including the
+previously awkward Coiled 100→150 transition. Open chains preserve 2–128 segments.
+Loop counts are restricted before submission: Coiled 18; Extended
+4/8/12/16/18/20/24/32; Freeform those counts except 4. Changing to Coiled selects 18.
+Unsupported injected values are rejected without partially changing the model.
+
+Coiled selects constructive14 at 60–100%, refined 13+5 at 105–150%, and the existing
+12+6 at 155–175%. Seed does not randomize Coiled. Extended 18 alternates circular
+and elongated variants through Shuffle; other Extended counts disable Shuffle.
+Freeform retains bounded seeded generation, cancellation and validation. Original,
+Surprise and research candidate names are absent from the main player path; research
+fixtures and comparison tools remain available. Legacy/Reshape/Move, seed, physics
+sliders and Standard/Responsive comparison remain in collapsed Advanced settings.
+
+Default is 18-segment circular Extended, Loop, 100%, Sliding, Relaxed and Responsive.
+The open silhouette exposes individual grab targets; compact Coiled is one selection
+away. Relaxed retains the released feel, while Comfort stays available in Advanced.
+Responsive preserves stronger manipulation with the existing bounded solver; Standard
+is a manual fallback. No solver, collider, renderer, generator algorithm or tolerance
+was changed by this UX phase. Preferences do not persist physical configurations;
+reload uses the documented default, while shared language preferences still persist.
+
+`release-check.cjs` validates 10,800 manipulated states across all nine 60–100%
+constructive14 steps, Relaxed/Comfort and Standard/Responsive, with exact Reset.
+`browser-check.cjs --release` checks atomic failure injection, cancellation, stale
+results, all 24 thickness steps, transitions, five/ten native emulated touches,
+English/Chinese and 320/390/768/844/1280 layouts. Retained heap after the combined
+switching/input test increased about 0.54 MB after forced GC; GPU buffer/program
+counts remained constant. This bounded test does not prove absence of every leak.
+`launcher-check.cjs` passes the original WIP gate and nine-page Gamebox smoke checks.
+Chrome emulation is not real-phone or Safari validation. Before/after solver wall
+timings are noisy under concurrent regression workloads; the physics implementation
+is byte-identical to `c7628a6`, and no precise speedup or mobile FPS is claimed.
+
+### Integration baseline and initial audit (historical)
 
 Release branch `release/tangle-ux-consolidation` starts at freshly fetched
 `origin/main` (`84fec24`), with only Tangle page/styles/modules/tools/documentation

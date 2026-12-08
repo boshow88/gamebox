@@ -1,0 +1,58 @@
+// Player configuration integration checks using the shared local Chrome harness.
+module.exports=async function({assert,evaluate,resize,open,base,layout,click,shot,pickPoints,cdp,pause,errors,missing,external}){
+ await resize(1280,900);await open(base+'games/tangle.html');
+ const readyMs=await evaluate('performance.now()');const generationTimes=[];
+ const change=async(id,value)=>evaluate(`document.getElementById('${id}').value=${JSON.stringify(String(value))};document.getElementById('${id}').dispatchEvent(new Event('change'))`);
+ const idle=()=>evaluate(`new Promise((resolve,reject)=>{let n=0;function check(){if(!TanglePrototype.diagnostics().generating)return resolve();if(++n>500)return reject(Error('timeout'));setTimeout(check,10);}check();})`);
+ const snapshot=()=>evaluate('JSON.stringify(TanglePrototype.snapshot())');
+ const valid=()=>evaluate(`TangleSimulation.validateState(TanglePrototype.snapshot().state,TanglePrototype.snapshot().config)`);
+ assert.equal(await evaluate('TanglePrototype.shape().category'),'extended');
+ const resources=await evaluate('JSON.stringify(glResources)');
+ await cdp.send('HeapProfiler.collectGarbage');const heapBefore=await evaluate('performance.memory?.usedJSHeapSize||0');
+ for(const [id,value] of [['shape-category','coiled'],['tube-thickness',150],['shape-category','extended'],['tube-thickness',175],['loop-count',8],['shape-category','freeform'],['shape-category','coiled'],['topology','open'],['segment-count',32],['topology','closed']]){
+  await change(id,value);await idle();await valid();
+  if(value==='freeform')generationTimes.push(await evaluate('TanglePrototype.diagnostics().generationMs'));
+  assert.equal(await evaluate('Number(document.querySelector("#tube-thickness").value)'),await evaluate('Math.round(TanglePrototype.snapshot().config.tube/.18*100)'));
+  const saved=await snapshot();await click('#reset');assert.equal(await snapshot(),saved);
+ }
+ await change('shape-category','coiled');await idle();
+ for(let percent=60;percent<=175;percent+=5){
+  await change('tube-thickness',percent);await idle();await valid();
+  assert.equal(await evaluate('TanglePrototype.shape().details.candidate||"existing"'),percent<=100?'constructive14':'existing');
+ }
+ const saved=await snapshot();
+ await evaluate(`window.savedSteps=TangleGenerator.steps;TangleGenerator.steps=function*(){throw Error('injected generation failure')}`);
+ await change('tube-thickness',100);await idle();assert.equal(await snapshot(),saved);
+ assert.equal(await evaluate('Number(document.querySelector("#tube-thickness").value)'),175);
+ await evaluate('TangleGenerator.steps=window.savedSteps');
+ await change('shape-category','freeform');await click('#cancel-shape');await pause(100);assert.equal(await snapshot(),saved);
+ assert.equal(await evaluate('document.querySelector("#shape-category").value'),'coiled');
+ await change('shape-category','freeform');await change('shape-category','extended');await idle();await pause(100);
+ assert.equal(await evaluate('TanglePrototype.shape().category'),'extended');
+ await change('tube-thickness',100);await idle();
+ for(const [width,height] of [[1280,900],[320,640],[390,844],[844,390],[768,1024]]){
+  await resize(width,height,true);await evaluate('window.scrollTo(0,0)');await layout();
+  for(const lang of ['zh','en']){await click('[data-lang="'+lang+'"]');await layout();}
+  await shot('release-'+width);
+ }
+ await resize(1280,900,true);await evaluate('window.scrollTo(0,0)');await pause(150);
+ const resetState=await snapshot(),[mouse]=await pickPoints(1);
+ await cdp.send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',buttons:1,clickCount:1,...mouse});
+ await cdp.send('Input.dispatchMouseEvent',{type:'mouseMoved',button:'left',buttons:1,x:mouse.x+35,y:mouse.y+20});await pause(100);
+ await cdp.send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',buttons:0,clickCount:1,x:mouse.x+35,y:mouse.y+20});
+ assert.notEqual(await snapshot(),resetState);await click('#reset');assert.equal(await snapshot(),resetState);
+ for(const count of [5,10]){
+  const points=(await pickPoints(count)).map((p,i)=>({...p,id:i+1,radiusX:2,radiusY:2,force:1}));
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:points});
+  assert.equal(await evaluate('TanglePrototype.diagnostics().activeGrabs'),count);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:points.map((p,i)=>({...p,x:p.x+(i%2?5:-5),y:p.y+3}))});await pause(100);await valid();
+  await change('shape-category','coiled');await idle();assert.equal(await evaluate('TanglePrototype.diagnostics().pointers'),0);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await change('shape-category','extended');await idle();
+ }
+ assert.equal(await evaluate('JSON.stringify(glResources)'),resources);
+ await cdp.send('HeapProfiler.collectGarbage');const heapAfter=await evaluate('performance.memory?.usedJSHeapSize||0');
+ assert.ok(!heapBefore||heapAfter-heapBefore<3e6,'Unexpected retained heap growth');
+ const timing=await evaluate(`(()=>{const G=TangleGeometry,S=TangleSimulation,out=[];for(const preset of ['relaxed','inspired']){const s=S.create();s.setMode('sliding');s.setFeel(S.FEEL_PRESETS[preset]);const local=G.localPoint(Math.PI/4),p=G.worldPoint(s.bodies[5],local);s.grab(0,5,local,p);let ms=0;for(let k=0;k<1200;k++){s.target(0,G.add(p,[Math.sin(k*.015),(1-Math.cos(k*.015))*.5,0]));const start=performance.now();s.tick();ms+=performance.now()-start;}out.push({preset,msPerTick:ms/1200});}return out;})()`);
+ assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);assert.deepEqual(external,[]);
+ const result={passed:true,transitions:true,failureAtomic:true,cancellation:true,staleResults:true,allThicknessSteps:true,mouse:true,touches:[5,10],stableResources:true,readyMs,generationTimes,heapBefore,heapAfter,timing,errors,missing,external};require('node:fs').writeFileSync('.cache/release-browser.json',JSON.stringify(result,null,2));console.log(JSON.stringify(result));
+};

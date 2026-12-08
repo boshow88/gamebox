@@ -61,6 +61,30 @@
         tgClosure:'閉環誤差',tgPenetration:'膠囊碰撞穿透量',tgIterations:'上一模擬步的閉環迭代數',tgBlocked:'受阻步數／縮步次數',tgCount:'段數／關節數／抓點數'
     });
     const t=(...args)=>AC.i18n.t(...args),el=id=>document.getElementById(id),canvas=el('tangle-canvas');
+    Object.assign(AC.i18n.STRINGS.en,{tgClosed:'Loop',tgOpen:'Chain',tgGenerateFailed:'Could not make this shape. Your previous tangle is still ready to play.',tgGenerating:'Making a shape…',tgThicknessBlocked:'Could not apply these settings. Your previous tangle is preserved.',tgShapeVariants:'Shuffle is available for Freeform and the two 18-segment Extended shapes.'});
+    Object.assign(AC.i18n.STRINGS.zh,{tgClosed:'環形',tgOpen:'鏈形',tgGenerateFailed:'暫時無法建立此造型，原本的模型仍可繼續把玩。',tgGenerating:'正在建立造型…',tgThicknessBlocked:'無法套用這組設定，已保留原本模型。',tgShapeVariants:'自由型可換個造型；18 段展開型可切換圓形與長形。'});
+    // Keep the existing accessible controls and diagnostics, but put only player
+    // configuration in the primary form. Research data stays in offline tools.
+    const settings=document.querySelector('.settings'),form=el('setup-form');
+    settings.before(form);
+    for(const node of [el('feel-controls'),el('drag-response').closest('label'),document.querySelector('[data-i18n="tgResponseNote"]'),el('shape-seed').closest('label')])settings.append(node);
+    el('coiled-research').hidden=true;
+    for(const id of ['shape-current','pending-configuration'])el(id).hidden=true;
+    document.querySelector('[data-i18n="tgCountNote"]').hidden=true;
+    form.querySelector('[type="submit"]').hidden=true;
+    for(const value of ['baseline','surprise'])el('shape-category').querySelector(`[value="${value}"]`).remove();
+    el('shape-category').value='extended';
+    const loopCount=document.createElement('select');loopCount.id='loop-count';loopCount.setAttribute('aria-label','Segments / 段數');
+    el('segment-count').after(loopCount);
+    function counts(){
+        const open=el('topology').value==='open',category=el('shape-category').value;
+        const allowed=category==='coiled'?[18]:C.COUNTS.filter(n=>category!=='freeform'||n!==4);
+        const value=Number(el('segment-count').value),next=allowed.includes(value)?value:18;
+        loopCount.replaceChildren(...allowed.map(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;return o;}));loopCount.value=next;
+        loopCount.hidden=open;el('segment-count').hidden=!open;if(!open)el('segment-count').value=next;
+    }
+    counts();
+    AC.i18n.translateNode(document.body);
     let sim,view,input,raf=0,last=0,frameCount=0,frameTime=0,fps=0,stepTime=0,debugAt=0,disposed=false,contextLost=false;
     let errorKey='';
     let generation=0,busy=false,shapeRecord=null,generationMs=0,shapeMessage='';
@@ -73,13 +97,13 @@
         if(!sim)return;el('configuration-label').textContent=label(sim.config);
         const open=el('topology').value==='open';
         const candidate=el('coiled-candidate'),coiled=!open&&Number(el('segment-count').value)===18&&el('shape-category').value==='coiled';
-        el('coiled-research').hidden=!coiled;candidate.disabled=!coiled||contextLost;
+        el('coiled-research').hidden=true;candidate.disabled=!coiled||contextLost;
         // Validate only when thickness changes, never in the animation/input loop.
         if(candidateThickness!==sim.config.tube){candidateThickness=sim.config.tube;availableCandidates=C.candidates(sim.config.tube/.18*100);}
         for(const option of candidate.options){const valid=option.value==='existing'||availableCandidates.includes(option.value);option.hidden=!valid;option.disabled=!valid;}
         if(candidate.selectedOptions[0]?.disabled)candidate.value='existing';
         el('coiled-candidate-note').textContent=t('tgCoiledNote');
-        el('shape-category').disabled=open;el('shape-seed').disabled=open||el('shape-category').value==='coiled';el('shuffle-shape').disabled=open||contextLost||el('shape-category').value==='coiled';
+        el('shape-category').disabled=open;el('shape-seed').disabled=open||el('shape-category').value==='coiled';el('shuffle-shape').disabled=open||contextLost||!(el('shape-category').value==='freeform'||el('shape-category').value==='extended'&&Number(el('segment-count').value)===18);
         el('cancel-shape').hidden=!busy;el('shape-status').textContent=shapeMessage?t(shapeMessage):'';
         el('shape-current').textContent=shapeRecord?t('tgShapeCurrent',t(categoryKey[shapeRecord.category]),shapeRecord.seed):'';
         if(shapeRecord?.category==='coiled')el('shape-current').textContent+=' · '+t('tgCandidateCurrent',t(candidateKey[shapeRecord.details.candidate||'existing']));
@@ -106,20 +130,20 @@
         view.fit(sim.bodies,true,shapeRecord?.category==='extended');input=window.TangleInput.create(canvas,sim,view,status);
         el('pin-mode').setAttribute('aria-pressed','false');errorKey='';last=0;status();
     }
-    function reset(){cancelGeneration();input.clear();sim.reset();view.fit(sim.bodies,true,shapeRecord?.category==='extended');last=0;thicknessBlocked=false;thicknessStatus();status();}
+    function reset(){cancelGeneration();input.clear();sim.reset();view.fit(sim.bodies,true,shapeRecord?.category==='extended');last=0;thicknessBlocked=false;restoreControls();}
     let thicknessBlocked=false;
     function thicknessStatus(){
         el('tube-thickness').value=Math.round(sim.config.tube/(.18*sim.config.radius)*100);
         el('thickness-value').textContent=el('tube-thickness').value+'%';
         el('thickness-error').textContent=thicknessBlocked?t('tgThicknessBlocked'):'';
     }
-    function thickness(percent){
-        cancelGeneration();
-        try{sim.setThickness(percent);input.clear();view.setTube(sim.config.tube);thicknessBlocked=false;
-            if(shapeRecord){shapeRecord.config={...sim.config};shapeRecord.quality=C.quality(shapeRecord.state,sim.config);}}
-        catch(_){thicknessBlocked=true;}
-        thicknessStatus();status();
+    function thickness(percent){el('tube-thickness').value=percent;newShape();}
+    function restoreControls(){
+        el('topology').value=sim.config.topology;el('segment-count').value=sim.config.count;
+        el('shape-category').value=shapeRecord?.category||committedCategory;
+        el('shape-seed').value=shapeRecord?.seed||0;counts();thicknessStatus();status();
     }
+    let committedCategory='extended';
     function markers(){
         const root=el('grab-markers'),nodes=[];
         for(const g of sim.grabs.values()){
@@ -148,7 +172,7 @@
         if(now-debugAt>300&&el('debug').open){debug();debugAt=now;}
         raf=requestAnimationFrame(frame);
     }
-    try{setup();raf=requestAnimationFrame(frame);}catch(error){console.error('[Tangle]',error);fatal('tgWebGL');return;}
+    try{const initial=C.generate({category:'extended',count:18,percent:100,seed:0});setup(initial.config,initial);raf=requestAnimationFrame(frame);}catch(error){console.error('[Tangle]',error);fatal('tgWebGL');return;}
     el('reset').addEventListener('click',reset);
     function feelStatus(){
         for(const k of ['resistance','friction','locality']){el('feel-'+k).value=sim.feel[k];el('value-'+k).textContent=sim.feel[k].toFixed(2);}
@@ -172,24 +196,27 @@
     el('zoom-in').addEventListener('click',()=>view.zoom(1.2));el('zoom-out').addEventListener('click',()=>view.zoom(1/1.2));
     for(const id of ['topology','segment-count','shape-category','shape-seed','coiled-candidate'])el(id).addEventListener('input',()=>{cancelGeneration();errorKey='';status();});
     async function newShape(shuffle=false){
-        cancelGeneration();const token=generation,options={count:Number(el('segment-count').value),topology:el('topology').value,tube:sim.config.tube};
+        cancelGeneration();const token=generation,options={count:Number(el('segment-count').value),topology:el('topology').value,tube:.18*Number(el('tube-thickness').value)/100};
         try{
             S.configuration(options);
             if(options.topology==='open'){setup(options);thicknessStatus();return;}
             let seed=Number(el('shape-seed').value);
             if(!Number.isInteger(seed)||seed<0||seed>0xffffffff)throw new RangeError('Invalid seed');
             if(shuffle){seed=(seed+1)>>>0;el('shape-seed').value=seed;}
-            const iterator=C.steps({count:options.count,percent:options.tube/.18*100,seed,category:el('shape-category').value,candidate:el('coiled-candidate').value});
+            const category=el('shape-category').value;
+            const iterator=C.steps({count:options.count,percent:options.tube/.18*100,seed,category,candidate:category==='coiled'&&options.tube<=.18?'constructive14':'existing'});
             input.clear();busy=true;shapeMessage='tgGenerating';status();const start=performance.now();
             let next;do{if(token!==generation||disposed||contextLost)return;next=iterator.next();if(!next.done)await new Promise(resolve=>setTimeout(resolve,0));}while(!next.done);
             if(token!==generation||disposed||contextLost)return;
-            generationMs=performance.now()-start;setup(next.value.config,next.value);thicknessBlocked=false;thicknessStatus();shapeMessage='';
-        }catch(_){if(token===generation){errorKey='';shapeMessage='tgGenerateFailed';}}
+            generationMs=performance.now()-start;setup(next.value.config,next.value);committedCategory=category;thicknessBlocked=false;thicknessStatus();shapeMessage='';
+        }catch(_){if(token===generation){errorKey='';shapeMessage='tgGenerateFailed';restoreControls();}}
         finally{if(token===generation){busy=false;last=0;status();}}
     }
     el('setup-form').addEventListener('submit',e=>{e.preventDefault();newShape();});
     el('shuffle-shape').addEventListener('click',()=>newShape(true));
-    el('cancel-shape').addEventListener('click',cancelGeneration);
+    el('cancel-shape').addEventListener('click',()=>{cancelGeneration();restoreControls();});
+    for(const id of ['topology','shape-category','segment-count','shape-seed'])el(id).addEventListener('change',()=>{counts();newShape();});
+    loopCount.addEventListener('change',()=>{el('segment-count').value=loopCount.value;newShape();});
     canvas.addEventListener('keydown',e=>{
         const turns={ArrowLeft:[.12,0],ArrowRight:[-.12,0],ArrowUp:[0,.12],ArrowDown:[0,-.12]};
         if(turns[e.key]){e.preventDefault();if(!input.pointers.size)view.orbit(...turns[e.key]);}

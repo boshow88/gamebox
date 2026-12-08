@@ -156,6 +156,14 @@ select {
 #controls-help { max-width: 900px; color: #b9c9d3; }
 #controls-help p + p { margin-top: 10px; }
 #diagnostics { padding: 10px 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .875rem; }
+.toolbar > #setup-form { flex-basis: 100%; margin: 0; }
+#setup-form > fieldset { display: contents; }
+#setup-form > fieldset > legend { display: none; }
+#setup-form label { min-width: 120px; max-width: 100%; }
+#setup-form input[type="range"] { width: min(240px, 100%); touch-action: pan-y; }
+#shape-status, #thickness-error, #setup-form [data-i18n="tgShapeVariants"] { flex-basis: 100%; font-size: .875rem; color: #b9c9d3; }
+#shape-status:empty, #thickness-error:empty { display: none; }
+.settings > label { display: grid; gap: 6px; margin: 12px 0; max-width: 320px; }
 
 @media (max-width: 600px) {
     .tangle-header { min-height: 72px; padding: 10px 16px; gap: 8px; }

@@ -88,6 +88,9 @@ function connect(url) {
             const pts=await evaluate(`(()=>{const out=[],used=new Set(),r=document.querySelector('canvas').getBoundingClientRect();for(const angle of [4,2,6,1,3,5,7].map(x=>Math.PI*x/16))for(let i=0;i<18;i++){if(used.has(i))continue;const p=TanglePrototype.project(i,angle),h=TanglePrototype.pick(p.x,p.y);if(h&&h.segment===i&&p.x>10&&p.x<r.width-10&&p.y>70&&p.y<r.height-60&&out.every(q=>Math.hypot(q.x-r.left-p.x,q.y-r.top-p.y)>12)){out.push({x:r.left+p.x,y:r.top+p.y});used.add(i);}}return out;})()`);
             assert.ok(pts.length>=count,'Visible grab points '+pts.length);return pts.slice(0,count);
         };
+        if(!process.argv.includes('--coiled-preview')&&!process.argv.includes('--legacy-ui')){
+            await require('./release-browser.cjs')({assert,evaluate,resize,open,base,layout,click,shot,pickPoints,cdp,pause,errors,missing,external});return;
+        }
         if(process.argv.includes('--coiled-preview')){
             await resize(1280,900);await cdp.send('Page.navigate',{url:base+'tools/tangle/coiled-preview.html'});await wait('window.coiledReviewReady');
             if(process.argv.includes('--research')){
