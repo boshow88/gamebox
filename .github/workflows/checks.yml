@@ -5,7 +5,7 @@
 # tools/ci/checks.mjs (each check's measured duration decides its shard).
 #   node      3 machines, every core busy
 #   browser   5 machines, 2 headless Chromes each
-#   emulators 5 machines, one check each (each gets its own emulator)
+#   emulators one machine per emulator setup (the checks take seconds; startup dominates)
 name: checks
 
 on:
@@ -65,10 +65,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { group: firestore, only: firestore, shard: 1/2 }
-          - { group: firestore, only: firestore, shard: 2/2 }
-          - { group: database, only: database, shard: 1/2 }
-          - { group: database, only: database, shard: 2/2 }
+          - { group: firestore, only: firestore, shard: 1/1 }
+          - { group: database, only: database, shard: 1/1 }
           - { group: analytics, only: firestore, shard: 1/1 }
     steps:
       - uses: actions/checkout@v4

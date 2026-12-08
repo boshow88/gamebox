@@ -763,8 +763,9 @@ splits each group across parallel machines, longest checks first onto the
 least-loaded machine, so they finish together. On each machine it then runs
 several checks at once (every core for `node`, two headless Chromes for
 `browser`), buffering each check's log so the output stays readable. Every job
-starts at the same time: 3 node machines, 5 browser machines, and one emulator
-machine per pair of emulator checks. The run's summary page lists each check
+starts at the same time: 3 node machines, 5 browser machines (with a CJK font,
+since layout checks measure Chinese text), and one machine per Firebase emulator
+setup. The run's summary page lists each check
 with its time.
 
 ```text
@@ -775,8 +776,9 @@ node tools/ci/run.mjs --group node --shard 2/3                # what CI machine 
 ```
 
 A new check goes into `checks.mjs` with its rough duration. Checks marked
-`quarantined` were already failing before CI existed: they still run and show a
-warning, but don't fail the build, and CI says when one starts passing again so
+`quarantined` were already failing before CI existed, verified by running CI on the
+commit before it (some only on Linux Chrome). They still run and show a warning,
+but don't fail the build, and CI says when one starts passing again so
 the flag can be dropped. `EXCLUDED` lists what deliberately stays out of CI (live
 site and real Firebase, benchmarks, tools that need a hand-started browser).
 
