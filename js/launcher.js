@@ -943,7 +943,8 @@
     //       fallbackFocus  focused on the next tick if nothing inside has focus by then
     //       overlayClass   extra class on the overlay
     //       onClose()      also settable later as dialog.onClose
-    // Returns { ov, card, close, onClose }.
+    // Returns { ov, card, close, onClose }. Code holding only the overlay element can
+    // close it with ov.dispatchEvent(new Event('gamebox-dialog-close')).
     function openDialog(card, opts) {
         opts = opts || {};
         var ov = document.createElement('div');
@@ -977,6 +978,8 @@
             if (hadFocus && opener && opener.isConnected && opener !== document.body) opener.focus({ preventScroll: true });
         }
         ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+        // Feature modules that only hold the element close it properly through this.
+        ov.addEventListener('gamebox-dialog-close', close);
         document.addEventListener('keydown', onKey);
         document.body.appendChild(ov);
         overlayOpened(close);

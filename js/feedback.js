@@ -313,7 +313,10 @@
         return {
             setUser: function (next) {
                 if ((next && next.uid) === (user && user.uid) && !!(next && next.anon) === !!(user && user.anon)) { user = next; return; }
-                if (signed() || next && !next.anon) document.querySelectorAll('[data-feedback-composer]').forEach(function (el) { el.remove(); });
+                if (signed() || next && !next.anon) document.querySelectorAll('[data-feedback-composer]').forEach(function (el) {
+                    el.dispatchEvent(new Event('gamebox-dialog-close'));   // closes it through openDialog (history, focus)
+                    if (el.isConnected) el.remove();
+                });
                 if (source) source.dispose(); source = null;
                 if (adminSource) adminSource.dispose(); adminSource = null;
                 isAdmin = false; adminNotices = []; adminError = false; ++adminWatchEpoch;
