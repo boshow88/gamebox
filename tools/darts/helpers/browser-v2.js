@@ -1102,9 +1102,13 @@ async function checkDartsStatusOverflowV2() {
         for (const locale of ['en', 'zh']) {
             w.ArcadeCommon.i18n.setLocale(locale); await sleep(35);
             const controls = dartsBox(doc.querySelector('.viewport-controls')), timer = dartsBox(doc.getElementById('turn-timer'));
+            // The game re-measures after the new text renders; wait for that instead of
+            // trusting a fixed delay (a busy CI machine can take longer than 35ms).
+            const measured = () => meta.dataset.overflow === String(strip.scrollWidth > meta.clientWidth + 1);
+            await until(measured, 'Overflow is measured from actual rendered text at ' + width + ' ' + locale).catch(() => {});
             const fullText = meta.textContent, overflows = strip.scrollWidth > meta.clientWidth + 1;
             dartsAssert(meta.title === fullText && meta.getAttribute('aria-label') === fullText, 'Complete ordinary status stays available to assistive technology');
-            dartsAssert(meta.dataset.overflow === String(overflows), 'Overflow is measured from actual rendered text at ' + width + ' ' + locale);
+            dartsAssert(measured(), 'Overflow is measured from actual rendered text at ' + width + ' ' + locale);
             if (overflows) {
                 await until(() => strip.getAnimations().length === 1, 'Overflowing status receives one animation');
                 const animation = strip.getAnimations()[0], timing = animation.effect.getTiming();

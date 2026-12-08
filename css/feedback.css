@@ -3,6 +3,7 @@
 .feedback-notification[hidden], .feedback-notification-error[hidden] { display: none; }
 .feedback-notification-error { margin: 0; color: var(--text-secondary); font-size: 12px; line-height: 1.6; }
 .feedback-toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 360px) { .feedback-toolbar .feedback-action { padding: 8px 10px; } }   /* three tabs stay on one line */
 .feedback-action { min-height: 40px; padding: 8px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-elevated); color: var(--text-primary); font: inherit; font-size: 13px; cursor: pointer; }
 .feedback-action.primary, .feedback-action[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 .feedback-action:disabled { opacity: .55; cursor: wait; }
