@@ -284,6 +284,32 @@ everything; it loads on the launcher and every arcade game (right after `net/net
 - Work ships to the protected `main`. If the remote has moved, `git pull --rebase`
   before pushing.
 
+## Launcher menu (drawer)
+
+The ☰ menu is the left `#drawer` in `index.html`, driven by `openDrawer` /
+`closeDrawer` in `js/launcher.js`. On touch devices a right swipe anywhere on the
+page pulls it out and a left swipe on the drawer or scrim pushes it back; it tracks
+the finger and settles by distance (35% of its width) or flick speed. Swipes that
+start on form fields, open modals (`.wip-gate`), horizontally scrollable strips or
+anything marked `data-no-swipe` are ignored, so add that attribute to any future
+sideways-scrolling or draggable widget on the launcher. Closed, the drawer is
+`visibility: hidden` (out of the Tab order); open, Tab is trapped inside it and
+closing returns focus to whatever opened it. `openModal` dialogs do the same: focus
+moves in, Tab stays inside, Esc closes only the topmost, and focus goes back to the
+opener. On touch devices the page behind an open drawer or dialog doesn't scroll.
+Every `.drawer-item` closes the drawer instantly (no slide, so nothing animates behind
+the new dialog) before its dialog opens (one capture-phase
+listener on `#drawer`), so a new menu entry gets that behaviour without extra code.
+
+Back (Android button, browser ←) closes the topmost overlay instead of leaving the
+page. While the drawer or any dialog is open, one `{ gameboxOverlay: true }` history
+entry sits on top; closing from the UI pops it again. New launcher dialogs get this
+for free through `openModal`. A hand-built overlay must call `overlayOpened(close)`
+when shown and `overlayClosed(close)` in its close function, and navigate away
+with `leaveTo(href)` (which replaces the overlay entry). Same-origin `<a>` links
+inside an overlay are routed through `leaveTo` automatically. All of this is off
+when the launcher runs inside an iframe, because frames share one history.
+
 ## Shared unread indicators
 
 `js/notifications.js` owns an in-memory unread tree and DOM bindings;
