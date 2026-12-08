@@ -491,6 +491,7 @@
 
         let state = 'idle';
         let lastResult = null;
+        let analyticsRun;
 
         const keyboard = createKeyboard({
             prevent: opts.preventKeys || ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'],
@@ -571,6 +572,7 @@
         // ---------- lifecycle ----------
 
         function start() {
+            analyticsRun?.finish();
             audio.unlock();
             lastResult = null;
             // With restartToReady the idle "ready" screen already shows a
@@ -581,6 +583,10 @@
             hideOverlay();
             syncButtons();
             if (typeof opts.onStart === 'function') opts.onStart();
+            if (opts.analytics) {
+                analyticsRun ||= window.GameBoxAnalytics?.createRun();
+                analyticsRun?.start();
+            }
             loop.start();
         }
 
@@ -588,6 +594,7 @@
         // instead of launching straight into play. Used by Restart when the
         // game sets restartToReady.
         function goIdle() {
+            analyticsRun?.finish();
             loop.stop();
             reset();
             state = 'idle';
@@ -600,6 +607,7 @@
             if (state !== 'playing') return;
             if (opts.canPause && !opts.canPause()) return;   // e.g. no pausing during online PvP
             state = 'paused';
+            analyticsRun?.pause();
             loop.stop();
             if (typeof opts.onPause === 'function') opts.onPause();
             showOverlay('paused');
@@ -610,6 +618,7 @@
             if (state !== 'paused') return;
             audio.unlock();
             state = 'playing';
+            analyticsRun?.start();
             hideOverlay();
             if (typeof opts.onResume === 'function') opts.onResume();
             loop.start();
@@ -635,6 +644,7 @@
         function gameOver(result) {
             if (state !== 'playing' && state !== 'paused') return;
             state = 'over';
+            analyticsRun?.finish();
             loop.stop();
             lastResult = result || {};
             // Persist the score to the high-score table.
