@@ -9,6 +9,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const devtoolsPort = require('../helpers/devtools-port.js');
 const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
@@ -178,9 +179,9 @@ function connect(wsUrl) {
         let diagnostics = '';
         browser.stderr.on('data', (chunk) => { diagnostics += chunk; });
         const portFile = path.join(profile, 'DevToolsActivePort'), deadline = Date.now() + 30000;
-        while (!fs.existsSync(portFile) && Date.now() < deadline) await pause(50);
-        assert.ok(fs.existsSync(portFile), 'Chrome debugging port: ' + diagnostics.slice(-1500));
-        const port = fs.readFileSync(portFile, 'utf8').split('\n')[0];
+        while (!devtoolsPort(portFile) && Date.now() < deadline) await pause(50);
+        assert.ok(devtoolsPort(portFile), 'Chrome debugging port: ' + diagnostics.slice(-1500));
+        const port = devtoolsPort(portFile)[0];
         let target;
         while (!target && Date.now() < deadline) {
             target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === 'page');

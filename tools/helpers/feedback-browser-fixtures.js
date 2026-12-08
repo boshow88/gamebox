@@ -109,7 +109,7 @@ function dots(doc, active) {
  d.getElementById('drawer-feedback-mine').click();
  await until(()=>d.querySelector('.feedback-unread-tab'),'unread tab');
  if (!d.querySelector('.feedback-unread-tab').classList.contains('has-unread')) throw Error('Unread tab lacks the nested indicator');
- let unreadTab=d.querySelector('.feedback-unread-tab'); const unreadSize=unreadTab.getBoundingClientRect();
+ let unreadTab=d.querySelector('.feedback-unread-tab'); const unreadSize={width:unreadTab.offsetWidth};   // layout width: the dialog's scale-in animation may still be running
  if (w.getComputedStyle(unreadTab).paddingRight!==w.getComputedStyle(unreadTab).paddingLeft) throw Error('Unread tab reserves extra horizontal badge space');
  d.querySelector('.feedback-unread-tab').click();
  unreadTab=d.querySelector('.feedback-unread-tab');
@@ -125,7 +125,7 @@ function dots(doc, active) {
  await until(()=>d.getElementById('feedback-notification').hidden,'read acknowledgement');
  dots(d,false);
  if (d.querySelector('.feedback-unread-tab').classList.contains('has-unread')) throw Error('Unread tab indicator remained after all replies were read');
- if (Math.abs(unreadTab.getBoundingClientRect().width-unreadSize.width)>.5) throw Error('Acknowledging replies changed unread tab width');
+ if (unreadTab.offsetWidth!==unreadSize.width) throw Error('Acknowledging replies changed unread tab width');
  // A future announcements feature can use the same tree without controlling the menu.
  const hub=w.testNoticeHub, announcement=hub.source('announcements','menu');
  const announcementButton=d.createElement('button'); announcementButton.textContent='Announcements'; announcementButton.className='drawer-item'; d.getElementById('drawer').append(announcementButton);

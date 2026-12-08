@@ -1,5 +1,6 @@
 // node tools/tangle/browser-check.cjs ? real Chrome/CDP, local files only.
 const fs = require('node:fs'), path = require('node:path'), http = require('node:http');
+const devtoolsPort=require('../helpers/devtools-port.js');
 const assert = require('node:assert/strict'), {spawn} = require('node:child_process');
 const {pathToFileURL} = require('node:url');
 const root = path.resolve(__dirname, '..', '..'), pause = ms => new Promise(r => setTimeout(r, ms));
@@ -52,10 +53,10 @@ function connect(url) {
         let launchError; browser.on('error',e=>{launchError=e;});
         let stderr=''; browser.stderr.on('data',d=>{stderr=(stderr+d).slice(-2000);});
         const portFile=path.join(profile,'DevToolsActivePort'), deadline=Date.now()+20000;
-        while(!fs.existsSync(portFile)&&Date.now()<deadline&&!launchError) await pause(50);
+        while(!devtoolsPort(portFile)&&Date.now()<deadline&&!launchError) await pause(50);
         if(launchError) throw launchError;
-        assert.ok(fs.existsSync(portFile),'Chrome startup: '+stderr);
-        const port=fs.readFileSync(portFile,'utf8').split('\n')[0];
+        assert.ok(devtoolsPort(portFile),'Chrome startup: '+stderr);
+        const port=devtoolsPort(portFile)[0];
         const targets=await(await fetch(`http://127.0.0.1:${port}/json/list`,{signal:AbortSignal.timeout(5000)})).json();
         cdp=await connect(targets.find(t=>t.type==='page').webSocketDebuggerUrl);
         await cdp.send('Page.addScriptToEvaluateOnNewDocument',{source: `window.glResources={buffers:0,programs:0};for(const [name,key,delta] of [['createBuffer','buffers',1],['deleteBuffer','buffers',-1],['createProgram','programs',1],['deleteProgram','programs',-1]]){const fn=WebGLRenderingContext.prototype[name];WebGLRenderingContext.prototype[name]=function(...args){const result=fn.apply(this,args);if(delta<0?args[0]:result)glResources[key]+=delta;return result;};}`});
