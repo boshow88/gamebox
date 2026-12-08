@@ -294,18 +294,21 @@ page pulls it out and a left swipe on the drawer or scrim pushes it back; it tra
 the finger and settles by distance (35% of its width) or flick speed. Swipes that
 start on form fields, open modals (`.wip-gate`), horizontally scrollable strips or
 anything marked `data-no-swipe` are ignored, so add that attribute to any future
-sideways-scrolling or draggable widget on the launcher. Closed, the drawer is
-`visibility: hidden` (out of the Tab order); open, Tab is trapped inside it and
-closing returns focus to whatever opened it. Every launcher dialog is built on
+sideways-scrolling or draggable widget on the launcher. The closed drawer is
+`inert` and `aria-hidden`. While open, Tab stays inside it and closing returns
+focus to its opener. Every launcher dialog is built on
 `openDialog(card, opts)`, and behaves the same way: focus moves in, Tab stays
 inside, Esc and a backdrop click close only the topmost, and focus goes back to the
-opener. `openModal(title)` (records, admins, the feedback inbox, announcements,
+opener. `openModal(title, { tall })` (records, admins, the feedback inbox, announcements,
 birthday settings) adds a titled card with a close button; `confirmCard(...)` builds
 the message + two-button card used by the WIP gate, feedback composer and claim
 prompt. Build new dialogs on these rather than by hand. On touch devices the page behind an open drawer or dialog doesn't scroll.
 Menu entries open their dialog on top of the drawer, which stays open behind it.
 Closing the dialog lands back in the menu with focus on the entry, so you can open
-another; Back closes the dialog first, then the menu.
+another; Back closes the dialog first, then the menu. The `MENU` table in
+`js/launcher.js` lists launcher-owned labels and actions alongside the admin
+entries, which appear after account verification. Feedback and announcements
+own their entries' labels and actions.
 
 Back (Android button, browser ←) closes the topmost overlay instead of leaving the
 page. While the drawer or any dialog is open, one `{ gameboxOverlay: true }` history
@@ -323,8 +326,15 @@ checks, stacking and tests behave as before. It then fades out a detached copy
 after `<body>`: the copy is inert, `aria-hidden`, and stripped of ids, `data-*`
 attributes and the `.wip-gate` class. `openDialog` closes through it. Menu and dialog buttons shrink slightly while
 pressed (`scale`), and their hover styles apply only on devices that hover, so they
-don't stick after a tap. On touch devices, dialogs don't auto-focus text boxes or
-`<select>`s: that would pop the keyboard or a picker open uninvited.
+don't stick after a tap. The card takes initial focus for titled dialogs and the
+feedback composer. Confirm prompts can place focus on a button through `openDialog`.
+
+List dialogs pass `tall` to keep the card height stable while loading, filtering
+or refreshing. The feedback inbox keeps the previous page visible while loading,
+dims it after 120 ms, and announces the loading state through a visually hidden
+status. Its tab buttons stay mounted and update `aria-pressed`.
+The `.gb-select` style gives native selects an inset chevron. Component styles use
+`background-color` and reserve at least 34px of padding on the right.
 
 Moving between pages (homepage ⇄ a game, including Back) animates through
 cross-document View Transitions in `css/page-transition.css`, which every page
@@ -360,6 +370,13 @@ using only opacity and translate, so layout and measured sizes don't change.
 `boot()` removes the class after 1.5s, so later re-renders (search, tag or language
 changes) don't replay it. The birthday entry and the feedback notice ease in whenever
 they're unhidden. All of this is off under `prefers-reduced-motion`.
+
+The launcher rebuilds the tag chips when their localized labels change. Tag and
+language changes update the DOM synchronously, and `animateHome` animates the
+resulting card movements with the Web Animations API when motion is enabled.
+Game pages update language immediately. Their Menu, sound and language
+controls share a 32px height, with the border and background defined in
+`css/common.css`. Narrow layouts can tighten horizontal padding.
 
 ## Shared unread indicators
 

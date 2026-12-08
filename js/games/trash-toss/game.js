@@ -120,6 +120,7 @@
     const cpu = window.TrashTossCPU.create();
     const ANGLE_REPEAT_DELAY = .3, ANGLE_REPEAT_SPEED = 12;
     let hudAt = -Infinity, paintAt = -Infinity, nextScenario = null, nextScenarioKey = '';
+    let announcedScene = null;
     let hudAngle = null, hudPower = null;
     let online = null, netCache = null, netKey = '', netFinished = '', sending = false, pendingRelease = null, inputMessage = '';
     let shell, match, scene, pendingMatch, phase = 'aim', time = 0, power = 0, angle = 45;
@@ -361,9 +362,17 @@
         putText('tt-previous-wind', previousThrow ? t('ttPreviousWind', windLabel(previousThrow) +
             (R.SCENES[previousThrow.scene].outdoor ? ' · ' + weatherName(previousThrow) : '')) : '');
         putClass($('tt-wind-icon'), 'is-left', scene.wind < 0);
-        // Rare events get a pulsing banner over the field and an alert-tinted weather card.
+        // Rare events are announced by a banner over the field for a few seconds at the
+        // start of each throw, then it fades so it never hides bins or the flight on a
+        // phone; the alert-tinted weather card keeps naming the event for the round.
         const event = scene.event, indoor = !R.SCENES[scene.scene].outdoor;
         putHidden('tt-event', !event);
+        if (event && announcedScene !== scene) {
+            announcedScene = scene;
+            const banner = $('tt-event');
+            banner.classList.toggle('is-announcing', false); void banner.offsetWidth; // restart the CSS animation
+            banner.classList.toggle('is-announcing', true);
+        }
         putClass($('tt-event'), 'is-tornado', event === 'tornado');
         putClass($('tt-weather-name').parentElement, 'is-alert', !!event);
         const title = event === 'hurricane' ? t(indoor ? scene.scene === 'living' ? 'ttEventFanMeltdown' : 'ttEventAcMeltdown' : 'ttEventHurricane')

@@ -199,7 +199,6 @@
             diffNormal: 'Normal',
             diffHard: 'Hard',
             diffInsane: 'Insane',
-            feedbackInbox: 'Feedback inbox',
             anonLabel: 'Guest',
             del: 'Delete',
             confirmDelete: 'Confirm?',
@@ -346,7 +345,6 @@
             diffNormal: '普通',
             diffHard: '困難',
             diffInsane: '瘋狂',
-            feedbackInbox: '意見箱（管理）',
             anonLabel: '訪客',
             del: '刪除',
             confirmDelete: '確定刪除？',
@@ -558,6 +556,18 @@
     // ---------------------------------------------------------------
     // Render
     // ---------------------------------------------------------------
+    // Menu entries in index.html. The launcher labels and opens its own entries;
+    // feedback.js and announcements.js label and open theirs (no `label`/`open` here).
+    // `admin` entries are shown only once the account is confirmed as an admin.
+    var MENU = [
+        { id: 'drawer-personalization', label: 'personalization', open: function () { if (personalization) personalization.show(); } },
+        { id: 'drawer-records', label: 'myRecords', open: function () { showRecords(); } },
+        { id: 'drawer-feedback', label: 'feedbackLink', open: function () { showFeedback(); } },
+        { id: 'drawer-feedback-admin', admin: true },
+        { id: 'drawer-announcements-admin', admin: true },
+        { id: 'drawer-admins', label: 'adminsTitle', admin: true, open: function () { showAdminRoster(); } },
+    ];
+
     function renderChrome() {
         document.documentElement.lang = (lang === 'zh') ? 'zh-Hant' : 'en';
         document.getElementById('app-subtitle').textContent = t('subtitle');
@@ -566,11 +576,7 @@
         var idText = function (id, s) { var n = document.getElementById(id); if (n) n.textContent = s; };
         idText('drawer-title', t('menu'));
         idText('drawer-account-label', t('account'));
-        idText('drawer-personalization', t('personalization'));
-        idText('drawer-records', t('myRecords'));
-        idText('drawer-feedback', t('feedbackLink'));
-        idText('drawer-feedback-admin', t('feedbackInbox'));
-        idText('drawer-admins', t('adminsTitle'));
+        MENU.forEach(function (item) { if (item.label) idText(item.id, t(item.label)); });
         var menuB = document.getElementById('menu-btn'); if (menuB) menuB.setAttribute('aria-label', t('menu'));
         var dClose = document.getElementById('drawer-close'); if (dClose) dClose.setAttribute('aria-label', t('close'));
         syncSound();
@@ -592,32 +598,59 @@
         if (notifications) notifications.refresh();
     }
 
+    // Chips are rebuilt only when their labels change (language); a tag switch just
+    // moves the active state, so focus and the CSS colour transition survive.
     function renderFilter() {
         var nav = document.getElementById('tag-filter');
-        nav.innerHTML = '';
+        var chips = [{ id: null, label: t('all'), count: GAMES.length }];
+        TAGS.slice().sort(function (a, b) { return a.order - b.order; }).forEach(function (tag) {
+            var count = tagCount(tag.id);
+            if (count) chips.push({ id: tag.id, label: t('tag_' + tag.id), count: count }); // auto-hide empty tags
+        });
+        nav.replaceChildren();
+        chips.forEach(function (chip) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'tag-chip';
+            btn.dataset.tag = chip.id || '';
+            btn.innerHTML = chip.label + ' <span class="chip-count">' + chip.count + '</span>';
+            btn.addEventListener('click', function () { setTag(chip.id === null || activeTag === chip.id ? null : chip.id); });
+            nav.appendChild(btn);
+        });
+        syncFilter();
+    }
 
-        var allBtn = document.createElement('button');
-        allBtn.type = 'button';
-        allBtn.className = 'tag-chip' + (activeTag === null ? ' active' : '');
-        allBtn.innerHTML = t('all') + ' <span class="chip-count">' + GAMES.length + '</span>';
-        allBtn.addEventListener('click', function () { setTag(null); });
-        nav.appendChild(allBtn);
-
-        var ordered = TAGS.slice().sort(function (a, b) { return a.order - b.order; });
-        for (var i = 0; i < ordered.length; i++) {
-            (function (tag) {
-                var count = tagCount(tag.id);
-                if (count === 0) return; // auto-hide empty tags (casual / progression today)
-                var btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'tag-chip' + (activeTag === tag.id ? ' active' : '');
-                btn.innerHTML = t('tag_' + tag.id) + ' <span class="chip-count">' + count + '</span>';
-                btn.addEventListener('click', function () {
-                    setTag(activeTag === tag.id ? null : tag.id);
-                });
-                nav.appendChild(btn);
-            })(ordered[i]);
+    function syncFilter() {
+        var chips = document.querySelectorAll('#tag-filter .tag-chip');
+        for (var i = 0; i < chips.length; i++) {
+            var on = (chips[i].dataset.tag || null) === activeTag;
+            chips[i].classList.toggle('active', on);
+            chips[i].setAttribute('aria-pressed', on ? 'true' : 'false');
         }
+    }
+
+    // FLIP: update the DOM synchronously, then glide surviving cards from their old
+    // positions and fade new ones in. No library and no async render step.
+    var reducedMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    function animateHome(update, refresh) {
+        var grid = document.getElementById('games-grid');
+        if (!grid.animate || (reducedMotion && reducedMotion.matches) || document.hidden) { update(); return; }
+        var before = new Map();
+        grid.querySelectorAll('.game-card').forEach(function (el) { before.set(el.dataset.game, el.getBoundingClientRect()); });
+        update();
+        var ease = 'cubic-bezier(.2, .8, .2, 1)';
+        grid.querySelectorAll('.game-card').forEach(function (el) {
+            var old = before.get(el.dataset.game);
+            if (!old) { el.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: ease }); return; }
+            var now = el.getBoundingClientRect(), dx = old.left - now.left, dy = old.top - now.top;
+            var frames = [{ transform: 'translate(' + dx + 'px, ' + dy + 'px)' }, { transform: 'none' }];
+            if (refresh) { frames[0].opacity = 0.35; frames[1].opacity = 1; }
+            else if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+            el.animate(frames, { duration: 260, easing: ease });
+        });
+        if (refresh) ['app-subtitle', 'tag-filter'].forEach(function (id) {
+            var el = document.getElementById(id); if (el) el.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+        });
     }
 
     function renderGrid() {
@@ -637,6 +670,7 @@
             var g = games[i];
             var card = document.createElement('a');
             card.className = 'game-card';
+            card.dataset.game = g.id;
             card.href = g.href;
             card.style.setProperty('--game-color', g.color);
 
@@ -762,12 +796,12 @@
         var hint = textEl('p', 'feedback-hint', t('feedbackHint') + ' ' + t(accountUser && !accountUser.anon ? 'feedbackAccountHint' : 'feedbackGuestHint'));
         // Category + target-game selectors (both optional context for triage).
         var row = document.createElement('div'); row.className = 'feedback-row';
-        var kindSel = document.createElement('select'); kindSel.className = 'feedback-select';
+        var kindSel = document.createElement('select'); kindSel.className = 'feedback-select gb-select';
         var kindAny = document.createElement('option'); kindAny.value = ''; kindAny.textContent = t('feedbackGameAny'); kindSel.appendChild(kindAny);
         [['idea', 'feedbackKindIdea'], ['bug', 'feedbackKindBug'], ['other', 'feedbackKindOther']].forEach(function (p) {
             var o = document.createElement('option'); o.value = p[0]; o.textContent = t(p[1]); kindSel.appendChild(o);
         });
-        var gameSel = document.createElement('select'); gameSel.className = 'feedback-select';
+        var gameSel = document.createElement('select'); gameSel.className = 'feedback-select gb-select';
         var any = document.createElement('option'); any.value = ''; any.textContent = t('feedbackGameAny'); gameSel.appendChild(any);
         GAMES.forEach(function (g) { var o = document.createElement('option'); o.value = g.id; o.textContent = gameName(g.id); gameSel.appendChild(o); });
         var kindLab = document.createElement('label'); kindLab.className = 'feedback-field';
@@ -778,15 +812,8 @@
         var ta = document.createElement('textarea'); ta.className = 'feedback-input'; ta.maxLength = 2000; ta.rows = 4; ta.placeholder = t('feedbackPlaceholder');
         var c = confirmCard('', [textEl('p', 'wip-gate-msg', t('feedbackTitle')), hint, row, ta], t('feedbackCancel'), t('feedbackSend'));
         var card = c.card, send = c.go;
-        var dialog = openDialog(card, {
-            // Desktop: start in the text box so you can just type. Touch: focusing it would
-            // pop the keyboard plus a blinking caret and Android's blue caret handle before
-            // the user asked to write, so focus the dialog itself; a tap on the box starts typing.
-            focus: function () {
-                if (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) ta.focus();
-                else { card.tabIndex = -1; card.focus({ preventScroll: true }); }
-            },
-        });
+        card.setAttribute('aria-label', t('feedbackTitle'));
+        var dialog = openDialog(card);
         var ov = dialog.ov, close = dialog.close;
         ov.dataset.feedbackComposer = 'true';
         c.stay.addEventListener('click', close);
@@ -935,16 +962,35 @@
         setTimeout(done, 400);                          // in case animationend never comes
     }
 
+    function trapTab(container, e) {
+        if (e.key !== 'Tab' || e.defaultPrevented) return;
+        var items = Array.prototype.filter.call(container.querySelectorAll('button, [href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])'), function (el) {
+            return !el.matches(':disabled') && !el.closest('[inert]') && el.getClientRects().length;
+        });
+        var active = document.activeElement, first = items[0], last = items[items.length - 1];
+        if (active === container || !container.contains(active)) {
+            e.preventDefault();
+            if (first) (e.shiftKey ? last : first).focus();
+        } else if (!first) {
+            e.preventDefault();
+        } else if (e.shiftKey ? active === first : active === last) {
+            e.preventDefault(); (e.shiftKey ? last : first).focus();
+        }
+    }
+    function focusContainer(container) {
+        container.tabIndex = -1;
+        container.focus({ preventScroll: true });
+    }
+
     // The one dialog behaviour every launcher overlay shares (feature modules get it
     // through openModal). Wraps `card` in a dimmed .wip-gate overlay and gives it:
     //   - Esc closes the topmost dialog only (dialogs can stack: menu → modal → confirm)
-    //   - Tab stays inside the topmost dialog (unless a feature trapped it already)
+    //   - Tab stays inside the topmost dialog
     //   - a click on the backdrop closes it
     //   - one Back-button step closes it (overlayOpened / overlayClosed)
     //   - closing fades out (dismissOverlay) and hands focus back to whatever had it
     //     before, e.g. the menu entry or game card that opened it
-    // opts: focus()        called once the dialog is in the page, to place focus
-    //       fallbackFocus  focused on the next tick if nothing inside has focus by then
+    // opts: focus()        overrides the default of focusing the card
     //       overlayClass   extra class on the overlay
     //       onClose()      also settable later as dialog.onClose
     // Returns { ov, card, close, onClose }. Code holding only the overlay element can
@@ -961,17 +1007,7 @@
         function onKey(e) {
             if (!topmost()) return;                    // a dialog stacked on top handles its own keys
             if (e.key === 'Escape') { close(); return; }
-            // Keep Tab inside the dialog. Feature dialogs that trap Tab themselves
-            // (feedback, announcements) already called preventDefault — leave those alone.
-            if (e.key !== 'Tab' || e.defaultPrevented) return;
-            var f = Array.prototype.filter.call(card.querySelectorAll('button, [href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])'), function (el) {
-                return !el.disabled && el.offsetParent !== null;
-            });
-            if (!f.length) return;
-            var a = document.activeElement, first = f[0], last = f[f.length - 1];
-            if (!card.contains(a)) { e.preventDefault(); first.focus(); }
-            else if (e.shiftKey && a === first) { e.preventDefault(); last.focus(); }
-            else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
+            trapTab(card, e);
         }
         function close() {
             if (!ov.isConnected) return;
@@ -979,7 +1015,7 @@
             dismissOverlay(ov); document.removeEventListener('keydown', onKey);
             overlayClosed(close);
             if (dialog.onClose) dialog.onClose();
-            if (hadFocus && opener && opener.isConnected && opener !== document.body) opener.focus({ preventScroll: true });
+            if (hadFocus && opener && opener.isConnected && opener !== document.body && !opener.closest('[inert], [aria-hidden="true"]')) opener.focus({ preventScroll: true });
         }
         ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
         // Feature modules that only hold the element close it properly through this.
@@ -988,9 +1024,7 @@
         document.body.appendChild(ov);
         overlayOpened(close);
         if (opts.focus) opts.focus();
-        if (opts.fallbackFocus) setTimeout(function () {
-            if (ov.isConnected && !ov.contains(document.activeElement)) opts.fallbackFocus.focus({ preventScroll: true });
-        }, 0);
+        else focusContainer(card);
         return dialog;
     }
 
@@ -1012,24 +1046,23 @@
     // Titled modal (records, admins, feedback inbox, announcements, birthday settings).
     // Menu entries open it on top of the still-open drawer, and closing it lands back
     // in the menu (focus returns to the entry). Returns { ov, card, body, close, onClose }.
-    function openModal(titleText) {
-        var card = document.createElement('div'); card.className = 'modal-card';
+    function openModal(titleText, opts) {
+        var card = document.createElement('div'); card.className = 'modal-card' + (opts && opts.tall ? ' modal-card-tall' : '');
+        card.setAttribute('aria-label', titleText);
         var head = document.createElement('div'); head.className = 'modal-head';
         var x = document.createElement('button'); x.type = 'button'; x.className = 'drawer-close'; x.setAttribute('aria-label', t('close'));
         x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
         head.appendChild(textEl('span', 'modal-title', titleText)); head.appendChild(x);
         var body = document.createElement('div'); body.className = 'modal-body';
         card.appendChild(head); card.appendChild(body);
-        // Callers usually focus their own first control right after this returns; if
-        // none did (records, admin roster), start on the close button.
-        var modal = openDialog(card, { fallbackFocus: x });
+        var modal = openDialog(card);
         modal.body = body;
         x.addEventListener('click', modal.close);
         return modal;
     }
 
     function showRecords() {
-        var m = openModal(t('myRecords')), blocks = collectRecords();
+        var m = openModal(t('myRecords'), { tall: true }), blocks = collectRecords();
         if (!blocks.length) { var e = document.createElement('p'); e.className = 'records-empty'; e.textContent = t('recordsEmpty'); m.body.appendChild(e); return; }
         blocks.forEach(function (b) {
             var g = document.createElement('div'); g.className = 'rec-game';
@@ -1050,7 +1083,6 @@
         });
     }
 
-    function showFeedbackAdmin() { if (feedback) feedback.showAdmin(); }
 
     // Owner-only admin roster — view / add / remove admins (email + name). Backed by
     // config/admins (admin-only read/write; see firestore.rules).
@@ -1104,8 +1136,8 @@
     // While the menu or any dialog is open, one extra history entry sits on top of the
     // homepage. Back (Android button, browser ←, edge swipe) pops it and closes the
     // topmost overlay instead of leaving GameBox. Closing from the UI removes the entry
-    // again, so the history never collects dead steps. A menu entry closes the drawer
-    // and opens its dialog in the same click; the entry is kept across that hand-off.
+    // again, so the history never collects dead steps. Dialogs opened from the menu
+    // stack above the drawer and share the current overlay entry.
     // Only in the top window: framed copies (test harnesses run several side by side)
     // share one joint history, where one frame's Back would close another's overlay.
     var overlayHistory = (function () { try { return window.top === window; } catch (e) { return false; } })();
@@ -1153,7 +1185,7 @@
     }
 
     // --- Drawer open/close -------------------------------------------------------
-    // Closed, the drawer is visibility:hidden (CSS) so it is out of the Tab order.
+    // Closed, the drawer is inert even while its CSS exit animation runs.
     // Open, focus moves in and Tab is kept inside; closing hands focus back to the
     // ☰ button (only when focus was in the drawer, so a tap elsewhere isn't hijacked).
     var drawerHideTimer = null, drawerEnterTimer = null, drawerReturnFocus = null;
@@ -1180,11 +1212,12 @@
             drawerEnterTimer = setTimeout(function () { e.d.classList.remove('entering'); }, 600);
         }
         e.s.classList.add('show'); e.d.classList.add('open');
+        e.d.inert = false;
+        e.d.setAttribute('aria-hidden', 'false');
         // Keyboard / button users get focus inside; a swipe doesn't pop a focus ring.
-        if (!wasOpen && !fromDrag) { var c = document.getElementById('drawer-close'); if (c) c.focus({ preventScroll: true }); }
+        if (!wasOpen && !fromDrag) focusContainer(e.d);
         if (!wasOpen) overlayOpened(closeDrawer);
         document.documentElement.classList.add('drawer-lock');
-        e.d.setAttribute('aria-hidden', 'false');
         if (e.b) e.b.setAttribute('aria-expanded', 'true');
     }
     function closeDrawer() {
@@ -1195,6 +1228,7 @@
         e.d.classList.remove('open', 'dragging'); e.s.classList.remove('show', 'dragging');
         e.d.style.transform = ''; e.s.style.opacity = '';
         document.documentElement.classList.remove('drawer-lock');
+        e.d.inert = true;
         e.d.setAttribute('aria-hidden', 'true');
         if (e.b) e.b.setAttribute('aria-expanded', 'false');
         clearTimeout(drawerHideTimer);
@@ -1204,19 +1238,6 @@
             if (back) back.focus({ preventScroll: true });
         }
         drawerReturnFocus = null;
-    }
-    // Keep Tab inside the open drawer (unless a modal sits on top — it owns focus then).
-    function trapDrawerTab(ev) {
-        if (ev.key !== 'Tab' || !isDrawerOpen() || document.querySelector('.wip-gate')) return;
-        var d = document.getElementById('drawer');
-        var items = Array.prototype.filter.call(d.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'), function (el) {
-            return !el.disabled && !el.hidden && el.offsetParent !== null;
-        });
-        if (!items.length) return;
-        var first = items[0], last = items[items.length - 1], a = document.activeElement;
-        if (!d.contains(a)) { ev.preventDefault(); (ev.shiftKey ? last : first).focus(); }
-        else if (ev.shiftKey && a === first) { ev.preventDefault(); last.focus(); }
-        else if (!ev.shiftKey && a === last) { ev.preventDefault(); first.focus(); }
     }
 
     // Touch: swipe right anywhere on the page to pull the menu out, swipe left on the
@@ -1418,8 +1439,8 @@
     }
 
     function paintAdmin() {
-        ['drawer-feedback-admin', 'drawer-admins', 'drawer-announcements-admin'].forEach(function (id) {
-            var el = document.getElementById(id); if (el) el.hidden = !adminUnlock;
+        MENU.forEach(function (item) {
+            var el = item.admin && document.getElementById(item.id); if (el) el.hidden = !adminUnlock;
         });
     }
     function setAdmin(value, state) {
@@ -1468,16 +1489,22 @@
     }
 
     function setTag(tagId) {
-        activeTag = tagId;
-        renderFilter();
-        renderGrid();
+        if (tagId === activeTag) return;
+        animateHome(function () {
+            activeTag = tagId;
+            syncFilter();
+            renderGrid();
+        });
     }
 
-    function setLang(next) {
+    function setLang(next, after) {
         if (SUPPORTED.indexOf(next) === -1 || next === lang) return;
-        lang = next;
-        localStorage.setItem(LANG_KEY, JSON.stringify(lang));
-        renderAll();
+        animateHome(function () {
+            lang = next;
+            localStorage.setItem(LANG_KEY, JSON.stringify(lang));
+            renderAll();
+            if (after) after();
+        }, true);
     }
 
     // ---------------------------------------------------------------
@@ -1503,25 +1530,21 @@
         tog.addEventListener('click', function (ev) {
             var btn = ev.target.closest ? ev.target.closest('button[data-lang]') : null;
             if (!btn) return;
-            setLang(btn.getAttribute('data-lang'));
-            if (birthday) birthday.refreshLocale();
+            setLang(btn.getAttribute('data-lang'), function () { if (birthday) birthday.refreshLocale(); });
         });
 
         var menuBtn = document.getElementById('menu-btn'); if (menuBtn) menuBtn.addEventListener('click', function () { openDrawer(); });
         var drawerClose = document.getElementById('drawer-close'); if (drawerClose) drawerClose.addEventListener('click', closeDrawer);
         var drawerScrim = document.getElementById('drawer-scrim'); if (drawerScrim) drawerScrim.addEventListener('click', closeDrawer);
-        var drawerRec = document.getElementById('drawer-records'); if (drawerRec) drawerRec.addEventListener('click', showRecords);
-        var drawerPersonalization = document.getElementById('drawer-personalization');
-        if (drawerPersonalization) drawerPersonalization.addEventListener('click', function () { if (personalization) personalization.show(); });
-        var drawerFb = document.getElementById('drawer-feedback'); if (drawerFb) drawerFb.addEventListener('click', showFeedback);
-        var drawerAdmin = document.getElementById('drawer-feedback-admin'); if (drawerAdmin) drawerAdmin.addEventListener('click', showFeedbackAdmin);
-        var drawerAdmins = document.getElementById('drawer-admins'); if (drawerAdmins) drawerAdmins.addEventListener('click', showAdminRoster);
+        MENU.forEach(function (item) {
+            var el = item.open && document.getElementById(item.id);
+            if (el) el.addEventListener('click', item.open);
+        });
         var soundBtn = document.getElementById('sound-btn'); if (soundBtn) soundBtn.addEventListener('click', function () { setMuted(!isMuted()); });
         document.addEventListener('keydown', function (ev) {
-            trapDrawerTab(ev);
-            if (ev.key !== 'Escape') return;
-            if (document.querySelector('.wip-gate')) return;   // let an open dialog take Esc first
-            if (isDrawerOpen()) closeDrawer();
+            if (!isDrawerOpen() || document.querySelector('.wip-gate')) return;
+            if (ev.key === 'Escape') closeDrawer();
+            else trapTab(document.getElementById('drawer'), ev);
         });
         bindDrawerSwipe();
         // A fresh load can land on a leftover overlay entry (reload with the menu open):
@@ -1554,9 +1577,10 @@
             applyQuery();
             searchInput.focus();
         });
-        // "/" jumps to the search box (unless you're already typing somewhere).
+        // "/" jumps to the search box while the launcher is active.
         document.addEventListener('keydown', function (ev) {
             if (ev.key !== '/' || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+            if (overlays.length) return;
             var a = document.activeElement;
             if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable)) return;
             ev.preventDefault();

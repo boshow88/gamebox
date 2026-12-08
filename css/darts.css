@@ -206,7 +206,7 @@
     .game-topbar .topbar-actions { margin-left: auto; }
     .game-title { font-size: 1rem; gap: 6px; }
     .game-title .game-icon { width: 28px; height: 28px; }
-    .game-topbar .back-link { padding: 4px; font-size: .8rem; }
+    .game-topbar .back-link { padding: 0 8px 0 6px; }
     .darts-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .darts-lobby .darts-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .darts-lobby > .dialog-header { padding: 10px 12px; }

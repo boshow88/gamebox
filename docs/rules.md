@@ -568,8 +568,9 @@ predicted landing point. Previous angle and power remain visible.
     field. Trash that enters is lifted to the top and flung on a seeded, repeatable path; it then
     flies normally and may still land in a bin and score. Falling back into the funnel catches it
     again. The minimap marks the funnel.
-  Either event shows a pulsing banner over the field (with a one-line hint) and an alert-tinted
-  weather card.
+  Either event is announced at the start of each throw by a banner over the field (with a
+  one-line hint) that pulses twice and fades after about three seconds, so it never covers the
+  bins or the flight; the alert-tinted weather card keeps naming the event for the rest of the turn.
   Physics QA has no events unless its **Event** field forces a hurricane or tornado for testing.
 - Objects rotate in a seeded ten-item order; each type always uses its fixed native weight.
   Each scene has its own item pool; next object and actual grams remain visible.

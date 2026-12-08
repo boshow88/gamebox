@@ -4,7 +4,7 @@
     var COPY = {
         zh: {
             mine: '我的意見', admin: '意見箱（管理）', loading: '正在讀取…', empty: '目前沒有意見紀錄。',
-            all: '全部紀錄', unread: '未讀回覆', noUnread: '目前沒有未讀回覆。', more: '載入更多', refresh: '重新整理',
+            all: '全部紀錄', unread: '未讀回覆', expand: '顯示全文', collapse: '收合', noUnread: '目前沒有未讀回覆。', more: '載入更多', refresh: '重新整理',
             replied: '已回覆', lastReply: '上次回覆：',
             pending: '待處理', resolved: '已處理', reply: '管理員回覆', noReply: '尚未回覆', read: '查看回覆',
             replyPlaceholder: '輸入給玩家的回覆…', sendReply: '送出回覆', updateReply: '更新回覆', latest: '此處保留最新一則管理員回覆。',
@@ -18,7 +18,7 @@
         },
         en: {
             mine: 'My feedback', admin: 'Feedback inbox', loading: 'Loading…', empty: 'No feedback yet.',
-            all: 'All feedback', unread: 'Unread replies', noUnread: 'No unread replies.', more: 'Load more', refresh: 'Refresh',
+            all: 'All feedback', unread: 'Unread replies', expand: 'Show more', collapse: 'Show less', noUnread: 'No unread replies.', more: 'Load more', refresh: 'Refresh',
             replied: 'Replied', lastReply: 'Last reply: ',
             pending: 'Pending', resolved: 'Handled', reply: 'Admin reply', noReply: 'No reply yet', read: 'View reply',
             replyPlaceholder: 'Write a reply to the player…', sendReply: 'Send reply', updateReply: 'Update reply', latest: 'Only the latest admin reply is retained here.',
@@ -50,6 +50,7 @@
             return new Intl.DateTimeFormat(locale === 'zh' ? 'zh-Hant' : 'en', opts).format(d);
         } catch (_) { return ''; }
     }
+    var reducedMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
     function create(options) {
         function when(at) { return date(at, options.getLocale()); }
         var user = null, epoch = 0, watchEpoch = 0, stop = null, notices = [], noticeError = false, modal = null;
@@ -65,6 +66,7 @@
         hub.bind(mine, 'feedback', function (state) { return copy().mine + (state.unread ? ' · ' + copy().notice(state.atLeast ? String(state.count) + '+' : String(state.count)) : ''); });
         hub.bind(adminEntry, 'feedback-admin', function (state) { return copy().admin + (state.unread ? ' · ' + copy().adminNotice(state.atLeast ? String(state.count) + '+' : String(state.count)) : ''); });
         function paintAdminNotice() {
+            if (adminEntry) adminEntry.textContent = copy().admin;
             if (adminSource) adminSource.publish(adminNotices.length, { atLeast: adminNotices.length === 20 });
             hub.refresh();
             if (modal && modal.paintAdmin) modal.paintAdmin();
@@ -112,7 +114,7 @@
             close();
             if (!signed() || !service() || admin && !isAdmin) return;
             var c = copy(), version = epoch, uid = user.uid, box = service();
-            var m = options.openModal(admin ? c.admin : c.mine); modal = m;
+            var m = options.openModal(admin ? c.admin : c.mine, { tall: true }); modal = m;
             m.body.classList.add('feedback-inbox');
             var toolbar = node('div', 'feedback-toolbar'), list = node('div', 'feedback-list');
             var status = node('p', 'feedback-status'); status.setAttribute('role', 'status');
@@ -121,7 +123,24 @@
             var onlyUnread = !!unreadOnly;
             var observed = new Map(), seenByListener = new Set(), observer = null;
             function current() { return m.ov.isConnected && epoch === version && signed() && user.uid === uid && (!admin || isAdmin); }
-            function fail(error) { if (current()) status.textContent = error && error.message === 'feedback/reply-changed' ? c.changed : c.error; }
+            // Loading is announced to assistive tech but not shown as a line that pushes the list down.
+            function setStatus(text, quiet) { status.textContent = text; status.classList.toggle('is-quiet', !!quiet); }
+            function fail(error) { if (current()) setStatus(error && error.message === 'feedback/reply-changed' ? c.changed : c.error); }
+            // Long notes start at a few lines; only those that actually overflow get a toggle.
+            function fitText(root) {
+                requestAnimationFrame(function () {
+                    if (!current()) return;
+                    root.querySelectorAll('.fb-text.is-clamped:not([data-fitted])').forEach(function (el) {
+                        el.dataset.fitted = 'true';
+                        if (el.scrollHeight <= el.clientHeight + 1) { el.classList.remove('is-clamped'); return; }
+                        var toggle = button(c.expand, function () {
+                            var open = !el.classList.toggle('is-clamped');
+                            toggle.textContent = open ? c.collapse : c.expand; toggle.setAttribute('aria-expanded', String(open));
+                        }, 'fb-more');
+                        toggle.setAttribute('aria-expanded', 'false'); el.after(toggle);
+                    });
+                });
+            }
             function stopObserving() {
                 if (observer) observer.disconnect();
                 observed.forEach(function (entry) { clearTimeout(entry.timer); }); observed.clear();
@@ -169,45 +188,43 @@
                     if (card) paintSubmission(fb, card);
                 });
                 next.forEach(function (id) { seenByListener.add(id); });
-                if (adminError && !loading) status.textContent = c.adminNoticeError;
-                else if (status.textContent === c.adminNoticeError) status.textContent = '';
+                if (adminError && !loading) setStatus(c.adminNoticeError);
+                else if (status.textContent === c.adminNoticeError) setStatus('');
             };
-            function tabs() {
-                toolbar.replaceChildren();
-                [[false, c.all], [true, admin ? c.submissions : c.unread]].forEach(function (entry) {
-                    var tab = button(entry[1], function () { onlyUnread = entry[0]; tabs(); load(false); });
-                    if (entry[0]) tab.classList.add(admin ? 'feedback-submissions-tab' : 'feedback-unread-tab');
-                    tab.setAttribute('aria-pressed', String(onlyUnread === entry[0])); toolbar.append(tab);
-                    if (entry[0]) hub.bind(tab, admin ? 'feedback-admin' : 'feedback', function (state) {
-                        return (admin ? c.submissions : c.unread) + (state.unread ? ' · ' + (admin ? c.adminNotice : c.notice)(state.atLeast ? String(state.count) + '+' : String(state.count)) : '');
-                    });
+            // Tabs are built once; switching only moves aria-pressed and reloads the list.
+            // The toolbar is attached first because notification bindings drop detached nodes.
+            m.body.append(toolbar, status, list, moreButton);
+            var tabButtons = [];
+            [[false, c.all], [true, admin ? c.submissions : c.unread]].forEach(function (entry) {
+                var tab = button(entry[1], function () {
+                    if (onlyUnread === entry[0]) return;
+                    onlyUnread = entry[0]; syncTabs(); load(false, true);
                 });
-                toolbar.append(button(c.refresh, function () { if (admin && adminError) watchAdmin(); load(false); }));
-                paintNotice();
-            }
+                if (entry[0]) tab.classList.add(admin ? 'feedback-submissions-tab' : 'feedback-unread-tab');
+                tabButtons.push([entry[0], tab]); toolbar.append(tab);
+                if (entry[0]) hub.bind(tab, admin ? 'feedback-admin' : 'feedback', function (state) {
+                    return (admin ? c.submissions : c.unread) + (state.unread ? ' · ' + (admin ? c.adminNotice : c.notice)(state.atLeast ? String(state.count) + '+' : String(state.count)) : '');
+                });
+            });
+            function syncTabs() { tabButtons.forEach(function (pair) { pair[1].setAttribute('aria-pressed', String(onlyUnread === pair[0])); }); }
+            toolbar.append(button(c.refresh, function () { if (admin && adminError) watchAdmin(); load(false); }));
+            syncTabs(); paintNotice();
             function renderItem(fb) {
                 var card = node('article', 'fb-item'), text = node('div', 'fb-text', fb.text || '');
                 card.dataset.feedbackId = fb.id;
                 card.classList.toggle('is-resolved', fb.resolved === true);
+                card.classList.toggle('fb-admin', !!admin); text.classList.add('is-clamped');
                 var kind = fb.kind && options.translate('feedbackKind' + fb.kind.charAt(0).toUpperCase() + fb.kind.slice(1));
-                if (admin) {
-                    var meta = node('header', 'fb-meta fb-admin-meta');
-                    meta.append(node('span', 'fb-author', fb.anon ? c.guest : fb.name || fb.email || c.guest), document.createTextNode(' '), node('time', 'fb-date', when(fb.at)));
-                    var tags = node('div', 'fb-tags');
-                    tags.append(node('span', 'fb-tag fb-state', fb.resolved ? c.resolved : c.pending));
-                    if (kind) tags.append(node('span', 'fb-tag', kind));
-                    if (fb.game) tags.append(node('span', 'fb-tag', options.gameName(fb.game)));
-                    card.append(meta, tags, text);
-                } else {
-                    // Status, kind and game as chips with the date beside them: on a phone
-                    // the old "Pending · date · Bug report · Hashi" line broke mid-word.
-                    var foot = node('div', 'fb-meta fb-foot'), chips = node('div', 'fb-tags');
-                    chips.append(node('span', 'fb-tag fb-state', fb.resolved ? c.resolved : c.pending));
-                    if (kind) chips.append(node('span', 'fb-tag', kind));
-                    if (fb.game) chips.append(node('span', 'fb-tag', options.gameName(fb.game)));
-                    foot.append(chips, node('time', 'fb-date', when(fb.at)));
-                    card.append(text, foot);
-                }
+                // One header line carries status, context and time; the note follows.
+                var tags = node('span', 'fb-tags');
+                tags.append(node('span', 'fb-tag fb-state', fb.resolved ? c.resolved : c.pending));
+                if (kind) tags.append(node('span', 'fb-tag', kind));
+                if (fb.game) tags.append(node('span', 'fb-tag', options.gameName(fb.game)));
+                var meta = node('header', 'fb-meta fb-head' + (admin ? ' fb-admin-meta' : ''));
+                if (admin) meta.append(node('span', 'fb-author', fb.anon ? c.guest : fb.name || fb.email || c.guest));
+                meta.append(tags, node('time', 'fb-date', when(fb.at)));
+                if (!admin && !(fb.reply && fb.reply.text)) meta.append(node('span', 'fb-date', c.noReply));
+                card.append(meta, text);
                 if (admin) {
                     paintSubmission(fb, card);
                     if (fb.adminUnread === true) {
@@ -219,9 +236,11 @@
                 }
                 if (!admin && fb.reply && fb.reply.text) {
                     var details = node('details', 'feedback-reply');
-                    var summary = node('summary', '', c.read);
-                    indicator(summary, fb.unread && !admin, fb.unread && !admin ? c.read + ' · ' + c.unread : c.read);
-                    details.append(summary, node('h3', '', c.reply), node('div', 'fb-text', fb.reply.text), node('p', 'fb-meta', when(fb.reply.at)));
+                    var summary = node('summary', '', c.read + (fb.unread && !admin ? ' · ' + c.unread : ''));
+                    indicator(summary, fb.unread && !admin, summary.textContent);
+                    var answer = node('div', 'fb-reply-body');
+                    answer.append(node('div', 'fb-text', fb.reply.text), node('p', 'fb-meta', c.reply + ' · ' + when(fb.reply.at)));
+                    details.append(summary, answer);
                     var acknowledging = false;
                     details.addEventListener('toggle', function () {
                         if (!current() || !details.open || admin || !fb.unread || acknowledging) return;
@@ -229,11 +248,11 @@
                         Promise.resolve().then(function () { if (current()) return box.markRead(fb.id, fb.replyVersion); }).then(function (saved) {
                             if (!current()) return;
                             if (saved) { fb.unread = false; summary.textContent = c.read; indicator(summary, false, c.read); }
-                            else status.textContent = c.changed;
+                            else setStatus(c.changed);
                         }).catch(fail).finally(function () { acknowledging = false; });
                     });
                     card.append(details);
-                } else if (!admin) card.append(node('p', 'fb-meta', c.noReply));
+                }
                 if (admin) {
                     var controls = node('div', 'fb-actions'), label = node('label', 'fb-resolved');
                     var resolved = node('input'); resolved.type = 'checkbox'; resolved.checked = fb.resolved === true;
@@ -274,25 +293,34 @@
                             if (!current()) return;
                             fb.replyVersion = replyVersion; fb.unread = true;
                             fb.reply = { text: input.value.trim(), by: uid, at: { toDate: function () { return new Date(); } } };
-                            status.textContent = c.replySaved;
-                            var updated = renderItem(fb); card.replaceWith(updated);
+                            setStatus(c.replySaved);
+                            var updated = renderItem(fb); card.replaceWith(updated); fitText(updated);
                             updated.querySelector('.feedback-admin-reply summary').focus();
                         }).catch(fail).finally(function () { submit.disabled = false; input.disabled = false; del.disabled = false; });
                     }); editor.append(form); card.append(editor);
                 }
                 return card;
             }
-            function render() {
+            function settle() { list.classList.remove('is-loading'); list.removeAttribute('aria-busy'); }
+            function render(fresh) {
                 if (!current()) return;
-                stopObserving(); list.replaceChildren();
+                stopObserving(); settle(); list.replaceChildren();
                 if (!items.length) list.append(node('p', 'records-empty', onlyUnread ? (admin ? c.noSubmissions : c.noUnread) : c.empty));
                 items.forEach(function (fb) { list.append(renderItem(fb)); });
                 moreButton.hidden = !more; moreButton.disabled = loading;
+                if (fresh && list.animate && !(reducedMotion && reducedMotion.matches)) list.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+                fitText(list);
                 if (admin) m.paintAdmin();
             }
-            function load(append) {
+            // The previous list stays in place (dimmed only if loading is slow) until the
+            // new page arrives, inside a fixed-height dialog, so nothing jumps.
+            function load(append, fromTop) {
                 var request = ++refreshSerial;
-                loading = true; status.textContent = c.loading; moreButton.disabled = true;
+                loading = true; setStatus(c.loading, true); moreButton.disabled = true;
+                if (!append) {
+                    list.classList.add('is-loading'); list.setAttribute('aria-busy', 'true');
+                    if (!list.childElementCount) list.append(node('p', 'records-empty', c.loading));
+                }
                 var operation;
                 if (onlyUnread && admin) {
                     try { operation = box.listAdminUnread(append ? cursor : null); } catch (error) { operation = Promise.reject(error); }
@@ -307,21 +335,16 @@
                 Promise.resolve(operation).then(function (page) {
                     if (!current() || request !== refreshSerial) return;
                     items = append ? items.concat(page.items) : page.items;
-                    cursor = page.cursor; more = page.more; status.textContent = admin && adminError ? c.adminNoticeError : ''; loading = false; render();
-                }).catch(function (error) { if (current() && request === refreshSerial) { loading = false; moreButton.disabled = false; fail(error); } });
+                    cursor = page.cursor; more = page.more; setStatus(admin && adminError ? c.adminNoticeError : ''); loading = false;
+                    var scroll = m.body.scrollTop; render(!append);
+                    m.body.scrollTop = fromTop ? 0 : scroll;
+                }).catch(function (error) { if (current() && request === refreshSerial) { loading = false; settle(); moreButton.disabled = false; fail(error); } });
             }
-            m.body.append(toolbar, status, list, moreButton); tabs(); load(false);
-            m.ov.addEventListener('keydown', function (event) {
-                if (event.key !== 'Tab') return;
-                var focusable = Array.from(m.ov.querySelectorAll('button:not(:disabled), textarea:not(:disabled), input:not(:disabled), summary')).filter(function (el) { return el.getClientRects().length; });
-                var first = focusable[0], last = focusable[focusable.length - 1];
-                if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-                else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-            });
-            toolbar.querySelector('button').focus();
+            load(false);
         }
         if (mine) mine.addEventListener('click', function () { show(false, false); });
         if (notice) notice.addEventListener('click', function () { show(false, true); });
+        if (adminEntry) adminEntry.addEventListener('click', function () { show(true, adminNotices.length > 0); });
         document.addEventListener('visibilitychange', function () {
             watch(); watchAdmin();
             if (modal && modal.refreshVisibility) modal.refreshVisibility();
@@ -350,7 +373,6 @@
                 else close();
                 paintAdminNotice(); watchAdmin();
             },
-            showAdmin: function () { show(true, adminNotices.length > 0); },
             refreshLocale: function () { paintNotice(); paintAdminNotice(); close(); },
         };
     }

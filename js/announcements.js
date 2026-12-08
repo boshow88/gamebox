@@ -70,7 +70,7 @@
         function show(admin) {
             close(); if (admin && !signed()) return;
             var c = copy(), version = epoch, uid = user && user.uid, box = service();
-            var m = options.openModal(admin ? c.admin : c.board); modal = m; m.body.classList.add('announcement-board');
+            var m = options.openModal(admin ? c.admin : c.board, { tall: true }); modal = m; m.body.classList.add('announcement-board');
             var toolbar = node('div', 'announcement-toolbar'), list = node('div', 'announcement-list'), status = node('p', 'announcement-status');
             status.setAttribute('role', 'status'); m.status = status;
             var cursor = null, request = 0, items = [];
@@ -164,17 +164,24 @@
                 }
                 return card;
             }
+            // Keep the current list in place while the next page loads (see feedback.js).
             function load(append) {
                 var token = ++request;
                 if (!box) { status.textContent = c.unavailable; return; }
-                status.textContent = c.loading; more.disabled = true;
+                status.textContent = c.loading; status.classList.add('is-quiet'); more.disabled = true;
+                if (!append) {
+                    list.classList.add('is-loading');
+                    if (!list.childElementCount) list.append(node('p', 'records-empty', c.loading));
+                }
                 Promise.resolve().then(function () { return admin ? box.listAdmin(append ? cursor : null) : box.list(append ? cursor : null); }).then(function (page) {
                     if (!current() || request !== token) return;
                     items = append ? items.concat(page.items) : page.items; cursor = page.cursor; list.replaceChildren();
                     if (!items.length) list.append(node('p', 'records-empty', c.empty));
                     items.forEach(function (item) { list.append(renderItem(item)); });
                     more.hidden = !page.more; status.textContent = '';
-                }).catch(fail).finally(function () { if (current() && request === token) more.disabled = false; });
+                }).catch(fail).finally(function () {
+                    if (current() && request === token) { more.disabled = false; list.classList.remove('is-loading'); status.classList.remove('is-quiet'); }
+                });
             }
             function edit(item) {
                 request++; list.replaceChildren(); more.hidden = true; status.textContent = ''; toolbar.replaceChildren();
@@ -222,14 +229,7 @@
             toolbar.append(button(c.refresh, function () { watch(); load(false); }));
             if (readAll) toolbar.append(readAll);
             if (admin) toolbar.append(button(c.create, function () { edit(null); }));
-            m.body.append(toolbar, status, list, more); m.updateReadAll(); load(false); toolbar.querySelector('button').focus();
-            m.ov.addEventListener('keydown', function (event) {
-                if (event.key !== 'Tab') return;
-                var controls = Array.from(m.ov.querySelectorAll('button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), summary, a[href]')).filter(function (el) { return el.getClientRects().length; });
-                var first = controls[0], last = controls[controls.length - 1];
-                if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-                else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-            });
+            m.body.append(toolbar, status, list, more); m.updateReadAll(); load(false);
         }
         if (entry) entry.addEventListener('click', function () { show(false); });
         if (manage) manage.addEventListener('click', function () { show(true); });

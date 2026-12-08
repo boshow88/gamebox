@@ -128,7 +128,8 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
     .tt-rules-summary { flex-basis: 100%; }
 }
 .is-camera .stage-canvas { touch-action: pan-y; cursor: grab; }
-.tt-field-event { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); display: grid; justify-items: center; gap: 2px; max-width: min(46%, 420px); padding: 8px 16px; color: #fff; background: #c4572fee; border-radius: 12px; box-shadow: 0 4px 14px #7a2e1640; text-align: center; pointer-events: none; z-index: 1; animation: tt-alert 1.1s ease-in-out infinite alternate; }
+.tt-field-event { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); display: grid; justify-items: center; gap: 2px; max-width: min(46%, 420px); padding: 8px 16px; color: #fff; background: #c4572fee; border-radius: 12px; box-shadow: 0 4px 14px #7a2e1640; text-align: center; pointer-events: none; z-index: 1; opacity: 0; visibility: hidden; }
+.tt-field-event.is-announcing { animation: tt-announce 3.2s ease-in-out forwards; }
 .tt-field-event strong { display: flex; align-items: center; gap: 6px; font: 700 1.05rem var(--font-body); letter-spacing: .02em; }
 .tt-event-icon { width: 1.2em; height: 1.2em; flex: none; }
 .tt-field-event .tt-icon-tornado, .tt-field-event.is-tornado .tt-icon-hurricane { display: none; }
@@ -137,8 +138,19 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .tt-field-event.is-tornado { background: #55586dee; box-shadow: 0 4px 14px #2a2b3a40; }
 .tt-field-weather.is-alert { background: #fde3d2f2; border-color: #c4572fa0; color: #8a3517; }
 .stage-wrap.is-qa .tt-field-event { top: auto; bottom: calc(var(--tt-map-height, 0px) + 34px); }
-@keyframes tt-alert { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.05); } }
-@media (prefers-reduced-motion: reduce) { .tt-field-event { animation: none; } }
+/* Pop in, pulse twice, then fade out; the banner ends hidden (visibility) so it stays out of the way. */
+@keyframes tt-announce {
+    0% { opacity: 0; visibility: visible; transform: translateX(-50%) translateY(-6px) scale(.96); }
+    8% { opacity: 1; transform: translateX(-50%) scale(1); }
+    25% { transform: translateX(-50%) scale(1.05); }
+    42% { transform: translateX(-50%) scale(1); }
+    59% { transform: translateX(-50%) scale(1.05); }
+    80% { opacity: 1; visibility: visible; transform: translateX(-50%) scale(1); }
+    100% { opacity: 0; visibility: hidden; transform: translateX(-50%) scale(1); }
+}
+/* Reduced motion: shown still for the same time, then removed without fading. */
+@keyframes tt-announce-still { 0%, 99.9% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .tt-field-event.is-announcing { animation: tt-announce-still 3.2s linear forwards; } }
 .tt-field-cleaning { position: absolute; left: 8px; bottom: 6px; max-width: 64%; padding: 3px 6px; color: #365e6c; background: #e9f4e2e8; border-radius: 4px; font-size: .62rem; pointer-events: none; }
 @media (max-width: 360px) {
     .game-topbar { gap: 4px; }

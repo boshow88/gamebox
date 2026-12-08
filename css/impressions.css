@@ -273,7 +273,7 @@ body {
     .impressions-shell .game-topbar { margin-bottom: 16px; gap: 8px; }
     .impressions-shell .game-title { font-size: 1.05rem; white-space: nowrap; }
     .impressions-shell .game-title .game-icon { width: 28px; height: 28px; font-size: 1.25rem; }
-    .impressions-shell .back-link { padding-inline: 2px; font-size: .78rem; }
+    .impressions-shell .back-link { padding: 0 8px 0 6px; }
     .impressions-panel { border-radius: 16px; }
     .impressions-panel-header { padding: 15px 18px 13px; }
     .impressions-panel-header { padding-block: 11px; }
