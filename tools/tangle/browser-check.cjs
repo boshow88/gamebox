@@ -5,7 +5,7 @@ const {pathToFileURL} = require('node:url');
 const root = path.resolve(__dirname, '..', '..'), pause = ms => new Promise(r => setTimeout(r, ms));
 const files = ['games/tangle.html', 'css/common.css', 'css/tangle.css', 'favicon.svg', 'js/arcade.js',
     ...['coiled-preview.html','coiled-preview.js','coiled-analysis.js','fixtures/constructive.js'].map(n=>'tools/tangle/'+n),
-    ...['geometry','simulation','templates','generator','view','input','game'].map(n => `js/games/tangle/${n}.js`)];
+    ...['geometry','simulation','templates','generator','view','appearance','input','game'].map(n => `js/games/tangle/${n}.js`)];
 const missing = [], errors = [], external = [], reports = [];
 function connect(url) {
     return new Promise((resolve,reject) => {
@@ -88,6 +88,13 @@ function connect(url) {
             const pts=await evaluate(`(()=>{const out=[],used=new Set(),r=document.querySelector('canvas').getBoundingClientRect();for(const angle of [4,2,6,1,3,5,7].map(x=>Math.PI*x/16))for(let i=0;i<18;i++){if(used.has(i))continue;const p=TanglePrototype.project(i,angle),h=TanglePrototype.pick(p.x,p.y);if(h&&h.segment===i&&p.x>10&&p.x<r.width-10&&p.y>70&&p.y<r.height-60&&out.every(q=>Math.hypot(q.x-r.left-p.x,q.y-r.top-p.y)>12)){out.push({x:r.left+p.x,y:r.top+p.y});used.add(i);}}return out;})()`);
             assert.ok(pts.length>=count,'Visible grab points '+pts.length);return pts.slice(0,count);
         };
+        if(process.argv.includes('--render-cost')){
+            await resize(1280,900);await open(base+'games/tangle.html');
+            await require('./render-cost.cjs')(evaluate);return;
+        }
+        if(process.argv.includes('--appearance')){
+            await require('./appearance-browser.cjs')({assert,evaluate,resize,open,base,layout,click,shot,pickPoints,cdp,pause,errors,missing,external});return;
+        }
         if(!process.argv.includes('--coiled-preview')&&!process.argv.includes('--legacy-ui')){
             await require('./release-browser.cjs')({assert,evaluate,resize,open,base,layout,click,shot,pickPoints,cdp,pause,errors,missing,external});return;
         }

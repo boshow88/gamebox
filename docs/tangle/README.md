@@ -21,6 +21,65 @@ intersects at 200% and is correctly rejected; that does not constrain all loops.
 5% step, all published closed category/count combinations, seeds 0/1/5, and open
 counts 2/18/64/128. Failed configuration generation now preserves existing grabs
 until a successful commit. Contact tolerances and kinematics remain unchanged.
+The follow-up `expansion-check.cjs --all-open` also passes every integer open-chain
+count 2–128 at every 5% step: 5,207 combinations / 34,671 manipulated states. It
+uses 30 ticks at 50/55/100/160/175/200/225/250% and one tick at each intermediate
+step, plus exact Reset. This complements the longer representative-count runs;
+finite tests do not prove every arbitrary Freeform seed will exhaust its budget
+successfully. Generator failure still rolls back without changing topology or
+quietly reducing the requested thickness.
+
+Appearance uses one native WebGL program and existing geometry buffers. Six families
+provide 13 named palettes: Soft Matte (Sea glass/Soft clay), Classic (Harbor/Pastel),
+Metallic (Silver/Rose gold/Petrol blue), Jelly (Lagoon/Sherbet), Iridescent
+(Pearl/Mint pearl), and Rainbow (Daylight/Twilight). Classic Harbor is the default:
+coordinated teal, sand and coral in a designed sequence, without two-segment blocks.
+Appearance and palette changes update uniforms only: pose, velocities, grabs, feel,
+thickness and Reset state are untouched. Shape changes reuse the selected material.
+Reload starts at Classic; no appearance persistence or color-randomization UI is added.
+
+Metal uses procedural studio-like reflection bands, directional highlights and
+edge response, not scene reflections or a calibrated PBR environment. Jelly is an
+**opaque translucency approximation**, with wrapped lighting/tinted edges and normal
+depth writes. It deliberately has no alpha blending, refraction or true transmission,
+so overlapping segments have stable occlusion and unchanged picking. Iridescence
+depends on view-normal angle. Rainbow uses local arc angle plus physical segment
+index divided by count: adjacent endpoints share a phase, including the closed-loop
+wrap. Count changes redistribute the gradient; camera changes and deformation do not.
+Existing discrete mesh seams remain visible, particularly in glossy materials.
+
+`browser-check.cjs --appearance` captures actual same-pose 160% WebGL screenshots,
+plus 250% Coiled views. It verifies all 13 palette changes preserve pose and active
+grabs, every family renders after topology/shape/thickness changes, Reset retains
+appearance, responsive layouts fit, and GPU buffer/program counts remain constant.
+The release workflow and launcher/WIP smoke suites pass on this branch. Mesh radius
+checks include 50/55/100/160/175/200/225/250%; adjacent seam sampling now includes
+50/55/225/250% without adding collision exemptions.
+
+The final Chrome SwiftShader run at 1280×900 reported 13.8–13.9 ms median across
+all six presets, with p95 20.7–34.6 ms. Earlier loaded runs reached 21–27.8 ms median
+and 83.4 ms p95. Concurrent regression load and software rasterization make these diagnostic numbers,
+not isolated GPU timings or mobile FPS guarantees. The existing device-pixel-ratio
+cap remains; Soft Matte/Classic are the simpler visual options. Safari, hardware GPU
+and real phones remain unverified. No external textures, CDN, shader framework or
+physical-material changes are introduced. PNGs and reports stay in ignored `.cache/`.
+
+`browser-check.cjs --render-cost` compares the published `80fd9a8` renderer with
+all six materials on identical Extended 18/160% geometry, camera and 640×480 output.
+After five warm-up frames it measures 30 draw + full-frame `readPixels` samples per
+case, forcing completion instead of timing queued WebGL submissions. SwiftShader
+median costs were: published 4.5 ms; Matte 5.1; Classic 4.7; Metallic 5.1; Jelly 5.1;
+Iridescent 5.1; Rainbow 4.7. These include readback and driver costs, not isolated
+shader GPU time or interactive FPS. The new default is approximately +0.2 ms in
+this measurement; the more elaborate appearances approximately +0.6 ms.
+
+Regression: generator (224 cases), original Coiled, constructive candidates (39,600
+states), geometry/contact (61 cases and 306 derivative checks), Sliding (66,000
+steps), thickness (51,600 + 9,600 states and 528,768 seam samples), drag (15,360
+states with exact historical/frame-rate checks), feel (156,000 checks), historical
+root/open-chain regression, and release/launcher browser checks pass. Old invalid
+range assertions now use 49/251%; rejection of the truly overlapping original
+200% closed seed remains. No tolerance or collision exemption was loosened.
 
 Phase 3.3 research history remains on `experiment/tangle-closed-generator`.
 The Phase 3.4 section below owns the current player interface and defaults;

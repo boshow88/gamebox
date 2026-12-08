@@ -31,22 +31,34 @@
             void main(){vec3 p=camera*(body*position+origin-center);vNormal=camera*body*normal;vLocal=position;
                 gl_Position=vec4(p.xy*scale,-p.z/512.0,1.0);}`;
         const fragment=`precision mediump float;varying vec3 vNormal;varying vec3 vLocal;uniform vec3 color;uniform float selected;
+            uniform vec4 material;uniform vec3 mapping;
             void main(){vec3 n=normalize(vNormal),light=normalize(vec3(-.4,.8,1.3));
-                float diffuse=max(dot(n,light),0.),spec=pow(max(dot(n,normalize(light+vec3(0.,0.,1.))),0.),50.);
-                vec3 c=color*(.48+.52*diffuse)+vec3(.42)*spec+selected*.13;
+                float diffuse=max(dot(n,light),0.),spec=pow(max(dot(n,normalize(light+vec3(0.,0.,1.))),0.),material.x);
+                float edge=pow(1.-abs(n.z),3.);vec3 base=color;
+                if(material.w>4.5){float arc=clamp(atan(vLocal.x,mapping.z-vLocal.y)/1.57079633,0.,1.);
+                    float phase=(mapping.x+arc)/mapping.y; base=.59+.27*cos(6.2831853*(phase+vec3(0.,.333,.667))+color.r);}
+                vec3 c=base*(.4+.6*diffuse)+vec3(material.y)*spec;
+                if(material.z>0.){vec3 reflection=reflect(vec3(0.,0.,-1.),n);float band=pow(max(0.,1.-abs(reflection.y-.35)),16.);
+                    vec3 environment=mix(vec3(.07,.11,.17),vec3(.85,.91,1.),smoothstep(-.4,.6,reflection.y))+band*.7;
+                    vec3 metal=base*(.3+.7*environment)+environment*(.25+.4*edge)+spec*.5;
+                    c=mix(c,metal/(.65+metal)*1.05,material.z);}
+                if(material.w>2.5&&material.w<3.5)c=base*(.38+.45*diffuse+.32*pow(max(0.,-dot(n,light)),2.))+base*edge*.3+spec*.65+edge*.12;
+                if(material.w>3.5&&material.w<4.5)c=mix(c,c*(.85+.3*cos(12.*abs(n.z)+vec3(0.,2.,4.))),.65)+edge*.12;
+                c+=selected*.13;
                 gl_FragColor=vec4(c,1.);}`;
         function compile(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);
             if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){const error=gl.getShaderInfoLog(s);gl.deleteShader(s);throw new Error(error);}return s;}
         const program=gl.createProgram(),shaders=[compile(gl.VERTEX_SHADER,vertex),compile(gl.FRAGMENT_SHADER,fragment)];
         shaders.forEach(s=>gl.attachShader(program,s));gl.linkProgram(program);shaders.forEach(s=>gl.deleteShader(s));
         if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
-        const loc={};for(const n of ['body','camera','origin','center','scale','color','selected'])loc[n]=gl.getUniformLocation(program,n);
+        const loc={};for(const n of ['body','camera','origin','center','scale','color','selected','material','mapping'])loc[n]=gl.getUniformLocation(program,n);
         const position=gl.getAttribLocation(program,'position'),normal=gl.getAttribLocation(program,'normal');
         let vertices=mesh(config);
         const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
         let right=[1,0,0],up=[0,1,0],forward=[0,0,1],center=[0,0,0],span=8,zoom=1,rect,unitPixels=1;
         const palette=['#52bcb0','#52bcb0','#ea9e61','#ea9e61','#df7c72','#df7c72','#799cd5','#799cd5','#d9cfad'];
         const colors=palette.map(c=>c.slice(1).match(/../g).map(x=>parseInt(x,16)/255));
+        let appearance=global.TangleAppearance?.get();
         function resize(){
             rect=canvas.getBoundingClientRect();const dpr=Math.min(global.devicePixelRatio||1,1.75);
             const w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));
@@ -107,11 +119,13 @@
             gl.uniformMatrix3fv(loc.camera,false,[right[0],up[0],forward[0],right[1],up[1],forward[1],right[2],up[2],forward[2]]);
             gl.uniform3fv(loc.center,center);gl.uniform2f(loc.scale,unitPixels*2/rect.width,unitPixels*2/rect.height);
             const selected=new Set([...grabs.values()].map(g=>g.segment));
+            gl.uniform4fv(loc.material,options.colors?[50,.42,0,0]:appearance?.material||[50,.42,0,0]);
             bodies.forEach((b,i)=>{gl.uniformMatrix3fv(loc.body,false,[...b.u,...b.v,...b.w]);gl.uniform3fv(loc.origin,b.p);
-                gl.uniform3fv(loc.color,options.colors?.[i]||colors[i%colors.length]);gl.uniform1f(loc.selected,selected.has(i)?1:0);gl.drawArrays(gl.TRIANGLES,0,vertices.length/6);});
+                gl.uniform3f(loc.mapping,i,bodies.length,config.radius);
+                gl.uniform3fv(loc.color,options.colors?.[i]||(appearance?global.TangleAppearance.color(appearance,i,bodies.length):colors[i%colors.length]));gl.uniform1f(loc.selected,selected.has(i)?1:0);gl.drawArrays(gl.TRIANGLES,0,vertices.length/6);});
         }
         resize();
-        return {draw,fit,resize,orbit,project,plane,pick,
+        return {draw,fit,resize,orbit,project,plane,pick,setAppearance(name,variant=0){appearance=global.TangleAppearance.get(name,variant);},
             // Explicit orthographic frame for equal-scale diagnostic comparisons.
             // Normal gameplay continues to use fit/orbit/zoom unchanged.
             setCamera(frame){

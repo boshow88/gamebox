@@ -84,6 +84,22 @@
         loopCount.hidden=open;el('segment-count').hidden=!open;if(!open)el('segment-count').value=next;
     }
     counts();
+    const A=window.TangleAppearance;
+    Object.assign(AC.i18n.STRINGS.en,{tgAppearance:'Appearance',tgPalette:'Palette'});
+    Object.assign(AC.i18n.STRINGS.zh,{tgAppearance:'外觀',tgPalette:'配色'});
+    for(const [name,preset] of Object.entries(A.presets)){
+        const key='tgAppearance_'+name;AC.i18n.STRINGS.en[key]=preset.en;AC.i18n.STRINGS.zh[key]=preset.zh;
+        preset.names.forEach(([en,zh],i)=>{AC.i18n.STRINGS.en[key+i]=en;AC.i18n.STRINGS.zh[key+i]=zh;});
+        const option=document.createElement('option');option.value=name;option.dataset.i18n=key;option.textContent=preset.en;el('appearance').append(option);
+    }
+    el('appearance').value='classic';
+    function appearanceControls(rebuild=false){
+        const name=el('appearance').value,preset=A.presets[name];
+        if(rebuild)el('appearance-palette').replaceChildren(...preset.palettes.map((colors,i)=>{const option=document.createElement('option');option.value=i;option.dataset.i18n='tgAppearance_'+name+i;option.textContent=t(option.dataset.i18n);return option;}));
+        const variant=Number(el('appearance-palette').value);
+        el('appearance-swatches').replaceChildren(...preset.palettes[variant].map(color=>{const swatch=document.createElement('span');swatch.style.cssText=`display:inline-block;width:24px;height:12px;border-radius:6px;margin:2px;background:${color}`;return swatch;}));
+        if(view)view.setAppearance(name,variant);
+    }
     AC.i18n.translateNode(document.body);
     let sim,view,input,raf=0,last=0,frameCount=0,frameTime=0,fps=0,stepTime=0,debugAt=0,disposed=false,contextLost=false;
     let errorKey='';
@@ -185,6 +201,9 @@
     el('feel-preset').addEventListener('change',()=>{const preset=S.FEEL_PRESETS[el('feel-preset').value];if(preset){input.clear();sim.setFeel(preset);}feelStatus();});
     el('drag-response').addEventListener('change',()=>{input.clear();sim.setDragResponse(el('drag-response').value);status();});
     feelStatus();
+    appearanceControls(true);
+    el('appearance').addEventListener('change',()=>appearanceControls(true));
+    el('appearance-palette').addEventListener('change',()=>appearanceControls());
     el('tube-thickness').addEventListener('change',()=>thickness(Number(el('tube-thickness').value)));
     el('tube-thickness').addEventListener('input',()=>{el('thickness-value').textContent=el('tube-thickness').value+'%';});
     el('standard-thickness').addEventListener('click',()=>thickness(100));

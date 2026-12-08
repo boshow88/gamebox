@@ -72,6 +72,8 @@
                     </fieldset>
                     <label><span data-i18n="tgThickness">Tube thickness</span><input id="tube-thickness" type="range" min="50" max="250" step="5" value="160"><output id="thickness-value">160%</output><small>50–250% · 5%</small></label>
                     <button id="standard-thickness" type="button" data-i18n="tgStandard">Standard thickness</button>
+                    <label><span data-i18n="tgAppearance">Appearance</span><select id="appearance"></select></label>
+                    <label><span data-i18n="tgPalette">Palette</span><select id="appearance-palette"></select><span id="appearance-swatches" aria-hidden="true"></span></label>
                     <p id="thickness-error" role="status"></p>
                     <label><span data-i18n="tgTopology">Shape</span><select id="topology"><option value="closed" data-i18n="tgClosed">Closed loop</option><option value="open" data-i18n="tgOpen">Open chain</option></select></label>
                     <label><span data-i18n="tgSegments">Segments</span><input id="segment-count" type="number" min="2" max="128" step="1" value="18" required></label>
@@ -96,6 +98,7 @@
     <script src="../js/games/tangle/templates.js"></script>
     <script src="../js/games/tangle/generator.js"></script>
     <script src="../js/games/tangle/view.js"></script>
+    <script src="../js/games/tangle/appearance.js"></script>
     <script src="../js/games/tangle/input.js"></script>
     <script src="../js/games/tangle/game.js"></script>
 </body>
