@@ -29,7 +29,6 @@ export const CHECKS = [
     { group: 'node', ms: 5100, cmd: ['tools/darts/cpu-physics-check.js'] },
     { group: 'node', ms: 3900, cmd: ['tools/darts/online-cpu-check.js'] },
     { group: 'node', ms: 100, cmd: ['tools/beam-room-check.js'] },
-    { group: 'node', ms: 100, cmd: ['tools/analytics/check.cjs'] },
     { group: 'node', ms: 400, cmd: ['tools/rune-room-check.js'] },
     { group: 'node', ms: 1600, cmd: ['tools/rtdb-room-check.js'] },
     { group: 'node', ms: 400, cmd: ['tools/impressions/analytics-tools-check.js'] },

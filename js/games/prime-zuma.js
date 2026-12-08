@@ -738,7 +738,6 @@
 
         shell = AC.shell.create({
             gameId: 'prime-zuma', step: 1 / 60, preventKeys: ['Space'],
-            analytics: true,
             mode: function () { return mode === 'level' ? ('L' + sel.world + '-' + DATA.level(sel.world, sel.fieldIdx).label) : ('E-' + endlessSel.diff + '-' + ((DATA.FIELDS[endlessSel.fieldIdx] || {}).id || '?')); },   // levels: one record per level (L<world>-<label>, label defaults to the level number); endless: one per (style, field) (E-<style>-<fieldId>)
             update: update, render: render,
             reset: newGame,

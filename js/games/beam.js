@@ -422,13 +422,6 @@
 
     // Launch a LOCAL match (no network room): you vs the given CPU line-up (each with its own
     // strength). notchForBest records a best place per difficulty (Solo tab only); null = untracked.
-    let analyticsRun;
-
-    function beginAnalytics() {
-        analyticsRun ||= window.GameBoxAnalytics?.createRun();
-        analyticsRun?.start();
-    }
-
     function startLocalMatch(botList, notchForBest) {
         if (!botList || !botList.length) return;                                            // need at least one CPU rival
         var lives = AC.math.clamp(stagedHp | 0, HP_MIN, HP_MAX) || HP_START;
@@ -446,7 +439,6 @@
         om = { myUid: 'you', local: true, notch: (notchForBest != null ? notchForBest : null), seed: seed, round: 0, localStart: 0, puzzle: null, choice: null, submitted: false, alive: true, over: false, lastPhase: '', hpStart: {}, aliveStart: {}, host: {} };
         closeLobby(); hideShellOverlay(); applyHudMode();
         if (!shell.isPlaying()) shell.start();                                            // enter the loop (onStart no-ops: om is set)
-        beginAnalytics();
         setControlsForMatch();
         startLocalRound(1, room.data); renderPlayersBar(room.data);
     }
@@ -461,7 +453,6 @@
         startLocalMatch(local.seatOrder.map(function (id) { return { id: id, name: local.bots[id].name, notch: local.bots[id].notch }; }), null);
     }
     function soloMatchOver(data) {
-        analyticsRun?.finish();
         var g = data.game || {}, players = rosterPlayers(data), order = rosterIds(data);
         var ranks = g.rankByUid || {}, fallback = order.length || 4;
         var rank = ranks[om.myUid] || fallback, notch = om.notch, best = 0;
@@ -532,7 +523,6 @@
         om.replay = replaySec(om.puzzle.bounces);
         om.choice = null; om.submitted = false; om.lastPhase = '';
         om.alive = !om.spectator && !(g.alive && g.alive[om.myUid] === false);
-        if (!om.alive) analyticsRun?.finish();
         om.hpStart = Object.assign({}, g.hp || {});       // pre-round snapshot — shown until the reveal (no spoiler)
         om.aliveStart = Object.assign({}, g.alive || {});
         om.host = {};
@@ -566,11 +556,9 @@
         setControlsForMatch();
         if (!shell.isPlaying()) shell.start();      // reset() no-ops online; the loop drives renderOnline
         startLocalRound(g.round || 1, data);
-        if (om.alive) beginAnalytics();
         renderPlayersBar(data);
     }
     function exitMatch(keepRoom) {
-        analyticsRun?.finish();
         if (!keepRoom) detachRoom();                 // rematches keep the room listener; leaving must detach before solo play
         om = null;
         setControlsForMatch();
@@ -582,7 +570,6 @@
     // call this; the actual solo launch lives in onStart. (Online is driven by enterMatch.)
     function toReady() {
         if (om && !om.local) return;                                           // an online match isn't managed via reset
-        analyticsRun?.finish();
         if (om && om.local) { om = null; botTimers.forEach(clearTimeout); botTimers = []; }
         if (room && room.code === 'SOLO') room = null;                          // drop the fake local room (you + 3 CPUs)
         var pb = $('players'); if (pb) pb.hidden = true;
@@ -616,11 +603,9 @@
             om.over = false;
             if (g.round && g.round !== om.round) startLocalRound(g.round, data);
             else om.alive = !om.spectator && !(g.alive && g.alive[om.myUid] === false);
-            if (!om.alive) analyticsRun?.finish();
             renderPlayersBar(data);
             if (lobby && lobby.isOpen()) renderLobby();
         } else if (g.status === 'over') {
-            analyticsRun?.finish();
             if (g.round && g.round !== om.round) startLocalRound(g.round, data);
             renderPlayersBar(data);
             if (!om.over) {

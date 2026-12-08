@@ -130,7 +130,6 @@
     //                      release lands back on the same cell.
     let dragState = null;
     let undoHistory = null;   // bounded snapshot stack (created in init)
-    let analyticsRun;
     let gestureDirty = false; // has the current pointer gesture snapshotted yet?
 
     function emptyViolationGrid(N) {
@@ -177,10 +176,7 @@
         state.won = false;
         // Undoing out of a solved board reverses the win chrome and resumes
         // the clock; the solve stays logged once.
-        if (wasWon) {
-            shell.clearWin();
-            analyticsRun?.start();
-        }
+        if (wasWon) shell.clearWin();
         clearHint();
         cancelViolationTimer();
         recomputeViolations();
@@ -567,8 +563,6 @@
         if (state.hint && !isHintCell(r, c)) return;
         const cur = state.placements[r][c];
         if (cur === next) return;
-        analyticsRun ||= window.GameBoxAnalytics?.createRun();
-        analyticsRun?.start();
         // First real change of this gesture → snapshot the pre-gesture board
         // once, so the whole drag/tap undoes in a single step.
         if (!gestureDirty) { pushUndo(); gestureDirty = true; }
@@ -583,7 +577,6 @@
                 state.displayedViolations = emptyViolationGrid(state.puzzle.size);
                 state.displayedPairs = 0;
                 shell.markSolved();
-                analyticsRun?.settle();
                 clearHint();
                 repaintSymbols();
                 updateStatusRow();
@@ -1181,7 +1174,6 @@
     let pendingSeed = urlInitial ? urlInitial.seed : null;
 
     async function startNewGame() {
-        analyticsRun?.finish();
         const seed = pendingSeed != null
             ? pendingSeed
             : ((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0);
@@ -1212,7 +1204,6 @@
 
     function resetPlacements() {
         if (!state.puzzle) return;
-        analyticsRun?.finish();
         if (state.won) {
             // Post-win Reset ends the session — discard its undo history.
             if (undoHistory) undoHistory.clear();
