@@ -35,7 +35,7 @@ jobs:
         # Full history (a few MB): some checks compare against earlier commits.
         with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with: { node-version: 24 }
       - run: node tools/ci/run.mjs --group node --shard ${{ matrix.shard }}/3
 
   browser:
@@ -49,7 +49,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with: { node-version: 24 }
       # Ubuntu 24.04 blocks the unprivileged user namespaces Chrome's sandbox uses.
       # Layout checks measure Chinese text, which needs a CJK font installed.
       - run: |
@@ -71,7 +71,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with: { node-version: 24 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       # Test-only dependencies live in the git-ignored .cache (see docs/DEBUG.md);

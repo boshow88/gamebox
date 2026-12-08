@@ -50,6 +50,16 @@ button { font-family: inherit; cursor: pointer; }
 }
 
 /* ----------------------------------------------------------------
+   Game top bar on narrow phones: Menu, title and the toggles share one line. If a
+   wide font (or a long translation) doesn't fit, the title shortens with "…"
+   instead of pushing the toggles past the screen edge, which would widen the page
+   and make taps land in the wrong place. Font-independent by design.
+   ---------------------------------------------------------------- */
+.game-topbar > * { flex-shrink: 0; }
+.game-topbar > .game-title { flex-shrink: 1; min-width: 0; }
+.game-title > :not(.game-icon) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ----------------------------------------------------------------
    Language toggle (shared chrome in every game topbar)
    ---------------------------------------------------------------- */
 .lang-toggle {
