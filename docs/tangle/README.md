@@ -4,10 +4,9 @@ Playable WIP. Entry: `games/tangle.html`, linked from the GameBox launcher.
 Release default: Reshape + Sliding. Research history remains on
 `experiment/tangle-smart-grip`; see Phase 1.6 below for the public release.
 
-Current local research: Phase 3.3 constructive Coiled generation on
-`experiment/tangle-closed-generator`. Two additional validated 60–100% candidates
-are optional comparisons; the existing initial shape and Coiled default are
-unchanged. This research has not been pushed, merged or deployed.
+Phase 3.3 research history remains on `experiment/tangle-closed-generator`.
+The Phase 3.4 section below owns the current player interface and defaults;
+later historical sections retain the settings and conclusions of earlier phases.
 
 ## Phase 3.4 player UX (2026-12-08)
 
@@ -48,6 +47,24 @@ counts remained constant. This bounded test does not prove absence of every leak
 Chrome emulation is not real-phone or Safari validation. Before/after solver wall
 timings are noisy under concurrent regression workloads; the physics implementation
 is byte-identical to `c7628a6`, and no precise speedup or mobile FPS is claimed.
+
+Local release browser readiness was about 481 ms and the sampled Freeform 8
+generation about 182 ms. Baseline/current Relaxed tick wall time was approximately
+0.383/0.355 ms; Inspired measurements varied substantially (0.283 baseline versus
+0.760–0.982 ms in subsequent runs). These runs overlapped other regression work and
+are not a controlled performance claim. Solver code is identical; frame cost still
+depends on shape, contacts and Responsive substeps. The research benchmark retains
+the same-input Standard/Responsive comparison. No true-device performance guarantee
+is made. Run `node tools/tangle/browser-check.cjs --release --live` to repeat player
+flow checks against GitHub Pages; this only changes local browser state.
+
+Release regression passed: generator (224 cases), Coiled (21,600 states), contact
+(61 cases / 306 derivatives), Sliding (66,000 steps), comparison (50,400 checks),
+historical/root/open-chain regression, thickness (51,600 + 9,600 states / 293,760
+seam samples), feel (156,000 checks), constructive candidates (39,600 states), and
+drag benchmark regression (15,360 states, exact Phase 3 and frame-rate baselines).
+The release-specific all-thickness and browser checks above also pass. Raw output
+is ignored in `.cache/release-*`; no temporary output or backup is included.
 
 ### Integration baseline and initial audit (historical)
 

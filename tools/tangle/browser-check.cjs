@@ -41,7 +41,7 @@ function connect(url) {
         res.end(fs.readFileSync(path.join(root,file)));
     });
     await new Promise(r=>server.listen(0,'127.0.0.1',r));
-    const base=`http://127.0.0.1:${server.address().port}/gamebox/`;
+    const base=process.argv.includes('--live')?'https://boshow88.github.io/gamebox/':`http://127.0.0.1:${server.address().port}/gamebox/`;
     const profile=fs.mkdtempSync(path.join(root,'.cache','tangle-restore-browser-'));
     let browser,cdp;
     try {
