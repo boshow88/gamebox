@@ -452,6 +452,9 @@
         // Whether this puzzle's solve has already been recorded, so that
         // undoing a win and re-solving doesn't double-count it in the stats.
         let solveLogged = false;
+        // Whether the answer was shown during this puzzle: such a solve still counts,
+        // but its time is not a fastest time.
+        let revealUsed = false;
 
         const timer = createTimer(dom.timer);
         let analyticsRun;
@@ -510,7 +513,7 @@
                 // not double-count it).
                 if (!solveLogged) {
                     // The board being played, not a pending toolbar choice.
-                    logSolve(gameId, appliedSize, appliedDifficulty, elapsed);
+                    logSolve(gameId, appliedSize, appliedDifficulty, revealUsed ? null : elapsed);
                     solveLogged = true;
                 }
                 shell.setWin(true);
@@ -610,6 +613,7 @@
                 if (dom.revealBtn) dom.revealBtn.disabled = false;
                 if (dom.hintBtn) dom.hintBtn.disabled = false;
                 solveLogged = false;
+                revealUsed = false;
                 shell.setWin(false);
                 if (dom.newGameBtn) dom.newGameBtn.disabled = true;
                 progress.start(t('generatingPuzzle'));
@@ -637,6 +641,7 @@
             if (dom.revealBtn) dom.revealBtn.disabled = false;
             if (dom.hintBtn) dom.hintBtn.disabled = false;
             solveLogged = false;
+            revealUsed = revealed;   // a restart keeps the answer shown if it was showing
             onReset();
             timer.start();
         }
@@ -673,6 +678,7 @@
 
         function toggleReveal() {
             revealed = !revealed;
+            if (revealed) revealUsed = true;
             syncRevealButton();
             onReveal(revealed);
         }
