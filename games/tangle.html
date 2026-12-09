@@ -34,7 +34,7 @@
 <body data-theme="arcade">
     <header class="game-topbar tangle-header">
         <a class="back-link" href="../index.html"><span data-icon="arrow-left" aria-hidden="true"></span><span data-i18n="menu">Menu</span></a>
-        <div class="identity game-title"><h1>Tangle</h1><span class="prototype" data-i18n="tgPrototype">WIP · Prototype</span></div>
+        <div class="identity game-title"><h1>Tangle</h1><span class="prototype" data-i18n="tgPrototype">In development</span></div>
         <div id="lang-toggle" class="lang-toggle" role="radiogroup" aria-label="Language">
             <button type="button" data-lang="en" role="radio">EN</button>
             <button type="button" data-lang="zh" role="radio">中</button>
@@ -42,7 +42,7 @@
     </header>
     <main>
         <section class="playground" aria-labelledby="scene-title">
-            <div class="scene-caption"><h2 id="scene-title" data-i18n="tgTagline">A little room to unwind.</h2><p id="configuration-label"></p></div>
+            <div class="scene-caption"><h2 id="scene-title" data-i18n="tgStage">3D play area</h2><p id="configuration-label"></p></div>
             <canvas id="tangle-canvas" tabindex="0" data-i18n-aria-label="tgCanvas" aria-describedby="controls-help"></canvas>
             <svg id="grab-markers" aria-hidden="true"></svg>
             <div class="view-controls" data-i18n-aria-label="tgView" role="group">
@@ -51,7 +51,7 @@
                 <button id="fit-view" type="button" data-i18n="tgFit">Fit view</button>
             </div>
             <div id="fatal-error" class="fatal" role="alert" hidden></div>
-            <div class="stage-bottom"><span id="grab-status" aria-live="polite"></span><span class="stage-hint" data-i18n="tgHint">Grab a curve. Move it around.</span></div>
+            <div class="stage-bottom"><span id="grab-status" aria-live="polite"></span><span class="stage-hint" data-i18n="tgHint">Drag any piece.</span></div>
         </section>
         <div class="toolbar"><p class="quick-help desktop-help" data-i18n="tgQuickMouse"></p><p class="quick-help touch-help" data-i18n="tgQuickTouch"></p>
             <div class="actions">
@@ -61,55 +61,55 @@
             </div>
             <details class="settings"><summary data-i18n="tgAdvanced">Advanced settings</summary>
             <div class="interaction-controls">
-                <label for="interaction-mode" data-i18n="tgMode">Interaction</label>
-                <select id="interaction-mode"><option value="legacy" data-i18n="tgLegacy">Legacy</option><option value="reshape" data-i18n="tgReshape">Reshape · experiment</option><option value="sliding" selected data-i18n="tgSliding">Reshape + Sliding</option><option value="move" data-i18n="tgMove">Move</option></select>
-                <label class="markers-toggle"><input id="show-markers" type="checkbox" checked><span data-i18n="tgMarkers">Contact markers</span></label>
+                <label for="interaction-mode" data-i18n="tgMode">Drag mode</label>
+                <select id="interaction-mode"><option value="legacy" data-i18n="tgLegacy">Classic drag</option><option value="reshape" data-i18n="tgReshape">Reshape</option><option value="sliding" selected data-i18n="tgSliding">Reshape + Slide</option><option value="move" data-i18n="tgMove">Move whole shape</option></select>
+                <label class="markers-toggle"><input id="show-markers" type="checkbox" checked><span data-i18n="tgMarkers">Show grab points</span></label>
                 <p id="mode-help"></p>
             </div>
                 <form id="setup-form">
                     <fieldset>
-                        <legend data-i18n="tgInitialShape">Initial shape</legend>
-                        <label><span data-i18n="tgCategory">Category</span><select id="shape-category"><option value="baseline" data-i18n="tgOriginal">Original</option><option value="coiled" data-i18n="tgCoiled">Coiled</option><option value="extended" data-i18n="tgExtended">Extended</option><option value="freeform" data-i18n="tgFreeform">Freeform</option><option value="surprise" data-i18n="tgSurprise">Surprise me</option></select></label>
+                        <legend data-i18n="tgInitialShape">Shape settings</legend>
+                        <label><span data-i18n="tgCategory">Starting shape</span><select id="shape-category"><option value="baseline" data-i18n="tgOriginal">Original</option><option value="coiled" data-i18n="tgCoiled">Coiled</option><option value="extended" data-i18n="tgExtended">Extended</option><option value="freeform" data-i18n="tgFreeform">Freeform</option><option value="surprise" data-i18n="tgSurprise">Surprise me</option></select></label>
                         <div id="coiled-research" hidden>
                             <label><span data-i18n="tgCoiledCandidate">Coiled comparison</span><select id="coiled-candidate"><option value="existing" data-i18n="tgCoiledExisting">Existing Coiled</option><option value="return3" data-i18n="tgCoiledReturn3">Previous · 15 + 3</option><option value="return4" data-i18n="tgCoiledReturn4">Previous · 14 + 4</option><option value="constructive13" data-i18n="tgCoiledConstructive13">Constructive · 13 + 5</option><option value="constructive14" data-i18n="tgCoiledConstructive14">Constructive · 14 + 4</option></select></label>
                             <p id="coiled-candidate-note"></p>
                             <a href="../tools/tangle/coiled-preview.html" target="_blank" rel="noopener" data-i18n="tgCoiledCompare">Fixed-scale front / side / top / debug comparison</a>
                         </div>
                         <label><span data-i18n="tgSeed">Seed</span><input id="shape-seed" type="number" min="0" max="4294967295" step="1" value="0" required></label>
-                        <button id="shuffle-shape" type="button" data-i18n="tgShuffle">Shuffle</button>
+                        <button id="shuffle-shape" type="button" data-i18n="tgShuffle">Shuffle shape</button>
                         <button id="cancel-shape" type="button" data-i18n="tgCancel" hidden>Cancel</button>
                         <p id="shape-status" role="status" aria-live="polite"></p>
                         <p id="shape-current"></p>
-                        <p data-i18n="tgShapeVariants">Existing Coiled has one shape per thickness range. Coiled choices do not use Shuffle. Other Extended counts have one variant; choose Freeform for more variation.</p>
+                        <p data-i18n="tgShapeVariants">Shuffle makes a new Freeform shape or switches between the two 18-piece Extended shapes.</p>
                     </fieldset>
                     <label><span data-i18n="tgDragResponse">Drag response</span><select id="drag-response"><option value="adaptive" data-i18n="tgResponsive" selected>Enhanced</option><option value="baseline" data-i18n="tgStandardResponse">Standard</option></select></label>
-                    <p data-i18n="tgResponseNote">Small drags stay precise. Enhanced uses extra bounded work for large drags; blocked motion still respects geometry.</p>
+                    <p data-i18n="tgResponseNote">Enhanced helps the piece keep up when you drag it farther.</p>
                     <fieldset id="feel-controls">
-                        <legend data-i18n="tgFeel">Experimental feel</legend>
-                        <label><span data-i18n="tgPreset">Preset</span><select id="feel-preset"><option value="relaxed">Relaxed</option><option value="comfort">Comfort</option><option value="inspired">Realistic-inspired</option><option value="custom" data-i18n="tgCustom">Custom</option></select></label>
+                        <legend data-i18n="tgFeel">Drag feel</legend>
+                        <label><span data-i18n="tgPreset">Preset</span><select id="feel-preset"><option value="relaxed" data-i18n="tgRelaxed">Loose</option><option value="comfort" data-i18n="tgComfort">Balanced</option><option value="inspired" data-i18n="tgInspired">Firm</option><option value="custom" data-i18n="tgCustom">Custom</option></select></label>
                         <label><span data-i18n="tgResistance">Joint resistance</span><input id="feel-resistance" type="range" min="0" max="1" step=".05" value="0"><output id="value-resistance">0</output></label>
                         <label><span data-i18n="tgFriction">Surface friction</span><input id="feel-friction" type="range" min="0" max="1" step=".05" value="0"><output id="value-friction">0</output></label>
-                        <label><span data-i18n="tgLocality">Local deformation preference</span><input id="feel-locality" type="range" min="0" max="1" step=".05" value="0"><output id="value-locality">0</output></label>
-                        <p data-i18n="tgFeelNote">Experimental kinematic controls, not validated physical friction. Applies to Reshape; surface friction requires Sliding. Controls influence each other.</p>
+                        <label><span data-i18n="tgLocality">Bend near the grab point</span><input id="feel-locality" type="range" min="0" max="1" step=".05" value="0"><output id="value-locality">0</output></label>
+                        <p data-i18n="tgFeelNote">Drag feel applies in both Reshape modes. Friction only applies in Reshape + Slide.</p>
                     </fieldset>
                     <label><span data-i18n="tgThickness">Thickness</span><input id="tube-thickness" type="range" min="50" max="250" step="5" value="160"><output id="thickness-value">1.6×</output><small>0.5–2.5× · 0.05×</small></label>
                     <button id="standard-thickness" type="button" data-i18n="tgStandard">Reset thickness</button>
                     <label><span data-i18n="tgAppearance">Appearance</span><select id="appearance"></select></label>
                     <label><span data-i18n="tgPalette">Palette</span><select id="appearance-palette"></select><span id="appearance-swatches" aria-hidden="true"></span></label>
                     <p id="thickness-error" role="status"></p>
-                    <label><span data-i18n="tgTopology">Shape</span><select id="topology"><option value="closed" data-i18n="tgClosed">Closed loop</option><option value="open" data-i18n="tgOpen">Open chain</option></select></label>
-                    <label><span data-i18n="tgSegments">Segments</span><input id="segment-count" type="number" min="2" max="128" step="1" value="18" required></label>
+                    <label><span data-i18n="tgTopology">Structure</span><select id="topology"><option value="closed" data-i18n="tgClosed">Loop</option><option value="open" data-i18n="tgOpen">Chain</option></select></label>
+                    <label><span data-i18n="tgSegments">Pieces</span><input id="segment-count" type="number" min="2" max="128" step="1" value="18" required></label>
                     <p id="pending-configuration" aria-live="polite"></p>
-                    <p class="setting-note" data-i18n="tgCountNote">Closed: 4, 8, 12, 16, 18, 20, 24, 32 (category dependent). Open: 2–128.</p>
+                    <p class="setting-note" data-i18n="tgCountNote">Loop: 4, 8, 12, 16, 18, 20, 24, or 32 pieces, depending on the starting shape. Chain: 2–128 pieces.</p>
                     <button type="submit" data-i18n="tgApply">New tangle</button>
                     <p id="setup-error" role="alert"></p>
                 </form>
             </details>
             <details id="help"><summary data-i18n="tgControls">Controls</summary>
-                <div id="controls-help"><p data-i18n="tgTouchHelp">Touch any curve to grab it. Each finger holds its own point. Drag empty space to orbit; pinch empty space to zoom.</p>
-                <p data-i18n="tgMouseHelp">Drag a curve to move it. Shift-click to pin or unpin a segment, then drag elsewhere. Scroll while holding to push or pull in depth. Right-drag to orbit.</p>
-                <p data-i18n="tgReleaseHelp">Pin points keeps a hold after release. Click that segment again to unpin. Escape or Release all clears every hold. Losing focus releases holds too.</p>
-                <p data-i18n="tgKeys">With the canvas focused: arrow keys orbit, + / − zoom, Home fits the view, R resets.</p></div>
+                <div id="controls-help"><p data-i18n="tgTouchHelp">Touch: Use each finger to grab a different piece. Drag or pinch empty space to turn the view or zoom.</p>
+                <p data-i18n="tgMouseHelp">Mouse: Right-drag to turn the view. Scroll to zoom, or scroll while holding a piece to push it away or pull it closer. Shift-click a piece to pin or unpin it.</p>
+                <p data-i18n="tgReleaseHelp">With Pin points on, click or tap a piece to pin it. Click or tap it again to unpin it. Press Esc or choose Release all to clear every grab and pin. Switching away from the window also clears them.</p>
+                <p data-i18n="tgKeys">With the play area focused, use the arrow keys to turn the view, + / − to zoom, Home to fit the view, or R to reset.</p></div>
             </details>
             <details id="debug"><summary data-i18n="tgDiagnostics">Diagnostics</summary><pre id="diagnostics"></pre></details>
         </div>
