@@ -174,10 +174,6 @@
             wipGateMsg: 'This one is still being built \u2014 it isn\u2019t open yet.',
             wipGateStay: 'I\u2019ll wait',
             wipGateGo: 'Let me in anyway',
-            wipGateUnlockedEyebrow: 'Backstage',
-            wipGateUnlockedMsg: 'Still in development and rough around the edges. Take a look?',
-            wipGateEnter: 'Take a look',
-            wipUnlockedToast: 'Preview access unlocked on this device.',
             searchPlaceholder: 'Search games\u2026',
             searchAria: 'Search games',
             searchClear: 'Clear search',
@@ -214,9 +210,18 @@
             del: 'Delete',
             confirmDelete: 'Confirm?',
             analyticsTitle: 'Monitoring',
-            adminsTitle: 'Admins',
-            adminError: 'Couldn\u2019t load admins.',
-            adminsEmpty: 'No admins yet.',
+            membersTitle: 'Members',
+            membersError: 'Couldn’t load members. Please try again.',
+            memberUpdateError: 'Couldn’t update the role. Please try again.',
+            membersEmpty: 'No members in this group yet.',
+            roleAdmin: 'Administrators',
+            roleVip: 'VIP',
+            roleMember: 'Registered members',
+            memberRole: 'Role',
+            grantVip: 'Make VIP',
+            removeRole: 'Remove role',
+            confirmRemoveRole: 'Confirm removal',
+            memberAlreadyAdmin: 'This member already has administrator access.',
             adminEmailPh: 'email@example.com',
             adminNamePh: 'Name (optional)',
             adminAddBtn: 'Add',
@@ -331,10 +336,6 @@
             wipGateMsg: '這款還在開發中，還沒對外開放。',
             wipGateStay: '再等等',
             wipGateGo: '我硬要玩',
-            wipGateUnlockedEyebrow: '測試者通道',
-            wipGateUnlockedMsg: '這款還在開發中、尚未完工。要進去看看嗎？',
-            wipGateEnter: '進去看看',
-            wipUnlockedToast: '已在此裝置解鎖開發中遊戲。',
             searchPlaceholder: '搜尋遊戲…',
             searchAria: '搜尋遊戲',
             searchClear: '清除搜尋',
@@ -371,9 +372,18 @@
             del: '刪除',
             confirmDelete: '確定刪除？',
             analyticsTitle: '監控面板',
-            adminsTitle: '管理員',
-            adminError: '讀取管理員失敗。',
-            adminsEmpty: '目前沒有管理員。',
+            membersTitle: '會員管理',
+            membersError: '讀取會員資料失敗，請再試一次。',
+            memberUpdateError: '更新身分失敗，請再試一次。',
+            membersEmpty: '這個身分目前沒有會員。',
+            roleAdmin: '管理員',
+            roleVip: 'VIP',
+            roleMember: '一般會員',
+            memberRole: '身分',
+            grantVip: '設為 VIP',
+            removeRole: '移除身分',
+            confirmRemoveRole: '確認移除',
+            memberAlreadyAdmin: '這位會員已是管理員。',
             adminEmailPh: 'email@example.com',
             adminNamePh: '名稱（可選）',
             adminAddBtn: '新增',
@@ -575,14 +585,12 @@
         updated: window.GameBoxGameUpdates || {}
     };
     var query = '';       // lower-cased search text; '' = no search
-    var wipUnlocked = false;      // WIP games open directly on this device (set by the ?backstage link)
-    var wipJustUnlocked = false;  // the ?backstage link was used on THIS load (→ confirm with a toast)
-    var adminUnlock = false;      // signed-in owner (config/admins) → WIP games open directly, no gate
+    var adminUnlock = false, vipUnlock = false;
     var accountUser;              // undefined = restoring; null = confirmed signed out
     var authFailed = false, authObserved = false;
     var loginAttempt = null, loginMessage = '';
-    var adminState = 'loading', adminEpoch = 0, adminClient = null;
-    var pendingAccess = null;
+    var roleState = 'loading', roleEpoch = 0, roleClient = null;
+    var pendingAccess = null, memberDialog = null;
     var personalization = null;
     var feedback = null;
     var notifications = null;
@@ -646,7 +654,7 @@
         { id: 'drawer-feedback-admin', admin: true },
         { id: 'drawer-announcements-admin', admin: true },
         { id: 'drawer-analytics-admin', label: 'analyticsTitle', admin: true },
-        { id: 'drawer-admins', label: 'adminsTitle', admin: true, open: function () { showAdminRoster(); } },
+        { id: 'drawer-admins', label: 'membersTitle', admin: true, open: function () { showMemberDirectory(); } },
     ];
 
     function renderChrome() {
@@ -798,15 +806,10 @@
                 card.querySelector('.game-card-footer').prepend(time);
             }
 
-            // WIP games always open a confirm dialog first. On a locked device it's a
-            // "not open yet" deterrent (insisting → a well-known video); once unlocked
-            // via the ?backstage link it's a tester's "take a look?" that really enters.
-            // Admins skip it. That's decided at click time, so confirming admin rights
-            // (which arrives a moment after the page shows) never rebuilds the grid:
-            // a rebuild there replayed the page-load entrance, a visible flash.
+            // Decide on click so confirming the account's role never rebuilds the grid.
             if (g.wip) {
                 card.addEventListener('click', function (ev) {
-                    if (adminUnlock) return;
+                    if (adminUnlock || vipUnlock) return;
                     ev.preventDefault();
                     requestWipAccess(ev.currentTarget.getAttribute('href'));
                 });
@@ -816,22 +819,21 @@
         }
     }
 
-    // Keep the user's click while identity/permissions are pending. Only a
-    // confirmed non-admin gets the WIP deterrent; successful checks continue once.
+    // Keep the user's click while identity and permissions are pending.
     function accessState() {
-        if (adminUnlock) return 'allowed';
+        if (adminUnlock || vipUnlock) return 'allowed';
         if (authFailed) return 'error';
         if (accountUser === undefined) return 'loading';
         if (!accountUser || accountUser.anon) return 'denied';
-        return adminState === 'ready' ? 'denied' : adminState;
+        return roleState === 'ready' ? 'denied' : roleState;
     }
     function settleAccess() {
         if (!pendingAccess || pendingAccess.timedOut) return;
         var state = accessState(), intent = pendingAccess;
         if (state === 'allowed' || state === 'denied') {
             intent.modal.close();
-            if (state === 'allowed') location.href = intent.href;
-            else openWipGate(intent.href);
+            if (state === 'allowed') leaveTo(intent.href);
+            else openWipGate();
             return;
         }
         intent.message.textContent = t(state === 'error' ? 'accessError' : 'accessChecking');
@@ -839,7 +841,7 @@
         intent.message.setAttribute('aria-busy', state === 'loading' ? 'true' : 'false');
     }
     function requestWipAccess(href) {
-        if (accessState() === 'denied') { openWipGate(href); return; }
+        if (accessState() === 'denied') { openWipGate(); return; }
         if (pendingAccess) pendingAccess.modal.close();
         var m = openModal(t('accessChecking'));
         m.ov.dataset.accessCheck = 'true';
@@ -859,31 +861,24 @@
         m.onClose = function () { clearTimeout(intent.timer); if (pendingAccess === intent) pendingAccess = null; };
         retry.addEventListener('click', function () {
             intent.timedOut = false;
-            if (accountUser && !accountUser.anon && accessState() !== 'allowed') refreshAdmin(true);
+            if (accountUser && !accountUser.anon && accessState() !== 'allowed') refreshRoles(true);
             armTimeout(); settleAccess();
         });
         armTimeout(); settleAccess();
     }
 
-    // Confirm dialog for a WIP game. Locked: a "not open yet" deterrent whose "let me
-    // in anyway" is the trap. Unlocked (via ?backstage): a tester's confirmation —
-    // visually distinct (green "backstage" styling) — whose button really opens it.
-    function openWipGate(href) {
-        var parts = [textEl('p', 'wip-gate-msg', wipUnlocked ? t('wipGateUnlockedMsg') : t('wipGateMsg'))];
-        if (wipUnlocked) parts.unshift(textEl('div', 'wip-gate-eyebrow', t('wipGateUnlockedEyebrow')));
-        var c = confirmCard(wipUnlocked ? 'unlocked' : '', parts, t('wipGateStay'), wipUnlocked ? t('wipGateEnter') : t('wipGateGo'));
+    function openWipGate() {
+        var c = confirmCard([textEl('p', 'wip-gate-msg', t('wipGateMsg'))], t('wipGateStay'), t('wipGateGo'));
         var dialog = openDialog(c.card, {
-            overlayClass: wipUnlocked ? 'unlocked' : '',
-            // Unlocked: Enter proceeds; locked: Enter just closes (safe).
-            focus: function () { (wipUnlocked ? c.go : c.stay).focus(); },
+            focus: function () { c.stay.focus(); },
         });
         c.stay.addEventListener('click', dialog.close);
         c.go.addEventListener('click', function () {
-            leaveTo(wipUnlocked ? href : 'https://youtu.be/dQw4w9WgXcQ');
+            leaveTo('https://youtu.be/dQw4w9WgXcQ');
         });
     }
 
-    // Brief auto-dismissing toast (used to confirm the ?backstage unlock worked).
+    // Brief auto-dismissing toast.
     function showToast(text) {
         var el = document.createElement('div');
         el.className = 'wip-toast';
@@ -915,7 +910,7 @@
         var gs = document.createElement('span'); gs.textContent = t('feedbackGameLabel'); gameLab.appendChild(gs); gameLab.appendChild(gameSel);
         row.appendChild(kindLab); row.appendChild(gameLab);
         var ta = document.createElement('textarea'); ta.className = 'feedback-input'; ta.maxLength = 2000; ta.rows = 4; ta.placeholder = t('feedbackPlaceholder');
-        var c = confirmCard('', [textEl('p', 'wip-gate-msg', t('feedbackTitle')), hint, row, ta], t('feedbackCancel'), t('feedbackSend'));
+        var c = confirmCard([textEl('p', 'wip-gate-msg', t('feedbackTitle')), hint, row, ta], t('feedbackCancel'), t('feedbackSend'));
         var card = c.card, send = c.go;
         card.setAttribute('aria-label', t('feedbackTitle'));
         var dialog = openDialog(card);
@@ -1042,14 +1037,22 @@
     // is removed at once, exactly as before (isConnected checks, Esc/Tab stacking, the
     // scroll lock and tests all see it gone immediately). What fades out is a copy: no
     // listeners, inert, hidden from assistive tech, without ids / data-* hooks or the
-    // .wip-gate class, placed after <body> so lookups find any live dialog first.
+    // .wip-gate class. It stays under <body> to inherit the live dialog's styles.
     function dismissOverlay(ov) {
         if (!ov || !ov.isConnected) return;
         var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (reduce) { ov.remove(); return; }
         var ghost = ov.cloneNode(true);
+        var cardStyle = getComputedStyle(ov.firstElementChild);
+        ghost.style.setProperty('--exit-opacity', getComputedStyle(ov).opacity);
+        ghost.style.setProperty('--exit-card-opacity', cardStyle.opacity);
+        ghost.style.setProperty('--exit-card-transform', cardStyle.transform);
         var from = ov.querySelectorAll('*'), to = ghost.querySelectorAll('*'), scrolled = [];
-        for (var i = 0; i < from.length; i++) if (from[i].scrollTop) scrolled.push([to[i], from[i].scrollTop]);
+        for (var i = 0; i < from.length; i++) {
+            if (from[i].tagName === 'SELECT' && !from[i].multiple) to[i].selectedIndex = from[i].selectedIndex;
+            if (from[i].tagName === 'OPTION' && from[i].closest('select[multiple]')) to[i].selected = from[i].selected;
+            if (from[i].scrollTop || from[i].scrollLeft) scrolled.push([to[i], from[i].scrollTop, from[i].scrollLeft]);
+        }
         [ghost].concat(Array.prototype.slice.call(to)).forEach(function (el) {
             Array.prototype.slice.call(el.attributes).forEach(function (a) {
                 if (a.name === 'id' || a.name.indexOf('data-') === 0) el.removeAttribute(a.name);
@@ -1058,8 +1061,8 @@
         ghost.classList.remove('wip-gate'); ghost.classList.add('wip-gate-exiting');
         ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true;
         ov.remove();
-        document.documentElement.appendChild(ghost);
-        scrolled.forEach(function (p) { p[0].scrollTop = p[1]; });   // a fresh node starts scrolled to the top
+        document.body.appendChild(ghost);
+        scrolled.forEach(function (p) { p[0].scrollTop = p[1]; p[0].scrollLeft = p[2]; });
         var gone = false;
         function done() { if (gone) return; gone = true; ghost.remove(); }
         ghost.addEventListener('animationend', function (e) { if (e.target === ghost) done(); });
@@ -1095,14 +1098,13 @@
     //   - closing fades out (dismissOverlay) and hands focus back to whatever had it
     //     before, e.g. the menu entry or game card that opened it
     // opts: focus()        overrides the default of focusing the card
-    //       overlayClass   extra class on the overlay
     //       onClose()      also settable later as dialog.onClose
     // Returns { ov, card, close, onClose }. Code holding only the overlay element can
     // close it with ov.dispatchEvent(new Event('gamebox-dialog-close')).
     function openDialog(card, opts) {
         opts = opts || {};
         var ov = document.createElement('div');
-        ov.className = 'wip-gate' + (opts.overlayClass ? ' ' + opts.overlayClass : '');
+        ov.className = 'wip-gate';
         card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true');
         ov.appendChild(card);
         var opener = document.activeElement;
@@ -1113,10 +1115,12 @@
             if (e.key === 'Escape') { close(); return; }
             trapTab(card, e);
         }
-        function close() {
+        function close(options) {
             if (!ov.isConnected) return;
             var hadFocus = ov.contains(document.activeElement) || document.activeElement === document.body;
-            dismissOverlay(ov); document.removeEventListener('keydown', onKey);
+            if (options && options.immediate) ov.remove();
+            else dismissOverlay(ov);
+            document.removeEventListener('keydown', onKey);
             overlayClosed(close);
             if (dialog.onClose) dialog.onClose();
             if (hadFocus && opener && opener.isConnected && opener !== document.body && !opener.closest('[inert], [aria-hidden="true"]')) opener.focus({ preventScroll: true });
@@ -1125,7 +1129,7 @@
         // Feature modules that only hold the element close it properly through this.
         ov.addEventListener('gamebox-dialog-close', close);
         document.addEventListener('keydown', onKey);
-        document.body.appendChild(ov);
+        document.body.insertBefore(ov, document.querySelector('.wip-gate-exiting'));
         overlayOpened(close);
         if (opts.focus) opts.focus();
         else focusContainer(card);
@@ -1134,8 +1138,8 @@
 
     // The two-button confirm card (WIP gate, feedback composer, claim prompt):
     // `parts` above a [stay | go] row. Returns { card, stay, go }.
-    function confirmCard(cardClass, parts, stayText, goText) {
-        var card = document.createElement('div'); card.className = 'wip-gate-card' + (cardClass ? ' ' + cardClass : '');
+    function confirmCard(parts, stayText, goText) {
+        var card = document.createElement('div'); card.className = 'wip-gate-card';
         parts.forEach(function (el) { card.appendChild(el); });
         var actions = document.createElement('div'); actions.className = 'wip-gate-actions';
         var stay = document.createElement('button'); stay.type = 'button'; stay.className = 'wip-gate-btn stay'; stay.textContent = stayText;
@@ -1188,52 +1192,104 @@
     }
 
 
-    // Owner-only admin roster — view / add / remove admins (email + name). Backed by
-    // config/admins (admin-only read/write; see firestore.rules).
-    function showAdminRoster() {
-        var m = openModal(t('adminsTitle'));
-        var loading = document.createElement('p'); loading.className = 'records-empty'; loading.textContent = '…'; m.body.appendChild(loading);
-        whenNet(function (N) {
-            if (!N || !N.ok || !N.getAdmins) { loading.textContent = t('adminError'); return; }
-            N.getAdmins().then(function (members) { renderRoster(m, N, members); }).catch(function () { loading.textContent = t('adminError'); });
-        });
+    function showMemberDirectory() {
+        var N = window.ArcadeNet;
+        var m = openModal(t('membersTitle'));
+        memberDialog = m;
+        m.onClose = function () { if (memberDialog === m) memberDialog = null; };
+        var status = textEl('p', 'records-empty', '…');
+        status.setAttribute('role', 'status');
+        m.body.appendChild(status);
+        var updating = false;
+        function load() {
+            return N.getMemberDirectory().then(function (data) {
+                if (!m.ov.isConnected) return;
+                status.textContent = '';
+                renderMemberDirectory(m.body, status, data, update, N);
+            });
+        }
+        function update(button, operation) {
+            if (updating) return;
+            updating = true; button.disabled = true; status.textContent = '';
+            Promise.resolve().then(operation).then(load).catch(function () {
+                status.textContent = t('memberUpdateError');
+            }).finally(function () { updating = false; button.disabled = false; });
+        }
+        if (N && N.getMemberDirectory) load().catch(function () { status.textContent = t('membersError'); });
+        else status.textContent = t('membersError');
     }
-    function renderRoster(m, N, members) {
-        m.body.innerHTML = '';
-        var me = ((N.currentUser() && N.currentUser().email) || '').toLowerCase();
-        var keys = Object.keys(members || {}).sort();
-        if (!keys.length) { var e = document.createElement('p'); e.className = 'records-empty'; e.textContent = t('adminsEmpty'); m.body.appendChild(e); }
-        keys.forEach(function (em) {
-            var info = members[em] || {};
-            var row = document.createElement('div'); row.className = 'fb-item';
-            var nm = document.createElement('div'); nm.className = 'fb-text'; nm.textContent = (info.name || '—') + (em === me ? ' ' + t('adminSelf') : '');
-            var meta = document.createElement('div'); meta.className = 'fb-meta'; meta.textContent = em;
-            row.appendChild(nm); row.appendChild(meta);
-            if (em !== me) {                       // can't remove yourself (avoids self-lockout)
-                var del = document.createElement('button'); del.type = 'button'; del.className = 'fb-del'; del.textContent = t('del');
-                var armed = false, armT = null;
-                del.addEventListener('click', function () {
-                    if (!armed) { armed = true; del.textContent = t('confirmDelete'); del.classList.add('armed'); armT = setTimeout(function () { armed = false; del.textContent = t('del'); del.classList.remove('armed'); }, 3000); return; }
-                    clearTimeout(armT); del.disabled = true;
-                    Promise.resolve(N.adminRemove(em)).then(function () { return N.getAdmins(); }).then(function (mm) { renderRoster(m, N, mm); }).catch(function () { del.disabled = false; armed = false; del.textContent = t('del'); del.classList.remove('armed'); });
-                });
-                row.appendChild(del);
-            }
-            m.body.appendChild(row);
+
+    function renderMemberDirectory(body, status, data, update, N) {
+        var me = (accountUser.email || '').toLowerCase();
+        var members = new Map(data.members.map(function (member) { return [member.email, member]; }));
+        var admins = Object.keys(data.admins).map(function (email) {
+            var info = members.get(email) || data.admins[email] || {};
+            return { email: email, name: info.name };
         });
-        // Add form.
-        var add = document.createElement('div'); add.className = 'admin-add';
-        var emailIn = document.createElement('input'); emailIn.type = 'email'; emailIn.className = 'admin-input'; emailIn.placeholder = t('adminEmailPh');
-        var nameIn = document.createElement('input'); nameIn.type = 'text'; nameIn.className = 'admin-input'; nameIn.placeholder = t('adminNamePh');
-        var addBtn = document.createElement('button'); addBtn.type = 'button'; addBtn.className = 'wip-gate-btn go'; addBtn.textContent = t('adminAddBtn');
-        addBtn.addEventListener('click', function () {
-            var email = (emailIn.value || '').trim();
-            if (!email) { emailIn.focus(); return; }
-            addBtn.disabled = true;
-            Promise.resolve(N.adminAdd(email, nameIn.value)).then(function () { return N.getAdmins(); }).then(function (mm) { renderRoster(m, N, mm); }).catch(function () { addBtn.disabled = false; });
+        var adminEmails = new Set(admins.map(function (member) { return member.email; }));
+        var vipEmails = new Set(data.vips.map(function (member) { return member.email; }));
+        var vips = data.vips.filter(function (member) { return !adminEmails.has(member.email); }).map(function (member) {
+            return members.get(member.email) || member;
         });
-        add.appendChild(emailIn); add.appendChild(nameIn); add.appendChild(addBtn);
-        m.body.appendChild(add);
+        var regular = data.members.filter(function (member) {
+            return !adminEmails.has(member.email) && !vipEmails.has(member.email);
+        });
+
+        var add = document.createElement('form'); add.className = 'admin-add';
+        var emailIn = document.createElement('input'); emailIn.type = 'email'; emailIn.required = true; emailIn.className = 'admin-input';
+        emailIn.placeholder = t('adminEmailPh'); emailIn.setAttribute('aria-label', t('adminEmailPh'));
+        var nameIn = document.createElement('input'); nameIn.type = 'text'; nameIn.maxLength = 160; nameIn.className = 'admin-input';
+        nameIn.placeholder = t('adminNamePh'); nameIn.setAttribute('aria-label', t('adminNamePh'));
+        var roleIn = document.createElement('select'); roleIn.className = 'gb-select member-role'; roleIn.setAttribute('aria-label', t('memberRole'));
+        ['roleVip', 'roleAdmin'].forEach(function (role) {
+            var option = textEl('option', '', t(role)); option.value = role; roleIn.appendChild(option);
+        });
+        var addBtn = textEl('button', 'account-btn primary', t('adminAddBtn')); addBtn.type = 'submit';
+        add.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var email = emailIn.value.trim().toLowerCase();
+            if (email.includes('/')) { status.textContent = t('memberUpdateError'); emailIn.focus(); return; }
+            var write = roleIn.value === 'roleAdmin' ? N.adminAdd : N.vipAdd;
+            if (write === N.vipAdd && adminEmails.has(email)) { status.textContent = t('memberAlreadyAdmin'); return; }
+            update(addBtn, function () { return write(email, nameIn.value); });
+        });
+        add.append(emailIn, nameIn, roleIn, addBtn);
+
+        function section(title, group, action, label, confirm) {
+            var section = document.createElement('section'); section.className = 'member-group';
+            section.appendChild(textEl('h3', 'rec-game-name', t(title) + ' (' + group.length + ')'));
+            if (!group.length) section.appendChild(textEl('p', 'records-empty', t('membersEmpty')));
+            group.sort(function (a, b) { return a.email.localeCompare(b.email); }).forEach(function (member) {
+                var row = document.createElement('div'); row.className = 'fb-item';
+                var email = member.email;
+                row.appendChild(textEl('div', 'fb-text', (member.name || email) + (email === me ? ' ' + t('adminSelf') : '')));
+                if (member.name) row.appendChild(textEl('div', 'fb-meta', email));
+                if (email !== me) {
+                    var button = textEl('button', confirm ? 'fb-del' : 'account-btn member-action', t(label)); button.type = 'button';
+                    button.setAttribute('aria-label', t(label) + ' · ' + email);
+                    var timer;
+                    button.addEventListener('click', function () {
+                        if (confirm && !timer) {
+                            button.textContent = t('confirmRemoveRole'); button.classList.add('armed');
+                            timer = setTimeout(function () { timer = null; button.textContent = t(label); button.classList.remove('armed'); }, 3000);
+                            return;
+                        }
+                        clearTimeout(timer); timer = null; button.textContent = t(label); button.classList.remove('armed');
+                        update(button, function () { return action(email, member.name); });
+                    });
+                    row.appendChild(button);
+                }
+                section.appendChild(row);
+            });
+            return section;
+        }
+
+        var scroll = body.scrollTop;
+        body.replaceChildren(add, status,
+            section('roleAdmin', admins, N.adminRemove, 'removeRole', true),
+            section('roleVip', vips, N.vipRemove, 'removeRole', true),
+            section('roleMember', regular, N.vipAdd, 'grantVip', false));
+        body.scrollTop = scroll;
     }
 
     // --- Back button closes overlays ---------------------------------------------
@@ -1279,13 +1335,16 @@
     // plain homepage rather than on a stale "overlay" step.
     function leaveTo(href) { if (ownsHistory()) location.replace(href); else location.href = href; }
     function onOverlayLinkClick(ev) {
-        if (!overlays.length || !ownsHistory() || ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+        if (!overlays.length || ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
         var a = ev.target.closest && ev.target.closest('a[href]');
         if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
         if (!a.closest('.wip-gate, #drawer')) return;
         var url = new URL(a.href, location.href);
         if (url.origin !== location.origin) return;
-        ev.preventDefault(); leaveTo(url.href);
+        ev.preventDefault();
+        var preview = GAMES.some(function (game) { return game.wip && new URL(game.href, location.href).pathname === url.pathname; });
+        if (preview && accessState() !== 'allowed') requestWipAccess(url.href);
+        else leaveTo(url.href);
     }
 
     // --- Drawer open/close -------------------------------------------------------
@@ -1328,7 +1387,6 @@
         var e = drawerEls(); if (!e.d || !e.s) return;
         var focusInside = e.d.contains(document.activeElement);
         overlayClosed(closeDrawer);
-        clearTimeout(drawerEnterTimer); e.d.classList.remove('entering');
         e.d.classList.remove('open', 'dragging'); e.s.classList.remove('show', 'dragging');
         e.d.style.transform = ''; e.s.style.opacity = '';
         document.documentElement.classList.remove('drawer-lock');
@@ -1336,7 +1394,9 @@
         e.d.setAttribute('aria-hidden', 'true');
         if (e.b) e.b.setAttribute('aria-expanded', 'false');
         clearTimeout(drawerHideTimer);
-        drawerHideTimer = setTimeout(function () { if (!isDrawerOpen()) e.s.hidden = true; }, 240);
+        drawerHideTimer = setTimeout(function () {
+            if (!isDrawerOpen()) { e.s.hidden = true; e.d.classList.remove('entering'); clearTimeout(drawerEnterTimer); }
+        }, 240);
         if (focusInside) {
             var back = (drawerReturnFocus && drawerReturnFocus.isConnected && drawerReturnFocus !== document.body) ? drawerReturnFocus : e.b;
             if (back) back.focus({ preventScroll: true });
@@ -1440,7 +1500,7 @@
         offer.games.forEach(function (id) { list.appendChild(textEl('li', '', gameName(id))); });
         var note = document.createElement('ul'); note.className = 'wip-gate-note';
         [t('claimNote1'), t('claimNote2')].forEach(function (line) { note.appendChild(textEl('li', '', line)); });
-        var c = confirmCard('', [textEl('p', 'wip-gate-msg', t('claimTitle')), list, note], t('claimNo'), t('claimYes'));
+        var c = confirmCard([textEl('p', 'wip-gate-msg', t('claimTitle')), list, note], t('claimNo'), t('claimYes'));
         var dialog = openDialog(c.card, { focus: function () { c.go.focus(); } });
         c.stay.addEventListener('click', dialog.close);
         c.go.addEventListener('click', function () { try { offer.claim(); } catch (e) { /* ignore */ } dialog.close(); });
@@ -1535,9 +1595,18 @@
         // Menu button shows the account avatar when signed in (identity is glanceable
         // while the ☰ glyph stays, so it still reads as an openable menu).
         var av = document.getElementById('menu-avatar');
-        if (av) {
-            if (user && !user.anon && user.photo) { av.src = user.photo; av.referrerPolicy = 'no-referrer'; av.hidden = false; }
-            else { av.removeAttribute('src'); av.hidden = true; }
+        if (av && (user !== undefined || authFailed)) {
+            var photo = !authFailed && user && !user.anon && user.photo;
+            try {
+                if (photo && new URL(photo).protocol === 'https:') localStorage.setItem('gamebox:menu-avatar', photo);
+                else localStorage.removeItem('gamebox:menu-avatar');
+            } catch (_) { /* Storage may be unavailable. */ }
+            if (photo) {
+                if (av.getAttribute('src') !== photo) av.src = photo;
+                av.hidden = false;
+            } else {
+                av.removeAttribute('src'); av.hidden = true;
+            }
         }
         paintAdmin();
     }
@@ -1547,29 +1616,35 @@
             var el = item.admin && document.getElementById(item.id); if (el) el.hidden = !adminUnlock;
         });
     }
-    function setAdmin(value, state) {
-        adminUnlock = value; adminState = state; paintAdmin();
-        if (feedback && accountUser) feedback.setAdmin(value, accountUser.uid);
+    function setRoles(admin, vip, state) {
+        adminUnlock = admin; vipUnlock = vip; roleState = state; paintAdmin();
+        if (!admin && memberDialog) memberDialog.close({ immediate: true });
+        if (feedback && accountUser) feedback.setAdmin(admin, accountUser.uid);
         settleAccess();
     }
-    function refreshAdmin(force) {
-        var N = window.ArcadeNet, user = accountUser, epoch = ++adminEpoch;
-        adminClient = N;
-        setAdmin(false, 'loading');
-        if (authFailed) { setAdmin(false, 'error'); return; }
-        if (!user || user.anon) { setAdmin(false, accountUser === undefined ? 'loading' : 'ready'); return; }
+    function refreshRoles(force) {
+        var N = window.ArcadeNet, user = accountUser, epoch = ++roleEpoch;
+        roleClient = N;
+        setRoles(false, false, 'loading');
+        if (authFailed) { setRoles(false, false, 'error'); return; }
+        if (!user || user.anon) { setRoles(false, false, accountUser === undefined ? 'loading' : 'ready'); return; }
         if (!N) return; // Firestore is still downloading; net-ready resumes this check.
-        if (!N.ok || !N.isAdmin) { setAdmin(false, 'error'); return; }
+        if (!N.ok || !N.isAdmin) { setRoles(false, false, 'error'); return; }
         N.isAdmin({ refresh: !!force }).then(function (ok) {
-            if (epoch !== adminEpoch) return;
-            setAdmin(!!ok, 'ready');
+            if (epoch !== roleEpoch) return;
+            if (!ok && N.isVip) {
+                return N.isVip().then(function (vip) {
+                    if (epoch === roleEpoch) setRoles(false, vip, 'ready');
+                });
+            }
+            setRoles(!!ok, false, 'ready');
             if (ok && user.email && user.name && N.getAdmins && N.adminAdd) {
                 N.getAdmins().then(function (members) {
                     var entry = members[user.email.toLowerCase()];
-                    if (epoch === adminEpoch && entry && entry.name !== user.name) return N.adminAdd(user.email, user.name);
+                    if (epoch === roleEpoch && entry && entry.name !== user.name) return N.adminAdd(user.email, user.name);
                 }).catch(function () { /* Name synchronization is optional. */ });
             }
-        }).catch(function () { if (epoch === adminEpoch) setAdmin(false, 'error'); });
+        }).catch(function () { if (epoch === roleEpoch) setRoles(false, false, 'error'); });
     }
     function observeAccount(N) {
         if (authObserved) return;
@@ -1577,12 +1652,15 @@
         authObserved = true;
         if (N.authState && N.authState() === 'error') authFailed = true;
         N.onAuth(function (user) {
-            if (pendingAccess && accountUser !== undefined && (accountUser && accountUser.uid) !== (user && user.uid)) pendingAccess.modal.close();
+            if (accountUser !== undefined && (accountUser && accountUser.uid) !== (user && user.uid)) {
+                if (pendingAccess) pendingAccess.modal.close({ immediate: true });
+                document.querySelectorAll('.wip-gate-exiting').forEach(function (exit) { exit.remove(); });
+            }
             // Clear the previous account's permissions synchronously, even for A→B→A.
             accountUser = user; authFailed = !!(N.authState && N.authState() === 'error');
             if (user && !user.anon) { clearLoginAttempt(); loginMessage = ''; }
             if (personalization) personalization.setUser(user);
-            refreshAdmin(); renderAccount(user);
+            refreshRoles(); renderAccount(user);
         });
     }
 
@@ -1615,21 +1693,6 @@
     // Boot
     // ---------------------------------------------------------------
     function boot() {
-        // WIP soft-gate: opening `index.html?backstage` unlocks WIP games on this
-        // device (persisted), then the param is stripped for a clean URL. Share that
-        // one link with testers — a click is all it takes.
-        try {
-            var sp = new URLSearchParams(location.search);
-            if (sp.has('backstage')) {
-                localStorage.setItem('gamebox:backstage', '1');
-                wipJustUnlocked = true;
-                sp.delete('backstage');
-                var qs = sp.toString();
-                history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
-            }
-            wipUnlocked = localStorage.getItem('gamebox:backstage') === '1';
-        } catch (e) { wipUnlocked = false; }
-
         var tog = document.getElementById('lang-toggle');
         tog.addEventListener('click', function (ev) {
             var btn = ev.target.closest ? ev.target.closest('button[data-lang]') : null;
@@ -1709,12 +1772,15 @@
         // Auth can finish before Firestore and rooms. Subscribe to its small facade first.
         if (window.ArcadeAuth) observeAccount(window.ArcadeAuth);
         else window.addEventListener('arcade-auth-ready', function () { observeAccount(window.ArcadeAuth); }, { once: true });
-        window.addEventListener('arcade-auth-error', function () { clearLoginAttempt(); loginMessage = ''; authFailed = true; adminEpoch++; setAdmin(false, 'error'); renderAccount(accountUser); });
+        window.addEventListener('arcade-auth-error', function () { clearLoginAttempt(); loginMessage = ''; authFailed = true; roleEpoch++; setRoles(false, false, 'error'); renderAccount(accountUser); });
         whenNet(function (N) {
             if (!authObserved) observeAccount(window.ArcadeAuth || N);
-            else if (adminClient !== N) refreshAdmin();
+            else if (roleClient !== N) refreshRoles();
             if (N && N.ok && N.onAuth) {
                 N.onAuth(function (u) { notifications.setScope(u ? u.uid : null); if (birthday) birthday.setUser(u); if (personalization) personalization.setUser(u); if (feedback) feedback.setUser(u); announcements.setUser(u); });
+                if (N.registerMember) N.onAuth(function (u) {
+                    if (u && !u.anon) N.registerMember().catch(function (error) { console.warn('[GameBox] Member directory:', error); });
+                });
                 if (window.CloudSync && window.CloudSync.onProfile) {
                     window.CloudSync.onProfile(function (profile, uid) {
                         var u = N.currentUser();
@@ -1732,7 +1798,6 @@
         if (window.CloudSync) window.CloudSync.onClaimOffer(showClaimPrompt);
 
         renderAll();
-        if (wipJustUnlocked) showToast(t('wipUnlockedToast'));
         // The page-load entrance (css: html.intro) plays once; afterwards a search,
         // tag or language re-render must not replay it on every keystroke.
         setTimeout(function () { document.documentElement.classList.remove('intro'); }, 1500);

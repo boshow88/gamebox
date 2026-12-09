@@ -4,9 +4,6 @@ const devtoolsPort=require('../helpers/devtools-port.js');
 const assert = require('node:assert/strict'), {spawn} = require('node:child_process');
 const {pathToFileURL} = require('node:url');
 const root = path.resolve(__dirname, '..', '..'), pause = ms => new Promise(r => setTimeout(r, ms));
-const files = ['games/tangle.html', 'css/common.css', 'css/arcade.css', 'css/tangle.css', 'favicon.svg', 'css/page-transition.css', 'js/site-analytics.js', 'js/shell-core.js', 'js/arcade.js',
-    ...['coiled-preview.html','coiled-preview.js','coiled-analysis.js','fixtures/constructive.js'].map(n=>'tools/tangle/'+n),
-    ...['geometry','simulation','templates','generator','view','appearance','input','game'].map(n => `js/games/tangle/${n}.js`)];
 const missing = [], errors = [], external = [], reports = [];
 function connect(url) {
     return new Promise((resolve,reject) => {
@@ -33,18 +30,22 @@ function connect(url) {
     });
 }
 (async () => {
-    const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'};
+    const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml'};
+    const live = process.argv.includes('--live');
     const server=http.createServer((req,res)=>{
         const pathname = new URL(req.url,'http://localhost').pathname;
-        const file=pathname.replace(/^\/gamebox\//,'');
-        // Exercise the real loader without sending test play sessions to production.
-        if(file==='analytics-endpoint.json'){res.writeHead(200,{'Content-Type':'application/json'});res.end('{}');return;}
-        if(!files.includes(file)){missing.push(pathname);res.writeHead(404);res.end();return;}
-        res.writeHead(200,{'Content-Type':types[path.extname(file)]+'; charset=utf-8','Cache-Control':'no-store'});
-        res.end(fs.readFileSync(path.join(root,file)));
+        const file = pathname.replace(/^\/gamebox\//, '');
+        const type = types[path.extname(file)];
+        const allowed = file === 'favicon.svg' || /^(?:games|css|js|tools\/tangle)\/[\w./-]+$/.test(file);
+        const asset = path.join(root, file);
+        if (!allowed || !type || !fs.statSync(asset, { throwIfNoEntry: false })?.isFile()) {
+            missing.push(pathname); res.writeHead(404); res.end(); return;
+        }
+        res.writeHead(200, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(fs.readFileSync(asset));
     });
     await new Promise(r=>server.listen(0,'127.0.0.1',r));
-    const base=process.argv.includes('--live')?'https://boshow88.github.io/gamebox/':`http://127.0.0.1:${server.address().port}/gamebox/`;
+    const base=live?'https://boshow88.github.io/gamebox/':`http://127.0.0.1:${server.address().port}/gamebox/`;
     const profile=fs.mkdtempSync(path.join(root,'.cache','tangle-restore-browser-'));
     let browser,cdp;
     try {
@@ -63,10 +64,18 @@ function connect(url) {
         cdp=await connect(targets.find(t=>t.type==='page').webSocketDebuggerUrl);
         await cdp.send('Page.addScriptToEvaluateOnNewDocument',{source: `window.glResources={buffers:0,programs:0,textures:0,framebuffers:0,renderbuffers:0};for(const [name,key,delta] of [['createBuffer','buffers',1],['deleteBuffer','buffers',-1],['createProgram','programs',1],['deleteProgram','programs',-1],['createTexture','textures',1],['deleteTexture','textures',-1],['createFramebuffer','framebuffers',1],['deleteFramebuffer','framebuffers',-1],['createRenderbuffer','renderbuffers',1],['deleteRenderbuffer','renderbuffers',-1]]){const fn=WebGLRenderingContext.prototype[name];WebGLRenderingContext.prototype[name]=function(...args){const result=fn.apply(this,args);if(delta<0?args[0]:result)glResources[key]+=delta;return result;};}`});
         await cdp.send('Page.enable'); await cdp.send('Runtime.enable'); await cdp.send('Network.enable');
-        // Live verification exercises the shipped page without recording synthetic
-        // play sessions or booting unrelated Firebase authentication.
-        await cdp.send('Fetch.enable',{patterns:[{urlPattern:'*/analytics-endpoint.json',requestStage:'Request'}]});
-        cdp.on('Fetch.requestPaused',p=>{cdp.send('Fetch.fulfillRequest',{requestId:p.requestId,responseCode:200,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from('{}').toString('base64')}).catch(e=>errors.push(e.message));});
+        // Local pages keep the real collector (disabled on localhost). For a live
+        // smoke check, skip its startup so synthetic runs don't write production stats.
+        if (live) {
+            await cdp.send('Fetch.enable', { patterns: [{ urlPattern: base + 'js/site-analytics.js', requestStage: 'Request' }] });
+            cdp.on('Fetch.requestPaused', p => {
+                cdp.send('Fetch.fulfillRequest', {
+                    requestId: p.requestId, responseCode: 200,
+                    responseHeaders: [{ name: 'Content-Type', value: 'text/javascript' }],
+                    body: Buffer.from('/* Analytics disabled during the smoke check. */').toString('base64'),
+                }).catch(error => errors.push(error.message));
+            });
+        }
         cdp.on('Runtime.exceptionThrown',p=>errors.push(p.exceptionDetails.exception?.description||p.exceptionDetails.text));
         cdp.on('Runtime.consoleAPICalled',p=>{if(p.type==='error')errors.push(p.args.map(a=>a.value||a.description).join(' '));});
         cdp.on('Network.requestWillBeSent',p=>{if(/^https?:/.test(p.request.url)&&!p.request.url.startsWith(base))external.push(p.request.url);});

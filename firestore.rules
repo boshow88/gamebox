@@ -144,6 +144,36 @@ service cloud.firestore {
              && request.auth.token.email.lower() in get(/databases/$(database)/documents/config/admins).data.get('members', {});
     }
 
+    // Each signed-in member may look up their own preview access.
+    match /vipMembers/{email} {
+      allow get: if isOwner() || (hasVerifiedEmail() && request.auth.token.email.lower() == email);
+      allow list, delete: if isOwner();
+      allow create, update: if isOwner()
+                            && email == email.lower() && email.matches('^[^@\\s]+@[^@\\s]+$')
+                            && request.resource.data.keys().hasOnly(['name'])
+                            && validMemberName(request.resource.data);
+    }
+
+    // The member directory holds identity metadata separately from private profiles.
+    match /registeredMembers/{uid} {
+      allow get: if isOwner() || (hasVerifiedEmail() && request.auth.uid == uid);
+      allow list: if isOwner();
+      allow create, update: if hasVerifiedEmail() && request.auth.uid == uid
+                            && request.resource.data.email == request.auth.token.email.lower()
+                            && validMemberName(request.resource.data);
+      allow delete: if isOwner();
+    }
+
+    function hasVerifiedEmail() {
+      return request.auth != null && request.auth.token.email != null
+             && request.auth.token.email_verified == true;
+    }
+
+    function validMemberName(data) {
+      return data.keys().hasOnly(['email', 'name'])
+             && (data.name == null || (data.name is string && data.name.size() <= 160));
+    }
+
     // ---- Public announcements; drafts and publishing remain admin-only ----
     function validAnnouncement(data) {
       return data.keys().hasOnly(['title', 'body', 'game', 'games', 'important', 'published', 'revision', 'createdBy', 'createdAt', 'updatedBy', 'updatedAt', 'publishedAt'])

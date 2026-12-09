@@ -88,6 +88,8 @@ button { font-family: inherit; cursor: pointer; }
 }
 
 .app-title {
+    width: fit-content;
+    margin-inline: auto;
     font-size: 2.5rem;
     font-weight: 800;
     letter-spacing: 0.01em;
@@ -95,6 +97,14 @@ button { font-family: inherit; cursor: pointer; }
 }
 
 .app-title .title-accent { color: var(--accent); }
+.title-wordmark { display: inline-block; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .title-wordmark { transition: transform 220ms ease, text-shadow 220ms ease; }
+    .app-title:hover .title-wordmark {
+        transform: translateY(-2px);
+        text-shadow: 0 0 24px rgba(110, 168, 254, 0.58);
+    }
+}
 
 .app-subtitle {
     font-size: 1.02rem;
@@ -146,7 +156,7 @@ button { font-family: inherit; cursor: pointer; }
    it also shows the account avatar (so identity is glanceable with one control). */
 .menu-btn { gap: 7px; padding: 7px 12px; }
 .menu-btn svg { width: 19px; height: 19px; }
-.menu-avatar { width: 22px; height: 22px; border-radius: var(--radius-pill); object-fit: cover; }
+.menu-avatar { width: 22px; height: 22px; border-radius: var(--radius-pill); object-fit: cover; background-color: var(--bg-tertiary); }
 .menu-avatar[hidden] { display: none; }
 
 .lang-toggle {
@@ -701,7 +711,10 @@ button { font-family: inherit; cursor: pointer; }
 }
 .fb-del:hover, .fb-del.armed { border-color: #e5484d; color: #e5484d; }
 
-/* Admin roster add form. */
+/* Member directory and role controls. */
+.member-group { display: grid; gap: var(--space-sm); }
+.member-action { align-self: flex-end; }
+.member-role { max-width: 100%; }
 .admin-add { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; }
 .admin-input {
     flex: 1 1 120px;
@@ -716,7 +729,6 @@ button { font-family: inherit; cursor: pointer; }
     font-size: 0.9rem;
 }
 .admin-input:focus { outline: none; border-color: var(--accent); }
-.admin-add .wip-gate-btn { flex: 0 0 auto; }
 
 
 .records-empty { margin: 0; color: var(--text-muted); font-size: 0.86rem; }
@@ -804,9 +816,12 @@ button { font-family: inherit; cursor: pointer; }
 /* Dialogs fade in while the card rises slightly; closing plays the reverse on a
    detached copy (see dismissOverlay in js/launcher.js), so nothing cuts out hard. */
 @keyframes gb-overlay-in { from { opacity: 0; } }
-@keyframes gb-overlay-out { to { opacity: 0; } }
+@keyframes gb-overlay-out { from { opacity: var(--exit-opacity, 1); } to { opacity: 0; } }
 @keyframes gb-card-in { from { opacity: 0; transform: translateY(10px) scale(0.97); } }
-@keyframes gb-card-out { to { opacity: 0; transform: translateY(6px) scale(0.98); } }
+@keyframes gb-card-out {
+    from { opacity: var(--exit-card-opacity, 1); transform: var(--exit-card-transform, none); }
+    to { opacity: 0; transform: translateY(6px) scale(0.98); }
+}
 .wip-gate { animation: gb-overlay-in 160ms ease-out; }
 .wip-gate > * { animation: gb-card-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 .wip-gate-exiting { animation: gb-overlay-out 150ms ease-in forwards; pointer-events: none; }
@@ -847,7 +862,8 @@ button { font-family: inherit; cursor: pointer; }
     background: rgba(8, 10, 14, 0.66);
     backdrop-filter: blur(3px);
 }
-@media (max-width: 600px) { .wip-gate { padding: var(--space-sm); } }
+.wip-gate-exiting { z-index: 69; }
+@media (max-width: 600px) { .wip-gate, .wip-gate-exiting { padding: var(--space-sm); } }
 
 .wip-gate-card {
     width: 100%;
@@ -926,23 +942,6 @@ button { font-family: inherit; cursor: pointer; }
 @media (hover: hover) { .wip-gate-btn:hover { background: var(--bg-hover); color: var(--text-primary); } }
 .wip-gate-btn.go { border-color: var(--accent); color: var(--accent); }
 @media (hover: hover) { .wip-gate-btn.go:hover { background: var(--accent); color: var(--text-on-accent); } }
-
-/* Unlocked (tester) variant — a distinct green "backstage" look so you can tell at
-   a glance you're in, and the primary button really opens the game. */
-.wip-gate-eyebrow {
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--accent-success);
-}
-.wip-gate-card.unlocked {
-    border-color: color-mix(in srgb, var(--accent-success) 45%, var(--border-color));
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5),
-        inset 0 0 0 1px color-mix(in srgb, var(--accent-success) 20%, transparent);
-}
-.wip-gate-card.unlocked .wip-gate-btn.go { border-color: var(--accent-success); color: var(--accent-success); }
-@media (hover: hover) { .wip-gate-card.unlocked .wip-gate-btn.go:hover { background: var(--accent-success); color: var(--text-on-accent); } }
 
 /* Feedback box form (reuses the dialog shell). */
 .feedback-hint {

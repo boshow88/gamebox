@@ -52,6 +52,16 @@ function set(input, value, win) { input.value = String(value); input.dispatchEve
  if (!doc.querySelector('.modal-title').textContent.includes('個人化')) throw Error('Settings did not follow Chinese locale');
  doc.querySelector('#lang-toggle [data-lang="en"]').click();
  set(doc.getElementById('birthday-month'), 2, win); set(doc.getElementById('birthday-day'), 29, win);
+ const live = doc.querySelector('.wip-gate'), font = win.getComputedStyle(live.querySelector('.modal-title')).fontFamily;
+ live.click();
+ const exit = doc.querySelector('.wip-gate-exiting');
+ if (doc.querySelector('.wip-gate')) throw Error('Backdrop click did not close settings');
+ if (exit) {
+  const dates = Array.from(exit.querySelectorAll('.personalization-date select'), input => input.value);
+  if (dates.join('/') !== '2/29') throw Error('Closing changed the selected dates to ' + dates.join('/'));
+  if (win.getComputedStyle(exit.querySelector('.modal-title')).fontFamily !== font) throw Error('Closing changed the dialog font');
+ }
+ doc.getElementById('drawer-personalization').click();
  doc.getElementById('birthday-manual-form').requestSubmit();
  await until(() => win.profileWrites === 1 && !doc.getElementById('birthday-save').matches(':disabled'), 'manual date');
  if (win.getFixtureProfile().birthday.day !== 29 || 'year' in win.getFixtureProfile().birthday || win.profileReads !== 1) throw Error('Saving month/day must not add fields or reads');

@@ -87,7 +87,7 @@ function fail(err) {
         const loaded = await firestoreLoad;
         if (loaded.error) throw loaded.error;
         const fsMod = loaded.sdk;
-        const { getFirestore, doc, getDoc, getDocFromServer, setDoc, updateDoc, serverTimestamp, deleteField } = fsMod;
+        const { getFirestore, collection, doc, getDoc, getDocFromServer, getDocsFromServer, setDoc, updateDoc, deleteDoc, FieldPath, serverTimestamp, deleteField } = fsMod;
         const db = getFirestore(app);
         function readAdmins(refresh = false) {
             if (refresh) adminPromise = null;
@@ -205,11 +205,46 @@ function fail(err) {
             adminRemove(email) {
                 const em = (email || '').trim().toLowerCase();
                 adminPromise = null;
-                return getDoc(doc(db, 'config', 'admins')).then((s) => {
-                    const m = (s.exists() && s.data().members) || {};
-                    delete m[em];
-                    return updateDoc(doc(db, 'config', 'admins'), { members: m });
-                });
+                return updateDoc(doc(db, 'config', 'admins'), new FieldPath('members', em), deleteField());
+            },
+            isVip() {
+                if (authError) return Promise.reject(authError);
+                if (!user || user.anon || !user.email) return Promise.resolve(false);
+                const epoch = authEpoch;
+                return getDocFromServer(doc(db, 'vipMembers', user.email.toLowerCase()))
+                    .then(s => epoch === authEpoch && s.exists())
+                    .catch(error => {
+                        if (error.code === 'permission-denied') return false;
+                        throw error;
+                    });
+            },
+            vipAdd(email, name) {
+                return setDoc(doc(db, 'vipMembers', email), { name: (name || '').trim().slice(0, 160) || null });
+            },
+            vipRemove(email) {
+                return deleteDoc(doc(db, 'vipMembers', email));
+            },
+            async registerMember() {
+                if (!user || user.anon || !user.email) return;
+                const epoch = authEpoch;
+                const entry = { email: user.email.toLowerCase(), name: (user.name || '').trim().slice(0, 160) || null };
+                const ref = doc(db, 'registeredMembers', user.uid);
+                const previous = (await getDocFromServer(ref)).data();
+                if (epoch === authEpoch && (!previous || previous.email !== entry.email || previous.name !== entry.name)) {
+                    await setDoc(ref, entry);
+                }
+            },
+            async getMemberDirectory() {
+                const [admins, vips, members] = await Promise.all([
+                    readAdmins(true),
+                    getDocsFromServer(collection(db, 'vipMembers')),
+                    getDocsFromServer(collection(db, 'registeredMembers')),
+                ]);
+                return {
+                    admins,
+                    vips: vips.docs.map(s => ({ ...s.data(), email: s.id })),
+                    members: members.docs.map(s => s.data()),
+                };
             },
             field: { delete: deleteField, now: serverTimestamp },
             // Each game supplies its own matchmaking policy and initial match data.

@@ -22,7 +22,7 @@ const hooks = `<script>(function () {
     window.exitCopies = [];
     new MutationObserver(function (records) {
         records.forEach(function (r) { r.addedNodes.forEach(function (n) { if (n.classList && n.classList.contains('wip-gate-exiting')) window.exitCopies.push(n); }); });
-    }).observe(document.documentElement, { childList: true });
+    }).observe(document.documentElement, { childList: true, subtree: true });
 })();</script>`;
 
 const runner = `<!doctype html><meta charset="utf-8"><pre id="result">RUNNING</pre><script>

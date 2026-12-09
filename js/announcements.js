@@ -66,7 +66,7 @@
                 if (token === watchEpoch && modal && modal.ov.isConnected) modal.status.textContent = copy().unavailable;
             }); } catch (_) { /* Opening the board offers an explicit retry. */ }
         }
-        function close() { if (modal) modal.close(); modal = null; }
+        function close(options) { if (modal) modal.close(options); modal = null; }
         function show(admin) {
             close(); if (admin && !signed()) return;
             var c = copy(), version = epoch, uid = user && user.uid, box = service();
@@ -238,7 +238,7 @@
         return {
             setUser: function (next) {
                 if (user !== undefined && (user && user.uid) === (next && next.uid) && !!(user && user.anon) === !!(next && next.anon)) { user = next; return; }
-                epoch++; close(); if (source) source.dispose(); user = next; reads = signed() ? numbers(null) : guestReads(); profileReady = !signed();
+                epoch++; close({ immediate: true }); if (source) source.dispose(); user = next; reads = signed() ? numbers(null) : guestReads(); profileReady = !signed();
                 source = hub.source('announcements', 'menu'); paint(); watch();
             },
             update: function (profile, uid) { if (signed() && user.uid === uid) { reads = numbers(profile && profile.announcementReads); profileReady = true; paint(); } },

@@ -339,9 +339,10 @@ when the launcher runs inside an iframe, because frames share one history.
 
 Dialogs fade in, and the card rises slightly as it appears. Closing goes through
 `dismissOverlay(ov)`, which removes the real overlay at once, so `isConnected`
-checks, stacking and tests behave as before. It then fades out a detached copy
-after `<body>`: the copy is inert, `aria-hidden`, and stripped of ids, `data-*`
-attributes and the `.wip-gate` class. `openDialog` closes through it. Menu and dialog buttons shrink slightly while
+checks and stacking see the dialog close immediately. The inert exit copy stays
+inside `<body>` to inherit its typography and preserves live select values and
+scroll positions. It is `aria-hidden` and has no ids, `data-*` attributes, or
+`.wip-gate` class. Menu and dialog buttons shrink slightly while
 pressed (`scale`), and their hover styles apply only on devices that hover, so they
 don't stick after a tap. The card takes initial focus for titled dialogs and the
 feedback composer. Confirm prompts can place focus on a button through `openDialog`.
@@ -485,10 +486,10 @@ actual database authorization.
 
 The launcher maintains permission state separately from account rendering, so
 language and score redraws neither query membership nor hide verified controls.
-An unknown identity displays a restoration status; only a resolved sign-out offers
-sign-in. An early WIP click opens a cancellable access check, keeps its destination,
-and continues once approved. A confirmed non-admin receives the ordinary WIP gate;
-network errors offer retry. After 12 seconds the pending action stops automatic
+An unknown identity displays a restoration status. The header may show the last
+confirmed avatar from local storage while Auth restores the session. An early WIP
+click opens a cancellable access check, keeps its destination, and continues once an
+administrator or VIP is confirmed. Network errors offer retry. After 12 seconds the pending action stops automatic
 navigation and requires retry; account changes cancel an existing action.
 
 ## Announcements
@@ -826,27 +827,16 @@ site and real Firebase, benchmarks, tools that need a hand-started browser).
 
 ### WIP gating (the `wip` flag)
 
-A game whose `GAMES` entry has `wip: true` is still shown on the launcher, but
-opening it checks access before a soft gate (`requestWipAccess` / `openWipGate` in
-`js/launcher.js`). What the
-gate does depends on who's looking — so a half-built game can ship on `main`
-without being openly playable, while you and testers still reach it directly:
+A game with `wip: true` stays listed in the launcher. Administrators in
+`config/admins` and VIPs in `vipMembers/{verifiedEmail}` can open it from the
+launcher. Other visitors see the WIP dialog. Removing the flag releases a game
+to everyone. Direct game files remain publicly served by GitHub Pages.
 
-- **Signed-in owner / admin** (listed in `config/admins`): no gate at all. The
-  card opens the game directly, exactly like a normal entry. This is why a `wip`
-  game is fully playable for you once you're signed in.
-- **A device unlocked via `index.html?backstage`**: the flag is stored in
-  `localStorage` (`gamebox:backstage`), so WIP games open after a friendly
-  "backstage — take a look?" confirm. Share that one link with a tester and a
-  single click unlocks every WIP game on their device.
-- **Everyone else (locked)**: the confirm reads "still being built — isn't open
-  yet"; insisting ("let me in anyway") leads to a well-known decoy video rather
-  than the game. It's a deterrent, not real access.
-
-So `wip: true` is the switch between "listed but gated for the public" and
-"normal playable card". Flip it off (or just delete the key) to release a game to
-everyone. Nothing else changes — strings, scoring and sync all behave the same
-whether or not the flag is set.
+Administrators can grant and remove roles in **Members**. Verified accounts are
+listed when the player returns to the homepage with the new version. The
+directory stores email and display name in `registeredMembers/{uid}` and is
+readable as a list by administrators. Game records and personalization continue
+to use each player's private profile.
 
 Canvas convention: render at a fixed logical resolution (Colour Ladder
 uses 600×760 portrait, capped/centred via a `.stage-wrap { max-width }`

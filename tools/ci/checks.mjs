@@ -124,6 +124,7 @@ export const CHECKS = [
     { group: 'firestore', ms: 3700, cmd: ['tools/feedback-rules-check.mjs'] },
     { group: 'firestore', ms: 3800, cmd: ['tools/announcements-rules-check.mjs'] },
     { group: 'firestore', ms: 3000, cmd: ['tools/analytics/rules-check.mjs'] },
+    { group: 'firestore', ms: 3000, cmd: ['tools/member-rules-check.mjs'] },
     { group: 'database', ms: 3400, cmd: ['tools/room-cleanup-emulator-check.mjs'] },
     { group: 'database', ms: 1000, cmd: ['tools/impressions/rtdb-rules-check.mjs'] },
     { group: 'analytics', ms: 6600, cmd: ['tools/impressions/analytics-emulator-checks.cjs'] },

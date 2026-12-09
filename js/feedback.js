@@ -109,7 +109,7 @@
                 }, function () { if (version === epoch && subscription === watchEpoch) { noticeError = true; paintNotice(); } });
             } catch (_) { noticeError = true; paintNotice(); }
         }
-        function close() { if (modal) modal.close(); modal = null; }
+        function close(options) { if (modal) modal.close(options); modal = null; }
         function show(admin, unreadOnly) {
             close();
             if (!signed() || !service() || admin && !isAdmin) return;
@@ -360,7 +360,7 @@
                 if (adminSource) adminSource.dispose(); adminSource = null;
                 isAdmin = false; adminNotices = []; adminError = false; ++adminWatchEpoch;
                 if (adminStop) adminStop(); adminStop = null;
-                epoch++; if (stop) stop(); stop = null; close(); notices = []; noticeError = false; user = next;
+                epoch++; if (stop) stop(); stop = null; close({ immediate: true }); notices = []; noticeError = false; user = next;
                 if (signed()) source = hub.source('feedback', 'menu');
                 paintNotice(); watch();
             },
@@ -370,7 +370,7 @@
                 if (adminSource) adminSource.dispose(); adminSource = null;
                 adminNotices = []; adminError = false;
                 if (isAdmin) adminSource = hub.source('feedback-admin', 'menu');
-                else close();
+                else close({ immediate: true });
                 paintAdminNotice(); watchAdmin();
             },
             refreshLocale: function () { paintNotice(); paintAdminNotice(); close(); },

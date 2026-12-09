@@ -50,9 +50,20 @@
         <header class="app-header">
             <div class="header-top">
                 <button type="button" class="header-action menu-btn" id="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="drawer">
-                    <img class="menu-avatar" id="menu-avatar" alt="" hidden>
+                    <img class="menu-avatar" id="menu-avatar" alt="" referrerpolicy="no-referrer" hidden>
                     <svg class="menu-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg>
                 </button>
+                <script>
+                    // Paint the last confirmed avatar while Firebase restores the session.
+                    try {
+                        var avatarUrl = localStorage.getItem('gamebox:menu-avatar');
+                        if (avatarUrl && new URL(avatarUrl).protocol === 'https:') {
+                            var avatar = document.getElementById('menu-avatar');
+                            avatar.src = avatarUrl;
+                            avatar.hidden = false;
+                        }
+                    } catch (_) { /* Storage may be unavailable. */ }
+                </script>
                 <div class="header-actions">
                     <button type="button" class="header-action icon-only sound-toggle" id="sound-btn" aria-label="Sound">
                         <svg class="snd-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg>
@@ -64,7 +75,7 @@
                     </div>
                 </div>
             </div>
-            <h1 class="app-title">Game<span class="title-accent">Box</span></h1>
+            <h1 class="app-title"><span class="title-wordmark">Game<span class="title-accent">Box</span></span></h1>
             <p class="app-subtitle" id="app-subtitle"></p>
         </header>
 
@@ -122,7 +133,7 @@
             <button type="button" class="drawer-item" id="drawer-feedback-admin" hidden>Feedback inbox</button>
             <button type="button" class="drawer-item" id="drawer-announcements-admin" hidden>Manage announcements</button>
             <a class="drawer-item" id="drawer-analytics-admin" href="./docs/analytics/preview.html" hidden>Monitoring</a>
-            <button type="button" class="drawer-item" id="drawer-admins" hidden>Admins</button>
+            <button type="button" class="drawer-item" id="drawer-admins" hidden>Members</button>
         </section>
     </aside>
 

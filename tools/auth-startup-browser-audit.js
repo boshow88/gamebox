@@ -23,10 +23,18 @@ const account = window.ArcadeAuth = {
  signInGoogle: async () => {}, signOut: async () => window.setTestUser(null),
 };
 window.dispatchEvent(new CustomEvent('arcade-auth-ready'));
-setTimeout(() => window.setTestUser({uid: 'admin-a', email: 'admin@example.test', name: 'Test Admin', anon: false}), 2200);
+setTimeout(() => window.setTestUser({uid: 'admin-a', email: 'admin@example.test', name: 'Test Admin', photo: 'https://example.invalid/avatar.png', anon: false}), 2200);
 setTimeout(() => {
+ const members = [
+  {email:'player@example.test', name:'Player'},
+  {email:'tester@example.test', name:'Tester'},
+ ];
+ const vips = new Map([['tester@example.test', members[1]]]);
  window.ArcadeNet = { ...account,
   isAdmin: () => new Promise((resolve, reject) => { record('admin-query'); adminRequests.push({uid:user.uid,resolve,reject}); }),
+  getMemberDirectory: async () => ({ admins: {'admin@example.test': {name:'Test Admin'}}, members, vips: [...vips.values()] }),
+  vipAdd: async (email, name) => { vips.set(email, {email, name}); },
+  vipRemove: async email => { vips.delete(email); },
   profile: { get: async () => ({recordsMigratedAt: Date.now()}), save: async () => {} }, field: {delete: () => null},
  };
  record('net-ready'); window.dispatchEvent(new CustomEvent('arcade-net-ready'));
@@ -37,6 +45,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 function check(ok, message) { if (!ok) throw Error(message); }
 async function until(test, label) { for (let i = 0; i < 1800; i++) { if (test()) return; await sleep(10); } throw Error('Timeout: ' + label); }
 (async () => {
+ localStorage.setItem('gamebox:menu-avatar', 'https://example.invalid/avatar.png');
  const f = document.createElement('iframe'); f.src = '/index.html'; document.body.append(f);
  await until(() => f.contentWindow.ArcadeAuth && f.contentDocument.querySelector('.badge-wip'), 'launcher');
  const w = f.contentWindow, d = f.contentDocument;
@@ -44,6 +53,8 @@ async function until(test, label) { for (let i = 0; i < 1800; i++) { if (test())
  const roster = () => !d.getElementById('drawer-admins').hidden;
  const change = uid => w.setTestUser({uid, name:uid, email:uid+'@example.test', anon:false});
  const close = () => d.querySelector('.modal-head button').click();
+ const avatar = () => d.getElementById('menu-avatar');
+ check(!avatar().hidden && avatar().getAttribute('src') === 'https://example.invalid/avatar.png', 'Remembered avatar must be visible while Auth restores');
  d.getElementById('menu-btn').click();
  check(!d.querySelector('#account button'), 'Unknown auth must not offer sign-in');
  check(d.getElementById('account').textContent.includes('Restoring'), 'Unknown auth needs a status');
@@ -68,6 +79,16 @@ async function until(test, label) { for (let i = 0; i < 1800; i++) { if (test())
  check(roster(), 'Verified admin menu must survive locale redraw');
  d.querySelector('[data-lang="en"]').click();
  check(w.adminRequests.length === 1, 'Verified locale redraw must not refetch');
+ d.getElementById('drawer-admins').click();
+ const groups = () => Array.from(d.querySelectorAll('.wip-gate .member-group'));
+ await until(() => groups().length === 3, 'member directory');
+ check(groups()[0].textContent.includes('Test Admin') && groups()[1].textContent.includes('Tester') && groups()[2].textContent.includes('Player'), 'Each member must appear in their role group');
+ groups()[2].querySelector('button').click();
+ await until(() => groups()[1].textContent.includes('Player'), 'VIP grant');
+ const remove = groups()[1].querySelector('[aria-label$="player@example.test"]');
+ remove.click(); remove.click();
+ await until(() => groups()[2].textContent.includes('Player'), 'VIP removal');
+ close();
  const click = new w.MouseEvent('click', {bubbles:true,cancelable:true});
  wip().addEventListener('click', e => e.preventDefault(), {once:true}); wip().dispatchEvent(click);
  check(!d.querySelector('.wip-gate'), 'Verified admin must enter without gate');
@@ -102,6 +123,7 @@ async function until(test, label) { for (let i = 0; i < 1800; i++) { if (test())
  w.adminRequests[6].resolve(true); await until(roster, 'latest account');
  await w.ArcadeAuth.signOut();
  check(!roster() && d.querySelector('#account button').textContent === 'Sign in', 'Confirmed logout must render sign-in and clear admin access');
+ check(avatar().hidden && !localStorage.getItem('gamebox:menu-avatar'), 'Logout must clear the visible and remembered avatar');
 
  // Keep the original click and continue automatically exactly once after approval.
  change('admin-enter');
