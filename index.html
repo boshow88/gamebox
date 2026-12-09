@@ -96,6 +96,7 @@
                 <select class="catalog-select gb-select" id="mobile-tag-filter" aria-label="Filter games by tag"></select>
                 <select class="catalog-select gb-select game-sort" id="game-sort" aria-label="Sort by">
                     <option value="default">Default order</option>
+                    <option value="recent">Recently played</option>
                     <option value="released">Release date</option>
                     <option value="updated">Update date</option>
                     <option value="name">Name</option>
@@ -123,20 +124,23 @@
             <h3 class="drawer-label" id="drawer-account-label">Account</h3>
             <div class="account" id="account" hidden></div>
         </section>
+        <!-- Settings sit apart from the content items below; add future settings here. -->
+        <section class="drawer-section drawer-settings-section" id="drawer-settings-section">
+            <button type="button" class="drawer-item" id="drawer-personalization">Personalization</button>
+        </section>
         <section class="drawer-section" id="drawer-general-section">
             <button type="button" class="drawer-item" id="drawer-announcements">Announcements</button>
             <button type="button" class="drawer-item" id="drawer-feedback">Feedback</button>
             <button type="button" class="drawer-item" id="drawer-feedback-mine" hidden>My feedback</button>
             <p id="feedback-notification-error" class="feedback-notification-error" hidden role="status"></p>
             <button type="button" class="drawer-item" id="drawer-records">My records</button>
-            <button type="button" class="drawer-item" id="drawer-personalization">Personalization</button>
         </section>
         <section class="drawer-section drawer-admin-section" id="drawer-admin-section" aria-labelledby="drawer-admin-label" hidden>
             <h3 class="drawer-label" id="drawer-admin-label">Administration</h3>
             <button type="button" class="drawer-item" id="drawer-feedback-admin" hidden>Feedback inbox</button>
             <button type="button" class="drawer-item" id="drawer-announcements-admin" hidden>Manage announcements</button>
-            <a class="drawer-item" id="drawer-analytics-admin" href="./docs/analytics/preview.html" hidden>Monitoring</a>
             <button type="button" class="drawer-item" id="drawer-admins" hidden>Members</button>
+            <a class="drawer-item" id="drawer-analytics-admin" href="./docs/analytics/preview.html" hidden>Monitoring</a>
         </section>
     </aside>
 

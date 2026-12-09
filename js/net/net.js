@@ -51,6 +51,39 @@ function fail(err) {
         let user; // undefined = restoring, null = confirmed signed out
         let authError = null, authEpoch = 0, adminPromise = null;
         const authCbs = new Set();
+        // A member's own nickname lives in profiles/{uid}.nickname (saved from Personalization,
+        // read with the profile CloudSync already loads). This device remembers it so every
+        // page shows it from the first paint; the Google name stays as the fallback.
+        const NICKNAME_KEY = 'gamebox:nickname', NICKNAME_MAX = 20;
+        // Trimmed, single-spaced, no control characters, at most 20 characters; '' → null.
+        function cleanNickname(value) {
+            if (typeof value !== 'string') return null;
+            const text = Array.from(value.replace(/\s+/g, ' ')
+                .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').trim()).slice(0, NICKNAME_MAX).join('').trim();
+            return text || null;
+        }
+        function cachedNickname(uid) {
+            try { const entry = JSON.parse(localStorage.getItem(NICKNAME_KEY)); return entry && entry.uid === uid ? entry.name : null; }
+            catch (_) { return null; }
+        }
+        function rememberName() {
+            // Display hint only; never grants authentication or permissions.
+            try {
+                if (user && !user.anon && user.name && user.name.trim()) localStorage.setItem('gamebox:account-name', JSON.stringify({ uid: user.uid, name: user.name.trim() }));
+                else localStorage.removeItem('gamebox:account-name');
+            } catch (_) { /* Storage may be unavailable. */ }
+        }
+        function showNickname(uid, nickname) {
+            if (!user || user.anon || user.uid !== uid) return;
+            const name = nickname || user.googleName;
+            if (user.name === name) return;
+            user.name = name; rememberName();
+            window.dispatchEvent(new CustomEvent('arcade-name-change', { detail: user }));
+        }
+        // Another tab saved a new nickname.
+        window.addEventListener('storage', event => {
+            if (event.key === NICKNAME_KEY && user && !user.anon) showNickname(user.uid, cachedNickname(user.uid));
+        });
         const account = {
             ok: true,
             authState() { return authError ? 'error' : user === undefined ? 'loading' : 'ready'; },
@@ -67,15 +100,25 @@ function fail(err) {
                 return auth.currentUser ? { user: auth.currentUser } : signInAnonymously(auth);
             },
             signOut() { return signOut(auth); },
+            nicknameMax: NICKNAME_MAX,
+            cleanNickname,
+            // Called with each loaded or saved profile; null/empty falls back to the Google name.
+            applyNickname(uid, value) {
+                if (!user || user.anon || user.uid !== uid) return;   // only the signed-in account's own profile
+                const nickname = cleanNickname(value);
+                try {
+                    if (nickname) localStorage.setItem(NICKNAME_KEY, JSON.stringify({ uid, name: nickname }));
+                    else if (cachedNickname(uid) !== null) localStorage.removeItem(NICKNAME_KEY);
+                } catch (_) { /* Storage may be unavailable. */ }
+                showNickname(uid, nickname);
+            },
         };
         onAuthStateChanged(auth, (u) => {
             authEpoch++; adminPromise = null; authError = null;
-            user = u ? { uid: u.uid, name: u.displayName || null, email: u.email || null, photo: u.photoURL || null, anon: u.isAnonymous } : null;
-            // Display hint only; never grants authentication or permissions.
-            try {
-                if (user && !user.anon && user.name && user.name.trim()) localStorage.setItem('gamebox:account-name', JSON.stringify({ uid: user.uid, name: user.name.trim() }));
-                else localStorage.removeItem('gamebox:account-name');
-            } catch (_) { /* Storage may be unavailable. */ }
+            const googleName = u ? u.displayName || null : null;
+            user = u ? { uid: u.uid, name: (!u.isAnonymous && cachedNickname(u.uid)) || googleName, googleName,
+                email: u.email || null, photo: u.photoURL || null, anon: u.isAnonymous } : null;
+            rememberName();
             [...authCbs].forEach(fn => { if (!authCbs.has(fn)) return; try { fn(user); } catch (err) { console.warn('[ArcadeNet] auth subscriber:', err); } });
         }, (error) => {
             authError = error; authEpoch++; adminPromise = null;

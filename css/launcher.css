@@ -86,6 +86,8 @@ button { font-family: inherit; cursor: pointer; }
     text-align: center;
     margin-bottom: var(--space-xl);
 }
+/* Title and tagline are a logo, not text to edit or select: keep the arrow cursor. */
+.app-title, .app-subtitle { cursor: default; user-select: none; -webkit-user-select: none; }
 
 .app-title {
     width: fit-content;
@@ -192,7 +194,6 @@ button { font-family: inherit; cursor: pointer; }
 }
 .account[hidden] { display: none; }
 .account-message { flex-basis: 100%; font-size: 0.82rem; color: var(--text-secondary); }
-.account-note { margin: 0; font-size: 0.76rem; line-height: 1.45; color: var(--text-muted); }
 
 .account-avatar {
     width: 26px;
@@ -203,9 +204,11 @@ button { font-family: inherit; cursor: pointer; }
 }
 
 .account-name {
+    /* Fills the row (basis 0, so a long name never wraps the button below it). */
+    flex: 1 1 0;
+    min-width: 0;
     font-size: 0.82rem;
     color: var(--text-secondary);
-    max-width: 10ch;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -317,6 +320,29 @@ button { font-family: inherit; cursor: pointer; }
 }
 
 .game-sort { flex: none; font-size: .86rem; }
+/* Sort icon on the left (lucide arrow-up-down), so the menu reads as "sort" whatever
+   option it shows; the chevron stays on the right. Beats .gb-select's single image. */
+.gb-select.game-sort {
+    padding-left: 34px;
+    background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23aab3c2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21 16-4 4-4-4'/%3E%3Cpath d='M17 20V4'/%3E%3Cpath d='m3 8 4-4 4 4'/%3E%3Cpath d='M7 4v16'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23aab3c2' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat, no-repeat;
+    background-position: left 11px center, right 12px center;
+    background-size: 15px 15px, 14px 14px;
+}
+/* Wide screens: the sort menu gets a fixed-width column and an empty twin on the
+   left, so the tag chips centre on the page rather than in the space beside it. */
+@media (min-width: 601px) {
+    .catalog-controls {
+        --sort-width: 11.5rem;
+        display: grid;
+        grid-template-columns: var(--sort-width) minmax(0, 1fr) var(--sort-width);
+    }
+    html[lang="zh-Hant"] .catalog-controls { --sort-width: 8.5rem; }
+    .catalog-controls .tag-filter { grid-column: 2; }
+    .catalog-controls .game-sort { grid-column: 3; width: 100%; }
+}
 
 .tag-filter {
     display: flex;
@@ -364,6 +390,8 @@ button { font-family: inherit; cursor: pointer; }
 .games-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    /* Every row as tall as the tallest card, so all cards share one height. */
+    grid-auto-rows: 1fr;
     gap: var(--space-lg);
 }
 
@@ -376,7 +404,7 @@ button { font-family: inherit; cursor: pointer; }
         var(--bg-card));
     border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
-    padding: var(--space-lg);
+    padding: var(--space-lg) var(--space-lg) 36px;
     overflow: hidden;
     transition: transform var(--transition-fast), border-color var(--transition-fast),
         box-shadow var(--transition-fast);
@@ -439,12 +467,20 @@ button { font-family: inherit; cursor: pointer; }
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    margin-top: var(--space-md);
+    /* Pinned to the bottom (above the footer): tags sit at the same height on every
+       card however many lines the description takes. */
+    margin-top: auto;
+    padding-top: var(--space-lg);
+    /* One tag row tall: should a narrow card ever wrap, the extra row spills into the
+       bottom padding instead of lifting the first row above the other cards'. */
+    height: calc(var(--space-lg) + 24px);
+    align-content: flex-start;
 }
 
 .tag {
     display: inline-block;
-    padding: 2px 9px;
+    padding: 2px 7px;
+    line-height: 18px;
     border-radius: var(--radius-pill);
     font-size: 0.72rem;
     background: var(--bg-chip);
@@ -452,18 +488,15 @@ button { font-family: inherit; cursor: pointer; }
     border: 1px solid var(--border-light);
 }
 
-.game-card-footer {
-    margin-top: auto;
-    padding-top: var(--space-md);
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-}
-
-.game-update-date {
-    margin-inline-end: auto;
-    color: var(--text-secondary);
-    font-size: 0.75rem;
+.game-card-date {
+    /* Date sorts only: a quiet corner note, positioned outside the card's flow. */
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    color: var(--text-muted);
+    font-size: 0.72rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
 }
 
 .badge {
@@ -480,6 +513,13 @@ button { font-family: inherit; cursor: pointer; }
     white-space: nowrap;
 }
 
+.tag.badge-wip {
+    margin-left: auto;
+    font-weight: 600;
+    background: color-mix(in srgb, #f59e0b 18%, transparent);
+    color: #fbbf24;
+    border-color: color-mix(in srgb, #f59e0b 42%, transparent);
+}
 .badge.badge-wip {
     background: color-mix(in srgb, #f59e0b 18%, transparent);
     color: #fbbf24;
@@ -614,7 +654,6 @@ button { font-family: inherit; cursor: pointer; }
     border-top: 1px solid var(--border-color);
 }
 .drawer-admin-section[hidden] { display: none; }
-.drawer-admin-section .drawer-label { color: var(--text-secondary); }
 
 .drawer-item {
     appearance: none;
@@ -634,6 +673,39 @@ button { font-family: inherit; cursor: pointer; }
 }
 .drawer-item:active { background: var(--bg-hover); }
 .drawer-item:focus-visible, .drawer-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Menu icons (lucide, drawn as masks in the text colour so labels can be rewritten
+   freely by whichever script owns them). */
+.drawer-item { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.drawer-item[hidden] { display: none; }
+.drawer-item::before {
+    content: "";
+    flex: none;
+    width: 16px;
+    height: 16px;
+    background-color: currentColor;
+    opacity: 0.75;
+    -webkit-mask: var(--drawer-icon) center / contain no-repeat;
+    mask: var(--drawer-icon) center / contain no-repeat;
+}
+#drawer-personalization { --drawer-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 7h-9'/%3E%3Cpath d='M14 17H5'/%3E%3Ccircle cx='17' cy='17' r='3'/%3E%3Ccircle cx='7' cy='7' r='3'/%3E%3C/svg%3E"); } /* sliders-horizontal */
+#drawer-announcements { --drawer-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 11 18-5v12L3 14v-3z'/%3E%3Cpath d='M11.6 16.8a3 3 0 1 1-5.8-1.6'/%3E%3C/svg%3E"); } /* megaphone */
+#drawer-feedback { --drawer-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'/%3E%3C/svg%3E"); } /* message-square */
+#drawer-feedback-mine { --drawer-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='22 12 16 12 14 15 10 15 8 12 2 12'/%3E%3Cpath d='M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'/%3E%3C/svg%3E"); } /* inbox */
+#drawer-records { --drawer-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9H4.5a2.5 2.5 0 0 1 0-5H6'/%3E%3Cpath d='M18 9h1.5a2.5 2.5 0 0 0 0-5H18'/%3E%3Cpath d='M4 22h16'/%3E%3Cpath d='M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22'/%3E%3Cpath d='M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22'/%3E%3Cpath d='M18 2H6v7a6 6 0 0 0 12 0V2Z'/%3E%3C/svg%3E"); } /* trophy */
+#drawer-feedback-admin { --drawer-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z'/%3E%3Cpath d='M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1'/%3E%3C/svg%3E"); } /* messages-square */
+#drawer-announcements-admin { --drawer-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7'/%3E%3Cpath d='M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z'/%3E%3C/svg%3E"); } /* square-pen */
+#drawer-admins { --drawer-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='9' cy='7' r='4'/%3E%3Cpath d='M22 21v-2a4 4 0 0 0-3-3.87'/%3E%3Cpath d='M16 3.13a4 4 0 0 1 0 7.75'/%3E%3C/svg%3E"); } /* users */
+#drawer-analytics-admin { --drawer-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3v16a2 2 0 0 0 2 2h16'/%3E%3Cpath d='m19 9-5 5-4-4-3 3'/%3E%3C/svg%3E"); } /* chart-line */
+/* Administration reads as a separate area: a faint amber tint on its items. */
+.drawer-admin-section .drawer-item {
+    background: color-mix(in srgb, #f59e0b 7%, var(--bg-tertiary));
+    border-color: color-mix(in srgb, #f59e0b 24%, var(--border-color));
+}
+@media (hover: hover) {
+    .drawer-admin-section .drawer-item:hover { background: color-mix(in srgb, #f59e0b 12%, var(--bg-hover)); border-color: #f59e0b; }
+}
+.drawer-admin-section .drawer-label { color: #fbbf24; }
 
 /* Shared modal shell for the records overview and feedback inbox. Sits above the
    drawer (which stays open behind it) thanks to the .wip-gate z-index. */
@@ -720,7 +792,11 @@ button { font-family: inherit; cursor: pointer; }
 
 /* Member directory and role controls. */
 .member-group { display: grid; gap: var(--space-sm); }
-.member-action { align-self: flex-end; }
+/* Name and email on the left, the role button beside them rather than on its own line. */
+.member-row { flex-direction: row; align-items: center; gap: var(--space-md); }
+.member-info { display: grid; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.member-info .fb-text, .member-info .fb-meta { overflow-wrap: anywhere; }
+.member-row .fb-del, .member-row .member-action { flex: none; align-self: center; white-space: nowrap; }
 .admin-add {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -787,6 +863,8 @@ button { font-family: inherit; cursor: pointer; }
     .catalog-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
     #mobile-tag-filter { display: block; }
     .catalog-select { min-height: 44px; font-size: 1rem; }
+    /* Phones: half-width menus, so the sort icon and chevron sit closer to the text. */
+    .gb-select.game-sort { padding-left: 30px; padding-right: 28px; background-position: left 9px center, right 9px center; }
     .drawer { width: min(86vw, 320px); }
     /* Phones: give dialog content the width instead of the frame. */
     .modal-card { padding: var(--space-md); }

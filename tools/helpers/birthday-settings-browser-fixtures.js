@@ -4,7 +4,7 @@ const accountStub = `
 const query = new URLSearchParams(location.search), callbacks = [];
 if (query.has('testAccount')) sessionStorage.setItem('birthday-test-user', query.get('testAccount'));
 const uid = sessionStorage.getItem('birthday-test-user') || 'settings-browser';
-let user = { uid, anon: query.has('anonymous'), name: 'Alex <b>Player</b>', photo: null };
+let user = { uid, anon: query.has('anonymous'), name: 'Alex <b>Player</b>', googleName: 'Alex <b>Player</b>', photo: null };
 const key = id => 'birthday-settings-fixture:' + id;
 function profile(id) { return JSON.parse(localStorage.getItem(key(id)) || JSON.stringify({ birthday: { month: 11, day: 4 }, birthdayEnabled: false, birthdayUpdatedAt: 1234567, recordsMigratedAt: Date.now() })); }
 window.profileReads = 0; window.profileWrites = 0; window.signInCalls = 0;
@@ -15,7 +15,7 @@ window.ArcadeNet = { ok: true, currentUser: () => user, onAuth: fn => { callback
   get: async id => { window.profileReads++; return profile(id); },
   save: async (_id, data) => { if ('birthday' in data) throw Error('Score sync overwrote birthday'); },
   saveFields: (id, data) => {
-   if (Object.keys(data).join(',') !== 'birthday') throw Error('Birthday saves must not write or clean up extra metadata');
+   if (!['birthday', 'nickname'].includes(Object.keys(data).join(','))) throw Error('Settings saves must write one field and no extra metadata');
    if (window.failSave) return Promise.reject(Error('Simulated write failure'));
    const save = () => { window.profileWrites++; localStorage.setItem(key(id), JSON.stringify(Object.assign(profile(id), data))); };
    if (window.deferSave) return new Promise(resolve => { window.finishSave = () => { save(); resolve(); }; });
@@ -24,6 +24,12 @@ window.ArcadeNet = { ok: true, currentUser: () => user, onAuth: fn => { callback
  },
  signInGoogle: async () => { window.signInCalls++; window.setTestUser({ uid, anon: false, name: 'Alex', photo: null }); }, signOut: async () => window.setTestUser(null),
  isAdmin: async () => false, feedback: async () => { throw Error('Unexpected feedback'); },
+ // Same contract as js/net/net.js: the profile's nickname, else the Google name.
+ nicknameMax: 20, cleanNickname: value => typeof value === 'string' && value.replace(/\\s+/g, ' ').trim() || null,
+ applyNickname: (id, value) => {
+  const name = window.ArcadeNet.cleanNickname(value) || user.googleName || user.name;
+  if (user && user.uid === id && user.name !== name) { user.name = name; window.dispatchEvent(new CustomEvent('arcade-name-change')); }
+ },
 };
 window.dispatchEvent(new CustomEvent('arcade-net-ready'));
 `;
@@ -75,6 +81,20 @@ function set(input, value, win) { input.value = String(value); input.dispatchEve
  await until(() => win.profileWrites === 2 && !doc.getElementById('birthday-remove'), 'delete birthday');
  if (win.getFixtureProfile().birthday !== null || win.profileReads !== 1) throw Error('Deletion failed or added reads');
  if (win.getFixtureProfile().birthdayEnabled !== false || win.getFixtureProfile().birthdayUpdatedAt !== 1234567) throw Error('Deleting the birthday must leave unrelated fields untouched');
+ // Nickname: saved to the profile alone, shown in the menu at once; empty goes back to the Google name.
+ const nick = doc.getElementById('nickname-input'), shown = () => doc.querySelector('#account .account-name').textContent;
+ if (nick.value !== '' || nick.placeholder !== 'Alex <b>Player</b>') throw Error('Nickname must start empty with the Google name as placeholder');
+ nick.value = '  Night   Owl '; nick.dispatchEvent(new win.Event('input', { bubbles: true }));
+ doc.getElementById('nickname-form').requestSubmit();
+ await until(() => win.profileWrites === 3 && shown() === 'Night Owl', 'save nickname');
+ if (win.getFixtureProfile().nickname !== 'Night Owl' || win.getFixtureProfile().birthday !== null || win.profileReads !== 1) throw Error('Nickname save wrote the wrong fields or read again');
+ if (doc.getElementById('nickname-input').value !== 'Night Owl') throw Error('Saved nickname must stay in the field');
+ doc.getElementById('nickname-form').requestSubmit(); await sleep(50);
+ if (win.profileWrites !== 3) throw Error('Saving an unchanged nickname must not write');
+ doc.getElementById('nickname-input').value = ' '; doc.getElementById('nickname-input').dispatchEvent(new win.Event('input', { bubbles: true }));
+ doc.getElementById('nickname-form').requestSubmit();
+ await until(() => win.profileWrites === 4 && shown() === 'Alex <b>Player</b>', 'clear nickname');
+ if (win.getFixtureProfile().nickname !== null) throw Error('Clearing the nickname must store null');
  set(doc.getElementById('birthday-month'), 1, win); set(doc.getElementById('birthday-day'), 2, win);
  win.deferSave = true; doc.getElementById('birthday-manual-form').requestSubmit();
  win.setTestUser({ uid: 'settings-b', anon: false, name: 'B', photo: null });
@@ -106,7 +126,7 @@ function set(input, value, win) { input.value = String(value); input.dispatchEve
   if (d.getElementById('birthday-gate').hidden || !d.getElementById('birthday-notice').hidden || d.querySelector('.birthday-cake-stage')) throw Error('Birthday-only access was bypassed for ' + id);
   page.remove();
  }
- document.getElementById('result').textContent = 'PASS: optional month/day settings without a checkbox, no exposed ceremony entry, deletion, write failure, no extra reads, account isolation, deferred auto-entry and birthday-only URL eligibility.';
+ document.getElementById('result').textContent = 'PASS: nickname save/clear without extra writes, optional month/day settings without a checkbox, no exposed ceremony entry, deletion, write failure, no extra reads, account isolation, deferred auto-entry and birthday-only URL eligibility.';
 })().catch(error => { document.getElementById('result').textContent = 'FAIL: ' + error.stack; });
 </script>`;
 module.exports = { accountStub, runner };

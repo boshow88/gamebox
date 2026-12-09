@@ -52,6 +52,7 @@ async function until(test, label) { for (let i = 0; i < 1800; i++) { if (test())
  const wip = () => d.querySelector('.badge-wip').closest('a');
  const adminSection = d.getElementById('drawer-admin-section');
  const generalSection = d.getElementById('drawer-general-section');
+ const settingsSection = d.getElementById('drawer-settings-section');
  const roster = () => !adminSection.hidden && !d.getElementById('drawer-admins').hidden;
  const labels = section => Array.from(section.querySelectorAll('.drawer-item'), item => item.textContent.trim()).join(' | ');
  const change = uid => w.setTestUser({uid, name:uid, email:uid+'@example.test', anon:false});
@@ -82,8 +83,10 @@ async function until(test, label) { for (let i = 0; i < 1800; i++) { if (test())
  d.querySelector('[data-lang="zh"]').click();
  check(roster(), 'Verified admin menu must survive locale redraw');
  check(d.getElementById('drawer-admin-label').textContent === '管理員專區', 'The admin section must use the Chinese label');
- check(labels(generalSection) === '公告欄 | 我的紀錄 | 我的意見 | 個人化設定 | 意見箱', 'General items must sort by stroke order');
- check(labels(adminSection) === '公告管理 | 意見箱（管理） | 會員管理 | 監控面板', 'Admin items must sort by stroke order');
+ check(labels(settingsSection) === '個人化設定', 'Settings sit in their own section above the content items');
+ check(labels(generalSection) === '公告欄 | 意見箱 | 我的意見 | 我的紀錄', 'General items keep their fixed order');
+ check(labels(adminSection) === '意見箱（管理） | 公告管理 | 會員管理 | 監控面板', 'Admin items keep their fixed order');
+ check(settingsSection.nextElementSibling === generalSection, 'Settings come right before the content items');
  for (const id of ['drawer-feedback-admin', 'drawer-announcements-admin', 'drawer-analytics-admin', 'drawer-admins']) {
   check(adminSection.contains(d.getElementById(id)), id + ' must be grouped under Administration');
  }
@@ -105,8 +108,8 @@ async function until(test, label) { for (let i = 0; i < 1800; i++) { if (test())
  for (const width of ['320px', '390px', '900px']) { f.style.width = width; checkRolePicker(); }
  close();
  d.querySelector('[data-lang="en"]').click();
- check(labels(generalSection) === 'Announcements | Feedback | My feedback | My records | Personalization', 'General items must sort alphabetically');
- check(labels(adminSection) === 'Feedback inbox | Manage announcements | Members | Monitoring', 'Admin items must sort alphabetically');
+ check(labels(generalSection) === 'Announcements | Feedback | My feedback | My records', 'General items keep their fixed order in English');
+ check(labels(adminSection) === 'Feedback inbox | Manage announcements | Members | Monitoring', 'Admin items keep their fixed order in English');
  check(w.adminRequests.length === 1, 'Verified locale redraw must not refetch');
  d.getElementById('drawer-admins').click();
  const groups = () => Array.from(d.querySelectorAll('.wip-gate .member-group'));

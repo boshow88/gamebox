@@ -217,6 +217,25 @@
     function bucketSet(scope, arr) { wr(BUCKET + scope, arr); }
     function bucketHasRecords(scope) { var a = bucketGet(scope); return !!(a && a.some(function (r) { return !isEmpty(r); })); }
 
+    // --- recently played (launcher sort) ----------------------------------------
+    // js/site-analytics.js stamps each game page open into RECENT_KEY under the live
+    // scope ('guest' or a uid), so a guest's list never mixes into an account. A signed-in
+    // account's list also lives in profiles/{uid}.recentGames and follows the player: it
+    // rides on the profile read/write below, adding no read and a write only when changed.
+    var RECENT_KEY = 'gamebox:recent-games';
+    function cleanRecent(map) {
+        var limit = Date.now() + 86400000, list = [];
+        Object.keys(map && typeof map === 'object' ? map : {}).forEach(function (file) {
+            var at = map[file];
+            if (/^[a-z0-9-]{1,40}\.html$/.test(file) && typeof at === 'number' && isFinite(at) && at > 0 && at < limit) list.push([file, Math.floor(at)]);
+        });
+        // Newest first: a stable order, so two equal lists also compare equal as JSON.
+        list.sort(function (a, b) { return b[1] - a[1] || (a[0] < b[0] ? -1 : 1); });
+        var out = {}; list.slice(0, 100).forEach(function (entry) { out[entry[0]] = entry[1]; });
+        return out;
+    }
+    function mergeRecent(a, b) { return cleanRecent(mergeMap(a, b, Math.max)); }
+
     // --- state + callbacks -----------------------------------------------------
     var appliedCbs = [], claimCbs = [], claimOffered = false, pendingOffer = null;
     var profileCbs = [], lastProfile = null;
@@ -225,6 +244,8 @@
         var current = account();
         if (!current || current.uid !== uid) return;
         lastProfile = { uid: uid, data: profile };
+        // The profile is the nickname's source of truth: show it (or the Google name) everywhere.
+        var N = net(); if (N && N.applyNickname) N.applyNickname(uid, profile && profile.nickname);
         profileCbs.forEach(function (fn) { try { fn(profile, uid); } catch (e) { /* ignore */ } });
     }
     function fireApplied() { appliedCbs.forEach(function (fn) { try { fn(); } catch (e) { /* ignore */ } }); }
@@ -260,7 +281,13 @@
             if (dels) Object.keys(dels).forEach(function (g) { games[g] = games[g] || {}; games[g].bests = Object.assign(games[g].bests || {}, dels[g]); });   // fold in deleteField() sentinels so the merge-save drops the removed cloud keys
             var save = { games: games, name: acct.name || null };
             if (runMigr) save.recordsMigratedAt = migrationsLatestAt();
-            if (Object.keys(games).length || runMigr) { try { N.profile.save(acct.uid, save); } catch (e) { /* ignore */ } }
+            // Recently played: newest time per game from this device and the cloud.
+            var allRecent = rd(RECENT_KEY, {}) || {}, localRecent = cleanRecent(allRecent[acct.uid]), cloudRecent = cleanRecent(prof.recentGames);
+            var recent = mergeRecent(localRecent, cloudRecent);
+            if (JSON.stringify(recent) !== JSON.stringify(localRecent)) { allRecent[acct.uid] = recent; wr(RECENT_KEY, allRecent); changed = true; }
+            var recentChanged = JSON.stringify(recent) !== JSON.stringify(cloudRecent);
+            if (recentChanged) save.recentGames = recent;
+            if (Object.keys(games).length || runMigr || recentChanged) { try { N.profile.save(acct.uid, save); } catch (e) { /* ignore */ } }
             if (changed) fireApplied();
             if (epoch === profileEpoch) {
                 // A read started before an acknowledged settings save must not
@@ -302,7 +329,7 @@
         var acct = account(), N = net(), epoch = profileEpoch;
         if (!acct || expectedUid && acct.uid !== expectedUid) return Promise.reject(new Error('profile/account-changed'));
         // Keep score payloads under the record engine; this API saves flat metadata.
-        var allowed = ['birthday'];
+        var allowed = ['birthday', 'nickname'];
         if (!patch || Object.keys(patch).some(function (key) { return allowed.indexOf(key) === -1; })) return Promise.reject(new Error('profile/invalid-fields'));
         var save = Object.assign({}, patch);
         if (!N.profile.saveFields) return Promise.reject(new Error('profile/unavailable'));

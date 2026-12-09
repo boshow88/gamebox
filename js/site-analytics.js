@@ -138,6 +138,22 @@
 
     const script = document.currentScript;
     const page = script.dataset.analyticsPage;
+
+    // Not a statistic: the launcher's "Recently played" sort. Every game page loads this
+    // script, so it stamps when this game was last opened, under whoever the device's
+    // records belong to now ('guest' or a uid, see js/cloud-sync.js). Stays on the device;
+    // CloudSync copies a signed-in account's list into its own profile.
+    if (page && page !== 'home') {
+        try {
+            const scope = localStorage.getItem('arcadeGames:activeScope') || 'guest';
+            const all = JSON.parse(localStorage.getItem('gamebox:recent-games')) || {};
+            const mine = all[scope] && typeof all[scope] === 'object' ? all[scope] : {};
+            mine[location.pathname.split('/').pop()] = Date.now();
+            all[scope] = mine;
+            localStorage.setItem('gamebox:recent-games', JSON.stringify(all));
+        } catch (_) { /* Storage may be unavailable; the sort then falls back to the default order. */ }
+    }
+
     if (!page || !/^https?:$/.test(location.protocol) || !window.crypto?.randomUUID) return;
 
     const root = new URL('../', script.src);

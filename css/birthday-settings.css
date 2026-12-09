@@ -1,19 +1,38 @@
-/* Optional account personalization inside the launcher's shared modal shell. */
-.personalization-settings { display: grid; gap: 24px; }
-.personalization-section h2 { margin: 0 0 12px; color: var(--text-primary); font-size: 16px; }
-.personalization-note, .personalization-summary { margin: 0 0 14px; font-size: 13px; line-height: 1.8; color: var(--text-secondary); overflow-wrap: anywhere; }
-.personalization-summary { color: var(--text-primary); }
-.personalization-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; max-width: 100%; padding: 10px 14px; margin-bottom: 10px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-elevated); color: var(--text-primary); font: inherit; font-size: 13px; line-height: 1.6; text-align: center; cursor: pointer; }
+/* Account personalization inside the launcher's shared modal shell. Each setting is
+   one compact block: a title row with its current value, one row of controls, a note. */
+.personalization-settings { display: grid; gap: 0; }
+.personalization-section { display: grid; gap: 10px; padding: 16px 0; border-top: 1px solid var(--border-color); }
+.personalization-section:first-child { padding-top: 0; border-top: 0; }
+.personalization-head { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.personalization-section h2 { margin: 0; color: var(--text-primary); font-size: 15px; }
+.personalization-current { flex: 1 1 auto; min-width: 0; color: var(--text-secondary); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.personalization-note { margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--text-muted); overflow-wrap: anywhere; }
+.personalization-status { min-height: 20px; margin: 0; font-size: 13px; line-height: 1.6; color: var(--text-secondary); }
+.personalization-status:empty { display: none; }
+
+/* Controls and their save button share one row. */
+.personalization-inline { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin: 0; }
+.personalization-date { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+.personalization-date label { display: block; min-width: 0; }
+.personalization-input,
+.personalization-date select { box-sizing: border-box; width: 100%; min-height: 42px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background-color: var(--bg-elevated); color: var(--text-primary); color-scheme: dark; font: inherit; font-size: 16px; }
+.personalization-input { padding: 8px 12px; }
+.personalization-input::placeholder { color: var(--text-muted); }
+.personalization-date select { padding: 8px 32px 8px 12px; }
+.personalization-date option { background: var(--bg-elevated); color: var(--text-primary); }
+.personalization-input:disabled, .personalization-date select:disabled { opacity: .6; }
+
+.personalization-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-height: 42px; max-width: 100%; padding: 8px 16px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-elevated); color: var(--text-primary); font: inherit; font-size: 13px; line-height: 1.4; text-align: center; white-space: nowrap; cursor: pointer; }
+.personalization-section > .personalization-button { justify-self: start; }
 .personalization-button:hover { border-color: var(--accent); }
 .personalization-button.primary { border-color: var(--accent); color: var(--accent); }
-.personalization-button.danger { color: #f0a4a4; }
 .personalization-button:disabled { cursor: default; opacity: .5; }
-.personalization-button:focus-visible, .personalization-settings select:focus-visible, .personalization-settings input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.personalization-form { margin: 20px 0 12px; }
-.personalization-form fieldset { min-width: 0; padding: 14px; margin: 0; border: 1px solid var(--border-color); border-radius: var(--radius-md); }
-.personalization-form legend { padding: 0 6px; color: var(--text-secondary); font-size: 12px; }
-.personalization-date { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
-.personalization-date label { display: flex; flex-direction: column; gap: 7px; color: var(--text-secondary); font-size: 13px; }
-.personalization-date select { width: 100%; min-height: 44px; padding: 8px 36px 8px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background-color: var(--bg-elevated); color: var(--text-primary); color-scheme: dark; font: inherit; font-size: 16px; }
-.personalization-date option { background: var(--bg-elevated); color: var(--text-primary); }
-.personalization-status { min-height: 20px; margin: 8px 0 0; font-size: 13px; line-height: 1.8; color: var(--text-secondary); }
+
+/* Small text action in a title row (delete the birthday). */
+.personalization-link { margin-left: auto; flex: none; padding: 2px 0; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.personalization-link.danger:hover, .personalization-link.danger:focus-visible, .personalization-link.armed { color: #f0a4a4; }
+.personalization-link:disabled { cursor: default; opacity: .5; }
+
+.personalization-button:focus-visible, .personalization-link:focus-visible, .personalization-settings select:focus-visible, .personalization-settings input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

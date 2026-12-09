@@ -36,6 +36,7 @@ function fixture({ delayed, initial = admin, failed, holdAuth = false, legacyMod
     if (legacyMode) storage.set('gamebox:auth-ab-test:v1', JSON.stringify({mode:legacyMode,events:[]}));
     const localStorage = { getItem: key => storage.get(key) || null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) };
     const window = { FIREBASE_READY: true, FIREBASE_CONFIG: {}, FIREBASE_ROOMS: { databaseURL: 'https://fixture.firebaseio.com/' },
+        addEventListener() {},   // net.js listens for nickname changes from other tabs
         dispatchEvent(event) {
             events.push(event.type);
             if (event.type === 'arcade-auth-ready' && window.ArcadeAuth.ok) window.ArcadeAuth.onAuth(() => { times.delivered = Math.round(performance.now() - started); });
@@ -62,6 +63,25 @@ function fixture({ delayed, initial = admin, failed, holdAuth = false, legacyMod
     assert(slow.times.delivered < 800, 'Auth must be delivered before the held Firestore download');
     slow.gate.resolve(); await slow.boot;
     console.log('PASS: 800 ms Firestore hold does not block Auth:', JSON.stringify(slow.times));
+
+    // Nickname: the profile's value renames the account at once and is remembered on this
+    // device for the next start; empty or missing falls back to the Google name.
+    {
+        const N = slow.window.ArcadeAuth, names = [], dispatch = slow.window.dispatchEvent;
+        slow.window.dispatchEvent = event => { if (event.type === 'arcade-name-change') names.push(N.currentUser().name); dispatch(event); };
+        assert.equal(N.currentUser().googleName, 'Admin');
+        N.applyNickname(admin.uid, '  Night \t Owl ');
+        assert.equal(N.currentUser().name, 'Night Owl'); assert.deepEqual(names, ['Night Owl']);
+        assert.equal(JSON.parse(slow.storage.get('gamebox:nickname')).name, 'Night Owl');
+        assert.equal(JSON.parse(slow.storage.get('gamebox:account-name')).name, 'Night Owl');
+        N.applyNickname(admin.uid, 'Night Owl'); assert.equal(names.length, 1, 'An unchanged nickname must not announce a change');
+        N.applyNickname('someone-else', 'Intruder'); assert.equal(N.currentUser().name, 'Night Owl', 'Another uid must not rename this account');
+        assert.equal(JSON.parse(slow.storage.get('gamebox:nickname')).name, 'Night Owl', 'Another uid must not replace the remembered nickname');
+        N.applyNickname(admin.uid, null);
+        assert.equal(N.currentUser().name, 'Admin'); assert.equal(slow.storage.has('gamebox:nickname'), false);
+        slow.window.dispatchEvent = dispatch;
+        console.log('PASS: nickname applies, persists per account and falls back to the Google name');
+    }
     assert.equal(slow.downloads.includes('firebase-database.js'), false, 'Homepage must not download RTDB');
     assert.equal(slow.defaultAuthCalls(), 1, 'Always use SDK default initialization for Safari/Home Screen popup support');
     slow.window.ArcadeAuth.signInGoogle();

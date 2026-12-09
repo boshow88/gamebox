@@ -143,14 +143,15 @@
             filterGames: 'Filter games by tag',
             gameSort: 'Sort by',
             sort_default: 'Default order',
+            sort_recent: 'Recently played',
             sort_released: 'Release date',
             sort_updated: 'Update date',
             sort_name: 'Name',
             sort_color: 'Color',
             listedOn: 'Listed',
+            playedOn: 'Played',
             updatedOn: 'Updated',
             signIn: 'Sign in',
-            dataNote: 'Signed-in members: we count how often and how long you play each game, so we can improve GameBox. Only admins can see it.',
             signingIn: 'Signing in…',
             signInCancelled: 'Sign-in was cancelled. You can try again.',
             signInBlocked: 'The sign-in window was blocked. Allow pop-ups for this site, then try again.',
@@ -170,7 +171,6 @@
             claimNote2: 'They\u2019ll be bound to this account and synced to your devices (hidden once you sign out). Each game is claimed only once; games you\u2019ve already played are left untouched.',
             claimYes: 'Add them',
             claimNo: 'No thanks',
-            playable: 'Playable',
             wip: 'WIP',
             wipGateMsg: 'This one is still being built \u2014 it isn\u2019t open yet.',
             wipGateStay: 'I\u2019ll wait',
@@ -236,7 +236,7 @@
             tag_action: 'Action',
             tag_casual: 'Casual',
             tag_progression: 'Progression',
-            tag_timeattack: 'Time-Attack',
+            tag_timeattack: 'Timed',
             tag_single: 'Single',
             tag_multi: 'Multiplayer',
 
@@ -307,14 +307,15 @@
             filterGames: '依分類篩選遊戲',
             gameSort: '排序',
             sort_default: '預設',
-            sort_released: '最新',
-            sort_updated: '更新',
+            sort_recent: '最近玩過',
+            sort_released: '最新上架',
+            sort_updated: '最近更新',
             sort_name: '名稱',
-            sort_color: '色彩',
+            sort_color: '色系',
             listedOn: '上架',
+            playedOn: '上次玩',
             updatedOn: '更新',
             signIn: '登入',
-            dataNote: '登入後會記錄你各遊戲的遊玩次數和時間，用來改進 GameBox，只有管理員看得到。',
             signingIn: '登入中…',
             signInCancelled: '已取消登入，可以再試一次。',
             signInBlocked: '登入視窗遭到阻擋，請允許此網站開啟彈出式視窗後再試。',
@@ -334,7 +335,6 @@
             claimNote2: '歸入後會綁定在此帳號並同步到你的其他裝置，登出後就不會再顯示；每個遊戲只歸入一次，已經玩過的不受影響。',
             claimYes: '歸入帳號',
             claimNo: '不用',
-            playable: '可玩',
             wip: '開發中',
             wipGateMsg: '這款還在開發中，還沒對外開放。',
             wipGateStay: '再等等',
@@ -578,7 +578,7 @@
     })();
     var activeTag = null; // null = show all
     var SORT_KEY = 'gamebox:launcher-sort';
-    var sortOptions = ['default', 'released', 'updated', 'name', 'color'];
+    var sortOptions = ['default', 'recent', 'released', 'updated', 'name', 'color'];
     var activeSort = 'default';
     try {
         var savedSort = localStorage.getItem(SORT_KEY);
@@ -588,6 +588,21 @@
         released: window.GameBoxGameReleases || {},
         updated: window.GameBoxGameUpdates || {}
     };
+    // When each game was last opened by whoever this device's records belong to now
+    // (js/site-analytics.js writes it, js/cloud-sync.js syncs an account's list).
+    function recentDates() {
+        var out = {};
+        try {
+            var scope = localStorage.getItem('arcadeGames:activeScope') || 'guest';
+            var mine = (JSON.parse(localStorage.getItem('gamebox:recent-games')) || {})[scope] || {};
+            GAMES.forEach(function (g) {
+                var at = mine[g.href.split('/').pop()];
+                if (typeof at === 'number' && isFinite(at) && at > 0) out[g.href] = new Date(at).toISOString();
+            });
+        } catch (_) { /* Unreadable storage: nothing counts as played. */ }
+        return out;
+    }
+    function sortDates() { return activeSort === 'recent' ? recentDates() : gameDates[activeSort]; }
     var query = '';       // lower-cased search text; '' = no search
     var adminUnlock = false, vipUnlock = false;
     var accountUser;              // undefined = restoring; null = confirmed signed out
@@ -628,7 +643,7 @@
             if (activeTag && g.tags.indexOf(activeTag) === -1) return false;
             return matchesQuery(g);
         });
-        var dates = gameDates[activeSort];
+        var dates = sortDates();
         if (dates) {
             return games.sort(function (a, b) {
                 var aTime = Date.parse(dates[a.href]) || 0;
@@ -660,18 +675,6 @@
         { id: 'drawer-analytics-admin', label: 'analyticsTitle', admin: true },
         { id: 'drawer-admins', label: 'membersTitle', admin: true, open: function () { showMemberDirectory(); } },
     ];
-
-    function sortDrawerItems() {
-        var collator = new Intl.Collator(lang === 'zh' ? 'zh-Hant-TW-u-co-stroke' : 'en');
-        document.querySelectorAll('#drawer-general-section, #drawer-admin-section').forEach(function (section) {
-            var items = Array.from(section.querySelectorAll('.drawer-item'));
-            items.sort(function (a, b) { return collator.compare(a.textContent.trim(), b.textContent.trim()); });
-            section.append.apply(section, items);
-        });
-        var inbox = document.getElementById('drawer-feedback-mine');
-        var notice = document.getElementById('feedback-notification-error');
-        if (inbox && notice) inbox.after(notice);
-    }
 
     function renderChrome() {
         document.documentElement.lang = (lang === 'zh') ? 'zh-Hant' : 'en';
@@ -705,7 +708,6 @@
         if (personalization) personalization.refreshLocale();
         if (feedback) feedback.refreshLocale();
         if (announcements) announcements.refreshLocale();
-        sortDrawerItems();
         if (notifications) notifications.refresh();
     }
 
@@ -783,11 +785,18 @@
             return;
         }
         none.hidden = true;
-        var dates = gameDates[activeSort];
-        var dateFormat = dates && new Intl.DateTimeFormat(
-            lang === 'zh' ? 'zh-TW' : 'en', { dateStyle: 'medium', timeZone: 'Asia/Taipei' }
-        );
-        var dateLabel = dates && t(activeSort === 'released' ? 'listedOn' : 'updatedOn');
+        var dates = sortDates();
+        // Short dates: month and day, plus the year only when it is not this year.
+        var dateLocale = lang === 'zh' ? 'zh-TW' : 'en';
+        var thisYear = new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'Asia/Taipei' }).format(new Date());
+        var dateFormat = dates && {
+            format: function (d) {
+                var sameYear = new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'Asia/Taipei' }).format(d) === thisYear;
+                return new Intl.DateTimeFormat(dateLocale, sameYear ? { month: 'short', day: 'numeric', timeZone: 'Asia/Taipei' }
+                    : { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'Asia/Taipei' }).format(d);
+            }
+        };
+        var dateLabel = dates && t(activeSort === 'released' ? 'listedOn' : activeSort === 'recent' ? 'playedOn' : 'updatedOn');
 
         for (var i = 0; i < games.length; i++) {
             var g = games[i];
@@ -811,17 +820,19 @@
                 + '</div>'
                 + '</div>'
                 + '<p class="game-card-body">' + t(g.id + '_body') + '</p>'
-                + '<div class="game-card-tags">' + tagsHtml + '</div>'
-                + '<div class="game-card-footer">'
-                + (g.wip ? '<span class="badge badge-wip">' + t('wip') + '</span>' : '<span class="badge badge-playable">' + t('playable') + '</span>')
-                + '</div>';
+                // Work in progress is the only badge (every other game is playable): a tag of
+                // the same size at the right end of the tag row.
+                + '<div class="game-card-tags">' + tagsHtml
+                + (g.wip ? '<span class="tag badge-wip">' + t('wip') + '</span>' : '') + '</div>';
+            // Date sorts: the date sits quietly in the card's top-right corner, outside the
+            // layout, so cards keep one height and the tags stay at the bottom.
             var date = dates && dates[g.href];
             if (date) {
                 var time = document.createElement('time');
-                time.className = 'game-update-date';
+                time.className = 'game-card-date';
                 time.dateTime = date;
                 time.textContent = dateLabel + ' ' + dateFormat.format(new Date(date));
-                card.querySelector('.game-card-footer').prepend(time);
+                card.appendChild(time);
             }
 
             // Decide on click so confirming the account's role never rebuilds the grid.
@@ -1280,10 +1291,11 @@
             section.appendChild(textEl('h3', 'rec-game-name', t(title) + ' (' + group.length + ')'));
             if (!group.length) section.appendChild(textEl('p', 'records-empty', t('membersEmpty')));
             group.sort(function (a, b) { return a.email.localeCompare(b.email); }).forEach(function (member) {
-                var row = document.createElement('div'); row.className = 'fb-item';
-                var email = member.email;
-                row.appendChild(textEl('div', 'fb-text', (member.name || email) + (email === me ? ' ' + t('adminSelf') : '')));
-                if (member.name) row.appendChild(textEl('div', 'fb-meta', email));
+                var row = document.createElement('div'); row.className = 'fb-item member-row';
+                var email = member.email, info = document.createElement('div'); info.className = 'member-info';
+                info.appendChild(textEl('div', 'fb-text', (member.name || email) + (email === me ? ' ' + t('adminSelf') : '')));
+                if (member.name) info.appendChild(textEl('div', 'fb-meta', email));
+                row.appendChild(info);
                 if (email !== me) {
                     var button = textEl('button', confirm ? 'fb-del' : 'account-btn member-action', t(label)); button.type = 'button';
                     button.setAttribute('aria-label', t(label) + ' · ' + email);
@@ -1589,7 +1601,7 @@
             name.textContent = user.name || t('account');
             el.appendChild(name);
             var out = document.createElement('button');
-            out.type = 'button'; out.className = 'account-btn';
+            out.type = 'button'; out.className = 'account-btn account-signout';
             out.textContent = t('signOut');
             out.addEventListener('click', function () { N.signOut(); });
             el.appendChild(out);
@@ -1610,11 +1622,6 @@
                     reload.textContent = t('reloadAccount'); reload.addEventListener('click', function () { location.reload(); }); el.appendChild(reload);
                 }
             }
-        }
-        if (user !== undefined && !authFailed) {
-            // Data-use notice for member statistics (js/site-analytics.js).
-            var note = document.createElement('p'); note.className = 'account-message account-note';
-            note.textContent = t('dataNote'); el.appendChild(note);
         }
         if (hadFocus) { var again = el.querySelector('button:not(:disabled)'); (again || document.getElementById('drawer-close') || document.body).focus({ preventScroll: true }); }
         // Menu button shows the account avatar when signed in (identity is glanceable
@@ -1749,7 +1756,8 @@
             document.addEventListener('click', onOverlayLinkClick);
         }
         window.addEventListener('storage', function (ev) { if (ev.key === MUTE_KEY) syncSound(); });
-        if (window.CloudSync && window.CloudSync.onApplied) window.CloudSync.onApplied(function () { renderAccount(accountUser); });
+        // Synced records may bring this account's recently played list from another device.
+        if (window.CloudSync && window.CloudSync.onApplied) window.CloudSync.onApplied(function () { renderAccount(accountUser); if (activeSort === 'recent') renderGrid(); });
 
         document.getElementById('mobile-tag-filter').addEventListener('change', function (ev) {
             setTag(ev.target.value || null);
@@ -1807,6 +1815,14 @@
                 N.onAuth(function (u) { notifications.setScope(u ? u.uid : null); if (birthday) birthday.setUser(u); if (personalization) personalization.setUser(u); if (feedback) feedback.setUser(u); announcements.setUser(u); });
                 if (N.registerMember) N.onAuth(function (u) {
                     if (u && !u.anon) N.registerMember().catch(function (error) { console.warn('[GameBox] Member directory:', error); });
+                });
+                // A nickname saved here (or in another tab) renames the account everywhere at once;
+                // the member directory follows with one write, only when the name really changed.
+                window.addEventListener('arcade-name-change', function () {
+                    var u = N.currentUser();
+                    renderAccount(accountUser);
+                    if (personalization) personalization.setUser(u);
+                    if (u && !u.anon && N.registerMember) N.registerMember().catch(function (error) { console.warn('[GameBox] Member directory:', error); });
                 });
                 if (window.CloudSync && window.CloudSync.onProfile) {
                     window.CloudSync.onProfile(function (profile, uid) {
