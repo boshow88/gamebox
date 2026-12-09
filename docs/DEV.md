@@ -743,6 +743,12 @@ mobile scroll cue and brief finished-cake pause; detailed mechanics live in
 
 ## Adding a new game
 
+The launcher's **Release date** sort uses the first successful GitHub Pages
+deployment that lists the game on the homepage, including WIP cards. After
+that deployment, record its success timestamp and deployment ID in
+`js/game-release-dates.js`. If the game is renamed, move the entry to its new
+URL and keep the original timestamp.
+
 The launcher's **Update date** sort uses committed changes to each game's own
 page, scripts, generator and stylesheet. After committing a game update, run
 `node tools/update-game-dates.cjs` and include the refreshed

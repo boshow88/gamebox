@@ -143,9 +143,12 @@
             filterGames: 'Filter games by tag',
             gameSort: 'Sort by',
             sort_default: 'Default order',
+            sort_released: 'Release date',
             sort_updated: 'Update date',
             sort_name: 'Name',
             sort_color: 'Color',
+            listedOn: 'Listed',
+            updatedOn: 'Updated',
             signIn: 'Sign in',
             signingIn: 'Signing in…',
             signInCancelled: 'Sign-in was cancelled. You can try again.',
@@ -297,9 +300,12 @@
             filterGames: '依分類篩選遊戲',
             gameSort: '排序',
             sort_default: '預設',
-            sort_updated: '最新',
+            sort_released: '最新',
+            sort_updated: '更新',
             sort_name: '名稱',
             sort_color: '色彩',
+            listedOn: '上架',
+            updatedOn: '更新',
             signIn: '登入',
             signingIn: '登入中…',
             signInCancelled: '已取消登入，可以再試一次。',
@@ -558,13 +564,16 @@
     })();
     var activeTag = null; // null = show all
     var SORT_KEY = 'gamebox:launcher-sort';
-    var sortOptions = ['default', 'updated', 'name', 'color'];
+    var sortOptions = ['default', 'released', 'updated', 'name', 'color'];
     var activeSort = 'default';
     try {
         var savedSort = localStorage.getItem(SORT_KEY);
         if (sortOptions.includes(savedSort)) activeSort = savedSort;
     } catch (_) { /* Keep the default when storage is unavailable. */ }
-    var gameUpdateDates = window.GameBoxGameUpdates || {};
+    var gameDates = {
+        released: window.GameBoxGameReleases || {},
+        updated: window.GameBoxGameUpdates || {}
+    };
     var query = '';       // lower-cased search text; '' = no search
     var wipUnlocked = false;      // WIP games open directly on this device (set by the ?backstage link)
     var wipJustUnlocked = false;  // the ?backstage link was used on THIS load (→ confirm with a toast)
@@ -607,10 +616,11 @@
             if (activeTag && g.tags.indexOf(activeTag) === -1) return false;
             return matchesQuery(g);
         });
-        if (activeSort === 'updated') {
+        var dates = gameDates[activeSort];
+        if (dates) {
             return games.sort(function (a, b) {
-                var aTime = Date.parse(gameUpdateDates[a.href]) || 0;
-                var bTime = Date.parse(gameUpdateDates[b.href]) || 0;
+                var aTime = Date.parse(dates[a.href]) || 0;
+                var bTime = Date.parse(dates[b.href]) || 0;
                 return bTime - aTime || byDefaultOrder(a, b);
             });
         }
@@ -747,9 +757,11 @@
             return;
         }
         none.hidden = true;
-        var updateDateFormat = activeSort === 'updated' && new Intl.DateTimeFormat(
+        var dates = gameDates[activeSort];
+        var dateFormat = dates && new Intl.DateTimeFormat(
             lang === 'zh' ? 'zh-TW' : 'en', { dateStyle: 'medium', timeZone: 'Asia/Taipei' }
         );
+        var dateLabel = dates && t(activeSort === 'released' ? 'listedOn' : 'updatedOn');
 
         for (var i = 0; i < games.length; i++) {
             var g = games[i];
@@ -777,12 +789,12 @@
                 + '<div class="game-card-footer">'
                 + (g.wip ? '<span class="badge badge-wip">' + t('wip') + '</span>' : '<span class="badge badge-playable">' + t('playable') + '</span>')
                 + '</div>';
-            var updatedAt = updateDateFormat && gameUpdateDates[g.href];
-            if (updatedAt) {
+            var date = dates && dates[g.href];
+            if (date) {
                 var time = document.createElement('time');
                 time.className = 'game-update-date';
-                time.dateTime = updatedAt;
-                time.textContent = updateDateFormat.format(new Date(updatedAt));
+                time.dateTime = date;
+                time.textContent = dateLabel + ' ' + dateFormat.format(new Date(date));
                 card.querySelector('.game-card-footer').prepend(time);
             }
 
