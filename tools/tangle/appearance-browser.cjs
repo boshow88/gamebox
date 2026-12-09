@@ -19,7 +19,7 @@ module.exports=async function({assert,evaluate,resize,open,base,layout,click,sho
   await evaluate(`document.querySelector('#${id}').value='${value}';document.querySelector('#${id}').dispatchEvent(new Event('change'))`);
   await evaluate(`new Promise(resolve=>{function check(){if(!TanglePrototype.diagnostics().generating)resolve();else setTimeout(check,10);}check();})`);
   await evaluate('TangleSimulation.validateState(TanglePrototype.snapshot().state,TanglePrototype.snapshot().config)');
-  assert.equal(await evaluate('document.querySelector("#appearance").value'),'rainbow');
+  assert.equal(await evaluate('document.querySelector("#appearance").value'),'gradient');
   const saved=await evaluate('JSON.stringify(TanglePrototype.snapshot())');
   for(const name of names){
    await evaluate(`document.querySelector('#appearance').value='${name}';document.querySelector('#appearance').dispatchEvent(new Event('change'))`);await pause(40);

@@ -1,13 +1,131 @@
 ﻿# Tangle interaction experiment
 
 Playable WIP. Entry: `games/tangle.html`, linked from the GameBox launcher.
-Release default: Reshape + Sliding. Research history remains on
-`experiment/tangle-smart-grip`; see Phase 1.6 below for the public release.
+Release default: Reshape + Sliding. The current behavior is documented below;
+earlier phase sections retain the research conclusions at their original baselines.
 
-## Phase 3.5 local feature work
+## Appearance polish and WIP release (Phase 3.5.1, 2026-12-09)
+
+Default: **18 closed segments, Freeform seed 5, 1.6× thickness, Sliding, Comfort,
+Enhanced drag, Classic / Harbor · Inlet**. Comfort remains the existing
+resistance 0.05 / friction 0.15 / locality 0.70 algorithm; Enhanced is the existing
+`adaptive` response, renamed in English. No physics algorithm, centerline, joint
+axis, collision geometry or tolerance changes accompany this polish.
+
+The startup Freeform is a frozen generator-v2 record in `templates.js`, independently
+validated on load. It avoids a random search at startup. The same seed can be
+regenerated offline; small cross-engine trigonometric differences are expected in
+the iterative walk, while each saved pose resets exactly. Seed 5 was compared with
+0/1/7/12: its three-dimensional, open lobes make targets legible, with 0.364R
+minimum conservative collider clearance at 1.6×. Shuffle increments the seed;
+generation failures/cancellation preserve the previous legal model and holds.
+
+Thickness is displayed as **0.5–2.5×, step 0.05×**. Internal values remain
+50–250 in steps of five, with tube radius `0.18R × percent/100`.
+**Reset thickness / 恢復預設粗細** returns to 1.6× and generates a legal shape at
+the current category/seed. The main Reset restores the current configuration's
+saved pose without reseeding or changing appearance. The header now uses the
+shared arcade `game-topbar`, `back-link`, `game-title`, language switch and theme
+tokens; local 44px controls and full-width playground remain. WIP/Prototype and
+the launcher's existing access gate are preserved.
+
+Appearance still exposes only family and palette. `appearance.js` separately owns
+shared palette definitions, anchor distribution and surface response. There are six
+families and 20 family/palette choices (14 distinct palettes): Soft Matte, Classic,
+Metallic, Jelly, Iridescent and **Gradient**. Rainbow is one Gradient palette.
+Harbor · Inlet uses deep blue, muted teal, sea glass and ivory; Harbor · Sea mist
+uses lighter blue/aqua/pearl; Harbor · Marina uses navy, steel blue and sand.
+Inlet is the default for its balance of dark curves and light grab landmarks;
+Sea mist is softer and Marina has a stronger nautical contrast. Pastel remains.
+
+Classic uses discrete segment bands. Gradient, Matte and Jelly use segment-center
+color anchors and smoothstep interpolation between adjacent centers. The first
+and last anchors wrap on loops; chain endpoints clamp to their own color.
+The same Harbor palette has exactly the same anchor sequence in all four families.
+Coordinates come from the local arc angle, so camera motion and deformation do not
+move the colors. Curated, moderately saturated colors use RGB interpolation here;
+Oklab conversion was not necessary for these transitions and was not added to the
+fragment workload. Changing material updates uniforms, not simulation/Reset/grabs.
+
+Metallic's previous 14-sided tube and sharp procedural reflection band exposed
+facets. Render/picking tessellation is now **32 arc intervals × 48 radial sides**
+(previously 24×14). Side normals remain correct smooth analytic vertex normals,
+renormalized after interpolation; they were not replaced with face normals or
+smoothed across separate joints. A smooth Gaussian studio band replaces the
+cusp-shaped band. Only exposed chain end caps render, with corrected end-cap
+winding. Internal joint discs are omitted, avoiding coincident cap artifacts.
+The picking code uses this same mesh. Real small polygonal joint seams remain;
+no collider or bend geometry is changed to hide them.
+
+Jelly now uses **two visible front-surface layers**: a packed nearest-depth target,
+a peeled second surface, nearest-depth prefill and one alpha-blended front surface.
+This is four geometry passes, one persistent framebuffer/texture/depth renderbuffer,
+and the existing shader/buffer. Alpha is roughly 0.84–0.97 at 1.6–2.5×, depending on
+rim angle and thickness. A rear object contributes a small amount of actual color;
+layers beyond the second are treated as opaque. There is no refraction, physical
+volume absorption, scene reflection, or full order-independent transparency.
+MSAA canvas samples and single-sample offscreen samples initially produced patchy
+peeling; matching single-sample targets removes this failure. Render scale is
+clamped to 1.25–1.75 device pixels per CSS pixel for modest supersampling. Packed
+depth writes disable dithering. Depth range follows the model's view extent.
+
+Validation and reproducible tools:
+
+- `node tools/tangle/appearance-check.cjs`: 7,200 color-anchor/boundary cases,
+  analytic mesh-normal checks, frozen startup validation and 7,200 manipulated
+  states across Freeform/Coiled/Extended/Chain at 160/250%, with 1/5/10 grabs,
+  Comfort, Sliding and Enhanced. Every state uses canonical geometry validation;
+  each configuration has exact Reset. Maximum measured closure was below 1e-8R,
+  self-penetration zero. Node default Freeform median CPU per 1/60-second input
+  frame: 0.84/1.03/1.27 ms for 1/5/10 grabs; Coiled 250%: 2.91/3.69/3.98 ms.
+- `node tools/tangle/browser-check.cjs --release`: initial defaults, 1.6× shortcut,
+  exact Reset, Shuffle, failed/canceled/stale configuration requests, native CDP
+  5/10 touches on Freeform, and desktop/portrait/landscape/tablet EN/zh layouts.
+- `node tools/tangle/browser-check.cjs --appearance [--hardware]`: all 20 choices,
+  pose/holds/Reset preservation, 50–250%, open 128, camera changes, picking and
+  stable live buffer/program/texture/framebuffer/renderbuffer counts.
+- `node tools/tangle/browser-check.cjs --visual-review [--hardware]`: 50 actual
+  WebGL PNGs in `.cache/tangle-experiment-polish-*.png`: identical-palette mapping
+  and unlit views; old/new Metal, Matte, normal and silhouette at two angles and
+  two thicknesses; old/new/opaque Jelly with overlap; original/three new Harbor
+  candidates and five startup seeds. Frame: 800×580 CSS, fixed scale within a
+  shape. Rendering-only separated-arc fixture verifies rear-color transmission:
+  about 75,972 changed pixels, versus zero in the opaque control. 120 GPU color
+  samples agree with center/interpolated color expectations within 0.0025 RGB.
+- `node tools/tangle/browser-check.cjs --render-cost [--hardware]`: compares
+  `69bce70` with current rendering at identical **800×600 actual pixels**, 5 warmup
+  and 30 draw+readPixels samples. This includes readback/driver time, not isolated
+  GPU time or FPS. Old context uses MSAA; current uses matched single sampling.
+  RTX 3050 Ti / ANGLE D3D11: Freeform Classic/Metal about 0.7→0.7 ms, Jelly
+  0.7→0.9 ms; chain128 Jelly 0.8→2.2 ms. SwiftShader: Freeform Classic 7.9→5.4 ms,
+  Metal 7.8→5.4 ms, Jelly 7.7→18.7 ms; chain128 Jelly 22.6→90.4 ms. Dense/long
+  Jelly is expensive on software renderers; Classic/Matte are lighter alternatives.
+- `node tools/tangle/launcher-check.cjs`: original locked/unlocked WIP access,
+  return navigation and nine other game-page smoke checks. Local analytics uses
+  an empty test endpoint; no test events are sent to production services.
+
+Release regression rerun: original mode/root/open-chain regression; contact
+61 cases / 306 derivatives; Sliding 66,000 steps; drag 15,360 states with exact
+historical and frame-rate checks; feel 156,000 checks; thickness 51,600 + 9,600
+states / 528,768 seam samples; generator 224 cases; Coiled 21,600 states;
+constructive 39,600; comparison 50,400; expansion 2,132 combinations / 63,960
+states. All passed. The previous phase's exhaustive open-count matrix remains
+5,207 combinations / 34,671 states; it was not repeated for this rendering-only
+polish. Geometry and simulation sources are unchanged from `69bce70`.
+
+Desktop Chrome was checked with SwiftShader and an actual RTX 3050 Ti. Mobile
+viewports/touch are emulated; **no physical phone or Safari validation** is claimed.
+No external assets or frameworks were added. Rendering must support fragment highp
+and the standard RGBA/depth framebuffer. Appearance preferences still reset on
+reload. Physics remains an overdamped approximation with low-friction Sliding,
+distributed deformation and root dependence; Smart Grip remains unimplemented.
+All existing category/count restrictions and bounded Freeform failure behavior
+remain. Research branches and `tmp_backup/` are retained.
+
+## Phase 3.5 implementation record (superseded defaults/appearance)
 
 Branch `feature/tangle-appearance-thickness` starts at published `80fd9a8`.
-No merge, push or deployment is authorized for this phase. Thickness is now
+That phase ended locally without merge, push or deployment. Thickness expanded to
 50–250% in 5% increments, preserving tube radius `0.18R × percent/100`.
 The requested default is circular Extended 18 at 160%, Sliding/Relaxed/Responsive.
 This is a visual preference, not a measured commercial-product calibration.
@@ -82,8 +200,8 @@ range assertions now use 49/251%; rejection of the truly overlapping original
 200% closed seed remains. No tolerance or collision exemption was loosened.
 
 Phase 3.3 research history remains on `experiment/tangle-closed-generator`.
-The Phase 3.4 section below owns the current player interface and defaults;
-later historical sections retain the settings and conclusions of earlier phases.
+The Phase 3.5.1 section above owns the current player interface and defaults;
+the following historical sections retain earlier settings and conclusions.
 
 ## Phase 3.4 player UX (2026-12-08)
 

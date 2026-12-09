@@ -4,7 +4,7 @@ const G=TangleGeometry,S=TangleSimulation,C=TangleGenerator,results=[];let state
 global.window=globalThis;require('../../js/games/tangle/view.js');delete global.window;
 for(const percent of [50,55,100,160,175,200,225,250]){
  const config=S.configuration({topology:'open',tube:.18*percent/100}),vertices=TangleView.mesh(config);
- for(let i=0;i<24*14*6*6;i+=6){const p=Array.from(vertices.slice(i,i+3)),angle=Math.max(0,Math.min(Math.PI/2,Math.atan2(p[0],1-p[1])));assert.ok(Math.abs(G.length(G.sub(p,G.localPoint(angle)))-config.tube)<2e-7);}
+ for(let i=0;i<TangleView.SURFACE_VERTICES*6;i+=6){const p=Array.from(vertices.slice(i,i+3)),angle=Math.max(0,Math.min(Math.PI/2,Math.atan2(p[0],1-p[1])));assert.ok(Math.abs(G.length(G.sub(p,G.localPoint(angle)))-config.tube)<2e-7);}
 }
 if(process.argv.includes('--mesh-only')){console.log('mesh radius consistency passed');process.exit(0);}
 if(process.argv.includes('--all-open')){

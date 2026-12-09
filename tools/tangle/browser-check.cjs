@@ -4,7 +4,7 @@ const devtoolsPort=require('../helpers/devtools-port.js');
 const assert = require('node:assert/strict'), {spawn} = require('node:child_process');
 const {pathToFileURL} = require('node:url');
 const root = path.resolve(__dirname, '..', '..'), pause = ms => new Promise(r => setTimeout(r, ms));
-const files = ['games/tangle.html', 'css/common.css', 'css/tangle.css', 'favicon.svg', 'css/page-transition.css', 'js/shell-core.js', 'js/arcade.js',
+const files = ['games/tangle.html', 'css/common.css', 'css/arcade.css', 'css/tangle.css', 'favicon.svg', 'css/page-transition.css', 'js/site-analytics.js', 'js/shell-core.js', 'js/arcade.js',
     ...['coiled-preview.html','coiled-preview.js','coiled-analysis.js','fixtures/constructive.js'].map(n=>'tools/tangle/'+n),
     ...['geometry','simulation','templates','generator','view','appearance','input','game'].map(n => `js/games/tangle/${n}.js`)];
 const missing = [], errors = [], external = [], reports = [];
@@ -37,6 +37,8 @@ function connect(url) {
     const server=http.createServer((req,res)=>{
         const pathname = new URL(req.url,'http://localhost').pathname;
         const file=pathname.replace(/^\/gamebox\//,'');
+        // Exercise the real loader without sending test play sessions to production.
+        if(file==='analytics-endpoint.json'){res.writeHead(200,{'Content-Type':'application/json'});res.end('{}');return;}
         if(!files.includes(file)){missing.push(pathname);res.writeHead(404);res.end();return;}
         res.writeHead(200,{'Content-Type':types[path.extname(file)]+'; charset=utf-8','Cache-Control':'no-store'});
         res.end(fs.readFileSync(path.join(root,file)));
@@ -48,7 +50,7 @@ function connect(url) {
     try {
         browser=spawn(process.argv.slice(2).find(a=>!a.startsWith('--'))||'C:/Program Files/Google/Chrome/Application/chrome.exe',[
             '--headless=new','--no-first-run','--no-default-browser-check','--disable-background-networking',
-            '--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port=0',
+            ...(process.argv.includes('--hardware')?[]:['--use-angle=swiftshader','--enable-unsafe-swiftshader']),'--remote-debugging-port=0',
             '--remote-debugging-address=127.0.0.1','--user-data-dir='+profile,'about:blank'],{windowsHide:true});
         let launchError; browser.on('error',e=>{launchError=e;});
         let stderr=''; browser.stderr.on('data',d=>{stderr=(stderr+d).slice(-2000);});
@@ -59,8 +61,12 @@ function connect(url) {
         const port=devtoolsPort(portFile)[0];
         const targets=await(await fetch(`http://127.0.0.1:${port}/json/list`,{signal:AbortSignal.timeout(5000)})).json();
         cdp=await connect(targets.find(t=>t.type==='page').webSocketDebuggerUrl);
-        await cdp.send('Page.addScriptToEvaluateOnNewDocument',{source: `window.glResources={buffers:0,programs:0};for(const [name,key,delta] of [['createBuffer','buffers',1],['deleteBuffer','buffers',-1],['createProgram','programs',1],['deleteProgram','programs',-1]]){const fn=WebGLRenderingContext.prototype[name];WebGLRenderingContext.prototype[name]=function(...args){const result=fn.apply(this,args);if(delta<0?args[0]:result)glResources[key]+=delta;return result;};}`});
+        await cdp.send('Page.addScriptToEvaluateOnNewDocument',{source: `window.glResources={buffers:0,programs:0,textures:0,framebuffers:0,renderbuffers:0};for(const [name,key,delta] of [['createBuffer','buffers',1],['deleteBuffer','buffers',-1],['createProgram','programs',1],['deleteProgram','programs',-1],['createTexture','textures',1],['deleteTexture','textures',-1],['createFramebuffer','framebuffers',1],['deleteFramebuffer','framebuffers',-1],['createRenderbuffer','renderbuffers',1],['deleteRenderbuffer','renderbuffers',-1]]){const fn=WebGLRenderingContext.prototype[name];WebGLRenderingContext.prototype[name]=function(...args){const result=fn.apply(this,args);if(delta<0?args[0]:result)glResources[key]+=delta;return result;};}`});
         await cdp.send('Page.enable'); await cdp.send('Runtime.enable'); await cdp.send('Network.enable');
+        // Live verification exercises the shipped page without recording synthetic
+        // play sessions or booting unrelated Firebase authentication.
+        await cdp.send('Fetch.enable',{patterns:[{urlPattern:'*/analytics-endpoint.json',requestStage:'Request'}]});
+        cdp.on('Fetch.requestPaused',p=>{cdp.send('Fetch.fulfillRequest',{requestId:p.requestId,responseCode:200,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from('{}').toString('base64')}).catch(e=>errors.push(e.message));});
         cdp.on('Runtime.exceptionThrown',p=>errors.push(p.exceptionDetails.exception?.description||p.exceptionDetails.text));
         cdp.on('Runtime.consoleAPICalled',p=>{if(p.type==='error')errors.push(p.args.map(a=>a.value||a.description).join(' '));});
         cdp.on('Network.requestWillBeSent',p=>{if(/^https?:/.test(p.request.url)&&!p.request.url.startsWith(base))external.push(p.request.url);});
@@ -77,7 +83,7 @@ function connect(url) {
         };
         const open=async url=>{
             await cdp.send('Page.navigate',{url});
-            await wait('!!window.TanglePrototype && TanglePrototype.diagnostics().steps > 2');
+            try{await wait('!!window.TanglePrototype && TanglePrototype.diagnostics().steps > 2');}catch(error){throw new Error(error.message+' '+JSON.stringify(errors));}
             assert.equal(await evaluate('document.getElementById("fatal-error").hidden'),true);
         };
         const layout=async()=>{
@@ -89,6 +95,9 @@ function connect(url) {
             const pts=await evaluate(`(()=>{const out=[],used=new Set(),r=document.querySelector('canvas').getBoundingClientRect();for(const angle of [4,2,6,1,3,5,7].map(x=>Math.PI*x/16))for(let i=0;i<18;i++){if(used.has(i))continue;const p=TanglePrototype.project(i,angle),h=TanglePrototype.pick(p.x,p.y);if(h&&h.segment===i&&p.x>10&&p.x<r.width-10&&p.y>70&&p.y<r.height-60&&out.every(q=>Math.hypot(q.x-r.left-p.x,q.y-r.top-p.y)>12)){out.push({x:r.left+p.x,y:r.top+p.y});used.add(i);}}return out;})()`);
             assert.ok(pts.length>=count,'Visible grab points '+pts.length);return pts.slice(0,count);
         };
+        if(process.argv.includes('--visual-review')){
+            await require('./appearance-review.cjs')({assert,evaluate,resize,open,base,shot,errors,missing});return;
+        }
         if(process.argv.includes('--render-cost')){
             await resize(1280,900);await open(base+'games/tangle.html');
             await require('./render-cost.cjs')(evaluate);return;

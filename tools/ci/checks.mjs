@@ -22,6 +22,7 @@ export const CHECKS = [
     { group: 'node', ms: 55500, cmd: ['tools/trash-toss/rules-check.js'] },
     { group: 'node', ms: 46200, cmd: ['tools/tangle/release-check.cjs'] },
     { group: 'node', ms: 25400, cmd: ['tools/tangle/generator-check.cjs'] },
+    { group: 'node', ms: 20000, cmd: ['tools/tangle/appearance-check.cjs'] },
     { group: 'node', ms: 20700, cmd: ['tools/impressions/room-check.js'] },
     { group: 'node', ms: 7700, cmd: ['tools/sumbreak/reasoning-check.js'] },
     { group: 'node', ms: 500, cmd: ['tools/darts/rules-check.js'] },
@@ -82,6 +83,7 @@ export const CHECKS = [
     // Estimates until CI timings replace them; each check starts its own server and
     // Chrome profile, so several run side by side safely.
     { group: 'browser', ms: 16100, cmd: ['tools/tangle/browser-check.cjs', '$CHROME'] },
+    { group: 'browser', ms: 35000, cmd: ['tools/tangle/browser-check.cjs', '$CHROME', '--appearance'] },
     { group: 'browser', ms: 29400, cmd: ['tools/sumbreak/browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 50000, cmd: ['tools/tangle/launcher-check.cjs', '$CHROME'] },
     { group: 'browser', ms: 13500, cmd: ['tools/impressions/browser-check.js', '$CHROME'] },
