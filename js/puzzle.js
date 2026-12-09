@@ -492,7 +492,9 @@
             },
             recordMove() {
                 if (isGenerating) return;
-                analyticsRun ||= global.GameBoxAnalytics?.createRun();
+                analyticsRun ||= global.GameBoxAnalytics?.createRun({
+                    outcomes: true, variant: [appliedDifficulty, appliedSize].filter(value => value != null && value !== '').join('-')
+                });
                 analyticsRun?.start();
             },
             markSolved() {

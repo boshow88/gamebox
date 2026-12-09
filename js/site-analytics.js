@@ -7,14 +7,25 @@
      * firestore.rules caps the writes per Taipei day; docs/analytics/PLAN.md
      * describes the counters and the free-quota budget.
      */
-    const STEP_LIMITS = { v: 20, n: 5, w: 5, s: 20, c: 5, t: 7200, k: 20 };
+    const STEP_LIMITS = {
+        v: 20, n: 5, w: 5, s: 20, c: 5, t: 7200, k: 20, e: 20, q1: 20, q2: 20, q3: 20,
+        nm: 5, nz: 5, u: 5, f: 5, b1: 5, b7: 5, oc: 5, os: 5, or: 5, l: 600000, ln: 20
+    };
+    const VARIANT_LIMITS = { s: 20, e: 20 };
+    const MEMBER_LIMITS = { s: 20, t: 7200, e: 20 };
     const COHORT_KEYS = { 'signed-in': 'signed', guest: 'guest', unknown: 'unknown' };
     const PAUSE_MS = 3_600_000;
     const DAILY_WRITES_PER_BROWSER = 30;
     const DAILY_ERRORS_PER_BROWSER = 5;
+    const DAY_MS = 86_400_000;
 
     function statsKey(page) {
         return page.replace(/-/g, '_');
+    }
+
+    function variantKey(value) {
+        const key = String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 24);
+        return /^[a-z0-9_]{1,24}$/.test(key) ? key : '';
     }
 
     function taipeiDay(ms) {
@@ -25,22 +36,47 @@
         return 'projects/' + projectId + '/databases/(default)/documents';
     }
 
-    // One Firestore REST commit that adds a page's counters for one cohort.
-    function statsCommit(projectId, day, page, cohort, counts) {
-        const key = statsKey(page);
-        const updateTransforms = [{ fieldPath: 'writes', increment: { integerValue: '1' } }];
-        for (const metric of Object.keys(STEP_LIMITS)) {
-            const value = Math.min(STEP_LIMITS[metric], Math.max(0, Math.floor(counts[metric] || 0)));
-            if (value) updateTransforms.push({ fieldPath: key + '.' + cohort + '.' + metric, increment: { integerValue: String(value) } });
+    function increments(prefix, counts, limits) {
+        const list = [];
+        for (const metric of Object.keys(limits)) {
+            const value = Math.min(limits[metric], Math.max(0, Math.floor(counts?.[metric] || 0)));
+            if (value) list.push({ fieldPath: prefix + metric, increment: { integerValue: String(value) } });
         }
+        return list;
+    }
+
+    // One Firestore REST commit that adds a page's counters for one cohort and
+    // at most one difficulty/size variant.
+    function statsCommit(projectId, day, page, cohort, counts, variant = '', variantCounts = {}) {
+        const key = statsKey(page);
+        variant = variantKey(variant);
+        const updateTransforms = [{ fieldPath: 'writes', increment: { integerValue: '1' } },
+            ...increments(key + '.' + cohort + '.', counts, STEP_LIMITS),
+            ...(variant ? increments(key + '.x.' + variant + '.', variantCounts, VARIANT_LIMITS) : [])];
         if (updateTransforms.length === 1) return null;
         return { writes: [{
             update: {
                 name: documentsPath(projectId) + '/siteStats/' + day,
-                fields: { page: { stringValue: key }, cohort: { stringValue: cohort } }
+                fields: { page: { stringValue: key }, cohort: { stringValue: cohort }, variant: { stringValue: variant } }
             },
-            updateMask: { fieldPaths: ['page', 'cohort'] },
+            updateMask: { fieldPaths: ['page', 'cohort', 'variant'] },
             updateTransforms
+        }] };
+    }
+
+    // A signed-in member's own totals for one game (memberStats/{uid}).
+    function memberCommit(projectId, uid, day, page, counts) {
+        const key = statsKey(page);
+        const added = increments(key + '.', counts, MEMBER_LIMITS);
+        if (!added.length) return null;
+        return { writes: [{
+            update: { name: documentsPath(projectId) + '/memberStats/' + uid, fields: { page: { stringValue: key } } },
+            updateMask: { fieldPaths: ['page'] },
+            updateTransforms: [
+                { fieldPath: 'd.`' + day + '`', increment: { integerValue: '1' } },
+                { fieldPath: 'last', setToServerValue: 'REQUEST_TIME' },
+                ...added
+            ]
         }] };
     }
 
@@ -73,8 +109,30 @@
         }] };
     }
 
+    // How long an abandoned attempt was played: under 30 s, up to 3 min, or longer.
+    function quitBucket(seconds) {
+        return seconds < 30 ? 'q1' : seconds < 180 ? 'q2' : 'q3';
+    }
+
+    // New-browser and return counters for the first visit of a day.
+    function browserVisit(record, day) {
+        const counts = {};
+        const first = record?.first || day;
+        if (record?.lastDay !== day) {
+            counts.u = 1;
+            if (!record) counts.f = 1;
+            const since = Math.round((Date.parse(day) - Date.parse(first)) / DAY_MS);
+            if (since === 1) counts.b1 = 1;
+            if (since === 7) counts.b7 = 1;
+        }
+        return { counts, record: { first, lastDay: day } };
+    }
+
     if (typeof document === 'undefined') {
-        module.exports = { STEP_LIMITS, statsKey, taipeiDay, statsCommit, errorKey, errorCommit };
+        module.exports = {
+            STEP_LIMITS, VARIANT_LIMITS, MEMBER_LIMITS, statsKey, variantKey, taipeiDay,
+            statsCommit, memberCommit, errorKey, errorCommit, quitBucket, browserVisit
+        };
         return;
     }
 
@@ -89,13 +147,16 @@
     if (!target) return;
 
     const visitKey = 'gamebox:analytics-visit';
+    const browserKey = 'gamebox:stats-browser';
     const pauseKey = 'gamebox:stats-paused-until';
     const budgetKey = 'gamebox:stats-budget';
     const timeoutMs = 30 * 60_000;
     const runs = new Set();
     const pending = new Map();
+    let member = null;
     let commitUrl, projectId, memoryVisit, pendingView, enabled = false;
     let readCohort = () => 'unknown';
+    let readMember = async () => null;
 
     function storage(key, value) {
         try {
@@ -105,12 +166,34 @@
         return null;
     }
 
+    // A signed-in account's uid and a fresh ID token, cached so a page that is
+    // closing can still send its member totals without waiting.
+    function tokenReader(getUser) {
+        let cached = null;
+        return async () => {
+            const user = getUser();
+            if (!user || user.isAnonymous || user.anon) return null;
+            if (cached?.uid === user.uid && cached.until > Date.now()) return cached;
+            if (!user.getIdToken) return null;
+            const token = await user.getIdToken();
+            cached = { uid: user.uid, token, until: Date.now() + 45 * 60_000 };
+            return cached;
+        };
+    }
+
     function useArcadeAuth(auth) {
         if (!auth?.ok) return Promise.resolve();
         readCohort = () => {
             if (auth.authState() !== 'ready') return 'unknown';
             const user = auth.currentUser();
             return user && !user.anon ? 'signed-in' : 'guest';
+        };
+        readMember = async () => {
+            if (readCohort() !== 'signed-in') return null;
+            const { getAnalyticsAuth } = await import(new URL('js/net/analytics-auth.mjs', root));
+            const firebaseAuth = await getAnalyticsAuth();
+            readMember = tokenReader(() => firebaseAuth.currentUser);
+            return readMember();
         };
         if (readCohort() !== 'unknown') return Promise.resolve();
         return new Promise(resolve => {
@@ -133,6 +216,7 @@
         const { getAnalyticsAuth } = await import(new URL('js/net/analytics-auth.mjs', root));
         const auth = await getAnalyticsAuth();
         readCohort = () => auth.currentUser && !auth.currentUser.isAnonymous ? 'signed-in' : 'guest';
+        readMember = tokenReader(() => auth.currentUser);
     }
 
     function loadConfig() {
@@ -167,11 +251,27 @@
         ready.then(enabled => { if (enabled) callback(); }).catch(() => {});
     }
 
-    function add(cohort, metric, amount = 1) {
-        const key = COHORT_KEYS[cohort] || 'unknown';
-        const counts = pending.get(key) || {};
-        counts[metric] = (counts[metric] || 0) + amount;
-        pending.set(key, counts);
+    function add(cohort, metric, amount = 1, variant = '') {
+        const key = (COHORT_KEYS[cohort] || 'unknown') + '|' + variant;
+        const entry = pending.get(key) || { counts: {}, variant: {} };
+        entry.counts[metric] = (entry.counts[metric] || 0) + amount;
+        pending.set(key, entry);
+    }
+
+    function addVariant(cohort, variant, metric) {
+        if (!variant) return;
+        const key = (COHORT_KEYS[cohort] || 'unknown') + '|' + variant;
+        const entry = pending.get(key) || { counts: {}, variant: {} };
+        entry.variant[metric] = (entry.variant[metric] || 0) + 1;
+        pending.set(key, entry);
+    }
+
+    // Signed-in members also keep their own totals per game.
+    function addMember(cohort, metric, amount = 1) {
+        if (cohort !== 'signed-in' || page === 'home') return;
+        member ||= {};
+        member[metric] = (member[metric] || 0) + amount;
+        readMember().catch(() => null); // Warm the token before the page closes.
     }
 
     function readVisit() {
@@ -183,11 +283,26 @@
         storage(visitKey, visit);
     }
 
+    function isMobile() {
+        return !!(window.matchMedia?.('(pointer: coarse)').matches || /Mobi|Android|iPad|iPhone/.test(navigator.userAgent));
+    }
+
+    function isChinese() {
+        let lang = storage('gamebox:lang');
+        if (typeof lang !== 'string') lang = document.documentElement.lang || '';
+        return /^zh/i.test(lang);
+    }
+
     function visitAt(at) {
         let visit = readVisit();
         if (!visit || !Array.isArray(visit.viewed) || at - visit.lastAt > timeoutMs || at < visit.visitAt - timeoutMs) {
             visit = { visitId: crypto.randomUUID(), visitAt: at, visitCohort: readCohort(), lastAt: at, viewed: [], started: [] };
             add(visit.visitCohort, 'n');
+            if (isMobile()) add(visit.visitCohort, 'nm');
+            if (isChinese()) add(visit.visitCohort, 'nz');
+            const { counts, record } = browserVisit(storage(browserKey), taipeiDay(at));
+            storage(browserKey, record);
+            Object.keys(counts).forEach(metric => add(visit.visitCohort, metric));
         }
         visit.visitAt = Math.min(visit.visitAt, at);
         visit.lastAt = Math.max(visit.lastAt, at);
@@ -213,6 +328,17 @@
         }
     }
 
+    function reportLoadTime() {
+        const entry = performance.getEntriesByType?.('navigation')?.[0];
+        const ms = entry ? (entry.loadEventEnd || entry.domComplete) - entry.startTime : 0;
+        if (!(ms > 0)) return;
+        record(() => {
+            const cohort = readVisit()?.visitCohort || readCohort();
+            add(cohort, 'l', Math.min(30_000, Math.round(ms)));
+            add(cohort, 'ln');
+        });
+    }
+
     function allowance(key, limit) {
         const day = taipeiDay(Date.now());
         const used = storage(key);
@@ -226,36 +352,57 @@
         return (storage(pauseKey) || 0) > Date.now();
     }
 
-    async function send(body, keepalive) {
+    async function send(body, keepalive, token) {
         try {
-            const response = await fetch(commitUrl, {
-                method: 'POST', body: JSON.stringify(body), keepalive,
-                headers: { 'Content-Type': 'application/json' }
-            });
+            const headers = { 'Content-Type': 'application/json' };
+            if (token) headers.Authorization = 'Bearer ' + token;
+            const response = await fetch(commitUrl, { method: 'POST', body: JSON.stringify(body), keepalive, headers });
             // Rejected by the rules: today's cap is full (or this clock is off).
-            if (response.status === 403) storage(pauseKey, Date.now() + PAUSE_MS);
+            if (response.status === 403 && !token) storage(pauseKey, Date.now() + PAUSE_MS);
             return response.ok ? 'sent' : 'rejected';
         } catch (_) {
             return 'offline';
         }
     }
 
+    function flushMember(keepalive, day) {
+        if (!member) return;
+        const counts = member;
+        member = null;
+        // Only a cached token: a closing page cannot wait for a refresh.
+        const sendWith = identity => {
+            const body = identity && memberCommit(projectId, identity.uid, day, page, counts);
+            if (!body) return;
+            send(body, keepalive, identity.token).then(result => {
+                if (result === 'offline') Object.entries(counts).forEach(([metric, value]) => {
+                    member ||= {};
+                    member[metric] = (member[metric] || 0) + value;
+                });
+            });
+        };
+        const identity = readMember();
+        identity.then(sendWith, () => {});
+    }
+
     function flush(keepalive) {
-        if (!enabled || !pending.size) return;
+        if (!enabled) return;
         const day = taipeiDay(Date.now());
+        flushMember(keepalive, day);
+        if (!pending.size) return;
         const batches = [...pending.entries()];
         pending.clear();
         if (paused()) return;
-        for (const [cohort, counts] of batches) {
-            const body = statsCommit(projectId, day, page, cohort, counts);
+        for (const [key, entry] of batches) {
+            const [cohort, variant] = key.split('|');
+            const body = statsCommit(projectId, day, page, cohort, entry.counts, variant, entry.variant);
             if (!body || !allowance(budgetKey, DAILY_WRITES_PER_BROWSER)) continue;
             send(body, keepalive).then(result => {
                 // Only a request that never arrived is safe to retry later.
-                if (result === 'offline') Object.entries(counts).forEach(([metric, value]) => {
-                    const back = pending.get(cohort) || {};
-                    back[metric] = (back[metric] || 0) + value;
-                    pending.set(cohort, back);
-                });
+                if (result !== 'offline') return;
+                const back = pending.get(key) || { counts: {}, variant: {} };
+                Object.entries(entry.counts).forEach(([metric, value]) => { back.counts[metric] = (back.counts[metric] || 0) + value; });
+                Object.entries(entry.variant).forEach(([metric, value]) => { back.variant[metric] = (back.variant[metric] || 0) + value; });
+                pending.set(key, back);
             });
         }
     }
@@ -279,7 +426,11 @@
         send(errorCommit(projectId, day, page, message), false);
     }
 
-    function createRun() {
+    // options.outcomes: the caller reports endings with settle(), so attempts
+    // finished without one count as abandoned. options.variant: difficulty or size.
+    function createRun(options = {}) {
+        const outcomes = !!options.outcomes;
+        const variant = variantKey(options.variant);
         let attempt, running = false, ended = false, countingSince = null;
         let elapsed = 0;
 
@@ -289,16 +440,21 @@
             countingSince = canCount ? now : null;
         }
 
+        function playedSeconds() {
+            return Math.floor(Math.min(86_400_000, elapsed) / 1000);
+        }
+
         function update() {
             if (!attempt) return;
             const capture = attempt;
-            const played = Math.floor(Math.min(86_400_000, elapsed) / 1000);
+            const played = playedSeconds();
             record(() => {
                 touchVisit(capture);
                 const seconds = played - capture.reported;
                 if (seconds <= 0) return;
                 capture.reported = played;
                 add(capture.cohort, 't', seconds);
+                addMember(capture.cohort, 't', seconds);
                 if (!capture.sampled) {
                     capture.sampled = true;
                     add(capture.cohort, 'k');
@@ -315,17 +471,27 @@
             saveVisit(visit);
         }
 
+        function abandon() {
+            if (!outcomes || !attempt || ended || attempt.abandoned || attempt.completed) return;
+            const capture = attempt;
+            capture.abandoned = true;
+            const bucket = quitBucket(playedSeconds());
+            record(() => add(capture.cohort, bucket));
+        }
+
         const run = {
             start() {
                 if (running) return;
                 if (!attempt) {
-                    const capture = { startedAt: Date.now(), reported: 0, sampled: false };
+                    const capture = { startedAt: Date.now(), reported: 0, sampled: false, abandoned: false, completed: false };
                     attempt = capture;
                     record(() => {
                         const visit = visitAt(capture.startedAt);
                         capture.visitId = visit.visitId;
                         capture.cohort = readCohort();
                         add(capture.cohort, 's');
+                        addVariant(capture.cohort, variant, 's');
+                        addMember(capture.cohort, 's');
                         if (visit.viewed.includes(page) && !visit.started.includes(page)) {
                             visit.started.push(page);
                             add(visit.visitCohort, 'c');
@@ -351,9 +517,19 @@
                 tick(false);
                 update();
                 runs.delete(run);
+                const capture = attempt;
+                if (outcomes && !capture.abandoned && !capture.completed) {
+                    capture.completed = true; // Undoing out of a win and solving again is one ending.
+                    record(() => {
+                        add(capture.cohort, 'e');
+                        addVariant(capture.cohort, variant, 'e');
+                        addMember(capture.cohort, 'e');
+                    });
+                }
             },
             finish() {
                 if (!attempt) return;
+                abandon();
                 run.settle();
                 attempt = null;
                 countingSince = null;
@@ -369,6 +545,11 @@
                 if (visible === (countingSince !== null)) return;
                 tick(visible);
                 if (!visible) update();
+            },
+            leave() {
+                // The page is going away for good with this attempt unfinished.
+                if (running) { tick(false); update(); }
+                abandon();
             }
         };
         return run;
@@ -388,21 +569,30 @@
         };
     }
 
-    function leave() {
+    // Online rooms (js/net/rooms.mjs): created, first match started, rematch.
+    function room(kind) {
+        const metric = { created: 'oc', started: 'os', rematch: 'or' }[kind];
+        if (!metric) return;
+        record(() => add(readVisit()?.visitCohort || readCohort(), metric));
+    }
+
+    function leave(closing) {
         // A short visit can end while account restoration is still pending.
         reportView(pendingView);
-        runs.forEach(run => run.visibility(false));
+        if (closing) runs.forEach(run => run.leave());
+        else runs.forEach(run => run.visibility(false));
         flush(true);
     }
 
-    window.GameBoxAnalytics = { createRun, createMatch, flush: () => flush(false) };
+    window.GameBoxAnalytics = { createRun, createMatch, room, flush: () => flush(false) };
     window.addEventListener('pageshow', () => {
         pageView();
         runs.forEach(run => run.visibility(!document.hidden));
     });
-    window.addEventListener('pagehide', leave);
+    window.addEventListener('load', () => setTimeout(reportLoadTime, 0), { once: true });
+    window.addEventListener('pagehide', event => leave(!event.persisted));
     document.addEventListener('visibilitychange', () => {
-        if (document.hidden) leave();
+        if (document.hidden) leave(false);
         else runs.forEach(run => run.visibility(true));
     });
     window.addEventListener('error', event => record(() => reportError(event.message, event.filename, event.lineno)));

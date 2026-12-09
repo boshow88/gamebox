@@ -75,10 +75,43 @@ service cloud.firestore {
     function grows(n, o, f, most) {
       return n.get(f, 0) is int && n.get(f, 0) - o.get(f, 0) >= 0 && n.get(f, 0) - o.get(f, 0) <= most;
     }
+    // A counter may only grow, by at most a fixed step. Rules evaluate a
+    // function argument each time it is used and allow 1,000 evaluated
+    // expressions per write, so small steps use one list lookup.
+    function upTo5(d) {
+      return d in [0, 1, 2, 3, 4, 5];
+    }
+    function upTo20(d) {
+      return d in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+    }
+    function within(d, most) {
+      return d is int && d >= 0 && d <= most;
+    }
     function validCounts(n, o) {
-      return n is map && n.keys().hasOnly(['v', 'n', 'w', 's', 'c', 't', 'k'])
-             && grows(n, o, 'v', 20) && grows(n, o, 'n', 5) && grows(n, o, 'w', 5) && grows(n, o, 's', 20)
-             && grows(n, o, 'c', 5) && grows(n, o, 't', 7200) && grows(n, o, 'k', 20);
+      return n.keys().hasOnly(['v', 'n', 'w', 's', 'c', 't', 'k', 'e', 'q1', 'q2', 'q3', 'nm', 'nz',
+                               'u', 'f', 'b1', 'b7', 'oc', 'os', 'or', 'l', 'ln'])
+             && upTo20(n.get('v', 0) - o.get('v', 0)) && upTo5(n.get('n', 0) - o.get('n', 0))
+             && upTo5(n.get('w', 0) - o.get('w', 0)) && upTo20(n.get('s', 0) - o.get('s', 0))
+             && upTo5(n.get('c', 0) - o.get('c', 0)) && within(n.get('t', 0) - o.get('t', 0), 7200)
+             && upTo20(n.get('k', 0) - o.get('k', 0)) && upTo20(n.get('e', 0) - o.get('e', 0))
+             && upTo20(n.get('q1', 0) - o.get('q1', 0)) && upTo20(n.get('q2', 0) - o.get('q2', 0))
+             && upTo20(n.get('q3', 0) - o.get('q3', 0)) && upTo5(n.get('nm', 0) - o.get('nm', 0))
+             && upTo5(n.get('nz', 0) - o.get('nz', 0)) && upTo5(n.get('u', 0) - o.get('u', 0))
+             && upTo5(n.get('f', 0) - o.get('f', 0)) && upTo5(n.get('b1', 0) - o.get('b1', 0))
+             && upTo5(n.get('b7', 0) - o.get('b7', 0)) && upTo5(n.get('oc', 0) - o.get('oc', 0))
+             && upTo5(n.get('os', 0) - o.get('os', 0)) && upTo5(n.get('or', 0) - o.get('or', 0))
+             && within(n.get('l', 0) - o.get('l', 0), 600000) && upTo20(n.get('ln', 0) - o.get('ln', 0));
+    }
+    // Starts and endings per difficulty or board size; `variant` names the one a write changes.
+    function validVariants(np, op, v) {
+      let nx = np.get('x', {});
+      let ox = op.get('x', {});
+      return nx is map && nx.size() <= 40
+             && ((v == '' && nx == ox)
+                 || (v is string && v.matches('^[a-z0-9_]{1,24}$')
+                     && nx.diff(ox).affectedKeys().hasOnly([v])
+                     && nx.get(v, {}) is map && nx.get(v, {}).keys().hasOnly(['s', 'e'])
+                     && grows(nx.get(v, {}), ox.get(v, {}), 's', 20) && grows(nx.get(v, {}), ox.get(v, {}), 'e', 20)));
     }
     function validStats(day) {
       let n = request.resource.data;
@@ -89,10 +122,30 @@ service cloud.firestore {
       let op = o.get(p, {});
       return day == taipeiDay() && nextWrite(8000)
              && p in statsPages() && c in ['guest', 'signed', 'unknown']
-             && n.diff(o).affectedKeys().hasOnly(['writes', 'page', 'cohort', p])
-             && np is map && np.keys().hasOnly(['guest', 'signed', 'unknown'])
-             && np.diff(op).affectedKeys().hasOnly([c])
-             && validCounts(np.get(c, {}), op.get(c, {}));
+             && n.diff(o).affectedKeys().hasOnly(['writes', 'page', 'cohort', 'variant', p])
+             && np is map && np.keys().hasOnly(['guest', 'signed', 'unknown', 'x'])
+             && np.diff(op).affectedKeys().hasOnly([c, 'x'])
+             && np.get(c, {}) is map && validCounts(np.get(c, {}), op.get(c, {}))
+             && validVariants(np, op, n.get('variant', ''));
+    }
+    // A signed-in member's own totals per game, readable by admins. `d` counts the
+    // member's writes per Taipei day (at most 40), which also shows their active days.
+    function validMemberStats(uid) {
+      let n = request.resource.data;
+      let o = counted();
+      let p = n.get('page', '');
+      let today = taipeiDay();
+      let nd = n.get('d', {});
+      let od = o.get('d', {});
+      return signedAccount() && request.auth.uid == uid
+             && nd is map && nd.diff(od).affectedKeys().hasOnly([today])
+             && nd.get(today, 0) == od.get(today, 0) + 1 && nd.get(today, 0) <= 40
+             && n.last == request.time
+             && p in statsPages() && p != 'home'
+             && n.diff(o).affectedKeys().hasOnly(['d', 'last', 'page', p])
+             && n.get(p, {}) is map && n.get(p, {}).keys().hasOnly(['s', 't', 'e'])
+             && grows(n.get(p, {}), o.get(p, {}), 's', 20) && grows(n.get(p, {}), o.get(p, {}), 't', 7200)
+             && grows(n.get(p, {}), o.get(p, {}), 'e', 20);
     }
     function validError(day) {
       let n = request.resource.data;
@@ -112,6 +165,11 @@ service cloud.firestore {
       allow create, update: if validStats(day);
       allow get: if isOwner();
       allow list: if request.query.limit != null && request.query.limit <= 31 && isOwner();
+    }
+    match /memberStats/{uid} {
+      allow create, update: if validMemberStats(uid);
+      allow get: if isOwner() || (request.auth != null && request.auth.uid == uid);
+      allow list: if request.query.limit != null && request.query.limit <= 300 && isOwner();
     }
     match /siteErrors/{day} {
       allow create, update: if validError(day);

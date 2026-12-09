@@ -192,6 +192,7 @@ button { font-family: inherit; cursor: pointer; }
 }
 .account[hidden] { display: none; }
 .account-message { flex-basis: 100%; font-size: 0.82rem; color: var(--text-secondary); }
+.account-note { margin: 0; font-size: 0.76rem; line-height: 1.45; color: var(--text-muted); }
 
 .account-avatar {
     width: 26px;

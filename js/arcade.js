@@ -502,7 +502,7 @@
             finishAnalytics();
             if (!window.GameBoxAnalytics) return;
             const seats = typeof opts.analytics === 'function' ? opts.analytics() : Number(!!opts.analytics);
-            analyticsRuns = Array.from({ length: seats }, () => window.GameBoxAnalytics.createRun());
+            analyticsRuns = Array.from({ length: seats }, () => window.GameBoxAnalytics.createRun({ outcomes: true }));
             analyticsRuns.forEach(run => run.start());
         }
 
@@ -656,6 +656,7 @@
         function gameOver(result) {
             if (state !== 'playing' && state !== 'paused') return;
             state = 'over';
+            analyticsRuns.forEach(run => run.settle()); // Reached an ending; finishing afterwards is not a quit.
             finishAnalytics();
             loop.stop();
             lastResult = result || {};

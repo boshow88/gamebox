@@ -63,8 +63,20 @@ export async function openMonitor() {
         }));
     }
 
+    async function readMembers(max = 300) {
+        try {
+            const [stats, people] = await Promise.all(['memberStats', 'registeredMembers'].map(name =>
+                fs.getDocs(fs.query(fs.collection(db, name), fs.limit(max)))));
+            const byId = snapshot => Object.fromEntries(snapshot.docs.map(doc => [doc.id, doc.data()]));
+            return { stats: byId(stats), people: byId(people) };
+        } catch (error) {
+            throw firestoreError(error);
+        }
+    }
+
     return {
         email: user.email,
+        readMembers,
         readStats: (from, to, max) => readDays('siteStats', from, to, max),
         readErrors: (from, to, max) => readDays('siteErrors', from, to, max),
         readRooms

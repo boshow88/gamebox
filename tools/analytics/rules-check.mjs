@@ -20,9 +20,20 @@ const commitUrl = 'http://' + process.env.FIRESTORE_EMULATOR_HOST + '/v1/project
 const today = client.taipeiDay(Date.now());
 const yesterday = client.taipeiDay(Date.now() - 86_400_000);
 
-async function commit(body) {
-    const response = await fetch(commitUrl, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } });
+async function commit(body, token) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers.Authorization = 'Bearer ' + token;
+    const response = await fetch(commitUrl, { method: 'POST', body: JSON.stringify(body), headers });
     return response.status;
+}
+// The emulator accepts unsigned ID tokens.
+function idToken(uid, provider = 'google.com') {
+    const part = value => Buffer.from(JSON.stringify(value)).toString('base64url');
+    const now = Math.floor(Date.now() / 1000);
+    return part({ alg: 'none', typ: 'JWT' }) + '.' + part({
+        iss: 'https://securetoken.google.com/' + project, aud: project, sub: uid, user_id: uid,
+        iat: now, exp: now + 3600, auth_time: now, firebase: { sign_in_provider: provider }
+    }) + '.';
 }
 const stats = (counts, page = 'queens', cohort = 'guest', day = today) => client.statsCommit(project, day, page, cohort, counts);
 function edit(body, change) {
@@ -124,6 +135,79 @@ try {
     await seeded('siteErrors/' + today, { writes: 499 });
     assert.equal(await commit(error), 200);
     assert.equal(await commit(error), 403);
+
+    // New metrics and one difficulty/size variant per write, in the same document.
+    await env.clearFirestore();
+    await seeded('config/admins', { members: { 'admin@example.com': { name: 'Admin' } } });
+    const full = { v: 1, n: 1, w: 1, s: 1, c: 1, t: 60, k: 1, e: 1, q1: 1, q2: 1, q3: 1, nm: 1, nz: 1, u: 1, f: 1,
+        b1: 1, b7: 1, oc: 1, os: 1, or: 1, l: 1500, ln: 1 };
+    assert.equal(await commit(stats(full)), 200);
+    const variant = (name, counts = { s: 1, e: 1 }, page = 'queens') => client.statsCommit(project, today, page, 'guest', { s: 1 }, name, counts);
+    assert.equal(await commit(variant('hard_11')), 200);
+    assert.equal(await commit(variant('easy_7', { s: 1 })), 200);
+    data = await read('siteStats/' + today);
+    assert.equal(data.writes, 3);
+    assert.deepEqual(data.queens.x, { hard_11: { s: 1, e: 1 }, easy_7: { s: 1 } });
+    assert.equal(data.queens.guest.s, 3);
+    assert.equal(data.queens.guest.l, 1500);
+    const okVariant = variant('hard_11');
+    for (const [label, body] of [
+        ['load step too large', edit(stats({ l: 1 }), w => { w.updateTransforms[1] = increment('queens.guest.l', 600001); })],
+        ['quit step too large', edit(stats({ q2: 1 }), w => { w.updateTransforms[1] = increment('queens.guest.q2', 21); })],
+        ['variant step too large', edit(okVariant, w => { w.updateTransforms[2] = increment('queens.x.hard_11.s', 21); })],
+        ['bad variant name', edit(okVariant, w => { w.update.fields.variant.stringValue = 'Hard!'; w.updateTransforms[2].fieldPath = 'queens.x.`Hard!`.s'; })],
+        ['variant mismatch', edit(okVariant, w => { w.update.fields.variant.stringValue = 'easy_7'; })],
+        ['two variants', edit(okVariant, w => { w.updateTransforms.push(increment('queens.x.easy_7.s', 1)); })],
+        ['variant unannounced', edit(okVariant, w => { w.update.fields.variant.stringValue = ''; })],
+        ['unknown variant metric', edit(okVariant, w => { w.updateTransforms[2] = increment('queens.x.hard_11.z', 1); })],
+    ]) assert.equal(await commit(body), 403, label);
+    const x = {};
+    for (let index = 0; index < 40; index++) x['v' + index] = { s: 1 };
+    const busy = { writes: 10 };
+    for (const page of ['home', 'queens', 'prime_zuma', 'sudoku', 'darts', 'beam', 'zip', 'rune_stones', 'bullet_storm', 'birthday',
+        'colour_ladder', 'guards', 'hashi', 'impressions', 'nonogram', 'patches', 'sumbreak', 'tangle', 'tango', 'trash_toss', 'unshackle']) {
+        busy[page] = { guest: { ...full }, signed: { ...full }, unknown: { ...full } };
+    }
+    busy.queens.x = x;
+    await seeded('siteStats/' + today, busy);
+    assert.equal(await commit(variant('v3')), 200);
+    // Worst case for the rules' expression limit: every metric plus a variant, on a busy document.
+    assert.equal(await commit(client.statsCommit(project, today, 'queens', 'guest', full, 'v4', { s: 1, e: 1 })), 200, 'every metric');
+    assert.equal(await commit(variant('v40')), 403, 'more than 40 variants');
+
+    // Members add only to their own totals, signed in, at most 40 writes a day.
+    const ann = idToken('ann'), bob = idToken('bob');
+    const mine = (counts, page = 'queens', uid = 'ann', day = today) => client.memberCommit(project, uid, day, page, counts);
+    assert.equal(await commit(mine({ s: 1, t: 30 }), ann), 200);
+    assert.equal(await commit(mine({ s: 1, e: 1 }, 'zip'), ann), 200);
+    data = await read('memberStats/ann');
+    assert.deepEqual(data.d, { [today]: 2 });
+    assert.deepEqual([data.queens, data.zip], [{ s: 1, t: 30 }, { s: 1, e: 1 }]);
+    assert.ok(data.last.toMillis() > Date.now() - 60_000);
+    const okMember = mine({ s: 1 });
+    for (const [label, body, token] of [
+        ['signed out', okMember, null],
+        ['anonymous', okMember, idToken('ann', 'anonymous')],
+        ['someone else', okMember, bob],
+        ['yesterday', mine({ s: 1 }, 'queens', 'ann', yesterday), ann],
+        ['home page', mine({ s: 1 }, 'home'), ann],
+        ['step too large', edit(okMember, w => { w.updateTransforms[2] = increment('queens.s', 21); }), ann],
+        ['unknown metric', edit(okMember, w => { w.updateTransforms[2] = increment('queens.v', 1); }), ann],
+        ['page mismatch', edit(okMember, w => { w.updateTransforms[2] = increment('zip.s', 1); }), ann],
+        ['day + 2', edit(okMember, w => { w.updateTransforms[0] = increment('d.`' + today + '`', 2); }), ann],
+        ['client time', edit(okMember, w => { w.updateTransforms.splice(1, 1); }), ann],
+        ['extra field', edit(okMember, w => { w.update.fields.name = { stringValue: 'x' }; w.updateMask.fieldPaths.push('name'); }), ann],
+    ]) assert.equal(await commit(body, token), 403, label);
+    await seeded('memberStats/ann', { d: { [today]: 39 } });
+    assert.equal(await commit(okMember, ann), 200);
+    assert.equal(await commit(okMember, ann), 403, 'member daily cap');
+    const annDb = env.authenticatedContext('ann', { firebase: { sign_in_provider: 'google.com' } }).firestore();
+    await assertSucceeds(sdk.getDoc(sdk.doc(annDb, 'memberStats', 'ann')));
+    await assertFails(sdk.getDoc(sdk.doc(player, 'memberStats', 'ann')));
+    await assertSucceeds(sdk.getDocs(sdk.query(sdk.collection(admin, 'memberStats'), sdk.limit(300))));
+    await assertFails(sdk.getDocs(sdk.query(sdk.collection(admin, 'memberStats'), sdk.limit(301))));
+    await assertFails(sdk.getDocs(sdk.query(sdk.collection(annDb, 'memberStats'), sdk.limit(10))));
+    await assertFails(sdk.deleteDoc(sdk.doc(annDb, 'memberStats', 'ann')));
 
     console.log('site statistics rules passed');
 } finally {

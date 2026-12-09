@@ -150,6 +150,7 @@
             listedOn: 'Listed',
             updatedOn: 'Updated',
             signIn: 'Sign in',
+            dataNote: 'Signed-in members: we count how often and how long you play each game, so we can improve GameBox. Only admins can see it.',
             signingIn: 'Signing in…',
             signInCancelled: 'Sign-in was cancelled. You can try again.',
             signInBlocked: 'The sign-in window was blocked. Allow pop-ups for this site, then try again.',
@@ -313,6 +314,7 @@
             listedOn: '上架',
             updatedOn: '更新',
             signIn: '登入',
+            dataNote: '登入後會記錄你各遊戲的遊玩次數和時間，用來改進 GameBox，只有管理員看得到。',
             signingIn: '登入中…',
             signInCancelled: '已取消登入，可以再試一次。',
             signInBlocked: '登入視窗遭到阻擋，請允許此網站開啟彈出式視窗後再試。',
@@ -1608,6 +1610,11 @@
                     reload.textContent = t('reloadAccount'); reload.addEventListener('click', function () { location.reload(); }); el.appendChild(reload);
                 }
             }
+        }
+        if (user !== undefined && !authFailed) {
+            // Data-use notice for member statistics (js/site-analytics.js).
+            var note = document.createElement('p'); note.className = 'account-message account-note';
+            note.textContent = t('dataNote'); el.appendChild(note);
         }
         if (hadFocus) { var again = el.querySelector('button:not(:disabled)'); (again || document.getElementById('drawer-close') || document.body).focus({ preventScroll: true }); }
         // Menu button shows the account avatar when signed in (identity is glanceable

@@ -63,6 +63,9 @@ export function createRoomPresence({ timeoutMs = 15000, now = Date.now } = {}) {
 }
 
 export function createRoomService({ store, getUser, sessionId, generateCode = randomCode, now = Date.now }, options) {
+    // Site statistics (js/site-analytics.js) count rooms, first matches and rematches started here.
+    const startedRooms = new Set();
+    const roomStats = kind => { try { globalThis.GameBoxAnalytics?.room?.(kind); } catch (_) { /* Statistics never block a room. */ } };
     const config = Object.assign({
         minPlayers: 2, maxPlayers: 2, identity: 'account', layout: 'order',
         waitingStatus: 'lobby', startMode: 'host', allowSpectators: false,
@@ -187,7 +190,7 @@ export function createRoomService({ store, getUser, sessionId, generateCode = ra
                     players: { [player.uid]: member(player, 0) }, ready: {},
                 }, seating([player.uid])), result: true };
             });
-            if (created) return code;
+            if (created) { roomStats('created'); return code; }
         }
         throw error('code', 'could not allocate a room code');
     }
@@ -262,12 +265,17 @@ export function createRoomService({ store, getUser, sessionId, generateCode = ra
     async function start(value) {
         const player = requirePlayer(), code = normalizeCode(value);
         const matchId = globalThis.crypto.getRandomValues(new Uint32Array(4)).join('-');
-        return transact(code, player, data => {
+        const started = await transact(code, player, data => {
             requireRoom(data);
             if (!canStart(data, player.uid)) return { result: false };
             return { kind: 'update', data: Object.assign(matchFields(config.startPatch(data, playerIds(data, true)),
                 { matchId, settledRound: 0 }), { ready: {} }), result: true };
         });
+        if (started) {
+            roomStats(startedRooms.has(code) ? 'rematch' : 'started');
+            startedRooms.add(code);
+        }
+        return started;
     }
     async function updateMatch(value, expected, buildPatch) {
         const player = requirePlayer(), code = normalizeCode(value);
