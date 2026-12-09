@@ -5,7 +5,7 @@
         zh: {
             mine: '我的意見', admin: '意見箱（管理）', loading: '正在讀取…', empty: '目前沒有意見紀錄。',
             all: '全部紀錄', unread: '未讀回覆', expand: '顯示全文', collapse: '收合', noUnread: '目前沒有未讀回覆。', more: '載入更多', refresh: '重新整理',
-            replied: '已回覆', lastReply: '上次回覆：',
+            replied: '已回覆',
             pending: '待處理', resolved: '已處理', reply: '管理員回覆', noReply: '尚未回覆', read: '查看回覆',
             replyPlaceholder: '輸入給玩家的回覆…', sendReply: '送出回覆', updateReply: '更新回覆', latest: '此處保留最新一則管理員回覆。',
             replySaved: '回覆已送出。', error: '操作失敗，請稍後再試。', changed: '回覆已更新，請重新整理後再操作。',
@@ -19,7 +19,7 @@
         en: {
             mine: 'My feedback', admin: 'Feedback inbox', loading: 'Loading…', empty: 'No feedback yet.',
             all: 'All feedback', unread: 'Unread replies', expand: 'Show more', collapse: 'Show less', noUnread: 'No unread replies.', more: 'Load more', refresh: 'Refresh',
-            replied: 'Replied', lastReply: 'Last reply: ',
+            replied: 'Replied',
             pending: 'Pending', resolved: 'Handled', reply: 'Admin reply', noReply: 'No reply yet', read: 'View reply',
             replyPlaceholder: 'Write a reply to the player…', sendReply: 'Send reply', updateReply: 'Update reply', latest: 'Only the latest admin reply is retained here.',
             replySaved: 'Reply sent.', error: 'Could not complete the request. Please try again.', changed: 'The reply has changed. Refresh before continuing.',
@@ -276,16 +276,17 @@
                     card.append(controls);
                     var editor = node('details', 'feedback-reply feedback-admin-reply');
                     var editorSummary = node('summary', 'feedback-reply-summary');
-                    editorSummary.append(node('span', '', c.reply), node('span', 'fb-reply-state', fb.reply && fb.reply.text ? c.replied : c.noReply));
+                    // Collapsed row: label on the left, state (and when it was last answered) on the right.
+                    var hasReply = !!(fb.reply && fb.reply.text);
+                    var replyState = node('span', 'fb-reply-state' + (hasReply ? ' is-replied' : ''), hasReply ? c.replied + (fb.reply.at ? ' · ' + when(fb.reply.at) : '') : c.noReply);
+                    editorSummary.append(node('span', 'fb-reply-label', c.reply), replyState);
                     editor.append(editorSummary);
                     var form = node('form', 'feedback-reply-form'), inputLabel = node('label');
                     var input = node('textarea', 'feedback-input'); input.rows = 3; input.maxLength = 2000; input.required = true;
                     input.setAttribute('aria-label', c.reply);   // the summary above already says it
                     input.placeholder = c.replyPlaceholder; input.value = fb.reply && fb.reply.text || ''; inputLabel.append(input);
                     var submit = node('button', 'feedback-action primary', fb.reply ? c.updateReply : c.sendReply); submit.type = 'submit';
-                    if (fb.reply && fb.reply.at) form.append(node('p', 'fb-meta', c.lastReply + when(fb.reply.at)));
-                    form.append(inputLabel, node('p', 'fb-meta', c.latest), submit);
-                    if (fb.anon) form.append(node('p', 'fb-meta', c.anonReply));
+                    form.append(inputLabel, node('p', 'fb-meta', c.latest + (fb.anon ? ' ' + c.anonReply : '')), submit);
                     form.addEventListener('submit', function (event) {
                         event.preventDefault(); if (!current() || !input.value.trim()) return;
                         submit.disabled = true; input.disabled = true; del.disabled = true;
