@@ -128,8 +128,9 @@
         },
     ];
 
+    GAMES.sort(byDefaultOrder);
     // Keep the coloured spectrum together, followed by neutral grey cards.
-    GAMES.sort(function (a, b) { return colorOrder(a.color) - colorOrder(b.color); });
+    var gamesByColor = GAMES.slice().sort(function (a, b) { return colorOrder(a.color) - colorOrder(b.color); });
 
     // ---------------------------------------------------------------
     // i18n
@@ -138,6 +139,13 @@
         en: {
             subtitle: 'A collection of small games.',
             all: 'All',
+            allGames: 'All games',
+            filterGames: 'Filter games by tag',
+            gameSort: 'Sort by',
+            sort_default: 'Default order',
+            sort_updated: 'Update date',
+            sort_name: 'Name',
+            sort_color: 'Color',
             signIn: 'Sign in',
             signingIn: 'Signing in…',
             signInCancelled: 'Sign-in was cancelled. You can try again.',
@@ -202,8 +210,8 @@
             anonLabel: 'Guest',
             del: 'Delete',
             confirmDelete: 'Confirm?',
-            adminsTitle: 'Admins',
             analyticsTitle: 'Game statistics (WIP)',
+            adminsTitle: 'Admins',
             adminError: 'Couldn\u2019t load admins.',
             adminsEmpty: 'No admins yet.',
             adminEmailPh: 'email@example.com',
@@ -285,6 +293,13 @@
         zh: {
             subtitle: '一個小遊戲合輯。',
             all: '全部',
+            allGames: '全部遊戲',
+            filterGames: '依分類篩選遊戲',
+            gameSort: '排序',
+            sort_default: '預設',
+            sort_updated: '最新',
+            sort_name: '名稱',
+            sort_color: '色彩',
             signIn: '登入',
             signingIn: '登入中…',
             signInCancelled: '已取消登入，可以再試一次。',
@@ -349,8 +364,8 @@
             anonLabel: '訪客',
             del: '刪除',
             confirmDelete: '確定刪除？',
-            adminsTitle: '管理員',
             analyticsTitle: '遊玩統計（開發中）',
+            adminsTitle: '管理員',
             adminError: '讀取管理員失敗。',
             adminsEmpty: '目前沒有管理員。',
             adminEmailPh: 'email@example.com',
@@ -464,19 +479,49 @@
         coins: '<circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M6.3 7.1Q6.3 5.8 8 5.8 9.7 5.8 9.7 7.3 9.7 8.6 6.3 10.2L9.8 10.2"/><g transform="rotate(12 16.3 16)"><path d="M14.8 14.1Q16 13.3 17.2 14.3 18 15.2 16.2 16.1 18 17 17.1 18 15.9 18.8 14.7 17.9"/></g>',
     };
 
-    // Coloured hues occupy 0–360; low-saturation neutrals share the final bucket.
-    function colorOrder(hex) {
-        var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
-        if (!m) return 360;
-        var r = parseInt(m[1], 16) / 255, g = parseInt(m[2], 16) / 255, b = parseInt(m[3], 16) / 255;
+    // Preserve the original launcher ranking (main at 17a788f) for Default.
+    function defaultColorOrder(hex) {
+        var rgb = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
+        if (!rgb) return 360;
+        var r = parseInt(rgb[1], 16) / 255, g = parseInt(rgb[2], 16) / 255, b = parseInt(rgb[3], 16) / 255;
         var max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
         if (max === 0 || d / max < 0.12) return 360;
-        var h;
-        if (max === r) h = ((g - b) / d) % 6;
-        else if (max === g) h = (b - r) / d + 2;
-        else h = (r - g) / d + 4;
-        h *= 60;
-        return h < 0 ? h + 360 : h;
+        var hue;
+        if (max === r) hue = ((g - b) / d) % 6;
+        else if (max === g) hue = (b - r) / d + 2;
+        else hue = (r - g) / d + 4;
+        hue *= 60;
+        return hue < 0 ? hue + 360 : hue;
+    }
+
+    function byDefaultOrder(a, b) { return defaultColorOrder(a.color) - defaultColorOrder(b.color); }
+
+    function linearSrgbChannel(hex) {
+        var channel = parseInt(hex, 16) / 255;
+        return channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
+    }
+
+    // Sort by OKLCH hue as a continuous angle. Use the a and b rows of
+    // Ottosson's linear sRGB to Oklab conversion to recover hue and chroma.
+    // https://bottosson.github.io/posts/oklab/#converting-from-linear-srgb-to-oklab
+    function colorOrder(hex) {
+        var rgb = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
+        if (!rgb) return 360;
+        var r = linearSrgbChannel(rgb[1]);
+        var g = linearSrgbChannel(rgb[2]);
+        var b = linearSrgbChannel(rgb[3]);
+        var l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+        var m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+        var s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+        var labA = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
+        var labB = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+        var chroma = Math.hypot(labA, labB);
+
+        // Chroma is the ΔEOK distance to grey at the same lightness. Use the
+        // CSS Color 4 gamut-mapping threshold of 0.02 to put near-greys last.
+        // https://www.w3.org/TR/css-color-4/#css-gamut-mapping
+        if (chroma < 0.02) return 360;
+        return (Math.atan2(labB, labA) * 180 / Math.PI + 360) % 360;
     }
 
     function iconSvg(name) {
@@ -512,6 +557,14 @@
         try { localStorage.setItem(LANG_KEY, JSON.stringify(lang)); } catch (e) {}
     })();
     var activeTag = null; // null = show all
+    var SORT_KEY = 'gamebox:launcher-sort';
+    var sortOptions = ['default', 'updated', 'name', 'color'];
+    var activeSort = 'default';
+    try {
+        var savedSort = localStorage.getItem(SORT_KEY);
+        if (sortOptions.includes(savedSort)) activeSort = savedSort;
+    } catch (_) { /* Keep the default when storage is unavailable. */ }
+    var gameUpdateDates = window.GameBoxGameUpdates || {};
     var query = '';       // lower-cased search text; '' = no search
     var wipUnlocked = false;      // WIP games open directly on this device (set by the ?backstage link)
     var wipJustUnlocked = false;  // the ?backstage link was used on THIS load (→ confirm with a toast)
@@ -543,16 +596,31 @@
     // tag labels (so searching works in whichever language is showing).
     function matchesQuery(g) {
         if (!query) return true;
-        var hay = t(g.id + '_name') + ' ' + t(g.id + '_tagline') + ' ' + t(g.id + '_body');
+        var name = g.id + '_name';
+        var hay = STRINGS.en[name] + ' ' + STRINGS.zh[name] + ' ' + t(g.id + '_tagline') + ' ' + t(g.id + '_body');
         for (var j = 0; j < g.tags.length; j++) hay += ' ' + t('tag_' + g.tags[j]);
         return hay.toLowerCase().indexOf(query) !== -1;
     }
 
     function visibleGames() {
-        return GAMES.filter(function (g) {
+        var games = (activeSort === 'color' ? gamesByColor : GAMES).filter(function (g) {
             if (activeTag && g.tags.indexOf(activeTag) === -1) return false;
             return matchesQuery(g);
         });
+        if (activeSort === 'updated') {
+            return games.sort(function (a, b) {
+                var aTime = Date.parse(gameUpdateDates[a.href]) || 0;
+                var bTime = Date.parse(gameUpdateDates[b.href]) || 0;
+                return bTime - aTime || byDefaultOrder(a, b);
+            });
+        }
+        if (activeSort === 'name') {
+            var collator = new Intl.Collator(lang === 'zh' ? 'zh-Hant-TW' : 'en', { numeric: true, sensitivity: 'base' });
+            return games.sort(function (a, b) {
+                return collator.compare(t(a.id + '_name'), t(b.id + '_name')) || byDefaultOrder(a, b);
+            });
+        }
+        return games;
     }
 
     // ---------------------------------------------------------------
@@ -587,6 +655,10 @@
         if (si) { si.placeholder = t('searchPlaceholder'); si.setAttribute('aria-label', t('searchAria')); }
         var sc = document.getElementById('search-clear');
         if (sc) { sc.setAttribute('aria-label', t('searchClear')); sc.title = t('searchClear'); }
+        var sort = document.getElementById('game-sort');
+        sort.setAttribute('aria-label', t('gameSort'));
+        Array.from(sort.options).forEach(function (option) { option.textContent = t('sort_' + option.value); });
+        sort.value = activeSort;
         var tog = document.getElementById('lang-toggle');
         var btns = tog.querySelectorAll('button[data-lang]');
         for (var i = 0; i < btns.length; i++) {
@@ -605,12 +677,16 @@
     // moves the active state, so focus and the CSS colour transition survive.
     function renderFilter() {
         var nav = document.getElementById('tag-filter');
+        var select = document.getElementById('mobile-tag-filter');
+        nav.setAttribute('aria-label', t('filterGames'));
+        select.setAttribute('aria-label', t('filterGames'));
         var chips = [{ id: null, label: t('all'), count: GAMES.length }];
         TAGS.slice().sort(function (a, b) { return a.order - b.order; }).forEach(function (tag) {
             var count = tagCount(tag.id);
             if (count) chips.push({ id: tag.id, label: t('tag_' + tag.id), count: count }); // auto-hide empty tags
         });
         nav.replaceChildren();
+        select.replaceChildren();
         chips.forEach(function (chip) {
             var btn = document.createElement('button');
             btn.type = 'button';
@@ -619,11 +695,14 @@
             btn.innerHTML = chip.label + ' <span class="chip-count">' + chip.count + '</span>';
             btn.addEventListener('click', function () { setTag(chip.id === null || activeTag === chip.id ? null : chip.id); });
             nav.appendChild(btn);
+            var label = chip.id ? chip.label : t('allGames');
+            select.add(new Option(label, chip.id || ''));
         });
         syncFilter();
     }
 
     function syncFilter() {
+        document.getElementById('mobile-tag-filter').value = activeTag || '';
         var chips = document.querySelectorAll('#tag-filter .tag-chip');
         for (var i = 0; i < chips.length; i++) {
             var on = (chips[i].dataset.tag || null) === activeTag;
@@ -668,6 +747,9 @@
             return;
         }
         none.hidden = true;
+        var updateDateFormat = activeSort === 'updated' && new Intl.DateTimeFormat(
+            lang === 'zh' ? 'zh-TW' : 'en', { dateStyle: 'medium', timeZone: 'Asia/Taipei' }
+        );
 
         for (var i = 0; i < games.length; i++) {
             var g = games[i];
@@ -695,6 +777,14 @@
                 + '<div class="game-card-footer">'
                 + (g.wip ? '<span class="badge badge-wip">' + t('wip') + '</span>' : '<span class="badge badge-playable">' + t('playable') + '</span>')
                 + '</div>';
+            var updatedAt = updateDateFormat && gameUpdateDates[g.href];
+            if (updatedAt) {
+                var time = document.createElement('time');
+                time.className = 'game-update-date';
+                time.dateTime = updatedAt;
+                time.textContent = updateDateFormat.format(new Date(updatedAt));
+                card.querySelector('.game-card-footer').prepend(time);
+            }
 
             // WIP games always open a confirm dialog first. On a locked device it's a
             // "not open yet" deterrent (insisting → a well-known video); once unlocked
@@ -861,8 +951,7 @@
     }
     var DIFF_ORDER = { easy: 0, normal: 1, hard: 2 };
     function byDiff(a, b) { var x = DIFF_ORDER[a], y = DIFF_ORDER[b]; x = (x == null) ? 9 : x; y = (y == null) ? 9 : y; return x - y; }
-    // Build one record block per game, in the SAME order as the launcher grid (GAMES
-    // is pre-sorted by hue at load, so just walk it). Stale non-GAMES score keys are
+    // Build one record block per game in the original catalog order. Stale non-GAMES score keys are
     // ignored. Each game type reads its own storage shape.
     function beamLines(P) {
         var ROMAN = ['I', 'II', 'III', 'IV'], TIER_KEYS = ['diffEasy', 'diffNormal', 'diffHard', 'diffInsane'], lines = [];
@@ -1560,6 +1649,14 @@
         window.addEventListener('storage', function (ev) { if (ev.key === MUTE_KEY) syncSound(); });
         if (window.CloudSync && window.CloudSync.onApplied) window.CloudSync.onApplied(function () { renderAccount(accountUser); });
 
+        document.getElementById('mobile-tag-filter').addEventListener('change', function (ev) {
+            setTag(ev.target.value || null);
+        });
+        document.getElementById('game-sort').addEventListener('change', function (ev) {
+            activeSort = ev.target.value;
+            try { localStorage.setItem(SORT_KEY, activeSort); } catch (_) { /* The selection still applies to this page. */ }
+            animateHome(renderGrid);
+        });
         var searchInput = document.getElementById('search-input');
         var searchClear = document.getElementById('search-clear');
         function applyQuery() {

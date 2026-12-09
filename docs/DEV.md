@@ -209,10 +209,10 @@ at both phone and desktop widths when changing its layout.
   buttons.
 - On the launcher, reuse the existing menu buttons and dialog builders. Use
   `confirmCard(...)` for two-action prompts so their buttons share the same styles.
-- On the launcher, use `.gb-select` for native dropdowns. Feedback and birthday
-  settings share a chevron inset 12px from the right edge. Set the fill with
-  `background-color` and reserve at least 34px of right padding for the chevron.
-  Give every dropdown an accessible label.
+- On the launcher, use `.gb-select` for native dropdowns. The catalog filters,
+  sort menu, feedback and birthday settings share a chevron inset 12px from
+  the right edge. Set the fill with `background-color` and reserve at least
+  34px of right padding for the chevron. Give every dropdown an accessible label.
 
 ### Icons
 
@@ -742,6 +742,11 @@ mobile scroll cue and brief finished-cake pause; detailed mechanics live in
 `js/birthday-cake.js` and its checks rather than a duplicate feature manual.
 
 ## Adding a new game
+
+The launcher's **Update date** sort uses committed changes to each game's own
+page, scripts, generator and stylesheet. After committing a game update, run
+`node tools/update-game-dates.cjs` and include the refreshed
+`js/game-update-dates.js` so the static site can show the new date.
 
 1. **Launcher entry**: append one object to `GAMES` in `js/launcher.js`
    (`id`, `href`, `icon`, `color`, `tags`). The launcher is data-driven, so the

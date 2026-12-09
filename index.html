@@ -71,15 +71,26 @@
         <section id="birthday-entry" class="birthday-entry" hidden aria-label="GameBox birthday event"></section>
         <button type="button" id="feedback-notification" class="feedback-notification" hidden></button>
 
-        <div class="search-bar">
-            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input type="search" class="search-input" id="search-input" autocomplete="off" spellcheck="false">
-            <button type="button" class="search-clear" id="search-clear" hidden>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-            </button>
-        </div>
+        <div class="game-discovery">
+            <div class="search-bar">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input type="search" class="search-input" id="search-input" autocomplete="off" spellcheck="false">
+                <button type="button" class="search-clear" id="search-clear" hidden>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
 
-        <nav class="tag-filter" id="tag-filter" aria-label="Filter games by tag"></nav>
+            <div class="catalog-controls">
+                <nav class="tag-filter" id="tag-filter" aria-label="Filter games by tag"></nav>
+                <select class="catalog-select gb-select" id="mobile-tag-filter" aria-label="Filter games by tag"></select>
+                <select class="catalog-select gb-select game-sort" id="game-sort" aria-label="Sort by">
+                    <option value="default">Default order</option>
+                    <option value="updated">Update date</option>
+                    <option value="name">Name</option>
+                    <option value="color">Color</option>
+                </select>
+            </div>
+        </div>
 
         <main class="games-grid" id="games-grid"></main>
         <p class="no-results" id="no-results" hidden></p>
@@ -122,6 +133,7 @@
     <script src="./js/notifications.js"></script>
     <script src="./js/feedback.js"></script>
     <script src="./js/announcements.js"></script>
+    <script src="./js/game-update-dates.js"></script>
     <script src="./js/launcher.js"></script>
 </body>
 </html>
