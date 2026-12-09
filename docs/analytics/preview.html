@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>遊玩統計 · GameBox</title>
+    <title>監控面板 · GameBox</title>
     <style>
         :root {
             color-scheme: dark;
@@ -232,6 +232,76 @@
             .mobile-hint { display: inline; }
             thead th, tbody td { padding-inline: 13px; }
         }
+
+        /* Monitoring additions */
+        .banner {
+            margin-bottom: 16px;
+            padding: 11px 15px;
+            border: 1px solid #7a3a35;
+            border-radius: 11px;
+            background: #2a1716;
+            color: #ffc9c3;
+            font-size: .86rem;
+        }
+        .quota {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+            gap: 13px;
+            align-items: stretch;
+            margin-bottom: 18px;
+        }
+        .quota-item {
+            min-inline-size: 0;
+            padding: 13px 16px 12px;
+            border: 1px solid var(--border);
+            border-left: 4px solid #37d399;
+            border-radius: 11px;
+            background: var(--panel);
+        }
+        .quota-item[data-level="high"] { border-left-color: #f5a623; }
+        .quota-item[data-level="full"] { border-left-color: #e5484d; }
+        .quota-item[data-level="unknown"] { border-left-color: #4a5568; }
+        .quota-label { color: var(--muted); font-size: .77rem; }
+        .quota-value { margin-top: 2px; font-size: 1.2rem; font-weight: 700; letter-spacing: -.02em; }
+        .quota-bar { height: 5px; margin-top: 8px; border-radius: 3px; background: #263040; overflow: hidden; }
+        .quota-bar i { display: block; height: 100%; width: var(--fill, 0%); background: #37d399; }
+        .quota-item[data-level="high"] .quota-bar i { background: #f5a623; }
+        .quota-item[data-level="full"] .quota-bar i { background: #e5484d; }
+        .quota-note { margin-top: 6px; color: var(--quiet); font-size: .74rem; }
+        .quota-reset {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 4px;
+            padding: 0 4px;
+            color: var(--muted);
+            font-size: .76rem;
+            white-space: nowrap;
+        }
+        .quota-reset a { color: var(--accent); }
+        .column[data-capped="true"]::before {
+            background: repeating-linear-gradient(135deg, #5d93e4 0 6px, #2c4b7c 6px 10px);
+        }
+        .note { color: var(--quiet); font-size: .74rem; }
+        .side-by-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; margin-top: 18px; }
+        .panel.list-panel { padding: 16px 19px; }
+        .list-panel h2 { margin-bottom: 10px; }
+        .list-panel table { min-width: 0; font-size: .82rem; }
+        .list-panel thead th, .list-panel tbody td { padding: 7px 8px; }
+        #errors-table th:nth-child(2) { text-align: left; }
+        .list-panel td.message { white-space: normal; text-align: left; word-break: break-word; color: #d4dbea; }
+        .state { color: var(--muted); font-size: .82rem; }
+        .health-row { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid #262f3d; font-size: .84rem; }
+        .health-row:first-of-type { border-top: 0; }
+        .health-row a { color: var(--accent); }
+        .badge { padding: 1px 8px; border-radius: 100px; font-size: .74rem; white-space: nowrap; }
+        .badge.ok { background: #143326; color: #7ee2b0; }
+        .badge.bad { background: #3a1a19; color: #ffb3ad; }
+        .badge.wait { background: #2c2617; color: #f3cc83; }
+        @media (max-width: 760px) {
+            .quota { grid-template-columns: minmax(0, 1fr); }
+            .side-by-side { grid-template-columns: minmax(0, 1fr); }
+        }
     </style>
 </head>
 <body>
@@ -241,14 +311,14 @@
                 <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
                 GameBox
             </a>
-            <span class="sample-label" id="report-badge">開發中</span>
+            <span class="sample-label" id="report-badge" hidden>示意資料</span>
         </div>
     </header>
 
     <main class="shell">
         <div class="page-heading">
             <div>
-                <h1>遊玩統計</h1>
+                <h1>監控面板</h1>
                 <p class="date-range number" id="date-range"></p>
             </div>
             <div class="filters" data-report hidden>
@@ -264,10 +334,38 @@
             </div>
         </div>
 
-        <div class="report-status" id="report-status" hidden>
+        <p class="banner" id="banner" role="alert" hidden></p>
+
+        <div class="report-status" id="report-status">
             <p class="live-status" id="live-status" role="status"></p>
-            <button class="refresh" id="refresh" type="button">重新整理數據</button>
+            <button class="refresh" id="refresh" type="button" hidden>重新整理</button>
         </div>
+
+        <section class="quota number" aria-label="免費額度狀態" data-report hidden>
+            <div class="quota-item" id="quota-stats" data-level="unknown">
+                <div class="quota-label">今日統計寫入</div>
+                <div class="quota-value">—</div>
+                <div class="quota-bar"><i></i></div>
+                <div class="quota-note"></div>
+            </div>
+            <div class="quota-item" id="quota-errors" data-level="unknown">
+                <div class="quota-label">今日錯誤紀錄</div>
+                <div class="quota-value">—</div>
+                <div class="quota-bar"><i></i></div>
+                <div class="quota-note"></div>
+            </div>
+            <div class="quota-item" id="quota-rooms" data-level="unknown">
+                <div class="quota-label">線上房間玩家（估計，上限 100 條連線）</div>
+                <div class="quota-value">—</div>
+                <div class="quota-bar"><i></i></div>
+                <div class="quota-note"></div>
+            </div>
+            <div class="quota-reset">
+                <span id="reset-stats"></span>
+                <span id="reset-firestore"></span>
+                <a href="https://console.firebase.google.com/project/games-7e19b/usage" target="_blank" rel="noopener">全站實際用量（Firebase Console）</a>
+            </div>
+        </section>
 
         <dl class="stats number" aria-label="全站總覽">
             <div><dt>網站造訪</dt><dd id="site-visits">—</dd></div>
@@ -286,6 +384,7 @@
                 <div class="columns" id="chart-bars" role="group" aria-label="每日網站造訪數"></div>
                 <div class="dates" id="chart-dates" aria-hidden="true"></div>
             </div>
+            <p class="note" id="capped-note" hidden>斜線長條是當天統計寫入到達上限後暫停的日子，數字是「至少」這麼多。</p>
         </section>
 
         <section class="panel games-panel" aria-labelledby="games-heading">
@@ -308,71 +407,56 @@
                 </table>
             </div>
         </section>
+
+        <div class="side-by-side" data-report hidden>
+            <section class="panel list-panel" aria-labelledby="rooms-heading">
+                <h2 id="rooms-heading">即時房間</h2>
+                <p class="state" id="rooms-state"></p>
+                <table id="rooms-table" hidden>
+                    <thead><tr><th scope="col">遊戲</th><th scope="col">活躍房間</th><th scope="col">線上玩家</th><th scope="col">全部房間</th></tr></thead>
+                    <tbody id="room-rows"></tbody>
+                </table>
+                <p class="note">活躍是指 10 分鐘內有動作的房間。</p>
+            </section>
+            <section class="panel list-panel" aria-labelledby="health-heading">
+                <h2 id="health-heading">網站健康</h2>
+                <p class="state" id="health-state"></p>
+                <div id="health-rows"></div>
+            </section>
+        </div>
+
+        <section class="panel list-panel" aria-labelledby="errors-heading" style="margin-top:18px" data-report hidden>
+            <h2 id="errors-heading">前端錯誤（近 7 天）</h2>
+            <p class="state" id="errors-state"></p>
+            <table id="errors-table" hidden>
+                <thead><tr><th scope="col">遊戲</th><th scope="col">錯誤訊息</th><th scope="col">次數</th><th scope="col">最後出現</th></tr></thead>
+                <tbody id="error-rows"></tbody>
+            </table>
+            <p class="note">同一個瀏覽器每天同一個錯誤只回報一次，最多 5 種。</p>
+        </section>
+
+        <p class="note" style="margin-top:16px" data-report hidden>統計數字由瀏覽器回報，未經驗證，可能被人灌高。</p>
     </main>
 
+    <script src="../../js/site-stats-model.js"></script>
     <script>
-        const games = [
-            { name: 'Queens', color: '#b341d1', visits: 64, conversion: .70, replays: .31, seconds: 304 },
-            { name: 'Prime Zuma', color: '#f97316', visits: 55, conversion: .69, replays: .40, seconds: 251 },
-            { name: 'Sudoku', color: '#2e7d32', visits: 49, conversion: .65, replays: .15, seconds: 501 },
-            { name: 'Darts', color: '#22c55e', visits: 42, conversion: .64, replays: .33, seconds: 166 },
-            { name: 'Beam', color: '#22d3ee', visits: 37, conversion: .58, replays: .25, seconds: 222 },
-            { name: 'Zip', color: '#3b82f6', visits: 33, conversion: .74, replays: .35, seconds: 137 },
-            { name: 'Rune Stones', color: '#86cfc6', visits: 28, conversion: .54, replays: .25, seconds: 389 },
-            { name: 'Bullet Storm', color: '#a78bfa', visits: 24, conversion: .56, replays: .38, seconds: 182 }
-        ];
-
-        const activity = [.57, .65, .58, .66, .68, .77, .83, .61, .67, .74,
-            .68, .79, .89, .94, .71, .75, .68, .85, .81, .94, .96, .71, .80,
-            .69, .82, .76, .92, 1.04, .83, .94];
-        const endDate = Date.UTC(2026, 11, 8);
+        const model = window.GameBoxStatsModel;
         const params = new URLSearchParams(location.search);
         const loopback = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
-        const live = loopback && params.has('live');
-        const sample = !live && (loopback || location.protocol === 'file:') && params.has('sample');
+        const sample = (loopback || location.protocol === 'file:') && params.has('sample');
         const dayInMs = 86_400_000;
         const dayLabel = new Intl.DateTimeFormat('zh-TW', { month: 'numeric', day: 'numeric', timeZone: 'UTC' });
+        const timeLabel = new Intl.DateTimeFormat('zh-TW', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Taipei' });
+        const stampLabel = new Intl.DateTimeFormat('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Taipei' });
         const numberLabel = new Intl.NumberFormat('zh-TW');
         const percentLabel = new Intl.NumberFormat('zh-TW', { style: 'percent', maximumFractionDigits: 0 });
-
-        // Deterministic sample data lets both filters use the same underlying daily totals.
-        const sampleDays = (sample ? activity : []).map((scale, index) => {
-            const date = new Date(endDate - (activity.length - 1 - index) * dayInMs);
-            const guestShare = .71 + (index % 4 - 1) * .014;
-
-            const cohorts = ['guest', 'signed-in'].map(cohort => {
-                const isGuest = cohort === 'guest';
-                const share = isGuest ? guestShare : 1 - guestShare;
-                const visits = Math.round(325 * scale * share);
-                const homepageViews = Math.round(visits * .81);
-
-                const gameCounts = games.map((game, gameIndex) => {
-                    const variation = ((index * 3 + gameIndex * 5) % 13 - 6) / 35;
-                    const visits = Math.round(game.visits * scale * share * (1 + variation));
-                    const startedVisits = Math.round(visits * (game.conversion + (isGuest ? -.06 : .08)));
-                    const starts = startedVisits + Math.round(startedVisits * game.replays);
-                    const secondsPerStart = game.seconds + (isGuest ? -17 : 23) + (index % 7 - 3) * 8;
-
-                    return {
-                        visits,
-                        views: visits + Math.round(visits * .19),
-                        startedVisits,
-                        starts,
-                        seconds: starts * secondsPerStart
-                    };
-                });
-
-                return { cohort, visits, homepageViews, gameCounts };
-            });
-
-            return { date, cohorts };
-        });
 
         const byId = id => document.getElementById(id);
         const period = byId('period');
         const cohortButtons = [...document.querySelectorAll('[data-cohort]')];
         const sortButtons = [...document.querySelectorAll('[data-sort]')];
         const state = { cohort: 'all', sort: 'starts', direction: 'descending' };
+        const loaded = { stats: {}, errors: {}, now: Date.now(), statsReady: false };
 
         function formatDuration(seconds) {
             if (seconds === null) return '—';
@@ -380,10 +464,22 @@
             return Math.floor(rounded / 60) + ' 分 ' + String(rounded % 60).padStart(2, '0') + ' 秒';
         }
 
+        function untilLabel(at, now) {
+            const minutes = Math.max(0, Math.round((at - now) / 60_000));
+            return timeLabel.format(at) + '（還有 ' + Math.floor(minutes / 60) + ' 小時 ' + (minutes % 60) + ' 分）';
+        }
+
+        function cell(row, text, className) {
+            const element = row.insertCell();
+            element.textContent = text;
+            if (className) element.className = className;
+            return element;
+        }
+
         function renderChart(days) {
             const bars = byId('chart-bars');
             const dates = byId('chart-dates');
-            const topStep = Math.max(25, Math.ceil(Math.max(...days.map(day => day.visits)) / 75) * 25);
+            const topStep = Math.max(5, Math.ceil(Math.max(...days.map(day => day.visits)) / 15) * 5);
             byId('chart').style.setProperty('--days', days.length);
             byId('chart-ticks').innerHTML = [3, 2, 1, 0]
                 .map(step => '<span>' + numberLabel.format(step * topStep) + '</span>').join('');
@@ -397,9 +493,11 @@
 
             days.forEach((day, index) => {
                 const bar = document.createElement('button');
-                const label = dayLabel.format(day.date) + ' · ' + numberLabel.format(day.visits) + ' 次造訪';
+                const label = dayLabel.format(day.date) + ' · ' + (day.capped ? '≧' : '') + numberLabel.format(day.visits) + ' 次造訪'
+                    + (day.capped ? '（到達上限後暫停記錄）' : '');
                 bar.type = 'button';
                 bar.className = 'column';
+                bar.dataset.capped = String(day.capped);
                 bar.style.setProperty('--height', (day.visits / (topStep * 3) * 100) + '%');
                 bar.setAttribute('aria-label', label);
                 bar.title = label;
@@ -423,6 +521,7 @@
                     dates.append(date);
                 }
             });
+            byId('capped-note').hidden = !days.some(day => day.capped);
         }
 
         function renderTable(rows) {
@@ -445,40 +544,43 @@
 
             byId('game-rows').replaceChildren(...rows.map(row => {
                 const element = document.createElement('tr');
-                const values = [row.name, numberLabel.format(row.views), numberLabel.format(row.starts),
-                    row.rate === null ? '—' : percentLabel.format(row.rate), formatDuration(row.average)];
-                values.forEach((value, index) => {
-                    const cell = element.insertCell();
-                    if (index === 0) {
-                        const name = document.createElement('span');
-                        name.className = 'game-name';
-                        name.style.setProperty('--game-color', row.color);
-                        name.textContent = value;
-                        cell.append(name);
-                    } else cell.textContent = value;
-                });
+                const name = document.createElement('span');
+                name.className = 'game-name';
+                name.style.setProperty('--game-color', row.color);
+                name.textContent = row.name;
+                element.insertCell().append(name);
+                cell(element, numberLabel.format(row.views));
+                cell(element, numberLabel.format(row.starts));
+                cell(element, row.rate === null ? '—' : percentLabel.format(row.rate));
+                cell(element, formatDuration(row.average));
                 return element;
             }));
         }
 
         let shownRows = [];
-        let reportVersion = 0;
-        const reportBadge = byId('report-badge');
-        const liveStatus = byId('live-status');
 
         function showStatus(message) {
-            liveStatus.textContent = message;
+            byId('live-status').textContent = message;
         }
 
-        function paint(trend, rows, homepageViews) {
-            const first = trend[0].date;
+        function showBanner(message) {
+            byId('banner').textContent = message || '';
+            byId('banner').hidden = !message;
+        }
+
+        function renderStats() {
+            if (!loaded.statsReady) return;
+            const report = model.summarize(loaded.stats, { days: Number(period.value), cohort: state.cohort, now: loaded.now });
+            const trend = report.trend.map(day => ({ ...day, date: new Date(day.day + 'T00:00:00Z') }));
+            const rows = report.games;
             const visits = trend.reduce((sum, day) => sum + day.visits, 0);
-            const views = rows.reduce((sum, row) => sum + row.views, homepageViews);
+            const views = rows.reduce((sum, row) => sum + row.views, report.homepageViews);
             const starts = rows.reduce((sum, row) => sum + row.starts, 0);
-            const samples = rows.reduce((sum, row) => sum + (row.samples ?? row.starts), 0);
+            const samples = rows.reduce((sum, row) => sum + row.samples, 0);
             const seconds = rows.reduce((sum, row) => sum + row.seconds, 0);
+            const first = trend[0].date;
             byId('date-range').textContent = first.getUTCFullYear() + ' 年 ' +
-                dayLabel.format(first) + ' – ' + dayLabel.format(trend[trend.length - 1].date);
+                dayLabel.format(first) + ' – ' + dayLabel.format(trend[trend.length - 1].date) + '（台北時間）';
             byId('site-visits').textContent = numberLabel.format(visits);
             byId('page-views').textContent = numberLabel.format(views);
             byId('game-starts').textContent = numberLabel.format(starts);
@@ -487,104 +589,241 @@
             shownRows = rows.map(row => ({
                 ...row,
                 rate: row.visits ? row.startedVisits / row.visits : null,
-                average: (row.samples ?? row.starts) ? row.seconds / (row.samples ?? row.starts) : null
+                average: row.samples ? row.seconds / row.samples : null
             }));
             renderChart(trend);
             renderTable(shownRows);
         }
 
-        function renderSample() {
-            const days = sampleDays.slice(-Number(period.value));
-            const rows = games.map(game => ({ ...game, visits: 0, views: 0, starts: 0, startedVisits: 0, seconds: 0 }));
-            let homepageViews = 0;
-            const trend = days.map(day => {
-                let visits = 0;
-
-                day.cohorts.forEach(cohort => {
-                    if (state.cohort !== 'all' && cohort.cohort !== state.cohort) return;
-                    visits += cohort.visits;
-                    homepageViews += cohort.homepageViews;
-                    cohort.gameCounts.forEach((counts, index) => {
-                        const row = rows[index];
-                        row.visits += counts.visits;
-                        row.views += counts.views;
-                        row.startedVisits += counts.startedVisits;
-                        row.starts += counts.starts;
-                        row.seconds += counts.seconds;
-                    });
-                });
-
-                return { date: day.date, visits };
-            });
-
-            paint(trend, rows, homepageViews);
+        function paintQuota(id, used, cap, note, level) {
+            const item = byId(id);
+            item.dataset.level = level || (used === null ? 'unknown' : model.quotaLevel(used, cap));
+            item.querySelector('.quota-value').textContent = used === null ? '—' : numberLabel.format(used) + '／' + numberLabel.format(cap);
+            item.querySelector('.quota-bar i').style.setProperty('--fill', used === null ? '0%' : Math.min(100, used / cap * 100) + '%');
+            item.querySelector('.quota-note').textContent = note;
         }
 
-        async function renderLive() {
-            const version = ++reportVersion;
-            const search = new URLSearchParams({ days: period.value, cohort: state.cohort });
-            showStatus('讀取統計中…');
-            byId('date-range').textContent = '';
-            ['site-visits', 'page-views', 'game-starts', 'average-time', 'chart-readout'].forEach(id => byId(id).textContent = '—');
-            ['chart-ticks', 'chart-bars', 'chart-dates', 'game-rows'].forEach(id => byId(id).replaceChildren());
-            shownRows = [];
-
-            try {
-                const configResponse = await fetch('../../analytics-endpoint.json', { cache: 'no-cache' });
-                const config = configResponse.ok ? await configResponse.json() : {};
-                if (!config.url) throw new Error('統計接收端尚未設定。');
-                const endpoint = new URL(config.url, new URL('../../', location.href));
-                if (endpoint.protocol !== 'https:' && endpoint.origin !== location.origin) throw new Error('統計接收端網址無效。');
-                const headers = {};
-                if (!(config.local && loopback && endpoint.origin === location.origin)) {
-                    const { getAnalyticsAuth } = await import('../../js/net/analytics-auth.mjs');
-                    const auth = await getAnalyticsAuth();
-                    if (!auth.currentUser || auth.currentUser.isAnonymous) throw new Error('請先在 GameBox 首頁登入管理員帳號。');
-                    headers.Authorization = 'Bearer ' + await auth.currentUser.getIdToken();
-                }
-                endpoint.search = search;
-                const response = await fetch(endpoint, { headers, cache: 'no-store' });
-                if (response.status === 403) throw new Error('這個帳號沒有統計報表的讀取權限。');
-                if (response.status === 503 && (await response.json().catch(() => ({}))).error === 'report-too-large') {
-                    throw new Error('這段期間的事件過多，請選擇近 7 天。');
-                }
-                if (!response.ok) throw new Error('目前無法載入統計資料。');
-                const report = await response.json();
-                if (version !== reportVersion) return;
-                const trend = report.trend.map(day => ({ date: new Date(day.date + 'T00:00:00Z'), visits: day.visits }));
-                const rows = report.games.map(game => ({ ...game, seconds: game.activeMs / 1000 }));
-                paint(trend, rows, report.homepageViews);
-                const updated = new Intl.DateTimeFormat('zh-TW', { timeStyle: 'medium', timeZone: 'Asia/Taipei' }).format(Date.now());
-                const empty = !report.homepageViews && rows.every(row => !row.views && !row.starts) && trend.every(day => !day.visits);
-                showStatus(empty ? '這個範圍目前沒有統計資料。' : '更新時間 ' + updated + '（台北時間）');
-            } catch (error) {
-                if (version === reportVersion) showStatus(error instanceof TypeError ? '目前無法連線到統計接收端。' : error.message);
+        function quotaNote(used, cap, now, kind) {
+            const level = model.quotaLevel(used, cap);
+            if (level === 'full') return '今天' + kind + '已暫停到台北半夜，其他功能不受影響。';
+            if (level === 'high') {
+                const eta = model.projectedFull(used, cap, now);
+                return eta ? '今天流量偏高，照目前速度約 ' + timeLabel.format(eta) + ' 到上限。' : '今天流量偏高。';
             }
+            return '正常';
         }
 
-        if (live || sample) {
-            const render = live ? renderLive : renderSample;
-            reportBadge.hidden = live;
-            if (sample) reportBadge.textContent = '示意資料';
-            document.querySelectorAll('[data-report]').forEach(node => { node.hidden = false; });
-            byId('report-status').hidden = !live;
-            byId('refresh').addEventListener('click', renderLive);
-            period.addEventListener('change', render);
-            cohortButtons.forEach(button => button.addEventListener('click', () => {
-                state.cohort = button.dataset.cohort;
-                cohortButtons.forEach(other => other.setAttribute('aria-pressed', String(other === button)));
-                render();
-            }));
-            sortButtons.forEach(button => button.addEventListener('click', () => {
-                const sort = button.dataset.sort;
-                state.direction = sort === state.sort && state.direction === 'descending'
-                    ? 'ascending'
-                    : sort === 'name' && sort !== state.sort ? 'ascending' : 'descending';
-                state.sort = sort;
-                renderTable(shownRows);
-            }));
-            render();
+        function renderQuota() {
+            const now = loaded.now;
+            const today = model.taipeiDay(now);
+            if (loaded.statsReady) {
+                const used = loaded.stats[today]?.writes || 0;
+                paintQuota('quota-stats', used, model.STATS_CAP, quotaNote(used, model.STATS_CAP, now, '統計'));
+            } else paintQuota('quota-stats', null, model.STATS_CAP, '讀不到');
+            if (loaded.errorsReady) {
+                const used = loaded.errors[today]?.writes || 0;
+                const level = model.quotaLevel(used, model.ERRORS_CAP);
+                paintQuota('quota-errors', used, model.ERRORS_CAP,
+                    level === 'full' ? '錯誤量異常，可能有遊戲壞掉在狂報錯。今天不再記錄新錯誤。' : quotaNote(used, model.ERRORS_CAP, now, '錯誤紀錄'));
+            } else paintQuota('quota-errors', null, model.ERRORS_CAP, '讀不到');
+            if (loaded.rooms) {
+                const players = loaded.rooms.reduce((sum, row) => sum + row.players, 0);
+                paintQuota('quota-rooms', players, 100, players >= 70 ? '接近 100 條連線上限，新玩家可能進不了房間。' : '正常');
+            } else paintQuota('quota-rooms', null, 100, '讀不到');
+            byId('reset-stats').textContent = '統計上限重置：' + untilLabel(model.nextTaipeiMidnight(now), now);
+            byId('reset-firestore').textContent = 'Firestore 免費額度重置：' + untilLabel(model.nextPacificMidnight(now), now);
         }
+
+        function renderRooms(rows, message) {
+            byId('rooms-state').textContent = message || '';
+            byId('rooms-table').hidden = !rows;
+            if (!rows) return;
+            byId('room-rows').replaceChildren(...rows.map(row => {
+                const element = document.createElement('tr');
+                cell(element, row.name);
+                cell(element, numberLabel.format(row.activeRooms));
+                cell(element, numberLabel.format(row.players));
+                cell(element, numberLabel.format(row.rooms));
+                return element;
+            }));
+        }
+
+        function healthBadge(run) {
+            if (run.status !== 'completed') return ['wait', '執行中'];
+            return run.conclusion === 'success' ? ['ok', '成功'] : ['bad', run.conclusion === 'cancelled' ? '已取消' : '失敗'];
+        }
+
+        function renderHealth(data, message) {
+            byId('health-state').textContent = message || '';
+            const rows = [];
+            if (data) {
+                for (const [label, run] of [['CI checks', data.checks], ['GitHub Pages 部署', data.pages]]) {
+                    const row = document.createElement('div');
+                    row.className = 'health-row';
+                    const name = document.createElement('span');
+                    name.textContent = label;
+                    const detail = document.createElement('span');
+                    if (!run) detail.textContent = '查無紀錄';
+                    else {
+                        const [kind, text] = healthBadge(run);
+                        const badge = document.createElement('span');
+                        badge.className = 'badge ' + kind;
+                        badge.textContent = text;
+                        const link = document.createElement('a');
+                        link.href = run.url;
+                        link.target = '_blank';
+                        link.rel = 'noopener';
+                        link.textContent = stampLabel.format(run.at) + ' · ' + run.sha;
+                        detail.append(badge, ' ', link);
+                    }
+                    row.append(name, detail);
+                    rows.push(row);
+                }
+            }
+            byId('health-rows').replaceChildren(...rows);
+        }
+
+        function renderErrors(message) {
+            const rows = loaded.errorsReady ? model.summarizeErrors(loaded.errors).slice(0, 10) : [];
+            byId('errors-state').textContent = message || (loaded.errorsReady && !rows.length ? '近 7 天沒有錯誤紀錄。' : '');
+            byId('errors-table').hidden = !rows.length;
+            byId('error-rows').replaceChildren(...rows.map(row => {
+                const element = document.createElement('tr');
+                cell(element, model.gameName(row.page));
+                cell(element, row.message, 'message');
+                cell(element, numberLabel.format(row.count));
+                cell(element, row.last ? stampLabel.format(row.last) : '—');
+                return element;
+            }));
+        }
+
+        const messages = {
+            'signed-out': '請先在 GameBox 首頁登入管理員帳號。',
+            denied: '這個帳號沒有讀取權限。',
+            offline: '目前無法連線。'
+        };
+
+        function readFailure(error, what) {
+            if (error?.code === 'quota') return what + '讀不到：今日 Firestore 免費讀取額度已用完。';
+            if (error?.code === 'rate-limited') {
+                return 'GitHub 暫時限制查詢' + (error.reset ? '，' + timeLabel.format(error.reset) + ' 後可再查。' : '，最多 1 小時後恢復。');
+            }
+            return what + '讀不到：' + (messages[error?.code] || messages.offline);
+        }
+
+        let monitorPromise, loadVersion = 0;
+
+        async function loadLive(force) {
+            const version = ++loadVersion;
+            showStatus('讀取中…');
+            showBanner('');
+            let monitor;
+            try {
+                monitor = await (monitorPromise ||= import('../../js/net/monitor.mjs').then(module => module.openMonitor()));
+            } catch (error) {
+                monitorPromise = null;
+                if (version === loadVersion) showStatus(messages[error?.code] || messages.offline);
+                return;
+            }
+            const now = Date.now();
+            const days = model.dayRange(30, now);
+            const today = days[days.length - 1];
+            const { readHealth } = await import('../../js/net/monitor.mjs');
+            const [stats, errors, rooms, health] = await Promise.allSettled([
+                monitor.readStats(days[0], today, 31),
+                monitor.readErrors(days[days.length - 7], today, 7),
+                monitor.readRooms(now),
+                readHealth({ force })
+            ]);
+            if (version !== loadVersion) return;
+            Object.assign(loaded, {
+                now,
+                stats: stats.value || {}, statsReady: stats.status === 'fulfilled',
+                errors: errors.value || {}, errorsReady: errors.status === 'fulfilled',
+                rooms: rooms.value || null
+            });
+            if ([stats, errors].some(result => result.reason?.code === 'quota')) {
+                showBanner('今日 Firestore 免費讀取額度已用完，台灣時間 ' + timeLabel.format(model.nextPacificMidnight(now))
+                    + ' 重置。不靠 Firestore 的區塊照常顯示。');
+            }
+            renderStats();
+            renderQuota();
+            renderErrors(errors.status === 'rejected' ? readFailure(errors.reason, '錯誤紀錄') : '');
+            renderRooms(loaded.rooms, rooms.status === 'rejected' ? readFailure(rooms.reason, '房間資料') : '');
+            renderHealth(health.value, health.status === 'rejected' ? readFailure(health.reason, '部署狀態') : '');
+            showStatus(stats.status === 'rejected'
+                ? readFailure(stats.reason, '統計')
+                : '更新時間 ' + timeLabel.format(now) + '（台北時間）');
+        }
+
+        // Deterministic sample data for checking the layout without Firebase.
+        function loadSample() {
+            const now = Date.parse('2026-12-09T06:30:00Z');
+            const days = model.dayRange(30, now);
+            const stats = {};
+            days.forEach((day, index) => {
+                const scale = .6 + ((index * 7) % 11) / 20;
+                const data = { writes: Math.round(300 * scale) };
+                if (index === 20) data.writes = model.STATS_CAP;
+                if (index === days.length - 1) data.writes = 6120;
+                model.PAGES.forEach((page, pageIndex) => {
+                    const base = page === 'home' ? 60 : Math.max(2, 30 - pageIndex);
+                    const counts = cohort => {
+                        const share = cohort === 'guest' ? .7 : cohort === 'signed' ? .27 : .03;
+                        const views = Math.round(base * scale * share * (1 + (pageIndex % 3) / 10));
+                        const visits = Math.round(views * .85);
+                        const started = Math.round(visits * (.5 + (pageIndex % 4) / 10));
+                        const starts = Math.round(started * 1.3);
+                        return { v: views, n: page === 'home' ? visits : Math.round(visits * .2), w: visits, s: starts, c: started,
+                            t: starts * (120 + pageIndex * 20), k: starts };
+                    };
+                    data[model.statsKey(page)] = { guest: counts('guest'), signed: counts('signed'), unknown: counts('unknown') };
+                });
+                stats[day] = data;
+            });
+            const today = days[days.length - 1];
+            Object.assign(loaded, {
+                now, stats, statsReady: true, errorsReady: true,
+                errors: { [today]: { writes: 14,
+                    e1a2b3c4d: { p: 'prime_zuma', m: "TypeError: Cannot read properties of undefined (reading 'x') @ game.js:812", n: 9, t: now - 600_000 },
+                    e0badc0de: { p: 'darts', m: 'Unhandled rejection: FirebaseError: Missing or insufficient permissions.', n: 5, t: now - 3_600_000 } } },
+                rooms: [
+                    { name: 'Beam', rooms: 3, activeRooms: 2, players: 5 }, { name: 'Rune Stones', rooms: 1, activeRooms: 1, players: 2 },
+                    { name: 'Darts', rooms: 2, activeRooms: 1, players: 3 }, { name: 'Trash Toss', rooms: 0, activeRooms: 0, players: 0 },
+                    { name: 'Impressions', rooms: 1, activeRooms: 0, players: 0 }
+                ]
+            });
+            renderStats();
+            renderQuota();
+            renderErrors('');
+            renderRooms(loaded.rooms, '');
+            renderHealth({
+                checks: { status: 'completed', conclusion: 'success', at: now - 7_200_000, url: '#', sha: '42a2218' },
+                pages: { status: 'completed', conclusion: 'failure', at: now - 7_000_000, url: '#', sha: '42a2218' }
+            }, '');
+            showStatus('示意資料，不是真的統計。');
+        }
+
+        document.querySelectorAll('[data-report]').forEach(node => { node.hidden = false; });
+        byId('report-badge').hidden = !sample;
+        byId('refresh').hidden = sample;
+        byId('refresh').addEventListener('click', () => loadLive(true));
+        period.addEventListener('change', renderStats);
+        cohortButtons.forEach(button => button.addEventListener('click', () => {
+            state.cohort = button.dataset.cohort;
+            cohortButtons.forEach(other => other.setAttribute('aria-pressed', String(other === button)));
+            renderStats();
+        }));
+        sortButtons.forEach(button => button.addEventListener('click', () => {
+            const sort = button.dataset.sort;
+            state.direction = sort === state.sort && state.direction === 'descending'
+                ? 'ascending'
+                : sort === 'name' && sort !== state.sort ? 'ascending' : 'descending';
+            state.sort = sort;
+            renderTable(shownRows);
+        }));
+        if (sample) loadSample();
+        else loadLive(false);
     </script>
 </body>
 </html>

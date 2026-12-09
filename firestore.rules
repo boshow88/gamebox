@@ -49,6 +49,76 @@ service cloud.firestore {
              && d.finalResult.winners is list && d.finalResult.winners.hasOnly(['p1','p2','p3','p4','p5','p6','p7','p8']);
     }
 
+    // ---- Site statistics and front-end errors (docs/analytics/PLAN.md) ----
+    // Browsers add to one counter document per Taipei day, without signing in.
+    // Each write must add exactly 1 to `writes`, and the cap keeps statistics
+    // inside a fixed share of the Spark plan's 20,000 daily writes. These write
+    // rules never call get()/exists(), so visitors' writes cost no reads.
+    // Keep statsPages() in step with js/site-stats-model.js (tools/analytics/check.cjs).
+    function statsPages() {
+      return ['home', 'queens', 'prime_zuma', 'sudoku', 'darts', 'beam', 'zip', 'rune_stones', 'bullet_storm',
+              'birthday', 'colour_ladder', 'guards', 'hashi', 'impressions', 'nonogram', 'patches', 'sumbreak',
+              'tangle', 'tango', 'trash_toss', 'unshackle'];
+    }
+    function taipeiDay() {
+      let t = request.time + duration.value(8, 'h');
+      return string(t.year()) + '-' + (t.month() < 10 ? '0' : '') + string(t.month())
+             + '-' + (t.day() < 10 ? '0' : '') + string(t.day());
+    }
+    function counted() {
+      return resource == null ? {} : resource.data;
+    }
+    function nextWrite(cap) {
+      let n = request.resource.data;
+      return n.writes is int && n.writes == counted().get('writes', 0) + 1 && n.writes <= cap;
+    }
+    function grows(n, o, f, most) {
+      return n.get(f, 0) is int && n.get(f, 0) - o.get(f, 0) >= 0 && n.get(f, 0) - o.get(f, 0) <= most;
+    }
+    function validCounts(n, o) {
+      return n is map && n.keys().hasOnly(['v', 'n', 'w', 's', 'c', 't', 'k'])
+             && grows(n, o, 'v', 20) && grows(n, o, 'n', 5) && grows(n, o, 'w', 5) && grows(n, o, 's', 20)
+             && grows(n, o, 'c', 5) && grows(n, o, 't', 7200) && grows(n, o, 'k', 20);
+    }
+    function validStats(day) {
+      let n = request.resource.data;
+      let o = counted();
+      let p = n.get('page', '');
+      let c = n.get('cohort', '');
+      let np = n.get(p, {});
+      let op = o.get(p, {});
+      return day == taipeiDay() && nextWrite(8000)
+             && p in statsPages() && c in ['guest', 'signed', 'unknown']
+             && n.diff(o).affectedKeys().hasOnly(['writes', 'page', 'cohort', p])
+             && np is map && np.keys().hasOnly(['guest', 'signed', 'unknown'])
+             && np.diff(op).affectedKeys().hasOnly([c])
+             && validCounts(np.get(c, {}), op.get(c, {}));
+    }
+    function validError(day) {
+      let n = request.resource.data;
+      let o = counted();
+      let k = n.get('key', '');
+      let e = n.get(k, {});
+      let old = o.get(k, null);
+      return day == taipeiDay() && nextWrite(500)
+             && k is string && k.matches('^e[0-9a-f]{8}$')
+             && n.diff(o).affectedKeys().hasOnly(['writes', 'key', k])
+             && e is map && e.keys().hasOnly(['p', 'm', 'n', 't'])
+             && e.p in statsPages() && e.m is string && e.m.size() > 0 && e.m.size() <= 200
+             && e.n == (old == null ? 0 : old.n) + 1 && e.t == request.time
+             && (old == null || (e.p == old.p && e.m == old.m));
+    }
+    match /siteStats/{day} {
+      allow create, update: if validStats(day);
+      allow get: if isOwner();
+      allow list: if request.query.limit != null && request.query.limit <= 31 && isOwner();
+    }
+    match /siteErrors/{day} {
+      allow create, update: if validError(day);
+      allow get: if isOwner();
+      allow list: if request.query.limit != null && request.query.limit <= 31 && isOwner();
+    }
+
     // ---- Player profiles (per-user saved data, e.g. high scores synced across devices) ----
     // A signed-in user may read/write only their own profile document.
     match /profiles/{uid} {
