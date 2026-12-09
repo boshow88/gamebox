@@ -14,7 +14,7 @@ window.GameBoxGameUpdates = {
     "./games/rune-stones.html": "2026-11-10T19:54:24.000Z", // 6897781
     "./games/sudoku.html": "2026-10-20T14:19:33.000Z", // 0dd87cb
     "./games/sumbreak.html": "2026-12-07T08:09:11.000Z", // a544a9d
-    "./games/tangle.html": "2026-12-08T09:18:02.000Z", // 3cdc851
+    "./games/tangle.html": "2026-12-09T05:31:41.000Z", // 1386539
     "./games/tango.html": "2026-10-20T17:10:25.000Z", // bf3ceb1
     "./games/trash-toss.html": "2026-12-09T04:44:26.000Z", // 4395502
     "./games/unshackle.html": "2026-12-01T20:21:33.000Z", // 926b71e
