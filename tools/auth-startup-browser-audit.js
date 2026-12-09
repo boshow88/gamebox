@@ -51,7 +51,9 @@ async function until(test, label) { for (let i = 0; i < 1800; i++) { if (test())
  const w = f.contentWindow, d = f.contentDocument;
  const wip = () => d.querySelector('.badge-wip').closest('a');
  const adminSection = d.getElementById('drawer-admin-section');
+ const generalSection = d.getElementById('drawer-general-section');
  const roster = () => !adminSection.hidden && !d.getElementById('drawer-admins').hidden;
+ const labels = section => Array.from(section.querySelectorAll('.drawer-item'), item => item.textContent.trim()).join(' | ');
  const change = uid => w.setTestUser({uid, name:uid, email:uid+'@example.test', anon:false});
  const close = () => d.querySelector('.modal-head button').click();
  const avatar = () => d.getElementById('menu-avatar');
@@ -80,6 +82,8 @@ async function until(test, label) { for (let i = 0; i < 1800; i++) { if (test())
  d.querySelector('[data-lang="zh"]').click();
  check(roster(), 'Verified admin menu must survive locale redraw');
  check(d.getElementById('drawer-admin-label').textContent === '管理員專區', 'The admin section must use the Chinese label');
+ check(labels(generalSection) === '公告欄 | 我的紀錄 | 我的意見 | 個人化設定 | 意見箱', 'General items must sort by stroke order');
+ check(labels(adminSection) === '公告管理 | 意見箱（管理） | 會員管理 | 監控面板', 'Admin items must sort by stroke order');
  for (const id of ['drawer-feedback-admin', 'drawer-announcements-admin', 'drawer-analytics-admin', 'drawer-admins']) {
   check(adminSection.contains(d.getElementById(id)), id + ' must be grouped under Administration');
  }
@@ -101,6 +105,8 @@ async function until(test, label) { for (let i = 0; i < 1800; i++) { if (test())
  for (const width of ['320px', '390px', '900px']) { f.style.width = width; checkRolePicker(); }
  close();
  d.querySelector('[data-lang="en"]').click();
+ check(labels(generalSection) === 'Announcements | Feedback | My feedback | My records | Personalization', 'General items must sort alphabetically');
+ check(labels(adminSection) === 'Feedback inbox | Manage announcements | Members | Monitoring', 'Admin items must sort alphabetically');
  check(w.adminRequests.length === 1, 'Verified locale redraw must not refetch');
  d.getElementById('drawer-admins').click();
  const groups = () => Array.from(d.querySelectorAll('.wip-gate .member-group'));
@@ -124,6 +130,8 @@ async function until(test, label) { for (let i = 0; i < 1800; i++) { if (test())
  check(!roster(), 'Stale B membership must not unlock A');
  w.adminRequests[2].resolve(false); await sleep(30);
  check(!roster() && w.getComputedStyle(adminSection).display === 'none', 'Regular members must not see the admin section');
+ var board = d.getElementById('drawer-announcements');
+ check(generalSection.contains(board) && !board.hidden && w.getComputedStyle(board).visibility === 'visible', 'Regular members must be able to see Announcements');
  wip().click();
  check(d.querySelector('.wip-gate') && !d.querySelector('[data-access-check]'), 'Only confirmed non-admin gets ordinary WIP gate');
  d.querySelector('.wip-gate .stay').click();

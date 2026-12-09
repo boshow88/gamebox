@@ -659,6 +659,18 @@
         { id: 'drawer-admins', label: 'membersTitle', admin: true, open: function () { showMemberDirectory(); } },
     ];
 
+    function sortDrawerItems() {
+        var collator = new Intl.Collator(lang === 'zh' ? 'zh-Hant-TW-u-co-stroke' : 'en');
+        document.querySelectorAll('#drawer-general-section, #drawer-admin-section').forEach(function (section) {
+            var items = Array.from(section.querySelectorAll('.drawer-item'));
+            items.sort(function (a, b) { return collator.compare(a.textContent.trim(), b.textContent.trim()); });
+            section.append.apply(section, items);
+        });
+        var inbox = document.getElementById('drawer-feedback-mine');
+        var notice = document.getElementById('feedback-notification-error');
+        if (inbox && notice) inbox.after(notice);
+    }
+
     function renderChrome() {
         document.documentElement.lang = (lang === 'zh') ? 'zh-Hant' : 'en';
         document.getElementById('app-subtitle').textContent = t('subtitle');
@@ -691,6 +703,7 @@
         if (personalization) personalization.refreshLocale();
         if (feedback) feedback.refreshLocale();
         if (announcements) announcements.refreshLocale();
+        sortDrawerItems();
         if (notifications) notifications.refresh();
     }
 
