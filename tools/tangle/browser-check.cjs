@@ -22,7 +22,8 @@ function connect(url) {
             clearTimeout(opened);
             resolve({send(method,params={}) { return new Promise((res,rej) => {
                 const id = ++serial;
-                const timer = setTimeout(() => {pending.delete(id); rej(new Error('CDP timeout: '+method));},15000);
+                // Name what was running, so a CI timeout says where it stuck.
+                const timer = setTimeout(() => {pending.delete(id); rej(new Error('CDP timeout: '+method+(params.expression?' — '+String(params.expression).slice(0,160):'')));},15000);
                 pending.set(id,{resolve:res,reject:rej,timer}); ws.send(JSON.stringify({id,method,params}));
             }); }, on(method,fn) {if(!listeners.has(method)) listeners.set(method,[]); listeners.get(method).push(fn);},
             close() { for(const p of pending.values()) {clearTimeout(p.timer);p.reject(new Error('CDP closed'));} pending.clear(); ws.close(); }});

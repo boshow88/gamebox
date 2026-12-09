@@ -6,7 +6,9 @@ module.exports=async function({assert,evaluate,resize,open,base,layout,click,sho
  for(const name of names){
   await evaluate(`document.querySelector('#appearance').value='${name}';document.querySelector('#appearance').dispatchEvent(new Event('change'))`);
   assert.equal(await evaluate('JSON.stringify(TanglePrototype.snapshot())'),original);
-  const timing=await evaluate(`new Promise(resolve=>{let last=0,a=[];function frame(t){if(last)a.push(t-last);last=t;if(a.length<60)requestAnimationFrame(frame);else {a.sort((a,b)=>a-b);resolve({median:a[30],p95:a[57]});}}requestAnimationFrame(frame);})`);timings.push({name,...timing});
+  // Frame times are reported, never asserted: sample up to 60 frames but stop after 3s, so a
+  // slow software-rendered CI machine yields fewer samples instead of a CDP timeout.
+  const timing=await evaluate(`new Promise(resolve=>{let last=0,a=[];const end=performance.now()+3000;function done(){a.sort((x,y)=>x-y);resolve({frames:a.length,median:a[Math.floor(a.length/2)]??null,p95:a[Math.floor(a.length*0.95)]??null});}function frame(t){if(last)a.push(t-last);last=t;if(a.length<60&&t<end)requestAnimationFrame(frame);else done();}requestAnimationFrame(frame);})`);timings.push({name,...timing});
   await shot('appearance-'+name);
   await click('#reset');assert.equal(await evaluate('document.querySelector("#appearance").value'),name);
  }

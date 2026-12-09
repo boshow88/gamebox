@@ -70,6 +70,14 @@ function run(check) {
     });
 }
 
+// A failure's annotation carries the end of the check's output (where the error is), so the
+// reason shows on the run page and through the public API without opening the log.
+function annotation(r) {
+    const tail = r.out.split('\n').map(s => s.trimEnd()).filter(Boolean).slice(-8).join('\n');
+    const text = `exited with ${r.code}` + (tail ? '\n' + tail : '');
+    return text.slice(0, 3000).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+}
+
 const queue = [...mine], results = [];
 async function worker() {
     for (let c = queue.shift(); c; c = queue.shift()) {
@@ -79,7 +87,7 @@ async function worker() {
         if (onCI) console.log(`::group::${head}`); else console.log(head);
         if (onCI || !r.ok) process.stdout.write(r.out.endsWith('\n') || !r.out ? r.out : r.out + '\n');
         if (onCI) console.log('::endgroup::');
-        if (onCI && !r.ok) console.log(`::error title=${label(c)}::exited with ${r.code}; expand its log group above`);
+        if (onCI && !r.ok) console.log(`::error title=${label(c)}::${annotation(r)}`);
     }
 }
 await Promise.all(Array.from({ length: Math.min(jobs, mine.length) }, worker));

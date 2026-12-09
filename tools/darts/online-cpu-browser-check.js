@@ -111,9 +111,19 @@ class Protocol {
             await until(() => p.eval(`!!document.getElementById(${JSON.stringify(id)}) && !document.getElementById(${JSON.stringify(id)}).disabled`), 'enabled control ' + id);
             await p.eval(`document.getElementById(${JSON.stringify(id)}).click()`);
         }
+        // A change made while another page's update is still arriving can be overwritten by
+        // that update (the room keeps the newer revision). Wait until the control is usable,
+        // and send the change again if the room has not taken it after a while.
         async function setting(p, id, value, field) {
-            await p.eval(`(()=>{const el=document.getElementById(${JSON.stringify(id)});el.value=${JSON.stringify(String(value))};el.dispatchEvent(new Event('change',{bubbles:true}));})()`);
-            await until(async () => String((await state(p)).data.options[field]) === String(value) && await p.eval('!document.getElementById("' + id + '").disabled'), 'setting ' + id);
+            const enabled = () => p.eval(`!!document.getElementById(${JSON.stringify(id)}) && !document.getElementById(${JSON.stringify(id)}).disabled`);
+            const send = () => p.eval(`(()=>{const el=document.getElementById(${JSON.stringify(id)});el.value=${JSON.stringify(String(value))};el.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+            await until(enabled, 'enabled control ' + id);
+            await send(); let sent = Date.now();
+            await until(async () => {
+                if (String((await state(p)).data.options[field]) === String(value) && await enabled()) return true;
+                if (Date.now() - sent > 1000 && await enabled()) { await send(); sent = Date.now(); }
+                return false;
+            }, 'setting ' + id);
         }
         async function addCpu(p) {
             await until(() => p.eval('!document.getElementById("add-cpu-btn").disabled'), 'CPU addition available');
