@@ -555,16 +555,21 @@
         return run;
     }
 
+    // One run per local seat in a shared match. With outcomes, the caller reports
+    // endings with settle(matchKey); seats dropped before that count as abandoned.
     function createMatch() {
         let key, attempts = [];
         return {
-            sync(matchKey, seats, active) {
+            sync(matchKey, seats, active, outcomes = false) {
                 if (key !== matchKey || seats !== attempts.length) {
                     attempts.forEach(run => run.finish());
                     key = matchKey;
-                    attempts = Array.from({ length: seats }, createRun);
+                    attempts = Array.from({ length: seats }, () => createRun({ outcomes }));
                 }
                 attempts.forEach(run => active ? run.start() : run.pause());
+            },
+            settle(matchKey) {
+                if (matchKey === key) attempts.forEach(run => run.settle());
             }
         };
     }

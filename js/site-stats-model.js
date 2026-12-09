@@ -37,9 +37,7 @@
         "user": '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
         "image": '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
         "crown": '<path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/>',
-        "combine": '<path d="M14 3a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1"/><path d="M19 3a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1"/><path d="m7 15 3 3"/><path d="m7 21 3-3H5a2 2 0 0 1-2-2v-2"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="3" width="7" height="7" rx="1"/>',
-        // lucide: cake (Birthday Proceedings has no launcher card)
-        cake: '<path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"/><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"/><path d="M2 21h20"/><path d="M7 8v3"/><path d="M12 8v3"/><path d="M17 8v3"/><path d="M7 4h.01"/><path d="M12 4h.01"/><path d="M17 4h.01"/>'
+        "combine": '<path d="M14 3a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1"/><path d="M19 3a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1"/><path d="m7 15 3 3"/><path d="m7 21 3-3H5a2 2 0 0 1-2-2v-2"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="3" width="7" height="7" rx="1"/>'
     };
 
     const GAMES = [
@@ -47,7 +45,7 @@
         ['sudoku', 'Sudoku', '#2e7d32', 'grid-3x3'], ['darts', 'Darts', '#22c55e', 'darts'],
         ['beam', 'Beam', '#22d3ee', 'zap'], ['zip', 'Zip', '#3b82f6', 'route'],
         ['rune-stones', 'Rune Stones', '#86cfc6', 'stone'], ['bullet-storm', 'Bullet Storm', '#a78bfa', 'target'],
-        ['birthday', 'Birthday Proceedings', '#f5a623', 'cake'], ['colour-ladder', 'Colour Ladder', '#f472b6', 'ladder'],
+        ['colour-ladder', 'Colour Ladder', '#f472b6', 'ladder'],
         ['guards', 'Guards', '#4f46e5', 'user'], ['hashi', 'Hashi', '#8a5a2c', 'graph-star'],
         ['impressions', 'Impressions', '#d7b98e', 'blend'], ['nonogram', 'Nonogram', '#7c3aed', 'image'],
         ['patches', 'Patches', '#e5484d', 'layout-template-ccw'], ['sumbreak', 'Sumbreak', '#0d9488', 'combine'],
@@ -205,7 +203,7 @@
                     views: total(game.id, 'v'), visits: total(game.id, 'w'), startedVisits: total(game.id, 'c'),
                     starts: total(game.id, 's'), seconds: total(game.id, 't'), samples: total(game.id, 'k'),
                     endings, quits, quitEarly: total(game.id, 'q1'), quitMid: total(game.id, 'q2'), quitLate: total(game.id, 'q3'),
-                    // Only games whose engine reports endings have a completion rate.
+                    // Only games that report endings have a completion rate (not Tangle).
                     completion: endings + quits ? endings / (endings + quits) : null,
                     roomsCreated: total(game.id, 'oc'), matches: total(game.id, 'os'), rematches: total(game.id, 'or'),
                     variants: Object.values(variants).sort((a, b) => b.starts - a.starts)

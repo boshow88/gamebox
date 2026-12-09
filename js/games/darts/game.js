@@ -1465,10 +1465,16 @@
     function syncAnalytics() {
         analyticsMatch ||= window.GameBoxAnalytics?.createMatch();
         var playing = match && roomData().phase !== 'lobby' && ['playing', 'between'].includes(match.status);
-        var seats = playing ? match.players.filter(function (id) {
+        var mine = match ? (match.players || []).filter(function (id) {
             return match.owners && match.owners[id] === controllerId() && match.participants?.[id]?.type !== 'cpu';
-        }).length : 0;
-        analyticsMatch?.sync(playing ? match.matchId : null, seats, !!(playing && shell?.isPlaying() && match.status === 'playing'));
+        }) : [];
+        // A finished match is an ending for seats still in it. Restarting mid-match (cancelled) or
+        // walking out is a quit; practice has no ending, so it reports neither.
+        var ranked = match && match.mode !== 'practice';
+        if (ranked && match.status === 'over' && match.endReason !== 'cancelled'
+            && !mine.some(function (id) { return (match.withdrawn || []).includes(id); })) analyticsMatch?.settle(match.matchId);
+        analyticsMatch?.sync(playing ? match.matchId : null, playing ? mine.length : 0,
+            !!(playing && shell?.isPlaying() && match.status === 'playing'), !!ranked);
     }
 
     function syncGameUi() {

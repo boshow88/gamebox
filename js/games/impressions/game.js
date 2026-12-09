@@ -370,6 +370,7 @@
             if(localProgression&&localConfig.challengeVersion===1)localProgression=Match.settlePractice(localProgression,question,round,timeline,locked,reason,stamp,config);
             else if (localProgression) localProgression.difficultyState = Progression.observe(localProgression.difficultyState, question.type, round,
                 [{ human: true, accepted: true, valid: result.valid, score: result.score }], localConfig.adaptive);
+            analyticsRun?.settle(); // Every graded round is an ending; leaving before the grade is a quit.
             analyticsRun?.finish();
             setPhase('results');
             practiceResultSerial++;practiceResultListeners.forEach(function(fn){try{fn({phase:'results',serial:practiceResultSerial,round:round,question:question,config:config,result:result,answer:locked,name:t('impressionsYou')});}catch(_){/* Review cannot affect a completed practice grade. */}});
@@ -419,7 +420,7 @@
             [dom.targetSwatch, dom.answerSwatch].forEach(function (swatch) { swatch.style.removeProperty('background-color'); });
             text(dom.targetHex, ''); text(dom.answerHex, ''); text(dom.round, String(round).padStart(2, '0'));
             targetDots.clear(); answerDots.clear(); text(get('target-count'), ''); text(get('answer-count'), '');
-            analyticsRun ||= window.GameBoxAnalytics?.createRun();
+            analyticsRun ||= window.GameBoxAnalytics?.createRun({ outcomes: true });
             analyticsRun?.start();
             setPhase('prepare'); dom.title.focus({ preventScroll: true }); tick(); return true;
         }
@@ -528,9 +529,12 @@
                     if (due === 'results') sharedResult(game);
                     else if ((due === 'answer' || due === 'waiting') && (locked !== null || shared.submitting || !shared.active)) due = 'waiting';
                     analyticsMatch ||= window.GameBoxAnalytics?.createMatch();
-                    var participating = shared.active && game.status !== 'over';
+                    var participating = shared.active && game.status !== 'over', own = shared.participantId;
+                    // Knocked out or match over is an ending; withdrawing is a quit.
+                    if ((game.participants || []).includes(own) && !(game.withdrawn || []).includes(own)
+                        && (game.status === 'over' || !((game.hpUnits || {})[own] > 0))) analyticsMatch?.settle(game.matchId);
                     analyticsMatch?.sync(game.matchId, participating ? 1 : 0,
-                        participating && ['prepare', 'memorize', 'answer'].includes(due));
+                        participating && ['prepare', 'memorize', 'answer'].includes(due), true);
                     setPhase(due);
                     if (game.phase === 'results' && game.status !== 'over') {
                         remaining = Math.max(0, game.resultsUntil - stamp); duration = game.config.timing.resultsMs;

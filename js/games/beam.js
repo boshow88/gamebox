@@ -425,8 +425,13 @@
     let analyticsRun;
 
     function beginAnalytics() {
-        analyticsRun ||= window.GameBoxAnalytics?.createRun();
+        analyticsRun ||= window.GameBoxAnalytics?.createRun({ outcomes: true });
         analyticsRun?.start();
+    }
+    // Knocked out or match over, won or lost: an ending. Leaving mid-match (finish) is a quit.
+    function endAnalytics() {
+        analyticsRun?.settle();
+        analyticsRun?.finish();
     }
 
     function startLocalMatch(botList, notchForBest) {
@@ -461,7 +466,7 @@
         startLocalMatch(local.seatOrder.map(function (id) { return { id: id, name: local.bots[id].name, notch: local.bots[id].notch }; }), null);
     }
     function soloMatchOver(data) {
-        analyticsRun?.finish();
+        endAnalytics();
         var g = data.game || {}, players = rosterPlayers(data), order = rosterIds(data);
         var ranks = g.rankByUid || {}, fallback = order.length || 4;
         var rank = ranks[om.myUid] || fallback, notch = om.notch, best = 0;
@@ -532,7 +537,7 @@
         om.replay = replaySec(om.puzzle.bounces);
         om.choice = null; om.submitted = false; om.lastPhase = '';
         om.alive = !om.spectator && !(g.alive && g.alive[om.myUid] === false);
-        if (!om.alive) analyticsRun?.finish();
+        if (!om.alive) endAnalytics();
         om.hpStart = Object.assign({}, g.hp || {});       // pre-round snapshot — shown until the reveal (no spoiler)
         om.aliveStart = Object.assign({}, g.alive || {});
         om.host = {};
@@ -616,11 +621,11 @@
             om.over = false;
             if (g.round && g.round !== om.round) startLocalRound(g.round, data);
             else om.alive = !om.spectator && !(g.alive && g.alive[om.myUid] === false);
-            if (!om.alive) analyticsRun?.finish();
+            if (!om.alive) endAnalytics();
             renderPlayersBar(data);
             if (lobby && lobby.isOpen()) renderLobby();
         } else if (g.status === 'over') {
-            analyticsRun?.finish();
+            endAnalytics();
             if (g.round && g.round !== om.round) startLocalRound(g.round, data);
             renderPlayersBar(data);
             if (!om.over) {

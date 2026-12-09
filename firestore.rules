@@ -57,7 +57,7 @@ service cloud.firestore {
     // Keep statsPages() in step with js/site-stats-model.js (tools/analytics/check.cjs).
     function statsPages() {
       return ['home', 'queens', 'prime_zuma', 'sudoku', 'darts', 'beam', 'zip', 'rune_stones', 'bullet_storm',
-              'birthday', 'colour_ladder', 'guards', 'hashi', 'impressions', 'nonogram', 'patches', 'sumbreak',
+              'colour_ladder', 'guards', 'hashi', 'impressions', 'nonogram', 'patches', 'sumbreak',
               'tangle', 'tango', 'trash_toss', 'unshackle'];
     }
     function taipeiDay() {

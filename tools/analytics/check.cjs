@@ -29,7 +29,8 @@ assert.ok(rules.includes('nextWrite(' + model.ERRORS_CAP + ')'));
 const pages = readdirSync(resolve(root, 'games')).filter(name => name.endsWith('.html'));
 for (const filename of pages) {
     const page = readFileSync(resolve(root, 'games', filename), 'utf8');
-    if (!page.includes('page-transition.css')) continue;
+    // The birthday page is a private celebration, not a game: never counted.
+    if (!page.includes('page-transition.css') || filename === 'birthday.html') continue;
     const id = filename.slice(0, -5);
     assert.equal((page.match(/js\/site-analytics\.js/g) || []).length, 1, filename);
     const named = page.match(/data-analytics-page="([^"]+)"/)?.[1];
@@ -37,6 +38,8 @@ for (const filename of pages) {
     if (id !== 'fuse' && id !== 'memory') assert.equal(named, id, filename);
 }
 assert.ok(readFileSync(resolve(root, 'index.html'), 'utf8').includes('data-analytics-page="home"'));
+assert.ok(!readFileSync(resolve(root, 'games', 'birthday.html'), 'utf8').includes('site-analytics.js'), 'The birthday page must not be counted');
+assert.ok(!model.PAGES.includes('birthday'));
 
 // Taipei days and resets.
 assert.equal(model.taipeiDay(Date.parse('2026-12-09T15:59:59Z')), '2026-12-09');

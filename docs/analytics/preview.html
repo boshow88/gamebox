@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>監控面板 · GameBox</title>
     <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+    <!-- Same cross-page transition as the launcher and games. -->
+    <link rel="stylesheet" href="../../css/page-transition.css">
     <!-- Same look as the launcher: its tokens, header, chips and game icons. -->
     <link rel="stylesheet" href="../../css/launcher.css">
     <style>
@@ -263,13 +265,13 @@
                 cappedNote: '斜線長條是當天統計寫入到達上限後暫停的日子，數字是「至少」這麼多。', games: '各遊戲表現',
                 colGame: '遊戲', colViews: '瀏覽', colStarts: '開玩', colRate: '開玩率', colCompletion: '完成率',
                 colQuits: '放棄（<30秒／<3分／更久）', colAverage: '平均每局',
-                gamesNote: '開玩率：進到遊戲頁的造訪中有開玩的比例。完成率：益智解完、街機玩到結束，相對於中途離開；自己計時的遊戲沒有這兩項。有箭頭的遊戲可以點開看各難度和盤面大小。',
+                gamesNote: '開玩率：進到遊戲頁的造訪中有開玩的比例。完成率：解完題目或玩到對戰結束（輸贏都算），相對於中途離開；Tangle 和 Darts 練習沒有終點，不算完成率。有箭頭的遊戲可以點開看各難度和盤面大小。',
                 online: '多人模式', colLive: '目前房間／玩家', colCreated: '建房', colMatchRate: '開局率', colRematch: '再戰率',
                 onlineNote: '目前：10 分鐘內有動作的房間。開局率：建的房間有開打的比例；再戰率：開打後同一房間再來一局的比例。',
                 health: '網站健康', errors: '前端錯誤（近 7 天）', colMessage: '錯誤訊息', colCount: '次數', colLast: '最後出現',
                 errorsNote: '同一個瀏覽器每天同一個錯誤只回報一次，最多 5 種。', members: '會員',
                 colMember: '會員', colLastSeen: '最後上線', colActiveDays: '活躍天數', colPlays: '開玩', colPlayTime: '遊玩時間', colFavourite: '最常玩',
-                membersNote: '只記錄登入會員各遊戲的開玩次數、時間和完成次數，以及哪幾天有玩，不記逐局紀錄。網站上有告知會員。',
+                membersNote: '只記錄登入會員各遊戲的開玩次數、時間和完成次數，以及哪幾天有玩，不記逐局紀錄。',
                 footnote: '統計數字由瀏覽器回報，未經驗證，可能被人灌高。',
                 kVisits: '網站造訪', kVisitors: '不重複訪客', kNew: '新訪客 {n}', kViews: '網頁瀏覽', kStarts: '開玩局數',
                 kAverage: '平均每局時間', kCompletion: '完成率', kD1: '隔天回訪', kD7: '7 天後回訪', kBase: '{back}／{base} 人',
@@ -297,13 +299,13 @@
                 cappedNote: 'Striped bars are days when statistics reached the cap and paused; their numbers are lower bounds.',
                 games: 'Games', colGame: 'Game', colViews: 'Views', colStarts: 'Plays', colRate: 'Play rate', colCompletion: 'Completion',
                 colQuits: 'Quits (<30s / <3m / longer)', colAverage: 'Avg. play',
-                gamesNote: 'Play rate: visits to a game page that started a game. Completion: puzzles solved and arcade runs played to the end, against quits; games that time themselves have neither. Games with an arrow open to show each difficulty and board size.',
+                gamesNote: 'Play rate: visits to a game page that started a game. Completion: puzzles solved and runs or matches played to the end (won or lost), against quits; Tangle and Darts practice have no ending, so no completion rate. Games with an arrow open to show each difficulty and board size.',
                 online: 'Multiplayer', colLive: 'Rooms / players now', colCreated: 'Rooms', colMatchRate: 'Start rate', colRematch: 'Rematch rate',
                 onlineNote: 'Now: rooms active in the last 10 minutes. Start rate: rooms that started a match. Rematch rate: matches followed by another in the same room.',
                 health: 'Site health', errors: 'Front-end errors (last 7 days)', colMessage: 'Message', colCount: 'Count', colLast: 'Last seen',
                 errorsNote: 'Each browser reports an error once a day, up to 5 kinds.', members: 'Members',
                 colMember: 'Member', colLastSeen: 'Last seen', colActiveDays: 'Active days', colPlays: 'Plays', colPlayTime: 'Play time', colFavourite: 'Favourite',
-                membersNote: 'Only signed-in members’ plays, play time and completions per game, and which days they played; no per-game history. Members are told on the site.',
+                membersNote: 'Only signed-in members’ plays, play time and completions per game, and which days they played; no per-game history.',
                 footnote: 'Statistics are reported by browsers and unverified; they can be inflated.',
                 kVisits: 'Visits', kVisitors: 'Unique visitors', kNew: '{n} new', kViews: 'Page views', kStarts: 'Plays',
                 kAverage: 'Avg. play time', kCompletion: 'Completion', kD1: 'Next-day return', kD7: 'Day-7 return', kBase: '{back} of {base}',
