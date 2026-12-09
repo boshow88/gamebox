@@ -198,6 +198,7 @@
             menu: 'Menu',
             myRecords: 'My records',
             recordsEmpty: 'No records yet — play a few rounds!',
+            recSolvedUnit: 'solved', recFastest: 'Best', recLevelsUnit: 'levels', recPieces: '{n} pieces', recPlay: 'Play ›',
             recordScore: 'High score',
             recordPlace: 'Best place',
             recTotal: 'Best total',
@@ -362,6 +363,7 @@
             menu: '選單',
             myRecords: '我的紀錄',
             recordsEmpty: '還沒有紀錄，先去玩幾場吧！',
+            recSolvedUnit: '題', recFastest: '最快', recLevelsUnit: '關', recPieces: '{n} 件', recPlay: '開始遊戲 ›',
             recordScore: '最高分',
             recordPlace: '最佳名次',
             recTotal: '最高總傷害',
@@ -994,7 +996,7 @@
         for (var n = 0; n < 32; n++) {
             var st = rdLocal(P + ':beam:solo:n' + n);
             if (!st || !st.best) continue;
-            lines.push({ k: t(TIER_KEYS[Math.min((n / 4) | 0, 3)]) + ' ' + ROMAN[n % 4], v: placeLabel(st.best) });
+            lines.push({ k: t(TIER_KEYS[Math.min((n / 4) | 0, 3)]) + ' ' + ROMAN[n % 4], v: placeLabel(st.best), place: st.best });
         }
         return lines;
     }
@@ -1051,13 +1053,63 @@
         return groups;
     }
     function wrapLines(lines) { return lines.length ? [{ title: null, compact: false, lines: lines }] : []; }
+
+    // Puzzle games (js/puzzle.js): solves and fastest time per board, i.e. per
+    // "<size>x<size>:<difficulty>" bucket of puzzleGames:solves:<id>.
+    var PUZZLE_RECORDS = { queens: 1, hashi: 1, tango: 1, zip: 1, guards: 1, nonogram: 1, sudoku: 1, patches: 1, fuse: 1, unshackle: 1 };
+    var PUZZLE_DIFF = { easy: 0, medium: 1, hard: 2 };
+    function fmtTime(ms) {
+        var s = Math.max(1, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = String(s % 60).padStart(2, '0');
+        return h ? h + ':' + String(m).padStart(2, '0') + ':' + sec : m + ':' + sec;
+    }
+    function bucketLabel(gameId, bucket) {
+        var parts = bucket.split(':'), n = parseInt(parts[0], 10), d = parts[1] === 'medium' ? t('diffNormal') : diffLabel(parts[1]);
+        if (gameId === 'fuse' || !n) return d;                                     // Sumbreak: the difficulty picks the board
+        if (gameId === 'unshackle') return t('recPieces').replace('{n}', n) + ' ' + d;   // Unshackle: pieces, not a grid
+        return n + '×' + n + ' ' + d;
+    }
+    function puzzleRecord(g) {
+        var data = rdLocal('puzzleGames:solves:' + g.id) || {}, counts = data.byBucket || {}, best = data.best || {};
+        var buckets = Object.keys(counts).filter(function (b) { return typeof counts[b] === 'number' && counts[b] > 0; });
+        if (!buckets.length) return null;
+        function size(b) { return parseInt(b, 10) || 0; }
+        function diff(b) { var d = PUZZLE_DIFF[b.split(':')[1]]; return d == null ? 9 : d; }
+        buckets.sort(function (a, b) { return size(a) - size(b) || diff(a) - diff(b); });
+        var lines = buckets.map(function (b) {
+            return { k: bucketLabel(g.id, b), v: counts[b] + ' ' + t('recSolvedUnit') + (best[b] > 0 ? ' · ' + t('recFastest') + ' ' + fmtTime(best[b]) : '') };
+        });
+        // The board played most stands for the game in the one-line summary.
+        var top = buckets.reduce(function (x, b) { return counts[b] >= counts[x] ? b : x; }, buckets[0]);
+        var total = buckets.reduce(function (n, b) { return n + counts[b]; }, 0);
+        return { groups: wrapLines(lines), summary: { main: total.toLocaleString(), unit: t('recSolvedUnit'),
+            sub: (best[top] > 0 ? t('recFastest') + ' ' + fmtTime(best[top]) + ' · ' : '') + bucketLabel(g.id, top) } };
+    }
+    // One line per game: the number worth showing, its label, and a quiet supporting line.
+    function summarize(g, groups) {
+        var lines = []; groups.forEach(function (gr) { gr.lines.forEach(function (ln) { lines.push(ln); }); });
+        if (g.id === 'beam') {
+            var bestLine = lines.reduce(function (x, ln) { return (ln.place || 99) < (x.place || 99) ? ln : x; }, lines[0]);
+            return { main: bestLine.v, unit: bestLine.k, sub: '' };
+        }
+        var levels = g.id === 'prime-zuma' && groups.filter(function (gr) { return gr.title === 'pzrec_levels'; })[0];
+        if (levels) {
+            var endless = lines.filter(function (ln) { return levels.lines.indexOf(ln) === -1; })[0];
+            return { main: String(levels.lines.length), unit: t('recLevelsUnit'), sub: endless ? t('pzrec_endless') + ' ' + endless.k + ' ' + endless.v : '' };
+        }
+        return { main: lines[0].v, unit: lines[0].k, sub: lines.slice(1, 3).map(function (ln) { return ln.k + ' ' + ln.v; }).join(' · ') };
+    }
     function collectRecords() {
         var P = 'arcadeGames', blocks = [];
-        GAMES.forEach(function (g) {
+        GAMES.forEach(function (g, index) {
+            if (PUZZLE_RECORDS[g.id]) {
+                var puzzle = puzzleRecord(g);
+                if (puzzle) blocks.push({ key: g.id, game: g, index: index, groups: puzzle.groups, summary: puzzle.summary });
+                return;
+            }
             var groups = (g.id === 'beam') ? wrapLines(beamLines(P))
                 : (g.id === 'rune-stones') ? wrapLines(runeLines(P))
                 : scoreGroups(P, g);
-            if (groups.reduce(function (n, gr) { return n + gr.lines.length; }, 0)) blocks.push({ key: g.id, groups: groups });
+            if (groups.reduce(function (n, gr) { return n + gr.lines.length; }, 0)) blocks.push({ key: g.id, game: g, index: index, groups: groups, summary: summarize(g, groups) });
         });
         return blocks;
     }
@@ -1198,26 +1250,43 @@
         return modal;
     }
 
+    // "My records": one quiet row per game (icon, name, one number, one supporting
+    // line), most recently played first; tapping a row opens the full list.
     function showRecords() {
         var m = openModal(t('myRecords'), { tall: true }), blocks = collectRecords();
         if (!blocks.length) { var e = document.createElement('p'); e.className = 'records-empty'; e.textContent = t('recordsEmpty'); m.body.appendChild(e); return; }
+        var played = recentDates();
+        blocks.sort(function (a, b) { return (Date.parse(played[b.game.href]) || 0) - (Date.parse(played[a.game.href]) || 0) || a.index - b.index; });
+        var list = document.createElement('ul'); list.className = 'rec-list';
         blocks.forEach(function (b) {
-            var g = document.createElement('div'); g.className = 'rec-game';
-            var nm = document.createElement('div'); nm.className = 'rec-game-name'; nm.textContent = gameName(b.key); g.appendChild(nm);
+            var item = document.createElement('li');
+            var g = document.createElement('details'); g.className = 'rec-game'; g.style.setProperty('--game-color', b.game.color);
+            var head = document.createElement('summary'); head.className = 'rec-summary';
+            var icon = document.createElement('span'); icon.className = 'rec-icon'; icon.innerHTML = iconSvg(b.game.icon);
+            var text = document.createElement('span'); text.className = 'rec-text';
+            text.appendChild(textEl('span', 'rec-game-name', gameName(b.key)));
+            if (b.summary.sub) text.appendChild(textEl('span', 'rec-sub', b.summary.sub));
+            var main = document.createElement('span'); main.className = 'rec-main';
+            main.appendChild(textEl('b', '', b.summary.main)); main.appendChild(textEl('span', '', b.summary.unit));
+            var chevron = document.createElement('span'); chevron.className = 'rec-chevron';
+            chevron.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
+            head.append(icon, text, main, chevron);
+            var detail = document.createElement('div'); detail.className = 'rec-detail';
             b.groups.forEach(function (grp) {
                 var gr = document.createElement('div'); gr.className = 'rec-group' + (grp.compact ? ' compact' : '');
-                if (grp.title) { var tt = document.createElement('div'); tt.className = 'rec-group-title'; tt.textContent = t(grp.title); gr.appendChild(tt); }
+                if (grp.title) gr.appendChild(textEl('div', 'rec-group-title', t(grp.title)));
                 var ls = document.createElement('div'); ls.className = 'rec-lines';
                 grp.lines.forEach(function (ln) {
                     var row = document.createElement('div'); row.className = 'rec-line';
-                    var ks = document.createElement('span'); ks.className = 'k'; ks.textContent = ln.k;
-                    var vs = document.createElement('span'); vs.className = 'v'; vs.textContent = ln.v;
-                    row.appendChild(ks); row.appendChild(vs); ls.appendChild(row);
+                    row.appendChild(textEl('span', 'k', ln.k)); row.appendChild(textEl('span', 'v', ln.v));
+                    ls.appendChild(row);
                 });
-                gr.appendChild(ls); g.appendChild(gr);
+                gr.appendChild(ls); detail.appendChild(gr);
             });
-            m.body.appendChild(g);
+            var play = textEl('a', 'rec-play', t('recPlay')); play.href = b.game.href; detail.appendChild(play);
+            g.append(head, detail); item.appendChild(g); list.appendChild(item);
         });
+        m.body.appendChild(list);
     }
 
 

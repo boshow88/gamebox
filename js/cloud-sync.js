@@ -43,6 +43,12 @@
     function wr(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { /* ignore */ } }
     function del(key) { try { localStorage.removeItem(key); } catch (e) { /* ignore */ } }
     function isEmpty(o) { return !o || Object.keys(o).length === 0; }
+    // Key-order-independent JSON, to tell whether the cloud already holds a record set.
+    function stable(v) {
+        if (Array.isArray(v)) return '[' + v.map(stable).join(',') + ']';
+        if (v && typeof v === 'object') return '{' + Object.keys(v).sort().filter(function (k) { return v[k] !== undefined; }).map(function (k) { return JSON.stringify(k) + ':' + stable(v[k]); }).join(',') + '}';
+        return JSON.stringify(v);
+    }
 
     // --- merge helpers ---------------------------------------------------------
     // Deep-merge nested number maps, keeping the better value per leaf. `pick` is
@@ -156,6 +162,71 @@
         fromProfile: function (prof) { var o = { sandbox: {} }, sb = (prof && prof.games && prof.games['rune-stones'] && prof.games['rune-stones'].sandbag) || {}; Object.keys(sb).forEach(function (lv) { o.sandbox[lv] = { bestTotal: sb[lv].total, bestSpin: sb[lv].spin }; }); return o; },
     });
 
+    // (4) Puzzle solves — count (max) and fastest time in ms (min) per board, i.e. per
+    // "<size>x<size>:<difficulty>" bucket. Local: puzzleGames:solves:<game> = { byBucket,
+    // best, recent } written by js/puzzle.js (recent is a device-only log). Cloud:
+    // games.<game>.solves[<bucket>] and games.<game>.fastest[<bucket>]. Counts merge by
+    // max, not sum: the same solves are seen again on every sync.
+    var SOLVES = 'puzzleGames:solves:', SOLVE_EXCLUDE = { 'unshackle-free': 1, 'unshackle-match': 1 };   // per-mode logs Unshackle keeps beside its shell log
+    function solveGames() {
+        var out = [];
+        for (var i = 0; i < localStorage.length; i++) {
+            var k = localStorage.key(i);
+            if (k && k.indexOf(SOLVES) === 0 && !SOLVE_EXCLUDE[k.slice(SOLVES.length)]) out.push(k.slice(SOLVES.length));
+        }
+        return out;
+    }
+    function solveRecord(c, b) {
+        var counts = {}, best = {};
+        Object.keys(c || {}).forEach(function (k) { if (typeof c[k] === 'number' && c[k] > 0) counts[k] = Math.floor(c[k]); });
+        Object.keys(b || {}).forEach(function (k) { if (typeof b[k] === 'number' && b[k] > 0) best[k] = Math.round(b[k]); });
+        return isEmpty(counts) && isEmpty(best) ? null : { c: counts, b: best };
+    }
+    DESCRIPTORS.push({
+        read: function () {
+            var o = {};
+            solveGames().forEach(function (g) { var d = rd(SOLVES + g, null), r = d && solveRecord(d.byBucket, d.best); if (r) o[g] = r; });
+            return o;
+        },
+        write: function (obj) {
+            var games = {}; solveGames().forEach(function (g) { games[g] = 1; }); Object.keys(obj || {}).forEach(function (g) { games[g] = 1; });
+            Object.keys(games).forEach(function (g) {
+                var key = SOLVES + g, d = rd(key, null) || {}, r = obj && obj[g];
+                d.byBucket = (r && r.c) || {}; d.best = (r && r.b) || {};
+                if (!r) d.recent = [];   // a cleared identity keeps no solve log either
+                wr(key, d);
+            });
+        },
+        clear: function () { solveGames().forEach(function (g) { wr(SOLVES + g, { byBucket: {}, best: {}, recent: [] }); }); },
+        merge: function (a, b) {
+            var out = {}, g;
+            for (g in (a || {})) out[g] = a[g];
+            for (g in (b || {})) {
+                var x = out[g] || {}, y = b[g] || {};
+                out[g] = solveRecord(mergeMap(x.c, y.c, Math.max), mergeMap(x.b, y.b, Math.min)) || { c: {}, b: {} };
+            }
+            return out;
+        },
+        listGames: function (recs) { return Object.keys(recs || {}).filter(function (g) { return !isEmpty(recs[g] && recs[g].c); }).map(function (g) { return { key: g, display: g }; }); },
+        subset: function (recs, keys) { var o = {}; Object.keys(recs || {}).forEach(function (g) { if (keys[g]) o[g] = recs[g]; }); return o; },
+        without: function (recs, keys) { var o = {}; Object.keys(recs || {}).forEach(function (g) { if (!keys[g]) o[g] = recs[g]; }); return o; },
+        toProfile: function (obj) {
+            var games = {};
+            Object.keys(obj || {}).forEach(function (g) {
+                var r = obj[g] || {}, frag = {};
+                if (!isEmpty(r.c)) frag.solves = r.c;
+                if (!isEmpty(r.b)) frag.fastest = r.b;
+                if (!isEmpty(frag)) games[g] = frag;
+            });
+            return { games: games };
+        },
+        fromProfile: function (prof) {
+            var o = {}, games = (prof && prof.games) || {};
+            Object.keys(games).forEach(function (g) { var x = games[g] || {}, r = (x.solves || x.fastest) && solveRecord(x.solves, x.fastest); if (r && !SOLVE_EXCLUDE[g]) o[g] = r; });
+            return o;
+        },
+    });
+
     // --- record migrations -----------------------------------------------------
     // A growing, ORDERED list of one-time transforms, for when a game changes its record
     // STRUCTURE (modes added/removed, keys renamed). To add one: append { at, note, scores }.
@@ -262,7 +333,7 @@
         return N.profile.get(acct.uid).then(function (prof) {
             prof = prof || {};
             var cloudMark = +(prof.recordsMigratedAt || 0) || 0, runMigr = cloudMark < migrationsLatestAt();
-            var games = {}, changed = false, dels = null;
+            var games = {}, changed = false, dels = null, cloudBehind = false;
             DESCRIPTORS.forEach(function (d, i) {
                 var local = d.read(), cloud = d.fromProfile(prof);
                 var merged = d.merge(local, cloud);
@@ -273,6 +344,7 @@
                 }
                 d.write(merged);
                 if (JSON.stringify(merged) !== JSON.stringify(local)) changed = true;
+                if (stable(d.toProfile(merged)) !== stable(d.toProfile(cloud))) cloudBehind = true;
                 // Each descriptor contributes a { games: { <id>: {...} } } fragment; the
                 // ids are disjoint across descriptors, so a shallow per-id assign is enough.
                 var frag = d.toProfile(merged).games || {};
@@ -287,7 +359,9 @@
             if (JSON.stringify(recent) !== JSON.stringify(localRecent)) { allRecent[acct.uid] = recent; wr(RECENT_KEY, allRecent); changed = true; }
             var recentChanged = JSON.stringify(recent) !== JSON.stringify(cloudRecent);
             if (recentChanged) save.recentGames = recent;
-            if (Object.keys(games).length || runMigr || recentChanged) { try { N.profile.save(acct.uid, save); } catch (e) { /* ignore */ } }
+            // Write only what the cloud lacks: a record it doesn't hold yet, a migration, the
+            // recently played list or a renamed account. An unchanged visit costs no write.
+            if (cloudBehind || dels || runMigr || recentChanged || (prof.name || null) !== save.name) { try { N.profile.save(acct.uid, save); } catch (e) { /* ignore */ } }
             if (changed) fireApplied();
             if (epoch === profileEpoch) {
                 // A read started before an acknowledged settings save must not

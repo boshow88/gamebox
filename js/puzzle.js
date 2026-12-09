@@ -24,16 +24,22 @@
     // -----------------------------------------------------------------
     // Solved-puzzle log
     //
-    // We store the *count* of solves per (game,size,difficulty) plus a
-    // small ring buffer of recent solve timestamps. That's enough for a
-    // launcher badge later without saturating localStorage.
+    // We store the *count* of solves and the fastest solve per
+    // (game,size,difficulty), plus a small ring buffer of recent solves.
+    // The launcher's "My records" shows counts and fastest times, and
+    // CloudSync carries them to a signed-in account (js/cloud-sync.js).
     // -----------------------------------------------------------------
 
     function logSolve(game, size, difficulty, elapsedMs) {
         const key = storageKey('solves', game);
-        const data = readJSON(key, { byBucket: {}, recent: [] });
+        const data = readJSON(key, { byBucket: {}, best: {}, recent: [] });
         const bucket = `${size}x${size}:${difficulty}`;
+        data.byBucket = data.byBucket || {};
         data.byBucket[bucket] = (data.byBucket[bucket] || 0) + 1;
+        data.best = data.best || {};
+        const ms = Math.round(elapsedMs);
+        if (ms > 0 && !(data.best[bucket] <= ms)) data.best[bucket] = ms;
+        data.recent = Array.isArray(data.recent) ? data.recent : [];
         data.recent.unshift({
             t: Date.now(),
             size,
@@ -503,7 +509,8 @@
                 // Log the solve once per puzzle (an undo-then-re-solve must
                 // not double-count it).
                 if (!solveLogged) {
-                    logSolve(gameId, size, difficulty, elapsed);
+                    // The board being played, not a pending toolbar choice.
+                    logSolve(gameId, appliedSize, appliedDifficulty, elapsed);
                     solveLogged = true;
                 }
                 shell.setWin(true);
