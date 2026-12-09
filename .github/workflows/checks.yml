@@ -51,10 +51,17 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       # Ubuntu 24.04 blocks the unprivileged user namespaces Chrome's sandbox uses.
-      # Layout checks measure Chinese text, which needs a CJK font installed.
+      # Layout checks measure Chinese text, which needs a CJK font installed. The package
+      # mirrors fail now and then (apt exit 100), so the install is retried before giving up.
       - run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fonts-noto-cjk > /dev/null
+          for attempt in 1 2 3 4; do
+            sudo apt-get update -qq -o Acquire::Retries=3 \
+              && sudo apt-get install -y -qq --no-install-recommends -o Acquire::Retries=3 fonts-noto-cjk > /dev/null \
+              && break
+            echo "::warning::apt attempt $attempt failed; retrying"; sleep $((attempt * 15))
+          done
+          fc-list | grep -qi "Noto Sans CJK" || { echo "::error::CJK font fonts-noto-cjk could not be installed"; exit 1; }
       # A fresh runner's first Chrome launch builds its font and profile caches and can
       # take over 15s; doing it once here keeps that out of the checks' startup waits.
       - run: |
