@@ -198,9 +198,8 @@
             menu: 'Menu',
             myRecords: 'My records',
             recordsEmpty: 'No records yet — play a few rounds!',
-            recSolvedUnit: 'solved', recFastest: 'Best', recPieces: '{n} pieces', recPlay: 'Play ›',
-            recLongest: 'Longest run', recSandbag: 'Sandbag', recVersus: 'Versus CPU', recFastestWin: 'Fastest win', recRounds: '{n} rounds',
-            recSandTotal: 'Sandbag best total', recFurthest: 'Furthest level',
+            recSolvedUnit: 'solved', recFastest: 'Best', recPieces: '{n} pieces',
+            recSandbag: 'Sandbag', recVersus: 'Versus CPU', recFastestWin: 'Fastest win', recRounds: '{n} rounds',
             recordScore: 'High score',
             recordPlace: 'Best place',
             recTotal: 'Best total',
@@ -365,9 +364,8 @@
             menu: '選單',
             myRecords: '我的紀錄',
             recordsEmpty: '還沒有紀錄，先去玩幾場吧！',
-            recSolvedUnit: '題', recFastest: '最快', recPieces: '{n} 件', recPlay: '開始遊戲 ›',
-            recLongest: '最久存活', recSandbag: '沙包', recVersus: '對戰電腦', recFastestWin: '最快獲勝', recRounds: '{n} 回合',
-            recSandTotal: '沙包最高總傷害', recFurthest: '最遠關卡',
+            recSolvedUnit: '題', recFastest: '最快', recPieces: '{n} 件',
+            recSandbag: '沙包', recVersus: '對戰電腦', recFastestWin: '最快獲勝', recRounds: '{n} 回合',
             recordScore: '最高分',
             recordPlace: '最佳名次',
             recTotal: '最高總傷害',
@@ -1000,7 +998,7 @@
         for (var n = 0; n < 32; n++) {
             var st = rdLocal(P + ':beam:solo:n' + n);
             if (!st || !st.best) continue;
-            lines.push({ k: t(TIER_KEYS[Math.min((n / 4) | 0, 3)]) + ' ' + ROMAN[n % 4], v: placeLabel(st.best), place: st.best, notch: n });
+            lines.push({ k: t(TIER_KEYS[Math.min((n / 4) | 0, 3)]) + ' ' + ROMAN[n % 4], v: placeLabel(st.best) });
         }
         return lines;
     }
@@ -1011,12 +1009,12 @@
         var sand = [], versus = [];
         Object.keys(sb).sort(byDiff).forEach(function (lv) {
             var e = sb[lv] || {};
-            if (typeof e.bestTotal === 'number') sand.push({ k: diffLabel(lv) + ' · ' + t('recTotal'), v: e.bestTotal.toLocaleString(), n: e.bestTotal, diff: lv, kind: 'total' });
-            if (typeof e.bestSpin === 'number') sand.push({ k: diffLabel(lv) + ' · ' + t('recSpin'), v: e.bestSpin.toLocaleString(), n: e.bestSpin, diff: lv, kind: 'spin' });
+            if (typeof e.bestTotal === 'number') sand.push({ k: diffLabel(lv) + ' · ' + t('recTotal'), v: e.bestTotal.toLocaleString() });
+            if (typeof e.bestSpin === 'number') sand.push({ k: diffLabel(lv) + ' · ' + t('recSpin'), v: e.bestSpin.toLocaleString() });
         });
         Object.keys(rounds).concat(Object.keys(spins)).filter(function (lv, i, all) { return all.indexOf(lv) === i; }).sort(byDiff).forEach(function (lv) {
-            if (typeof rounds[lv] === 'number') versus.push({ k: diffLabel(lv) + ' · ' + t('recFastestWin'), v: t('recRounds').replace('{n}', rounds[lv]), n: rounds[lv], diff: lv, kind: 'rounds' });
-            if (typeof spins[lv] === 'number') versus.push({ k: diffLabel(lv) + ' · ' + t('recSpin'), v: spins[lv].toLocaleString(), n: spins[lv], diff: lv, kind: 'spin' });
+            if (typeof rounds[lv] === 'number') versus.push({ k: diffLabel(lv) + ' · ' + t('recFastestWin'), v: t('recRounds').replace('{n}', rounds[lv]) });
+            if (typeof spins[lv] === 'number') versus.push({ k: diffLabel(lv) + ' · ' + t('recSpin'), v: spins[lv].toLocaleString() });
         });
         var groups = [];
         if (sand.length) groups.push({ title: 'recSandbag', compact: false, lines: sand });
@@ -1050,7 +1048,7 @@
     function recValue(gameId, value) { return gameId === 'bullet-storm' ? fmtTime(value * 1000) : value.toLocaleString(); }
     function genericGroup(best, keys, gameId) {
         keys.sort(function (a, b) { var ra = recRank(a), rb = recRank(b); return ra !== rb ? ra - rb : byKey(a, b); });
-        return { title: null, compact: false, lines: keys.map(function (m) { return { k: recLabel(m), v: recValue(gameId, best[m]), n: best[m], mode: m }; }) };
+        return { title: null, compact: false, lines: keys.map(function (m) { return { k: recLabel(m), v: recValue(gameId, best[m]) }; }) };
     }
     function scoreGroups(P, g) {
         var d = rdLocal(P + ':scores:' + g.id), best = d && d.best;
@@ -1062,7 +1060,7 @@
         schema.forEach(function (grp) {
             var mk = keys.filter(function (m) { return !used[m] && grp.match(m); }).sort(byKey);
             mk.forEach(function (m) { used[m] = 1; });
-            if (mk.length) groups.push({ title: grp.title, compact: !!grp.compact, lines: mk.map(function (m) { return { k: grp.label(m), v: best[m].toLocaleString(), n: best[m] }; }) });
+            if (mk.length) groups.push({ title: grp.title, compact: !!grp.compact, lines: mk.map(function (m) { return { k: grp.label(m), v: best[m].toLocaleString() }; }) });
         });
         var rest = keys.filter(function (m) { return !used[m]; });   // keys matching no group → trailing generic group (never hide anything)
         if (rest.length) groups.push(genericGroup(best, rest, g.id));
@@ -1094,64 +1092,20 @@
         var lines = buckets.map(function (b) {
             return { k: bucketLabel(g.id, b), v: counts[b] + ' ' + t('recSolvedUnit') + (best[b] > 0 ? ' · ' + t('recFastest') + ' ' + fmtTime(best[b]) : '') };
         });
-        // The board played most stands for the game in the one-line summary.
-        var top = buckets.reduce(function (x, b) { return counts[b] >= counts[x] ? b : x; }, buckets[0]);
-        var total = buckets.reduce(function (n, b) { return n + counts[b]; }, 0);
-        return { groups: wrapLines(lines), summary: { main: total.toLocaleString() + ' ' + t('recSolvedUnit'),
-            sub: bucketLabel(g.id, top) + (best[top] > 0 ? ' · ' + t('recFastest') + ' ' + fmtTime(best[top]) : '') } };
-    }
-    // One line per game: the record worth showing (right) and what it is (left, under the
-    // name). Records across modes are rarely comparable, so each game says which one
-    // stands for it:
-    //   Puzzles       solves in all; the board played most and its fastest time
-    //   Beam          best place; a tie goes to the harder difficulty
-    //   Prime Zuma    highest endless score, else the furthest level played
-    //   Trash Toss    highest score over every arena and difficulty
-    //   Rune Stones   Versus CPU fastest win on the hardest difficulty, else Sandbag best total
-    //   others        the record on the hardest difficulty played
-    function hardest(lines, diffOf) {
-        return lines.reduce(function (x, ln) { return recRank(diffOf(ln)) >= recRank(diffOf(x)) ? ln : x; }, lines[0]);
-    }
-    function highest(lines) { return lines.reduce(function (x, ln) { return (ln.n || 0) > (x.n || 0) ? ln : x; }, lines[0]); }
-    function summarize(g, groups) {
-        var lines = []; groups.forEach(function (gr) { gr.lines.forEach(function (ln) { lines.push(ln); }); });
-        if (g.id === 'beam') {
-            var best = lines.reduce(function (x, ln) { return ln.place < x.place || (ln.place === x.place && ln.notch > x.notch) ? ln : x; }, lines[0]);
-            return { main: best.v, sub: best.k };
-        }
-        if (g.id === 'prime-zuma') {
-            var levels = groups.filter(function (gr) { return gr.title === 'pzrec_levels'; })[0], levelLines = levels ? levels.lines : [];
-            var endless = lines.filter(function (ln) { return levelLines.indexOf(ln) === -1; });
-            if (endless.length) { var top = highest(endless); return { main: top.v, sub: t('pzrec_endless') + ' · ' + top.k }; }
-            // Level scores mostly reflect a level's length; how far the player got says more.
-            return { main: levelLines[levelLines.length - 1].k, sub: t('recFurthest') };   // lines are in level order
-        }
-        if (g.id === 'trash-toss') { var ts = highest(lines); return { main: ts.v, sub: ts.k }; }
-        if (g.id === 'rune-stones') {
-            var byDiffOf = function (ln) { return ln.diff; };
-            var wins = lines.filter(function (ln) { return ln.kind === 'rounds'; }), totals = lines.filter(function (ln) { return ln.kind === 'total'; });
-            if (wins.length) { var w = hardest(wins, byDiffOf); return { main: w.v, sub: diffLabel(w.diff) + ' · ' + t('recFastestWin') }; }
-            if (totals.length) { var st = hardest(totals, byDiffOf); return { main: st.v, sub: diffLabel(st.diff) + ' · ' + t('recSandTotal') }; }
-            return { main: lines[0].v, sub: lines[0].k };
-        }
-        // Per-difficulty games (Colour Ladder, Bullet Storm, ...): the hardest difficulty played.
-        var withMode = lines.filter(function (ln) { return ln.mode; });
-        var pickLine = withMode.length ? hardest(withMode, function (ln) { return ln.mode; }) : lines[0];
-        var what = g.id === 'bullet-storm' ? t('recLongest') : t('recordScore');
-        return { main: pickLine.v, sub: pickLine.mode === 'default' ? what : pickLine.k + ' · ' + what };
+        return wrapLines(lines);
     }
     function collectRecords() {
         var P = 'arcadeGames', blocks = [];
-        GAMES.forEach(function (g, index) {
+        GAMES.forEach(function (g) {
             if (PUZZLE_RECORDS[g.id]) {
                 var puzzle = puzzleRecord(g);
-                if (puzzle) blocks.push({ key: g.id, game: g, index: index, groups: puzzle.groups, summary: puzzle.summary });
+                if (puzzle) blocks.push({ key: g.id, game: g, groups: puzzle });
                 return;
             }
             var groups = (g.id === 'beam') ? wrapLines(beamLines(P))
                 : (g.id === 'rune-stones') ? runeGroups(P)
                 : scoreGroups(P, g);
-            if (groups.reduce(function (n, gr) { return n + gr.lines.length; }, 0)) blocks.push({ key: g.id, game: g, index: index, groups: groups, summary: summarize(g, groups) });
+            if (groups.reduce(function (n, gr) { return n + gr.lines.length; }, 0)) blocks.push({ key: g.id, game: g, groups: groups });
         });
         return blocks;
     }
@@ -1278,7 +1232,7 @@
     // Menu entries open it on top of the still-open drawer, and closing it lands back
     // in the menu (focus returns to the entry). Returns { ov, card, body, close, onClose }.
     function openModal(titleText, opts) {
-        var card = document.createElement('div'); card.className = 'modal-card' + (opts && opts.tall ? ' modal-card-tall' : '') + (opts && opts.className ? ' ' + opts.className : '');
+        var card = document.createElement('div'); card.className = 'modal-card' + (opts && opts.tall ? ' modal-card-tall' : '');
         card.setAttribute('aria-label', titleText);
         var head = document.createElement('div'); head.className = 'modal-head';
         var x = document.createElement('button'); x.type = 'button'; x.className = 'drawer-close'; x.setAttribute('aria-label', t('close'));
@@ -1292,49 +1246,28 @@
         return modal;
     }
 
-    // "My records": one quiet row per game (icon, name with what the record is beneath it,
-    // the number on the right), most recently played first; tapping a row opens the full list.
     function showRecords() {
-        // Sized to its rows (up to the usual dialog cap) with no visible scrollbar; a fade
-        // at the bottom edge says there is more while more is below.
-        var m = openModal(t('myRecords'), { className: 'modal-card-records' }), blocks = collectRecords();
+        var m = openModal(t('myRecords'), { tall: true }), blocks = collectRecords();
         if (!blocks.length) { var e = document.createElement('p'); e.className = 'records-empty'; e.textContent = t('recordsEmpty'); m.body.appendChild(e); return; }
-        var played = recentDates();
-        blocks.sort(function (a, b) { return (Date.parse(played[b.game.href]) || 0) - (Date.parse(played[a.game.href]) || 0) || a.index - b.index; });
-        var list = document.createElement('ul'); list.className = 'rec-list';
         blocks.forEach(function (b) {
-            var item = document.createElement('li');
-            var g = document.createElement('details'); g.className = 'rec-game'; g.style.setProperty('--game-color', b.game.color);
-            var head = document.createElement('summary'); head.className = 'rec-summary';
-            var icon = document.createElement('span'); icon.className = 'rec-icon'; icon.innerHTML = iconSvg(b.game.icon);
-            var text = document.createElement('span'); text.className = 'rec-text';
-            text.appendChild(textEl('span', 'rec-game-name', gameName(b.key)));
-            if (b.summary.sub) text.appendChild(textEl('span', 'rec-sub', b.summary.sub));
-            var main = document.createElement('span'); main.className = 'rec-main';
-            main.appendChild(textEl('b', '', b.summary.main));
-            var chevron = document.createElement('span'); chevron.className = 'rec-chevron';
-            chevron.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
-            head.append(icon, text, main, chevron);
-            var detail = document.createElement('div'); detail.className = 'rec-detail';
+            var g = document.createElement('div'); g.className = 'rec-game'; g.style.setProperty('--game-color', b.game.color);
+            var nm = document.createElement('div'); nm.className = 'rec-game-name';
+            var ic = document.createElement('span'); ic.className = 'rec-game-icon'; ic.innerHTML = iconSvg(b.game.icon);
+            nm.appendChild(ic); nm.appendChild(document.createTextNode(gameName(b.key))); g.appendChild(nm);
             b.groups.forEach(function (grp) {
                 var gr = document.createElement('div'); gr.className = 'rec-group' + (grp.compact ? ' compact' : '');
-                if (grp.title) gr.appendChild(textEl('div', 'rec-group-title', t(grp.title)));
+                if (grp.title) { var tt = document.createElement('div'); tt.className = 'rec-group-title'; tt.textContent = t(grp.title); gr.appendChild(tt); }
                 var ls = document.createElement('div'); ls.className = 'rec-lines';
                 grp.lines.forEach(function (ln) {
                     var row = document.createElement('div'); row.className = 'rec-line';
-                    row.appendChild(textEl('span', 'k', ln.k)); row.appendChild(textEl('span', 'v', ln.v));
-                    ls.appendChild(row);
+                    var ks = document.createElement('span'); ks.className = 'k'; ks.textContent = ln.k;
+                    var vs = document.createElement('span'); vs.className = 'v'; vs.textContent = ln.v;
+                    row.appendChild(ks); row.appendChild(vs); ls.appendChild(row);
                 });
-                gr.appendChild(ls); detail.appendChild(gr);
+                gr.appendChild(ls); g.appendChild(gr);
             });
-            var play = textEl('a', 'rec-play', t('recPlay')); play.href = b.game.href; detail.appendChild(play);
-            g.append(head, detail); item.appendChild(g); list.appendChild(item);
-            g.addEventListener('toggle', updateFade);
+            m.body.appendChild(g);
         });
-        m.body.appendChild(list);
-        function updateFade() { var b = m.body; b.classList.toggle('has-more', b.scrollTop + b.clientHeight < b.scrollHeight - 2); }
-        m.body.addEventListener('scroll', updateFade, { passive: true });
-        requestAnimationFrame(updateFade);
     }
 
 
