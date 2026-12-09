@@ -1236,7 +1236,7 @@
     // Menu entries open it on top of the still-open drawer, and closing it lands back
     // in the menu (focus returns to the entry). Returns { ov, card, body, close, onClose }.
     function openModal(titleText, opts) {
-        var card = document.createElement('div'); card.className = 'modal-card' + (opts && opts.tall ? ' modal-card-tall' : '');
+        var card = document.createElement('div'); card.className = 'modal-card' + (opts && opts.tall ? ' modal-card-tall' : '') + (opts && opts.className ? ' ' + opts.className : '');
         card.setAttribute('aria-label', titleText);
         var head = document.createElement('div'); head.className = 'modal-head';
         var x = document.createElement('button'); x.type = 'button'; x.className = 'drawer-close'; x.setAttribute('aria-label', t('close'));
@@ -1253,7 +1253,9 @@
     // "My records": one quiet row per game (icon, name, one number, one supporting
     // line), most recently played first; tapping a row opens the full list.
     function showRecords() {
-        var m = openModal(t('myRecords'), { tall: true }), blocks = collectRecords();
+        // Sized to its rows (up to the usual dialog cap) with no visible scrollbar; a fade
+        // at the bottom edge says there is more while more is below.
+        var m = openModal(t('myRecords'), { className: 'modal-card-records' }), blocks = collectRecords();
         if (!blocks.length) { var e = document.createElement('p'); e.className = 'records-empty'; e.textContent = t('recordsEmpty'); m.body.appendChild(e); return; }
         var played = recentDates();
         blocks.sort(function (a, b) { return (Date.parse(played[b.game.href]) || 0) - (Date.parse(played[a.game.href]) || 0) || a.index - b.index; });
@@ -1285,8 +1287,12 @@
             });
             var play = textEl('a', 'rec-play', t('recPlay')); play.href = b.game.href; detail.appendChild(play);
             g.append(head, detail); item.appendChild(g); list.appendChild(item);
+            g.addEventListener('toggle', updateFade);
         });
         m.body.appendChild(list);
+        function updateFade() { var b = m.body; b.classList.toggle('has-more', b.scrollTop + b.clientHeight < b.scrollHeight - 2); }
+        m.body.addEventListener('scroll', updateFade, { passive: true });
+        requestAnimationFrame(updateFade);
     }
 
 

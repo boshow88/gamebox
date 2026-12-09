@@ -725,6 +725,14 @@ button { font-family: inherit; cursor: pointer; }
     text-align: left;
 }
 .modal-card-tall { height: min(80vh, 680px); height: min(80dvh, 680px); }
+/* My records: as tall as its rows (up to the dialog cap), scrollable without a visible
+   bar; the bottom edge fades while more rows are below. */
+.modal-card-records .modal-body { padding-right: 0; scrollbar-width: none; }
+.modal-card-records .modal-body::-webkit-scrollbar { display: none; }
+.modal-card-records .modal-body.has-more {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+}
 /* Dialogs take focus on the card itself (no pre-selected field); keyboard focus
    inside still shows each control's own ring. */
 .modal-card:focus, .wip-gate-card:focus { outline: none; }
