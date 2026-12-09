@@ -50,12 +50,14 @@ async function until(test, label) { for (let i = 0; i < 1800; i++) { if (test())
  await until(() => f.contentWindow.ArcadeAuth && f.contentDocument.querySelector('.badge-wip'), 'launcher');
  const w = f.contentWindow, d = f.contentDocument;
  const wip = () => d.querySelector('.badge-wip').closest('a');
- const roster = () => !d.getElementById('drawer-admins').hidden;
+ const adminSection = d.getElementById('drawer-admin-section');
+ const roster = () => !adminSection.hidden && !d.getElementById('drawer-admins').hidden;
  const change = uid => w.setTestUser({uid, name:uid, email:uid+'@example.test', anon:false});
  const close = () => d.querySelector('.modal-head button').click();
  const avatar = () => d.getElementById('menu-avatar');
  check(!avatar().hidden && avatar().getAttribute('src') === 'https://example.invalid/avatar.png', 'Remembered avatar must be visible while Auth restores');
  d.getElementById('menu-btn').click();
+ check(w.getComputedStyle(adminSection).display === 'none', 'The admin section must take up no space while permissions load');
  check(!d.querySelector('#account button'), 'Unknown auth must not offer sign-in');
  check(d.getElementById('account').textContent.includes('Restoring'), 'Unknown auth needs a status');
  d.getElementById('drawer-personalization').click();
@@ -77,11 +79,33 @@ async function until(test, label) { for (let i = 0; i < 1800; i++) { if (test())
  await until(roster, 'admin verified');
  d.querySelector('[data-lang="zh"]').click();
  check(roster(), 'Verified admin menu must survive locale redraw');
+ check(d.getElementById('drawer-admin-label').textContent === '管理員專區', 'The admin section must use the Chinese label');
+ for (const id of ['drawer-feedback-admin', 'drawer-announcements-admin', 'drawer-analytics-admin', 'drawer-admins']) {
+  check(adminSection.contains(d.getElementById(id)), id + ' must be grouped under Administration');
+ }
+ for (const id of ['drawer-personalization', 'drawer-announcements', 'drawer-records', 'drawer-feedback', 'drawer-feedback-mine']) {
+  check(!adminSection.contains(d.getElementById(id)), id + ' must stay in the regular menu');
+ }
+ d.getElementById('drawer-admins').click();
+ await until(() => d.querySelector('.wip-gate .member-role'), 'Chinese role picker');
+ function checkRolePicker() {
+  const select = d.querySelector('.wip-gate .member-role');
+  const style = w.getComputedStyle(select), canvas = d.createElement('canvas').getContext('2d');
+  canvas.font = style.fontSize + ' ' + style.fontFamily;
+  const right = parseFloat(style.paddingRight), left = parseFloat(style.paddingLeft);
+  const textWidth = Math.max(...Array.from(select.options, option => canvas.measureText(option.textContent).width));
+  check(right >= 34 && style.backgroundImage !== 'none', 'The role picker must reserve room for the chevron');
+  check(select.clientWidth > left + textWidth + right, 'The longest role label must fit before the chevron');
+  check(select.offsetWidth + select.nextElementSibling.offsetWidth + 8 <= select.parentElement.clientWidth, 'The role picker and Add button must fit on one row');
+ }
+ for (const width of ['320px', '390px', '900px']) { f.style.width = width; checkRolePicker(); }
+ close();
  d.querySelector('[data-lang="en"]').click();
  check(w.adminRequests.length === 1, 'Verified locale redraw must not refetch');
  d.getElementById('drawer-admins').click();
  const groups = () => Array.from(d.querySelectorAll('.wip-gate .member-group'));
  await until(() => groups().length === 3, 'member directory');
+ f.style.width = '320px'; checkRolePicker(); f.style.width = '';
  check(groups()[0].textContent.includes('Test Admin') && groups()[1].textContent.includes('Tester') && groups()[2].textContent.includes('Player'), 'Each member must appear in their role group');
  groups()[2].querySelector('button').click();
  await until(() => groups()[1].textContent.includes('Player'), 'VIP grant');
@@ -99,7 +123,7 @@ async function until(test, label) { for (let i = 0; i < 1800; i++) { if (test())
  w.adminRequests[1].resolve(true); await sleep(30);
  check(!roster(), 'Stale B membership must not unlock A');
  w.adminRequests[2].resolve(false); await sleep(30);
- check(!roster(), 'Confirmed non-admin should stay locked');
+ check(!roster() && w.getComputedStyle(adminSection).display === 'none', 'Regular members must not see the admin section');
  wip().click();
  check(d.querySelector('.wip-gate') && !d.querySelector('[data-access-check]'), 'Only confirmed non-admin gets ordinary WIP gate');
  d.querySelector('.wip-gate .stay').click();

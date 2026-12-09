@@ -608,6 +608,12 @@ button { font-family: inherit; cursor: pointer; }
     text-transform: uppercase;
     color: var(--text-muted);
 }
+.drawer-admin-section {
+    padding-top: var(--space-sm);
+    border-top: 1px solid var(--border-color);
+}
+.drawer-admin-section[hidden] { display: none; }
+.drawer-admin-section .drawer-label { color: var(--text-secondary); }
 
 .drawer-item {
     appearance: none;
@@ -714,21 +720,43 @@ button { font-family: inherit; cursor: pointer; }
 /* Member directory and role controls. */
 .member-group { display: grid; gap: var(--space-sm); }
 .member-action { align-self: flex-end; }
-.member-role { max-width: 100%; }
-.admin-add { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; }
-.admin-input {
-    flex: 1 1 120px;
+.admin-add {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-sm);
+}
+.admin-add-actions {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-sm);
+}
+.admin-add .admin-input,
+.admin-add .member-role {
     min-width: 0;
-    box-sizing: border-box;
+    width: 100%;
+    min-height: 40px;
     padding: 8px 10px;
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
-    background: var(--bg-tertiary);
+    background-color: var(--bg-chip);
     color: var(--text-primary);
-    font-family: inherit;
-    font-size: 0.9rem;
+    font: inherit;
 }
-.admin-input:focus { outline: none; border-color: var(--accent); }
+.admin-add .member-role {
+    padding-right: 36px;
+    color-scheme: dark;
+    cursor: pointer;
+}
+.admin-add .admin-input:focus,
+.admin-add .member-role:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+.admin-add-actions .account-btn { padding-inline: var(--space-md); }
+@media (max-width: 380px) {
+    .admin-add { grid-template-columns: minmax(0, 1fr); }
+}
 
 
 .records-empty { margin: 0; color: var(--text-muted); font-size: 0.86rem; }

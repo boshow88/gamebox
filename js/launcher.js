@@ -210,6 +210,7 @@
             del: 'Delete',
             confirmDelete: 'Confirm?',
             analyticsTitle: 'Monitoring',
+            adminSection: 'Administration',
             membersTitle: 'Members',
             membersError: 'Couldn’t load members. Please try again.',
             memberUpdateError: 'Couldn’t update the role. Please try again.',
@@ -372,6 +373,7 @@
             del: '刪除',
             confirmDelete: '確定刪除？',
             analyticsTitle: '監控面板',
+            adminSection: '管理員專區',
             membersTitle: '會員管理',
             membersError: '讀取會員資料失敗，請再試一次。',
             memberUpdateError: '更新身分失敗，請再試一次。',
@@ -665,6 +667,7 @@
         var idText = function (id, s) { var n = document.getElementById(id); if (n) n.textContent = s; };
         idText('drawer-title', t('menu'));
         idText('drawer-account-label', t('account'));
+        idText('drawer-admin-label', t('adminSection'));
         MENU.forEach(function (item) { if (item.label) idText(item.id, t(item.label)); });
         var menuB = document.getElementById('menu-btn'); if (menuB) menuB.setAttribute('aria-label', t('menu'));
         var dClose = document.getElementById('drawer-close'); if (dClose) dClose.setAttribute('aria-label', t('close'));
@@ -1253,7 +1256,9 @@
             if (write === N.vipAdd && adminEmails.has(email)) { status.textContent = t('memberAlreadyAdmin'); return; }
             update(addBtn, function () { return write(email, nameIn.value); });
         });
-        add.append(emailIn, nameIn, roleIn, addBtn);
+        var actions = document.createElement('div'); actions.className = 'admin-add-actions';
+        actions.append(roleIn, addBtn);
+        add.append(emailIn, nameIn, actions);
 
         function section(title, group, action, label, confirm) {
             var section = document.createElement('section'); section.className = 'member-group';
@@ -1612,6 +1617,8 @@
     }
 
     function paintAdmin() {
+        var section = document.getElementById('drawer-admin-section');
+        if (section) section.hidden = !adminUnlock;
         MENU.forEach(function (item) {
             var el = item.admin && document.getElementById(item.id); if (el) el.hidden = !adminUnlock;
         });
