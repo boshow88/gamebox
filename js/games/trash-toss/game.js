@@ -129,7 +129,7 @@
     let charging = null, pointerId = null, chargeStart = 0, last = [null, null], angleCarry = 0;
     let angleHold = null;
     let angleDirection = 0, angleHeldSeconds = 0;
-    let worldTime = 0, debris = [], resultPosition = null;
+    let worldTime = 0, debris = [], resultPosition = null, releaseAt = null;
     let visualRain = 0, previousThrow = null, cleaning = R.createCleaning(), feedback = [], drag = null;
     let previousFrame = null, updateStamp = null;
     const qa = window.TrashTossQA.create({ onThrow: startQaThrow, onClear: clearQa, getScene: () => scene });
@@ -182,6 +182,7 @@
         if (worldTime === 0 || isQa()) visualRain = scene.rain;
         angle = last[match.active] ? last[match.active].angle : 45;
         phase = handoff ? 'handoff' : 'aim';
+        releaseAt = null;
         plan = null;
         if (isCpu()) {
             const turn = match;
@@ -244,7 +245,8 @@
             return;
         }
         drag = null; view.follow();
-        ball = R.launch(scene, angle, power, worldTime); trail = [{ x: ball.x, y: ball.y }];
+        releaseAt = worldTime;
+        ball = R.launch(scene, angle, power, releaseAt); trail = [{ x: ball.x, y: ball.y }];
         last[match.active] = { angle, power, item: scene.item, grams: scene.grams,
             scene: scene.scene, wind: scene.wind, weather: scene.weather, event: scene.event }; phase = 'flight'; AC.audio.play('click'); sync();
     }
@@ -258,7 +260,7 @@
     }
     function clearQa() {
         if (!isQa()) return;
-        cancelCharge(); phase = 'aim'; ball = null; debris = []; trail = []; ghost = []; result = null; pendingMatch = null;
+        cancelCharge(); phase = 'aim'; releaseAt = null; ball = null; debris = []; trail = []; ghost = []; result = null; pendingMatch = null;
         previousThrow = null; last[match.active] = null;
         scene = qa.environment(scene); visualRain = scene.rain; sync(); render();
     }
@@ -452,6 +454,7 @@
         result = netCache.result; resultPosition = g.outcome && g.outcome.position;
         pendingMatch = result && g.outcome ? g.outcome.match : null;
         time = Math.max(0, (now - g.turnStartedAt) / 1000);
+        releaseAt = g.status === 'flight' && !g.shot.timeout ? (g.shot.at - g.originAt) / 1000 : null;
         if (g.status === 'flight') { angle = g.shot.angle; power = g.shot.power; phase = result ? 'result' : netCache.launched ? 'flight' : 'launch'; }
         else if (g.status === 'over') phase = 'over';
         else if (changed || !['aim', 'charge', 'sending'].includes(phase)) { phase = 'aim'; angle = previousThrow ? previousThrow.angle : 45; }
@@ -572,7 +575,7 @@
             binContents: R.binContents(scene, debris), players: isFree() ? 1 : 2, active: match.active,
             playerLabels: ['P1', match.config.mode === 'cpu' ? 'CPU' : 'P2'],
             practice: isFree(), qa: isQa(),
-            charging: phase === 'charge', aiming: ['aim', 'charge', 'handoff', 'sending', 'launch'].includes(phase) });
+            power, releaseAt, charging: ['charge', 'sending', 'launch'].includes(phase), aiming: ['aim', 'charge', 'handoff', 'sending', 'launch'].includes(phase) });
     }
     // Capture before the shared shell: the Space that starts a game must not also charge it.
     window.addEventListener('keydown', e => {
@@ -599,12 +602,13 @@
         if (charging === 'key:' + e.code) { e.preventDefault(); release(true); }
     }, true);
     shell = AC.shell.create({ gameId: 'trash-toss', mode: modeKey, step: 1 / 60, restartToReady: true,
+        analytics: () => isQa() || match.config.mode === 'online' && !isOnline() ? 0 : match.config.mode === 'local' ? 2 : 1,
         canRecord: () => match.config.mode === 'cpu',
         preventKeys: [], update, render, reset, canPause: () => !isOnline(), canRestart: () => !(online && online.inRoom()),
         onStart() {
             if (isOnline()) { applyOnline(); sync(); return; }
             if (JSON.stringify(chosen()) !== JSON.stringify(match.config)) reset(); sync();
-            if (view.isPortrait() && !isQa()) $('stage').parentElement.scrollIntoView({ block: 'start', behavior: 'smooth' });
+            if (view.isPortrait() && !isQa()) $('tt-playfield').scrollIntoView({ block: 'start', behavior: 'smooth' });
         },
         onPause() { cancelCharge(); sync(); }, onResume: sync,
         overlayContent(state) {
@@ -651,7 +655,6 @@
         button.addEventListener('click', e => {
             if (e.detail === 0 && canAim()) { angle = R.clamp(angle + delta, 15, 80); sync(); }
         });
-        button.addEventListener('contextmenu', e => e.preventDefault());
     }
     $('tt-throw').addEventListener('pointerdown', e => {
         // Also accept a second finger when the first one is holding an angle button.
@@ -664,7 +667,9 @@
     window.addEventListener('pointercancel', e => { if (e.pointerId === pointerId) interruptCharge(); }, true);
     // Losing capture alone is not a cancelled gesture. Window pointerup/touchend
     // still releases the throw; pointercancel or blur explicitly cancels it.
-    $('tt-throw').addEventListener('contextmenu', e => e.preventDefault());
+    $('tt-game').addEventListener('contextmenu', e => {
+        if (!e.target.closest('a[href], input:not([type="range"]), select, textarea, [contenteditable]')) e.preventDefault();
+    });
     window.addEventListener('blur', () => { drag = null; if (phase === 'charge') interruptCharge(); else cancelCharge(); if (shell.isPlaying()) shell.pause(); });
     window.addEventListener('resize', () => { view.fit(); render(true); });
     window.addEventListener('pagehide', event => { if (!event.persisted) cpu.destroy(); });

@@ -607,6 +607,7 @@
     function cycleCell(r, c) {
         if (!state.puzzle || state.won) return;
         if (isPrefilled(r, c)) return;
+        shell.recordMove();
         pushUndo();
         // The hint banner sits below the board now, so touching any cell
         // dismisses it without misleading the player. (pendingHint /

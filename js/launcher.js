@@ -203,6 +203,7 @@
             del: 'Delete',
             confirmDelete: 'Confirm?',
             adminsTitle: 'Admins',
+            analyticsTitle: 'Game statistics (WIP)',
             adminError: 'Couldn\u2019t load admins.',
             adminsEmpty: 'No admins yet.',
             adminEmailPh: 'email@example.com',
@@ -349,6 +350,7 @@
             del: '刪除',
             confirmDelete: '確定刪除？',
             adminsTitle: '管理員',
+            analyticsTitle: '遊玩統計（開發中）',
             adminError: '讀取管理員失敗。',
             adminsEmpty: '目前沒有管理員。',
             adminEmailPh: 'email@example.com',
@@ -565,6 +567,7 @@
         { id: 'drawer-feedback', label: 'feedbackLink', open: function () { showFeedback(); } },
         { id: 'drawer-feedback-admin', admin: true },
         { id: 'drawer-announcements-admin', admin: true },
+        { id: 'drawer-analytics-admin', label: 'analyticsTitle', admin: true },
         { id: 'drawer-admins', label: 'adminsTitle', admin: true, open: function () { showAdminRoster(); } },
     ];
 

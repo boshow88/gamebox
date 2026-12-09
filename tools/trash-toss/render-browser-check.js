@@ -36,7 +36,9 @@ fixtures.runner = `<!doctype html><meta charset="utf-8"><pre id="result">RUNNING
    binContents:R.binContents(scene,debris),players:2,active:0,playerLabels:['P1','P2'],aiming:true,practice:true,qa:false};
   cached.view.follow();direct.view.follow();compare(model,id+' first');compare(model,id+' reused');
   debris[0].rotation+=.3;debris[0].x+=12;compare(model,id+' changed resting trash');
-  model.active=1;model.charging=true;compare(model,id+' player/pose');
+  model.active=1;model.charging=true;model.power=80;compare(model,id+' wind-up');
+  model.charging=false;model.aiming=false;model.releaseAt=model.time-.12;
+  compare(model,id+' follow-through');
   for(const item of [cached,direct])item.view.panBy(-10000,item.canvas.getBoundingClientRect().top+20);
   compare(model,id+' panned');
   model.qa=true;compare(model,id+' resized QA');
@@ -85,6 +87,16 @@ fixtures.runner = `<!doctype html><meta charset="utf-8"><pre id="result">RUNNING
  const frame=document.createElement('iframe');frame.style.width='375px';frame.src='/games/trash-toss.html';document.body.append(frame);
  const w=()=>frame.contentWindow,d=()=>frame.contentDocument;
  await until(()=>w().__ttTestState,'real controller');
+ if(d().querySelector('.tt-field-info').getBoundingClientRect().bottom>d().getElementById('stage').getBoundingClientRect().top)
+  throw Error('Mobile weather and material cover the field');
+ for(const id of ['stage','tt-angle','tt-angle-up','tt-throw']){
+  const node=d().getElementById(id);
+  if(w().getComputedStyle(node).userSelect!=='none'||node.dispatchEvent(new (w().MouseEvent)('contextmenu',{bubbles:true,cancelable:true})))
+   throw Error('Play surface does not suppress long-press selection and context menus: '+id);
+ }
+ const editable=d().createElement('input');d().getElementById('tt-game').append(editable);
+ if(!editable.dispatchEvent(new (w().MouseEvent)('contextmenu',{bubbles:true,cancelable:true})))throw Error('Long-press prevents text editing');
+ editable.remove();
  // Load the actual classic worker URL through the local static server. A
  // fallback-only test would miss importScripts/path/loading regressions.
  let workerStarts=0,workerMessages=0,workerErrors=0,pulses=0;

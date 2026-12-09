@@ -1584,6 +1584,7 @@
         if (shell.syncButtons) shell.syncButtons();   // re-enable pause/restart after an online match
         const reason = reasonText(win, draw, reasonKey);
         if (wasOnline) {
+            shell.finishAnalytics();
             // Online: show the result and drop back to the in-room pairing screen so the
             // host can start a rematch in the same room (room stays; cleaned on leave/GC).
             lobbyResult = draw ? t('rdDrawGame') : (win ? t('rdYouWin') : t('rdYouLose'));
@@ -2121,6 +2122,7 @@
         setOnlineBtnEnabled(false);   // can't reopen the lobby mid-match (prevents ready/start conflicts)
         resetRun();
         if (!shell.isPlaying()) shell.start();
+        else shell.startAnalytics();
         if (shell.syncButtons) shell.syncButtons();   // disable pause/restart now that we're online
     }
     function submitDefense() {
@@ -3473,6 +3475,7 @@
         window.addEventListener('resize', () => { fitCanvas(); markDirty(); render(); });
         shell = AC.shell.create({
             gameId: 'rune-stones',
+            analytics: true,
             mode: () => 'clash',
             step: 1 / 60,
             preventKeys: ['Space'],

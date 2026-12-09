@@ -483,6 +483,7 @@
         const nv = button === 2 ? (v + 2) % 3 : (v + 1) % 3;
         if (nv >= 1 && crossingBlocked(e)) return; // safety: crossed-out corridors are inert
         pushUndo();
+        shell.recordMove();
         state.edgeVal[e] = nv;
         state.edgeMark[e] = 0; // changing the count drops any prior "confirmed" mark
         state.lastEdge = e;    // the win pop radiates out from here
@@ -497,6 +498,7 @@
     function toggleEdgeMark(e) {
         if (crossingBlocked(e)) return;
         pushUndo();
+        shell.recordMove();
         state.edgeMark[e] ^= 1;
         repaint();
         updateUndoButton();
@@ -528,6 +530,7 @@
     function toggleDone(v) {
         if (state.doneMark[v]) {
             pushUndo();
+            shell.recordMove();
             state.doneMark[v] = 0;
             repaint(); updateUndoButton();
             return;
@@ -537,6 +540,7 @@
             return;
         }
         pushUndo();
+        shell.recordMove();
         state.doneMark[v] = 1;
         for (const e of state.G.incident[v]) if (!crossingBlocked(e)) state.edgeMark[e] = 1; // lock all its connections
         repaint(); updateUndoButton();

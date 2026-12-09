@@ -1246,6 +1246,7 @@
         if (!sel) return;
         if (isPrefilled(sel.r, sel.c)) return;
         pushUndo();
+        shell.recordMove();
         const cur = state.placements[sel.r][sel.c];
         if (cur === d) {
             // Same key again clears the cell.
@@ -1263,6 +1264,7 @@
         if (!sel) return;
         if (isPrefilled(sel.r, sel.c)) return;
         pushUndo();
+        shell.recordMove();
         // Notes only show on cells without a final digit. Adding a note
         // to a digit-occupied cell would visually clobber the digit, so
         // we drop the digit first. Dropping it can resolve a conflict,
@@ -1295,6 +1297,7 @@
         if (state.placements[sel.r][sel.c] === 0
             && state.notes[sel.r][sel.c].size === 0) return;
         pushUndo();
+        shell.recordMove();
         state.placements[sel.r][sel.c] = 0;
         state.notes[sel.r][sel.c].clear();
         afterPlacementChange(sel.r, sel.c);

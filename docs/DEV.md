@@ -197,6 +197,23 @@ Reference: `js/puzzle.js` → `syncSizeButtons` (`.size-readout`). (Beam's old
 difficulty bar used this pattern; its difficulty now lives in the Room's Solo tab
 as a plain slider that applies on Start, so it is no longer a deferred-apply control.)
 
+### Consistent buttons and selects
+
+Reuse the existing styles for controls with the same role. Within a group,
+match control height, padding, corner radius, icon size and alignment. Keep
+hover, pressed, keyboard focus and disabled states consistent. Check the group
+at both phone and desktop widths when changing its layout.
+
+- On game pages, use the shell's `.btn` class and its existing variants,
+  including `.btn-primary` for the main action and `.btn-icon` for icon-only
+  buttons.
+- On the launcher, reuse the existing menu buttons and dialog builders. Use
+  `confirmCard(...)` for two-action prompts so their buttons share the same styles.
+- On the launcher, use `.gb-select` for native dropdowns. Feedback and birthday
+  settings share a chevron inset 12px from the right edge. Set the fill with
+  `background-color` and reserve at least 34px of right padding for the chevron.
+  Give every dropdown an accessible label.
+
 ### Icons
 
 - **DOM icon registries** (`js/launcher.js`, `js/puzzle.js`, `js/arcade.js` → their
@@ -333,8 +350,6 @@ List dialogs pass `tall` to keep the card height stable while loading, filtering
 or refreshing. The feedback inbox keeps the previous page visible while loading,
 dims it after 120 ms, and announces the loading state through a visually hidden
 status. Its tab buttons stay mounted and update `aria-pressed`.
-The `.gb-select` style gives native selects an inset chevron. Component styles use
-`background-color` and reserve at least 34px of padding on the right.
 
 Moving between pages (homepage ⇄ a game, including Back) animates through
 cross-document View Transitions in `css/page-transition.css`, which every page

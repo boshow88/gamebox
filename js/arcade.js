@@ -491,6 +491,20 @@
 
         let state = 'idle';
         let lastResult = null;
+        let analyticsRuns = [];
+
+        function finishAnalytics() {
+            analyticsRuns.forEach(run => run.finish());
+            analyticsRuns = [];
+        }
+
+        function startAnalytics() {
+            finishAnalytics();
+            if (!window.GameBoxAnalytics) return;
+            const seats = typeof opts.analytics === 'function' ? opts.analytics() : Number(!!opts.analytics);
+            analyticsRuns = Array.from({ length: seats }, () => window.GameBoxAnalytics.createRun());
+            analyticsRuns.forEach(run => run.start());
+        }
 
         const keyboard = createKeyboard({
             prevent: opts.preventKeys || ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'],
@@ -506,6 +520,8 @@
             keyboard,
             get state() { return state; },
             isPlaying() { return state === 'playing'; },
+            startAnalytics,
+            finishAnalytics,
         };
 
         // ---------- overlay ----------
@@ -571,6 +587,7 @@
         // ---------- lifecycle ----------
 
         function start() {
+            finishAnalytics();
             audio.unlock();
             lastResult = null;
             // With restartToReady the idle "ready" screen already shows a
@@ -581,6 +598,7 @@
             hideOverlay();
             syncButtons();
             if (typeof opts.onStart === 'function') opts.onStart();
+            startAnalytics();
             loop.start();
         }
 
@@ -588,6 +606,7 @@
         // instead of launching straight into play. Used by Restart when the
         // game sets restartToReady.
         function goIdle() {
+            finishAnalytics();
             loop.stop();
             reset();
             state = 'idle';
@@ -600,6 +619,7 @@
             if (state !== 'playing') return;
             if (opts.canPause && !opts.canPause()) return;   // e.g. no pausing during online PvP
             state = 'paused';
+            analyticsRuns.forEach(run => run.pause());
             loop.stop();
             if (typeof opts.onPause === 'function') opts.onPause();
             showOverlay('paused');
@@ -610,6 +630,7 @@
             if (state !== 'paused') return;
             audio.unlock();
             state = 'playing';
+            analyticsRuns.forEach(run => run.start());
             hideOverlay();
             if (typeof opts.onResume === 'function') opts.onResume();
             loop.start();
@@ -635,6 +656,7 @@
         function gameOver(result) {
             if (state !== 'playing' && state !== 'paused') return;
             state = 'over';
+            finishAnalytics();
             loop.stop();
             lastResult = result || {};
             // Persist the score to the high-score table.

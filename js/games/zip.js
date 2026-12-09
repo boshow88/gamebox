@@ -640,6 +640,7 @@
         if (state.path.length === 0) {
             // Path empty: only checkpoint "1" is a valid starting point.
             if (checkpointAt(r, c) !== 1) return false;
+            shell.recordMove();
             state.path = [[r, c]];
         } else {
             // Path non-empty: cell must already be on the path. Click
@@ -648,6 +649,7 @@
             // cell rewinds by one, clicking far back resets to there.
             const idx = pathIndexOf(r, c);
             if (idx < 0) return false;
+            if (idx < state.path.length - 1) shell.recordMove();
             state.path = state.path.slice(0, idx + 1);
         }
         state.dragging = { pointerId, lastCell: [r, c], lastFlashCell: null };
@@ -684,6 +686,7 @@
         if (state.path.length >= 2) {
             const prev = state.path[state.path.length - 2];
             if (prev[0] === r && prev[1] === c) {
+                shell.recordMove();
                 state.path.pop();
                 return { kind: 'retract' };
             }
@@ -697,6 +700,7 @@
         if (pathIndexOf(r, c) >= 0) return { kind: 'occupied', cell };
         if (isHole(r, c)) return { kind: 'blocked', cell };
         if (hasWall(endpoint, cell)) return { kind: 'blocked', cell };
+        shell.recordMove();
         state.path.push([r, c]);
         return { kind: 'extend' };
     }

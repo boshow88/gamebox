@@ -350,6 +350,7 @@
     }
 
     function afterChange() {
+        shell.recordMove();
         refreshViolationsOnEdit();
         repaint();
         if (!state.won && rulesSatisfied()) {

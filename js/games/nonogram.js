@@ -333,6 +333,7 @@
     }
 
     function afterChange() {
+        shell.recordMove();
         repaintCells();
         if (!state.won && isWin()) {
             state.won = true;

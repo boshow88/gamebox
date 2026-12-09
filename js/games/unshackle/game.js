@@ -407,6 +407,7 @@
                 } else {
                     cancelAnimation();
                     if (anim.returning) {
+                        shell.recordMove();
                         history.push(); state.removed.delete(anim.id); say('unlockReturned', anim.id);
                     } else if (!anim.blocked) finishPull(anim);
                 }
@@ -483,6 +484,7 @@
                 $('match-panel').classList.add('shaking');
                 syncUI(); invalidate(); return;
             }
+            shell.recordMove();
             if (state.mode !== 'match') history.push();
             const travel = Engine.exitDistance(p, state.pieces), rect = canvas.getBoundingClientRect();
             const distance = state.mode === 'match'
@@ -502,6 +504,7 @@
 
     function commitFreeDrag(drag) {
         if (Math.abs(drag.plan.offset) < 0.00001) return;
+        shell.recordMove();
         history.push();
         if (drag.plan.extract) {
             state.animation = { id: drag.id, start: performance.now(), offset: drag.plan.offset,

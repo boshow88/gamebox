@@ -448,6 +448,7 @@
         let solveLogged = false;
 
         const timer = createTimer(dom.timer);
+        let analyticsRun;
 
         // Last-rendered conflict count, kept so a locale change can
         // re-render the violations pill without the game needing to
@@ -489,7 +490,13 @@
                 lastViolationN = n;
                 renderViolationCount();
             },
+            recordMove() {
+                if (isGenerating) return;
+                analyticsRun ||= global.GameBoxAnalytics?.createRun();
+                analyticsRun?.start();
+            },
             markSolved() {
+                analyticsRun?.settle();
                 const elapsed = timer.stop();
                 // Log the solve once per puzzle (an undo-then-re-solve must
                 // not double-count it).
@@ -521,6 +528,7 @@
                 if (dom.hintBtn) dom.hintBtn.disabled = false;
                 // Back in play → resume the clock from the finish time.
                 timer.resume();
+                shell.recordMove();
             },
         };
 
@@ -580,6 +588,7 @@
         async function startFreshGame() {
             if (isGenerating) return;
             isGenerating = true;
+            analyticsRun?.finish();
             try {
                 // Commit the toolbar's pending selection — the board is
                 // about to regenerate at these values.
@@ -614,6 +623,7 @@
         }
 
         function applyReset() {
+            analyticsRun?.finish();
             shell.setWin(false);
             if (dom.revealBtn) dom.revealBtn.disabled = false;
             if (dom.hintBtn) dom.hintBtn.disabled = false;

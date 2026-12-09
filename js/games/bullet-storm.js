@@ -713,6 +713,7 @@
 
         shell = AC.shell.create({
             gameId: 'bullet-storm',
+            analytics: true,
             mode: () => G.difficulty,   // high scores are per-difficulty
             step: 1 / 60,
             preventKeys: ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'],

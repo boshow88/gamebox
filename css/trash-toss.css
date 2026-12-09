@@ -7,6 +7,8 @@ body { --game-color: #92969e; }
 .tt-hud .is-active { border-color: var(--game-color); background: color-mix(in srgb, var(--game-color) 9%, var(--bg-secondary)); }
 .tt-scene-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 16px 0 9px; font-size: .85rem; color: var(--text-secondary); }
 .tt-scene-bar { flex-wrap: wrap; }
+.tt-playfield { position: relative; margin-inline: auto; }
+.tt-field-info { position: absolute; inset: 1px; z-index: 1; pointer-events: none; }
 .tt-field-weather { position: absolute; left: 16px; top: 14px; display: grid; gap: 2px; padding: 10px 14px; background: #fbf7e8eb; border: 1px solid #819b8b55; border-radius: 9px; color: #31594c; font-size: .85rem; pointer-events: none; }
 .tt-field-weather #tt-wind { font: 700 1.1rem var(--font-body); }
 .tt-field-weather small { font-size: .7rem; color: #627269; }
@@ -68,7 +70,12 @@ body { --game-color: #92969e; }
 .tt-power-meter { position: relative; height: 22px; margin: 7px 0; border-radius: 5px; background: repeating-linear-gradient(90deg, transparent 0, transparent calc(10% - 1px), #ffffff18 calc(10% - 1px), #ffffff18 10%), var(--bg-tertiary); }
 #tt-power-fill { display: block; height: 100%; width: 100%; transform: scaleX(0); transform-origin: left; border-radius: inherit; background: linear-gradient(90deg, #59c6ad, #e9c371); }
 #tt-last-mark { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #fff; opacity: .65; }
-.tt-throw { display: flex; flex-direction: column; justify-content: center; gap: 4px; height: 92px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.tt-page .game-shell :is(button, button *, input[type="range"], .stage-wrap, .stage-wrap *) {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+.tt-throw { display: flex; flex-direction: column; justify-content: center; gap: 4px; height: 92px; touch-action: none; }
 .tt-throw .icon { width: 22px; height: 22px; }
 .tt-throw small { font-size: .68rem; font-weight: 400; opacity: .8; }
 .tt-throw.is-charging { background: #e9c371; border-color: #e9c371; color: #173b34; }
@@ -96,27 +103,45 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
     .tt-scene-bar { margin: 8px 0 6px; font-size: .73rem; }
     .tt-status-row { min-height: 34px; font-size: .75rem; }
     .tt-scene-bar > div { gap: 6px; }
-    .tt-field-weather { top: 7px; left: 7px; gap: 0; max-width: 55%; padding: 5px 8px; font-size: .65rem; }
-    .tt-field-weather #tt-wind { font-size: .78rem; white-space: normal; min-width: 0; }
-    #tt-previous-wind { font-size: .6rem; white-space: normal; overflow-wrap: anywhere; }
-    .tt-field-weather small { font-size: .58rem; }
-    #tt-wind-icon { width: 22px; height: 18px; }
-    .tt-wind-line { gap: 4px; }
+    .stage-wrap { border-top-left-radius: 0; border-top-right-radius: 0; }
+    .tt-field-info {
+        position: static;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        background: #f3f3e5;
+        border: 1px solid #57786f;
+        border-bottom: 0;
+        border-radius: 14px 14px 0 0;
+        line-height: 1.25;
+    }
+    .tt-field-info > div {
+        position: static;
+        min-width: 0;
+        padding: 5px 8px;
+        align-content: start;
+        gap: 2px;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        font-size: .7rem;
+        overflow-wrap: anywhere;
+    }
+    .tt-field-info .tt-field-material { border-left: 1px solid #819b8b55; }
+    .tt-field-weather #tt-wind, .tt-field-material #tt-material { font-size: .75rem; }
+    .tt-field-material span, .tt-field-info small, #tt-previous-wind { font-size: .65rem; }
+    #tt-wind-icon { width: 15px; height: 12px; }
+    .tt-wind-line { gap: 3px; }
     .stage-wrap.is-qa { --qa-band: 118px; padding-top: var(--qa-band); background: #e9f0e5; }
     .stage-wrap.is-qa:has(.tt-qa-hud:not([open])) { --qa-band: 34px; }
-    .stage-wrap.is-qa .tt-field-weather, .stage-wrap.is-qa .tt-field-material { top: calc(var(--qa-band) + 7px); }
     .tt-qa-hud { top: 6px; width: 94%; padding: 4px 7px; }
     .tt-qa-hud summary { font-size: 9px; }
     #tt-qa-hud-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); font-size: 9px; gap: 1px 7px; margin-top: 3px; }
     #tt-qa-quick-fire { font-size: 9px; min-height: 20px; margin-top: 3px; }
     .tt-qa-legend { font-size: .53rem; }
     .tt-field-debris { bottom: 4px; right: 5px; font-size: .6rem; }
-    .tt-field-material { right: 7px; top: 7px; max-width: 38%; padding: 5px 8px; }
-    .stage-wrap .tt-field-event { top: 62px; max-width: 88%; padding: 5px 10px; gap: 0; }
+    .stage-wrap .tt-field-event { top: 7px; max-width: 88%; padding: 5px 10px; gap: 0; }
     .stage-wrap .tt-field-event strong { font-size: .8rem; }
     .stage-wrap .tt-field-event small { font-size: .6rem; }
-    .tt-field-material span { font-size: .55rem; }
-    .tt-field-material #tt-material { font-size: .72rem; }
     .tt-qa { padding: 14px; }
     .tt-qa-inputs, .tt-qa-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .overlay { padding: 12px; }
