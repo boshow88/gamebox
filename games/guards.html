@@ -3,8 +3,29 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+        // Chinese chosen: hide the English placeholder text until the page's own
+        // script has translated it (css/page-transition.css), so a slow first load
+        // never flashes English. Layout is kept; a 2s fallback unhides regardless.
+        try {
+            if (JSON.parse(localStorage.getItem('gamebox:lang')) === 'zh') {
+                document.documentElement.lang = 'zh-Hant';
+                document.documentElement.classList.add('i18n-pending');
+                setTimeout(function () { document.documentElement.classList.remove('i18n-pending'); }, 2000);
+            }
+        } catch (e) { /* no storage: English as before */ }
+    </script>
     <title>Guards · GameBox</title>
     <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+    <!-- Hold the first paint until the whole document is parsed, i.e. until the
+         scripts at the end of <body> have built and translated the page, so a slow
+         first load never shows half-built HTML (English text, missing icons and
+         controls) that then jumps. The id is deliberately absent: the hold ends when
+         parsing finishes. Chromium only; other browsers ignore it. -->
+    <link rel="expect" href="#document-parsed" blocking="render">
+    <script src="../js/site-analytics.js" data-analytics-page="guards" defer></script>
+    <link rel="stylesheet" href="../css/page-transition.css">
     <link rel="stylesheet" href="../css/common.css">
     <link rel="stylesheet" href="../css/puzzle.css">
     <style>
@@ -132,6 +153,7 @@
         </section>
     </div>
 
+    <script src="../js/shell-core.js"></script>
     <script src="../js/puzzle.js"></script>
     <script src="../js/generators/guards.js"></script>
     <script src="../js/games/guards.js"></script>

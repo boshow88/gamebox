@@ -128,8 +128,9 @@
         },
     ];
 
+    GAMES.sort(byDefaultOrder);
     // Keep the coloured spectrum together, followed by neutral grey cards.
-    GAMES.sort(function (a, b) { return colorOrder(a.color) - colorOrder(b.color); });
+    var gamesByColor = GAMES.slice().sort(function (a, b) { return colorOrder(a.color) - colorOrder(b.color); });
 
     // ---------------------------------------------------------------
     // i18n
@@ -138,6 +139,16 @@
         en: {
             subtitle: 'A collection of small games.',
             all: 'All',
+            allGames: 'All games',
+            filterGames: 'Filter games by tag',
+            gameSort: 'Sort by',
+            sort_default: 'Default order',
+            sort_released: 'Release date',
+            sort_updated: 'Update date',
+            sort_name: 'Name',
+            sort_color: 'Color',
+            listedOn: 'Listed',
+            updatedOn: 'Updated',
             signIn: 'Sign in',
             signingIn: 'Signing in…',
             signInCancelled: 'Sign-in was cancelled. You can try again.',
@@ -199,10 +210,10 @@
             diffNormal: 'Normal',
             diffHard: 'Hard',
             diffInsane: 'Insane',
-            feedbackInbox: 'Feedback inbox',
             anonLabel: 'Guest',
             del: 'Delete',
             confirmDelete: 'Confirm?',
+            analyticsTitle: 'Game statistics (WIP)',
             adminsTitle: 'Admins',
             adminError: 'Couldn\u2019t load admins.',
             adminsEmpty: 'No admins yet.',
@@ -285,6 +296,16 @@
         zh: {
             subtitle: '一個小遊戲合輯。',
             all: '全部',
+            allGames: '全部遊戲',
+            filterGames: '依分類篩選遊戲',
+            gameSort: '排序',
+            sort_default: '預設',
+            sort_released: '最新',
+            sort_updated: '更新',
+            sort_name: '名稱',
+            sort_color: '色彩',
+            listedOn: '上架',
+            updatedOn: '更新',
             signIn: '登入',
             signingIn: '登入中…',
             signInCancelled: '已取消登入，可以再試一次。',
@@ -346,10 +367,10 @@
             diffNormal: '普通',
             diffHard: '困難',
             diffInsane: '瘋狂',
-            feedbackInbox: '意見箱（管理）',
             anonLabel: '訪客',
             del: '刪除',
             confirmDelete: '確定刪除？',
+            analyticsTitle: '遊玩統計（開發中）',
             adminsTitle: '管理員',
             adminError: '讀取管理員失敗。',
             adminsEmpty: '目前沒有管理員。',
@@ -464,19 +485,49 @@
         coins: '<circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M6.3 7.1Q6.3 5.8 8 5.8 9.7 5.8 9.7 7.3 9.7 8.6 6.3 10.2L9.8 10.2"/><g transform="rotate(12 16.3 16)"><path d="M14.8 14.1Q16 13.3 17.2 14.3 18 15.2 16.2 16.1 18 17 17.1 18 15.9 18.8 14.7 17.9"/></g>',
     };
 
-    // Coloured hues occupy 0–360; low-saturation neutrals share the final bucket.
-    function colorOrder(hex) {
-        var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
-        if (!m) return 360;
-        var r = parseInt(m[1], 16) / 255, g = parseInt(m[2], 16) / 255, b = parseInt(m[3], 16) / 255;
+    // Preserve the original launcher ranking (main at 17a788f) for Default.
+    function defaultColorOrder(hex) {
+        var rgb = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
+        if (!rgb) return 360;
+        var r = parseInt(rgb[1], 16) / 255, g = parseInt(rgb[2], 16) / 255, b = parseInt(rgb[3], 16) / 255;
         var max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
         if (max === 0 || d / max < 0.12) return 360;
-        var h;
-        if (max === r) h = ((g - b) / d) % 6;
-        else if (max === g) h = (b - r) / d + 2;
-        else h = (r - g) / d + 4;
-        h *= 60;
-        return h < 0 ? h + 360 : h;
+        var hue;
+        if (max === r) hue = ((g - b) / d) % 6;
+        else if (max === g) hue = (b - r) / d + 2;
+        else hue = (r - g) / d + 4;
+        hue *= 60;
+        return hue < 0 ? hue + 360 : hue;
+    }
+
+    function byDefaultOrder(a, b) { return defaultColorOrder(a.color) - defaultColorOrder(b.color); }
+
+    function linearSrgbChannel(hex) {
+        var channel = parseInt(hex, 16) / 255;
+        return channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
+    }
+
+    // Sort by OKLCH hue as a continuous angle. Use the a and b rows of
+    // Ottosson's linear sRGB to Oklab conversion to recover hue and chroma.
+    // https://bottosson.github.io/posts/oklab/#converting-from-linear-srgb-to-oklab
+    function colorOrder(hex) {
+        var rgb = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
+        if (!rgb) return 360;
+        var r = linearSrgbChannel(rgb[1]);
+        var g = linearSrgbChannel(rgb[2]);
+        var b = linearSrgbChannel(rgb[3]);
+        var l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+        var m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+        var s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+        var labA = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
+        var labB = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+        var chroma = Math.hypot(labA, labB);
+
+        // Chroma is the ΔEOK distance to grey at the same lightness. Use the
+        // CSS Color 4 gamut-mapping threshold of 0.02 to put near-greys last.
+        // https://www.w3.org/TR/css-color-4/#css-gamut-mapping
+        if (chroma < 0.02) return 360;
+        return (Math.atan2(labB, labA) * 180 / Math.PI + 360) % 360;
     }
 
     function iconSvg(name) {
@@ -512,6 +563,17 @@
         try { localStorage.setItem(LANG_KEY, JSON.stringify(lang)); } catch (e) {}
     })();
     var activeTag = null; // null = show all
+    var SORT_KEY = 'gamebox:launcher-sort';
+    var sortOptions = ['default', 'released', 'updated', 'name', 'color'];
+    var activeSort = 'default';
+    try {
+        var savedSort = localStorage.getItem(SORT_KEY);
+        if (sortOptions.includes(savedSort)) activeSort = savedSort;
+    } catch (_) { /* Keep the default when storage is unavailable. */ }
+    var gameDates = {
+        released: window.GameBoxGameReleases || {},
+        updated: window.GameBoxGameUpdates || {}
+    };
     var query = '';       // lower-cased search text; '' = no search
     var wipUnlocked = false;      // WIP games open directly on this device (set by the ?backstage link)
     var wipJustUnlocked = false;  // the ?backstage link was used on THIS load (→ confirm with a toast)
@@ -543,21 +605,50 @@
     // tag labels (so searching works in whichever language is showing).
     function matchesQuery(g) {
         if (!query) return true;
-        var hay = t(g.id + '_name') + ' ' + t(g.id + '_tagline') + ' ' + t(g.id + '_body');
+        var name = g.id + '_name';
+        var hay = STRINGS.en[name] + ' ' + STRINGS.zh[name] + ' ' + t(g.id + '_tagline') + ' ' + t(g.id + '_body');
         for (var j = 0; j < g.tags.length; j++) hay += ' ' + t('tag_' + g.tags[j]);
         return hay.toLowerCase().indexOf(query) !== -1;
     }
 
     function visibleGames() {
-        return GAMES.filter(function (g) {
+        var games = (activeSort === 'color' ? gamesByColor : GAMES).filter(function (g) {
             if (activeTag && g.tags.indexOf(activeTag) === -1) return false;
             return matchesQuery(g);
         });
+        var dates = gameDates[activeSort];
+        if (dates) {
+            return games.sort(function (a, b) {
+                var aTime = Date.parse(dates[a.href]) || 0;
+                var bTime = Date.parse(dates[b.href]) || 0;
+                return bTime - aTime || byDefaultOrder(a, b);
+            });
+        }
+        if (activeSort === 'name') {
+            var collator = new Intl.Collator(lang === 'zh' ? 'zh-Hant-TW' : 'en', { numeric: true, sensitivity: 'base' });
+            return games.sort(function (a, b) {
+                return collator.compare(t(a.id + '_name'), t(b.id + '_name')) || byDefaultOrder(a, b);
+            });
+        }
+        return games;
     }
 
     // ---------------------------------------------------------------
     // Render
     // ---------------------------------------------------------------
+    // Menu entries in index.html. The launcher labels and opens its own entries;
+    // feedback.js and announcements.js label and open theirs (no `label`/`open` here).
+    // `admin` entries are shown only once the account is confirmed as an admin.
+    var MENU = [
+        { id: 'drawer-personalization', label: 'personalization', open: function () { if (personalization) personalization.show(); } },
+        { id: 'drawer-records', label: 'myRecords', open: function () { showRecords(); } },
+        { id: 'drawer-feedback', label: 'feedbackLink', open: function () { showFeedback(); } },
+        { id: 'drawer-feedback-admin', admin: true },
+        { id: 'drawer-announcements-admin', admin: true },
+        { id: 'drawer-analytics-admin', label: 'analyticsTitle', admin: true },
+        { id: 'drawer-admins', label: 'adminsTitle', admin: true, open: function () { showAdminRoster(); } },
+    ];
+
     function renderChrome() {
         document.documentElement.lang = (lang === 'zh') ? 'zh-Hant' : 'en';
         document.getElementById('app-subtitle').textContent = t('subtitle');
@@ -566,11 +657,7 @@
         var idText = function (id, s) { var n = document.getElementById(id); if (n) n.textContent = s; };
         idText('drawer-title', t('menu'));
         idText('drawer-account-label', t('account'));
-        idText('drawer-personalization', t('personalization'));
-        idText('drawer-records', t('myRecords'));
-        idText('drawer-feedback', t('feedbackLink'));
-        idText('drawer-feedback-admin', t('feedbackInbox'));
-        idText('drawer-admins', t('adminsTitle'));
+        MENU.forEach(function (item) { if (item.label) idText(item.id, t(item.label)); });
         var menuB = document.getElementById('menu-btn'); if (menuB) menuB.setAttribute('aria-label', t('menu'));
         var dClose = document.getElementById('drawer-close'); if (dClose) dClose.setAttribute('aria-label', t('close'));
         syncSound();
@@ -578,6 +665,10 @@
         if (si) { si.placeholder = t('searchPlaceholder'); si.setAttribute('aria-label', t('searchAria')); }
         var sc = document.getElementById('search-clear');
         if (sc) { sc.setAttribute('aria-label', t('searchClear')); sc.title = t('searchClear'); }
+        var sort = document.getElementById('game-sort');
+        sort.setAttribute('aria-label', t('gameSort'));
+        Array.from(sort.options).forEach(function (option) { option.textContent = t('sort_' + option.value); });
+        sort.value = activeSort;
         var tog = document.getElementById('lang-toggle');
         var btns = tog.querySelectorAll('button[data-lang]');
         for (var i = 0; i < btns.length; i++) {
@@ -592,32 +683,66 @@
         if (notifications) notifications.refresh();
     }
 
+    // Chips are rebuilt only when their labels change (language); a tag switch just
+    // moves the active state, so focus and the CSS colour transition survive.
     function renderFilter() {
         var nav = document.getElementById('tag-filter');
-        nav.innerHTML = '';
+        var select = document.getElementById('mobile-tag-filter');
+        nav.setAttribute('aria-label', t('filterGames'));
+        select.setAttribute('aria-label', t('filterGames'));
+        var chips = [{ id: null, label: t('all'), count: GAMES.length }];
+        TAGS.slice().sort(function (a, b) { return a.order - b.order; }).forEach(function (tag) {
+            var count = tagCount(tag.id);
+            if (count) chips.push({ id: tag.id, label: t('tag_' + tag.id), count: count }); // auto-hide empty tags
+        });
+        nav.replaceChildren();
+        select.replaceChildren();
+        chips.forEach(function (chip) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'tag-chip';
+            btn.dataset.tag = chip.id || '';
+            btn.innerHTML = chip.label + ' <span class="chip-count">' + chip.count + '</span>';
+            btn.addEventListener('click', function () { setTag(chip.id === null || activeTag === chip.id ? null : chip.id); });
+            nav.appendChild(btn);
+            var label = chip.id ? chip.label : t('allGames');
+            select.add(new Option(label, chip.id || ''));
+        });
+        syncFilter();
+    }
 
-        var allBtn = document.createElement('button');
-        allBtn.type = 'button';
-        allBtn.className = 'tag-chip' + (activeTag === null ? ' active' : '');
-        allBtn.innerHTML = t('all') + ' <span class="chip-count">' + GAMES.length + '</span>';
-        allBtn.addEventListener('click', function () { setTag(null); });
-        nav.appendChild(allBtn);
-
-        var ordered = TAGS.slice().sort(function (a, b) { return a.order - b.order; });
-        for (var i = 0; i < ordered.length; i++) {
-            (function (tag) {
-                var count = tagCount(tag.id);
-                if (count === 0) return; // auto-hide empty tags (casual / progression today)
-                var btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'tag-chip' + (activeTag === tag.id ? ' active' : '');
-                btn.innerHTML = t('tag_' + tag.id) + ' <span class="chip-count">' + count + '</span>';
-                btn.addEventListener('click', function () {
-                    setTag(activeTag === tag.id ? null : tag.id);
-                });
-                nav.appendChild(btn);
-            })(ordered[i]);
+    function syncFilter() {
+        document.getElementById('mobile-tag-filter').value = activeTag || '';
+        var chips = document.querySelectorAll('#tag-filter .tag-chip');
+        for (var i = 0; i < chips.length; i++) {
+            var on = (chips[i].dataset.tag || null) === activeTag;
+            chips[i].classList.toggle('active', on);
+            chips[i].setAttribute('aria-pressed', on ? 'true' : 'false');
         }
+    }
+
+    // FLIP: update the DOM synchronously, then glide surviving cards from their old
+    // positions and fade new ones in. No library and no async render step.
+    var reducedMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    function animateHome(update, refresh) {
+        var grid = document.getElementById('games-grid');
+        if (!grid.animate || (reducedMotion && reducedMotion.matches) || document.hidden) { update(); return; }
+        var before = new Map();
+        grid.querySelectorAll('.game-card').forEach(function (el) { before.set(el.dataset.game, el.getBoundingClientRect()); });
+        update();
+        var ease = 'cubic-bezier(.2, .8, .2, 1)';
+        grid.querySelectorAll('.game-card').forEach(function (el) {
+            var old = before.get(el.dataset.game);
+            if (!old) { el.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: ease }); return; }
+            var now = el.getBoundingClientRect(), dx = old.left - now.left, dy = old.top - now.top;
+            var frames = [{ transform: 'translate(' + dx + 'px, ' + dy + 'px)' }, { transform: 'none' }];
+            if (refresh) { frames[0].opacity = 0.35; frames[1].opacity = 1; }
+            else if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+            el.animate(frames, { duration: 260, easing: ease });
+        });
+        if (refresh) ['app-subtitle', 'tag-filter'].forEach(function (id) {
+            var el = document.getElementById(id); if (el) el.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+        });
     }
 
     function renderGrid() {
@@ -632,11 +757,17 @@
             return;
         }
         none.hidden = true;
+        var dates = gameDates[activeSort];
+        var dateFormat = dates && new Intl.DateTimeFormat(
+            lang === 'zh' ? 'zh-TW' : 'en', { dateStyle: 'medium', timeZone: 'Asia/Taipei' }
+        );
+        var dateLabel = dates && t(activeSort === 'released' ? 'listedOn' : 'updatedOn');
 
         for (var i = 0; i < games.length; i++) {
             var g = games[i];
             var card = document.createElement('a');
             card.className = 'game-card';
+            card.dataset.game = g.id;
             card.href = g.href;
             card.style.setProperty('--game-color', g.color);
 
@@ -658,12 +789,24 @@
                 + '<div class="game-card-footer">'
                 + (g.wip ? '<span class="badge badge-wip">' + t('wip') + '</span>' : '<span class="badge badge-playable">' + t('playable') + '</span>')
                 + '</div>';
+            var date = dates && dates[g.href];
+            if (date) {
+                var time = document.createElement('time');
+                time.className = 'game-update-date';
+                time.dateTime = date;
+                time.textContent = dateLabel + ' ' + dateFormat.format(new Date(date));
+                card.querySelector('.game-card-footer').prepend(time);
+            }
 
             // WIP games always open a confirm dialog first. On a locked device it's a
             // "not open yet" deterrent (insisting → a well-known video); once unlocked
             // via the ?backstage link it's a tester's "take a look?" that really enters.
-            if (g.wip && !adminUnlock) {
+            // Admins skip it. That's decided at click time, so confirming admin rights
+            // (which arrives a moment after the page shows) never rebuilds the grid:
+            // a rebuild there replayed the page-load entrance, a visible flash.
+            if (g.wip) {
                 card.addEventListener('click', function (ev) {
+                    if (adminUnlock) return;
                     ev.preventDefault();
                     requestWipAccess(ev.currentTarget.getAttribute('href'));
                 });
@@ -726,40 +869,18 @@
     // in anyway" is the trap. Unlocked (via ?backstage): a tester's confirmation —
     // visually distinct (green "backstage" styling) — whose button really opens it.
     function openWipGate(href) {
-        var ov = document.createElement('div');
-        ov.className = 'wip-gate' + (wipUnlocked ? ' unlocked' : '');
-        var card = document.createElement('div');
-        card.className = 'wip-gate-card' + (wipUnlocked ? ' unlocked' : '');
-        card.setAttribute('role', 'dialog');
-        card.setAttribute('aria-modal', 'true');
-        if (wipUnlocked) {
-            var eyebrow = document.createElement('div');
-            eyebrow.className = 'wip-gate-eyebrow';
-            eyebrow.textContent = t('wipGateUnlockedEyebrow');
-            card.appendChild(eyebrow);
-        }
-        var msg = document.createElement('p');
-        msg.className = 'wip-gate-msg';
-        msg.textContent = wipUnlocked ? t('wipGateUnlockedMsg') : t('wipGateMsg');
-        var actions = document.createElement('div');
-        actions.className = 'wip-gate-actions';
-        var stay = document.createElement('button');
-        stay.type = 'button'; stay.className = 'wip-gate-btn stay'; stay.textContent = t('wipGateStay');
-        var go = document.createElement('button');
-        go.type = 'button'; go.className = 'wip-gate-btn go'; go.textContent = wipUnlocked ? t('wipGateEnter') : t('wipGateGo');
-        actions.appendChild(stay); actions.appendChild(go);
-        card.appendChild(msg); card.appendChild(actions);
-        ov.appendChild(card);
-        function close() { ov.remove(); document.removeEventListener('keydown', onKey); }
-        function onKey(e) { if (e.key === 'Escape') close(); }
-        ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
-        stay.addEventListener('click', close);
-        go.addEventListener('click', function () {
-            location.href = wipUnlocked ? href : 'https://youtu.be/dQw4w9WgXcQ';
+        var parts = [textEl('p', 'wip-gate-msg', wipUnlocked ? t('wipGateUnlockedMsg') : t('wipGateMsg'))];
+        if (wipUnlocked) parts.unshift(textEl('div', 'wip-gate-eyebrow', t('wipGateUnlockedEyebrow')));
+        var c = confirmCard(wipUnlocked ? 'unlocked' : '', parts, t('wipGateStay'), wipUnlocked ? t('wipGateEnter') : t('wipGateGo'));
+        var dialog = openDialog(c.card, {
+            overlayClass: wipUnlocked ? 'unlocked' : '',
+            // Unlocked: Enter proceeds; locked: Enter just closes (safe).
+            focus: function () { (wipUnlocked ? c.go : c.stay).focus(); },
         });
-        document.addEventListener('keydown', onKey);
-        document.body.appendChild(ov);
-        (wipUnlocked ? go : stay).focus();  // unlocked: Enter proceeds; locked: Enter just closes (safe)
+        c.stay.addEventListener('click', dialog.close);
+        c.go.addEventListener('click', function () {
+            leaveTo(wipUnlocked ? href : 'https://youtu.be/dQw4w9WgXcQ');
+        });
     }
 
     // Brief auto-dismissing toast (used to confirm the ?backstage unlock worked).
@@ -777,20 +898,15 @@
 
     // Feedback submission; account history and replies live in js/feedback.js.
     function showFeedback() {
-        var ov = document.createElement('div'); ov.className = 'wip-gate';
-        ov.dataset.feedbackComposer = 'true';
-        var card = document.createElement('div'); card.className = 'wip-gate-card'; card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true');
-        var msg = document.createElement('p'); msg.className = 'wip-gate-msg'; msg.textContent = t('feedbackTitle');
-        var hint = document.createElement('p'); hint.className = 'feedback-hint';
-        hint.textContent = t('feedbackHint') + ' ' + t(accountUser && !accountUser.anon ? 'feedbackAccountHint' : 'feedbackGuestHint');
+        var hint = textEl('p', 'feedback-hint', t('feedbackHint') + ' ' + t(accountUser && !accountUser.anon ? 'feedbackAccountHint' : 'feedbackGuestHint'));
         // Category + target-game selectors (both optional context for triage).
         var row = document.createElement('div'); row.className = 'feedback-row';
-        var kindSel = document.createElement('select'); kindSel.className = 'feedback-select';
+        var kindSel = document.createElement('select'); kindSel.className = 'feedback-select gb-select';
         var kindAny = document.createElement('option'); kindAny.value = ''; kindAny.textContent = t('feedbackGameAny'); kindSel.appendChild(kindAny);
         [['idea', 'feedbackKindIdea'], ['bug', 'feedbackKindBug'], ['other', 'feedbackKindOther']].forEach(function (p) {
             var o = document.createElement('option'); o.value = p[0]; o.textContent = t(p[1]); kindSel.appendChild(o);
         });
-        var gameSel = document.createElement('select'); gameSel.className = 'feedback-select';
+        var gameSel = document.createElement('select'); gameSel.className = 'feedback-select gb-select';
         var any = document.createElement('option'); any.value = ''; any.textContent = t('feedbackGameAny'); gameSel.appendChild(any);
         GAMES.forEach(function (g) { var o = document.createElement('option'); o.value = g.id; o.textContent = gameName(g.id); gameSel.appendChild(o); });
         var kindLab = document.createElement('label'); kindLab.className = 'feedback-field';
@@ -799,14 +915,13 @@
         var gs = document.createElement('span'); gs.textContent = t('feedbackGameLabel'); gameLab.appendChild(gs); gameLab.appendChild(gameSel);
         row.appendChild(kindLab); row.appendChild(gameLab);
         var ta = document.createElement('textarea'); ta.className = 'feedback-input'; ta.maxLength = 2000; ta.rows = 4; ta.placeholder = t('feedbackPlaceholder');
-        var actions = document.createElement('div'); actions.className = 'wip-gate-actions';
-        var cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'wip-gate-btn stay'; cancel.textContent = t('feedbackCancel');
-        var send = document.createElement('button'); send.type = 'button'; send.className = 'wip-gate-btn go'; send.textContent = t('feedbackSend');
-        actions.appendChild(cancel); actions.appendChild(send);
-        card.appendChild(msg); card.appendChild(hint); card.appendChild(row); card.appendChild(ta); card.appendChild(actions); ov.appendChild(card);
-        function close() { ov.remove(); }
-        cancel.addEventListener('click', close);
-        ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+        var c = confirmCard('', [textEl('p', 'wip-gate-msg', t('feedbackTitle')), hint, row, ta], t('feedbackCancel'), t('feedbackSend'));
+        var card = c.card, send = c.go;
+        card.setAttribute('aria-label', t('feedbackTitle'));
+        var dialog = openDialog(card);
+        var ov = dialog.ov, close = dialog.close;
+        ov.dataset.feedbackComposer = 'true';
+        c.stay.addEventListener('click', close);
         send.addEventListener('click', function () {
             var text = (ta.value || '').trim();
             if (!text) { ta.focus(); return; }
@@ -821,8 +936,6 @@
                     .catch(function () { if (ov.isConnected) { showToast(t('feedbackError')); send.disabled = false; } });
             });
         });
-        document.body.appendChild(ov);
-        ta.focus();
     }
 
     // --- Global sound toggle (shared with every game via `gamebox:muted`) --------
@@ -850,8 +963,7 @@
     }
     var DIFF_ORDER = { easy: 0, normal: 1, hard: 2 };
     function byDiff(a, b) { var x = DIFF_ORDER[a], y = DIFF_ORDER[b]; x = (x == null) ? 9 : x; y = (y == null) ? 9 : y; return x - y; }
-    // Build one record block per game, in the SAME order as the launcher grid (GAMES
-    // is pre-sorted by hue at load, so just walk it). Stale non-GAMES score keys are
+    // Build one record block per game in the original catalog order. Stale non-GAMES score keys are
     // ignored. Each game type reads its own storage shape.
     function beamLines(P) {
         var ROMAN = ['I', 'II', 'III', 'IV'], TIER_KEYS = ['diffEasy', 'diffNormal', 'diffHard', 'diffInsane'], lines = [];
@@ -926,33 +1038,135 @@
         return blocks;
     }
 
-    // Shared modal shell (sits above the still-open drawer). Returns { ov, body }.
-    function openModal(titleText) {
-        var ov = document.createElement('div'); ov.className = 'wip-gate';
-        var card = document.createElement('div'); card.className = 'modal-card'; card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true');
-        var head = document.createElement('div'); head.className = 'modal-head';
-        var ttl = document.createElement('span'); ttl.className = 'modal-title'; ttl.textContent = titleText;
-        var x = document.createElement('button'); x.type = 'button'; x.className = 'drawer-close'; x.setAttribute('aria-label', t('close'));
-        x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
-        head.appendChild(ttl); head.appendChild(x);
-        var body = document.createElement('div'); body.className = 'modal-body';
-        card.appendChild(head); card.appendChild(body); ov.appendChild(card);
-        function onKey(e) { if (e.key === 'Escape') close(); }
+    // Close an overlay with a short fade/sink instead of a hard cut. The real overlay
+    // is removed at once, exactly as before (isConnected checks, Esc/Tab stacking, the
+    // scroll lock and tests all see it gone immediately). What fades out is a copy: no
+    // listeners, inert, hidden from assistive tech, without ids / data-* hooks or the
+    // .wip-gate class, placed after <body> so lookups find any live dialog first.
+    function dismissOverlay(ov) {
+        if (!ov || !ov.isConnected) return;
+        var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduce) { ov.remove(); return; }
+        var ghost = ov.cloneNode(true);
+        var from = ov.querySelectorAll('*'), to = ghost.querySelectorAll('*'), scrolled = [];
+        for (var i = 0; i < from.length; i++) if (from[i].scrollTop) scrolled.push([to[i], from[i].scrollTop]);
+        [ghost].concat(Array.prototype.slice.call(to)).forEach(function (el) {
+            Array.prototype.slice.call(el.attributes).forEach(function (a) {
+                if (a.name === 'id' || a.name.indexOf('data-') === 0) el.removeAttribute(a.name);
+            });
+        });
+        ghost.classList.remove('wip-gate'); ghost.classList.add('wip-gate-exiting');
+        ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true;
+        ov.remove();
+        document.documentElement.appendChild(ghost);
+        scrolled.forEach(function (p) { p[0].scrollTop = p[1]; });   // a fresh node starts scrolled to the top
+        var gone = false;
+        function done() { if (gone) return; gone = true; ghost.remove(); }
+        ghost.addEventListener('animationend', function (e) { if (e.target === ghost) done(); });
+        setTimeout(done, 400);                          // in case animationend never comes
+    }
+
+    function trapTab(container, e) {
+        if (e.key !== 'Tab' || e.defaultPrevented) return;
+        var items = Array.prototype.filter.call(container.querySelectorAll('button, [href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])'), function (el) {
+            return !el.matches(':disabled') && !el.closest('[inert]') && el.getClientRects().length;
+        });
+        var active = document.activeElement, first = items[0], last = items[items.length - 1];
+        if (active === container || !container.contains(active)) {
+            e.preventDefault();
+            if (first) (e.shiftKey ? last : first).focus();
+        } else if (!first) {
+            e.preventDefault();
+        } else if (e.shiftKey ? active === first : active === last) {
+            e.preventDefault(); (e.shiftKey ? last : first).focus();
+        }
+    }
+    function focusContainer(container) {
+        container.tabIndex = -1;
+        container.focus({ preventScroll: true });
+    }
+
+    // The one dialog behaviour every launcher overlay shares (feature modules get it
+    // through openModal). Wraps `card` in a dimmed .wip-gate overlay and gives it:
+    //   - Esc closes the topmost dialog only (dialogs can stack: menu → modal → confirm)
+    //   - Tab stays inside the topmost dialog
+    //   - a click on the backdrop closes it
+    //   - one Back-button step closes it (overlayOpened / overlayClosed)
+    //   - closing fades out (dismissOverlay) and hands focus back to whatever had it
+    //     before, e.g. the menu entry or game card that opened it
+    // opts: focus()        overrides the default of focusing the card
+    //       overlayClass   extra class on the overlay
+    //       onClose()      also settable later as dialog.onClose
+    // Returns { ov, card, close, onClose }. Code holding only the overlay element can
+    // close it with ov.dispatchEvent(new Event('gamebox-dialog-close')).
+    function openDialog(card, opts) {
+        opts = opts || {};
+        var ov = document.createElement('div');
+        ov.className = 'wip-gate' + (opts.overlayClass ? ' ' + opts.overlayClass : '');
+        card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true');
+        ov.appendChild(card);
+        var opener = document.activeElement;
+        var dialog = { ov: ov, card: card, close: close, onClose: opts.onClose || null };
+        function topmost() { var all = document.querySelectorAll('.wip-gate'); return all[all.length - 1] === ov; }
+        function onKey(e) {
+            if (!topmost()) return;                    // a dialog stacked on top handles its own keys
+            if (e.key === 'Escape') { close(); return; }
+            trapTab(card, e);
+        }
         function close() {
             if (!ov.isConnected) return;
-            ov.remove(); document.removeEventListener('keydown', onKey);
-            if (modal.onClose) modal.onClose();
+            var hadFocus = ov.contains(document.activeElement) || document.activeElement === document.body;
+            dismissOverlay(ov); document.removeEventListener('keydown', onKey);
+            overlayClosed(close);
+            if (dialog.onClose) dialog.onClose();
+            if (hadFocus && opener && opener.isConnected && opener !== document.body && !opener.closest('[inert], [aria-hidden="true"]')) opener.focus({ preventScroll: true });
         }
-        x.addEventListener('click', close);
         ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+        // Feature modules that only hold the element close it properly through this.
+        ov.addEventListener('gamebox-dialog-close', close);
         document.addEventListener('keydown', onKey);
         document.body.appendChild(ov);
-        var modal = { ov: ov, body: body, close: close };
+        overlayOpened(close);
+        if (opts.focus) opts.focus();
+        else focusContainer(card);
+        return dialog;
+    }
+
+    // The two-button confirm card (WIP gate, feedback composer, claim prompt):
+    // `parts` above a [stay | go] row. Returns { card, stay, go }.
+    function confirmCard(cardClass, parts, stayText, goText) {
+        var card = document.createElement('div'); card.className = 'wip-gate-card' + (cardClass ? ' ' + cardClass : '');
+        parts.forEach(function (el) { card.appendChild(el); });
+        var actions = document.createElement('div'); actions.className = 'wip-gate-actions';
+        var stay = document.createElement('button'); stay.type = 'button'; stay.className = 'wip-gate-btn stay'; stay.textContent = stayText;
+        var go = document.createElement('button'); go.type = 'button'; go.className = 'wip-gate-btn go'; go.textContent = goText;
+        actions.appendChild(stay); actions.appendChild(go); card.appendChild(actions);
+        return { card: card, stay: stay, go: go };
+    }
+    function textEl(tag, className, text) {
+        var el = document.createElement(tag); el.className = className; el.textContent = text; return el;
+    }
+
+    // Titled modal (records, admins, feedback inbox, announcements, birthday settings).
+    // Menu entries open it on top of the still-open drawer, and closing it lands back
+    // in the menu (focus returns to the entry). Returns { ov, card, body, close, onClose }.
+    function openModal(titleText, opts) {
+        var card = document.createElement('div'); card.className = 'modal-card' + (opts && opts.tall ? ' modal-card-tall' : '');
+        card.setAttribute('aria-label', titleText);
+        var head = document.createElement('div'); head.className = 'modal-head';
+        var x = document.createElement('button'); x.type = 'button'; x.className = 'drawer-close'; x.setAttribute('aria-label', t('close'));
+        x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+        head.appendChild(textEl('span', 'modal-title', titleText)); head.appendChild(x);
+        var body = document.createElement('div'); body.className = 'modal-body';
+        card.appendChild(head); card.appendChild(body);
+        var modal = openDialog(card);
+        modal.body = body;
+        x.addEventListener('click', modal.close);
         return modal;
     }
 
     function showRecords() {
-        var m = openModal(t('myRecords')), blocks = collectRecords();
+        var m = openModal(t('myRecords'), { tall: true }), blocks = collectRecords();
         if (!blocks.length) { var e = document.createElement('p'); e.className = 'records-empty'; e.textContent = t('recordsEmpty'); m.body.appendChild(e); return; }
         blocks.forEach(function (b) {
             var g = document.createElement('div'); g.className = 'rec-game';
@@ -973,7 +1187,6 @@
         });
     }
 
-    function showFeedbackAdmin() { if (feedback) feedback.showAdmin(); }
 
     // Owner-only admin roster — view / add / remove admins (email + name). Backed by
     // config/admins (admin-only read/write; see firestore.rules).
@@ -1023,22 +1236,188 @@
         m.body.appendChild(add);
     }
 
+    // --- Back button closes overlays ---------------------------------------------
+    // While the menu or any dialog is open, one extra history entry sits on top of the
+    // homepage. Back (Android button, browser ←, edge swipe) pops it and closes the
+    // topmost overlay instead of leaving GameBox. Closing from the UI removes the entry
+    // again, so the history never collects dead steps. Dialogs opened from the menu
+    // stack above the drawer and share the current overlay entry.
+    // Only in the top window: framed copies (test harnesses run several side by side)
+    // share one joint history, where one frame's Back would close another's overlay.
+    var overlayHistory = (function () { try { return window.top === window; } catch (e) { return false; } })();
+    var overlays = [], overlayBackTimer = null, overlayClosingFromBack = false, overlayPoppingSelf = false;
+    function ownsHistory() { return overlayHistory && !!(history.state && history.state.gameboxOverlay); }
+    function pushOverlayState() { if (!overlayHistory) return; try { history.pushState({ gameboxOverlay: true }, ''); } catch (e) { /* ignore */ } }
+    function overlayOpened(closeFn) {
+        overlays.push(closeFn);
+        clearTimeout(overlayBackTimer); overlayBackTimer = null;
+        if (!ownsHistory()) pushOverlayState();
+    }
+    function overlayClosed(closeFn) {
+        var i = overlays.lastIndexOf(closeFn); if (i < 0) return;
+        overlays.splice(i, 1);
+        if (overlays.length || overlayClosingFromBack) return;
+        clearTimeout(overlayBackTimer);
+        overlayBackTimer = setTimeout(function () {
+            overlayBackTimer = null;
+            if (!overlays.length && ownsHistory()) { overlayPoppingSelf = true; history.back(); }
+        }, 0);
+    }
+    function onOverlayPopState() {
+        if (overlayPoppingSelf) {                    // our own cleanup step landing
+            overlayPoppingSelf = false;
+            if (overlays.length && !ownsHistory()) pushOverlayState();   // something opened meanwhile
+            return;
+        }
+        if (ownsHistory() || !overlays.length) return;
+        overlayClosingFromBack = true;
+        try { overlays[overlays.length - 1](); } finally { overlayClosingFromBack = false; }
+        if (overlays.length) pushOverlayState();     // stacked dialogs: one Back per layer
+    }
+    // Leaving the page from inside an overlay (a game link in an announcement, the WIP
+    // gate's button): replace the overlay entry so Back from the game lands on the
+    // plain homepage rather than on a stale "overlay" step.
+    function leaveTo(href) { if (ownsHistory()) location.replace(href); else location.href = href; }
+    function onOverlayLinkClick(ev) {
+        if (!overlays.length || !ownsHistory() || ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+        var a = ev.target.closest && ev.target.closest('a[href]');
+        if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+        if (!a.closest('.wip-gate, #drawer')) return;
+        var url = new URL(a.href, location.href);
+        if (url.origin !== location.origin) return;
+        ev.preventDefault(); leaveTo(url.href);
+    }
+
     // --- Drawer open/close -------------------------------------------------------
-    function openDrawer() {
-        var d = document.getElementById('drawer'), s = document.getElementById('drawer-scrim'), b = document.getElementById('menu-btn');
-        if (!d || !s) return;
-        s.hidden = false;
-        requestAnimationFrame(function () { s.classList.add('show'); d.classList.add('open'); });
-        d.setAttribute('aria-hidden', 'false');
-        if (b) b.setAttribute('aria-expanded', 'true');
+    // Closed, the drawer is inert even while its CSS exit animation runs.
+    // Open, focus moves in and Tab is kept inside; closing hands focus back to the
+    // ☰ button (only when focus was in the drawer, so a tap elsewhere isn't hijacked).
+    var drawerHideTimer = null, drawerEnterTimer = null, drawerReturnFocus = null;
+    function drawerEls() {
+        return { d: document.getElementById('drawer'), s: document.getElementById('drawer-scrim'), b: document.getElementById('menu-btn') };
+    }
+    function isDrawerOpen() { var d = document.getElementById('drawer'); return !!(d && d.classList.contains('open')); }
+    function openDrawer(opts) {
+        var e = drawerEls(); if (!e.d || !e.s) return;
+        clearTimeout(drawerHideTimer);           // a quick close→open must not re-hide the scrim
+        var wasOpen = e.d.classList.contains('open');
+        e.s.hidden = false;
+        e.d.style.transform = ''; e.s.style.opacity = '';
+        e.d.classList.remove('dragging'); e.s.classList.remove('dragging');
+        var fromDrag = !!(opts && opts.fromDrag);
+        if (!wasOpen) drawerReturnFocus = document.activeElement;
+        // The scrim was display:none a moment ago. Make the browser lay it out at
+        // opacity 0 first, or the fade has no starting point and the tint snaps on.
+        void e.s.offsetWidth;
+        if (!wasOpen && !fromDrag) {
+            // Tap-opened: let the contents trail the panel in (css .entering).
+            e.d.classList.add('entering');
+            clearTimeout(drawerEnterTimer);
+            drawerEnterTimer = setTimeout(function () { e.d.classList.remove('entering'); }, 600);
+        }
+        e.s.classList.add('show'); e.d.classList.add('open');
+        e.d.inert = false;
+        e.d.setAttribute('aria-hidden', 'false');
+        // Keyboard / button users get focus inside; a swipe doesn't pop a focus ring.
+        if (!wasOpen && !fromDrag) focusContainer(e.d);
+        if (!wasOpen) overlayOpened(closeDrawer);
+        document.documentElement.classList.add('drawer-lock');
+        if (e.b) e.b.setAttribute('aria-expanded', 'true');
     }
     function closeDrawer() {
-        var d = document.getElementById('drawer'), s = document.getElementById('drawer-scrim'), b = document.getElementById('menu-btn');
-        if (!d || !s) return;
-        d.classList.remove('open'); s.classList.remove('show');
-        d.setAttribute('aria-hidden', 'true');
-        if (b) b.setAttribute('aria-expanded', 'false');
-        setTimeout(function () { s.hidden = true; }, 200);
+        var e = drawerEls(); if (!e.d || !e.s) return;
+        var focusInside = e.d.contains(document.activeElement);
+        overlayClosed(closeDrawer);
+        clearTimeout(drawerEnterTimer); e.d.classList.remove('entering');
+        e.d.classList.remove('open', 'dragging'); e.s.classList.remove('show', 'dragging');
+        e.d.style.transform = ''; e.s.style.opacity = '';
+        document.documentElement.classList.remove('drawer-lock');
+        e.d.inert = true;
+        e.d.setAttribute('aria-hidden', 'true');
+        if (e.b) e.b.setAttribute('aria-expanded', 'false');
+        clearTimeout(drawerHideTimer);
+        drawerHideTimer = setTimeout(function () { if (!isDrawerOpen()) e.s.hidden = true; }, 240);
+        if (focusInside) {
+            var back = (drawerReturnFocus && drawerReturnFocus.isConnected && drawerReturnFocus !== document.body) ? drawerReturnFocus : e.b;
+            if (back) back.focus({ preventScroll: true });
+        }
+        drawerReturnFocus = null;
+    }
+
+    // Touch: swipe right anywhere on the page to pull the menu out, swipe left on the
+    // open menu (or its scrim) to push it back. The drawer follows the finger, and on
+    // release it settles open/closed by distance travelled or flick speed. Gestures that
+    // start on a form field, a modal, or a horizontally scrollable strip are left alone,
+    // and a mostly-vertical move is just a scroll.
+    function bindDrawerSwipe() {
+        // Bound unconditionally: touch events never fire without touch, and checking for
+        // touch support once at load would miss DevTools device mode or a touch laptop.
+        var e = drawerEls(); if (!e.d || !e.s) return;
+        var LOCK = 10, OPEN_FRACTION = 0.35, FLICK = 0.4;   // px, share of width, px/ms
+        var g = null;                                        // the active gesture
+        function width() { return e.d.getBoundingClientRect().width || 320; }
+        function scrollsSideways(el) {
+            for (; el && el !== document.body; el = el.parentElement) {
+                if (el.scrollWidth > el.clientWidth + 1) {
+                    var ox = getComputedStyle(el).overflowX;
+                    if (ox === 'auto' || ox === 'scroll') return true;
+                }
+            }
+            return false;
+        }
+        function ignore(target) {
+            if (!target || !target.closest) return true;
+            if (target.closest('input, textarea, select, [contenteditable="true"], .wip-gate, [data-no-swipe]')) return true;
+            return document.querySelector('.wip-gate') !== null || scrollsSideways(target);
+        }
+        function paint(offset) {                       // offset: 0 = fully open, -w = closed
+            var w = g.w, x = Math.max(-w, Math.min(0, offset));
+            e.d.style.transform = 'translateX(' + x + 'px)';
+            e.s.style.opacity = String(1 + x / w);
+        }
+        document.addEventListener('touchstart', function (ev) {
+            g = null;
+            if (ev.touches.length !== 1) return;
+            var open = isDrawerOpen();
+            if (!open && ignore(ev.target)) return;
+            if (open && !(e.d.contains(ev.target) || ev.target === e.s)) return;
+            if (open && e.d.contains(ev.target) && ev.target.closest('input, textarea, select, [data-no-swipe]')) return;
+            var t0 = ev.touches[0];
+            g = { open: open, x0: t0.clientX, y0: t0.clientY, lastX: t0.clientX, lastT: ev.timeStamp, v: 0, locked: false, w: width() };
+        }, { passive: true });
+        document.addEventListener('touchmove', function (ev) {
+            if (!g) return;
+            if (ev.touches.length !== 1) { end(ev); return; }   // a second finger: settle and stop
+            var t1 = ev.touches[0], dx = t1.clientX - g.x0, dy = t1.clientY - g.y0;
+            if (!g.locked) {
+                if (Math.abs(dx) < LOCK && Math.abs(dy) < LOCK) return;
+                // Vertical-ish, or pushing the wrong way: hand it back to the browser.
+                if (Math.abs(dx) < Math.abs(dy) * 1.2 || (g.open ? dx > 0 : dx < 0)) { g = null; return; }
+                g.locked = true; g.x0 = t1.clientX;          // start tracking from here: no jump
+                dx = 0;
+                e.s.hidden = false; clearTimeout(drawerHideTimer);
+                e.d.classList.add('dragging'); e.s.classList.add('dragging', 'show');
+            }
+            if (ev.cancelable) ev.preventDefault();          // no page scroll / back-swipe while dragging
+            var dt = Math.max(1, ev.timeStamp - g.lastT);
+            g.v = 0.8 * ((t1.clientX - g.lastX) / dt) + 0.2 * g.v;
+            g.lastX = t1.clientX; g.lastT = ev.timeStamp;
+            paint(g.open ? dx : dx - g.w);
+        }, { passive: false });
+        function end(ev) {
+            if (!g) return;
+            var was = g; g = null;
+            if (!was.locked) return;
+            if (ev && ev.timeStamp - was.lastT > 120) was.v = 0;   // finger stopped before lifting: not a flick
+            var x = parseFloat((e.d.style.transform.match(/-?[\d.]+/) || [was.open ? 0 : -was.w])[0]);
+            var shown = 1 + x / was.w;                       // 0 closed … 1 open
+            var open = was.v > FLICK ? true : was.v < -FLICK ? false : (was.open ? shown > 1 - OPEN_FRACTION : shown > OPEN_FRACTION);
+            e.d.classList.remove('dragging'); e.s.classList.remove('dragging');
+            e.d.style.transform = ''; e.s.style.opacity = '';
+            if (open) openDrawer({ fromDrag: true }); else closeDrawer();
+        }
+        document.addEventListener('touchend', end, { passive: true });
+        document.addEventListener('touchcancel', end, { passive: true });
     }
 
     // Wait for the async Firebase layer to report in, then run cb with ArcadeNet (or a
@@ -1057,27 +1436,14 @@
     function gameName(id) { var n = t(id + '_name'); return (n === id + '_name') ? id : n; }
     function showClaimPrompt(offer) {
         if (claimShown || !offer || !offer.games || !offer.games.length) return; claimShown = true;
-        var ov = document.createElement('div');
-        ov.className = 'wip-gate';
-        var card = document.createElement('div');
-        card.className = 'wip-gate-card';
-        card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true');
-        var msg = document.createElement('p'); msg.className = 'wip-gate-msg'; msg.textContent = t('claimTitle');
         var list = document.createElement('ul'); list.className = 'wip-gate-list';
-        offer.games.forEach(function (id) { var li = document.createElement('li'); li.textContent = gameName(id); list.appendChild(li); });
+        offer.games.forEach(function (id) { list.appendChild(textEl('li', '', gameName(id))); });
         var note = document.createElement('ul'); note.className = 'wip-gate-note';
-        [t('claimNote1'), t('claimNote2')].forEach(function (line) { var li = document.createElement('li'); li.textContent = line; note.appendChild(li); });
-        var actions = document.createElement('div'); actions.className = 'wip-gate-actions';
-        var no = document.createElement('button'); no.type = 'button'; no.className = 'wip-gate-btn stay'; no.textContent = t('claimNo');
-        var yes = document.createElement('button'); yes.type = 'button'; yes.className = 'wip-gate-btn go'; yes.textContent = t('claimYes');
-        actions.appendChild(no); actions.appendChild(yes);
-        card.appendChild(msg); card.appendChild(list); card.appendChild(note); card.appendChild(actions); ov.appendChild(card);
-        function close() { ov.remove(); }
-        no.addEventListener('click', close);
-        yes.addEventListener('click', function () { try { offer.claim(); } catch (e) { /* ignore */ } close(); });
-        ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
-        document.body.appendChild(ov);
-        yes.focus();
+        [t('claimNote1'), t('claimNote2')].forEach(function (line) { note.appendChild(textEl('li', '', line)); });
+        var c = confirmCard('', [textEl('p', 'wip-gate-msg', t('claimTitle')), list, note], t('claimNo'), t('claimYes'));
+        var dialog = openDialog(c.card, { focus: function () { c.go.focus(); } });
+        c.stay.addEventListener('click', dialog.close);
+        c.go.addEventListener('click', function () { try { offer.claim(); } catch (e) { /* ignore */ } dialog.close(); });
     }
 
     function clearLoginAttempt() {
@@ -1122,6 +1488,7 @@
     // out; avatar + name + "Sign out" when signed in with a real account.
     function renderAccount(user) {
         var el = document.getElementById('account'); if (!el) return;
+        var hadFocus = el.contains(document.activeElement);   // rebuilt below: don't drop focus to <body>
         var N = window.ArcadeAuth || window.ArcadeNet;
         if (N && !N.ok) authFailed = true;
         el.hidden = false;
@@ -1164,6 +1531,7 @@
                 }
             }
         }
+        if (hadFocus) { var again = el.querySelector('button:not(:disabled)'); (again || document.getElementById('drawer-close') || document.body).focus({ preventScroll: true }); }
         // Menu button shows the account avatar when signed in (identity is glanceable
         // while the ☰ glyph stays, so it still reads as an openable menu).
         var av = document.getElementById('menu-avatar');
@@ -1175,15 +1543,13 @@
     }
 
     function paintAdmin() {
-        ['drawer-feedback-admin', 'drawer-admins', 'drawer-announcements-admin'].forEach(function (id) {
-            var el = document.getElementById(id); if (el) el.hidden = !adminUnlock;
+        MENU.forEach(function (item) {
+            var el = item.admin && document.getElementById(item.id); if (el) el.hidden = !adminUnlock;
         });
     }
     function setAdmin(value, state) {
-        var changed = adminUnlock !== value;
         adminUnlock = value; adminState = state; paintAdmin();
         if (feedback && accountUser) feedback.setAdmin(value, accountUser.uid);
-        if (changed) renderGrid();
         settleAccess();
     }
     function refreshAdmin(force) {
@@ -1227,16 +1593,22 @@
     }
 
     function setTag(tagId) {
-        activeTag = tagId;
-        renderFilter();
-        renderGrid();
+        if (tagId === activeTag) return;
+        animateHome(function () {
+            activeTag = tagId;
+            syncFilter();
+            renderGrid();
+        });
     }
 
-    function setLang(next) {
+    function setLang(next, after) {
         if (SUPPORTED.indexOf(next) === -1 || next === lang) return;
-        lang = next;
-        localStorage.setItem(LANG_KEY, JSON.stringify(lang));
-        renderAll();
+        animateHome(function () {
+            lang = next;
+            localStorage.setItem(LANG_KEY, JSON.stringify(lang));
+            renderAll();
+            if (after) after();
+        }, true);
     }
 
     // ---------------------------------------------------------------
@@ -1262,28 +1634,41 @@
         tog.addEventListener('click', function (ev) {
             var btn = ev.target.closest ? ev.target.closest('button[data-lang]') : null;
             if (!btn) return;
-            setLang(btn.getAttribute('data-lang'));
-            if (birthday) birthday.refreshLocale();
+            setLang(btn.getAttribute('data-lang'), function () { if (birthday) birthday.refreshLocale(); });
         });
 
-        var menuBtn = document.getElementById('menu-btn'); if (menuBtn) menuBtn.addEventListener('click', openDrawer);
+        var menuBtn = document.getElementById('menu-btn'); if (menuBtn) menuBtn.addEventListener('click', function () { openDrawer(); });
         var drawerClose = document.getElementById('drawer-close'); if (drawerClose) drawerClose.addEventListener('click', closeDrawer);
         var drawerScrim = document.getElementById('drawer-scrim'); if (drawerScrim) drawerScrim.addEventListener('click', closeDrawer);
-        var drawerRec = document.getElementById('drawer-records'); if (drawerRec) drawerRec.addEventListener('click', showRecords);
-        var drawerPersonalization = document.getElementById('drawer-personalization');
-        if (drawerPersonalization) drawerPersonalization.addEventListener('click', function () { if (personalization) { closeDrawer(); personalization.show(); } });
-        var drawerFb = document.getElementById('drawer-feedback'); if (drawerFb) drawerFb.addEventListener('click', showFeedback);
-        var drawerAdmin = document.getElementById('drawer-feedback-admin'); if (drawerAdmin) drawerAdmin.addEventListener('click', showFeedbackAdmin);
-        var drawerAdmins = document.getElementById('drawer-admins'); if (drawerAdmins) drawerAdmins.addEventListener('click', showAdminRoster);
+        MENU.forEach(function (item) {
+            var el = item.open && document.getElementById(item.id);
+            if (el) el.addEventListener('click', item.open);
+        });
         var soundBtn = document.getElementById('sound-btn'); if (soundBtn) soundBtn.addEventListener('click', function () { setMuted(!isMuted()); });
         document.addEventListener('keydown', function (ev) {
-            if (ev.key !== 'Escape') return;
-            if (document.querySelector('.wip-gate')) return;   // let an open dialog take Esc first
-            var dr = document.getElementById('drawer'); if (dr && dr.classList.contains('open')) closeDrawer();
+            if (!isDrawerOpen() || document.querySelector('.wip-gate')) return;
+            if (ev.key === 'Escape') closeDrawer();
+            else trapTab(document.getElementById('drawer'), ev);
         });
+        bindDrawerSwipe();
+        // A fresh load can land on a leftover overlay entry (reload with the menu open):
+        // nothing is open now, so turn it back into a plain homepage entry.
+        if (ownsHistory()) { try { history.replaceState(null, ''); } catch (e) { /* ignore */ } }
+        if (overlayHistory) {
+            window.addEventListener('popstate', onOverlayPopState);
+            document.addEventListener('click', onOverlayLinkClick);
+        }
         window.addEventListener('storage', function (ev) { if (ev.key === MUTE_KEY) syncSound(); });
         if (window.CloudSync && window.CloudSync.onApplied) window.CloudSync.onApplied(function () { renderAccount(accountUser); });
 
+        document.getElementById('mobile-tag-filter').addEventListener('change', function (ev) {
+            setTag(ev.target.value || null);
+        });
+        document.getElementById('game-sort').addEventListener('change', function (ev) {
+            activeSort = ev.target.value;
+            try { localStorage.setItem(SORT_KEY, activeSort); } catch (_) { /* The selection still applies to this page. */ }
+            animateHome(renderGrid);
+        });
         var searchInput = document.getElementById('search-input');
         var searchClear = document.getElementById('search-clear');
         function applyQuery() {
@@ -1304,9 +1689,10 @@
             applyQuery();
             searchInput.focus();
         });
-        // "/" jumps to the search box (unless you're already typing somewhere).
+        // "/" jumps to the search box while the launcher is active.
         document.addEventListener('keydown', function (ev) {
             if (ev.key !== '/' || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+            if (overlays.length) return;
             var a = document.activeElement;
             if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable)) return;
             ev.preventDefault();
@@ -1347,10 +1733,21 @@
 
         renderAll();
         if (wipJustUnlocked) showToast(t('wipUnlockedToast'));
+        // The page-load entrance (css: html.intro) plays once; afterwards a search,
+        // tag or language re-render must not replay it on every keystroke.
+        setTimeout(function () { document.documentElement.classList.remove('intro'); }, 1500);
     }
 
+    // Build the page as soon as parsing finishes (readyState 'interactive'), not at
+    // DOMContentLoaded, which also waits for the js/net/net.js module and its imports.
+    // Nothing here needs it yet: auth and Firestore announce themselves later through
+    // the arcade-auth-ready / arcade-net-ready events, which boot() listens for.
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', boot);
+        document.addEventListener('readystatechange', function onReady() {
+            if (document.readyState === 'loading') return;
+            document.removeEventListener('readystatechange', onReady);
+            boot();
+        });
     } else {
         boot();
     }

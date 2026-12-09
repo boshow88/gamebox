@@ -1461,8 +1461,19 @@
             you: (data.participants[data.seatOrder[0]] || {}).name || t('dartsPlayerNumber', 1),
             practice: { darts: G.darts, result: G.last, speed: G.analysis && G.analysis.speed != null ? G.analysis.speed : null } }));
     }
+    var analyticsMatch;
+    function syncAnalytics() {
+        analyticsMatch ||= window.GameBoxAnalytics?.createMatch();
+        var playing = match && roomData().phase !== 'lobby' && ['playing', 'between'].includes(match.status);
+        var seats = playing ? match.players.filter(function (id) {
+            return match.owners && match.owners[id] === controllerId() && match.participants?.[id]?.type !== 'cpu';
+        }).length : 0;
+        analyticsMatch?.sync(playing ? match.matchId : null, seats, !!(playing && shell?.isPlaying() && match.status === 'playing'));
+    }
+
     function syncGameUi() {
         if (!hud || !localRoom) return;
+        syncAnalytics();
         // A committed snapshot settles the old position even if its acknowledgement is late.
         // The old promise cannot clear or report an error for a subsequent submission.
         if (throwSubmission && (throwSubmission.room !== room || throwSubmission.key !== throwPosition(match))) {
@@ -1815,7 +1826,8 @@
             overlayContent: overlayContent,
             canPause: function () { return !usesSharedMatch() && !!match && !match.turnMs && match.status === 'playing' && roomData().phase === 'playing'; },
             canRestart: function () { return !usesSharedMatch(); },
-            onPause: function () { gesture = null; cpuPending = null; syncThrowGuide(); },
+            onPause: function () { gesture = null; cpuPending = null; syncThrowGuide(); syncAnalytics(); },
+            onResume: syncAnalytics,
             onStart: function () {
                 syncGameUi(); fitCanvas();
                 if (roomData().phase !== 'playing') queueMicrotask(function () { shell.goIdle(); openLobby(); });
@@ -1857,6 +1869,7 @@
         openLobby();
     }
 
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-    else init();
+    // Boot once the page is parsed, not at DOMContentLoaded (which also waits for
+    // module scripts): the game is drawn in the first frame.
+    AC.whenParsed(init);
 })();

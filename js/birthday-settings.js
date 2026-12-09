@@ -84,22 +84,29 @@
                 var form = node('form', 'personalization-form'); form.id = 'birthday-manual-form';
                 var fields = node('fieldset'); fields.disabled = busy; fields.append(node('legend', '', text.manual));
                 var dates = node('div', 'personalization-date');
+                function fillOptions(input, max) {
+                    var placeholder = node('option', '', text.choose); placeholder.value = '';
+                    var list = [placeholder];
+                    for (var i = 1; i <= max; i++) { var option = node('option', '', String(i)); option.value = String(i); list.push(option); }
+                    input.replaceChildren.apply(input, list);
+                    input.value = draft[input.dataset.field] ? String(draft[input.dataset.field]) : '';
+                }
+                function daysIn(month) { return month ? new Date(2000, month, 0).getDate() : 31; }
                 function select(field, max) {
                     var label = node('label', '', text[field]); label.htmlFor = 'birthday-' + field;
-                    var input = node('select'); input.id = label.htmlFor; input.required = true;
-                    var placeholder = node('option', '', text.choose); placeholder.value = ''; input.append(placeholder);
-                    for (var i = 1; i <= max; i++) { var option = node('option', '', String(i)); option.value = String(i); input.append(option); }
-                    input.value = draft[field] ? String(draft[field]) : '';
+                    var input = node('select', 'gb-select'); input.id = label.htmlFor; input.required = true; input.dataset.field = field;
+                    fillOptions(input, max);
                     input.addEventListener('change', function () {
                         draft[field] = Number(input.value); dirty = true;
                         if (field === 'month') {
-                            var limit = new Date(2000, draft.month, 0).getDate();
+                            // Update the day list in place: no re-render, so focus and scroll stay put.
+                            var limit = daysIn(draft.month);
                             if (draft.day > limit) draft.day = limit;
-                            render(); dialog.body.querySelector('#birthday-day').focus();
+                            fillOptions(dates.querySelector('#birthday-day'), limit);
                         }
                     }); label.append(input); dates.append(label);
                 }
-                select('month', 12); select('day', draft.month ? new Date(2000, draft.month, 0).getDate() : 31); fields.append(dates);
+                select('month', 12); select('day', daysIn(draft.month)); fields.append(dates);
                 var save = node('button', 'personalization-button primary', text.save); save.type = 'submit'; save.id = 'birthday-save'; fields.append(save); form.append(fields);
                 form.addEventListener('submit', function (event) {
                     event.preventDefault();
@@ -125,7 +132,6 @@
                 serial++; busy = false; message = ''; armed = false; clearTimeout(armTimer);
                 if (dialog && dialog.ov.isConnected) dialog.close();
                 dialog = options.openModal(copy().title); render();
-                var first = dialog.body.querySelector('button:not(:disabled), select, a'); if (first) first.focus();
             },
             setUser: function (next) {
                 if (!next || !user || next.uid !== user.uid || next.anon) { serial++; profile = null; draft = null; dirty = false; busy = false; message = ''; armed = false; clearTimeout(armTimer); }

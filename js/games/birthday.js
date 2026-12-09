@@ -98,7 +98,9 @@
     function eligible() { return user && !user.anon && B.eligibleProfile(profile, new Date()); }
     function currentCopy() { return Object.assign({}, TEXT[locale], eligible() && B.hasCompleted(user.uid, new Date()) ? REPEAT[locale] : {}); }
     function cancelCompletion() { clearTimeout(completionTimer); completionTimer = null; pendingCompletion = null; }
+    let analyticsRun;
     function cleanup() {
+        analyticsRun?.finish();
         cancelCompletion();
         if (scrollCueFrame !== null) cancelAnimationFrame(scrollCueFrame); scrollCueFrame = null;
         el('birthday-scroll-cue').hidden = true;
@@ -152,6 +154,7 @@
     function refresh() { clearTimeout(midnight); paint(); midnight = setTimeout(refresh, B.midnightDelay(new Date())); }
     function complete() {
         if (!eligible() || finale || pendingCompletion || scene !== 'cake') return;
+        analyticsRun?.finish();
         B.markCompleted(user.uid, new Date());
         pendingCompletion = { uid: user.uid, day: B.dayKey(new Date()) };
         scheduleCompletion();
@@ -189,6 +192,9 @@
         if (cake) cake.destroy();
         scene = 'cake'; paint();
         cake = window.GameBoxBirthdayCake.mount({ element: el('birthday-cake-mount'), copy: currentCopy(), onComplete: complete });
+        analyticsRun ||= window.GameBoxAnalytics?.createRun();
+        analyticsRun?.finish();
+        analyticsRun?.start();
         window.scrollTo({ top: 0, behavior: 'instant' }); cake.focus();
     }
     function connect() {

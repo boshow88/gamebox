@@ -2,7 +2,7 @@
 (function (global) {
     'use strict';
     const G=global.TangleGeometry;
-    function create(canvas,simulation,view,changed=()=>{}) {
+    function create(canvas,simulation,view,changed=()=>{},played=()=>{}) {
         const pointers=new Map(),listeners=[];
         let pinMode=false,pinSerial=0,lastTap=0,lastX=0,lastY=0,multiTouch=false,touchMoved=false;
         function on(target,type,fn,options){target.addEventListener(type,fn,options);listeners.push(()=>target.removeEventListener(type,fn,options));}
@@ -19,7 +19,7 @@
                 const previous=[...simulation.grabs.values()].find(g=>g.pinned&&g.segment===hit.segment);
                 if(previous)simulation.release(previous.id);
                 else simulation.grab('pin:'+ ++pinSerial,hit.segment,hit.local,hit.point,true);
-                changed();return;
+                played();changed();return;
             }
             if(hit){const depth=view.project(hit.point).depth,offset=G.sub(hit.point,view.plane(p.x,p.y,depth));
                 simulation.grab(e.pointerId,hit.segment,hit.local,hit.point);
@@ -30,7 +30,7 @@
         }
         function move(e){
             const p=pointers.get(e.pointerId);if(!p)return;e.preventDefault();const q=coords(e);
-            if(p.kind==='grab'){p.x=q.x;p.y=q.y;simulation.target(p.id,G.add(view.plane(p.x,p.y,p.depth),p.offset));}
+            if(p.kind==='grab'){if(q.x!==p.x||q.y!==p.y)played();p.x=q.x;p.y=q.y;simulation.target(p.id,G.add(view.plane(p.x,p.y,p.depth),p.offset));}
             else{
                 const cameras=[...pointers.values()].filter(p=>p.kind==='camera'),other=cameras.find(o=>o.id!==p.id);
                 if(!active()){
@@ -46,6 +46,7 @@
         on(canvas,'wheel',e=>{
             e.preventDefault();
             if(active()){
+                played();
                 for(const p of pointers.values())if(p.kind==='grab'){
                     p.depth+=G.clamp(-e.deltaY*.006,-.3,.3)*simulation.config.radius;
                     simulation.target(p.id,G.add(view.plane(p.x,p.y,p.depth),p.offset));

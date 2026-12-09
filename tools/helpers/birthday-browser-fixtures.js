@@ -30,6 +30,11 @@ function birthdayNow() { return rolloverClock ? new RealDate(2026, 10, 3, 23, 59
 window.Date = class extends RealDate { constructor(...args) { super(...(args.length ? args : [birthdayNow()])); } static now() { return birthdayNow(); } };
 addEventListener('error', e => parent.postMessage({ birthdayError: e.message }, location.origin));
 addEventListener('unhandledrejection', e => parent.postMessage({ birthdayError: String(e.reason) }, location.origin));
+// A closed launcher dialog leaves a fading, inert copy (.wip-gate-exiting) for up to
+// 400ms; it keeps the dialog's class names, so drop it at once: to these checks a
+// closed dialog is gone (the real one is already removed synchronously).
+new MutationObserver(() => document.querySelectorAll('.wip-gate-exiting').forEach(el => el.remove()))
+    .observe(document.documentElement, { childList: true });
 </script>`;
 const runner = `<!doctype html><meta charset="utf-8"><pre id="result">RUNNING</pre><script>
 const errors = [], sleep = ms => new Promise(resolve => setTimeout(resolve, ms));

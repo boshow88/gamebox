@@ -713,6 +713,7 @@
 
         shell = AC.shell.create({
             gameId: 'bullet-storm',
+            analytics: true,
             mode: () => G.difficulty,   // high scores are per-difficulty
             step: 1 / 60,
             preventKeys: ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'],
@@ -749,9 +750,7 @@
         render();
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
-    } else {
-        init();
-    }
+    // Boot once the page is parsed, not at DOMContentLoaded (which also waits for
+    // module scripts): the game is drawn in the first frame.
+    AC.whenParsed(init);
 })();

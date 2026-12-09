@@ -2,6 +2,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const devtoolsPort = require('./helpers/devtools-port.js');
 const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
@@ -56,9 +57,9 @@ const { accountStub, fixedClock, runner, transformSource } = require('./helpers/
             // starve requestAnimationFrame while advancing polling timers.
             const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
             const deadline = Date.now() + 35000, portFile = path.join(profile, 'DevToolsActivePort');
-            while (!fs.existsSync(portFile) && Date.now() < deadline) await pause(50);
-            assert(fs.existsSync(portFile), diagnostics.slice(-2000));
-            const debugPort = fs.readFileSync(portFile, 'utf8').split('\n')[0];
+            while (!devtoolsPort(portFile) && Date.now() < deadline) await pause(50);
+            assert(devtoolsPort(portFile), diagnostics.slice(-2000));
+            const debugPort = devtoolsPort(portFile)[0];
             let target;
             while (!target && Date.now() < deadline) {
                 const targets = await (await fetch('http://127.0.0.1:' + debugPort + '/json/list')).json();

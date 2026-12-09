@@ -738,6 +738,7 @@
 
         shell = AC.shell.create({
             gameId: 'prime-zuma', step: 1 / 60, preventKeys: ['Space'],
+            analytics: true,
             mode: function () { return mode === 'level' ? ('L' + sel.world + '-' + DATA.level(sel.world, sel.fieldIdx).label) : ('E-' + endlessSel.diff + '-' + ((DATA.FIELDS[endlessSel.fieldIdx] || {}).id || '?')); },   // levels: one record per level (L<world>-<label>, label defaults to the level number); endless: one per (style, field) (E-<style>-<fieldId>)
             update: update, render: render,
             reset: newGame,
@@ -759,5 +760,7 @@
         pending = mode === 'level' ? { kind: 'level', world: 1, fieldIdx: 0 } : { kind: 'endless', diff: endlessSel.diff, fieldIdx: endlessSel.fieldIdx };
         newGame(); shell.refreshBest && shell.refreshBest(); render(); showPanel();
     }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+    // Boot once the page is parsed, not at DOMContentLoaded (which also waits for
+    // module scripts): the game is drawn in the first frame.
+    AC.whenParsed(boot);
 })();

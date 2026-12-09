@@ -607,6 +607,7 @@
     function cycleCell(r, c) {
         if (!state.puzzle || state.won) return;
         if (isPrefilled(r, c)) return;
+        shell.recordMove();
         pushUndo();
         // The hint banner sits below the board now, so touching any cell
         // dismisses it without misleading the player. (pendingHint /
@@ -1182,9 +1183,7 @@
         shell.start();
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
-    } else {
-        init();
-    }
+    // Boot once the page is parsed, not at DOMContentLoaded (which also waits for
+    // module scripts): the game is drawn in the first frame.
+    PC.whenParsed(init);
 })();

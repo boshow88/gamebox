@@ -2,6 +2,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const devtoolsPort = require('../helpers/devtools-port.js');
 const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
@@ -82,8 +83,8 @@ class Protocol {
     let protocol;
     const deadline = setTimeout(() => { console.error('Browser test exceeded 150 seconds'); browser.kill(); process.exitCode = 1; }, 150000);
     try {
-        const portFile = path.join(profile, 'DevToolsActivePort'); await until(() => fs.existsSync(portFile), 'Chrome debugger');
-        const [port, endpoint] = fs.readFileSync(portFile, 'utf8').split(/\r?\n/);
+        const portFile = path.join(profile, 'DevToolsActivePort'); await until(() => devtoolsPort(portFile), 'Chrome debugger', 60000);
+        const [port, endpoint] = devtoolsPort(portFile);
         const socket = new WebSocket('ws://127.0.0.1:' + port + endpoint);
         await new Promise((resolve, reject) => { socket.addEventListener('open', resolve, { once: true }); socket.addEventListener('error', reject, { once: true }); });
         protocol = new Protocol(socket);

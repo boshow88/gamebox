@@ -1,9 +1,10 @@
 // node tools/tangle/browser-check.cjs ? real Chrome/CDP, local files only.
 const fs = require('node:fs'), path = require('node:path'), http = require('node:http');
+const devtoolsPort=require('../helpers/devtools-port.js');
 const assert = require('node:assert/strict'), {spawn} = require('node:child_process');
 const {pathToFileURL} = require('node:url');
 const root = path.resolve(__dirname, '..', '..'), pause = ms => new Promise(r => setTimeout(r, ms));
-const files = ['games/tangle.html', 'css/common.css', 'css/tangle.css', 'favicon.svg', 'js/arcade.js',
+const files = ['games/tangle.html', 'css/common.css', 'css/tangle.css', 'favicon.svg', 'css/page-transition.css', 'js/shell-core.js', 'js/arcade.js',
     ...['coiled-preview.html','coiled-preview.js','coiled-analysis.js','fixtures/constructive.js'].map(n=>'tools/tangle/'+n),
     ...['geometry','simulation','templates','generator','view','appearance','input','game'].map(n => `js/games/tangle/${n}.js`)];
 const missing = [], errors = [], external = [], reports = [];
@@ -45,17 +46,17 @@ function connect(url) {
     const profile=fs.mkdtempSync(path.join(root,'.cache','tangle-restore-browser-'));
     let browser,cdp;
     try {
-        browser=spawn('C:/Program Files/Google/Chrome/Application/chrome.exe',[
+        browser=spawn(process.argv.slice(2).find(a=>!a.startsWith('--'))||'C:/Program Files/Google/Chrome/Application/chrome.exe',[
             '--headless=new','--no-first-run','--no-default-browser-check','--disable-background-networking',
             '--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port=0',
             '--remote-debugging-address=127.0.0.1','--user-data-dir='+profile,'about:blank'],{windowsHide:true});
         let launchError; browser.on('error',e=>{launchError=e;});
         let stderr=''; browser.stderr.on('data',d=>{stderr=(stderr+d).slice(-2000);});
         const portFile=path.join(profile,'DevToolsActivePort'), deadline=Date.now()+20000;
-        while(!fs.existsSync(portFile)&&Date.now()<deadline&&!launchError) await pause(50);
+        while(!devtoolsPort(portFile)&&Date.now()<deadline&&!launchError) await pause(50);
         if(launchError) throw launchError;
-        assert.ok(fs.existsSync(portFile),'Chrome startup: '+stderr);
-        const port=fs.readFileSync(portFile,'utf8').split('\n')[0];
+        assert.ok(devtoolsPort(portFile),'Chrome startup: '+stderr);
+        const port=devtoolsPort(portFile)[0];
         const targets=await(await fetch(`http://127.0.0.1:${port}/json/list`,{signal:AbortSignal.timeout(5000)})).json();
         cdp=await connect(targets.find(t=>t.type==='page').webSocketDebuggerUrl);
         await cdp.send('Page.addScriptToEvaluateOnNewDocument',{source: `window.glResources={buffers:0,programs:0};for(const [name,key,delta] of [['createBuffer','buffers',1],['deleteBuffer','buffers',-1],['createProgram','programs',1],['deleteProgram','programs',-1]]){const fn=WebGLRenderingContext.prototype[name];WebGLRenderingContext.prototype[name]=function(...args){const result=fn.apply(this,args);if(delta<0?args[0]:result)glResources[key]+=delta;return result;};}`});

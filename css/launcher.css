@@ -131,7 +131,7 @@ button { font-family: inherit; cursor: pointer; }
     transition: background var(--transition-fast), color var(--transition-fast),
         border-color var(--transition-fast);
 }
-.header-action:hover { background: var(--bg-hover); color: var(--text-primary); border-color: var(--accent); }
+@media (hover: hover) { .header-action:hover { background: var(--bg-hover); color: var(--text-primary); border-color: var(--accent); } }
 .header-action svg { width: 14px; height: 14px; }
 .header-action.icon-only { padding: 7px; }
 .header-action.icon-only svg { width: 16px; height: 16px; }
@@ -212,10 +212,10 @@ button { font-family: inherit; cursor: pointer; }
     transition: background var(--transition-fast), color var(--transition-fast),
         border-color var(--transition-fast);
 }
-.account-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+@media (hover: hover) { .account-btn:hover { background: var(--bg-hover); color: var(--text-primary); } }
 .account-btn:disabled { opacity: 0.6; cursor: wait; }
 .account-btn.primary { border-color: var(--accent); color: var(--accent); }
-.account-btn.primary:hover { background: var(--accent); color: var(--text-on-accent); }
+@media (hover: hover) { .account-btn.primary:hover { background: var(--accent); color: var(--text-on-accent); } }
 
 /* ---------------- Search ---------------- */
 
@@ -282,14 +282,38 @@ button { font-family: inherit; cursor: pointer; }
 .search-clear:hover { background: var(--bg-hover); color: var(--text-primary); }
 .search-clear svg { width: 15px; height: 15px; }
 
-/* ---------------- Tag filter bar ---------------- */
+#mobile-tag-filter { display: none; }
+
+/* ---------------- Catalog controls ---------------- */
+
+.catalog-controls {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    margin-bottom: var(--space-xl);
+}
+
+.catalog-select {
+    min-width: 0;
+    min-height: 36px;
+    padding: 0 34px 0 10px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background-color: var(--bg-chip);
+    color: var(--text-primary);
+    color-scheme: dark;
+    font: inherit;
+}
+
+.game-sort { flex: none; font-size: .86rem; }
 
 .tag-filter {
     display: flex;
+    flex: 1;
+    min-width: 0;
     flex-wrap: wrap;
     justify-content: center;
     gap: var(--space-sm);
-    margin-bottom: var(--space-xl);
 }
 
 .tag-chip {
@@ -355,12 +379,17 @@ button { font-family: inherit; cursor: pointer; }
     background: var(--game-color);
 }
 
-.game-card:hover {
-    transform: translateY(-3px);
-    border-color: var(--game-color);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--game-color) 45%, transparent),
-        0 14px 36px color-mix(in srgb, var(--game-color) 22%, transparent);
+@media (hover: hover) {
+    .game-card:hover {
+        transform: translateY(-3px);
+        border-color: var(--game-color);
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--game-color) 45%, transparent),
+            0 14px 36px color-mix(in srgb, var(--game-color) 22%, transparent);
+    }
 }
+/* Pressed: the card gives a little before the game opens. */
+.game-card:active { scale: 0.98; }
+@media (prefers-reduced-motion: reduce) { .game-card:active { scale: none; } }
 
 .game-card-header {
     display: flex;
@@ -420,6 +449,12 @@ button { font-family: inherit; cursor: pointer; }
     justify-content: flex-end;
 }
 
+.game-update-date {
+    margin-inline-end: auto;
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+}
+
 .badge {
     display: inline-block;
     padding: 2px 10px;
@@ -475,12 +510,13 @@ button { font-family: inherit; cursor: pointer; }
     position: fixed;
     inset: 0;
     z-index: 60;
-    background: rgba(8, 10, 14, 0.5);
-    backdrop-filter: blur(2px);
+    /* No backdrop blur: re-blurring the whole page every frame of the fade made
+       the slide stutter on phones; a slightly deeper tint reads just as well. */
+    background: rgba(8, 10, 14, 0.56);
     opacity: 0;
-    transition: opacity var(--transition-fast);
+    transition: opacity 200ms ease;        /* closing */
 }
-.drawer-scrim.show { opacity: 1; }
+.drawer-scrim.show { opacity: 1; transition: opacity 300ms ease-out; }
 .drawer-scrim[hidden] { display: none; }
 
 .drawer {
@@ -499,10 +535,40 @@ button { font-family: inherit; cursor: pointer; }
     border-right: 1px solid var(--border-color);
     box-shadow: 0 0 48px rgba(0, 0, 0, 0.5);
     overflow-y: auto;
+    overscroll-behavior: contain;          /* scrolling the menu never scrolls the page behind */
+    /* notch / rounded-corner safe areas when the page runs edge-to-edge */
+    padding-top: max(var(--space-lg), env(safe-area-inset-top, 0px));
+    padding-left: max(var(--space-lg), env(safe-area-inset-left, 0px));
+    padding-bottom: max(var(--space-lg), env(safe-area-inset-bottom, 0px));
     transform: translateX(-100%);
-    transition: transform 180ms ease;
+    will-change: transform;                /* own compositor layer: the slide never repaints */
+    /* closed = hidden (out of the Tab order and the a11y tree); visibility flips
+       only after the slide-out finishes so the animation still plays.
+       Motion is asymmetric, as in native apps: opening glides in fast and settles
+       softly (decelerate, 320ms); closing gets out of the way quickly (accelerate,
+       200ms). The transition used is the one on the state being entered. */
+    visibility: hidden;
+    transition: transform 200ms cubic-bezier(0.4, 0, 1, 1), visibility 0s linear 200ms;
 }
-.drawer.open { transform: translateX(0); }
+.drawer.open, .drawer.dragging { visibility: visible; transition-delay: 0s; }
+.drawer.open { transform: translateX(0); transition: transform 320ms cubic-bezier(0.05, 0.7, 0.1, 1), visibility 0s; }
+/* Opened by a tap (not a swipe, where the contents are already in view): the
+   contents follow the panel in, a beat apart, rather than arriving as one slab. */
+@keyframes gb-drawer-content-in { from { opacity: 0; transform: translateX(-14px); } }
+.drawer.entering > * { animation: gb-drawer-content-in 380ms cubic-bezier(0.05, 0.7, 0.1, 1) 40ms both; }
+.drawer.entering > :nth-child(2) { animation-delay: 85ms; }
+.drawer.entering > :nth-child(n+3) { animation-delay: 130ms; }
+/* While a finger drags it, the drawer tracks the touch 1:1 (no easing lag). */
+.drawer.dragging { transition: none; }
+.drawer-scrim.dragging { transition: none; }
+.drawer-scrim { touch-action: none; }
+/* Page behind the open menu or a dialog doesn't scroll (touch only: on desktop
+   hiding the scrollbar would shift the layout sideways). */
+@media (hover: none) {
+    html.drawer-lock, html.drawer-lock body,
+    html:has(.wip-gate), html:has(.wip-gate) body { overflow: hidden; }
+}
+.drawer:focus { outline: none; }
 
 .drawer-head {
     display: flex;
@@ -520,7 +586,7 @@ button { font-family: inherit; cursor: pointer; }
     border-radius: var(--radius-sm);
     cursor: pointer;
 }
-.drawer-close:hover { background: var(--bg-hover); color: var(--text-primary); }
+@media (hover: hover) { .drawer-close:hover { background: var(--bg-hover); color: var(--text-primary); } }
 .drawer-close svg { width: 18px; height: 18px; }
 
 .drawer-section { display: flex; flex-direction: column; gap: var(--space-sm); }
@@ -546,7 +612,11 @@ button { font-family: inherit; cursor: pointer; }
     transition: background var(--transition-fast), color var(--transition-fast),
         border-color var(--transition-fast);
 }
-.drawer-item:hover { background: var(--bg-hover); border-color: var(--accent); }
+@media (hover: hover) {
+    .drawer-item:hover { background: var(--bg-hover); border-color: var(--accent); }
+}
+.drawer-item:active { background: var(--bg-hover); }
+.drawer-item:focus-visible, .drawer-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Shared modal shell for the records overview and feedback inbox. Sits above the
    drawer (which stays open behind it) thanks to the .wip-gate z-index. */
@@ -554,6 +624,7 @@ button { font-family: inherit; cursor: pointer; }
     width: 100%;
     max-width: 460px;
     max-height: 80vh;
+    max-height: 80dvh;                     /* mobile: the visible height, not behind the URL bar */
     display: flex;
     flex-direction: column;
     gap: var(--space-md);
@@ -564,9 +635,20 @@ button { font-family: inherit; cursor: pointer; }
     box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
     text-align: left;
 }
+.modal-card-tall { height: min(80vh, 680px); height: min(80dvh, 680px); }
+/* Dialogs take focus on the card itself (no pre-selected field); keyboard focus
+   inside still shows each control's own ring. */
+.modal-card:focus, .wip-gate-card:focus { outline: none; }
 .modal-head { display: flex; align-items: center; justify-content: space-between; }
 .modal-title { font-size: 1.1rem; font-weight: 700; color: var(--text-primary); }
-.modal-body { overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-md); padding-right: 18px; }
+.modal-body { overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: var(--space-md); padding-right: 18px; }
+/* Dialogs are always dark: native checkboxes, selects, scrollbars and the textarea
+   grip follow suit instead of flashing white. */
+.modal-card, .wip-gate-card { color-scheme: dark; }
+/* Narrow screens give more of the viewport to the dialog and its contents. */
+@media (max-width: 480px) {
+    .modal-card { max-height: 88vh; max-height: 88dvh; }
+}
 
 /* Themed thin scrollbars for the drawer + modals (the native bar clashed). */
 .drawer, .modal-body { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--text-muted) 55%, transparent) transparent; }
@@ -591,13 +673,13 @@ button { font-family: inherit; cursor: pointer; }
 .fb-item {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    padding: 10px 12px;
+    gap: 8px;
+    padding: 12px 14px;
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
     background: var(--bg-tertiary);
 }
-.fb-text { color: var(--text-primary); font-size: 0.9rem; white-space: pre-wrap; word-break: break-word; }
+.fb-text { color: var(--text-primary); font-size: 0.9rem; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
 .fb-meta { color: var(--text-muted); font-size: 0.74rem; }
 .fb-item.is-resolved { border-color: var(--accent); }
 .fb-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); margin-top: 4px; }
@@ -642,13 +724,119 @@ button { font-family: inherit; cursor: pointer; }
 @media (max-width: 600px) {
     .app-shell { padding: var(--space-xl) var(--space-md) var(--space-lg); }
     .app-title { font-size: 2rem; }
-    .app-header { text-align: center; }
+    .app-header { text-align: center; margin-bottom: var(--space-md); }
+    html { scroll-padding-top: 112px; }
+    .game-discovery {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: stretch;
+        gap: 8px;
+        margin: 0 -4px 8px;
+        padding: 6px 4px;
+        background: var(--bg-primary);
+        border-radius: var(--radius-md);
+    }
+    .game-discovery .search-bar { min-width: 0; margin: 0; padding-inline: 10px; }
+    .game-discovery .search-input { font-size: 1rem; }
+    .game-discovery .search-clear { width: 30px; height: 30px; }
+    .game-discovery .tag-filter { display: none; }
+    .catalog-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
+    #mobile-tag-filter { display: block; }
+    .catalog-select { min-height: 44px; font-size: 1rem; }
     .drawer { width: min(86vw, 320px); }
+    /* Phones: give dialog content the width instead of the frame. */
+    .modal-card { padding: var(--space-md); }
+    .modal-body { padding-right: 6px; }
+}
+
+@media (max-width: 360px) {
+    .catalog-select { font-size: .875rem; }
+}
+
+@media (hover: none) {
+    .modal-body { padding-right: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .drawer, .drawer.open, .drawer-scrim, .drawer-scrim.show { transition: none; }
+    .drawer.entering > * { animation: none; }
+}
+
+/* ---------------- Page-load entrance ---------------- */
+/* An inline script in index.html adds <html class="intro"> on a fresh visit (not
+   when returning from a game: the page transition covers that); launcher.js drops
+   the class ~1.5s after boot. While it's there the page builds up in reading order (header,
+   search, tags, then the cards one after another) instead of appearing all at
+   once. translate/opacity only: no layout shift, and sizes measured meanwhile are
+   unchanged. `both` keeps a delayed item hidden until its turn. */
+@keyframes gb-rise-in { from { opacity: 0; transform: translateY(14px); } }
+@keyframes gb-fade-in { from { opacity: 0; } }
+.intro .app-header { animation: gb-rise-in 480ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.intro .search-bar { animation: gb-rise-in 480ms cubic-bezier(0.2, 0.8, 0.2, 1) 70ms both; }
+.intro .tag-filter { animation: gb-rise-in 480ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms both; }
+.intro .game-card { animation: gb-rise-in 520ms cubic-bezier(0.2, 0.8, 0.2, 1) 160ms both; }
+.intro .game-card:nth-child(2) { animation-delay: 195ms; }
+.intro .game-card:nth-child(3) { animation-delay: 230ms; }
+.intro .game-card:nth-child(4) { animation-delay: 265ms; }
+.intro .game-card:nth-child(5) { animation-delay: 300ms; }
+.intro .game-card:nth-child(6) { animation-delay: 335ms; }
+.intro .game-card:nth-child(7) { animation-delay: 370ms; }
+.intro .game-card:nth-child(8) { animation-delay: 405ms; }
+.intro .game-card:nth-child(9) { animation-delay: 440ms; }
+.intro .game-card:nth-child(10) { animation-delay: 475ms; }
+.intro .game-card:nth-child(n+11) { animation-delay: 510ms; }   /* the rest land together: no long wait */
+.intro .app-footer { animation: gb-fade-in 600ms ease-out 450ms both; }
+
+/* Blocks that show up later (after sign-in / data load) ease in instead of popping. */
+.birthday-entry:not([hidden]), .feedback-notification:not([hidden]) {
+    animation: gb-rise-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .intro .app-header, .intro .search-bar, .intro .tag-filter, .intro .game-card, .intro .app-footer,
+    .birthday-entry:not([hidden]), .feedback-notification:not([hidden]) { animation: none; }
+}
+
+/* ---------------- Dialog motion + press feedback ---------------- */
+/* Dialogs fade in while the card rises slightly; closing plays the reverse on a
+   detached copy (see dismissOverlay in js/launcher.js), so nothing cuts out hard. */
+@keyframes gb-overlay-in { from { opacity: 0; } }
+@keyframes gb-overlay-out { to { opacity: 0; } }
+@keyframes gb-card-in { from { opacity: 0; transform: translateY(10px) scale(0.97); } }
+@keyframes gb-card-out { to { opacity: 0; transform: translateY(6px) scale(0.98); } }
+.wip-gate { animation: gb-overlay-in 160ms ease-out; }
+.wip-gate > * { animation: gb-card-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.wip-gate-exiting { animation: gb-overlay-out 150ms ease-in forwards; pointer-events: none; }
+.wip-gate-exiting > * { animation: gb-card-out 150ms ease-in forwards; }
+
+/* Buttons give under the finger/cursor while pressed. `scale` is separate from
+   `transform`, so it never fights an element's own transform. */
+.drawer-item:active:not(:disabled),
+.drawer-close:active,
+.menu-btn:active,
+.header-action:active,
+.account-btn:active:not(:disabled),
+.wip-gate-btn:active:not(:disabled),
+.feedback-action:active:not(:disabled),
+.personalization-button:active:not(:disabled),
+.announcement-action:active:not(:disabled),
+.fb-del:active:not(:disabled) { scale: 0.96; }
+.drawer-close:active { background: var(--bg-hover); color: var(--text-primary); }
+
+@media (prefers-reduced-motion: reduce) {
+    .wip-gate, .wip-gate > *, .wip-gate-exiting, .wip-gate-exiting > * { animation: none; }
+    .drawer-item:active, .drawer-close:active, .menu-btn:active, .header-action:active,
+    .account-btn:active, .wip-gate-btn:active, .feedback-action:active,
+    .personalization-button:active, .announcement-action:active, .fb-del:active { scale: none; }
 }
 
 /* ---------------- WIP soft-gate (confirm dialog + unlock toast) ---------------- */
 
-.wip-gate {
+.wip-gate,
+.wip-gate-exiting {
     position: fixed;
     inset: 0;
     z-index: 70;
@@ -659,6 +847,7 @@ button { font-family: inherit; cursor: pointer; }
     background: rgba(8, 10, 14, 0.66);
     backdrop-filter: blur(3px);
 }
+@media (max-width: 600px) { .wip-gate { padding: var(--space-sm); } }
 
 .wip-gate-card {
     width: 100%;
@@ -734,9 +923,9 @@ button { font-family: inherit; cursor: pointer; }
         border-color var(--transition-fast);
 }
 
-.wip-gate-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+@media (hover: hover) { .wip-gate-btn:hover { background: var(--bg-hover); color: var(--text-primary); } }
 .wip-gate-btn.go { border-color: var(--accent); color: var(--accent); }
-.wip-gate-btn.go:hover { background: var(--accent); color: var(--text-on-accent); }
+@media (hover: hover) { .wip-gate-btn.go:hover { background: var(--accent); color: var(--text-on-accent); } }
 
 /* Unlocked (tester) variant — a distinct green "backstage" look so you can tell at
    a glance you're in, and the primary button really opens the game. */
@@ -753,7 +942,7 @@ button { font-family: inherit; cursor: pointer; }
         inset 0 0 0 1px color-mix(in srgb, var(--accent-success) 20%, transparent);
 }
 .wip-gate-card.unlocked .wip-gate-btn.go { border-color: var(--accent-success); color: var(--accent-success); }
-.wip-gate-card.unlocked .wip-gate-btn.go:hover { background: var(--accent-success); color: var(--text-on-accent); }
+@media (hover: hover) { .wip-gate-card.unlocked .wip-gate-btn.go:hover { background: var(--accent-success); color: var(--text-on-accent); } }
 
 /* Feedback box form (reuses the dialog shell). */
 .feedback-hint {
@@ -778,6 +967,8 @@ button { font-family: inherit; cursor: pointer; }
     line-height: 1.5;
 }
 .feedback-input:focus { outline: none; border-color: var(--accent); }
+/* The composer card takes focus on touch (instead of the text box); no ring for that. */
+.wip-gate-card:focus { outline: none; }
 
 /* Feedback category + target-game selectors. */
 .feedback-row { display: flex; gap: var(--space-sm); }
@@ -785,10 +976,10 @@ button { font-family: inherit; cursor: pointer; }
 .feedback-select {
     width: 100%;
     box-sizing: border-box;
-    padding: 8px 10px;
+    padding: 8px 34px 8px 10px;
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
-    background: var(--bg-tertiary);
+    background-color: var(--bg-tertiary);
     color: var(--text-primary);
     font-family: inherit;
     font-size: 0.9rem;
@@ -801,6 +992,20 @@ button { font-family: inherit; cursor: pointer; }
    low contrast (dark text on the inherited dark control background). */
 .feedback-select option { background: var(--bg-elevated); color: var(--text-primary); }
 .feedback-select:focus { outline: none; border-color: var(--accent); }
+
+/* Shared <select> look: the platform arrow sits flush against the right border and
+   differs per browser, so draw one chevron inset from the edge instead. Components
+   set background-color (not the shorthand) and keep >= 34px right padding. */
+.gb-select {
+    -webkit-appearance: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23aab3c2' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 14px 14px;
+    transition: border-color var(--transition-fast);
+}
+.gb-select:hover { border-color: var(--text-muted); }
 
 .wip-toast {
     position: fixed;

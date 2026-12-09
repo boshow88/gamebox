@@ -63,8 +63,19 @@
     };
     let shell = null, board = null, undoHistory = null;
 
+    // Same shape as Queens / Tango / Sudoku: the generator reports progress and, by
+    // awaiting the next paint each time, gives the browser room to render. With a
+    // null callback it ran every attempt in one blocking stretch: the page froze
+    // (no progress bar, and the page-to-page transition into Hashi never played).
     async function generatePuzzle(size, difficulty, seed) {
-        return window.PuzzleGenerators.hashi(size, difficulty, seed, null);
+        const progress = PC.progress;
+        const onProgress = progress
+            ? async (fraction) => {
+                progress.setFraction(fraction);
+                await progress.waitNextPaint();
+            }
+            : null;
+        return window.PuzzleGenerators.hashi(size, difficulty, seed, onProgress);
     }
 
     function parsePuzzle(p) {
@@ -472,6 +483,7 @@
         const nv = button === 2 ? (v + 2) % 3 : (v + 1) % 3;
         if (nv >= 1 && crossingBlocked(e)) return; // safety: crossed-out corridors are inert
         pushUndo();
+        shell.recordMove();
         state.edgeVal[e] = nv;
         state.edgeMark[e] = 0; // changing the count drops any prior "confirmed" mark
         state.lastEdge = e;    // the win pop radiates out from here
@@ -486,6 +498,7 @@
     function toggleEdgeMark(e) {
         if (crossingBlocked(e)) return;
         pushUndo();
+        shell.recordMove();
         state.edgeMark[e] ^= 1;
         repaint();
         updateUndoButton();
@@ -517,6 +530,7 @@
     function toggleDone(v) {
         if (state.doneMark[v]) {
             pushUndo();
+            shell.recordMove();
             state.doneMark[v] = 0;
             repaint(); updateUndoButton();
             return;
@@ -526,6 +540,7 @@
             return;
         }
         pushUndo();
+        shell.recordMove();
         state.doneMark[v] = 1;
         for (const e of state.G.incident[v]) if (!crossingBlocked(e)) state.edgeMark[e] = 1; // lock all its connections
         repaint(); updateUndoButton();
@@ -947,6 +962,7 @@
         shell.start();
     }
 
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-    else init();
+    // Boot once the page is parsed, not at DOMContentLoaded (which also waits for
+    // module scripts): the game is drawn in the first frame.
+    PC.whenParsed(init);
 })();

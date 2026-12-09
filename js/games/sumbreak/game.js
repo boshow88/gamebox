@@ -511,6 +511,7 @@
         if (!playable() || !R.canMerge(b, from, to)) return;
         PC.audio.unlock();
         history.push();
+        shell.recordMove();
         const next = R.applyMerge(b, { from, to });
         state.trail.push(next);
         state.selected = null; state.cursor = to; state.hint = null;

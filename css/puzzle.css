@@ -29,24 +29,6 @@
     margin-bottom: var(--space-lg);
 }
 
-.back-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: var(--space-xs) var(--space-sm);
-    color: var(--text-secondary);
-    font-size: 0.9rem;
-    border-radius: var(--radius-sm);
-    transition: background var(--transition-fast),
-        color var(--transition-fast);
-}
-
-.back-link:hover {
-    background: var(--bg-hover);
-    color: var(--text-primary);
-    text-decoration: none;
-}
-
 .game-title {
     display: flex;
     align-items: center;
@@ -1613,7 +1595,7 @@
     .game-topbar { gap: var(--space-sm); }
     .game-title { font-size: 1.05rem; gap: 6px; white-space: nowrap; }
     .game-title .game-icon { width: 28px; height: 28px; font-size: 1.25rem; }
-    .back-link { padding-inline: 2px; }
+    .back-link { padding: 0 8px 0 6px; }
 }
 @media (max-width: 340px) {
     .game-topbar { gap: 4px; }

@@ -86,7 +86,7 @@ async function until(check, label, timeout = 10000) {
                 if (!['ENOENT', 'EBUSY', 'EACCES'].includes(error.code)) throw error;
             }
             return false;
-        }, 'Chrome debugger');
+        }, 'Chrome debugger', 60000);
         const targets = await (await fetch('http://127.0.0.1:' + port + '/json/list')).json();
         const target = targets.find(item => item.type === 'page'); assert(target, 'No Chrome page');
         const socket = new WebSocket(target.webSocketDebuggerUrl);

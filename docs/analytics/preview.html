@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>遊玩統計 · GameBox</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --background: #0e1117;
+            --panel: #151b25;
+            --border: #293342;
+            --text: #f0f3f8;
+            --muted: #a2aec0;
+            --quiet: #8896aa;
+            --accent: #82b3ff;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-inline-size: 0;
+            background: radial-gradient(760px 420px at 32% -100px, #192941, transparent), var(--background);
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        button, select { font: inherit; }
+        button { cursor: pointer; }
+        :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+        .shell { width: min(1140px, calc(100% - 64px)); margin-inline: auto; }
+        .number { font-variant-numeric: tabular-nums; }
+
+        .masthead { border-bottom: 1px solid #232b38; background: #10151ee0; }
+        .masthead .shell, .page-heading, .panel-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+        }
+        .masthead .shell { min-height: 62px; }
+        .brand { display: flex; align-items: center; gap: 11px; font-weight: 750; letter-spacing: .01em; }
+        .brand-mark {
+            display: grid;
+            grid-template-columns: repeat(2, 7px);
+            gap: 3px;
+            padding: 6px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: #0e1117;
+        }
+        .brand-mark i { width: 7px; height: 7px; border-radius: 2px; background: #6ea8fe; }
+        .brand-mark i:nth-child(2) { background: #37d399; }
+        .brand-mark i:nth-child(3) { background: #f5a623; }
+        .brand-mark i:nth-child(4) { background: #d9544e; }
+        .sample-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            border: 1px solid #6c552d;
+            border-radius: 100px;
+            padding: 3px 10px;
+            color: #f3cc83;
+            background: #2a2216;
+            font-size: .75rem;
+            white-space: nowrap;
+        }
+        .sample-label::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #f3cc83; }
+        .report-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+        .live-status { color: var(--muted); font-size: .8rem; }
+        [hidden] { display: none !important; }
+        .brand { color: inherit; text-decoration: none; }
+        .refresh { padding: 0 10px; }
+        .refresh:hover { color: var(--text); }
+
+        main.shell { padding-block: 33px 48px; }
+        .page-heading { align-items: end; margin-bottom: 22px; }
+        h1, h2, p { margin: 0; }
+        h1 { font-size: clamp(1.8rem, 4vw, 2.25rem); line-height: 1.2; letter-spacing: -.03em; }
+        h2 { font-size: 1.05rem; }
+        .date-range { margin-top: 7px; color: var(--muted); font-size: .84rem; }
+        .filters, .segments { display: flex; align-items: center; gap: 8px; }
+
+        .range, .segments, .refresh {
+            min-height: 39px;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            color: var(--muted);
+            background: #141a24;
+            font-size: .81rem;
+        }
+
+        .range { padding: 0 9px; cursor: pointer; }
+        .segments { padding: 3px; gap: 2px; }
+        .segments button {
+            padding: 6px 12px;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: inherit;
+            white-space: nowrap;
+        }
+        .segments button:hover { color: var(--text); }
+        .segments button[aria-pressed="true"] { background: #293b55; color: #d4e5ff; }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 13px;
+            margin: 0 0 18px;
+        }
+        .stats > div, .panel {
+            min-inline-size: 0;
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            background: var(--panel);
+        }
+        .stats > div { padding: 16px 18px 14px; }
+        .stats dt { color: var(--muted); font-size: .8rem; }
+        .stats dd {
+            margin: 5px 0 0;
+            color: var(--text);
+            font-size: clamp(1.52rem, 3vw, 2.13rem);
+            font-weight: 700;
+            line-height: 1.2;
+            letter-spacing: -.04em;
+            white-space: nowrap;
+        }
+        .stats > div:first-child dd { color: #bfd8ff; }
+
+        .trend { padding: 18px 19px 15px; margin-bottom: 18px; }
+        .chart-readout { color: #c7daf7; font-size: .8rem; white-space: nowrap; }
+        .chart {
+            --chart-height: 140px;
+            --days: 7;
+            display: grid;
+            grid-template-columns: 35px minmax(0, 1fr);
+            align-items: end;
+            margin-top: 16px;
+        }
+        .ticks {
+            height: calc(var(--chart-height) + 12px);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding-right: 9px;
+            color: var(--quiet);
+            text-align: right;
+            font-size: .68rem;
+            line-height: 12px;
+        }
+        .columns {
+            display: grid;
+            grid-template-columns: repeat(var(--days), minmax(0, 1fr));
+            height: var(--chart-height);
+            margin-bottom: 6px;
+            border-bottom: 1px solid #344053;
+            background: repeating-linear-gradient(to top, transparent 0 calc(100% / 3 - 1px), #273242 calc(100% / 3 - 1px) calc(100% / 3));
+        }
+        .column {
+            position: relative;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            min-width: 0;
+            padding: 0;
+            border: 0;
+            color: inherit;
+            background: transparent;
+        }
+        .column::before {
+            content: "";
+            width: min(49px, 72%);
+            height: var(--height);
+            border-radius: 5px 5px 0 0;
+            background: linear-gradient(180deg, #5d93e4, #325b99);
+        }
+        .column:hover::before, .column[aria-pressed="true"]::before {
+            background: linear-gradient(180deg, #9fc5ff, #5c96ed);
+        }
+        .dates {
+            grid-column: 2;
+            display: grid;
+            grid-template-columns: repeat(var(--days), minmax(0, 1fr));
+            justify-items: center;
+            color: var(--quiet);
+            font-size: .69rem;
+            line-height: 1.2;
+            margin-top: 3px;
+        }
+        .dates span { white-space: nowrap; }
+
+        .games-panel > .panel-heading { padding: 16px 19px 13px; }
+        .table-wrap { overflow-x: auto; border-radius: 0 0 13px 13px; }
+        table { width: 100%; min-width: 540px; border-collapse: collapse; font-size: .86rem; }
+        th, td { text-align: right; white-space: nowrap; }
+        th:first-child, td:first-child { text-align: left; }
+        thead th { background: #121822; color: var(--muted); font-size: .77rem; font-weight: 550; }
+        thead th, tbody td { padding: 10px 18px; border-top: 1px solid #262f3d; }
+        thead th button {
+            padding: 2px 0;
+            border: 0;
+            background: none;
+            color: inherit;
+            white-space: nowrap;
+        }
+        thead th button:hover, thead th[aria-sort] { color: #c6dcff; }
+        th button::after { display: inline-block; width: 13px; margin-left: 3px; color: var(--accent); }
+        th[aria-sort="ascending"] button::after { content: "↑"; }
+        th[aria-sort="descending"] button::after { content: "↓"; }
+        tbody tr:hover { background: #1c2533; }
+        tbody td:not(:first-child) { font-variant-numeric: tabular-nums; color: #d4dbea; }
+        .game-name { display: flex; align-items: center; gap: 9px; font-weight: 620; }
+        .game-name::before { content: ""; width: 8px; height: 8px; border-radius: 3px; background: var(--game-color); }
+        .mobile-hint { display: none; color: var(--muted); font-size: .73rem; }
+
+        @media (max-width: 760px) {
+            .shell { width: calc(100% - 36px); }
+            .page-heading { flex-wrap: wrap; }
+            .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+            .chart { --chart-height: 119px; }
+        }
+        @media (max-width: 560px) {
+            .shell { width: calc(100% - 28px); }
+            main.shell { padding-top: 25px; }
+            .page-heading { align-items: start; }
+            .trend, .games-panel > .panel-heading { padding-inline: 14px; }
+            .stats > div { padding: 12px; }
+            .stats dt { font-size: .77rem; }
+            .mobile-hint { display: inline; }
+            thead th, tbody td { padding-inline: 13px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="masthead">
+        <div class="shell">
+            <a class="brand" href="../../index.html" aria-label="回到 GameBox 首頁">
+                <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                GameBox
+            </a>
+            <span class="sample-label" id="report-badge">開發中</span>
+        </div>
+    </header>
+
+    <main class="shell">
+        <div class="page-heading">
+            <div>
+                <h1>遊玩統計</h1>
+                <p class="date-range number" id="date-range"></p>
+            </div>
+            <div class="filters" data-report hidden>
+                <select class="range" id="period" aria-label="日期區間">
+                    <option value="7">近 7 天</option>
+                    <option value="30">近 30 天</option>
+                </select>
+                <div class="segments" id="cohort" role="group" aria-label="玩家身分">
+                    <button type="button" data-cohort="all" aria-pressed="true">全部</button>
+                    <button type="button" data-cohort="signed-in" aria-pressed="false">登入</button>
+                    <button type="button" data-cohort="guest" aria-pressed="false">訪客</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="report-status" id="report-status" hidden>
+            <p class="live-status" id="live-status" role="status"></p>
+            <button class="refresh" id="refresh" type="button">重新整理數據</button>
+        </div>
+
+        <dl class="stats number" aria-label="全站總覽">
+            <div><dt>網站造訪</dt><dd id="site-visits">—</dd></div>
+            <div><dt>網頁瀏覽</dt><dd id="page-views">—</dd></div>
+            <div><dt>開玩局數</dt><dd id="game-starts">—</dd></div>
+            <div><dt>平均每局有效時間</dt><dd id="average-time">—</dd></div>
+        </dl>
+
+        <section class="panel trend" aria-labelledby="trend-heading">
+            <div class="panel-heading">
+                <h2 id="trend-heading">造訪趨勢</h2>
+                <p class="chart-readout number" id="chart-readout" aria-live="polite"></p>
+            </div>
+            <div class="chart number" id="chart" data-report hidden>
+                <div class="ticks" id="chart-ticks" aria-hidden="true"></div>
+                <div class="columns" id="chart-bars" role="group" aria-label="每日網站造訪數"></div>
+                <div class="dates" id="chart-dates" aria-hidden="true"></div>
+            </div>
+        </section>
+
+        <section class="panel games-panel" aria-labelledby="games-heading">
+            <div class="panel-heading">
+                <h2 id="games-heading">各遊戲表現</h2>
+                <span class="mobile-hint" data-report hidden>可左右滑動</span>
+            </div>
+            <div class="table-wrap" tabindex="0" aria-label="各遊戲表格" data-report hidden>
+                <table aria-labelledby="games-heading">
+                    <thead>
+                        <tr>
+                            <th scope="col"><button type="button" data-sort="name">遊戲</button></th>
+                            <th scope="col"><button type="button" data-sort="views">頁面瀏覽</button></th>
+                            <th scope="col" aria-sort="descending"><button type="button" data-sort="starts">開玩局數</button></th>
+                            <th scope="col"><button type="button" data-sort="rate" title="來過遊戲頁的造訪中，有開玩的比例">開玩率</button></th>
+                            <th scope="col"><button type="button" data-sort="average">平均每局有效時間</button></th>
+                        </tr>
+                    </thead>
+                    <tbody id="game-rows"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const games = [
+            { name: 'Queens', color: '#b341d1', visits: 64, conversion: .70, replays: .31, seconds: 304 },
+            { name: 'Prime Zuma', color: '#f97316', visits: 55, conversion: .69, replays: .40, seconds: 251 },
+            { name: 'Sudoku', color: '#2e7d32', visits: 49, conversion: .65, replays: .15, seconds: 501 },
+            { name: 'Darts', color: '#22c55e', visits: 42, conversion: .64, replays: .33, seconds: 166 },
+            { name: 'Beam', color: '#22d3ee', visits: 37, conversion: .58, replays: .25, seconds: 222 },
+            { name: 'Zip', color: '#3b82f6', visits: 33, conversion: .74, replays: .35, seconds: 137 },
+            { name: 'Rune Stones', color: '#86cfc6', visits: 28, conversion: .54, replays: .25, seconds: 389 },
+            { name: 'Bullet Storm', color: '#a78bfa', visits: 24, conversion: .56, replays: .38, seconds: 182 }
+        ];
+
+        const activity = [.57, .65, .58, .66, .68, .77, .83, .61, .67, .74,
+            .68, .79, .89, .94, .71, .75, .68, .85, .81, .94, .96, .71, .80,
+            .69, .82, .76, .92, 1.04, .83, .94];
+        const endDate = Date.UTC(2026, 11, 8);
+        const params = new URLSearchParams(location.search);
+        const loopback = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
+        const live = loopback && params.has('live');
+        const sample = !live && (loopback || location.protocol === 'file:') && params.has('sample');
+        const dayInMs = 86_400_000;
+        const dayLabel = new Intl.DateTimeFormat('zh-TW', { month: 'numeric', day: 'numeric', timeZone: 'UTC' });
+        const numberLabel = new Intl.NumberFormat('zh-TW');
+        const percentLabel = new Intl.NumberFormat('zh-TW', { style: 'percent', maximumFractionDigits: 0 });
+
+        // Deterministic sample data lets both filters use the same underlying daily totals.
+        const sampleDays = (sample ? activity : []).map((scale, index) => {
+            const date = new Date(endDate - (activity.length - 1 - index) * dayInMs);
+            const guestShare = .71 + (index % 4 - 1) * .014;
+
+            const cohorts = ['guest', 'signed-in'].map(cohort => {
+                const isGuest = cohort === 'guest';
+                const share = isGuest ? guestShare : 1 - guestShare;
+                const visits = Math.round(325 * scale * share);
+                const homepageViews = Math.round(visits * .81);
+
+                const gameCounts = games.map((game, gameIndex) => {
+                    const variation = ((index * 3 + gameIndex * 5) % 13 - 6) / 35;
+                    const visits = Math.round(game.visits * scale * share * (1 + variation));
+                    const startedVisits = Math.round(visits * (game.conversion + (isGuest ? -.06 : .08)));
+                    const starts = startedVisits + Math.round(startedVisits * game.replays);
+                    const secondsPerStart = game.seconds + (isGuest ? -17 : 23) + (index % 7 - 3) * 8;
+
+                    return {
+                        visits,
+                        views: visits + Math.round(visits * .19),
+                        startedVisits,
+                        starts,
+                        seconds: starts * secondsPerStart
+                    };
+                });
+
+                return { cohort, visits, homepageViews, gameCounts };
+            });
+
+            return { date, cohorts };
+        });
+
+        const byId = id => document.getElementById(id);
+        const period = byId('period');
+        const cohortButtons = [...document.querySelectorAll('[data-cohort]')];
+        const sortButtons = [...document.querySelectorAll('[data-sort]')];
+        const state = { cohort: 'all', sort: 'starts', direction: 'descending' };
+
+        function formatDuration(seconds) {
+            if (seconds === null) return '—';
+            const rounded = Math.round(seconds);
+            return Math.floor(rounded / 60) + ' 分 ' + String(rounded % 60).padStart(2, '0') + ' 秒';
+        }
+
+        function renderChart(days) {
+            const bars = byId('chart-bars');
+            const dates = byId('chart-dates');
+            const topStep = Math.max(25, Math.ceil(Math.max(...days.map(day => day.visits)) / 75) * 25);
+            byId('chart').style.setProperty('--days', days.length);
+            byId('chart-ticks').innerHTML = [3, 2, 1, 0]
+                .map(step => '<span>' + numberLabel.format(step * topStep) + '</span>').join('');
+            bars.replaceChildren();
+            dates.replaceChildren();
+
+            const dateIndexes = days.length === 7
+                ? days.map((day, index) => index)
+                : [0, 6, 12, 18, 24, days.length - 1];
+            let activeBar;
+
+            days.forEach((day, index) => {
+                const bar = document.createElement('button');
+                const label = dayLabel.format(day.date) + ' · ' + numberLabel.format(day.visits) + ' 次造訪';
+                bar.type = 'button';
+                bar.className = 'column';
+                bar.style.setProperty('--height', (day.visits / (topStep * 3) * 100) + '%');
+                bar.setAttribute('aria-label', label);
+                bar.title = label;
+                bar.setAttribute('aria-pressed', 'false');
+
+                function selectDay() {
+                    if (activeBar) activeBar.setAttribute('aria-pressed', 'false');
+                    activeBar = bar;
+                    bar.setAttribute('aria-pressed', 'true');
+                    byId('chart-readout').textContent = label;
+                }
+
+                bar.addEventListener('click', selectDay);
+                bars.append(bar);
+                if (index === days.length - 1) selectDay();
+
+                if (dateIndexes.includes(index)) {
+                    const date = document.createElement('span');
+                    date.style.gridColumn = index + 1;
+                    date.textContent = dayLabel.format(day.date);
+                    dates.append(date);
+                }
+            });
+        }
+
+        function renderTable(rows) {
+            const direction = state.direction === 'ascending' ? 1 : -1;
+
+            rows.sort((first, second) => {
+                const left = first[state.sort];
+                const right = second[state.sort];
+                if (left === right) return first.name.localeCompare(second.name);
+                if (left === null) return 1;
+                if (right === null) return -1;
+                return direction * (typeof left === 'string' ? left.localeCompare(right) : left - right);
+            });
+
+            sortButtons.forEach(button => {
+                const header = button.closest('th');
+                if (button.dataset.sort === state.sort) header.setAttribute('aria-sort', state.direction);
+                else header.removeAttribute('aria-sort');
+            });
+
+            byId('game-rows').replaceChildren(...rows.map(row => {
+                const element = document.createElement('tr');
+                const values = [row.name, numberLabel.format(row.views), numberLabel.format(row.starts),
+                    row.rate === null ? '—' : percentLabel.format(row.rate), formatDuration(row.average)];
+                values.forEach((value, index) => {
+                    const cell = element.insertCell();
+                    if (index === 0) {
+                        const name = document.createElement('span');
+                        name.className = 'game-name';
+                        name.style.setProperty('--game-color', row.color);
+                        name.textContent = value;
+                        cell.append(name);
+                    } else cell.textContent = value;
+                });
+                return element;
+            }));
+        }
+
+        let shownRows = [];
+        let reportVersion = 0;
+        const reportBadge = byId('report-badge');
+        const liveStatus = byId('live-status');
+
+        function showStatus(message) {
+            liveStatus.textContent = message;
+        }
+
+        function paint(trend, rows, homepageViews) {
+            const first = trend[0].date;
+            const visits = trend.reduce((sum, day) => sum + day.visits, 0);
+            const views = rows.reduce((sum, row) => sum + row.views, homepageViews);
+            const starts = rows.reduce((sum, row) => sum + row.starts, 0);
+            const samples = rows.reduce((sum, row) => sum + (row.samples ?? row.starts), 0);
+            const seconds = rows.reduce((sum, row) => sum + row.seconds, 0);
+            byId('date-range').textContent = first.getUTCFullYear() + ' 年 ' +
+                dayLabel.format(first) + ' – ' + dayLabel.format(trend[trend.length - 1].date);
+            byId('site-visits').textContent = numberLabel.format(visits);
+            byId('page-views').textContent = numberLabel.format(views);
+            byId('game-starts').textContent = numberLabel.format(starts);
+            byId('average-time').textContent = formatDuration(samples ? seconds / samples : null);
+
+            shownRows = rows.map(row => ({
+                ...row,
+                rate: row.visits ? row.startedVisits / row.visits : null,
+                average: (row.samples ?? row.starts) ? row.seconds / (row.samples ?? row.starts) : null
+            }));
+            renderChart(trend);
+            renderTable(shownRows);
+        }
+
+        function renderSample() {
+            const days = sampleDays.slice(-Number(period.value));
+            const rows = games.map(game => ({ ...game, visits: 0, views: 0, starts: 0, startedVisits: 0, seconds: 0 }));
+            let homepageViews = 0;
+            const trend = days.map(day => {
+                let visits = 0;
+
+                day.cohorts.forEach(cohort => {
+                    if (state.cohort !== 'all' && cohort.cohort !== state.cohort) return;
+                    visits += cohort.visits;
+                    homepageViews += cohort.homepageViews;
+                    cohort.gameCounts.forEach((counts, index) => {
+                        const row = rows[index];
+                        row.visits += counts.visits;
+                        row.views += counts.views;
+                        row.startedVisits += counts.startedVisits;
+                        row.starts += counts.starts;
+                        row.seconds += counts.seconds;
+                    });
+                });
+
+                return { date: day.date, visits };
+            });
+
+            paint(trend, rows, homepageViews);
+        }
+
+        async function renderLive() {
+            const version = ++reportVersion;
+            const search = new URLSearchParams({ days: period.value, cohort: state.cohort });
+            showStatus('讀取統計中…');
+            byId('date-range').textContent = '';
+            ['site-visits', 'page-views', 'game-starts', 'average-time', 'chart-readout'].forEach(id => byId(id).textContent = '—');
+            ['chart-ticks', 'chart-bars', 'chart-dates', 'game-rows'].forEach(id => byId(id).replaceChildren());
+            shownRows = [];
+
+            try {
+                const configResponse = await fetch('../../analytics-endpoint.json', { cache: 'no-cache' });
+                const config = configResponse.ok ? await configResponse.json() : {};
+                if (!config.url) throw new Error('統計接收端尚未設定。');
+                const endpoint = new URL(config.url, new URL('../../', location.href));
+                if (endpoint.protocol !== 'https:' && endpoint.origin !== location.origin) throw new Error('統計接收端網址無效。');
+                const headers = {};
+                if (!(config.local && loopback && endpoint.origin === location.origin)) {
+                    const { getAnalyticsAuth } = await import('../../js/net/analytics-auth.mjs');
+                    const auth = await getAnalyticsAuth();
+                    if (!auth.currentUser || auth.currentUser.isAnonymous) throw new Error('請先在 GameBox 首頁登入管理員帳號。');
+                    headers.Authorization = 'Bearer ' + await auth.currentUser.getIdToken();
+                }
+                endpoint.search = search;
+                const response = await fetch(endpoint, { headers, cache: 'no-store' });
+                if (response.status === 403) throw new Error('這個帳號沒有統計報表的讀取權限。');
+                if (response.status === 503 && (await response.json().catch(() => ({}))).error === 'report-too-large') {
+                    throw new Error('這段期間的事件過多，請選擇近 7 天。');
+                }
+                if (!response.ok) throw new Error('目前無法載入統計資料。');
+                const report = await response.json();
+                if (version !== reportVersion) return;
+                const trend = report.trend.map(day => ({ date: new Date(day.date + 'T00:00:00Z'), visits: day.visits }));
+                const rows = report.games.map(game => ({ ...game, seconds: game.activeMs / 1000 }));
+                paint(trend, rows, report.homepageViews);
+                const updated = new Intl.DateTimeFormat('zh-TW', { timeStyle: 'medium', timeZone: 'Asia/Taipei' }).format(Date.now());
+                const empty = !report.homepageViews && rows.every(row => !row.views && !row.starts) && trend.every(day => !day.visits);
+                showStatus(empty ? '這個範圍目前沒有統計資料。' : '更新時間 ' + updated + '（台北時間）');
+            } catch (error) {
+                if (version === reportVersion) showStatus(error instanceof TypeError ? '目前無法連線到統計接收端。' : error.message);
+            }
+        }
+
+        if (live || sample) {
+            const render = live ? renderLive : renderSample;
+            reportBadge.hidden = live;
+            if (sample) reportBadge.textContent = '示意資料';
+            document.querySelectorAll('[data-report]').forEach(node => { node.hidden = false; });
+            byId('report-status').hidden = !live;
+            byId('refresh').addEventListener('click', renderLive);
+            period.addEventListener('change', render);
+            cohortButtons.forEach(button => button.addEventListener('click', () => {
+                state.cohort = button.dataset.cohort;
+                cohortButtons.forEach(other => other.setAttribute('aria-pressed', String(other === button)));
+                render();
+            }));
+            sortButtons.forEach(button => button.addEventListener('click', () => {
+                const sort = button.dataset.sort;
+                state.direction = sort === state.sort && state.direction === 'descending'
+                    ? 'ascending'
+                    : sort === 'name' && sort !== state.sort ? 'ascending' : 'descending';
+                state.sort = sort;
+                renderTable(shownRows);
+            }));
+            render();
+        }
+    </script>
+</body>
+</html>

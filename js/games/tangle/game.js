@@ -103,6 +103,11 @@
     AC.i18n.translateNode(document.body);
     let sim,view,input,raf=0,last=0,frameCount=0,frameTime=0,fps=0,stepTime=0,debugAt=0,disposed=false,contextLost=false;
     let errorKey='';
+    let analyticsRun;
+    function recordPlay() {
+        analyticsRun ||= window.GameBoxAnalytics?.createRun();
+        analyticsRun?.start();
+    }
     let generation=0,busy=false,shapeRecord=null,generationMs=0,shapeMessage='';
     const categoryKey={baseline:'tgOriginal',coiled:'tgCoiled',extended:'tgExtended',freeform:'tgFreeform',surprise:'tgSurprise'};
     const candidateKey={existing:'tgCoiledExisting',return3:'tgCoiledReturn3',return4:'tgCoiledReturn4',constructive13:'tgCoiledConstructive13',constructive14:'tgCoiledConstructive14'};
@@ -142,11 +147,12 @@
         next.setMode(el('interaction-mode').value);
         const nextView=view||window.TangleView.create(canvas,next.config);
         if(view)view.setTube(next.config.tube);
+        analyticsRun?.finish();
         input?.dispose();sim=next;view=nextView;shapeRecord=record||(sim.config.topology==='closed'?C.record(sim.config,sim.state,'baseline',0):null);
-        view.fit(sim.bodies,true,shapeRecord?.category==='extended');input=window.TangleInput.create(canvas,sim,view,status);
+        view.fit(sim.bodies,true,shapeRecord?.category==='extended');input=window.TangleInput.create(canvas,sim,view,status,recordPlay);
         el('pin-mode').setAttribute('aria-pressed','false');errorKey='';last=0;status();
     }
-    function reset(){cancelGeneration();input.clear();sim.reset();view.fit(sim.bodies,true,shapeRecord?.category==='extended');last=0;thicknessBlocked=false;restoreControls();}
+    function reset(){analyticsRun?.finish();cancelGeneration();input.clear();sim.reset();view.fit(sim.bodies,true,shapeRecord?.category==='extended');last=0;thicknessBlocked=false;restoreControls();}
     let thicknessBlocked=false;
     function thicknessStatus(){
         el('tube-thickness').value=Math.round(sim.config.tube/(.18*sim.config.radius)*100);

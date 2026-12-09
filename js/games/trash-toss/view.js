@@ -27,6 +27,8 @@
         let portrait = false, qa = false, cameraX = 0, cameraY = 0, manual = false, lastTime = null, wasFlying = false;
         let worldWidth = W.width, layout = R.SCENES.office, overviewGrab = null;
         const overviewHeight = 68, viewport = R.SCENES.construction;
+        const playfield = canvas.parentElement.closest?.('.tt-playfield');
+        const reduceMotion = root.matchMedia?.('(prefers-reduced-motion: reduce)');
         function cameraEnabled() { return !qa && worldWidth > frameWidth(); }
         function frameWidth() { return qa ? worldWidth : portrait ? viewport.phoneWidth : viewport.viewWidth; }
         function frameHeight() { return qa ? Math.max(W.height, W.height * worldWidth / W.width) : W.height; }
@@ -36,7 +38,9 @@
             canvas.parentElement.classList.toggle('is-portrait', portrait);
             canvas.parentElement.classList.toggle('is-camera', cameraEnabled());
             canvas.parentElement.classList.toggle('has-overview', !qa);
-            canvas.parentElement.style.maxWidth = !qa && !portrait ? frameWidth() + 'px' : '';
+            const maxWidth = !qa && !portrait ? frameWidth() + 'px' : '';
+            canvas.parentElement.style.maxWidth = maxWidth;
+            if (playfield) playfield.style.maxWidth = maxWidth;
             canvas.parentElement.style.setProperty('--tt-map-height', ((canvas.parentElement.clientWidth - 2) * overviewHeight / frameWidth()) + 'px');
             if (!cameraEnabled()) { manual = false; cameraX = 0; cameraY = 0; }
             // Match backing pixels to the displayed size, rather than the whole logical map.
@@ -322,24 +326,60 @@
             const look = LOOKS[role] || LOOKS.walker;
             return { x: W.launchX - THROW_REACH * (look.size || 1), launchY };
         }
-        function person(box, time, thrower, charging) {
+        function throwingPose(model, look) {
+            const angle = (model.angle || 45) * Math.PI / 180;
+            const strength = R.clamp((model.power || 0) / 100, 0, 1);
+            const fired = model.releaseAt != null && model.time >= model.releaseAt;
+            const elapsed = fired ? model.time - model.releaseAt : 0;
+            const motion = !reduceMotion?.matches;
+            const charge = .18 + strength * .82;
+            const windingUp = model.charging || model.releaseAt != null && !fired;
+            const load = fired ? charge * Math.max(0, 1 - elapsed / .12) : windingUp ? charge : 0;
+            const swing = motion ? Math.sin(Math.PI * Math.pow(R.clamp(elapsed / .48, 0, 1), .58)) : 0;
+            const breath = motion && model.aiming && !model.charging ? Math.sin(model.time * 3.3) : 0;
+            const crouch = load * 10 + swing * 5 + breath;
+            const shift = -load * 7 + swing * 12;
+            const lean = -load * .25 + swing * .29 + breath * .025;
+            const handY = -(model.scene.launchY || R.SCENES[model.scene.scene].launchY) / (look.size || 1);
+            const rest = fired ? R.clamp((elapsed - .16) / .32, 0, 1) : Number(!model.aiming && !windingUp);
+            const hand = [
+                THROW_REACH + Math.cos(angle) * swing * 31 - rest * 29,
+                handY - Math.sin(angle) * swing * 34 + rest * (-52 - handY)
+            ];
+            return { crouch, shift, lean, hand, counter: load - swing, lookUp: Math.sin(angle) * -.22 - swing * .16 };
+        }
+
+        function person(box, time, motion) {
             const role = box.role || box.id, look = LOOKS[role] || LOOKS.walker;
             const pick = value => Array.isArray(value) ? value[box.player === 1 ? 1 : 0] : value;
             const shirt = pick(look.shirt), sleeveFar = shade(shirt, .82);
-            const pose = thrower ? 'throw' : box.waiting ? 'rest' : look.pose || 'rest';
-            const stride = thrower || box.waiting || box.working ? 0 : Math.sin(time * 5) * 9;
+            const pose = box.waiting ? 'rest' : look.pose || 'rest';
+            const stride = motion || box.waiting || box.working ? 0 : Math.sin(time * 5) * 9;
+            const { crouch = 0, shift = 0, lean = 0 } = motion || {};
+            const c = Math.cos(lean), s = Math.sin(lean);
+            function upper(x, y) {
+                return [shift + x * c - (y + 42) * s, -42 + crouch + x * s + (y + 42) * c];
+            }
+            function leg(x, foot, colour, shoe) {
+                const hip = upper(x, -42);
+                const knee = motion ? [(hip[0] + foot) / 2 + crouch * .6, -25 + crouch / 2] : null;
+                line(knee ? [hip, knee, [foot, -6]] : [hip, [foot, -6]], colour, 10);
+                rect(foot - 5, -8, 17, 8, shoe, [3, 5, 2, 2]);
+            }
             ctx.save(); ctx.translate(box.x, W.floor); if (look.size) ctx.scale(look.size, look.size);
             ctx.fillStyle = '#263e3420'; ctx.beginPath(); ctx.ellipse(0, 4, 27, 6, 0, 0, Math.PI * 2); ctx.fill();
             // Far side, darker: leg and arm behind the torso.
-            line([[-1, -42], [-3 - stride, -6]], shade(PANTS, .85), 10); rect(-8 - stride, -8, 17, 8, shade(SHOES, .85), [3, 5, 2, 2]);
-            const far = pose === 'throw' ? [[-8, -64], [-15, -56]] : pose === 'hold' ? [[9, -66], [look.holdX - 5, look.holdY]]
+            leg(-1, motion ? -11 : -3 - stride, shade(PANTS, .85), shade(SHOES, .85));
+            const far = motion ? [upper(-10, -64), upper(-22 - motion.counter * 12, -57 - motion.counter * 18)]
+                : pose === 'hold' ? [[9, -66], [look.holdX - 5, look.holdY]]
                 : pose === 'overhead' ? [[4, -103], [6, -128]] : pose === 'push' ? [[look.handX - 5, -66], [look.handX - 2, -60]]
                 : pose === 'broom' && box.carrying ? [[-12, -62], [-24, -55]] : [[-5, -64], [-9, -51]];
-            arm([-1, -79], far[0], far[1], sleeveFar, SKIN_FAR);
+            arm(upper(-1, -79), far[0], far[1], sleeveFar, SKIN_FAR);
             if (pose === 'broom' && box.carrying) { ctx.fillStyle = '#718878'; ctx.beginPath(); ctx.ellipse(-32, -31, 18, 25, -.15, 0, Math.PI * 2); ctx.fill(); }
+            leg(3, motion ? 14 : 4 + stride, PANTS, SHOES);
+            ctx.save();
+            ctx.translate(shift, -42 + crouch); ctx.rotate(lean); ctx.translate(0, 42);
             if (look.detail === 'backpack') rect(-21, -83, 11, 30, shade(look.hatColor, .85), 4);
-            // Near leg, hips, torso.
-            line([[3, -42], [4 + stride, -6]], PANTS, 10); rect(-1 + stride, -8, 17, 8, SHOES, [3, 5, 2, 2]);
             rect(-11, -50, 23, 12, PANTS, 4);
             rect(-3, -91, 7, 8, SKIN_FAR);
             rect(-12, -86, 25, 49, shirt, [11, 11, 7, 7]);
@@ -359,28 +399,29 @@
             } else if (look.detail === 'star') {
                 circle(6, -64, 5.5, '#eed38f'); circle(6.5, -64.5, 1.8, '#77765a');
             } else if (look.detail === 'backpack') line([[-6, -85], [-2, -58]], shade(look.hatColor, .7), 3);
-            ctx.save(); ctx.translate(1, -101); head(look, pick(look.hatColor)); ctx.restore();
+            ctx.save(); ctx.translate(1, -101); if (motion) ctx.rotate(motion.lookUp); head(look, pick(look.hatColor)); ctx.restore();
+            ctx.restore();
             // Near arm, on top of everything.
-            const lift = charging ? 5 : 0, sway = box.working ? Math.sin(time * 8) * 9 : 0;
+            const sway = box.working ? Math.sin(time * 8) * 9 : 0;
             if (pose === 'broom') {
                 line([[25, -70], [42 + sway, -4 - (box.working ? box.reach || 0 : 0)]], '#987b55', 4);
                 rect(29 + sway, -7, 29, 7, '#a5b58a', 3);
             }
-            // The throwing hand holds the trash exactly at the launch point (see throwerStand()).
-            const handY = -(box.launchY || 102) / (look.size || 1);
-            const near = pose === 'throw' ? [[THROW_REACH - 12, handY + 12 - lift], [THROW_REACH, handY - lift]] : pose === 'hold' ? [[13, -64], [look.holdX, look.holdY]]
+            // While aiming, the hand meets the trash at the physics launch point.
+            const near = motion ? [[motion.hand[0] * .54 - motion.counter * 12,
+                (motion.hand[1] - 79 + crouch) / 2 + 13 + motion.counter * 12], motion.hand]
+                : pose === 'hold' ? [[13, -64], [look.holdX, look.holdY]]
                 : pose === 'overhead' ? [[24, -95], [25, -128]] : pose === 'push' ? [[look.handX - 2, -66], [look.handX, -60]]
                 : pose === 'broom' ? [[13, -60], [25, -66]] : [[4, -63], [6, -50]];
-            arm([1, -79], near[0], near[1], shirt, SKIN);
+            arm(upper(1, -79), near[0], near[1], shirt, SKIN);
             ctx.restore();
         }
-        function drawPlayer(box, time, thrower, charging) {
-            if (!root.document) { person(box, time, thrower, charging); return; }
-            // Throwers and waiting players have a fixed pose (no walking stride).
-            const key = [box.role, box.player, thrower, charging, box.launchY].join(':');
+        function drawWaitingPlayer(box, time) {
+            if (!root.document) { person(box, time); return; }
+            const key = [box.role, box.player].join(':');
             let sprite = personLayers.get(key);
             if (!sprite) {
-                sprite = layer(-32, W.floor - 136, 80, 148, () => person({ ...box, x: 0 }, time, thrower, charging));
+                sprite = layer(-32, W.floor - 136, 80, 148, () => person({ ...box, x: 0 }, time));
                 personLayers.set(key, sprite);
             }
             blit(sprite, box.x - 32, W.floor - 136);
@@ -845,12 +886,13 @@
             scene.bins.forEach(b => drawBin(b, false));
             if (model.players === 2 && visible(22, 80)) {
                 ctx.save(); ctx.translate(22, W.floor); ctx.scale(.78, .78); ctx.translate(-22, -W.floor);
-                drawPlayer({ x: 22, player: 1 - model.active, waiting: true, role: scene.thrower }, model.time, false, false); ctx.restore();
+                drawWaitingPlayer({ x: 22, player: 1 - model.active, waiting: true, role: scene.thrower }, model.time); ctx.restore();
                 text(model.playerLabels[1 - model.active], 23, W.floor + 27, 14, '#38564d', 'center');
             }
             if (visible(73, 100)) {
                 const stand = throwerStand(scene.thrower, scene.launchY || layout.launchY);
-                drawPlayer({ x: stand.x, launchY: stand.launchY, player: model.active, role: scene.thrower }, model.time, true, model.charging);
+                const look = LOOKS[scene.thrower] || LOOKS.walker;
+                person({ x: stand.x, player: model.active, role: scene.thrower }, model.time, throwingPose(model, look));
                 text(model.playerLabels[model.active], 73, W.floor + 27, 15, model.active ? '#47638b' : '#2e6657', 'center');
             }
             if (model.aiming && visible(W.launchX, 80)) {

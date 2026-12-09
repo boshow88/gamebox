@@ -176,7 +176,9 @@
         state.won = false;
         // Undoing out of a solved board reverses the win chrome and resumes
         // the clock; the solve stays logged once.
-        if (wasWon) shell.clearWin();
+        if (wasWon) {
+            shell.clearWin();
+        }
         clearHint();
         cancelViolationTimer();
         recomputeViolations();
@@ -563,6 +565,7 @@
         if (state.hint && !isHintCell(r, c)) return;
         const cur = state.placements[r][c];
         if (cur === next) return;
+        shell.recordMove();
         // First real change of this gesture → snapshot the pre-gesture board
         // once, so the whole drag/tap undoes in a single step.
         if (!gestureDirty) { pushUndo(); gestureDirty = true; }
@@ -1287,9 +1290,7 @@
         shell.start();
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
-    } else {
-        init();
-    }
+    // Boot once the page is parsed, not at DOMContentLoaded (which also waits for
+    // module scripts): the game is drawn in the first frame.
+    PC.whenParsed(init);
 })();

@@ -2,8 +2,6 @@
 'use strict';
 const accountStub = `
 const query = new URLSearchParams(location.search), callbacks = [], noticeCallbacks = [];
-const createHub = window.GameBoxNotifications.create;
-window.GameBoxNotifications.create = options => { const hub = createHub(options); window.testNoticeHub = hub; return hub; };
 let user = { uid: query.get('testAccount') || 'player-a', name: 'Alex', email: 'alex@example.com', anon: false };
 const key = 'feedback-browser-fixture';
 function records() { return JSON.parse(localStorage.getItem(key) || '[]'); }
@@ -111,7 +109,7 @@ function dots(doc, active) {
  d.getElementById('drawer-feedback-mine').click();
  await until(()=>d.querySelector('.feedback-unread-tab'),'unread tab');
  if (!d.querySelector('.feedback-unread-tab').classList.contains('has-unread')) throw Error('Unread tab lacks the nested indicator');
- let unreadTab=d.querySelector('.feedback-unread-tab'); const unreadSize=unreadTab.getBoundingClientRect();
+ let unreadTab=d.querySelector('.feedback-unread-tab'); const unreadSize={width:unreadTab.offsetWidth};   // layout width: the dialog's scale-in animation may still be running
  if (w.getComputedStyle(unreadTab).paddingRight!==w.getComputedStyle(unreadTab).paddingLeft) throw Error('Unread tab reserves extra horizontal badge space');
  d.querySelector('.feedback-unread-tab').click();
  unreadTab=d.querySelector('.feedback-unread-tab');
@@ -127,7 +125,7 @@ function dots(doc, active) {
  await until(()=>d.getElementById('feedback-notification').hidden,'read acknowledgement');
  dots(d,false);
  if (d.querySelector('.feedback-unread-tab').classList.contains('has-unread')) throw Error('Unread tab indicator remained after all replies were read');
- if (Math.abs(unreadTab.getBoundingClientRect().width-unreadSize.width)>.5) throw Error('Acknowledging replies changed unread tab width');
+ if (unreadTab.offsetWidth!==unreadSize.width) throw Error('Acknowledging replies changed unread tab width');
  // A future announcements feature can use the same tree without controlling the menu.
  const hub=w.testNoticeHub, announcement=hub.source('announcements','menu');
  const announcementButton=d.createElement('button'); announcementButton.textContent='Announcements'; announcementButton.className='drawer-item'; d.getElementById('drawer').append(announcementButton);
@@ -247,4 +245,17 @@ function dots(doc, active) {
  document.getElementById('result').textContent='PASS: private feedback UI, collapsed admin editors, preserved drafts, structured metadata, admin shared notifications and viewport acknowledgement, bounded queue, listener/write failures, background lifecycle, nested independent dots, replies, account isolation, bilingual labels and mobile layout.';
 })().catch(error=>{document.getElementById('result').textContent='FAIL: '+error.stack;});
 </script>`;
-module.exports = { accountStub, runner };
+// Expose the launcher's notification hub as window.testNoticeHub. The launcher
+// creates it as soon as the page is parsed, before this module stub (served as
+// js/net/net.js) runs, so the hook goes in <head>, ahead of js/notifications.js.
+const noticeHubHook = `<script>(function () {
+    var api;
+    Object.defineProperty(window, 'GameBoxNotifications', { configurable: true, get: function () { return api; }, set: function (value) {
+        var create = value.create;
+        value.create = function (options) { var hub = create(options); window.testNoticeHub = hub; return hub; };
+        api = value;
+    } });
+})();</script>`;
+const fixedClock = require('./birthday-browser-fixtures.js').fixedClock + noticeHubHook;
+
+module.exports = { accountStub, runner, fixedClock };

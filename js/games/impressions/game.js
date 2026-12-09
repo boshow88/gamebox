@@ -110,6 +110,7 @@
         var localNow = options.now || function () { return performance.now(); };
         var seedSource = options.seedSource || function () { return crypto.getRandomValues(new Uint32Array(1))[0]; };
         var listeners = new AbortController(), destroyed = false, timer = null, wheels = [];
+        var analyticsRun, analyticsMatch;
         var phase = 'idle', round = 0, question = null, timeline = null, result = null;
         var draft = Categories.initialAnswer({ type: Categories.forRound(config.categoryMode, 1, config.selectionVersion) }, config), locked = null, resultAt = 0, reason = null;
         var localConfig = config, shared = null, sharedKey = null, autoAttempted = false, ticking = false, localProgression = null;
@@ -369,6 +370,7 @@
             if(localProgression&&localConfig.challengeVersion===1)localProgression=Match.settlePractice(localProgression,question,round,timeline,locked,reason,stamp,config);
             else if (localProgression) localProgression.difficultyState = Progression.observe(localProgression.difficultyState, question.type, round,
                 [{ human: true, accepted: true, valid: result.valid, score: result.score }], localConfig.adaptive);
+            analyticsRun?.finish();
             setPhase('results');
             practiceResultSerial++;practiceResultListeners.forEach(function(fn){try{fn({phase:'results',serial:practiceResultSerial,round:round,question:question,config:config,result:result,answer:locked,name:t('impressionsYou')});}catch(_){/* Review cannot affect a completed practice grade. */}});
             observePlaytest('round', function () { return { completed: true, mode: 'local', matchId: 'local-' + playtestLocalEpoch, round: round,
@@ -417,6 +419,8 @@
             [dom.targetSwatch, dom.answerSwatch].forEach(function (swatch) { swatch.style.removeProperty('background-color'); });
             text(dom.targetHex, ''); text(dom.answerHex, ''); text(dom.round, String(round).padStart(2, '0'));
             targetDots.clear(); answerDots.clear(); text(get('target-count'), ''); text(get('answer-count'), '');
+            analyticsRun ||= window.GameBoxAnalytics?.createRun();
+            analyticsRun?.start();
             setPhase('prepare'); dom.title.focus({ preventScroll: true }); tick(); return true;
         }
         function submit() {
@@ -523,6 +527,10 @@
                     }
                     if (due === 'results') sharedResult(game);
                     else if ((due === 'answer' || due === 'waiting') && (locked !== null || shared.submitting || !shared.active)) due = 'waiting';
+                    analyticsMatch ||= window.GameBoxAnalytics?.createMatch();
+                    var participating = shared.active && game.status !== 'over';
+                    analyticsMatch?.sync(game.matchId, participating ? 1 : 0,
+                        participating && ['prepare', 'memorize', 'answer'].includes(due));
                     setPhase(due);
                     if (game.phase === 'results' && game.status !== 'over') {
                         remaining = Math.max(0, game.resultsUntil - stamp); duration = game.config.timing.resultsMs;
@@ -546,6 +554,8 @@
             if (destroyed) return;
             var game = context && context.game, key = game ? game.matchId + ':' + game.round + ':' + game.questionId : 'lobby';
             var changed = key !== sharedKey || !shared;
+            if (!game) analyticsMatch?.sync(null, 0, false);
+            if (context) analyticsRun?.finish();
             shared = context;
             root.dataset.mode = context ? 'online' : 'local';
             if (!context) { sharedKey = null; config = localConfig; round = 0; text(dom.round, '01'); resetView(); tick(); return; }
@@ -591,7 +601,7 @@
             enableAudio: enableAudio, confirmAudio:audioSetup.confirm, audioReady: pitchView.ready, audioReadiness:audioSetup.state, audioPanel:audioPanel,showAudioSetup:showAudioSetup,audioSetupRequested:function(){return audioSetupRequested;},canReviewAudio:function(){return ['idle','results'].includes(phase)||shared&&!shared.game;}, setAudioSetupHandler:function(fn){audioSetupHandler=fn;}, onAudioChange:function(fn){audioListeners.add(fn);return function(){audioListeners.delete(fn);};},onPracticeResult:function(fn){practiceResultListeners.add(fn);return function(){practiceResultListeners.delete(fn);};},stopAudio: pitchView.stop,
             snapshot: function () { return JSON.parse(JSON.stringify({ phase: phase, round: round, question: question,
                 timeline: timeline, draft: draft, answer: locked, result: result, reason: reason, shared: !!shared, categoryMode: config.categoryMode, progression: localProgression, audio: pitchView.state() })); },
-            destroy: function () { destroyed = true;clearInterval(audioHealthTimer);audioSetup.destroy();audioListeners.clear();practiceResultListeners.clear();playtestObserver = null; stopTimer(); pitchView.destroy(); groupsView.destroy(); colorView.destroy(); wheels.forEach(function (wheel) { wheel.setDisabled(true); wheel.destroy(); }); if (quantityWheel) quantityWheel.destroy(); dotPreview.clear(); targetDots.clear(); answerDots.clear(); listeners.abort(); unsubscribe(); } };
+            destroy: function () { analyticsRun?.finish(); analyticsMatch?.sync(null, 0, false); destroyed = true;clearInterval(audioHealthTimer);audioSetup.destroy();audioListeners.clear();practiceResultListeners.clear();playtestObserver = null; stopTimer(); pitchView.destroy(); groupsView.destroy(); colorView.destroy(); wheels.forEach(function (wheel) { wheel.setDisabled(true); wheel.destroy(); }); if (quantityWheel) quantityWheel.destroy(); dotPreview.clear(); targetDots.clear(); answerDots.clear(); listeners.abort(); unsubscribe(); } };
     }
     window.ImpressionsGame = { create: create, defaults: DEFAULTS };
     function init() {
@@ -599,6 +609,7 @@
         if (window.ImpressionsOnline) window.ImpressionsOnline.create({ root: document.getElementById('impressions-game'), view: local });
         try { if (window.ImpressionsPlaytestUI) window.ImpressionsPlaytestUI.mount(local); } catch (_) { /* Optional diagnostics cannot prevent game initialization. */ }
     }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
-    else init();
+    // Boot once the page is parsed, not at DOMContentLoaded (which also waits for
+    // module scripts): the game is drawn in the first frame.
+    AC.whenParsed(init);
 })();

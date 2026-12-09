@@ -3,36 +3,60 @@
 .feedback-notification[hidden], .feedback-notification-error[hidden] { display: none; }
 .feedback-notification-error { margin: 0; color: var(--text-secondary); font-size: 12px; line-height: 1.6; }
 .feedback-toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 360px) { .feedback-toolbar .feedback-action { padding: 8px 10px; } }   /* three tabs stay on one line */
 .feedback-action { min-height: 40px; padding: 8px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-elevated); color: var(--text-primary); font: inherit; font-size: 13px; cursor: pointer; }
 .feedback-action.primary, .feedback-action[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 .feedback-action:disabled { opacity: .55; cursor: wait; }
 .feedback-action:focus-visible, .feedback-reply summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.feedback-list { display: grid; gap: 14px; }
-.feedback-inbox .fb-item { gap: 10px; min-width: 0; background: var(--bg-card); }
+.feedback-list { display: grid; gap: 8px; transition: opacity 160ms ease; }
+/* Dim only when a load is slow enough to notice; fast loads swap without a flash. */
+.feedback-list.is-loading { opacity: .45; transition-delay: 120ms; }
+.feedback-status.is-quiet { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.feedback-inbox .fb-item { gap: 6px; min-width: 0; padding: 10px 12px; background: var(--bg-card); }
 .feedback-inbox .fb-meta { margin: 0; overflow-wrap: anywhere; }
 .feedback-inbox .fb-meta.notification-indicator { padding-right: 14px; }
 .feedback-inbox .fb-meta.notification-indicator.has-unread::after { top: 6px; right: 1px; transform: none; }
 .feedback-status { margin: 0; min-height: 20px; color: var(--text-secondary); font-size: 13px; line-height: 1.6; }
-.feedback-reply { padding: 10px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-elevated); }
-.feedback-reply summary { color: var(--accent); cursor: pointer; font-size: 13px; overflow-wrap: anywhere; }
-.feedback-reply h3 { margin: 12px 0 8px; font-size: 13px; color: var(--text-primary); }
-.feedback-reply .fb-meta { margin-top: 8px; }
+.feedback-reply { padding: 10px 12px; border: 0; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--text-muted) 10%, transparent); }
+.feedback-reply summary { width: fit-content; max-width: 100%; color: var(--accent); cursor: pointer; font-size: 12.5px; line-height: 1.8; overflow-wrap: anywhere; }
+.fb-reply-body { display: grid; gap: 4px; margin-top: 4px; padding: 2px 0 2px 10px; border-left: 2px solid var(--accent); }
+.feedback-inbox .fb-text { font-size: .88rem; line-height: 1.55; }
+/* Long notes show four lines until expanded. */
+.feedback-inbox .fb-text.is-clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.fb-more { justify-self: start; align-self: flex-start; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 12px; line-height: 1.6; cursor: pointer; }
+.fb-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Header line: [admin: author] [state][kind][game] date. */
+.feedback-inbox .fb-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; line-height: 1.5; }
 .feedback-reply-form { display: grid; gap: 10px; padding-top: 10px; border-top: 1px solid var(--border-color); }
+.feedback-admin-reply { padding: 0; }
 .feedback-reply-form label { display: grid; gap: 8px; font-size: 13px; color: var(--text-secondary); }
 .feedback-reply-form button { justify-self: start; }
 .feedback-reply-form .feedback-input { background: var(--bg-elevated); }
 .feedback-inbox .fb-text { overflow-wrap: anywhere; }
 
-/* Admin cards keep context visible while reply editors stay compact until opened. */
-.fb-admin-meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+/* Admin cards: header and resolve/delete share the first row; the reply editor
+   is a one-line toggle until opened. */
+.feedback-inbox .fb-item.fb-admin { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; }
+.fb-admin > * { grid-column: 1 / -1; }
+.fb-admin > .fb-admin-meta { grid-column: 1; grid-row: 1; }
+.fb-admin > .fb-actions { grid-column: 2; grid-row: 1; align-self: start; margin: 0; gap: 10px; }
+.fb-admin .fb-resolved { min-height: 24px; }
+.fb-admin .fb-del { align-self: center; }
 .fb-author { min-width: 0; color: var(--text-secondary); font-weight: 600; }
-.fb-date { color: var(--text-muted); }
-.fb-tags { display: flex; flex-wrap: wrap; gap: 6px; }
-.fb-tag { max-width: 100%; padding: 3px 7px; border-radius: var(--radius-sm); background: var(--bg-elevated); color: var(--text-secondary); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
-.fb-state { border: 1px solid var(--border-color); }
-.is-resolved .fb-state { color: var(--accent); border-color: var(--accent); }
+.fb-date { color: var(--text-muted); white-space: nowrap; }
+.fb-tags { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.fb-tag { max-width: 100%; padding: 3px 8px; border-radius: 999px; background: color-mix(in srgb, var(--text-muted) 16%, transparent); color: var(--text-secondary); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
+.fb-state { background: transparent; box-shadow: inset 0 0 0 1px var(--border-color); }
+.is-resolved .fb-state { color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .feedback-admin-reply summary { min-height: 24px; line-height: 1.8; }
 .fb-reply-state { margin-left: 8px; color: var(--text-secondary); font-size: 11px; }
 .feedback-admin-reply .feedback-reply-form { margin-top: 10px; }
 .feedback-admin-reply:not([open]) > .feedback-reply-form { display: none; }
 .feedback-status:empty { display: none; }
+/* Narrow screens: resolve/delete move under the note instead of squeezing the header. */
+@media (max-width: 520px) {
+    .feedback-toolbar { gap: 6px; }
+    .feedback-action { min-height: 36px; padding: 6px 10px; }
+    .fb-admin > .fb-admin-meta, .fb-admin > .fb-actions { grid-column: 1 / -1; grid-row: auto; }
+    .fb-admin > .fb-actions { justify-content: flex-start; }
+}

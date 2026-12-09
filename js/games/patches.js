@@ -1014,7 +1014,10 @@
             willChange = w * h >= 2
                 && cluesInBox(d.minR, d.minC, d.maxR, d.maxC).count === 1;
         }
-        if (willChange) pushUndo();
+        if (willChange) {
+            shell.recordMove();
+            pushUndo();
+        }
 
         if (!d.moved) {
             if (placementIndexUnder(d.sr, d.sc) >= 0) {
@@ -1171,9 +1174,7 @@
         shell.start();
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
-    } else {
-        init();
-    }
+    // Boot once the page is parsed, not at DOMContentLoaded (which also waits for
+    // module scripts): the game is drawn in the first frame.
+    PC.whenParsed(init);
 })();

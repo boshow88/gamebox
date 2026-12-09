@@ -2,6 +2,7 @@
 // node tools/trash-toss/performance-check.js [--revision=7f094e8] [--output=/tmp/report.json]
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), http = require('node:http');
+const devtoolsPort=require('../helpers/devtools-port.js');
 const { spawn, execFileSync } = require('node:child_process');
 const root = path.resolve(__dirname, '../..'), args = process.argv.slice(2);
 const option = (name, fallback) => args.find(arg => arg.startsWith('--' + name + '='))?.split('=').slice(1).join('=') || fallback;
@@ -81,9 +82,9 @@ function instrument(relative, body) {
         let diagnostics=''; browser.stderr.on('data',chunk=>{diagnostics+=chunk;});
         const pause = ms => new Promise(resolve=>setTimeout(resolve,ms));
         const portFile=path.join(profile,'DevToolsActivePort');
-        for(let i=0;!fs.existsSync(portFile)&&i<150;i++) await pause(100);
-        if(!fs.existsSync(portFile)) throw Error(diagnostics.slice(-2000));
-        const port=fs.readFileSync(portFile,'utf8').split('\n')[0];
+        for(let i=0;!devtoolsPort(portFile)&&i<150;i++) await pause(100);
+        if(!devtoolsPort(portFile)) throw Error(diagnostics.slice(-2000));
+        const port=devtoolsPort(portFile)[0];
         const tabs=await(await fetch('http://127.0.0.1:'+port+'/json/list')).json();
         socket=new WebSocket(tabs.find(t=>t.type==='page').webSocketDebuggerUrl);
         await new Promise((resolve,reject)=>{socket.onopen=resolve;socket.onerror=reject;});

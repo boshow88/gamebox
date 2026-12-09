@@ -10,5 +10,11 @@
     "database": { "port": 9008 },
     "firestore": { "port": 8088 },
     "ui": { "enabled": false }
-  }
+  },
+  "functions": [
+    {
+      "source": "functions/site-analytics",
+      "codebase": "site-analytics"
+    }
+  ]
 }

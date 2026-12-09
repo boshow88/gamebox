@@ -77,8 +77,18 @@
 
     function idx(r, c) { return r * state.N + c; }
 
+    // Same shape as Queens / Hashi: report progress and await the next paint, so the
+    // page stays responsive (and the page transition into Guards can play) while
+    // up to hardCap candidates are tried. A null callback ran them all in one block.
     async function generatePuzzle(size, difficulty, seed) {
-        return window.PuzzleGenerators.guards(size, difficulty, seed, null);
+        const progress = PC.progress;
+        const onProgress = progress
+            ? async (fraction) => {
+                progress.setFraction(fraction);
+                await progress.waitNextPaint();
+            }
+            : null;
+        return window.PuzzleGenerators.guards(size, difficulty, seed, onProgress);
     }
 
     function parsePuzzle(p) {
@@ -340,6 +350,7 @@
     }
 
     function afterChange() {
+        shell.recordMove();
         refreshViolationsOnEdit();
         repaint();
         if (!state.won && rulesSatisfied()) {
@@ -638,6 +649,7 @@
         shell.start();
     }
 
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-    else init();
+    // Boot once the page is parsed, not at DOMContentLoaded (which also waits for
+    // module scripts): the game is drawn in the first frame.
+    PC.whenParsed(init);
 })();
