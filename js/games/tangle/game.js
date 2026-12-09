@@ -5,12 +5,12 @@
     Object.assign(AC.i18n.STRINGS.en,{
         tgCoiledCandidate:'Coiled comparison',tgCoiledExisting:'Existing Coiled',tgCoiledReturn3:'Previous · 15 + 3',tgCoiledReturn4:'Previous · 14 + 4',tgCoiledConstructive13:'Constructive · 13 + 5',tgCoiledConstructive14:'Constructive · 14 + 4',
         tgCoiledCompare:'Fixed-scale front / side / top / debug comparison',tgCoiledNote:'Constructive candidates keep a tight central coil; their ends and returns still differ. Dense shapes can lock in Reshape; try Sliding or release a hold. Choose one, then New tangle. Only candidates legal at this thickness are listed. Existing Coiled remains the default.',tgCandidateCurrent:name=>`Coiled: ${name}`,
-        tgDragResponse:'Drag response',tgResponsive:'Responsive',tgStandardResponse:'Standard',tgResponseNote:'Small drags stay precise. Responsive uses extra bounded work for large drags; blocked motion still respects geometry.',tgEffort:'Clock ticks / extra solver steps',
+        tgDragResponse:'Drag response',tgResponsive:'Enhanced',tgStandardResponse:'Standard',tgResponseNote:'Small drags stay precise. Enhanced uses extra bounded work for large drags; blocked motion still respects geometry.',tgEffort:'Clock ticks / extra solver steps',
         tgInitialShape:'Initial shape',tgCategory:'Category',tgOriginal:'Original',tgCoiled:'Coiled',tgExtended:'Extended',tgFreeform:'Freeform',tgSurprise:'Surprise me',tgSeed:'Seed',tgShuffle:'Shuffle',tgCancel:'Cancel',tgGenerating:'Generating… You can cancel; your current shape is preserved.',tgGenerateFailed:'No shape for this combination. Coiled / Original: 18 only; Extended: 4, 8, 12, 16, 18, 20, 24, 32; Freeform: those counts except 4. Your current shape is preserved.',tgShapeCurrent:(category,seed)=>`Current: ${category} · Seed ${seed}`,
         tgGeneration:'Generator version / elapsed ms / accepted proposals',tgShapeQuality:'Initial clearance / spread / elongation / planarity',
         tgShapeVariants:'Existing Coiled has one shape per thickness range: compact up to 150%, original above 150%. Coiled choices do not use Shuffle. Other Extended counts have one variant; choose Freeform for more variation.',
         tgFeel:'Experimental feel',tgPreset:'Preset',tgCustom:'Custom',tgResistance:'Joint resistance',tgFriction:'Surface friction',tgLocality:'Local deformation preference',tgFeelNote:'Experimental kinematic controls, not validated physical friction. Applies to Reshape; surface friction requires Sliding. Controls influence each other.',
-        tgThickness:'Tube thickness',tgStandard:'Standard thickness',tgThicknessBlocked:'That thickness overlaps the current or saved shape. Use a smaller value, or choose Original first, change thickness, then generate a new shape.',
+        tgThickness:'Thickness',tgStandard:'Reset thickness',tgThicknessBlocked:'That thickness overlaps the current or saved shape. Use a smaller value, or choose Original first, change thickness, then generate a new shape.',
         tgAdvanced:'Advanced settings',tgQuickMouse:'Drag a curve to play. Shift-click to pin; right-drag to orbit. Scroll to zoom, or hold a curve and scroll to move it in depth.',tgQuickTouch:'Grab with one or more fingers. Drag empty space to turn the view; pinch empty space to zoom.',
         tgSliding:'Reshape + Sliding',tgSlidingHelp:'Reshape with contact sliding assistance. Surfaces resist inward motion while allowing feasible sliding. WIP.',tgContacts:'Contact rows / corrections / residual',tgContactTime:'Contact solver ms',tgSlideSteps:'Sliding / contact steps',tgMode:'Interaction',tgLegacy:'Legacy',tgReshape:'Reshape · experiment',tgMove:'Move',tgMarkers:'Contact markers',
         tgLegacyHelp:'Original direct drag. Switch modes on the same shape, or Reset for the same starting shape.',
@@ -38,7 +38,7 @@
         tgGeneration:'產生器版本／耗時毫秒／接受提案',tgShapeQuality:'起始間隙／分布半徑／長寬比／平面偏差',
         tgShapeVariants:'既有盤繞型依粗度固定造型：150%以下採緊密型，超過150%保留原型。所有盤繞選項均不使用隨機切換。非18段的展開型只有一種；想要更多變化，可選自由造型。',
         tgFeel:'實驗手感',tgPreset:'預設組合',tgCustom:'自訂',tgResistance:'關節轉動阻力',tgFriction:'接觸摩擦',tgLocality:'局部形變偏好',tgFeelNote:'這是運動學近似，並非已驗證的真實摩擦。適用於 Reshape；接觸摩擦需使用 Sliding。各項設定會相互影響。',
-        tgThickness:'管體粗度',tgStandard:'恢復標準粗度',tgThicknessBlocked:'這個粗度會讓目前或保存的造型重疊。請降低粗度，或先選原始造型、調整粗度，再建立新造型。',
+        tgThickness:'粗細',tgStandard:'恢復預設粗細',tgThicknessBlocked:'這個粗度會讓目前或保存的造型重疊。請降低粗度，或先選原始造型、調整粗度，再建立新造型。',
         tgAdvanced:'進階設定',tgQuickMouse:'拖曳曲線開始把玩。Shift 點擊可固定抓點，右鍵拖曳旋轉視角。滾輪可縮放；抓住曲線時滾動可前後推拉。',tgQuickTouch:'用一根或多根手指抓住曲線。拖曳空白處旋轉視角，在空白處雙指縮放。',
         tgSliding:'Reshape + Sliding 滑移',tgSlidingHelp:'形變加上接觸滑移輔助。表面會阻擋向內擠壓，允許可行的滑動；仍為實驗功能。',
         tgContacts:'接觸列／修正次數／殘差',tgContactTime:'接觸求解毫秒',tgSlideSteps:'滑移／接觸步數',
@@ -73,7 +73,7 @@
     document.querySelector('[data-i18n="tgCountNote"]').hidden=true;
     form.querySelector('[type="submit"]').hidden=true;
     for(const value of ['baseline','surprise'])el('shape-category').querySelector(`[value="${value}"]`).remove();
-    el('shape-category').value='extended';
+    el('shape-category').value='freeform';
     const loopCount=document.createElement('select');loopCount.id='loop-count';loopCount.setAttribute('aria-label','Segments / 段數');
     el('segment-count').after(loopCount);
     function counts(){
@@ -143,10 +143,10 @@
     function setup(options,record=null){
         const next=S.create(options,record?.state);
         next.setDragResponse(el('drag-response').value);
-        next.setFeel(sim?.feel||S.FEEL_PRESETS.relaxed);
+        next.setFeel(sim?.feel||S.FEEL_PRESETS.comfort);
         next.setMode(el('interaction-mode').value);
         const nextView=view||window.TangleView.create(canvas,next.config);
-        if(view)view.setTube(next.config.tube);
+        if(view)view.setTube(next.config.tube,next.config.topology);
         analyticsRun?.finish();
         input?.dispose();sim=next;view=nextView;shapeRecord=record||(sim.config.topology==='closed'?C.record(sim.config,sim.state,'baseline',0):null);
         view.fit(sim.bodies,true,shapeRecord?.category==='extended');input=window.TangleInput.create(canvas,sim,view,status,recordPlay);
@@ -154,9 +154,10 @@
     }
     function reset(){analyticsRun?.finish();cancelGeneration();input.clear();sim.reset();view.fit(sim.bodies,true,shapeRecord?.category==='extended');last=0;thicknessBlocked=false;restoreControls();}
     let thicknessBlocked=false;
+    function formatThickness(percent){return (Number(percent)/100).toFixed(Number(percent)%10===0?1:2)+'×';}
     function thicknessStatus(){
         el('tube-thickness').value=Math.round(sim.config.tube/(.18*sim.config.radius)*100);
-        el('thickness-value').textContent=el('tube-thickness').value+'%';
+        el('thickness-value').textContent=formatThickness(el('tube-thickness').value);
         el('thickness-error').textContent=thicknessBlocked?t('tgThicknessBlocked'):'';
     }
     function thickness(percent){el('tube-thickness').value=percent;newShape();}
@@ -165,7 +166,7 @@
         el('shape-category').value=shapeRecord?.category||committedCategory;
         el('shape-seed').value=shapeRecord?.seed||0;counts();thicknessStatus();status();
     }
-    let committedCategory='extended';
+    let committedCategory='freeform';
     function markers(){
         const root=el('grab-markers'),nodes=[];
         for(const g of sim.grabs.values()){
@@ -194,7 +195,7 @@
         if(now-debugAt>300&&el('debug').open){debug();debugAt=now;}
         raf=requestAnimationFrame(frame);
     }
-    try{const initial=C.generate({category:'extended',count:18,percent:160,seed:0});setup(initial.config,initial);thicknessStatus();raf=requestAnimationFrame(frame);}catch(error){console.error('[Tangle]',error);fatal('tgWebGL');return;}
+    try{const initial=C.initialDefault();setup(initial.config,initial);restoreControls();raf=requestAnimationFrame(frame);}catch(error){console.error('[Tangle]',error);fatal('tgWebGL');return;}
     el('reset').addEventListener('click',reset);
     function feelStatus(){
         for(const k of ['resistance','friction','locality']){el('feel-'+k).value=sim.feel[k];el('value-'+k).textContent=sim.feel[k].toFixed(2);}
@@ -211,8 +212,8 @@
     el('appearance').addEventListener('change',()=>appearanceControls(true));
     el('appearance-palette').addEventListener('change',()=>appearanceControls());
     el('tube-thickness').addEventListener('change',()=>thickness(Number(el('tube-thickness').value)));
-    el('tube-thickness').addEventListener('input',()=>{el('thickness-value').textContent=el('tube-thickness').value+'%';});
-    el('standard-thickness').addEventListener('click',()=>thickness(100));
+    el('tube-thickness').addEventListener('input',()=>{el('thickness-value').textContent=formatThickness(el('tube-thickness').value);});
+    el('standard-thickness').addEventListener('click',()=>thickness(160));
     el('interaction-mode').addEventListener('change',()=>{input.clear();sim.setMode(el('interaction-mode').value);status();});
     el('show-markers').addEventListener('change',()=>{el('grab-markers').toggleAttribute('hidden',!el('show-markers').checked);});
     el('release').addEventListener('click',()=>input.clear());

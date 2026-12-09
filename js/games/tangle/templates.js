@@ -1,6 +1,9 @@
 /** Validated offline templates; generation provenance in tools/tangle/template-search.cjs and coiled-check.cjs. */
 (function(global){
  global.TangleShapeTemplates={
+  // Frozen generator v2 Freeform, seed 5, 18 segments, 160%. No search at startup.
+  defaultFreeform: {"generatorVersion":2,"seed":5,"category":"freeform","config":{"count":18,"topology":"closed","radius":1,"tube":0.288},"state":{"p":[2.502177546052911,-3.4885854922165156,-3.51575162318092],"u":[1,0,0],"v":[0,1,0],"angles":[2.510604157400513,-2.362732209979753,0.6141704113551029,-4.786680451586364,3.7559822159541634,-0.27932048732883463,5.675330289783926,-3.7286651477379764,1.195426658971598,-1.6597220247687685,1.9575207001112431,-2.254171341708384,4.522000699514478,-5.221293968940813,0.2562082377828359,-6.315008800526589,2.096560384289133]},"details":{"attempts":160,"accepted":145,"startCategory":"extended","startTemplate":1},"quality":{"clearance":0.3643541765553973,"spread":2.4108467415967554,"elongation":1.3614692641375807,"planarity":0.2766268407289946,"eigenvalues":[3.200332836816734,1.7265512127210838,0.8852979619298743]}},
+
   coiledCandidates: {
   "constructive13": {
   "label": "Constructive 13 + 5",

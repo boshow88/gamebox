@@ -107,5 +107,6 @@
             try{base({category:'coiled',percent,candidate});return true;}catch(_){return false;}
         });
     }
-    global.TangleGenerator={VERSION,COUNTS,random,validate,quality,record,reindex,categories,steps,generate,coilQuality,candidates};
+    function initialDefault(){const result=clone(global.TangleShapeTemplates.defaultFreeform);validate(result);return result;}
+    global.TangleGenerator={VERSION,COUNTS,random,validate,quality,record,reindex,categories,steps,generate,coilQuality,candidates,initialDefault};
 })(typeof window==='undefined'?globalThis:window);

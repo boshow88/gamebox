@@ -6,7 +6,26 @@ module.exports=async function({assert,evaluate,resize,open,base,layout,click,sho
  const idle=()=>evaluate(`new Promise((resolve,reject)=>{let n=0;function check(){if(!TanglePrototype.diagnostics().generating)return resolve();if(++n>500)return reject(Error('timeout'));setTimeout(check,10);}check();})`);
  const snapshot=()=>evaluate('JSON.stringify(TanglePrototype.snapshot())');
  const valid=()=>evaluate(`TangleSimulation.validateState(TanglePrototype.snapshot().state,TanglePrototype.snapshot().config)`);
- assert.equal(await evaluate('TanglePrototype.shape().category'),'extended');
+ assert.equal(await evaluate('TanglePrototype.shape().category'),'freeform');
+ assert.equal(await evaluate('document.querySelector("#thickness-value").textContent'),'1.6×');
+ assert.deepEqual(await evaluate('TanglePrototype.feel()'),{resistance:.05,locality:.7,friction:.15});
+ assert.equal(await evaluate('TanglePrototype.diagnostics().dragResponse'),'adaptive');
+ assert.equal(await evaluate('TanglePrototype.diagnostics().mode'),'sliding');
+ const startup=await snapshot(),seed=await evaluate('TanglePrototype.shape().seed');
+ await click('#reset');assert.equal(await snapshot(),startup);assert.equal(await evaluate('TanglePrototype.shape().seed'),seed);
+ await click('#shuffle-shape');await idle();assert.equal(await evaluate('TanglePrototype.shape().seed'),seed+1);await valid();
+ await change('tube-thickness',200);await idle();await click('#standard-thickness');await idle();
+ assert.equal(await evaluate('document.querySelector("#tube-thickness").value'),'160');
+ assert.equal(await evaluate('document.querySelector("#thickness-value").textContent'),'1.6×');
+ // Exercise real touch lifecycle on the shipped dense-ish Freeform/Comfort default.
+ await change('shape-seed',seed);await idle();const touchStartState=await snapshot();
+ for(const count of [5,10]){
+  const points=(await pickPoints(count)).map((p,i)=>({...p,id:i+1,radiusX:2,radiusY:2,force:1}));
+  await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:10});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:points});assert.equal(await evaluate('TanglePrototype.diagnostics().activeGrabs'),count);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:points.map((p,i)=>({...p,x:p.x+(i%2?10:-10),y:p.y+6}))});await pause(150);await valid();
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await click('#reset');assert.equal(await snapshot(),touchStartState);
+ }
  const resources=await evaluate('JSON.stringify(glResources)');
  await cdp.send('HeapProfiler.collectGarbage');const heapBefore=await evaluate('performance.memory?.usedJSHeapSize||0');
  for(const [id,value] of [['shape-category','coiled'],['tube-thickness',150],['shape-category','extended'],['tube-thickness',175],['loop-count',8],['shape-category','freeform'],['shape-category','coiled'],['topology','open'],['segment-count',32],['topology','closed']]){

@@ -28,12 +28,13 @@
     <script src="../js/site-analytics.js" data-analytics-page="tangle" defer></script>
     <link rel="stylesheet" href="../css/page-transition.css">
     <link rel="stylesheet" href="../css/common.css">
+    <link rel="stylesheet" href="../css/arcade.css">
     <link rel="stylesheet" href="../css/tangle.css">
 </head>
 <body data-theme="arcade">
-    <header class="tangle-header">
-        <a class="back" href="../index.html" data-i18n="tgBack">GameBox</a>
-        <div class="identity"><h1>Tangle</h1><span class="prototype" data-i18n="tgPrototype">WIP · Prototype</span></div>
+    <header class="game-topbar tangle-header">
+        <a class="back-link" href="../index.html"><span data-icon="arrow-left" aria-hidden="true"></span><span data-i18n="menu">Menu</span></a>
+        <div class="identity game-title"><h1>Tangle</h1><span class="prototype" data-i18n="tgPrototype">WIP · Prototype</span></div>
         <div id="lang-toggle" class="lang-toggle" role="radiogroup" aria-label="Language">
             <button type="button" data-lang="en" role="radio">EN</button>
             <button type="button" data-lang="zh" role="radio">中</button>
@@ -81,8 +82,8 @@
                         <p id="shape-current"></p>
                         <p data-i18n="tgShapeVariants">Existing Coiled has one shape per thickness range. Coiled choices do not use Shuffle. Other Extended counts have one variant; choose Freeform for more variation.</p>
                     </fieldset>
-                    <label><span data-i18n="tgDragResponse">Drag response</span><select id="drag-response"><option value="adaptive" data-i18n="tgResponsive" selected>Responsive</option><option value="baseline" data-i18n="tgStandardResponse">Standard</option></select></label>
-                    <p data-i18n="tgResponseNote">Small drags stay precise. Responsive uses extra bounded work for large drags; blocked motion still respects geometry.</p>
+                    <label><span data-i18n="tgDragResponse">Drag response</span><select id="drag-response"><option value="adaptive" data-i18n="tgResponsive" selected>Enhanced</option><option value="baseline" data-i18n="tgStandardResponse">Standard</option></select></label>
+                    <p data-i18n="tgResponseNote">Small drags stay precise. Enhanced uses extra bounded work for large drags; blocked motion still respects geometry.</p>
                     <fieldset id="feel-controls">
                         <legend data-i18n="tgFeel">Experimental feel</legend>
                         <label><span data-i18n="tgPreset">Preset</span><select id="feel-preset"><option value="relaxed">Relaxed</option><option value="comfort">Comfort</option><option value="inspired">Realistic-inspired</option><option value="custom" data-i18n="tgCustom">Custom</option></select></label>
@@ -91,8 +92,8 @@
                         <label><span data-i18n="tgLocality">Local deformation preference</span><input id="feel-locality" type="range" min="0" max="1" step=".05" value="0"><output id="value-locality">0</output></label>
                         <p data-i18n="tgFeelNote">Experimental kinematic controls, not validated physical friction. Applies to Reshape; surface friction requires Sliding. Controls influence each other.</p>
                     </fieldset>
-                    <label><span data-i18n="tgThickness">Tube thickness</span><input id="tube-thickness" type="range" min="50" max="250" step="5" value="160"><output id="thickness-value">160%</output><small>50–250% · 5%</small></label>
-                    <button id="standard-thickness" type="button" data-i18n="tgStandard">Standard thickness</button>
+                    <label><span data-i18n="tgThickness">Thickness</span><input id="tube-thickness" type="range" min="50" max="250" step="5" value="160"><output id="thickness-value">1.6×</output><small>0.5–2.5× · 0.05×</small></label>
+                    <button id="standard-thickness" type="button" data-i18n="tgStandard">Reset thickness</button>
                     <label><span data-i18n="tgAppearance">Appearance</span><select id="appearance"></select></label>
                     <label><span data-i18n="tgPalette">Palette</span><select id="appearance-palette"></select><span id="appearance-swatches" aria-hidden="true"></span></label>
                     <p id="thickness-error" role="status"></p>

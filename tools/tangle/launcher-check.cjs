@@ -47,7 +47,7 @@ async function checkLauncher() {
     await clickEl('.wip-gate .go');
     await waitFor('!!window.TanglePrototype', 'Tangle WIP launch');
     assert.equal(await evaluate('TanglePrototype.diagnostics().mode'), 'sliding');
-    await clickEl('a.back');
+    await clickEl('a.back-link');
     await waitFor('document.querySelector(\'a[href="./games/sumbreak.html"]\')', 'return');
     noErrors('Tangle WIP gate');
 }

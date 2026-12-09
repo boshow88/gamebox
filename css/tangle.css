@@ -5,19 +5,16 @@
 }
 
 .tangle-header {
-    min-height: 78px;
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    gap: 16px;
-    padding: 16px 28px;
-    background: linear-gradient(110deg, #281d32, #1b1729 60%, #2a2228);
-    border-bottom: 1px solid #293644;
+    --topbar-control: 44px;
+    min-height: 72px;
+    margin: 0;
+    padding: 12px 28px;
+    background: var(--bg-primary);
+    border-bottom: 1px solid var(--border-color);
 }
 
-.back { justify-self: start; font-size: .875rem; color: #c4d8e4; }
 .identity { display: flex; align-items: center; gap: 14px; }
-.identity h1 { font-size: 1.375rem; letter-spacing: -.04em; }
+.identity h1 { font: inherit; }
 .prototype {
     padding: 4px 8px;
     border: 1px solid #344454;
@@ -27,7 +24,7 @@
     white-space: nowrap;
 }
 .tangle-header .lang-toggle { justify-self: end; }
-.tangle-header .lang-toggle button { min-height: 44px; font-size: .875rem; }
+.tangle-header .lang-toggle button { min-height: 0; }
 .tangle-header .topbar-actions { justify-self: end; }
 /* ArcadeCommon adds this shared control; Tangle has no audio. */
 .tangle-header .sound-toggle { display: none; }
