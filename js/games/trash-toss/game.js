@@ -625,7 +625,9 @@
     Object.values(fields).forEach(field => field.addEventListener('input', () => { syncSettings(); shell.refreshOverlay(); }));
     $('tt-apply').addEventListener('click', () => {
         if (online && online.inRoom()) return;
-        shell.goIdle(); sync(); if (chosen().mode === 'online' && online) online.open();
+        shell.goIdle(); sync();
+        if (chosen().mode === 'online' && online) online.open();
+        else $('overlay-btn').focus({ preventScroll: true });
     });
     $('tt-ready').addEventListener('click', () => { if (shell.isPlaying()) { phase = 'aim'; sync(); } });
     $('stage').addEventListener('pointerdown', e => {

@@ -111,7 +111,11 @@ fixtures.runner = `<!doctype html><meta charset="utf-8"><pre id="result">RUNNING
   if(JSON.stringify(planned)!==JSON.stringify(expectedPlan))throw Error('Worker strategy differs from rules');
   if(workerStarts!==1||workerMessages!==1||workerErrors||!pulses)throw Error('Real worker did not finish while main-thread timers continued');
  }finally{clearInterval(heartbeat);planner.destroy();}
- w().ArcadeCommon.audio.setMuted(true);d().getElementById('overlay-btn').click();
+ w().ArcadeCommon.audio.setMuted(true);
+ const newGame=d().getElementById('tt-apply'),start=d().getElementById('overlay-btn');
+ newGame.focus();newGame.click();
+ if(d().getElementById('overlay').hidden||d().activeElement!==start)throw Error('New game must focus Start for keyboard activation');
+ start.click();
  w().dispatchEvent(new (w().KeyboardEvent)('keydown',{key:' ',code:'Space'}));
  if(w().__ttTestState().phase!=='charge')throw Error('Real charge input failed');
  const state=w().__ttTestState();

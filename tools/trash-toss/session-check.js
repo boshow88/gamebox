@@ -25,6 +25,7 @@ function fixture(mobile = false) {
         append(...nodes) { this.children.push(...nodes); }
         replaceChildren(...nodes) { this.children = nodes; }
         reportValidity() { return true; }
+        focus() { document.activeElement = this; }
         setPointerCapture() {}
         closest() { return ['tt-mode', 'tt-scene', 'tt-item', 'tt-difficulty', 'tt-angle', 'tt-throw'].includes(this.id) ? this : null; }
         matches() { return false; }
