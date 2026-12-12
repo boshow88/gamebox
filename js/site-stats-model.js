@@ -251,7 +251,7 @@
         return [...merged.values()].sort((a, b) => b.count - a.count || (b.last || 0) - (a.last || 0));
     }
 
-    // stats: { uid: memberStats data }, directory: { uid: registeredMembers data }.
+    // stats: { uid: memberStats data }, directory: { uid: members data }.
     function summarizeMembers(stats, directory = {}) {
         return Object.entries(stats).map(([uid, data]) => {
             let plays = 0, seconds = 0, endings = 0, favourite = null;

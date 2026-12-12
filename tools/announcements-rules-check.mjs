@@ -19,7 +19,7 @@ try {
     await env.clearFirestore();
     await env.withSecurityRulesDisabled(async context => {
         const db = context.firestore();
-        await sdk.setDoc(sdk.doc(db, 'config', 'admins'), { members: { 'admin@example.com': { name: 'Admin' } } });
+        await sdk.setDoc(sdk.doc(db, 'members', 'admin'), { email: 'admin@example.com', name: 'Admin', role: 'admin' });
         await sdk.setDoc(sdk.doc(db, 'profiles', 'a'), { birthday: { month: 1, day: 22 }, games: { darts: { best: 50 } } });
     });
     assert.equal((await sdk.getDoc(index(publicDb))).exists(), false);

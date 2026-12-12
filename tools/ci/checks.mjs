@@ -130,6 +130,7 @@ export const CHECKS = [
     { group: 'database', ms: 3400, cmd: ['tools/room-cleanup-emulator-check.mjs'] },
     { group: 'database', ms: 1000, cmd: ['tools/impressions/rtdb-rules-check.mjs'] },
     { group: 'analytics', ms: 6600, cmd: ['tools/impressions/analytics-emulator-checks.cjs'] },
+    { group: 'analytics', ms: 4000, cmd: ['tools/members/migrate-check.cjs'] },
 ];
 
 export const EXCLUDED = {

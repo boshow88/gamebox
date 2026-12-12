@@ -9,6 +9,7 @@
   "emulators": {
     "database": { "port": 9008 },
     "firestore": { "port": 8088 },
+    "auth": { "port": 9099 },
     "ui": { "enabled": false }
   }
 }

@@ -94,7 +94,7 @@ Forged records, malicious nested identity data, deliberate ID occupation and
 authenticated write abuse remain possible. RTDB's browser trust model is unchanged.
 
 ADC/Admin SDK administration bypasses Rules and needs separately controlled IAM.
-The browser `config/admins` roster does not automatically grant/restrict those
+Browser roles in `members/{uid}` do not automatically grant/restrict those
 credentials. Never embed keys in browser code or commit them. Protect local
 exports with the same retention policy as server data.
 

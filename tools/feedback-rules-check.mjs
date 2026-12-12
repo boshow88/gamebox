@@ -27,7 +27,7 @@ try {
     await env.clearFirestore();
     await env.withSecurityRulesDisabled(async context => {
         const db = context.firestore();
-        await sdk.setDoc(sdk.doc(db, 'config', 'admins'), { members: { 'admin@example.com': { name: 'Admin' } } });
+        await sdk.setDoc(sdk.doc(db, 'members', 'admin'), { email: 'admin@example.com', name: 'Admin', role: 'admin' });
         await sdk.setDoc(ref(db, 'old-a'), { uid: 'player-a', anon: false, text: 'Old submission', at: sdk.Timestamp.fromMillis(1000) });
         await sdk.setDoc(ref(db, 'private-b'), { uid: 'player-b', anon: false, text: 'Private B', at: sdk.Timestamp.fromMillis(2000) });
     });

@@ -572,6 +572,24 @@ Verify a visitor's read marker survives a reload in that browser, and a Google
 account's marker survives a sign-out/sign-in. Another device loads those markers
 at normal profile sync, not through an additional permanent listener.
 
+## Member and role checks
+
+Using the test dependencies and Java/PATH setup from [Feedback checks](#feedback-checks):
+
+```text
+node .cache/feedback-tests/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --config firebase.json --only firestore --project demo-gamebox "node tools/member-rules-check.mjs"
+npm ci --prefix tools/impressions/analytics
+node .cache/feedback-tests/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --config firebase.json --only firestore,auth --project demo-gamebox "node tools/members/migrate-check.cjs"
+```
+
+The rules check covers self-registration as `member`, own-entry reads, admin-only
+role changes that never touch an administrator's own entry, immediate access after
+promotion and demotion, private profiles and the closed retired documents. The
+migration check runs `tools/members/migrate.cjs` against the demo emulators in a
+separate `demo-members` project: dry run, uid lookup through `registeredMembers` and
+Auth, administrators over VIPs, skipped emails, repeat runs that keep roles changed
+since, and cleanup that is refused before migration.
+
 ## Feedback checks
 
 ```text
@@ -687,17 +705,20 @@ shared cleanup-clock wiring after lazy loading, while other games retain their
 page identities. These fixtures supply the current Auth API, including
 `authStateReady()`; delayed restoration must not become an anonymous sign-in.
 Checks also require SDK default Auth initialization, cleanup of obsolete diagnostic
-settings without clearing scores, shared roster reads, server verification,
-transient failures/retries, permission denial, stale A→B→A responses, unsubscribe,
-and failure isolation between Auth, Firestore and RTDB.
+settings without clearing scores, one shared `members/{uid}` read for both role
+checks and member registration (which creates the entry as `member` and never
+writes a role), server verification, transient failures/retries, permission denial,
+stale A→B→A responses, unsubscribe, and failure isolation between Auth, Firestore
+and RTDB.
 
 The browser checks restore identity after 2200 ms, publish Firestore services
 at 2800 ms and hold membership for another 1500 ms. Identity must appear before
 Firestore, unknown identity must never offer sign-in, and pending WIP clicks must
 wait. They verify cancellation, automatic continuation after approval, stable
 admin menus on locale changes, one lookup per identity, explicit retry, account
-changes and logout. Timing fixtures are deliberate delays, not production latency
-measurements.
+changes and logout. Members groups entries by role, grants and removes VIP by row,
+rejects an email that has never signed in and grants a role by email. Timing
+fixtures are deliberate delays, not production latency measurements.
 
 The login browser check covers blocked/cancelled/thrown popup errors, state across
 locale redraws, foreground-only wait/retry/reload, obsolete promise results, late
@@ -715,7 +736,7 @@ isolation. Non-screenshot checks use Chrome's debugging protocol with real frame
 time; virtual-time DOM dumps can stall on asynchronous imports.
 
 For an affected real account, inspect the SDK requests, `arcade-auth-ready`, the
-first `ArcadeAuth.onAuth` callback, `arcade-net-ready`, and `config/admins` read in
+first `ArcadeAuth.onAuth` callback, `arcade-net-ready`, and `members/{uid}` read in
 that account's browser. A signed-out timing sample cannot establish its token
 restoration or server-read latency. Do not share account tokens in diagnostics.
 

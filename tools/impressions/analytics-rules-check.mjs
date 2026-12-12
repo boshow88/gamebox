@@ -12,7 +12,7 @@ const localRequire=createRequire(import.meta.url),A=localRequire('../../js/games
 const a=env.authenticatedContext('alice').firestore(),b=env.authenticatedContext('bob').firestore(),guest=env.authenticatedContext('anon',{firebase:{sign_in_provider:'anonymous'}}).firestore(),anon=env.unauthenticatedContext().firestore(),admin=env.authenticatedContext('owner',{email:'owner@example.com',email_verified:true}).firestore();
 const ref=(db,suffix=id)=>sdk.doc(db,'memoryMatchAnalytics',suffix),data=()=>({...structuredClone(record),createdAt:sdk.serverTimestamp()});
 try{
-    await env.clearFirestore();await env.withSecurityRulesDisabled(async context=>{await sdk.setDoc(sdk.doc(context.firestore(),'config/admins'),{members:{'owner@example.com':{name:'Owner'}}});});
+    await env.clearFirestore();await env.withSecurityRulesDisabled(async context=>{await sdk.setDoc(sdk.doc(context.firestore(),'members/owner'),{email:'owner@example.com',name:'Owner',role:'admin'});});
     await assertFails(sdk.setDoc(ref(anon),data()));console.log('Checking complete eight-actor create.');await assertSucceeds(sdk.setDoc(ref(a),data()));console.log('Eight-actor create accepted.');await assertFails(sdk.setDoc(ref(b),data()));
     await assertFails(sdk.getDoc(ref(a)));await assertFails(sdk.getDocs(sdk.collection(b,'memoryMatchAnalytics')));await assertFails(sdk.updateDoc(ref(a),{captureStatus:'complete'}));await assertFails(sdk.deleteDoc(ref(a)));
     await assertSucceeds(sdk.getDoc(ref(admin)));await assertSucceeds(sdk.getDocs(sdk.collection(admin,'memoryMatchAnalytics')));

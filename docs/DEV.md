@@ -316,7 +316,7 @@ sideways-scrolling or draggable widget on the launcher. The closed drawer is
 focus to its opener. Every launcher dialog is built on
 `openDialog(card, opts)`, and behaves the same way: focus moves in, Tab stays
 inside, Esc and a backdrop click close only the topmost, and focus goes back to the
-opener. `openModal(title, { tall })` (records, admins, the feedback inbox, announcements,
+opener. `openModal(title, { tall })` (records, members, the feedback inbox, announcements,
 birthday settings) adds a titled card with a close button; `confirmCard(...)` builds
 the message + two-button card used by the WIP gate, feedback composer and claim
 prompt. Build new dialogs on these rather than by hand. On touch devices the page behind an open drawer or dialog doesn't scroll.
@@ -476,11 +476,12 @@ profile/feedback/announcement consumers use this event. A Firestore download
 failure does not replace an already available `ArcadeAuth`. Room code and the
 RTDB SDK load only after `await ArcadeNet.rooms.ready()`; see [ROOMS.md](ROOMS.md).
 
-Admin checks share one server-verified `config/admins` read per Auth lifetime.
-Successful results are reused; transient errors discard the failed promise and
-remain retryable. A server `permission-denied` result is ordinary non-membership,
-since only admins can read the roster. `isAdmin({refresh:true})` starts a fresh read
-for an explicit retry. Auth transitions invalidate cached reads and stale results.
+Role checks (`isAdmin`, `isVip`) and `registerMember` share one server-verified read
+of the account's own `members/{uid}` entry per Auth lifetime. Successful results are
+reused; transient errors discard the failed promise and remain retryable. A server
+`permission-denied` result (an unverified email) grants no role.
+`isAdmin({refresh:true})` starts a fresh read for an explicit retry. Auth
+transitions invalidate cached reads and stale results.
 No browser storage hint grants administrative access; Firestore Rules enforce
 actual database authorization.
 
@@ -597,7 +598,7 @@ text to 2000 characters, require a server timestamp and reject unapproved fields
 pre-filled replies and notification/status forgery. A signed-in account may read
 only its own submissions and change only `unread` from true to false. Admins may
 read all, mark handled, replace the reply or delete; they cannot rewrite original
-submissions. Admin membership requires a verified email in `config/admins`.
+submissions. Administrators are verified-email accounts whose `members/{uid}` role is `admin`.
 Lists require a limit no greater than 100. Owner queries include the exact UID;
 Firestore rules are not result filters.
 
@@ -827,16 +828,45 @@ site and real Firebase, benchmarks, tools that need a hand-started browser).
 
 ### WIP gating (the `wip` flag)
 
-A game with `wip: true` stays listed in the launcher. Administrators in
-`config/admins` and VIPs in `vipMembers/{verifiedEmail}` can open it from the
-launcher. Other visitors see the WIP dialog. Removing the flag releases a game
-to everyone. Direct game files remain publicly served by GitHub Pages.
+A game with `wip: true` stays listed in the launcher. Administrators and VIPs can
+open it from the launcher. Other visitors see the WIP dialog. Removing the flag
+releases a game to everyone. Direct game files remain publicly served by GitHub Pages.
 
-Administrators can grant and remove roles in **Members**. Verified accounts are
-listed when the player returns to the homepage with the new version. The
-directory stores email and display name in `registeredMembers/{uid}` and is
-readable as a list by administrators. Game records and personalization continue
-to use each player's private profile.
+### Members and roles
+
+Each signed-in Google account has one entry, `members/{uid} = { email, name, role }`,
+with `role` one of `member`, `vip` or `admin`. The homepage creates the entry as
+`member` on sign-in and keeps the email and name current; it never writes the role.
+Administrators list every entry and change other accounts' roles in **Members**,
+by row or by email. They cannot change their own role, and an email that has never
+signed in cannot be given a role in advance. Rules derive administrator access
+(`isOwner()`) from the same entry. Game records and personalization stay in each
+player's private `profiles/{uid}`, which administrators cannot read. The first
+administrator's role is set by hand in the Firebase console.
+
+Roles used to live in `config/admins` (by email), `vipMembers/{email}` and
+`registeredMembers/{uid}`. `tools/members/migrate.cjs` moves them once, with
+ADC/IAM like the analytics export; nobody else needs to sign in. It finds each
+email's uid in `registeredMembers`, then in Firebase Auth, and only creates missing
+entries, so it is safe to run again. Emails that never signed in are listed and
+skipped. Run it from the repository root, in this order:
+
+```powershell
+npm ci --prefix tools/impressions/analytics
+gcloud auth application-default login
+gcloud auth application-default set-quota-project games-7e19b   # Auth lookups need a quota project
+node tools/members/migrate.cjs --project games-7e19b              # review the plan
+node tools/members/migrate.cjs --project games-7e19b --confirm
+firebase deploy --only firestore:rules --project games-7e19b
+git push origin main                                              # publish the site
+node tools/members/migrate.cjs --project games-7e19b --cleanup    # review, then add --confirm
+```
+
+The script bypasses Rules, so the entries exist before the new rules go live. Deploy
+the rules and the site close together: until both are live, an already-open page
+with the other version sees no roles. That fails closed and ends at the next reload.
+Cleanup deletes the retired documents and refuses to run while any entry is still
+missing.
 
 Canvas convention: render at a fixed logical resolution (Colour Ladder
 uses 600×760 portrait, capped/centred via a `.stage-wrap { max-width }`

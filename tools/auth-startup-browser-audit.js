@@ -25,16 +25,15 @@ const account = window.ArcadeAuth = {
 window.dispatchEvent(new CustomEvent('arcade-auth-ready'));
 setTimeout(() => window.setTestUser({uid: 'admin-a', email: 'admin@example.test', name: 'Test Admin', photo: 'https://example.invalid/avatar.png', anon: false}), 2200);
 setTimeout(() => {
- const members = [
-  {email:'player@example.test', name:'Player'},
-  {email:'tester@example.test', name:'Tester'},
- ];
- const vips = new Map([['tester@example.test', members[1]]]);
+ const members = new Map([
+  ['admin-a', {uid:'admin-a', email:'admin@example.test', name:'Test Admin', role:'admin'}],
+  ['player', {uid:'player', email:'player@example.test', name:'Player', role:'member'}],
+  ['tester', {uid:'tester', email:'tester@example.test', name:'Tester', role:'vip'}],
+ ]);
  window.ArcadeNet = { ...account,
   isAdmin: () => new Promise((resolve, reject) => { record('admin-query'); adminRequests.push({uid:user.uid,resolve,reject}); }),
-  getMemberDirectory: async () => ({ admins: {'admin@example.test': {name:'Test Admin'}}, members, vips: [...vips.values()] }),
-  vipAdd: async (email, name) => { vips.set(email, {email, name}); },
-  vipRemove: async email => { vips.delete(email); },
+  getMemberDirectory: async () => [...members.values()].map(member => ({...member})),
+  setMemberRole: async (uid, role) => { members.get(uid).role = role; },
   profile: { get: async () => ({recordsMigratedAt: Date.now()}), save: async () => {} }, field: {delete: () => null},
  };
  record('net-ready'); window.dispatchEvent(new CustomEvent('arcade-net-ready'));
@@ -121,6 +120,11 @@ async function until(test, label) { for (let i = 0; i < 1800; i++) { if (test())
  const remove = groups()[1].querySelector('[aria-label$="player@example.test"]');
  remove.click(); remove.click();
  await until(() => groups()[2].textContent.includes('Player'), 'VIP removal');
+ const form = () => d.querySelector('.wip-gate .admin-add');
+ form().querySelector('input').value = 'nobody@example.test'; form().requestSubmit();
+ await until(() => d.querySelector('.wip-gate [role="status"]').textContent.includes('sign in to GameBox once'), 'unknown email');
+ form().querySelector('input').value = 'Tester@example.test'; form().querySelector('select').value = 'admin'; form().requestSubmit();
+ await until(() => groups()[0].textContent.includes('Tester'), 'administrator grant by email');
  close();
  const click = new w.MouseEvent('click', {bubbles:true,cancelable:true});
  wip().addEventListener('click', e => e.preventDefault(), {once:true}); wip().dispatchEvent(click);

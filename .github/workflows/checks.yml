@@ -79,7 +79,7 @@ jobs:
         include:
           - { group: firestore, only: firestore, shard: 1/1 }
           - { group: database, only: database, shard: 1/1 }
-          - { group: analytics, only: firestore, shard: 1/1 }
+          - { group: analytics, only: 'firestore,auth', shard: 1/1 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

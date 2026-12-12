@@ -226,8 +226,8 @@
             removeRole: 'Remove role',
             confirmRemoveRole: 'Confirm removal',
             memberAlreadyAdmin: 'This member already has administrator access.',
+            memberNotFound: 'No member uses this email yet. They need to sign in to GameBox once first.',
             adminEmailPh: 'email@example.com',
-            adminNamePh: 'Name (optional)',
             adminAddBtn: 'Add',
             adminSelf: '(you)',
             soundOn: 'Sound on',
@@ -392,8 +392,8 @@
             removeRole: '移除身分',
             confirmRemoveRole: '確認移除',
             memberAlreadyAdmin: '這位會員已是管理員。',
+            memberNotFound: '還沒有會員使用這個 email。對方需要先登入 GameBox 一次。',
             adminEmailPh: 'email@example.com',
-            adminNamePh: '名稱（可選）',
             adminAddBtn: '新增',
             adminSelf: '（你）',
             soundOn: '音效開啟',
@@ -1298,55 +1298,44 @@
         else status.textContent = t('membersError');
     }
 
-    function renderMemberDirectory(body, status, data, update, N) {
-        var me = (accountUser.email || '').toLowerCase();
-        var members = new Map(data.members.map(function (member) { return [member.email, member]; }));
-        var admins = Object.keys(data.admins).map(function (email) {
-            var info = members.get(email) || data.admins[email] || {};
-            return { email: email, name: info.name };
-        });
-        var adminEmails = new Set(admins.map(function (member) { return member.email; }));
-        var vipEmails = new Set(data.vips.map(function (member) { return member.email; }));
-        var vips = data.vips.filter(function (member) { return !adminEmails.has(member.email); }).map(function (member) {
-            return members.get(member.email) || member;
-        });
-        var regular = data.members.filter(function (member) {
-            return !adminEmails.has(member.email) && !vipEmails.has(member.email);
-        });
+    // members: [{ uid, email, name, role }], one entry per signed-in account.
+    function renderMemberDirectory(body, status, members, update, N) {
+        var me = accountUser.uid;
+        var groups = { admin: [], vip: [], member: [] };
+        members.forEach(function (member) { (groups[member.role] || groups.member).push(member); });
+        var byEmail = new Map(members.map(function (member) { return [member.email, member]; }));
 
+        // Roles go to accounts that have signed in, found by their Google email.
         var add = document.createElement('form'); add.className = 'admin-add';
         var emailIn = document.createElement('input'); emailIn.type = 'email'; emailIn.required = true; emailIn.className = 'admin-input';
         emailIn.placeholder = t('adminEmailPh'); emailIn.setAttribute('aria-label', t('adminEmailPh'));
-        var nameIn = document.createElement('input'); nameIn.type = 'text'; nameIn.maxLength = 160; nameIn.className = 'admin-input';
-        nameIn.placeholder = t('adminNamePh'); nameIn.setAttribute('aria-label', t('adminNamePh'));
         var roleIn = document.createElement('select'); roleIn.className = 'gb-select member-role'; roleIn.setAttribute('aria-label', t('memberRole'));
-        ['roleVip', 'roleAdmin'].forEach(function (role) {
-            var option = textEl('option', '', t(role)); option.value = role; roleIn.appendChild(option);
+        [['roleVip', 'vip'], ['roleAdmin', 'admin']].forEach(function (pair) {
+            var option = textEl('option', '', t(pair[0])); option.value = pair[1]; roleIn.appendChild(option);
         });
         var addBtn = textEl('button', 'account-btn primary', t('adminAddBtn')); addBtn.type = 'submit';
         add.addEventListener('submit', function (e) {
             e.preventDefault();
-            var email = emailIn.value.trim().toLowerCase();
-            if (email.includes('/')) { status.textContent = t('memberUpdateError'); emailIn.focus(); return; }
-            var write = roleIn.value === 'roleAdmin' ? N.adminAdd : N.vipAdd;
-            if (write === N.vipAdd && adminEmails.has(email)) { status.textContent = t('memberAlreadyAdmin'); return; }
-            update(addBtn, function () { return write(email, nameIn.value); });
+            var member = byEmail.get(emailIn.value.trim().toLowerCase()), role = roleIn.value;
+            if (!member) { status.textContent = t('memberNotFound'); emailIn.focus(); return; }
+            if (member.role === 'admin' && role !== 'admin') { status.textContent = t('memberAlreadyAdmin'); return; }
+            update(addBtn, function () { return member.role === role ? null : N.setMemberRole(member.uid, role); });
         });
         var actions = document.createElement('div'); actions.className = 'admin-add-actions';
         actions.append(roleIn, addBtn);
-        add.append(emailIn, nameIn, actions);
+        add.append(emailIn, actions);
 
-        function section(title, group, action, label, confirm) {
+        function section(title, group, role, label, confirm) {
             var section = document.createElement('section'); section.className = 'member-group';
             section.appendChild(textEl('h3', 'rec-game-name', t(title) + ' (' + group.length + ')'));
             if (!group.length) section.appendChild(textEl('p', 'records-empty', t('membersEmpty')));
             group.sort(function (a, b) { return a.email.localeCompare(b.email); }).forEach(function (member) {
                 var row = document.createElement('div'); row.className = 'fb-item member-row';
-                var email = member.email, info = document.createElement('div'); info.className = 'member-info';
-                info.appendChild(textEl('div', 'fb-text', (member.name || email) + (email === me ? ' ' + t('adminSelf') : '')));
+                var email = member.email, self = member.uid === me, info = document.createElement('div'); info.className = 'member-info';
+                info.appendChild(textEl('div', 'fb-text', (member.name || email) + (self ? ' ' + t('adminSelf') : '')));
                 if (member.name) info.appendChild(textEl('div', 'fb-meta', email));
                 row.appendChild(info);
-                if (email !== me) {
+                if (!self) {
                     var button = textEl('button', confirm ? 'fb-del' : 'account-btn member-action', t(label)); button.type = 'button';
                     button.setAttribute('aria-label', t(label) + ' · ' + email);
                     var timer;
@@ -1357,7 +1346,7 @@
                             return;
                         }
                         clearTimeout(timer); timer = null; button.textContent = t(label); button.classList.remove('armed');
-                        update(button, function () { return action(email, member.name); });
+                        update(button, function () { return N.setMemberRole(member.uid, role); });
                     });
                     row.appendChild(button);
                 }
@@ -1368,9 +1357,9 @@
 
         var scroll = body.scrollTop;
         body.replaceChildren(add, status,
-            section('roleAdmin', admins, N.adminRemove, 'removeRole', true),
-            section('roleVip', vips, N.vipRemove, 'removeRole', true),
-            section('roleMember', regular, N.vipAdd, 'grantVip', false));
+            section('roleAdmin', groups.admin, 'member', 'removeRole', true),
+            section('roleVip', groups.vip, 'member', 'removeRole', true),
+            section('roleMember', groups.member, 'vip', 'grantVip', false));
         body.scrollTop = scroll;
     }
 
@@ -1722,12 +1711,6 @@
                 });
             }
             setRoles(!!ok, false, 'ready');
-            if (ok && user.email && user.name && N.getAdmins && N.adminAdd) {
-                N.getAdmins().then(function (members) {
-                    var entry = members[user.email.toLowerCase()];
-                    if (epoch === roleEpoch && entry && entry.name !== user.name) return N.adminAdd(user.email, user.name);
-                }).catch(function () { /* Name synchronization is optional. */ });
-            }
         }).catch(function () { if (epoch === roleEpoch) setRoles(false, false, 'error'); });
     }
     function observeAccount(N) {

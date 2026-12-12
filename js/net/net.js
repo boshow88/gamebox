@@ -49,7 +49,7 @@ function fail(err) {
         // Retire the device-local diagnostic setting without touching sessions/scores.
         try { localStorage.removeItem('gamebox:auth-ab-test:v1'); } catch (_) { /* Storage may be unavailable. */ }
         let user; // undefined = restoring, null = confirmed signed out
-        let authError = null, authEpoch = 0, adminPromise = null;
+        let authError = null, authEpoch = 0, memberPromise = null;
         const authCbs = new Set();
         // A member's own nickname lives in profiles/{uid}.nickname (saved from Personalization,
         // read with the profile CloudSync already loads). This device remembers it so every
@@ -114,14 +114,14 @@ function fail(err) {
             },
         };
         onAuthStateChanged(auth, (u) => {
-            authEpoch++; adminPromise = null; authError = null;
+            authEpoch++; memberPromise = null; authError = null;
             const googleName = u ? u.displayName || null : null;
             user = u ? { uid: u.uid, name: (!u.isAnonymous && cachedNickname(u.uid)) || googleName, googleName,
                 email: u.email || null, photo: u.photoURL || null, anon: u.isAnonymous } : null;
             rememberName();
             [...authCbs].forEach(fn => { if (!authCbs.has(fn)) return; try { fn(user); } catch (err) { console.warn('[ArcadeNet] auth subscriber:', err); } });
         }, (error) => {
-            authError = error; authEpoch++; adminPromise = null;
+            authError = error; authEpoch++; memberPromise = null;
             window.dispatchEvent(new CustomEvent('arcade-auth-error'));
         });
         window.ArcadeAuth = account;
@@ -130,22 +130,33 @@ function fail(err) {
         const loaded = await firestoreLoad;
         if (loaded.error) throw loaded.error;
         const fsMod = loaded.sdk;
-        const { getFirestore, collection, doc, getDoc, getDocFromServer, getDocsFromServer, setDoc, updateDoc, deleteDoc, FieldPath, serverTimestamp, deleteField } = fsMod;
+        const { getFirestore, collection, doc, getDoc, getDocFromServer, getDocsFromServer, setDoc, updateDoc, serverTimestamp, deleteField } = fsMod;
         const db = getFirestore(app);
-        function readAdmins(refresh = false) {
-            if (refresh) adminPromise = null;
-            if (!adminPromise) {
-                const pending = getDocFromServer(doc(db, 'config', 'admins'))
-                    .then(s => s.exists() ? (s.data().members || {}) : {})
+        // The signed-in account's own members/{uid} entry ({ email, name, role }), or null.
+        function readMember(refresh = false) {
+            if (refresh) memberPromise = null;
+            if (!memberPromise) {
+                const pending = getDocFromServer(doc(db, 'members', user.uid))
+                    .then(s => s.exists() ? s.data() : null)
                     .catch(error => {
                         // A transient error must remain retryable and must not become
-                        // a cached empty roster. Ignore invalidation from older requests.
-                        if (adminPromise === pending) adminPromise = null;
+                        // a cached missing entry. Ignore invalidation from older requests.
+                        if (memberPromise === pending) memberPromise = null;
                         throw error;
                     });
-                adminPromise = pending;
+                memberPromise = pending;
             }
-            return adminPromise;
+            return memberPromise;
+        }
+        function hasRole(role, refresh) {
+            if (authError) return Promise.reject(authError);
+            if (!user || user.anon || !user.email) return Promise.resolve(false);
+            const epoch = authEpoch;
+            return readMember(refresh).then(entry => epoch === authEpoch && !!entry && entry.role === role).catch(error => {
+                // Only an unverified email is refused its own entry; no role can apply.
+                if (error.code === 'permission-denied') return false;
+                throw error;
+            });
         }
         const roomSessionId = crypto.getRandomValues(new Uint32Array(4)).join('-');
         const roomSettings = window.FIREBASE_ROOMS || {};
@@ -224,70 +235,30 @@ function fail(err) {
             feedbackBox: feedback,
             announcements: createAnnouncementService({ sdk: fsMod, db, getUser: () => user }),
             feedback(data) { return feedback.send(data); },
-            // Admin roster — a config doc readable/writable only by admins (see
-            // firestore.rules). Shape: config/admins = { members: { "<email>": { name } } }.
-            // No identifiers live in source; membership is keyed by Google email.
-            getAdmins() { return readAdmins(); },
-            isAdmin({ refresh = false } = {}) {
-                if (authError) return Promise.reject(authError);
-                if (!user || user.anon || !user.email) return Promise.resolve(false);
-                const em = user.email.toLowerCase(), epoch = authEpoch;
-                return readAdmins(refresh).then(m => epoch === authEpoch && !!m[em]).catch(error => {
-                    // The roster is intentionally unreadable to non-admins.
-                    if (error.code === 'permission-denied') return false;
-                    throw error;
-                });
-            },
-            adminAdd(email, name) {
-                const em = (email || '').trim().toLowerCase();
-                if (!em) return Promise.reject(new Error('no email'));
-                adminPromise = null;                               // invalidate cache
-                const patch = {}; patch[em] = { name: (name || '').trim() || null };
-                return setDoc(doc(db, 'config', 'admins'), { members: patch }, { merge: true });
-            },
-            adminRemove(email) {
-                const em = (email || '').trim().toLowerCase();
-                adminPromise = null;
-                return updateDoc(doc(db, 'config', 'admins'), new FieldPath('members', em), deleteField());
-            },
-            isVip() {
-                if (authError) return Promise.reject(authError);
-                if (!user || user.anon || !user.email) return Promise.resolve(false);
-                const epoch = authEpoch;
-                return getDocFromServer(doc(db, 'vipMembers', user.email.toLowerCase()))
-                    .then(s => epoch === authEpoch && s.exists())
-                    .catch(error => {
-                        if (error.code === 'permission-denied') return false;
-                        throw error;
-                    });
-            },
-            vipAdd(email, name) {
-                return setDoc(doc(db, 'vipMembers', email), { name: (name || '').trim().slice(0, 160) || null });
-            },
-            vipRemove(email) {
-                return deleteDoc(doc(db, 'vipMembers', email));
-            },
+            // Roles live in each account's members/{uid} entry (see firestore.rules); one
+            // server-verified read per Auth lifetime answers both role checks.
+            isAdmin({ refresh = false } = {}) { return hasRole('admin', refresh); },
+            isVip() { return hasRole('vip'); },
+            // Create this account's entry as a member, or bring its email and name up to
+            // date. The role is never written here: only administrators change it.
             async registerMember() {
                 if (!user || user.anon || !user.email) return;
                 const epoch = authEpoch;
                 const entry = { email: user.email.toLowerCase(), name: (user.name || '').trim().slice(0, 160) || null };
-                const ref = doc(db, 'registeredMembers', user.uid);
-                const previous = (await getDocFromServer(ref)).data();
-                if (epoch === authEpoch && (!previous || previous.email !== entry.email || previous.name !== entry.name)) {
-                    await setDoc(ref, entry);
-                }
+                const ref = doc(db, 'members', user.uid);
+                const previous = await readMember();
+                if (epoch !== authEpoch || (previous && previous.email === entry.email && previous.name === entry.name)) return;
+                const next = previous ? { ...previous, ...entry } : { ...entry, role: 'member' };
+                await (previous ? updateDoc(ref, entry) : setDoc(ref, next));
+                if (epoch === authEpoch) memberPromise = Promise.resolve(next);
             },
+            // Every member entry, for administrators: [{ uid, email, name, role }].
             async getMemberDirectory() {
-                const [admins, vips, members] = await Promise.all([
-                    readAdmins(true),
-                    getDocsFromServer(collection(db, 'vipMembers')),
-                    getDocsFromServer(collection(db, 'registeredMembers')),
-                ]);
-                return {
-                    admins,
-                    vips: vips.docs.map(s => ({ ...s.data(), email: s.id })),
-                    members: members.docs.map(s => s.data()),
-                };
+                const snapshot = await getDocsFromServer(collection(db, 'members'));
+                return snapshot.docs.map(s => ({ ...s.data(), uid: s.id }));
+            },
+            setMemberRole(uid, role) {
+                return updateDoc(doc(db, 'members', uid), { role });
             },
             field: { delete: deleteField, now: serverTimestamp },
             // Each game supplies its own matchmaking policy and initial match data.

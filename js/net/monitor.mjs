@@ -65,7 +65,7 @@ export async function openMonitor() {
 
     async function readMembers(max = 300) {
         try {
-            const [stats, people] = await Promise.all(['memberStats', 'registeredMembers'].map(name =>
+            const [stats, people] = await Promise.all(['memberStats', 'members'].map(name =>
                 fs.getDocs(fs.query(fs.collection(db, name), fs.limit(max)))));
             const byId = snapshot => Object.fromEntries(snapshot.docs.map(doc => [doc.id, doc.data()]));
             return { stats: byId(stats), people: byId(people) };

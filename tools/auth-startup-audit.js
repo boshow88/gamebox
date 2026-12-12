@@ -9,9 +9,10 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const flush = async () => { for (let i = 0; i < 4; i++) await new Promise(setImmediate); };
 const deferred = () => { let resolve, reject; const promise = new Promise((yes, no) => { resolve = yes; reject = no; }); return { promise, resolve, reject }; };
 const admin = { uid: 'admin-a', email: 'admin@example.test', displayName: 'Admin', isAnonymous: false };
+const entry = role => async () => ({ exists: () => true, data: () => ({ email: admin.email, name: 'Admin', role }) });
 function fixture({ delayed, initial = admin, failed, holdAuth = false, legacyMode } = {}) {
-    const gate = deferred(), started = performance.now(), events = [], downloads = [], times = {};
-    let emit, emitError, reads = 0, read = async () => ({ exists: () => true, data: () => ({ members: { [admin.email]: {} } }) });
+    const gate = deferred(), started = performance.now(), events = [], downloads = [], times = {}, writes = [];
+    let emit, emitError, reads = 0, read = entry('admin');
     let popupArgs, anonymousCalls = 0, restoredUser, defaultAuthCalls = 0;
     let storeOptions, serviceOptions, roomClockOptions;
     const cleanupClock = {};
@@ -23,9 +24,11 @@ function fixture({ delayed, initial = admin, failed, holdAuth = false, legacyMod
     };
     const firestore = {
         getFirestore: () => ({}), doc: (_db, ...parts) => parts.join('/'),
-        getDoc: async () => { throw Error('Roster must use a server-verified read'); },
+        getDoc: async () => { throw Error('Roles must use a server-verified read'); },
         getDocFromServer: (...args) => { reads++; return read(...args); },
-        setDoc: async () => {}, updateDoc: async () => {}, serverTimestamp() {}, deleteField() {},
+        setDoc: async (ref, data) => { writes.push(['set', ref, data]); },
+        updateDoc: async (ref, data) => { writes.push(['update', ref, data]); },
+        serverTimestamp() {}, deleteField() {},
     };
     const modules = { 'firebase-app.js': { initializeApp: () => ({}) }, 'firebase-auth.js': auth,
         'firebase-firestore.js': firestore, 'firebase-database.js': { getDatabase: () => ({}), ref: (_db, name) => name, onValue: (_ref, next) => next({ val: () => 0 }) },
@@ -52,6 +55,7 @@ function fixture({ delayed, initial = admin, failed, holdAuth = false, legacyMod
     const boot = vm.runInNewContext(source, context);
     return { window, boot, gate, times, events, downloads, auth, storage, emit: next => emit(next), error: e => emitError(e),
         anonymousCalls: () => anonymousCalls, defaultAuthCalls: () => defaultAuthCalls, setRead: fn => { read = fn; }, reads: () => reads, popup: () => popupArgs,
+        writes: () => JSON.parse(JSON.stringify(writes)),
         roomOptions: () => ({ storeOptions, serviceOptions, roomClockOptions, cleanupClock }) };
 }
 (async () => {
@@ -125,15 +129,16 @@ function fixture({ delayed, initial = admin, failed, holdAuth = false, legacyMod
 
     const net = slow.window.ArcadeNet;
     const pending = deferred(); slow.setRead(() => pending.promise);
-    const first = net.isAdmin(), second = net.getAdmins();
+    const first = net.isAdmin(), second = net.isVip();
     assert.equal(slow.reads(), 1, 'Concurrent lookups must share a single read');
     pending.reject(Object.assign(Error('offline'), { code: 'unavailable' }));
     await Promise.all([assert.rejects(first, /offline/), assert.rejects(second, /offline/)]);
-    slow.setRead(async () => ({ exists: () => true, data: () => ({ members: { [admin.email]: {} } }) }));
+    slow.setRead(entry('admin'));
     assert.equal(await net.isAdmin(), true, 'Transient failure must be retryable');
     assert.equal(slow.reads(), 2);
-    assert.equal(await net.isAdmin(), true); assert.equal(slow.reads(), 2, 'Successful roster is reused');
-    await net.isAdmin({refresh:true}); assert.equal(slow.reads(), 3, 'Explicit retry can bypass an in-flight or cached roster');
+    assert.equal(await net.isAdmin(), true); assert.equal(await net.isVip(), false);
+    assert.equal(slow.reads(), 2, 'Successful member entry is reused by both role checks');
+    await net.isAdmin({refresh:true}); assert.equal(slow.reads(), 3, 'Explicit retry can bypass an in-flight or cached entry');
     slow.emit(null);
     assert.equal(await net.isAdmin(), false);
     slow.emit(admin);
@@ -143,10 +148,31 @@ function fixture({ delayed, initial = admin, failed, holdAuth = false, legacyMod
     const stale = deferred(); slow.emit(admin); slow.setRead(() => stale.promise);
     const oldAdmin = net.isAdmin();
     slow.emit({ ...admin, uid: 'admin-b' }); slow.emit(admin);
-    stale.resolve({ exists: () => true, data: () => ({ members: { [admin.email]: {} } }) });
+    stale.resolve(await entry('admin')());
     assert.equal(await oldAdmin, false, 'A→B→A must invalidate an old permission response');
     let calls = 0; const unsubscribe = net.onAuth(() => calls++); unsubscribe(); slow.emit(null);
     assert.equal(calls, 1, 'Auth subscription can be disposed');
+
+    // Registration reuses the role read, creates a missing entry only as a member and
+    // otherwise updates just the email and name; it never writes a role.
+    {
+        const reg = fixture(); await reg.boot;
+        const N = reg.window.ArcadeNet, ref = 'members/' + admin.uid;
+        reg.setRead(async () => ({ exists: () => false, data: () => undefined }));
+        assert.equal(await N.isAdmin(), false);
+        await N.registerMember();
+        assert.equal(reg.reads(), 1, 'Registration must reuse the role read');
+        assert.deepEqual(reg.writes(), [['set', ref, { email: admin.email, name: 'Admin', role: 'member' }]]);
+        await N.registerMember();
+        assert.equal(reg.writes().length, 1, 'An unchanged entry is not rewritten');
+        reg.setRead(async () => ({ exists: () => true, data: () => ({ email: 'old@example.test', name: 'Admin', role: 'vip' }) }));
+        assert.equal(await N.isAdmin({refresh:true}), false);
+        await N.registerMember();
+        assert.deepEqual(reg.writes()[1], ['update', ref, { email: admin.email, name: 'Admin' }]);
+        assert.equal(await N.isVip(), true, 'Registration keeps the granted role');
+        assert.equal(reg.reads(), 2);
+        console.log('PASS: member registration shares the role read, starts as member and never writes a role');
+    }
 
     const restoring = fixture({holdAuth:true}); await restoring.boot;
     const earlyGuest = restoring.window.ArcadeAuth.signInGuest(); await flush();

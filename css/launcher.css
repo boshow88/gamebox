@@ -802,11 +802,9 @@ button { font-family: inherit; cursor: pointer; }
 .member-row .fb-del, .member-row .member-action { flex: none; align-self: center; white-space: nowrap; }
 .admin-add {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-sm);
 }
 .admin-add-actions {
-    grid-column: 1 / -1;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--space-sm);
@@ -834,9 +832,6 @@ button { font-family: inherit; cursor: pointer; }
     border-color: var(--accent);
 }
 .admin-add-actions .account-btn { padding-inline: var(--space-md); }
-@media (max-width: 380px) {
-    .admin-add { grid-template-columns: minmax(0, 1fr); }
-}
 
 
 .records-empty { margin: 0; color: var(--text-muted); font-size: 0.86rem; }

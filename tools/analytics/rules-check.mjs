@@ -57,7 +57,7 @@ const visitor = env.unauthenticatedContext().firestore();
 
 try {
     await env.clearFirestore();
-    await seeded('config/admins', { members: { 'admin@example.com': { name: 'Admin' } } });
+    await seeded('members/admin', { email: 'admin@example.com', name: 'Admin', role: 'admin' });
 
     // Visitors add counters without signing in; every write adds exactly 1 to `writes`.
     assert.equal(await commit(stats({ v: 3, n: 1, w: 1 })), 200);
@@ -138,7 +138,7 @@ try {
 
     // New metrics and one difficulty/size variant per write, in the same document.
     await env.clearFirestore();
-    await seeded('config/admins', { members: { 'admin@example.com': { name: 'Admin' } } });
+    await seeded('members/admin', { email: 'admin@example.com', name: 'Admin', role: 'admin' });
     const full = { v: 1, n: 1, w: 1, s: 1, c: 1, t: 60, k: 1, e: 1, q1: 1, q2: 1, q3: 1, nm: 1, nz: 1, u: 1, f: 1,
         b1: 1, b7: 1, oc: 1, os: 1, or: 1, l: 1500, ln: 1 };
     assert.equal(await commit(stats(full)), 200);

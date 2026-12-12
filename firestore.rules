@@ -186,50 +186,41 @@ service cloud.firestore {
     // Rooms now live exclusively in RTDB. Denying unmatched paths retires
     // Firestore room access, including clients loaded before the migration.
 
-    // ---- Admin roster ----
-    // The admin list lives in a single config doc, readable AND writable only by
-    // existing admins (bootstrap the first one in the Firebase console). No
-    // identifiers sit in source; membership is keyed by Google email. Shape:
-    //   config/admins = { members: { "<email>": { name: "<label>" } } }
-    match /config/{doc} {
-      allow read, write: if isOwner();
+    // ---- Members and roles ----
+    // One entry per signed-in Google account, separate from the private profile:
+    //   members/{uid} = { email, name, role: 'member' | 'vip' | 'admin' }
+    // A member creates their own entry as 'member' and keeps its email and name
+    // current. Only administrators change roles, and never their own. No identifiers
+    // sit in source: set the first administrator's role in the Firebase console.
+    // Own-entry checks come first, so a member's own requests cost no extra read.
+    match /members/{uid} {
+      allow get: if (hasVerifiedEmail() && request.auth.uid == uid) || isOwner();
+      allow list: if isOwner();
+      allow create: if ownMemberEntry(uid) && request.resource.data.role == 'member';
+      allow update: if (ownMemberEntry(uid) && request.resource.data.role == resource.data.role)
+                       || (request.auth.uid != uid && isOwner() && validMember(request.resource.data)
+                           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role']));
+      allow delete: if request.auth.uid != uid && isOwner();
+    }
+    function ownMemberEntry(uid) {
+      return hasVerifiedEmail() && request.auth.uid == uid
+             && validMember(request.resource.data)
+             && request.resource.data.email == request.auth.token.email.lower();
+    }
+    function validMember(data) {
+      return data.keys().hasOnly(['email', 'name', 'role'])
+             && data.email is string
+             && (data.get('name', null) == null || (data.name is string && data.name.size() <= 160))
+             && data.role in ['member', 'vip', 'admin'];
     }
     function isOwner() {
-      return request.auth != null
-             && request.auth.token.email != null
-             && request.auth.token.email_verified == true
-             && exists(/databases/$(database)/documents/config/admins)
-             && request.auth.token.email.lower() in get(/databases/$(database)/documents/config/admins).data.get('members', {});
+      return hasVerifiedEmail()
+             && exists(/databases/$(database)/documents/members/$(request.auth.uid))
+             && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.role == 'admin';
     }
-
-    // Each signed-in member may look up their own preview access.
-    match /vipMembers/{email} {
-      allow get: if isOwner() || (hasVerifiedEmail() && request.auth.token.email.lower() == email);
-      allow list, delete: if isOwner();
-      allow create, update: if isOwner()
-                            && email == email.lower() && email.matches('^[^@\\s]+@[^@\\s]+$')
-                            && request.resource.data.keys().hasOnly(['name'])
-                            && validMemberName(request.resource.data);
-    }
-
-    // The member directory holds identity metadata separately from private profiles.
-    match /registeredMembers/{uid} {
-      allow get: if isOwner() || (hasVerifiedEmail() && request.auth.uid == uid);
-      allow list: if isOwner();
-      allow create, update: if hasVerifiedEmail() && request.auth.uid == uid
-                            && request.resource.data.email == request.auth.token.email.lower()
-                            && validMemberName(request.resource.data);
-      allow delete: if isOwner();
-    }
-
     function hasVerifiedEmail() {
       return request.auth != null && request.auth.token.email != null
              && request.auth.token.email_verified == true;
-    }
-
-    function validMemberName(data) {
-      return data.keys().hasOnly(['email', 'name'])
-             && (data.name == null || (data.name is string && data.name.size() <= 160));
     }
 
     // ---- Public announcements; drafts and publishing remain admin-only ----
