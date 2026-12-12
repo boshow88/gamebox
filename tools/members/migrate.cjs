@@ -133,10 +133,14 @@ async function main(argv) {
     const db = sdk.firestore.getFirestore(app);
     const show = summary => { if (args.json) console.log(JSON.stringify(summary)); else print(summary); };
     try {
-        const [roster, vipDocs, registeredDocs, memberDocs] = await Promise.all([
+        // Settle every read before reporting a failure, so none is still running at terminate().
+        const reads = await Promise.allSettled([
             db.doc('config/admins').get(), db.collection('vipMembers').get(),
             db.collection('registeredMembers').get(), db.collection('members').get(),
         ]);
+        const failed = reads.find(read => read.status === 'rejected');
+        if (failed) throw failed.reason;
+        const [roster, vipDocs, registeredDocs, memberDocs] = reads.map(read => read.value);
         const admins = (roster.exists && roster.get('members')) || {};
         const vips = vipDocs.docs.map(doc => ({ email: doc.id, name: doc.get('name') }));
         const registered = registeredDocs.docs.map(doc => ({ uid: doc.id, email: doc.get('email'), name: doc.get('name') }));
