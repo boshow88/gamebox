@@ -25,8 +25,7 @@
         { id: 'casual',      order: 3 },
         { id: 'progression', order: 4 },
         { id: 'timeattack',  order: 5 },
-        { id: 'single',      order: 6 },
-        { id: 'multi',       order: 7 },
+        { id: 'multi',       order: 6 },
     ];
 
     // ---------------------------------------------------------------
@@ -34,97 +33,97 @@
     // only (which collection / palette the game itself uses).
     // ---------------------------------------------------------------
     var GAMES = [
-        { id: 'tangle', theme: 'arcade', icon: 'unlink', color: '#65bcaf', wip: true, href: './games/tangle.html', tags: ['casual', 'single'] },
+        { id: 'tangle', theme: 'arcade', icon: 'unlink', color: '#65bcaf', wip: true, href: './games/tangle.html', tags: ['casual'] },
         {
             id: 'trash-toss', theme: 'arcade', icon: 'trash-2', color: '#92969e', wip: true,
             href: './games/trash-toss.html',
-            tags: ['action', 'single', 'multi'],
+            tags: ['action', 'multi'],
         },
         {
             id: 'rune-stones', theme: 'arcade', icon: 'stone', color: '#86cfc6',
             href: './games/rune-stones.html',
-            tags: ['puzzle', 'timeattack', 'single', 'multi'],
+            tags: ['puzzle', 'timeattack', 'multi'],
         },
         {
             id: 'colour-ladder', theme: 'arcade', icon: 'ladder', color: '#f472b6',
             href: './games/colour-ladder.html',
-            tags: ['action', 'single'],
+            tags: ['action'],
         },
         {
             id: 'bullet-storm', theme: 'arcade', icon: 'target', color: '#a78bfa',
             href: './games/bullet-storm.html',
-            tags: ['action', 'single'],
+            tags: ['action'],
         },
         {
             id: 'beam', theme: 'arcade', icon: 'zap', color: '#22d3ee',
             href: './games/beam.html',
-            tags: ['timeattack', 'single', 'multi'],
+            tags: ['timeattack', 'multi'],
         },
         {
             id: 'prime-zuma', theme: 'arcade', icon: 'coins', color: '#f97316',
             href: './games/prime-zuma.html',
-            tags: ['action', 'puzzle', 'single'],
+            tags: ['action', 'puzzle'],
         },
         {
             id: 'darts', theme: 'arcade', icon: 'darts', color: '#22c55e',
             href: './games/darts.html',
-            tags: ['action', 'single', 'multi'],
+            tags: ['action', 'multi'],
         },
         {
             // Keep the existing feedback/record identity across the Impressions rename.
             id: 'memory', theme: 'arcade', icon: 'blend', color: '#d7b98e',
             href: './games/impressions.html',
-            tags: ['puzzle', 'timeattack', 'single', 'multi'], wip: true,
+            tags: ['puzzle', 'timeattack', 'multi'], wip: true,
         },
         {
             id: 'patches', theme: 'puzzle', icon: 'layout-template-ccw', color: '#e5484d',
             href: './games/patches.html',
-            tags: ['puzzle', 'single'],
+            tags: ['puzzle'],
         },
         {
             id: 'hashi', theme: 'puzzle', icon: 'graph-star', color: '#8a5a2c',
             href: './games/hashi.html',
-            tags: ['puzzle', 'single'],
+            tags: ['puzzle'],
         },
         {
             id: 'tango', theme: 'puzzle', icon: 'sun-moon-balance', color: '#f5a623',
             href: './games/tango.html',
-            tags: ['puzzle', 'single'],
+            tags: ['puzzle'],
         },
         {
             id: 'sudoku', theme: 'puzzle', icon: 'grid-3x3', color: '#2e7d32',
             href: './games/sudoku.html',
-            tags: ['puzzle', 'single'],
+            tags: ['puzzle'],
         },
         {
             id: 'zip', theme: 'puzzle', icon: 'route', color: '#3b82f6',
             href: './games/zip.html',
-            tags: ['puzzle', 'single'],
+            tags: ['puzzle'],
         },
         {
             id: 'guards', theme: 'puzzle', icon: 'user', color: '#4f46e5',
             href: './games/guards.html',
-            tags: ['puzzle', 'single'],
+            tags: ['puzzle'],
         },
         {
             id: 'nonogram', theme: 'puzzle', icon: 'image', color: '#7c3aed',
             href: './games/nonogram.html',
-            tags: ['puzzle', 'single'],
+            tags: ['puzzle'],
         },
         {
             id: 'queens', theme: 'puzzle', icon: 'crown', color: '#b341d1',
             href: './games/queens.html',
-            tags: ['puzzle', 'single'],
+            tags: ['puzzle'],
         },
         {
             id: 'unshackle', theme: 'puzzle', icon: 'unlink', color: '#b5684e',
             href: './games/unshackle.html',
-            tags: ['puzzle', 'casual', 'single'],
+            tags: ['puzzle', 'casual'],
         },
         {
             id: 'fuse', theme: 'puzzle', icon: 'combine', color: '#0d9488',
             href: './games/sumbreak.html',
-            tags: ['puzzle', 'single'],
+            tags: ['puzzle'],
         },
     ];
 
@@ -241,12 +240,11 @@
             tag_casual: 'Casual',
             tag_progression: 'Progression',
             tag_timeattack: 'Timed',
-            tag_single: 'Single',
             tag_multi: 'Multiplayer',
 
             'rune-stones_name': 'Rune Stones',
             'rune-stones_tagline': 'Match runes to score, or duel to win.',
-            'rune-stones_body': 'Match 3+ of a colour and chain combos. Rack up damage in Sandbag, or duel the CPU or an online rival.',
+            'rune-stones_body': 'Match 3+ of a colour and chain combos.',
             'colour-ladder_name': 'Colour Ladder',
             'colour-ladder_tagline': 'Move the rungs, route the balls.',
             'colour-ladder_body': 'Balls rain down a ladder of lanes. Move the coloured rungs to steer each one into its matching-colour basket.',
@@ -255,7 +253,7 @@
             'bullet-storm_body': 'Bullets pour in from every side. Fly your dot, weave through the gaps, and last as long as you can.',
             'trash-toss_name': 'Trash Toss',
             'trash-toss_tagline': 'Find your angle. Make the toss.',
-            'trash-toss_body': 'Aim, hold to charge, and toss past moving obstacles. Practise, face the CPU, or take turns with a friend.',
+            'trash-toss_body': 'Aim, hold to charge, and toss past moving obstacles.',
             ttRecArena: 'Street arena', ttRecCpu: 'Vs CPU', ttRecOffice: 'Office', ttRecPark: 'Park', ttRecConstruction: 'Construction', ttRecLiving: 'Living room',
             'beam_name': 'Beam',
             'beam_tagline': 'Memorise mirrors, trace the laser.',
@@ -271,7 +269,7 @@
             'darts_body': 'Flick direction and speed determine where the dart lands. Practise your aim or play X01, Cricket and Count-Up.',
             'memory_name': 'Impressions',
             'memory_tagline': 'Color, count, pitch: recreate it.',
-            'memory_body': 'A quick look or listen, then turn the wheels to bring it back. Practise solo, or play friends or the CPU.',
+            'memory_body': 'A quick look or listen, then turn the wheels to bring it back.',
             'patches_name': 'Patches',
             'patches_tagline': 'Tile the grid with shapes.',
             'patches_body': "Split the grid into rectangles \u2014 one per clue \u2014 matching each clue\u2019s shape and size.",
@@ -411,12 +409,11 @@
             tag_casual: '休閒',
             tag_progression: '成長',
             tag_timeattack: '計時',
-            tag_single: '單人',
             tag_multi: '多人',
 
             'rune-stones_name': '盧恩符石',
             'rune-stones_tagline': '轉珠連消，衝傷害或對戰。',
-            'rune-stones_body': '連成同色 3 顆以上、串接連擊。單人沙包衝高傷害，或對戰電腦與線上玩家。',
+            'rune-stones_body': '連成同色 3 顆以上、串接連擊。',
             'colour-ladder_name': '彩球梯',
             'colour-ladder_tagline': '移動橫線，把球導到對的籃子。',
             'colour-ladder_body': '球沿著一排排直線往下掉。移動彩色的橋，把每顆球導進同色的籃子。',
@@ -441,7 +438,7 @@
             'darts_body': '滑動方向與速度決定落點。可自由練習，或挑戰X01、Cricket與Count-Up。',
             'memory_name': '印象派',
             'memory_tagline': '色彩、數量、音高，憑印象重現。',
-            'memory_body': '看一眼、聽一段，再用滾輪把印象調回來。可以自己練習，也能和朋友、電腦對戰。',
+            'memory_body': '看一眼、聽一段，再用滾輪把印象調回來。',
             'patches_name': 'Patches',
             'patches_tagline': '用形狀鋪滿整個盤面。',
             'patches_body': '把盤面切成一個個矩形 \u2014 每個提示對應一個 \u2014 並符合該提示的形狀與大小。',
@@ -851,11 +848,8 @@
         card.href = g.href;
         card.style.setProperty('--game-color', g.color);
 
-        // Every game is single-player, so that tag tells the cards apart from nothing:
-        // the filter keeps it, the cards leave it out.
         var tagsHtml = '';
         for (var j = 0; j < g.tags.length; j++) {
-            if (g.tags[j] === 'single') continue;
             tagsHtml += '<span class="tag">' + t('tag_' + g.tags[j]) + '</span>';
         }
 
