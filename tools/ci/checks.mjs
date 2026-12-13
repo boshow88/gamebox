@@ -6,7 +6,8 @@
 // Groups
 //   node      plain Node checks (no browser, no emulator)
 //   browser   real headless Chrome; '$CHROME' is replaced with its path
-//   firestore / database / analytics   need a Firebase emulator (see the workflow)
+//   firestore / database / analytics   need a Firebase emulator (see the workflow;
+//             database also runs the Auth emulator for the play counters)
 //
 // Not listed on purpose (see EXCLUDED below): live-site smoke tests, calibration /
 // benchmark / search tools, checks that need a manually started browser, and
@@ -31,6 +32,7 @@ export const CHECKS = [
     { group: 'node', ms: 3900, cmd: ['tools/darts/online-cpu-check.js'] },
     { group: 'node', ms: 100, cmd: ['tools/beam-room-check.js'] },
     { group: 'node', ms: 100, cmd: ['tools/analytics/check.cjs'] },
+    { group: 'node', ms: 100, cmd: ['tools/analytics/plays-check.cjs'] },
     { group: 'node', ms: 400, cmd: ['tools/rune-room-check.js'] },
     { group: 'node', ms: 1600, cmd: ['tools/rtdb-room-check.js'] },
     { group: 'node', ms: 400, cmd: ['tools/impressions/analytics-tools-check.js'] },
@@ -114,6 +116,7 @@ export const CHECKS = [
     { group: 'browser', ms: 5000, cmd: ['tools/dialogs-browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 5500, cmd: ['tools/feedback-browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 2100, cmd: ['tools/announcements-browser-check.js', '$CHROME'] },
+    { group: 'browser', ms: 9000, cmd: ['tools/analytics/popular-browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 22400, cmd: ['tools/birthday-browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 20500, cmd: ['tools/birthday-browser-check.js', '$CHROME', '--reduced-motion'] },
     { group: 'browser', ms: 2300, cmd: ['tools/birthday-settings-browser-check.js', '$CHROME'] },
@@ -129,6 +132,7 @@ export const CHECKS = [
     { group: 'firestore', ms: 3000, cmd: ['tools/member-rules-check.mjs'] },
     { group: 'database', ms: 3400, cmd: ['tools/room-cleanup-emulator-check.mjs'] },
     { group: 'database', ms: 1000, cmd: ['tools/impressions/rtdb-rules-check.mjs'] },
+    { group: 'database', ms: 2000, cmd: ['tools/analytics/plays-rules-check.mjs'] },
     { group: 'analytics', ms: 6600, cmd: ['tools/impressions/analytics-emulator-checks.cjs'] },
     { group: 'analytics', ms: 4000, cmd: ['tools/members/migrate-check.cjs'] },
 ];

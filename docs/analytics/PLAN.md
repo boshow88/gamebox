@@ -84,18 +84,37 @@ Spark 方案的 Firestore 每天有 2 萬次寫入、5 萬次讀取，全站共�
 | 網站健康 | `main` 最近一次 CI checks 與 GitHub Pages 部署結果。 |
 | 前端錯誤 | 近 7 天最常出現的 10 種錯誤：遊戲、訊息、次數、最後出現時間。只收同網域腳本的錯誤。 |
 
+## 首頁熱門排序
+
+首頁排序選單的「熱門」用另一份公開的開玩計數，不讀上面的私人統計。遊戲頁在一個瀏覽器當天第一次開玩某款遊戲時（記 `c` 的同一刻），把 Realtime Database 的 `plays/<台北日>/<遊戲>` 加 1；首頁選了「熱門」才用一次 REST 讀最近 14 天，在瀏覽器算分，快取一小時。 [送出端](../../js/site-analytics.js) · [算分](../../js/game-popularity.js) · [規則](../../database.rules.json)
+
+| 項目 | 做法 |
+|---|---|
+| 分數 | 每日開玩數的加權平均，半衰期 7 天（一週前的一次算今天的一半）。新遊戲只從上架日起算，最少算 3 天，免得剛上架就吃虧或衝第一。開發中的遊戲一律排最後，同分照預設順序。 |
+| 防灌票 | 用 Firebase 帳號投票：頁面已經登入（會員，或玩過線上房間、送過回饋而有匿名帳號的訪客）就用那個帳號；沒有帳號的瀏覽器才另外建立自己的匿名帳號，用 REST 建立和更新，不影響頁面的登入狀態，之後同一個瀏覽器都沿用同一個。規則要求加 1 的同時寫下私人的 `voters/<日>/<遊戲>/<uid>`，已經有就拒絕，所以一個身分每款每天最多 1 票。要灌就得一直開新帳號，而 Firebase 會限制同一 IP 建立匿名帳號的速度。另外只能剛好加 1、不能刪改、只接受已知遊戲和日期格式，每款每天最多 2,000。 |
+| 公開什麼 | 只有各遊戲每天的開玩數；`voters` 誰都讀不到。開發者模式和非正式網站不送。 |
+| 成本 | Firestore 0 次。RTDB 不算讀寫次數：首頁選了熱門才讀，每個瀏覽器每小時最多一次，一次約 1–4 KB；以每天約 1,100 個瀏覽器估計，每月約 0.1 GB（額度 10 GB）；`voters` 每天約數十 KB，一年約 30 MB（額度 1 GB）。沒有帳號的瀏覽器第一次投票時多一次建立匿名帳號，之後每小時最多更新一次憑證；這些匿名帳號會出現在 Authentication 的使用者清單，一般版 Firebase 不收費也沒有數量限制，清除網站資料或用無痕視窗才會再多一個。 |
+| 失敗時 | 讀不到（離線、RTDB 停用）就照預設順序排，遊戲不受影響。寫入失敗只是少算一票。 |
+| 限制 | RTDB 規則無法把伺服器時間換成日期，所以日期由瀏覽器決定；但一個身分在任何一天每款仍只有 1 票，提前投未來日期的效果跟每天來玩一次相同。 |
+
 ## 上線與檢查
 
 1. 在 Firebase Console 的 Firestore「規則」分頁貼上完整的 `firestore.rules` 並發布，**先於**網站程式上線。規則沒發布前，瀏覽器的寫入只會被拒絕，不影響遊戲。
 2. 合併後 GitHub Pages 更新，從管理員選單開「監控面板」。資料從上線那天開始算。
-3. 新增遊戲時，同時更新 [資料格式](../../js/site-stats-model.js) 的 `GAMES` 和規則的 `statsPages()`，`tools/analytics/check.cjs` 會檢查兩邊一致。
+3. 新增遊戲時，同時更新 [資料格式](../../js/site-stats-model.js) 的 `GAMES`、Firestore 規則的 `statsPages()` 和 RTDB 規則 `plays` 的遊戲清單。`tools/analytics/check.cjs` 和 `tools/analytics/plays-check.cjs` 會檢查這三處和首頁卡片、遊戲頁一致，漏改任何一處 CI 就會失敗。
+4. 熱門排序上線前，先在 Firebase Console 的 Realtime Database「規則」分頁貼上完整的 `database.rules.json` 並發布。規則沒發布前，投票只會被拒絕，首頁照預設順序排。
 
 ```text
 node tools/analytics/check.cjs
 node .cache/feedback-tests/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --config firebase.json --only firestore --project demo-gamebox "node tools/analytics/rules-check.mjs"
+node tools/analytics/plays-check.cjs
+node .cache/feedback-tests/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --config firebase.json --only database,auth --project demo-gamebox "node tools/analytics/plays-rules-check.mjs"
+node tools/analytics/popular-browser-check.js "$(command -v google-chrome)"
 ```
 
 第二個檢查用 Firestore 模擬器，以瀏覽器相同的 REST 寫法驗證上限、只寫今天、每步上限、難度、會員只能寫自己且需登入、只有管理員能讀。測試依賴的安裝方式見 [DEBUG.md](../DEBUG.md)。要在本機看送出端，可在頁面載入前設定 `window.GAMEBOX_STATS_TARGET = { base: 'http://127.0.0.1:8088/v1/', projectId: 'demo-gamebox' }` 指向模擬器。
+
+`plays-rules-check.mjs` 用 RTDB 和 Auth 模擬器測一身分一票、只能加 1、`voters` 不公開、遊戲與日期、每日上限，並以真的匿名帳號跑一次送出端和首頁讀取。`popular-browser-check.js` 在真的首頁用本機假資料檢查排序、開發中排最後、中英文選項，以及讀不到時退回預設順序。開玩計數要指向模擬器，在 `GAMEBOX_STATS_TARGET` 加上 `plays: { database: 'http://127.0.0.1:9008/', ns: 'demo-gamebox', auth: 'http://127.0.0.1:9099/' }`。
 
 ## 未來可做
 

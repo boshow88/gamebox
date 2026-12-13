@@ -183,11 +183,92 @@
         return { counts, record: { first, lastDay: day } };
     }
 
+    // One play for the launcher's Popular sort: a public counter in the Realtime Database,
+    // plays/<day>/<game>, raised by exactly one, together with a private mark that this
+    // identity has counted that game that day. database.rules.json accepts the counter
+    // only with a new mark, so each identity adds at most one per game per day.
+    function playsUpdate(day, page, uid) {
+        const key = statsKey(page);
+        return {
+            ['plays/' + day + '/' + key]: { '.sv': { increment: 1 } },
+            ['voters/' + day + '/' + key + '/' + uid]: true
+        };
+    }
+
+    // Counts plays from one browser: at most once per game per Taipei day, under a Firebase
+    // account. account() gives the page's own account when there is one (a member, or a
+    // guest who already has an anonymous one) as { uid, token }; otherwise the browser
+    // gets an anonymous account of its own, made and refreshed over REST so it never
+    // touches the page's sign-in. Firebase rate-limits making accounts, which is what makes
+    // stuffing the counts slow. storage(key) reads, storage(key, value) writes.
+    function createPlayCounter({ database, ns, auth = 'https://', apiKey, storage, account = async () => null, fetch = globalThis.fetch, now = Date.now }) {
+        const identityKey = 'gamebox:plays-identity';
+        const countedKey = 'gamebox:plays-counted';
+        const endpoint = api => auth + api + '?key=' + encodeURIComponent(apiKey);
+
+        async function identity() {
+            const saved = storage(identityKey);
+            if (saved?.uid && saved.token && saved.until > now()) return saved;
+            let fresh = null;
+            if (saved?.refresh) {
+                const response = await fetch(endpoint('securetoken.googleapis.com/v1/token'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(saved.refresh)
+                });
+                if (response.ok) {
+                    const body = await response.json();
+                    fresh = { uid: body.user_id, token: body.id_token, refresh: body.refresh_token, expires: body.expires_in };
+                }
+            }
+            if (!fresh) {
+                const response = await fetch(endpoint('identitytoolkit.googleapis.com/v1/accounts:signUp'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ returnSecureToken: true })
+                });
+                if (!response.ok) return null;
+                const body = await response.json();
+                fresh = { uid: body.localId, token: body.idToken, refresh: body.refreshToken, expires: body.expiresIn };
+            }
+            if (!fresh.uid || !fresh.token) return null;
+            const kept = { uid: fresh.uid, token: fresh.token, refresh: fresh.refresh,
+                until: now() + (Number(fresh.expires) || 3600) * 1000 - 300_000 };
+            storage(identityKey, kept);
+            return kept;
+        }
+
+        // Resolves to 'counted', 'already' (this browser counted it today), 'refused'
+        // (by the rules) or 'failed' (offline, or no identity). Never rejects.
+        async function count(page) {
+            const day = taipeiDay(now());
+            const counted = storage(countedKey);
+            const games = counted?.day === day && Array.isArray(counted.games) ? counted.games : [];
+            if (games.includes(page)) return 'already';
+            storage(countedKey, { day, games: [...games, page] });
+            try {
+                const own = await account().catch(() => null);
+                const who = own?.uid && own.token ? own : await identity();
+                if (!who) return 'failed';
+                const url = new URL('.json', database);
+                if (ns) url.searchParams.set('ns', ns);
+                url.searchParams.set('print', 'silent');
+                url.searchParams.set('auth', who.token);
+                const response = await fetch(url, { method: 'PATCH', body: JSON.stringify(playsUpdate(day, page, who.uid)) });
+                return response.ok ? 'counted' : 'refused';
+            } catch (_) {
+                return 'failed'; // Offline: this play goes uncounted; nothing else depends on it.
+            }
+        }
+
+        return { count };
+    }
+
     if (typeof document === 'undefined') {
         module.exports = {
             STEP_LIMITS, VARIANT_LIMITS, VISIT_LIMITS, MEMBER_LIMITS, statsKey, variantKey, taipeiDay,
             statsCommit, visitCommit, visitSource, visitDevice, inAppBrowser,
-            memberCommit, errorKey, errorCommit, quitBucket, browserVisit
+            memberCommit, errorKey, errorCommit, quitBucket, browserVisit, playsUpdate, createPlayCounter
         };
         return;
     }
@@ -217,6 +298,8 @@
     const target = window.GAMEBOX_STATS_TARGET
         || (location.hostname === 'boshow88.github.io' ? { base: 'https://firestore.googleapis.com/v1/' } : null);
     if (!target) return;
+    // Play counts go to production from the published site; a check names its emulators.
+    const playsTarget = window.GAMEBOX_STATS_TARGET ? window.GAMEBOX_STATS_TARGET.plays || null : {};
 
     const visitKey = 'gamebox:analytics-visit';
     const browserKey = 'gamebox:stats-browser';
@@ -228,6 +311,7 @@
     const pendingVisit = new Map();   // cohort -> visit details (visitCommit)
     let member = null;
     let commitUrl, projectId, memoryVisit, pendingView, enabled = false;
+    let playCounter = null;
     let readCohort = () => 'unknown';
     let readMember = async () => null;
 
@@ -299,6 +383,13 @@
         readMember = tokenReader(() => auth.currentUser);
     }
 
+    // The account this page is signed in with, anonymous or not, for play counts.
+    async function pageAccount() {
+        const { getAnalyticsAuth } = await import(new URL('js/net/analytics-auth.mjs', root));
+        const user = (await getAnalyticsAuth()).currentUser;
+        return user ? { uid: user.uid, token: await user.getIdToken() } : null;
+    }
+
     function loadConfig() {
         if (window.FIREBASE_CONFIG) return Promise.resolve(window.FIREBASE_CONFIG);
         return new Promise((resolve, reject) => {
@@ -314,6 +405,12 @@
         if (!config?.projectId || !config.apiKey) return false;
         projectId = target.projectId || config.projectId;
         commitUrl = target.base + documentsPath(projectId) + ':commit?key=' + encodeURIComponent(config.apiKey);
+        const database = playsTarget && (playsTarget.database || window.FIREBASE_ROOMS?.databaseURL);
+        if (database) {
+            playCounter = createPlayCounter({
+                database, ns: playsTarget.ns, auth: playsTarget.auth, apiKey: config.apiKey, storage, account: pageAccount
+            });
+        }
         await Promise.race([
             readIdentity().catch(() => {}),
             new Promise(resolve => setTimeout(resolve, 2500))
@@ -604,6 +701,7 @@
                             visit.started.push(page);
                             add(visit.visitCohort, 'c');
                             saveVisit(visit);
+                            if (playCounter && !devMode()) playCounter.count(page);
                         }
                     });
                 }

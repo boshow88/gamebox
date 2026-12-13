@@ -140,6 +140,7 @@
             filterGames: 'Filter games by tag',
             gameSort: 'Sort by',
             sort_default: 'Default order',
+            sort_popular: 'Popular',
             sort_recent: 'Recently played',
             sort_released: 'Release date',
             sort_updated: 'Update date',
@@ -309,6 +310,7 @@
             filterGames: '依分類篩選遊戲',
             gameSort: '排序',
             sort_default: '預設',
+            sort_popular: '熱門',
             sort_recent: '最近玩過',
             sort_released: '最新上架',
             sort_updated: '最近更新',
@@ -564,7 +566,7 @@
     var activeTag = null; // null = show all
     var SORT_KEY = 'gamebox:launcher-sort';
     // A saved 'color' (the colour sort, since removed) falls back to Default.
-    var sortOptions = ['default', 'recent', 'released', 'updated', 'name'];
+    var sortOptions = ['default', 'popular', 'recent', 'released', 'updated', 'name'];
     var activeSort = 'default';
     try {
         var savedSort = localStorage.getItem(SORT_KEY);
@@ -589,6 +591,32 @@
         return out;
     }
     function sortDates() { return activeSort === 'recent' ? recentDates() : gameDates[activeSort]; }
+    // Popular: public play counts of the last two weeks (js/game-popularity.js), read once
+    // the sort is chosen. Until they arrive, or when they cannot be read, the games keep
+    // their default order.
+    var popularPlays = null, popularLoading = false;
+    function loadPopular() {
+        var popularity = window.GameBoxPopularity;
+        if (popularPlays || popularLoading || !popularity) return;
+        var source = (window.GAMEBOX_STATS_TARGET && window.GAMEBOX_STATS_TARGET.plays) || {};
+        var database = source.database || (window.FIREBASE_ROOMS && window.FIREBASE_ROOMS.databaseURL);
+        popularPlays = popularity.cached({ database: database });
+        if (popularPlays) return;
+        popularLoading = true;
+        popularity.load({ database: database, ns: source.ns }).then(function (plays) {
+            popularLoading = false;
+            if (!plays) return;
+            popularPlays = plays;
+            if (activeSort === 'popular') animateHome(renderGrid);
+        });
+    }
+    function popularScores() {
+        var popularity = window.GameBoxPopularity;
+        if (!popularPlays || !popularity) return {};
+        var releases = {};
+        Object.keys(gameDates.released).forEach(function (href) { releases[popularity.gameKey(href)] = gameDates.released[href]; });
+        return popularity.scores(popularPlays, Date.now(), releases);
+    }
     var query = '';       // lower-cased search text; '' = no search
     var adminUnlock = false, vipUnlock = false;
     var accountUser;              // undefined = restoring; null = confirmed signed out
@@ -635,6 +663,15 @@
                 var aTime = Date.parse(dates[a.href]) || 0;
                 var bTime = Date.parse(dates[b.href]) || 0;
                 return bTime - aTime || byDefaultOrder(a, b);
+            });
+        }
+        if (activeSort === 'popular') {
+            var scores = popularScores(), key = window.GameBoxPopularity ? window.GameBoxPopularity.gameKey : String;
+            // Work in progress stays last, as in the default order.
+            return games.sort(function (a, b) {
+                return (a.wip ? 1 : 0) - (b.wip ? 1 : 0)
+                    || (scores[key(b.href)] || 0) - (scores[key(a.href)] || 0)
+                    || byDefaultOrder(a, b);
             });
         }
         if (activeSort === 'name') {
@@ -1800,6 +1837,7 @@
     }
 
     function renderAll() {
+        if (activeSort === 'popular') loadPopular();
         renderChrome();
         renderFilter();
         renderGrid();
@@ -1873,6 +1911,7 @@
         document.getElementById('game-sort').addEventListener('change', function (ev) {
             activeSort = ev.target.value;
             try { localStorage.setItem(SORT_KEY, activeSort); } catch (_) { /* The selection still applies to this page. */ }
+            if (activeSort === 'popular') loadPopular();
             animateHome(renderGrid);
         });
         var searchInput = document.getElementById('search-input');
