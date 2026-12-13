@@ -21,6 +21,7 @@
 
     // Icons and colours mirror the launcher cards (js/launcher.js); tools/analytics/check.cjs compares them.
     const ICONS = {
+        tangle: 'games/tangle.svg',
         "unlink": '<path d="m9 15-2 2a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m2 8a3.5 3.5 0 0 0 5 0l4-4a3.5 3.5 0 0 0-5-5l-2 2M9 3v2m-6 0 2 2m14 10 2 2m-6 0v2"/>',
         "trash-2": '<path d="M4 7h16M9 3h6l1 4H8l1-4Zm-3 4 1 14h10l1-14M10 10v7m4-7v7"/>',
         "stone": '<path d="M11.264 2.205A4 4 0 0 0 6.42 4.211l-4 8a4 4 0 0 0 1.359 5.117l6 4a4 4 0 0 0 4.438 0l6-4a4 4 0 0 0 1.576-4.592l-2-6a4 4 0 0 0-2.53-2.53z"/><path d="M11.99 22 14 12l7.822 3.184"/><path d="M14 12 8.47 2.302"/>',
@@ -50,7 +51,7 @@
         ['guards', 'Guards', '#4f46e5', 'user'], ['hashi', 'Hashi', '#8a5a2c', 'graph-star'],
         ['impressions', 'Impressions', '#d7b98e', 'blend'], ['nonogram', 'Nonogram', '#7c3aed', 'image'],
         ['patches', 'Patches', '#e5484d', 'layout-template-ccw'], ['sumbreak', 'Sumbreak', '#0d9488', 'combine'],
-        ['tangle', 'Tangle', '#65bcaf', 'unlink'], ['tango', 'Tango', '#f5a623', 'sun-moon-balance'],
+        ['tangle', 'Tangle', '#65bcaf', 'tangle'], ['tango', 'Tango', '#f5a623', 'sun-moon-balance'],
         ['trash-toss', 'Trash Toss', '#92969e', 'trash-2'], ['unshackle', 'Unshackle', '#b5684e', 'unlink']
     ].map(([id, name, color, icon]) => ({ id, key: statsKey(id), name, color, icon }));
     // Launcher card ids that differ from the page id.
@@ -312,6 +313,7 @@
 
     function iconSvg(name) {
         const inner = ICONS[name];
+        if (name === 'tangle') return '<img src="../../' + inner + '" alt="" style="width:100%;height:100%;border-radius:inherit">';
         if (!inner) return '';
         return '<svg class="icon" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor"'
             + ' stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';

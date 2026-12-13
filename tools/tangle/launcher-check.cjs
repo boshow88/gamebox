@@ -26,6 +26,13 @@ async function checkLauncher() {
     });
     noErrors('launcher');
     const card = 'a[href="./games/tangle.html"]';
+    // A navigation destroys the previous JS context. Wait for the new page
+    // before evaluating selectors, as in the parent harness's launcher check.
+    async function follow(selector) {
+        const loaded = cdp.once('Page.loadEventFired');
+        await clickEl(selector);
+        await loaded;
+    }
     await evaluate("localStorage.setItem('gamebox:backstage', '1')");
     for (const url of ['/index.html?backstage', '/index.html?testRole=member']) {
         await open(url);
@@ -38,20 +45,20 @@ async function checkLauncher() {
             await clickEl('.wip-gate .stay');
             await waitFor('!history.state?.gameboxOverlay', 'locked dialog history cleanup');
         }
-        await clickEl(card);
+        await follow(card);
         await waitFor('!!window.TanglePrototype', 'public Tangle launch');
         assert.equal(await evaluate('document.querySelector(".prototype, #hand-mode")'), null);
-        await clickEl('a.back-link');
+        await follow('a.back-link');
         await waitFor('document.querySelector(' + JSON.stringify(card) + ')', 'Tangle return');
     }
     for (const role of ['vip', 'admin']) {
         await open('/index.html?testRole=' + role);
         await waitFor('document.querySelector(' + JSON.stringify(card) + ')', 'Tangle card');
         assert.equal(await evaluate('document.getElementById("drawer-admins").hidden'), role !== 'admin');
-        await clickEl(card);
+        await follow(card);
         await waitFor('!!window.TanglePrototype', 'Tangle launch for ' + role);
         assert.equal(await evaluate('TanglePrototype.diagnostics().mode'), 'sliding');
-        await clickEl('a.back-link');
+        await follow('a.back-link');
         await waitFor('document.querySelector(\'a[href="./games/sumbreak.html"]\')', 'return');
     }
     noErrors('public Tangle and remaining WIP gates');

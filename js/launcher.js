@@ -479,6 +479,7 @@
     // Icons — inline Lucide subset (same glyphs the collections use).
     // ---------------------------------------------------------------
     var ICONS = {
+        tangle: 'games/tangle.svg',
         // custom: open wastebasket; mirror of js/arcade.js.
         'trash-2': '<path d="M4 7h16M9 3h6l1 4H8l1-4Zm-3 4 1 14h10l1-14M10 10v7m4-7v7"/>',
         // custom: two rounded links separating along a diagonal.
@@ -526,8 +527,8 @@
     function byDefaultOrder(a, b) { return defaultColorOrder(a.color) - defaultColorOrder(b.color); }
 
     function iconSvg(name) {
-        if (name === 'tangle') return '<img src="./games/tangle.svg" alt="" style="width:100%;height:100%;border-radius:inherit">';
         var inner = ICONS[name];
+        if (name === 'tangle') return '<img src="./' + inner + '" alt="" style="width:100%;height:100%;border-radius:inherit">';
         if (!inner) return '';
         return '<svg class="icon" viewBox="0 0 24 24" width="1em" height="1em"'
             + ' fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"'
