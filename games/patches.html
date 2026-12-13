@@ -8,6 +8,11 @@
         // script has translated it (css/page-transition.css), so a slow first load
         // never flashes English. Layout is kept; a 2s fallback unhides regardless.
         try {
+            // First visit: follow the browser's language (the same rule as js/launcher.js).
+            if (localStorage.getItem('gamebox:lang') === null) {
+                var pref = [].concat(navigator.languages || [], navigator.language || []).filter(function (l) { return /^(zh|en)\b/i.test(l); })[0] || 'en';
+                localStorage.setItem('gamebox:lang', JSON.stringify(/^zh/i.test(pref) ? 'zh' : 'en'));
+            }
             if (JSON.parse(localStorage.getItem('gamebox:lang')) === 'zh') {
                 document.documentElement.lang = 'zh-Hant';
                 document.documentElement.classList.add('i18n-pending');

@@ -58,6 +58,8 @@ async function until(test, label) { for (let i = 0; i < 1800; i++) { if (test())
  const close = () => d.querySelector('.modal-head button').click();
  const avatar = () => d.getElementById('menu-avatar');
  check(!avatar().hidden && avatar().getAttribute('src') === 'https://example.invalid/avatar.png', 'Remembered avatar must be visible while Auth restores');
+ const headerAccount = d.getElementById('header-account');
+ check(!headerAccount.hidden && headerAccount.contains(avatar()) && headerAccount.querySelector('.header-account-ico').hasAttribute('hidden'), 'The header account shortcut shows the remembered avatar, not the generic icon, while Auth restores');
  d.getElementById('menu-btn').click();
  check(w.getComputedStyle(adminSection).display === 'none', 'The admin section must take up no space while permissions load');
  check(!d.querySelector('#account button'), 'Unknown auth must not offer sign-in');
@@ -68,6 +70,7 @@ async function until(test, label) { for (let i = 0; i < 1800; i++) { if (test())
  await until(() => w.ArcadeAuth.currentUser(), 'auth');
  check(!w.ArcadeNet, 'Firestore should still be pending when identity renders');
  check(d.getElementById('account').textContent.includes('Test Admin'), 'Identity must render before Firestore');
+ check(headerAccount.textContent.includes('Test Admin') && headerAccount.classList.contains('signed-in'), 'The header account shortcut names the signed-in account');
  d.getElementById('drawer-personalization').click();
  check(!d.querySelector('.personalization-button.primary'), 'Restored account settings must wait for profile rather than ask to sign in'); close();
  check(!d.querySelector('.wip-gate'), 'Canceled intent must stay closed');
@@ -173,6 +176,9 @@ async function until(test, label) { for (let i = 0; i < 1800; i++) { if (test())
  await w.ArcadeAuth.signOut();
  check(!roster() && d.querySelector('#account button').textContent === 'Sign in', 'Confirmed logout must render sign-in and clear admin access');
  check(avatar().hidden && !localStorage.getItem('gamebox:menu-avatar'), 'Logout must clear the visible and remembered avatar');
+ check(!headerAccount.hidden && headerAccount.textContent.includes('Sign in') && !headerAccount.classList.contains('signed-in'), 'After logout the header account shortcut offers sign-in');
+ d.getElementById('header-records').click();
+ check(d.querySelector('.modal-head') && d.querySelector('.modal-head').textContent.includes('My records'), 'The header records shortcut opens My records'); close();
  check(w.localStorage.getItem('gamebox:dev-mode') === null, 'Logout turns developer mode off');
 
  // Keep the original click and continue automatically exactly once after approval.

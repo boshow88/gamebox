@@ -187,7 +187,9 @@
     function createI18n(opts) {
         const STRINGS = opts.strings, renderIcons = opts.renderIcons;
         const subscribers = new Set();
-        let current = shared.readJSON(LANG_KEY, 'en');
+        // No saved choice yet: follow the browser, as the launcher and each page's <head> do.
+        const pref = [].concat(navigator.languages || [], navigator.language || []).find(l => /^(zh|en)\b/i.test(l)) || 'en';
+        let current = shared.readJSON(LANG_KEY, /^zh/i.test(pref) ? 'zh' : 'en');
         if (!LANG_SUPPORTED.includes(current)) current = 'en';
 
         function tForLocale(loc, key, ...args) {

@@ -38,6 +38,17 @@
     <link rel="expect" href="#document-parsed" blocking="render">
     <script src="./js/site-analytics.js" data-analytics-page="home" defer></script>
     <link rel="stylesheet" href="./css/page-transition.css">
+    <script>
+        // When the browser skips a page transition (say the page was hidden mid-navigation),
+        // its promises reject with an InvalidStateError. Nothing is broken, the page only
+        // changes without the animation, so settle them rather than report an error.
+        ['pageswap', 'pagereveal'].forEach(function (type) {
+            window.addEventListener(type, function (event) {
+                var vt = event.viewTransition; if (!vt) return;
+                [vt.ready, vt.finished, vt.updateCallbackDone].forEach(function (p) { if (p) p.catch(function () {}); });
+            });
+        });
+    </script>
     <link rel="stylesheet" href="./css/launcher.css">
     <link rel="stylesheet" href="./css/birthday.css">
     <link rel="stylesheet" href="./css/birthday-settings.css">
@@ -50,21 +61,32 @@
         <header class="app-header">
             <div class="header-top">
                 <button type="button" class="header-action menu-btn" id="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="drawer">
-                    <img class="menu-avatar" id="menu-avatar" alt="" referrerpolicy="no-referrer" hidden>
                     <svg class="menu-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg>
                 </button>
-                <script>
-                    // Paint the last confirmed avatar while Firebase restores the session.
-                    try {
-                        var avatarUrl = localStorage.getItem('gamebox:menu-avatar');
-                        if (avatarUrl && new URL(avatarUrl).protocol === 'https:') {
-                            var avatar = document.getElementById('menu-avatar');
-                            avatar.src = avatarUrl;
-                            avatar.hidden = false;
-                        }
-                    } catch (_) { /* Storage may be unavailable. */ }
-                </script>
                 <div class="header-actions">
+                    <!-- Shortcuts to the two menu items people look for: their records and their account. -->
+                    <button type="button" class="header-action header-shortcut" id="header-records">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+                        <span class="header-label" id="header-records-label">My records</span>
+                    </button>
+                    <button type="button" class="header-action header-shortcut header-account" id="header-account" hidden>
+                        <img class="menu-avatar" id="menu-avatar" alt="" referrerpolicy="no-referrer" hidden>
+                        <svg class="header-account-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        <span class="header-label" id="header-account-label"></span>
+                    </button>
+                    <script>
+                        // Paint the last confirmed avatar while Firebase restores the session.
+                        try {
+                            var avatarUrl = localStorage.getItem('gamebox:menu-avatar');
+                            if (avatarUrl && new URL(avatarUrl).protocol === 'https:') {
+                                var avatar = document.getElementById('menu-avatar');
+                                avatar.src = avatarUrl;
+                                avatar.hidden = false;
+                                avatar.nextElementSibling.setAttribute('hidden', '');
+                                document.getElementById('header-account').hidden = false;
+                            }
+                        } catch (_) { /* Storage may be unavailable. */ }
+                    </script>
                     <button type="button" class="header-action icon-only sound-toggle" id="sound-btn" aria-label="Sound">
                         <svg class="snd-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg>
                         <svg class="snd-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="m23 9-6 6"/><path d="m17 9 6 6"/></svg>

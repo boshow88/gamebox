@@ -542,7 +542,13 @@
     var lang = 'en';
     (function () {
         var raw = localStorage.getItem(LANG_KEY);
-        if (raw != null) {
+        if (raw == null) {
+            // First visit: the first of the browser's preferred languages that we offer.
+            // Each game page's <head> applies the same rule before it paints.
+            var prefs = [].concat(navigator.languages || [], navigator.language || []);
+            var pref = prefs.filter(function (l) { return /^(zh|en)\b/i.test(l); })[0] || 'en';
+            lang = /^zh/i.test(pref) ? 'zh' : 'en';
+        } else {
             try {
                 var v = JSON.parse(raw);
                 if (typeof v === 'string') lang = v;
@@ -692,6 +698,8 @@
         idText('drawer-dev-mode-label', t('devMode'));
         paintDevMode();
         var menuB = document.getElementById('menu-btn'); if (menuB) menuB.setAttribute('aria-label', t('menu'));
+        idText('header-records-label', t('myRecords'));
+        var recB = document.getElementById('header-records'); if (recB) recB.setAttribute('aria-label', t('myRecords'));
         var dClose = document.getElementById('drawer-close'); if (dClose) dClose.setAttribute('aria-label', t('close'));
         syncSound();
         var si = document.getElementById('search-input');
@@ -1700,8 +1708,8 @@
             }
         }
         if (hadFocus) { var again = el.querySelector('button:not(:disabled)'); (again || document.getElementById('drawer-close') || document.body).focus({ preventScroll: true }); }
-        // Menu button shows the account avatar when signed in (identity is glanceable
-        // while the ☰ glyph stays, so it still reads as an openable menu).
+        // The header account shortcut shows the avatar when signed in, remembered so
+        // the next visit paints it before Firebase restores the session.
         var av = document.getElementById('menu-avatar');
         if (av && (user !== undefined || authFailed)) {
             var photo = !authFailed && user && !user.anon && user.photo;
@@ -1716,7 +1724,29 @@
                 av.removeAttribute('src'); av.hidden = true;
             }
         }
+        paintHeaderAccount(user);
         paintAdmin();
+    }
+
+    // Header account shortcut: "Sign in" starts Google sign-in straight away; once
+    // signed in it shows the avatar and name and opens the menu, where Sign out is.
+    // Hidden while the session is still restoring (unless an avatar is remembered)
+    // and when the cloud is unavailable.
+    function paintHeaderAccount(user) {
+        var btn = document.getElementById('header-account'); if (!btn) return;
+        var av = document.getElementById('menu-avatar');
+        var ico = btn.querySelector('.header-account-ico');
+        var label = document.getElementById('header-account-label');
+        if (authFailed) { btn.hidden = true; return; }
+        if (user === undefined) { btn.hidden = !av || av.hidden; return; }
+        var signedIn = !!(user && !user.anon);
+        var text = signedIn ? (user.name || t('account')) : t(loginAttempt ? 'signingIn' : 'signIn');
+        btn.hidden = false;
+        btn.disabled = !signedIn && !!loginAttempt;
+        btn.classList.toggle('signed-in', signedIn);
+        if (ico) ico.toggleAttribute('hidden', !!(av && !av.hidden));   // an <svg> has no .hidden property
+        label.textContent = text;
+        btn.setAttribute('aria-label', signedIn ? t('account') + ': ' + text : text);
     }
 
     function paintAdmin() {
@@ -1806,6 +1836,13 @@
         });
 
         var menuBtn = document.getElementById('menu-btn'); if (menuBtn) menuBtn.addEventListener('click', function () { openDrawer(); });
+        var recordsBtn = document.getElementById('header-records');
+        if (recordsBtn) recordsBtn.addEventListener('click', function () { showRecords(); });
+        var accountBtn = document.getElementById('header-account');
+        if (accountBtn) accountBtn.addEventListener('click', function () {
+            if (accountUser && !accountUser.anon) openDrawer();
+            else if (accountUser !== undefined && !loginAttempt) startGoogleSignIn(window.ArcadeAuth || window.ArcadeNet);
+        });
         var drawerClose = document.getElementById('drawer-close'); if (drawerClose) drawerClose.addEventListener('click', closeDrawer);
         var drawerScrim = document.getElementById('drawer-scrim'); if (drawerScrim) drawerScrim.addEventListener('click', closeDrawer);
         MENU.forEach(function (item) {

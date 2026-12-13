@@ -158,6 +158,19 @@ button { font-family: inherit; cursor: pointer; }
    it also shows the account avatar (so identity is glanceable with one control). */
 .menu-btn { gap: 7px; padding: 7px 12px; }
 .menu-btn svg { width: 19px; height: 19px; }
+/* Header shortcuts (My records, account): icon + label, icon only on phones. */
+.header-shortcut { padding: 6px 11px; }
+.header-shortcut:disabled { opacity: 0.6; cursor: default; }
+.header-label { max-width: 10em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.header-account.signed-in { padding-left: 6px; }
+.header-account .menu-avatar { width: 18px; height: 18px; margin: -2px 0; }
+@media (max-width: 600px) {
+    .header-shortcut, .header-account.signed-in { padding: 7px; }
+    .header-shortcut svg { width: 16px; height: 16px; }
+    .header-shortcut .menu-avatar { width: 16px; height: 16px; margin: 0; }
+    .header-label { display: none; }
+}
+.header-account-ico[hidden] { display: none; }
 .menu-avatar { width: 22px; height: 22px; border-radius: var(--radius-pill); object-fit: cover; background-color: var(--bg-tertiary); }
 .menu-avatar[hidden] { display: none; }
 

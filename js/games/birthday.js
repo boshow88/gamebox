@@ -94,7 +94,14 @@
     function scheduleScrollCue() {
         if (scrollCueFrame === null) scrollCueFrame = requestAnimationFrame(updateScrollCue);
     }
-    try { var saved = JSON.parse(localStorage.getItem('gamebox:lang')); if (saved === 'zh') locale = 'zh'; } catch (e) { /* default English */ }
+    try {
+        var saved = JSON.parse(localStorage.getItem('gamebox:lang'));
+        if (saved == null) {   // no saved choice: follow the browser, as the launcher does
+            var pref = [].concat(navigator.languages || [], navigator.language || []).filter(function (l) { return /^(zh|en)\b/i.test(l); })[0] || 'en';
+            saved = /^zh/i.test(pref) ? 'zh' : 'en';
+        }
+        if (saved === 'zh') locale = 'zh';
+    } catch (e) { /* default English */ }
     function eligible() { return user && !user.anon && B.eligibleProfile(profile, new Date()); }
     function currentCopy() { return Object.assign({}, TEXT[locale], eligible() && B.hasCompleted(user.uid, new Date()) ? REPEAT[locale] : {}); }
     function cancelCompletion() { clearTimeout(completionTimer); completionTimer = null; pendingCompletion = null; }
