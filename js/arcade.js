@@ -101,6 +101,8 @@
     // -----------------------------------------------------------------
 
     const ICONS = {
+        // Three interwoven loops, shared by the launcher, game and dashboard.
+        tangle: '<path d="M7.6 7.5C9 1.5 15 1.5 16.4 7.5C17.1 10.8 16.3 14.1 14.4 16.2"/><path transform="rotate(120 12 13.5)" d="M7.6 7.5C9 1.5 15 1.5 16.4 7.5C17.1 10.8 16.3 14.1 14.4 16.2"/><path transform="rotate(240 12 13.5)" d="M7.6 7.5C9 1.5 15 1.5 16.4 7.5C17.1 10.8 16.3 14.1 14.4 16.2"/>',
         // lucide: blend; mirror of js/launcher.js.
         blend: '<circle cx="15" cy="9" r="7"/><circle cx="9" cy="15" r="7"/>',
         // custom: open wastebasket, shared with the launcher.

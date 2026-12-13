@@ -4,7 +4,7 @@ Public casual 3D toy at `games/tangle.html`. Guests can open it from the launche
 Drag a piece, pin another or use multiple fingers. Drag empty space to orbit.
 Reset, shuffle and adjust the shape, thickness and appearance at any time.
 Expand Controls for keyboard and touch details. The launcher and game header
-share `games/tangle.svg`.
+use the same Tangle line icon as the dashboard.
 
 The public version keeps the 18-piece closed Freeform seed 5 at 1.6x, Balanced
 (Comfort), Reshape + Slide, Enhanced drag and Classic / Harbor Inlet.

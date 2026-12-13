@@ -479,7 +479,8 @@
     // Icons — inline Lucide subset (same glyphs the collections use).
     // ---------------------------------------------------------------
     var ICONS = {
-        tangle: 'games/tangle.svg',
+        // Three interwoven loops, shared by the launcher, game and dashboard.
+        tangle: '<path d="M7.6 7.5C9 1.5 15 1.5 16.4 7.5C17.1 10.8 16.3 14.1 14.4 16.2"/><path transform="rotate(120 12 13.5)" d="M7.6 7.5C9 1.5 15 1.5 16.4 7.5C17.1 10.8 16.3 14.1 14.4 16.2"/><path transform="rotate(240 12 13.5)" d="M7.6 7.5C9 1.5 15 1.5 16.4 7.5C17.1 10.8 16.3 14.1 14.4 16.2"/>',
         // custom: open wastebasket; mirror of js/arcade.js.
         'trash-2': '<path d="M4 7h16M9 3h6l1 4H8l1-4Zm-3 4 1 14h10l1-14M10 10v7m4-7v7"/>',
         // custom: two rounded links separating along a diagonal.
@@ -528,7 +529,6 @@
 
     function iconSvg(name) {
         var inner = ICONS[name];
-        if (name === 'tangle') return '<img src="./' + inner + '" alt="" style="width:100%;height:100%;border-radius:inherit">';
         if (!inner) return '';
         return '<svg class="icon" viewBox="0 0 24 24" width="1em" height="1em"'
             + ' fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"'

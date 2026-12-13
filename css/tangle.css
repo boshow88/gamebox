@@ -13,9 +13,8 @@
     border-bottom: 1px solid var(--border-color);
 }
 
-.identity { display: flex; align-items: center; gap: 14px; }
+.identity { --game-color: #65bcaf; }
 .identity h1 { font: inherit; }
-.identity img { border-radius: 24%; }
 .tangle-header .lang-toggle { justify-self: end; }
 .tangle-header .lang-toggle button { min-height: 0; }
 .tangle-header .topbar-actions { justify-self: end; }
@@ -156,7 +155,7 @@ select {
 @media (max-width: 600px) {
     .tangle-header { min-height: 72px; padding: 10px 16px; gap: 8px; }
     .identity { gap: 6px; }
-    .identity img { width: 24px; height: 24px; }
+    .identity .game-icon { width: 28px; height: 28px; font-size: 1.125rem; }
     .identity h1 { font-size: 1.125rem; }
     .playground { height: calc(100vh - 300px); height: calc(100svh - 300px); min-height: 320px; }
     .scene-caption { top: 16px; left: 16px; right: 16px; }
