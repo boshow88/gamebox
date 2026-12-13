@@ -400,8 +400,15 @@
         identity.then(sendWith, () => {});
     }
 
+    // Developer mode (an admin switch in the launcher menu, kept per device): this
+    // browser's plays are dropped instead of counted. Error reports still go out.
+    function devMode() {
+        return storage('gamebox:dev-mode') === true;
+    }
+
     function flush(keepalive) {
         if (!enabled) return;
+        if (devMode()) { pending.clear(); member = null; return; }
         const day = taipeiDay(Date.now());
         flushMember(keepalive, day);
         if (!pending.size) return;

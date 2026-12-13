@@ -77,6 +77,7 @@
             </div>
             <h1 class="app-title"><span class="title-wordmark">Game<span class="title-accent">Box</span></span></h1>
             <p class="app-subtitle" id="app-subtitle"></p>
+            <p class="dev-mode-badge" id="dev-mode-badge" hidden></p>
         </header>
 
         <section id="birthday-entry" class="birthday-entry" hidden aria-label="GameBox birthday event"></section>
@@ -100,12 +101,11 @@
                     <option value="released">Release date</option>
                     <option value="updated">Update date</option>
                     <option value="name">Name</option>
-                    <option value="color">Color</option>
                 </select>
             </div>
         </div>
 
-        <main class="games-grid" id="games-grid"></main>
+        <main class="games-catalog" id="games-grid"></main>
         <p class="no-results" id="no-results" hidden></p>
 
         <footer class="app-footer" id="app-footer"></footer>
@@ -141,6 +141,11 @@
             <button type="button" class="drawer-item" id="drawer-announcements-admin" hidden>Manage announcements</button>
             <button type="button" class="drawer-item" id="drawer-admins" hidden>Members</button>
             <a class="drawer-item" id="drawer-analytics-admin" href="./docs/analytics/preview.html" hidden>Monitoring</a>
+            <button type="button" class="drawer-item drawer-switch-item" id="drawer-dev-mode" role="switch" aria-checked="false" aria-describedby="drawer-dev-mode-hint" hidden>
+                <span class="drawer-item-text" id="drawer-dev-mode-label">Developer mode</span>
+                <span class="drawer-switch" aria-hidden="true"></span>
+            </button>
+            <p class="drawer-hint" id="drawer-dev-mode-hint" hidden></p>
         </section>
     </aside>
 

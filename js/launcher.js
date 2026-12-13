@@ -129,8 +129,6 @@
     ];
 
     GAMES.sort(byDefaultOrder);
-    // Keep the coloured spectrum together, followed by neutral grey cards.
-    var gamesByColor = GAMES.slice().sort(function (a, b) { return colorOrder(a.color) - colorOrder(b.color); });
 
     // ---------------------------------------------------------------
     // i18n
@@ -147,7 +145,6 @@
             sort_released: 'Release date',
             sort_updated: 'Update date',
             sort_name: 'Name',
-            sort_color: 'Color',
             listedOn: 'Listed',
             playedOn: 'Played',
             updatedOn: 'Updated',
@@ -172,6 +169,9 @@
             claimYes: 'Add them',
             claimNo: 'No thanks',
             wip: 'WIP',
+            section_newest: 'New',
+            section_games: 'All games',
+            section_wip: 'In progress',
             wipGateMsg: 'This one is still being built \u2014 it isn\u2019t open yet.',
             wipGateStay: 'I\u2019ll wait',
             wipGateGo: 'Let me in anyway',
@@ -214,6 +214,9 @@
             confirmDelete: 'Confirm?',
             analyticsTitle: 'Monitoring',
             adminSection: 'Administration',
+            devMode: 'Developer mode',
+            devModeHint: 'Plays on this device are left out of Monitoring.',
+            devModeBadge: 'Developer mode · plays not counted',
             membersTitle: 'Members',
             membersError: 'Couldn’t load members. Please try again.',
             memberUpdateError: 'Couldn’t update the role. Please try again.',
@@ -313,7 +316,6 @@
             sort_released: '最新上架',
             sort_updated: '最近更新',
             sort_name: '名稱',
-            sort_color: '色系',
             listedOn: '上架',
             playedOn: '上次玩',
             updatedOn: '更新',
@@ -338,6 +340,9 @@
             claimYes: '歸入帳號',
             claimNo: '不用',
             wip: '開發中',
+            section_newest: '最新上架',
+            section_games: '所有遊戲',
+            section_wip: '開發中',
             wipGateMsg: '這款還在開發中，還沒對外開放。',
             wipGateStay: '再等等',
             wipGateGo: '我硬要玩',
@@ -380,6 +385,9 @@
             confirmDelete: '確定刪除？',
             analyticsTitle: '監控面板',
             adminSection: '管理員專區',
+            devMode: '開發者模式',
+            devModeHint: '開啟後，這台裝置的遊玩不會計入監控面板。',
+            devModeBadge: '開發者模式 · 遊玩不計入統計',
             membersTitle: '會員管理',
             membersError: '讀取會員資料失敗，請再試一次。',
             memberUpdateError: '更新身分失敗，請再試一次。',
@@ -520,34 +528,6 @@
 
     function byDefaultOrder(a, b) { return defaultColorOrder(a.color) - defaultColorOrder(b.color); }
 
-    function linearSrgbChannel(hex) {
-        var channel = parseInt(hex, 16) / 255;
-        return channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
-    }
-
-    // Sort by OKLCH hue as a continuous angle. Use the a and b rows of
-    // Ottosson's linear sRGB to Oklab conversion to recover hue and chroma.
-    // https://bottosson.github.io/posts/oklab/#converting-from-linear-srgb-to-oklab
-    function colorOrder(hex) {
-        var rgb = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
-        if (!rgb) return 360;
-        var r = linearSrgbChannel(rgb[1]);
-        var g = linearSrgbChannel(rgb[2]);
-        var b = linearSrgbChannel(rgb[3]);
-        var l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-        var m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-        var s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-        var labA = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
-        var labB = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
-        var chroma = Math.hypot(labA, labB);
-
-        // Chroma is the ΔEOK distance to grey at the same lightness. Use the
-        // CSS Color 4 gamut-mapping threshold of 0.02 to put near-greys last.
-        // https://www.w3.org/TR/css-color-4/#css-gamut-mapping
-        if (chroma < 0.02) return 360;
-        return (Math.atan2(labB, labA) * 180 / Math.PI + 360) % 360;
-    }
-
     function iconSvg(name) {
         var inner = ICONS[name];
         if (!inner) return '';
@@ -582,7 +562,8 @@
     })();
     var activeTag = null; // null = show all
     var SORT_KEY = 'gamebox:launcher-sort';
-    var sortOptions = ['default', 'recent', 'released', 'updated', 'name', 'color'];
+    // A saved 'color' (the colour sort, since removed) falls back to Default.
+    var sortOptions = ['default', 'recent', 'released', 'updated', 'name'];
     var activeSort = 'default';
     try {
         var savedSort = localStorage.getItem(SORT_KEY);
@@ -643,7 +624,7 @@
     }
 
     function visibleGames() {
-        var games = (activeSort === 'color' ? gamesByColor : GAMES).filter(function (g) {
+        var games = GAMES.filter(function (g) {
             if (activeTag && g.tags.indexOf(activeTag) === -1) return false;
             return matchesQuery(g);
         });
@@ -678,7 +659,31 @@
         { id: 'drawer-announcements-admin', admin: true },
         { id: 'drawer-analytics-admin', label: 'analyticsTitle', admin: true },
         { id: 'drawer-admins', label: 'membersTitle', admin: true, open: function () { showMemberDirectory(); } },
+        { id: 'drawer-dev-mode', admin: true, open: function () { setDevMode(!devMode()); } },
+        { id: 'drawer-dev-mode-hint', admin: true },
     ];
+
+    // Developer mode: js/site-analytics.js reads this per-device flag and stops counting
+    // plays, so an admin testing games does not inflate Monitoring. The badge stays up
+    // whoever is signed in, so the flag is never left on unnoticed.
+    var DEV_MODE_KEY = 'gamebox:dev-mode';
+    function devMode() {
+        try { return JSON.parse(localStorage.getItem(DEV_MODE_KEY)) === true; } catch (_) { return false; }
+    }
+    function setDevMode(on) {
+        try {
+            if (on) localStorage.setItem(DEV_MODE_KEY, 'true');
+            else localStorage.removeItem(DEV_MODE_KEY);
+        } catch (_) { /* Storage refused: the switch shows what is actually stored. */ }
+        paintDevMode();
+    }
+    function paintDevMode() {
+        var on = devMode();
+        var sw = document.getElementById('drawer-dev-mode');
+        if (sw) sw.setAttribute('aria-checked', on ? 'true' : 'false');
+        var badge = document.getElementById('dev-mode-badge');
+        if (badge) { badge.hidden = !on; badge.textContent = t('devModeBadge'); }
+    }
 
     function renderChrome() {
         document.documentElement.lang = (lang === 'zh') ? 'zh-Hant' : 'en';
@@ -690,6 +695,9 @@
         idText('drawer-account-label', t('account'));
         idText('drawer-admin-label', t('adminSection'));
         MENU.forEach(function (item) { if (item.label) idText(item.id, t(item.label)); });
+        idText('drawer-dev-mode-label', t('devMode'));
+        idText('drawer-dev-mode-hint', t('devModeHint'));
+        paintDevMode();
         var menuB = document.getElementById('menu-btn'); if (menuB) menuB.setAttribute('aria-label', t('menu'));
         var dClose = document.getElementById('drawer-close'); if (dClose) dClose.setAttribute('aria-label', t('close'));
         syncSound();
@@ -777,10 +785,27 @@
         });
     }
 
+    // With the Default sort the home page reads in three parts: the newest few released
+    // games first, then the rest, then work in progress last. Any other sort answers a
+    // question of its own (newest, last played, A to Z), so it stays one unbroken list.
+    var NEWEST_COUNT = 3;
+    var newestIds = GAMES.filter(function (g) { return !g.wip && gameDates.released[g.href]; })
+        .sort(function (a, b) { return Date.parse(gameDates.released[b.href]) - Date.parse(gameDates.released[a.href]); })
+        .slice(0, NEWEST_COUNT).map(function (g) { return g.id; });
+    function catalogSections(games) {
+        if (activeSort !== 'default') return [{ id: 'all', games: games }];
+        var parts = { newest: [], games: [], wip: [] };
+        games.forEach(function (g) {
+            parts[g.wip ? 'wip' : newestIds.indexOf(g.id) !== -1 ? 'newest' : 'games'].push(g);
+        });
+        return ['newest', 'games', 'wip'].map(function (id) { return { id: id, games: parts[id] }; })
+            .filter(function (part) { return part.games.length; });
+    }
+
     function renderGrid() {
-        var grid = document.getElementById('games-grid');
+        var catalog = document.getElementById('games-grid');
         var none = document.getElementById('no-results');
-        grid.innerHTML = '';
+        catalog.innerHTML = '';
         var games = visibleGames();
 
         if (games.length === 0) {
@@ -802,54 +827,73 @@
         };
         var dateLabel = dates && t(activeSort === 'released' ? 'listedOn' : activeSort === 'recent' ? 'playedOn' : 'updatedOn');
 
-        for (var i = 0; i < games.length; i++) {
-            var g = games[i];
-            var card = document.createElement('a');
-            card.className = 'game-card';
-            card.dataset.game = g.id;
-            card.href = g.href;
-            card.style.setProperty('--game-color', g.color);
-
-            var tagsHtml = '';
-            for (var j = 0; j < g.tags.length; j++) {
-                tagsHtml += '<span class="tag">' + t('tag_' + g.tags[j]) + '</span>';
+        var sections = catalogSections(games), index = 0;
+        sections.forEach(function (part) {
+            var section = document.createElement('section');
+            section.className = 'games-section games-section-' + part.id;
+            // With one part left (a filter or search), the heading would only add noise.
+            if (sections.length > 1) {
+                var title = document.createElement('h2');
+                title.className = 'games-section-title';
+                title.textContent = t('section_' + part.id);
+                section.appendChild(title);
+                section.setAttribute('aria-label', title.textContent);
             }
+            var grid = document.createElement('div');
+            grid.className = 'games-grid';
+            part.games.forEach(function (g) { grid.appendChild(gameCard(g, dates, dateLabel, dateFormat, index++)); });
+            section.appendChild(grid);
+            catalog.appendChild(section);
+        });
+    }
 
-            card.innerHTML =
-                '<div class="game-card-header">'
-                + '<span class="game-icon">' + iconSvg(g.icon) + '</span>'
-                + '<div>'
-                + '<div class="game-name">' + t(g.id + '_name') + '</div>'
-                + '<div class="game-tagline">' + t(g.id + '_tagline') + '</div>'
-                + '</div>'
-                + '</div>'
-                + '<p class="game-card-body">' + t(g.id + '_body') + '</p>'
-                // Work in progress is the only badge (every other game is playable): a tag of
-                // the same size at the right end of the tag row.
-                + '<div class="game-card-tags">' + tagsHtml
-                + (g.wip ? '<span class="tag badge-wip">' + t('wip') + '</span>' : '') + '</div>';
-            // Date sorts: the date sits quietly in the card's top-right corner, outside the
-            // layout, so cards keep one height and the tags stay at the bottom.
-            var date = dates && dates[g.href];
-            if (date) {
-                var time = document.createElement('time');
-                time.className = 'game-card-date';
-                time.dateTime = date;
-                time.textContent = dateLabel + ' ' + dateFormat.format(new Date(date));
-                card.appendChild(time);
-            }
+    function gameCard(g, dates, dateLabel, dateFormat, index) {
+        var card = document.createElement('a');
+        card.style.setProperty('--card-index', index);
+        card.className = 'game-card';
+        card.dataset.game = g.id;
+        card.href = g.href;
+        card.style.setProperty('--game-color', g.color);
 
-            // Decide on click so confirming the account's role never rebuilds the grid.
-            if (g.wip) {
-                card.addEventListener('click', function (ev) {
-                    if (adminUnlock || vipUnlock) return;
-                    ev.preventDefault();
-                    requestWipAccess(ev.currentTarget.getAttribute('href'));
-                });
-            }
-
-            grid.appendChild(card);
+        var tagsHtml = '';
+        for (var j = 0; j < g.tags.length; j++) {
+            tagsHtml += '<span class="tag">' + t('tag_' + g.tags[j]) + '</span>';
         }
+
+        card.innerHTML =
+            '<div class="game-card-header">'
+            + '<span class="game-icon">' + iconSvg(g.icon) + '</span>'
+            + '<div>'
+            + '<div class="game-name">' + t(g.id + '_name') + '</div>'
+            + '<div class="game-tagline">' + t(g.id + '_tagline') + '</div>'
+            + '</div>'
+            + '</div>'
+            + '<p class="game-card-body">' + t(g.id + '_body') + '</p>'
+            // Work in progress is the only badge (every other game is playable): a tag of
+            // the same size at the right end of the tag row.
+            + '<div class="game-card-tags">' + tagsHtml
+            + (g.wip ? '<span class="tag badge-wip">' + t('wip') + '</span>' : '') + '</div>';
+        // Date sorts: the date sits quietly in the card's top-right corner, outside the
+        // layout, so cards keep one height and the tags stay at the bottom.
+        var date = dates && dates[g.href];
+        if (date) {
+            var time = document.createElement('time');
+            time.className = 'game-card-date';
+            time.dateTime = date;
+            time.textContent = dateLabel + ' ' + dateFormat.format(new Date(date));
+            card.appendChild(time);
+        }
+
+        // Decide on click so confirming the account's role never rebuilds the grid.
+        if (g.wip) {
+            card.addEventListener('click', function (ev) {
+                if (adminUnlock || vipUnlock) return;
+                ev.preventDefault();
+                requestWipAccess(ev.currentTarget.getAttribute('href'));
+            });
+        }
+
+        return card;
     }
 
     // Keep the user's click while identity and permissions are pending.
@@ -1788,7 +1832,7 @@
             window.addEventListener('popstate', onOverlayPopState);
             document.addEventListener('click', onOverlayLinkClick);
         }
-        window.addEventListener('storage', function (ev) { if (ev.key === MUTE_KEY) syncSound(); });
+        window.addEventListener('storage', function (ev) { if (ev.key === MUTE_KEY) syncSound(); if (ev.key === DEV_MODE_KEY) paintDevMode(); });
         // Synced records may bring this account's recently played list from another device.
         if (window.CloudSync && window.CloudSync.onApplied) window.CloudSync.onApplied(function () { renderAccount(accountUser); if (activeSort === 'recent') renderGrid(); });
 

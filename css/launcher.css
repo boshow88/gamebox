@@ -387,6 +387,22 @@ button { font-family: inherit; cursor: pointer; }
 
 /* ---------------- Game grid + cards ---------------- */
 
+/* The catalog is up to three parts (newest, the rest, work in progress), each its
+   own grid. They sit close: a small heading trailing off into a faint rule sets
+   them apart. */
+.games-catalog { display: flex; flex-direction: column; gap: var(--space-xl); }
+.games-section-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    margin: 0 0 var(--space-sm) 2px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+}
+.games-section-title::after { content: ""; flex: 1; height: 1px; background: var(--border-color); }
+
 .games-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -461,6 +477,9 @@ button { font-family: inherit; cursor: pointer; }
     color: var(--text-secondary);
     font-size: 0.92rem;
     margin-top: var(--space-xs);
+    /* Each catalog part is its own grid, so rows only match inside one part: room for
+       three lines (the longest blurb) keeps a short part's cards as tall as the rest. */
+    min-height: 3lh;
 }
 
 .game-card-tags {
@@ -497,6 +516,28 @@ button { font-family: inherit; cursor: pointer; }
     font-size: 0.72rem;
     line-height: 1;
     font-variant-numeric: tabular-nums;
+}
+
+/* Phones: compact cards (name, tagline and tags, no blurb) two to a row, so the
+   catalog takes far less scrolling. The full description is on the game page. */
+@media (max-width: 600px) {
+    .games-catalog { gap: var(--space-lg); }
+    /* Each row only as tall as its own pair, not the tallest card on the page. */
+    .games-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; gap: var(--space-sm); }
+    .game-card { padding: 14px 12px 12px; }
+    .game-card-header { gap: var(--space-sm); margin: 2px 0 0; }
+    .game-icon { width: 36px; height: 36px; font-size: 1.2rem; }
+    .game-name { font-size: 1rem; }
+    .game-tagline { font-size: 0.78rem; }
+    .game-card-body { display: none; }
+    .game-card-tags { padding-top: 12px; height: auto; }
+    .game-card-tags .tag { font-size: 0.68rem; }
+    /* No spare corner on a half-width card: the date sits under the tags instead. */
+    .game-card-date { position: static; margin-top: var(--space-sm); }
+}
+/* The narrowest phones have no room for two: back to one card per row. */
+@media (max-width: 359px) {
+    .games-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 .badge {
@@ -707,6 +748,48 @@ button { font-family: inherit; cursor: pointer; }
 }
 .drawer-admin-section .drawer-label { color: #fbbf24; }
 
+/* Developer mode switch: a drawer item with an on/off track at its right end. */
+#drawer-dev-mode { --drawer-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m16 18 6-6-6-6'/%3E%3Cpath d='m8 6-6 6 6 6'/%3E%3C/svg%3E"); } /* code */
+.drawer-switch-item .drawer-item-text { flex: 1; }
+.drawer-switch {
+    position: relative;
+    flex: none;
+    width: 34px;
+    height: 20px;
+    border-radius: 999px;
+    background: var(--border-color);
+    transition: background var(--transition-fast);
+}
+.drawer-switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--text-primary);
+    transition: transform var(--transition-fast);
+}
+.drawer-switch-item[aria-checked="true"] .drawer-switch { background: #f59e0b; }
+.drawer-switch-item[aria-checked="true"] .drawer-switch::after { transform: translateX(14px); background: #fff; }
+.drawer-hint { margin: -2px 2px 0; font-size: 0.78rem; color: var(--text-muted); }
+.drawer-hint[hidden] { display: none; }
+
+/* Shown under the title while developer mode is on, so it is never left on unnoticed. */
+.dev-mode-badge {
+    display: table;
+    margin: var(--space-xs, 4px) auto 0;
+    padding: 2px 10px;
+    border: 1px solid color-mix(in srgb, #f59e0b 45%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, #f59e0b 12%, transparent);
+    color: #fbbf24;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+.dev-mode-badge[hidden] { display: none; }
+
 /* Shared modal shell for the records overview and feedback inbox. Sits above the
    drawer (which stays open behind it) thanks to the .wip-gate z-index. */
 .modal-card {
@@ -895,16 +978,9 @@ button { font-family: inherit; cursor: pointer; }
 .intro .search-bar { animation: gb-rise-in 480ms cubic-bezier(0.2, 0.8, 0.2, 1) 70ms both; }
 .intro .tag-filter { animation: gb-rise-in 480ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms both; }
 .intro .game-card { animation: gb-rise-in 520ms cubic-bezier(0.2, 0.8, 0.2, 1) 160ms both; }
-.intro .game-card:nth-child(2) { animation-delay: 195ms; }
-.intro .game-card:nth-child(3) { animation-delay: 230ms; }
-.intro .game-card:nth-child(4) { animation-delay: 265ms; }
-.intro .game-card:nth-child(5) { animation-delay: 300ms; }
-.intro .game-card:nth-child(6) { animation-delay: 335ms; }
-.intro .game-card:nth-child(7) { animation-delay: 370ms; }
-.intro .game-card:nth-child(8) { animation-delay: 405ms; }
-.intro .game-card:nth-child(9) { animation-delay: 440ms; }
-.intro .game-card:nth-child(10) { animation-delay: 475ms; }
-.intro .game-card:nth-child(n+11) { animation-delay: 510ms; }   /* the rest land together: no long wait */
+/* Cards rise in order across the parts (--card-index is set per card); the rest
+   land together after the tenth, so there is no long wait. */
+.intro .game-card { animation-delay: calc(160ms + min(var(--card-index, 0), 10) * 35ms); }
 .intro .app-footer { animation: gb-fade-in 600ms ease-out 450ms both; }
 
 /* Blocks that show up later (after sign-in / data load) ease in instead of popping. */

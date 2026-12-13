@@ -84,7 +84,13 @@ async function until(test, label) { for (let i = 0; i < 1800; i++) { if (test())
  check(d.getElementById('drawer-admin-label').textContent === '管理員專區', 'The admin section must use the Chinese label');
  check(labels(settingsSection) === '個人化設定', 'Settings sit in their own section above the content items');
  check(labels(generalSection) === '公告欄 | 意見箱 | 我的意見 | 我的紀錄', 'General items keep their fixed order');
- check(labels(adminSection) === '意見箱（管理） | 公告管理 | 會員管理 | 監控面板', 'Admin items keep their fixed order');
+ check(labels(adminSection) === '意見箱（管理） | 公告管理 | 會員管理 | 監控面板 | 開發者模式', 'Admin items keep their fixed order');
+ const devSwitch = d.getElementById('drawer-dev-mode'), devBadge = d.getElementById('dev-mode-badge');
+ check(devSwitch.getAttribute('aria-checked') === 'false' && devBadge.hidden, 'Developer mode starts off with no badge');
+ devSwitch.click();
+ check(devSwitch.getAttribute('aria-checked') === 'true' && !devBadge.hidden && w.localStorage.getItem('gamebox:dev-mode') === 'true', 'Developer mode turns on, stores the flag and shows the badge');
+ devSwitch.click();
+ check(devSwitch.getAttribute('aria-checked') === 'false' && devBadge.hidden && w.localStorage.getItem('gamebox:dev-mode') === null, 'Developer mode turns off and clears the flag');
  check(settingsSection.nextElementSibling === generalSection, 'Settings come right before the content items');
  for (const id of ['drawer-feedback-admin', 'drawer-announcements-admin', 'drawer-analytics-admin', 'drawer-admins']) {
   check(adminSection.contains(d.getElementById(id)), id + ' must be grouped under Administration');
@@ -108,7 +114,7 @@ async function until(test, label) { for (let i = 0; i < 1800; i++) { if (test())
  close();
  d.querySelector('[data-lang="en"]').click();
  check(labels(generalSection) === 'Announcements | Feedback | My feedback | My records', 'General items keep their fixed order in English');
- check(labels(adminSection) === 'Feedback inbox | Manage announcements | Members | Monitoring', 'Admin items keep their fixed order in English');
+ check(labels(adminSection) === 'Feedback inbox | Manage announcements | Members | Monitoring | Developer mode', 'Admin items keep their fixed order in English');
  check(w.adminRequests.length === 1, 'Verified locale redraw must not refetch');
  d.getElementById('drawer-admins').click();
  const groups = () => Array.from(d.querySelectorAll('.wip-gate .member-group'));
