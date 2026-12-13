@@ -477,10 +477,17 @@ button { font-family: inherit; cursor: pointer; }
     color: var(--text-secondary);
     font-size: 0.92rem;
     margin-top: var(--space-xs);
-    /* Each catalog part is its own grid, so rows only match inside one part: room for
-       three lines (the longest blurb) keeps a short part's cards as tall as the rest. */
+    /* Each catalog part is its own grid, so rows only match inside one part: a fixed
+       number of lines (three in English, two in Chinese) keeps every card the same
+       height. A blurb written longer ends in an ellipsis instead of growing its card. */
     min-height: 3lh;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
 }
+:lang(zh) .game-card-body { min-height: 2lh; -webkit-line-clamp: 2; line-clamp: 2; }
 
 .game-card-tags {
     display: flex;
@@ -801,8 +808,6 @@ button { font-family: inherit; cursor: pointer; }
 }
 .drawer-switch-item[aria-checked="true"] .drawer-switch { background: #f59e0b; }
 .drawer-switch-item[aria-checked="true"] .drawer-switch::after { transform: translateX(14px); background: #fff; }
-.drawer-hint { margin: -2px 2px 0; font-size: 0.78rem; color: var(--text-muted); }
-.drawer-hint[hidden] { display: none; }
 
 /* Shown under the title while developer mode is on, so it is never left on unnoticed. */
 .dev-mode-badge {

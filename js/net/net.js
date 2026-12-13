@@ -99,7 +99,12 @@ function fail(err) {
                 await auth.authStateReady();
                 return auth.currentUser ? { user: auth.currentUser } : signInAnonymously(auth);
             },
-            signOut() { return signOut(auth); },
+            signOut() {
+                // Developer mode (js/launcher.js) belongs to the admin who turned it on:
+                // signing out from any page ends it, so the next account's plays count.
+                try { localStorage.removeItem('gamebox:dev-mode'); } catch (_) { /* nothing stored */ }
+                return signOut(auth);
+            },
             nicknameMax: NICKNAME_MAX,
             cleanNickname,
             // Called with each loaded or saved profile; null/empty falls back to the Google name.

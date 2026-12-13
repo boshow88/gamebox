@@ -137,12 +137,14 @@ async function until(test, label) { for (let i = 0; i < 1800; i++) { if (test())
  check(!d.querySelector('.wip-gate'), 'Verified admin must enter without gate');
 
  // Ignore old results even if the account changes from A to B and back to A.
+ devSwitch.click();
  change('admin-b'); change('admin-a');
  check(!roster(), 'Changing account must immediately revoke previous UI permissions');
  w.adminRequests[1].resolve(true); await sleep(30);
  check(!roster(), 'Stale B membership must not unlock A');
  w.adminRequests[2].resolve(false); await sleep(30);
  check(!roster() && w.getComputedStyle(adminSection).display === 'none', 'Regular members must not see the admin section');
+ check(w.localStorage.getItem('gamebox:dev-mode') === null && devBadge.hidden, 'A confirmed non-admin turns developer mode off');
  var board = d.getElementById('drawer-announcements');
  check(generalSection.contains(board) && !board.hidden && w.getComputedStyle(board).visibility === 'visible', 'Regular members must be able to see Announcements');
  wip().click();
@@ -150,8 +152,10 @@ async function until(test, label) { for (let i = 0; i < 1800; i++) { if (test())
  d.querySelector('.wip-gate .stay').click();
 
  // A transient server failure stays an error, offers retry, and never becomes denial.
+ w.localStorage.setItem('gamebox:dev-mode', 'true');
  change('admin-retry');
  w.adminRequests[3].reject(Error('offline')); await sleep(30);
+ check(w.localStorage.getItem('gamebox:dev-mode') === 'true', 'A failed role check leaves developer mode alone');
  wip().click();
  let modal = d.querySelector('[data-access-check]');
  check(modal && modal.textContent.includes('Unable to verify'), 'Lookup failure must have explicit retry state');
@@ -169,6 +173,7 @@ async function until(test, label) { for (let i = 0; i < 1800; i++) { if (test())
  await w.ArcadeAuth.signOut();
  check(!roster() && d.querySelector('#account button').textContent === 'Sign in', 'Confirmed logout must render sign-in and clear admin access');
  check(avatar().hidden && !localStorage.getItem('gamebox:menu-avatar'), 'Logout must clear the visible and remembered avatar');
+ check(w.localStorage.getItem('gamebox:dev-mode') === null, 'Logout turns developer mode off');
 
  // Keep the original click and continue automatically exactly once after approval.
  change('admin-enter');

@@ -215,7 +215,6 @@
             analyticsTitle: 'Monitoring',
             adminSection: 'Administration',
             devMode: 'Developer mode',
-            devModeHint: 'Plays on this device are left out of Monitoring.',
             devModeBadge: 'Developer mode · plays not counted',
             membersTitle: 'Members',
             membersError: 'Couldn’t load members. Please try again.',
@@ -247,7 +246,7 @@
 
             'rune-stones_name': 'Rune Stones',
             'rune-stones_tagline': 'Match runes to score, or duel to win.',
-            'rune-stones_body': 'Line up 3+ of a colour and chain combos. Pile on damage solo in Sandbag, or duel the computer or an online rival.',
+            'rune-stones_body': 'Match 3+ of a colour and chain combos. Rack up damage in Sandbag, or duel the CPU or an online rival.',
             'colour-ladder_name': 'Colour Ladder',
             'colour-ladder_tagline': 'Move the rungs, route the balls.',
             'colour-ladder_body': 'Balls rain down a ladder of lanes. Move the coloured rungs to steer each one into its matching-colour basket.',
@@ -256,14 +255,14 @@
             'bullet-storm_body': 'Bullets pour in from every side. Fly your dot, weave through the gaps, and last as long as you can.',
             'trash-toss_name': 'Trash Toss',
             'trash-toss_tagline': 'Find your angle. Make the toss.',
-            'trash-toss_body': 'Set an angle, hold to charge, and toss past moving obstacles. Practise, challenge a CPU, or take turns with a friend.',
+            'trash-toss_body': 'Aim, hold to charge, and toss past moving obstacles. Practise, face the CPU, or take turns with a friend.',
             ttRecArena: 'Street arena', ttRecCpu: 'Vs CPU', ttRecOffice: 'Office', ttRecPark: 'Park', ttRecConstruction: 'Construction', ttRecLiving: 'Living room',
             'beam_name': 'Beam',
             'beam_tagline': 'Memorise mirrors, trace the laser.',
             'beam_body': 'Mirrors appear then vanish; a laser fires in and you tap where it exits in time.',
             'prime-zuma_name': 'Prime Zuma',
             'prime-zuma_tagline': 'Factor the chain before it reaches the core.',
-            'prime-zuma_body': 'Fire prime balls into the inward-spiralling chain. A prime peels a factor off every ball in a matching run — clear them before the chain reaches the core.',
+            'prime-zuma_body': 'Fire primes into the spiralling chain to peel a factor off each matching ball. Clear them before they reach the core.',
             pzrec_levels: 'Levels', pzrec_endless: 'Endless',
             pzrec_balanced: 'Balanced', pzrec_gnarly: 'Heavy', pzrec_blitz: 'Blitz', pzrec_hardPrimes: 'Tricky',
             pzrec_vortex: 'Vortex', pzrec_box: 'Box', pzrec_serpent: 'Serpent', pzrec_star: 'Star', pzrec_twin: 'Twin', pzrec_tri: 'Tri', pzrec_maze: 'Maze', pzrec_duo: 'Duo', pzrec_trine: 'Trine',
@@ -272,7 +271,7 @@
             'darts_body': 'Flick direction and speed determine where the dart lands. Practise your aim or play X01, Cricket and Count-Up.',
             'memory_name': 'Impressions',
             'memory_tagline': 'Color, count, pitch: recreate it.',
-            'memory_body': 'A quick look or listen, then turn the wheels to bring it back. Practise on your own, play with friends or take on CPU players.',
+            'memory_body': 'A quick look or listen, then turn the wheels to bring it back. Practise solo, or play friends or the CPU.',
             'patches_name': 'Patches',
             'patches_tagline': 'Tile the grid with shapes.',
             'patches_body': "Split the grid into rectangles \u2014 one per clue \u2014 matching each clue\u2019s shape and size.",
@@ -386,7 +385,6 @@
             analyticsTitle: '監控面板',
             adminSection: '管理員專區',
             devMode: '開發者模式',
-            devModeHint: '開啟後，這台裝置的遊玩不會計入監控面板。',
             devModeBadge: '開發者模式 · 遊玩不計入統計',
             membersTitle: '會員管理',
             membersError: '讀取會員資料失敗，請再試一次。',
@@ -427,14 +425,14 @@
             'bullet-storm_body': '子彈從四面八方湧入。在縫隙間穿梭閃避，盡量撐久一點。',
             'trash-toss_name': '丟垃圾',
             'trash-toss_tagline': '找準角度，蓄力入桶。',
-            'trash-toss_body': '調整角度，按住蓄力，避開人物與飛鳥，把垃圾丟進桶裡。自由練習、挑戰電腦，或和朋友輪流較量。',
+            'trash-toss_body': '調整角度，按住蓄力，避開人物與飛鳥，把垃圾丟進桶裡。',
             ttRecArena: '街頭競技場', ttRecCpu: '挑戰電腦', ttRecOffice: '辦公室', ttRecPark: '公園', ttRecConstruction: '工地', ttRecLiving: '客廳',
             'beam_name': '追光',
             'beam_tagline': '記住鏡子，追蹤雷射。',
             'beam_body': '鏡子出現後消失，雷射射入，在時間內點出它射出的邊界位置。',
             'prime-zuma_name': '質數祖瑪',
             'prime-zuma_tagline': '在球鏈抵達核心前把它分解掉。',
-            'prime-zuma_body': '朝向內盤旋的球鏈發射質數球。質數會把一段可整除的球鏈各剝掉一個因數——趕在球鏈抵達核心前清除它們。',
+            'prime-zuma_body': '朝盤旋的球鏈發射質數球，可整除的球都會被剝掉一個因數，趕在球鏈抵達核心前清光。',
             pzrec_levels: '關卡', pzrec_endless: '無盡',
             pzrec_balanced: '均衡', pzrec_gnarly: '繁瑣', pzrec_blitz: '高速', pzrec_hardPrimes: '刁鑽',
             pzrec_vortex: '漩渦', pzrec_box: '方陣', pzrec_serpent: '蛇行', pzrec_star: '星形', pzrec_twin: '雙生', pzrec_tri: '三角', pzrec_maze: '迷宮', pzrec_duo: '雙環', pzrec_trine: '三環',
@@ -660,12 +658,11 @@
         { id: 'drawer-analytics-admin', label: 'analyticsTitle', admin: true },
         { id: 'drawer-admins', label: 'membersTitle', admin: true, open: function () { showMemberDirectory(); } },
         { id: 'drawer-dev-mode', admin: true, open: function () { setDevMode(!devMode()); } },
-        { id: 'drawer-dev-mode-hint', admin: true },
     ];
 
     // Developer mode: js/site-analytics.js reads this per-device flag and stops counting
-    // plays, so an admin testing games does not inflate Monitoring. The badge stays up
-    // whoever is signed in, so the flag is never left on unnoticed.
+    // plays, so an admin testing games does not inflate Monitoring. Signing out
+    // (js/net/net.js) clears it, and so does a settled role check that finds no admin.
     var DEV_MODE_KEY = 'gamebox:dev-mode';
     function devMode() {
         try { return JSON.parse(localStorage.getItem(DEV_MODE_KEY)) === true; } catch (_) { return false; }
@@ -696,7 +693,6 @@
         idText('drawer-admin-label', t('adminSection'));
         MENU.forEach(function (item) { if (item.label) idText(item.id, t(item.label)); });
         idText('drawer-dev-mode-label', t('devMode'));
-        idText('drawer-dev-mode-hint', t('devModeHint'));
         paintDevMode();
         var menuB = document.getElementById('menu-btn'); if (menuB) menuB.setAttribute('aria-label', t('menu'));
         var dClose = document.getElementById('drawer-close'); if (dClose) dClose.setAttribute('aria-label', t('close'));
@@ -1738,6 +1734,7 @@
     }
     function setRoles(admin, vip, state) {
         adminUnlock = admin; vipUnlock = vip; roleState = state; paintAdmin();
+        if (state === 'ready' && !admin && devMode()) setDevMode(false);
         if (!admin && memberDialog) memberDialog.close({ immediate: true });
         if (feedback && accountUser) feedback.setAdmin(admin, accountUser.uid);
         settleAccess();
