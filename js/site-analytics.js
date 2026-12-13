@@ -12,6 +12,10 @@
         nm: 5, nz: 5, u: 5, f: 5, b1: 5, b7: 5, oc: 5, os: 5, or: 5, l: 600000, ln: 20
     };
     const VARIANT_LIMITS = { s: 20, e: 20 };
+    // Visit details, sent as their own small write (see visitCommit).
+    const VISIT_LIMITS = {
+        rd: 5, rl: 5, rf: 5, ri: 5, rs: 5, ro: 5, di: 5, da: 5, dw: 5, dc: 5, dx: 5, na: 5, li: 5
+    };
     const MEMBER_LIMITS = { s: 20, t: 7200, e: 20 };
     const COHORT_KEYS = { 'signed-in': 'signed', guest: 'guest', unknown: 'unknown' };
     const PAUSE_MS = 3_600_000;
@@ -62,6 +66,57 @@
             updateMask: { fieldPaths: ['page', 'cohort', 'variant'] },
             updateTransforms
         }] };
+    }
+
+    // Visit details for one cohort, under `visit` in the same daily document. They are a
+    // write of their own because the page counters' rule is near Firestore's expression
+    // limit; it happens once per visit, plus when a guest signs in.
+    function visitCommit(projectId, day, cohort, counts) {
+        const added = increments('visit.' + cohort + '.', counts, VISIT_LIMITS);
+        if (!added.length) return null;
+        return { writes: [{
+            update: {
+                name: documentsPath(projectId) + '/siteStats/' + day,
+                fields: { page: { stringValue: 'visit' }, cohort: { stringValue: cohort }, variant: { stringValue: '' } }
+            },
+            updateMask: { fieldPaths: ['page', 'cohort', 'variant'] },
+            updateTransforms: [{ fieldPath: 'writes', increment: { integerValue: '1' } }, ...added]
+        }] };
+    }
+
+    // Where a visit came from. App browsers often send no referrer, so their user
+    // agent decides first; a referrer from this site (or none) means direct.
+    function visitSource(userAgent, referrer, origin) {
+        if (/\bLine\//i.test(userAgent)) return 'rl';
+        if (/FBAN|FBAV|FB_IAB|FBIOS|Messenger/i.test(userAgent)) return 'rf';
+        if (/Instagram/i.test(userAgent)) return 'ri';
+        let host = '';
+        try {
+            const from = new URL(referrer);
+            if (from.origin !== origin) host = from.hostname.toLowerCase();
+        } catch (_) { /* No referrer. */ }
+        if (!host) return 'rd';
+        const on = pattern => new RegExp('(^|\\.)(' + pattern + ')$').test(host);
+        if (on('line\\.me|line\\.naver\\.jp')) return 'rl';
+        if (on('facebook\\.com|fb\\.com|fb\\.me|messenger\\.com|m\\.me')) return 'rf';
+        if (on('instagram\\.com')) return 'ri';
+        if (on('google\\.[a-z.]+|bing\\.com|yahoo\\.com|yahoo\\.co\\.jp|duckduckgo\\.com|ecosia\\.org|baidu\\.com|search\\.brave\\.com')) return 'rs';
+        return 'ro';
+    }
+
+    // The visit's operating system. iPads ask for desktop pages and say Macintosh,
+    // but unlike a Mac they have a touch screen.
+    function visitDevice(userAgent, touchPoints) {
+        if (/iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && touchPoints > 1)) return 'di';
+        if (/Android/.test(userAgent)) return 'da';
+        if (/Windows/.test(userAgent)) return 'dw';
+        if (/Macintosh|Mac OS X/.test(userAgent)) return 'dc';
+        return 'dx';
+    }
+
+    // An app's built-in browser (LINE, Facebook, Instagram, WeChat, Android WebViews).
+    function inAppBrowser(userAgent) {
+        return /\bLine\/|FBAN|FBAV|FB_IAB|Instagram|MicroMessenger|; wv\)/i.test(userAgent);
     }
 
     // A signed-in member's own totals for one game (memberStats/{uid}).
@@ -130,8 +185,9 @@
 
     if (typeof document === 'undefined') {
         module.exports = {
-            STEP_LIMITS, VARIANT_LIMITS, MEMBER_LIMITS, statsKey, variantKey, taipeiDay,
-            statsCommit, memberCommit, errorKey, errorCommit, quitBucket, browserVisit
+            STEP_LIMITS, VARIANT_LIMITS, VISIT_LIMITS, MEMBER_LIMITS, statsKey, variantKey, taipeiDay,
+            statsCommit, visitCommit, visitSource, visitDevice, inAppBrowser,
+            memberCommit, errorKey, errorCommit, quitBucket, browserVisit
         };
         return;
     }
@@ -169,6 +225,7 @@
     const timeoutMs = 30 * 60_000;
     const runs = new Set();
     const pending = new Map();
+    const pendingVisit = new Map();   // cohort -> visit details (visitCommit)
     let member = null;
     let commitUrl, projectId, memoryVisit, pendingView, enabled = false;
     let readCohort = () => 'unknown';
@@ -204,6 +261,13 @@
             const user = auth.currentUser();
             return user && !user.anon ? 'signed-in' : 'guest';
         };
+        // A guest who signs in on this page (a restored session is not a sign-in).
+        let known = readCohort();
+        auth.onAuth(() => {
+            const now = readCohort();
+            if (known === 'guest' && now === 'signed-in') record(() => addVisit('guest', 'li'));
+            if (now !== 'unknown') known = now;
+        });
         readMember = async () => {
             if (readCohort() !== 'signed-in') return null;
             const { getAnalyticsAuth } = await import(new URL('js/net/analytics-auth.mjs', root));
@@ -274,6 +338,13 @@
         pending.set(key, entry);
     }
 
+    function addVisit(cohort, metric) {
+        const key = COHORT_KEYS[cohort] || 'unknown';
+        const counts = pendingVisit.get(key) || {};
+        counts[metric] = (counts[metric] || 0) + 1;
+        pendingVisit.set(key, counts);
+    }
+
     function addVariant(cohort, variant, metric) {
         if (!variant) return;
         const key = (COHORT_KEYS[cohort] || 'unknown') + '|' + variant;
@@ -316,6 +387,9 @@
             add(visit.visitCohort, 'n');
             if (isMobile()) add(visit.visitCohort, 'nm');
             if (isChinese()) add(visit.visitCohort, 'nz');
+            addVisit(visit.visitCohort, visitSource(navigator.userAgent, document.referrer, location.origin));
+            addVisit(visit.visitCohort, visitDevice(navigator.userAgent, navigator.maxTouchPoints || 0));
+            if (inAppBrowser(navigator.userAgent)) addVisit(visit.visitCohort, 'na');
             const { counts, record } = browserVisit(storage(browserKey), taipeiDay(at));
             storage(browserKey, record);
             Object.keys(counts).forEach(metric => add(visit.visitCohort, metric));
@@ -408,13 +482,24 @@
 
     function flush(keepalive) {
         if (!enabled) return;
-        if (devMode()) { pending.clear(); member = null; return; }
+        if (devMode()) { pending.clear(); pendingVisit.clear(); member = null; return; }
         const day = taipeiDay(Date.now());
         flushMember(keepalive, day);
-        if (!pending.size) return;
-        const batches = [...pending.entries()];
+        if (!pending.size && !pendingVisit.size) return;
+        const batches = [...pending.entries()], visits = [...pendingVisit.entries()];
         pending.clear();
+        pendingVisit.clear();
         if (paused()) return;
+        for (const [cohort, counts] of visits) {
+            const body = visitCommit(projectId, day, cohort, counts);
+            if (!body || !allowance(budgetKey, DAILY_WRITES_PER_BROWSER)) continue;
+            send(body, keepalive).then(result => {
+                if (result !== 'offline') return;
+                const back = pendingVisit.get(cohort) || {};
+                Object.entries(counts).forEach(([metric, value]) => { back[metric] = (back[metric] || 0) + value; });
+                pendingVisit.set(cohort, back);
+            });
+        }
         for (const [key, entry] of batches) {
             const [cohort, variant] = key.split('|');
             const body = statsCommit(projectId, day, page, cohort, entry.counts, variant, entry.variant);

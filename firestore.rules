@@ -120,13 +120,38 @@ service cloud.firestore {
       let c = n.get('cohort', '');
       let np = n.get(p, {});
       let op = o.get(p, {});
-      return day == taipeiDay() && nextWrite(8000)
-             && p in statsPages() && c in ['guest', 'signed', 'unknown']
+      return day == taipeiDay() && nextWrite(8000) && c in ['guest', 'signed', 'unknown']
              && n.diff(o).affectedKeys().hasOnly(['writes', 'page', 'cohort', 'variant', p])
-             && np is map && np.keys().hasOnly(['guest', 'signed', 'unknown', 'x'])
-             && np.diff(op).affectedKeys().hasOnly([c, 'x'])
-             && np.get(c, {}) is map && validCounts(np.get(c, {}), op.get(c, {}))
-             && validVariants(np, op, n.get('variant', ''));
+             && (p == 'visit' ? validVisit(n, o, c)
+                 : p in statsPages()
+                   && np is map && np.keys().hasOnly(['guest', 'signed', 'unknown', 'x'])
+                   && np.diff(op).affectedKeys().hasOnly([c, 'x'])
+                   && np.get(c, {}) is map && validCounts(np.get(c, {}), op.get(c, {}))
+                   && validVariants(np, op, n.get('variant', '')));
+    }
+    // Visit details get their own small write (page 'visit'), counted against the same
+    // daily cap: where the visit came from (rd direct, rl LINE, rf Facebook, ri Instagram,
+    // rs search, ro other), its system (di iOS, da Android, dw Windows, dc Mac, dx other),
+    // na an app's built-in browser, and li a guest signing in (guest only). They are not
+    // page counters because validCounts is already near the rules' 1,000-expression limit.
+    function validVisitCounts(n, o) {
+      return n.keys().hasOnly(['rd', 'rl', 'rf', 'ri', 'rs', 'ro', 'di', 'da', 'dw', 'dc', 'dx', 'na', 'li'])
+             && upTo5(n.get('rd', 0) - o.get('rd', 0)) && upTo5(n.get('rl', 0) - o.get('rl', 0))
+             && upTo5(n.get('rf', 0) - o.get('rf', 0)) && upTo5(n.get('ri', 0) - o.get('ri', 0))
+             && upTo5(n.get('rs', 0) - o.get('rs', 0)) && upTo5(n.get('ro', 0) - o.get('ro', 0))
+             && upTo5(n.get('di', 0) - o.get('di', 0)) && upTo5(n.get('da', 0) - o.get('da', 0))
+             && upTo5(n.get('dw', 0) - o.get('dw', 0)) && upTo5(n.get('dc', 0) - o.get('dc', 0))
+             && upTo5(n.get('dx', 0) - o.get('dx', 0)) && upTo5(n.get('na', 0) - o.get('na', 0))
+             && upTo5(n.get('li', 0) - o.get('li', 0));
+    }
+    function validVisit(n, o, c) {
+      let nv = n.get('visit', {});
+      let ov = o.get('visit', {});
+      return n.get('variant', '') == ''
+             && nv is map && nv.keys().hasOnly(['guest', 'signed', 'unknown'])
+             && nv.diff(ov).affectedKeys().hasOnly([c])
+             && nv.get(c, {}) is map && validVisitCounts(nv.get(c, {}), ov.get(c, {}))
+             && (c == 'guest' || nv.get(c, {}).get('li', 0) == ov.get(c, {}).get('li', 0));
     }
     // A signed-in member's own totals per game, readable by admins. `d` counts the
     // member's writes per Taipei day (at most 40), which also shows their active days.

@@ -6,6 +6,7 @@
  *   page, cohort, variant           which counters the latest write changed
  *   <page>.<cohort>.<metric>        counters; page keys use "_" for "-"
  *   <page>.x.<variant>.{s,e}        starts and endings per difficulty/size
+ *   visit.<cohort>.<metric>         visit details (VISIT_LIMITS), their own write once per visit
  * Cohorts: guest, signed, unknown. Metrics are listed in METRICS below.
  * Front-end errors use siteErrors/YYYY-MM-DD: { writes, key, e<hash>: { p, m, n, t } }.
  * Signed-in members add their own totals to memberStats/{uid}.
@@ -82,6 +83,16 @@
         ln: 20      // page loads measured
     };
     const METRICS = Object.keys(STEP_LIMITS);
+    // Visit details under `visit.<cohort>`, written once when a visit starts (and when a
+    // guest signs in). firestore.rules (validVisitCounts) uses the same numbers.
+    const VISIT_LIMITS = {
+        rd: 5, rl: 5, rf: 5, ri: 5, rs: 5, ro: 5,   // source: direct, LINE, Facebook, Instagram, search, other site
+        di: 5, da: 5, dw: 5, dc: 5, dx: 5,          // system: iPhone/iPad, Android, Windows, Mac, other
+        na: 5,                                      // in an app's built-in browser
+        li: 5                                       // a guest signed in (always under guest)
+    };
+    const SOURCES = ['rd', 'rl', 'rf', 'ri', 'rs', 'ro'];
+    const DEVICES = ['di', 'da', 'dw', 'dc', 'dx'];
     const VARIANT_LIMITS = { s: 20, e: 20 };
     const MAX_VARIANTS = 40;
     const MEMBER_LIMITS = { s: 20, t: 7200, e: 20 };
@@ -177,6 +188,19 @@
 
         const visits = site('n');
         const loads = site('ln');
+        // Visit details started on the release that added them, so shares use their own
+        // totals rather than all visits in the range.
+        const detail = metric => inRange.reduce((sum, data) => sum + cohorts.reduce((part, name) => {
+            const value = data?.visit?.[name]?.[metric];
+            return part + (Number.isFinite(value) ? value : 0);
+        }, 0), 0);
+        const breakdown = keys => {
+            const rows = keys.map(key => ({ key, count: detail(key) }));
+            const all = rows.reduce((sum, row) => sum + row.count, 0);
+            return { total: all, rows: rows.map(row => ({ ...row, share: ratio(row.count, all) })) };
+        };
+        const sources = breakdown(SOURCES), devices = breakdown(DEVICES);
+        const guestVisits = cohorts.includes('guest') ? inRange.reduce((sum, data) => sum + sitewide(data, ['guest'], 'n'), 0) : 0;
         return {
             trend,
             homepageViews: total('home', 'v'),
@@ -185,8 +209,13 @@
                 mobile: site('nm'), chinese: site('nz'),
                 mobileShare: ratio(site('nm'), visits), chineseShare: ratio(site('nz'), visits),
                 loadMs: loads ? site('l') / loads : null,
-                d1: returning('b1', 1), d7: returning('b7', 7)
+                d1: returning('b1', 1), d7: returning('b7', 7),
+                // Different games started per visit (c counts each game once per visit).
+                gamesPerVisit: ratio(site('c'), visits),
+                signIns: detail('li'), signInRate: ratio(detail('li'), guestVisits)
             },
+            sources, devices,
+            inApp: { count: detail('na'), share: ratio(detail('na'), devices.total) },
             games: GAMES.map(game => {
                 const quits = total(game.id, 'q1') + total(game.id, 'q2') + total(game.id, 'q3');
                 const endings = total(game.id, 'e');
@@ -289,7 +318,7 @@
     }
 
     return {
-        GAMES, LAUNCHER_IDS, ICONS, PAGES, COHORTS, METRICS, STEP_LIMITS, VARIANT_LIMITS, MAX_VARIANTS,
+        GAMES, LAUNCHER_IDS, ICONS, PAGES, COHORTS, METRICS, STEP_LIMITS, VARIANT_LIMITS, VISIT_LIMITS, SOURCES, DEVICES, MAX_VARIANTS,
         MEMBER_LIMITS, MEMBER_DAILY_WRITES, STATS_CAP, ERRORS_CAP,
         statsKey, variantKey, taipeiDay, shiftDay, dayRange, nextTaipeiMidnight, nextPacificMidnight,
         summarize, quotaLevel, projectedFull, summarizeErrors, summarizeMembers, gameName, iconSvg

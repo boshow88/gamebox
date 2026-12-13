@@ -22,6 +22,11 @@ for (const [metric, most] of Object.entries(model.STEP_LIMITS)) {
     const check = most === 5 || most === 20 ? 'upTo' + most + '(' + delta + ')' : 'within(' + delta + ', ' + most + ')';
     assert.ok(rules.includes(check), metric);
 }
+assert.deepEqual(client.VISIT_LIMITS, model.VISIT_LIMITS);
+assert.deepEqual([...model.SOURCES, ...model.DEVICES, 'na', 'li'], Object.keys(model.VISIT_LIMITS));
+for (const metric of Object.keys(model.VISIT_LIMITS)) {
+    assert.ok(rules.includes("upTo5(n.get('" + metric + "', 0) - o.get('" + metric + "', 0))"), 'visit ' + metric);
+}
 assert.ok(rules.includes('validStats(day) {') && rules.includes('nextWrite(' + model.STATS_CAP + ')'));
 assert.ok(rules.includes('nextWrite(' + model.ERRORS_CAP + ')'));
 
@@ -72,6 +77,45 @@ assert.equal(signedIn.homepageViews, 1);
 assert.equal(signedIn.games.find(game => game.id === 'queens').starts, 1);
 assert.equal(model.summarize(docs, { days: 7, cohort: 'guest', now }).games.find(game => game.id === 'queens').views, 2);
 assert.equal(model.summarize(docs, { days: 30, cohort: 'all', now }).homepageViews, 5);
+assert.equal(all.totals.gamesPerVisit, 4 / 7); // c: queens 1 + 1, prime_zuma 2; n: 3 + 1 + 1 + 2
+
+// Visit details: shares use their own totals; sign-ins are guests' and count against guest visits.
+docs['2026-12-09'].visit = { guest: { rl: 3, rd: 1, di: 3, da: 1, na: 2, li: 1 }, signed: { rd: 1, dw: 1 } };
+const details = model.summarize(docs, { days: 7, cohort: 'all', now });
+assert.deepEqual(details.sources.rows.map(row => row.count), [2, 3, 0, 0, 0, 0]);
+assert.equal(details.sources.total, 5);
+assert.equal(details.sources.rows[1].share, 3 / 5);
+assert.deepEqual(details.devices.rows.map(row => row.count), [3, 1, 1, 0, 0]);
+assert.deepEqual([details.inApp.count, details.inApp.share], [2, 2 / 5]);
+assert.deepEqual([details.totals.signIns, details.totals.signInRate], [1, 1 / 6]); // guest visits: 3 + 1 + 2
+const signedDetails = model.summarize(docs, { days: 7, cohort: 'signed-in', now });
+assert.deepEqual([signedDetails.sources.total, signedDetails.totals.signIns, signedDetails.totals.signInRate], [1, 0, null]);
+delete docs['2026-12-09'].visit;
+
+// Visit classification in the browser.
+const source = (agent, referrer) => client.visitSource(agent, referrer, 'https://boshow88.github.io');
+assert.equal(source('Mozilla/5.0 (iPhone) Safari Line/14.1.0', ''), 'rl');
+assert.equal(source('Mozilla/5.0 [FBAN/FBIOS;FBAV/400.0]', ''), 'rf');
+assert.equal(source('Mozilla/5.0 Instagram 300.0', ''), 'ri');
+assert.equal(source('Chrome', 'https://www.google.com.tw/'), 'rs');
+assert.equal(source('Chrome', 'https://tw.search.yahoo.com/search'), 'rs');
+assert.equal(source('Chrome', 'https://l.facebook.com/l.php'), 'rf');
+assert.equal(source('Chrome', 'https://line.me/R/'), 'rl');
+assert.equal(source('Chrome', ''), 'rd');
+assert.equal(source('Chrome', 'https://boshow88.github.io/gamebox/'), 'rd');
+assert.equal(source('Chrome', 'https://www.ptt.cc/bbs/'), 'ro');
+assert.equal(source('Chrome', 'https://notgoogle.example/'), 'ro');
+assert.equal(client.visitDevice('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', 5), 'di');
+assert.equal(client.visitDevice('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari', 5), 'di'); // iPad asking for desktop pages
+assert.equal(client.visitDevice('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari', 0), 'dc');
+assert.equal(client.visitDevice('Mozilla/5.0 (Linux; Android 14; Pixel 8)', 5), 'da');
+assert.equal(client.visitDevice('Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 0), 'dw');
+assert.equal(client.visitDevice('Mozilla/5.0 (X11; CrOS x86_64)', 0), 'dx');
+assert.ok(client.inAppBrowser('Mozilla/5.0 (iPhone) Line/14.1.0') && client.inAppBrowser('Mozilla/5.0 (Linux; Android 14; wv) Chrome/130'));
+assert.ok(!client.inAppBrowser('Mozilla/5.0 (Windows NT 10.0) Chrome/130 Safari/537.36'));
+const visitBody = client.visitCommit('demo', '2026-12-09', 'guest', { rl: 1, di: 1, na: 1, zz: 4 });
+assert.deepEqual(visitBody.writes[0].updateTransforms.map(item => item.fieldPath), ['writes', 'visit.guest.rl', 'visit.guest.di', 'visit.guest.na']);
+assert.equal(client.visitCommit('demo', '2026-12-09', 'guest', {}), null);
 
 // Quota levels and the projected time today's pace reaches the cap.
 assert.equal(model.quotaLevel(5599, 8000), 'ok');

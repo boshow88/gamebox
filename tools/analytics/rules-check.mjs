@@ -91,10 +91,35 @@ try {
     assert.equal((await read('siteStats/' + today)).writes, 4);
     assert.equal(await read('siteStats/' + yesterday), undefined);
 
+    // Visit details: their own write under `visit`, one cohort, bounded steps, same daily count.
+    const visitWrite = (counts, cohort = 'guest') => client.visitCommit(project, today, cohort, counts);
+    const allDetails = { rd: 1, rl: 1, rf: 1, ri: 1, rs: 1, ro: 1, di: 1, da: 1, dw: 1, dc: 1, dx: 1, na: 1, li: 1 };
+    assert.equal(await commit(visitWrite({ rl: 1, di: 1, na: 1 })), 200);
+    assert.equal(await commit(visitWrite(allDetails)), 200, 'every visit detail');
+    assert.equal(await commit(visitWrite({ ...allDetails, li: 0 }, 'signed')), 200, 'every visit detail but sign-ins, signed in');
+    data = await read('siteStats/' + today);
+    assert.equal(data.writes, 7);
+    assert.deepEqual(data.visit.guest, { ...allDetails, rl: 2, di: 2, na: 2 });
+    const okVisit = visitWrite({ rd: 1 });
+    for (const [label, body] of [
+        ['visit step too large', edit(okVisit, w => { w.updateTransforms[1] = increment('visit.guest.rd', 6); })],
+        ['visit negative step', edit(okVisit, w => { w.updateTransforms[1] = increment('visit.guest.rd', -1); })],
+        ['visit unknown metric', edit(okVisit, w => { w.updateTransforms[1] = increment('visit.guest.v', 1); })],
+        ['visit two cohorts', edit(okVisit, w => { w.updateTransforms.push(increment('visit.signed.rd', 1)); })],
+        ['visit cohort mismatch', edit(okVisit, w => { w.update.fields.cohort.stringValue = 'signed'; })],
+        ['visit with page counters', edit(okVisit, w => { w.updateTransforms.push(increment('queens.guest.v', 1)); })],
+        ['visit with a variant', edit(okVisit, w => { w.update.fields.variant.stringValue = 'easy_7'; })],
+        ['page write touching visit', edit(valid, w => { w.updateTransforms.push(increment('visit.guest.rd', 1)); })],
+        ['sign-in outside guest', visitWrite({ li: 1 }, 'signed')],
+        ['visit page with page counters', edit(okVisit, w => { w.update.fields.page.stringValue = 'queens'; })],
+    ]) assert.equal(await commit(body), 403, label);
+    assert.equal((await read('siteStats/' + today)).writes, 7);
+
     // The daily cap: the 8,000th write is accepted, the next one refused.
     await seeded('siteStats/' + today, { writes: 7999 });
     assert.equal(await commit(stats({ v: 1 })), 200);
     assert.equal(await commit(stats({ v: 1 })), 403);
+    assert.equal(await commit(visitWrite({ rd: 1 })), 403, 'visit details share the cap');
     assert.equal((await read('siteStats/' + today)).writes, 8000);
 
     // Only admins read, one bounded query at a time; nobody deletes.

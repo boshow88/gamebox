@@ -95,6 +95,13 @@
         tr.variant td:first-child { padding-left: calc(var(--space-lg) + 38px); }
         .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-lg); margin-bottom: var(--space-lg); }
         .split > .panel { margin-bottom: 0; }
+        .shares { display: grid; gap: 9px; }
+        .share-row { display: grid; grid-template-columns: minmax(7.5em, auto) minmax(0, 1fr) 3.2em 3.6em; align-items: center; gap: 10px; font-size: .86rem; }
+        .share-label { color: var(--text-primary); white-space: nowrap; }
+        .share-bar { height: 8px; border-radius: var(--radius-pill); background: var(--bg-hover); overflow: hidden; }
+        .share-bar i { display: block; height: 100%; width: var(--fill, 0%); background: var(--accent); opacity: .75; }
+        .share-value { text-align: right; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+        .share-count { text-align: right; color: var(--text-muted); font-size: .78rem; font-variant-numeric: tabular-nums; }
         .health-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border-light); font-size: .86rem; }
         .health-row:first-child { border-top: 0; }
         .health-row a { color: var(--accent); }
@@ -184,6 +191,22 @@
             </div>
             <p class="note" id="capped-note" data-text="cappedNote" hidden></p>
         </section>
+
+        <div class="split">
+            <section class="panel" aria-labelledby="sources-heading">
+                <h2 id="sources-heading" data-text="sources">流量來源</h2>
+                <p class="state" id="sources-state"></p>
+                <div class="shares number" id="source-rows"></div>
+                <p class="note" id="signin-note"></p>
+                <p class="note" data-text="sourcesNote"></p>
+            </section>
+            <section class="panel" aria-labelledby="devices-heading">
+                <h2 id="devices-heading" data-text="devices">裝置</h2>
+                <p class="state" id="devices-state"></p>
+                <div class="shares number" id="device-rows"></div>
+                <p class="note" id="inapp-note"></p>
+            </section>
+        </div>
 
         <section class="panel" aria-labelledby="games-heading">
             <h2 id="games-heading" data-text="games">各遊戲表現</h2>
@@ -276,6 +299,14 @@
                 kVisits: '網站造訪', kVisitors: '不重複訪客', kNew: '新訪客 {n}', kViews: '網頁瀏覽', kStarts: '開玩局數',
                 kAverage: '平均每局時間', kCompletion: '完成率', kD1: '隔天回訪', kD7: '7 天後回訪', kBase: '{back}／{base} 人',
                 kMobile: '手機／平板', kChinese: '中文介面', kLoad: '平均載入時間', kOfVisits: '佔造訪',
+                kGames: '每次造訪玩幾款', kGamesNote: '平均開玩的不同遊戲數', gamesUnit: '{n} 款',
+                sources: '流量來源', devices: '裝置',
+                rd: '直接開啟', rl: 'LINE', rf: 'Facebook／Messenger', ri: 'Instagram', rs: '搜尋引擎', ro: '其他網站',
+                di: 'iPhone／iPad', da: 'Android', dw: 'Windows', dc: 'Mac', dx: '其他',
+                sourcesNote: '依每次造訪開始時判斷。直接開啟：網址列、書籤，或沒有帶來源的連結。LINE、Facebook、Instagram 依它們的內建瀏覽器或來源網址判斷。',
+                signIns: '訪客登入：{n} 次，佔訪客造訪 {p}', inApp: '其中在 App 內建瀏覽器（LINE、Facebook 等）開啟：{p}',
+                noDetails: '還沒有資料，這部分從新版上線後才開始記錄。',
+                membersGuests: '訪客不逐人記錄，請看上方的整體數字。',
                 loading: '讀取中…', updated: '更新時間 {t}（台北時間）', sample: '示意資料，不是真的統計。',
                 range: '{from} – {to}（台北時間）', visitsLabel: '{d} · {n} 次造訪', atLeast: '≧', cappedTip: '（到達上限後暫停記錄）',
                 resetStats: '統計上限重置：{t}', resetFirestore: 'Firestore 免費額度重置：{t}', until: '{t}（還有 {h} 小時 {m} 分）',
@@ -310,6 +341,14 @@
                 kVisits: 'Visits', kVisitors: 'Unique visitors', kNew: '{n} new', kViews: 'Page views', kStarts: 'Plays',
                 kAverage: 'Avg. play time', kCompletion: 'Completion', kD1: 'Next-day return', kD7: 'Day-7 return', kBase: '{back} of {base}',
                 kMobile: 'Phone / tablet', kChinese: 'Chinese UI', kLoad: 'Avg. load time', kOfVisits: 'of visits',
+                kGames: 'Games per visit', kGamesNote: 'different games started', gamesUnit: '{n}',
+                sources: 'Traffic sources', devices: 'Devices',
+                rd: 'Direct', rl: 'LINE', rf: 'Facebook / Messenger', ri: 'Instagram', rs: 'Search engines', ro: 'Other sites',
+                di: 'iPhone / iPad', da: 'Android', dw: 'Windows', dc: 'Mac', dx: 'Other',
+                sourcesNote: 'Decided when each visit starts. Direct: typed, bookmarked, or a link without a referrer. LINE, Facebook and Instagram are recognised by their in-app browsers or the referring site.',
+                signIns: 'Guest sign-ins: {n}, {p} of guest visits', inApp: 'Opened in an app’s built-in browser (LINE, Facebook…): {p}',
+                noDetails: 'No data yet; this is recorded from the release that added it.',
+                membersGuests: 'Guests aren’t tracked one by one; see the totals above.',
                 loading: 'Loading…', updated: 'Updated {t} (Taipei time)', sample: 'Sample data, not real statistics.',
                 range: '{from} – {to} (Taipei time)', visitsLabel: '{d} · {n} visits', atLeast: '≥', cappedTip: ' (paused at the cap)',
                 resetStats: 'Statistics cap resets: {t}', resetFirestore: 'Firestore free quota resets: {t}', until: '{t} (in {h} h {m} min)',
@@ -409,6 +448,7 @@
                 [t('kVisitors'), fmt(totals.visitors), t('kNew', { n: fmt(totals.newVisitors) })],
                 [t('kViews'), fmt(sum('views') + report.homepageViews)],
                 [t('kStarts'), fmt(sum('starts'))],
+                [t('kGames'), totals.gamesPerVisit === null ? '—' : t('gamesUnit', { n: totals.gamesPerVisit.toFixed(1) }), t('kGamesNote')],
                 [t('kAverage'), duration(sum('samples') ? sum('seconds') / sum('samples') : null)],
                 [t('kCompletion'), pct(endings + quits ? endings / (endings + quits) : null)],
                 [t('kD1'), pct(totals.d1.rate), t('kBase', { back: fmt(totals.d1.back), base: fmt(totals.d1.base) })],
@@ -427,7 +467,34 @@
                 return box;
             }));
             renderChart(trend);
+            renderDetails();
             renderGames();
+        }
+
+        function renderShares(id, breakdown) {
+            byId(id).replaceChildren(...(breakdown.total ? breakdown.rows : []).map(row => {
+                const line = document.createElement('div');
+                line.className = 'share-row';
+                const label = document.createElement('span'); label.className = 'share-label'; label.textContent = t(row.key);
+                const bar = document.createElement('span'); bar.className = 'share-bar';
+                const fill = document.createElement('i'); fill.style.setProperty('--fill', (row.share || 0) * 100 + '%'); bar.append(fill);
+                const value = document.createElement('span'); value.className = 'share-value'; value.textContent = pct(row.share);
+                const count = document.createElement('span'); count.className = 'share-count'; count.textContent = fmt(row.count);
+                line.append(label, bar, value, count);
+                return line;
+            }));
+        }
+
+        function renderDetails() {
+            const { sources, devices, inApp, totals } = report;
+            renderShares('source-rows', sources);
+            renderShares('device-rows', devices);
+            byId('sources-state').textContent = sources.total ? '' : t('noDetails');
+            byId('devices-state').textContent = devices.total ? '' : t('noDetails');
+            byId('signin-note').textContent = state.cohort === 'signed-in' || !sources.total ? ''
+                : t('signIns', { n: fmt(totals.signIns), p: pct(totals.signInRate) });
+            byId('inapp-note').textContent = devices.total ? t('inApp', { p: pct(inApp.share) }) : '';
+            ['sources-state', 'devices-state', 'signin-note', 'inapp-note'].forEach(id => { byId(id).hidden = !byId(id).textContent; });
         }
 
         function renderChart(days) {
@@ -625,6 +692,11 @@
         }
 
         function renderMembers() {
+            if (state.cohort === 'guest') {
+                byId('members-state').textContent = t('membersGuests');
+                byId('members-wrap').hidden = true;
+                return;
+            }
             const rows = loaded.members ? model.summarizeMembers(loaded.members.stats, loaded.members.people) : [];
             byId('members-state').textContent = messages.members || (loaded.members && !rows.length ? t('noMembers') : '');
             byId('members-wrap').hidden = !rows.length;
@@ -749,6 +821,13 @@
                     };
                     data[model.statsKey(page)] = entry;
                 });
+                if (index >= days.length - 10) {
+                    const visit = share => ({ rd: Math.round(18 * share * scale), rl: Math.round(26 * share * scale), rf: Math.round(7 * share * scale),
+                        ri: Math.round(3 * share * scale), rs: Math.round(4 * share * scale), ro: Math.round(2 * share * scale),
+                        di: Math.round(27 * share * scale), da: Math.round(15 * share * scale), dw: Math.round(12 * share * scale),
+                        dc: Math.round(5 * share * scale), dx: Math.round(1 * share * scale), na: Math.round(24 * share * scale) });
+                    data.visit = { guest: { ...visit(.7), li: Math.round(2 * scale) }, signed: visit(.27), unknown: visit(.03) };
+                }
                 stats[day] = data;
             });
             const today = days[days.length - 1];
@@ -790,6 +869,7 @@
             pick('#cohort [data-cohort]', button);
             renderStats();
             renderOnline();
+            renderMembers();
         }));
         document.querySelectorAll('[data-sort]').forEach(button => button.addEventListener('click', () => {
             const sort = button.dataset.sort;
