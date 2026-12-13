@@ -146,6 +146,9 @@ button { font-family: inherit; cursor: pointer; }
 @media (hover: hover) { .header-action:hover { background: var(--bg-hover); color: var(--text-primary); border-color: var(--accent); } }
 .header-action svg { width: 14px; height: 14px; }
 .header-action.icon-only { padding: 7px; }
+/* Everything on the right of the top row (records, account, sound, language) shares
+   the row's height, so the text buttons are as tall as the icon ones. */
+.header-actions > .header-action { align-self: stretch; }
 .header-action.icon-only svg { width: 16px; height: 16px; }
 
 /* Global mute toggle — swaps between the "on" and "off" speaker glyphs. */
