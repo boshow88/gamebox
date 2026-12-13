@@ -34,13 +34,13 @@ function frame(uid) { const f = document.createElement('iframe'); f.width = '390
 (async () => {
     localStorage.removeItem('gamebox:backstage');
     const a = frame('player-a');
-    await until(() => a.contentDocument && a.contentDocument.querySelector('a[href="./games/tangle.html"]') && a.contentWindow.testClaimOffer, 'launcher ready');
+    await until(() => a.contentDocument && a.contentDocument.querySelector('a[href="./games/trash-toss.html"]') && a.contentWindow.testClaimOffer, 'launcher ready');
     const d = a.contentDocument, w = a.contentWindow;
     const key = (k, shift) => d.dispatchEvent(new w.KeyboardEvent('keydown', { key: k, shiftKey: !!shift, bubbles: true, cancelable: true }));
     const gate = () => d.querySelector('.wip-gate');
 
     // --- WIP gate (locked): a dialog, focus on the safe button, Tab wraps, Esc closes
-    const link = d.querySelector('a[href="./games/tangle.html"]');
+    const link = d.querySelector('a[href="./games/trash-toss.html"]');
     link.focus(); link.click();
     await until(gate, 'WIP gate opens');
     const card = gate().querySelector('.wip-gate-card');

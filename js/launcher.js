@@ -33,7 +33,7 @@
     // only (which collection / palette the game itself uses).
     // ---------------------------------------------------------------
     var GAMES = [
-        { id: 'tangle', theme: 'arcade', icon: 'unlink', color: '#65bcaf', wip: true, href: './games/tangle.html', tags: ['casual'] },
+        { id: 'tangle', theme: 'arcade', icon: 'tangle', color: '#65bcaf', href: './games/tangle.html', tags: ['casual'] },
         {
             id: 'trash-toss', theme: 'arcade', icon: 'trash-2', color: '#92969e', wip: true,
             href: './games/trash-toss.html',
@@ -295,7 +295,7 @@
             'queens_name': 'Queens',
             'queens_tagline': 'Royal regions, one queen each.',
             'queens_body': 'Place N queens so that every row, column, colour region and 8-neighbourhood contains exactly one.',
-            'tangle_name': 'Tangle', 'tangle_tagline': 'Twist a 3D loop.', 'tangle_body': 'Drag any piece to bend the loop. Pin one piece to keep it in place while you move the others.',
+            'tangle_name': 'Tangle', 'tangle_tagline': 'A 3D toy to twist and turn.', 'tangle_body': 'Pull and twist Tangle. Try different shapes, thicknesses and colors.',
             'unshackle_name': 'Unshackle',
             'unshackle_tagline': 'A different angle. A way out.',
             'unshackle_body': 'Untangle interlocking frames: pull them free, match colours in a five-slot tray, or partly pull them out to let others pass.',
@@ -465,7 +465,7 @@
             'queens_name': 'Queens',
             'queens_tagline': '皇家領地，每區一后。',
             'queens_body': '在每個列、行、色塊區域與 8 鄰域中各放一個皇后。',
-            'tangle_name': 'Tangle', 'tangle_tagline': '可以動手扭的立體環。', 'tangle_body': '拖曳任一段就能改變造型，也可以先固定一段，再拉動其他段。',
+            'tangle_name': 'Tangle', 'tangle_tagline': '隨手扭轉的玩具。', 'tangle_body': '自由拉動、扭轉 Tangle，試試不同的形狀、粗細與配色。',
             'unshackle_name': '枷鎖',
             'unshackle_tagline': '轉個角度，找到出口。',
             'unshackle_body': '解開交錯的立體枷鎖：依序拆解、五格暫存湊三消，或半抽零件替彼此讓路。',
@@ -526,6 +526,7 @@
     function byDefaultOrder(a, b) { return defaultColorOrder(a.color) - defaultColorOrder(b.color); }
 
     function iconSvg(name) {
+        if (name === 'tangle') return '<img src="./games/tangle.svg" alt="" style="width:100%;height:100%;border-radius:inherit">';
         var inner = ICONS[name];
         if (!inner) return '';
         return '<svg class="icon" viewBox="0 0 24 24" width="1em" height="1em"'

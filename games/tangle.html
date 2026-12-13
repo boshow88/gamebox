@@ -39,7 +39,7 @@
 <body data-theme="arcade">
     <header class="game-topbar tangle-header">
         <a class="back-link" href="../index.html"><span data-icon="arrow-left" aria-hidden="true"></span><span data-i18n="menu">Menu</span></a>
-        <div class="identity game-title"><h1>Tangle</h1><span class="prototype" data-i18n="tgPrototype">In development</span></div>
+        <div class="identity game-title"><img src="./tangle.svg" alt="" width="32" height="32"><h1>Tangle</h1></div>
         <div id="lang-toggle" class="lang-toggle" role="radiogroup" aria-label="Language">
             <button type="button" data-lang="en" role="radio">EN</button>
             <button type="button" data-lang="zh" role="radio">中</button>
@@ -47,7 +47,7 @@
     </header>
     <main>
         <section class="playground" aria-labelledby="scene-title">
-            <div class="scene-caption"><h2 id="scene-title" data-i18n="tgStage">3D play area</h2><p id="configuration-label"></p></div>
+            <div class="scene-caption"><h2 id="scene-title" data-i18n="tgStage">Twist it into any shape you like.</h2><p id="configuration-label"></p></div>
             <canvas id="tangle-canvas" tabindex="0" data-i18n-aria-label="tgCanvas" aria-describedby="controls-help"></canvas>
             <svg id="grab-markers" aria-hidden="true"></svg>
             <div class="view-controls" data-i18n-aria-label="tgView" role="group">
@@ -58,7 +58,7 @@
             <div id="fatal-error" class="fatal" role="alert" hidden></div>
             <div class="stage-bottom"><span id="grab-status" aria-live="polite"></span><span class="stage-hint" data-i18n="tgHint">Drag any piece.</span></div>
         </section>
-        <div class="toolbar"><p class="quick-help desktop-help" data-i18n="tgQuickMouse"></p><p class="quick-help touch-help" data-i18n="tgQuickTouch"></p>
+        <div class="toolbar"><p class="quick-help" data-i18n="tgIntro"></p>
             <div class="actions">
                 <button id="reset" class="primary" type="button" data-i18n="tgReset">Reset</button>
                 <button id="pin-mode" type="button" aria-pressed="false" data-i18n="tgPin">Pin points</button>

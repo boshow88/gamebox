@@ -1,8 +1,16 @@
-﻿# Tangle interaction experiment
+﻿# Tangle
 
-Playable WIP. Entry: `games/tangle.html`, linked from the GameBox launcher.
-Release default: Reshape + Sliding. The current behavior is documented below;
-earlier phase sections retain the research conclusions at their original baselines.
+Public casual 3D toy at `games/tangle.html`. Guests can open it from the launcher.
+Drag a piece, pin another or use multiple fingers. Drag empty space to orbit.
+Reset, shuffle and adjust the shape, thickness and appearance at any time.
+Expand Controls for keyboard and touch details. The launcher and game header
+share `games/tangle.svg`.
+
+The public version keeps the 18-piece closed Freeform seed 5 at 1.6x, Balanced
+(Comfort), Reshape + Slide, Enhanced drag and Classic / Harbor Inlet.
+Virtual Hand remains on its experiment branch. Run `node tools/tangle/launcher-check.cjs`
+to check guest entry and the remaining locked cards. The following sections
+describe historical releases and research baselines.
 
 ## Appearance polish and WIP release (Phase 3.5.1, 2026-12-09)
 

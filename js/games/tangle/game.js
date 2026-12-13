@@ -1,4 +1,4 @@
-/** WIP page lifecycle. Reuses GameBox preferences/i18n, with no score or network shell. */
+/** Tangle page lifecycle. Reuses GameBox preferences/i18n, with no score or network shell. */
 (function () {
     'use strict';
     const AC=window.ArcadeCommon,G=window.TangleGeometry,S=window.TangleSimulation,C=window.TangleGenerator;
@@ -11,12 +11,12 @@
         tgShapeVariants:'Shuffle makes a new Freeform shape or switches between the two 18-piece Extended shapes.',
         tgFeel:'Drag feel',tgPreset:'Preset',tgRelaxed:'Loose',tgComfort:'Balanced',tgInspired:'Firm',tgCustom:'Custom',tgResistance:'Joint resistance',tgFriction:'Surface friction',tgLocality:'Bend near the grab point',tgFeelNote:'Drag feel applies in both Reshape modes. Friction only applies in Reshape + Slide.',
         tgThickness:'Thickness',tgStandard:'Reset thickness',tgThicknessBlocked:'Couldn’t apply these settings. Your previous shape is unchanged.',
-        tgAdvanced:'Advanced settings',tgQuickMouse:'Right-drag to turn the view. Scroll to zoom. Shift-click to pin or unpin.',tgQuickTouch:'Drag empty space to turn the view. Pinch empty space to zoom.',
+        tgAdvanced:'Advanced settings',tgIntro:'Pin one piece and pull another. Drag empty space to turn the view. Reset or try a different shape, piece count, thickness or color.',
         tgSliding:'Reshape + Slide',tgSlidingHelp:'Pieces can slide past each other where they touch.',tgContacts:'Contact rows / corrections / residual',tgContactTime:'Contact solver ms',tgSlideSteps:'Sliding / contact steps',tgMode:'Drag mode',tgLegacy:'Classic drag',tgReshape:'Reshape',tgMove:'Move whole shape',tgMarkers:'Show grab points',
         tgLegacyHelp:'Dragging can move the whole shape as well as bend it.',
         tgReshapeHelp:'Dragging mostly bends the pieces. If they get stuck, try dragging in another direction.',
         tgMoveHelp:'Drag to move or turn the whole shape without bending it.',
-        tgBack:'GameBox',tgPrototype:'In development',tgStage:'3D play area',tgCanvas:'Interactive 3D Tangle',
+        tgBack:'GameBox',tgStage:'Twist it into any shape you like.',tgCanvas:'Interactive 3D Tangle',
         tgView:'View controls',tgZoomIn:'Zoom in',tgZoomOut:'Zoom out',tgFit:'Fit view',tgHint:'Drag any piece.',
         tgReset:'Reset',tgPin:'Pin points',tgRelease:'Release all',tgSetup:'Configuration',tgTopology:'Structure',tgClosed:'Loop',tgOpen:'Chain',
         tgSegments:'Pieces',tgCountNote:'Loop: 4, 8, 12, 16, 18, 20, 24, or 32 pieces, depending on the starting shape. Chain: 2–128 pieces.',tgApply:'New tangle',tgControls:'Controls',tgDiagnostics:'Diagnostics',
@@ -39,14 +39,14 @@
         tgShapeVariants:'自由型可以換新造型；18 段的展開型可以在兩種造型之間切換。',
         tgFeel:'拖曳手感',tgPreset:'預設手感',tgRelaxed:'鬆',tgComfort:'適中',tgInspired:'偏緊',tgCustom:'自訂',tgResistance:'關節阻力',tgFriction:'表面摩擦',tgLocality:'彎曲集中在抓點附近',tgFeelNote:'手感設定適用於兩種扭轉模式，摩擦只在「扭轉＋滑動」生效。',
         tgThickness:'粗細',tgStandard:'恢復預設粗細',tgThicknessBlocked:'無法套用這組設定，已保留原本的造型。',
-        tgAdvanced:'進階設定',tgQuickMouse:'按住右鍵拖曳可轉視角，滾輪可縮放。按住 Shift 再點一下，可固定或放開。',tgQuickTouch:'拖曳空白處可轉視角，在空白處用雙指縮放。',
+        tgAdvanced:'進階設定',tgIntro:'固定一段，再拉動其他段。拖曳空白處可轉動視角。隨時重設，或換個造型，調整段數、粗細與配色。',
         tgSliding:'扭轉＋滑動',tgSlidingHelp:'扭轉時，碰在一起的段落可以沿著彼此的表面滑動。',
         tgContacts:'接觸列／修正次數／殘差',tgContactTime:'接觸求解毫秒',tgSlideSteps:'滑移／接觸步數',
         tgMode:'拖曳模式',tgLegacy:'原版拖曳',tgReshape:'扭轉造型',tgMove:'移動整體',tgMarkers:'顯示抓點',
         tgLegacyHelp:'拖曳時，造型會彎曲，也可能跟著整個移動。',
         tgReshapeHelp:'拖曳時以彎曲為主，整體移動較少。卡住時，可以換個方向拉。',
         tgMoveHelp:'拖曳會移動或轉動整個造型，不會把它扭彎。',
-        tgBack:'GameBox',tgPrototype:'開發中',tgStage:'立體操作區',tgCanvas:'可操作的 3D Tangle',
+        tgBack:'GameBox',tgStage:'自由扭轉，隨意變形。',tgCanvas:'可操作的 3D Tangle',
         tgView:'視角控制',tgZoomIn:'放大',tgZoomOut:'縮小',tgFit:'看全貌',tgHint:'拖曳任一段試試。',
         tgReset:'重設',tgPin:'固定抓點',tgRelease:'全部放開',tgSetup:'構型設定',tgTopology:'結構',tgClosed:'環形',tgOpen:'鏈形',
         tgSegments:'段數',tgCountNote:'環形：4、8、12、16、18、20、24、32 段（依造型而定）；鏈形：2 到 128 段。',tgApply:'產生新造型',tgControls:'操作方式',tgDiagnostics:'診斷資訊',
@@ -260,7 +260,7 @@
     const unsubscribe=AC.i18n.subscribe(()=>{status();thicknessStatus();if(contextLost)fatal('tgContextLost');if(el('debug').open)debug();});
     window.addEventListener('pagehide',e=>{cancelGeneration();input.clear();cancelAnimationFrame(raf);last=0;if(!e.persisted){disposed=true;input.dispose();view.dispose();unsubscribe();document.removeEventListener('visibilitychange',visibility);}});
     window.addEventListener('pageshow',e=>{if(e.persisted)visibility();});
-    // Read-only WIP inspection surface for local browser checks, without production URL flags.
+    // Read-only inspection surface for local browser checks, without production URL flags.
     window.TanglePrototype=Object.freeze({shape:()=>JSON.parse(JSON.stringify(shapeRecord)),feel:()=>({...sim.feel}),snapshot:()=>sim.snapshot(),diagnostics:()=>({...sim.diagnostics(),mode:sim.mode,dragResponse:sim.dragResponse,fps,stepTime,pointers:input.pointers.size,generating:busy,generationMs}),
         project:(segment,angle=Math.PI/4)=>view.project(G.worldPoint(sim.bodies[segment],G.localPoint(angle,sim.config.radius))),
         pick:(x,y)=>view.pick(x,y,sim.bodies),camera:()=>view.camera});

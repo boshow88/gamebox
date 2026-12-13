@@ -30,23 +30,31 @@ async function checkLauncher() {
     for (const url of ['/index.html?backstage', '/index.html?testRole=member']) {
         await open(url);
         await waitFor('document.querySelector(' + JSON.stringify(card) + ')', 'Tangle card');
+        assert.equal(await evaluate('document.querySelector(".games-section-wip [data-game=tangle], [data-game=tangle] .badge-wip") === null'), true);
+        for (const id of ['trash-toss', 'memory']) {
+            await clickEl('[data-game="' + id + '"]');
+            await waitFor('!!document.querySelector(".wip-gate .stay")', 'standard WIP gate');
+            assert.equal(await evaluate('location.pathname'), '/index.html');
+            await clickEl('.wip-gate .stay');
+            await waitFor('!history.state?.gameboxOverlay', 'locked dialog history cleanup');
+        }
         await clickEl(card);
-        await waitFor('!!document.querySelector(".wip-gate .stay")', 'standard WIP gate');
-        assert.equal(await evaluate('location.pathname'), '/index.html');
-        await clickEl('.wip-gate .stay');
-        await waitFor('!history.state?.gameboxOverlay', 'locked dialog history cleanup');
+        await waitFor('!!window.TanglePrototype', 'public Tangle launch');
+        assert.equal(await evaluate('document.querySelector(".prototype, #hand-mode")'), null);
+        await clickEl('a.back-link');
+        await waitFor('document.querySelector(' + JSON.stringify(card) + ')', 'Tangle return');
     }
     for (const role of ['vip', 'admin']) {
         await open('/index.html?testRole=' + role);
         await waitFor('document.querySelector(' + JSON.stringify(card) + ')', 'Tangle card');
         assert.equal(await evaluate('document.getElementById("drawer-admins").hidden'), role !== 'admin');
         await clickEl(card);
-        await waitFor('!!window.TanglePrototype', 'Tangle WIP launch for ' + role);
+        await waitFor('!!window.TanglePrototype', 'Tangle launch for ' + role);
         assert.equal(await evaluate('TanglePrototype.diagnostics().mode'), 'sliding');
         await clickEl('a.back-link');
         await waitFor('document.querySelector(\'a[href="./games/sumbreak.html"]\')', 'return');
     }
-    noErrors('Tangle WIP gate');
+    noErrors('public Tangle and remaining WIP gates');
 }
 
 const mod = new Module(file, module);
