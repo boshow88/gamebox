@@ -524,16 +524,44 @@ button { font-family: inherit; cursor: pointer; }
     .games-catalog { gap: var(--space-lg); }
     /* Each row only as tall as its own pair, not the tallest card on the page. */
     .games-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; gap: var(--space-sm); }
-    .game-card { padding: 14px 12px 12px; }
-    .game-card-header { gap: var(--space-sm); margin: 2px 0 0; }
+    /* The card is a size container so the name can scale with the card's width. */
+    .game-card { padding: 14px 12px 12px; container-type: inline-size; }
+    /* Name beside the icon, tagline below across the whole card (at most two lines). */
+    .game-card-header {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        gap: var(--space-sm) 10px;
+        margin: 2px 0 0;
+    }
+    .game-card-header > div { display: contents; }
     .game-icon { width: 36px; height: 36px; font-size: 1.2rem; }
-    .game-name { font-size: 1rem; }
-    .game-tagline { font-size: 0.78rem; }
+    /* Sized to the room beside the icon (card width less the 36px icon and 10px gap),
+       so the longest single word in use ("Impressions", about 6.9em) fits on one line. */
+    .game-name { font-size: clamp(0.8rem, calc((100cqi - 46px) / 7), 1rem); line-height: 1.2; overflow-wrap: anywhere; }
+    .game-tagline {
+        grid-column: 1 / -1;
+        margin-top: 0;
+        font-size: 0.78rem;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        overflow: hidden;
+    }
     .game-card-body { display: none; }
     .game-card-tags { padding-top: 12px; height: auto; }
     .game-card-tags .tag { font-size: 0.68rem; }
     /* No spare corner on a half-width card: the date sits under the tags instead. */
     .game-card-date { position: static; margin-top: var(--space-sm); }
+}
+/* Narrower phones: a smaller icon and tighter padding leave the name more room. A
+   word that still cannot fit breaks instead of running off the card. */
+@media (max-width: 380px) {
+    .game-card { padding-inline: 10px; }
+    .game-card-header { column-gap: var(--space-sm); }
+    .game-icon { width: 32px; height: 32px; font-size: 1.05rem; }
+    .game-name { font-size: clamp(0.8rem, calc((100cqi - 40px) / 7), 1rem); }
 }
 /* The narrowest phones have no room for two: back to one card per row. */
 @media (max-width: 359px) {

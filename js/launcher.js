@@ -259,7 +259,7 @@
             'trash-toss_body': 'Set an angle, hold to charge, and toss past moving obstacles. Practise, challenge a CPU, or take turns with a friend.',
             ttRecArena: 'Street arena', ttRecCpu: 'Vs CPU', ttRecOffice: 'Office', ttRecPark: 'Park', ttRecConstruction: 'Construction', ttRecLiving: 'Living room',
             'beam_name': 'Beam',
-            'beam_tagline': 'Memorise the mirrors, trace the laser.',
+            'beam_tagline': 'Memorise mirrors, trace the laser.',
             'beam_body': 'Mirrors appear then vanish; a laser fires in and you tap where it exits in time.',
             'prime-zuma_name': 'Prime Zuma',
             'prime-zuma_tagline': 'Factor the chain before it reaches the core.',
@@ -271,7 +271,7 @@
             'darts_tagline': 'Control direction and power with a flick.',
             'darts_body': 'Flick direction and speed determine where the dart lands. Practise your aim or play X01, Cricket and Count-Up.',
             'memory_name': 'Impressions',
-            'memory_tagline': 'Color, quantity, pitch. Recreate the impression.',
+            'memory_tagline': 'Color, count, pitch: recreate it.',
             'memory_body': 'A quick look or listen, then turn the wheels to bring it back. Practise on your own, play with friends or take on CPU players.',
             'patches_name': 'Patches',
             'patches_tagline': 'Tile the grid with shapes.',
@@ -855,8 +855,11 @@
         card.href = g.href;
         card.style.setProperty('--game-color', g.color);
 
+        // Every game is single-player, so that tag tells the cards apart from nothing:
+        // the filter keeps it, the cards leave it out.
         var tagsHtml = '';
         for (var j = 0; j < g.tags.length; j++) {
+            if (g.tags[j] === 'single') continue;
             tagsHtml += '<span class="tag">' + t('tag_' + g.tags[j]) + '</span>';
         }
 
