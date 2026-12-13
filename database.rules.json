@@ -13,19 +13,20 @@
       }
     },
     "plays": {
-      ".read": true,
+      ".read": "query.orderByKey === true && query.limitToLast <= 31",
       "$day": {
         "$game": {
-          ".write": "auth != null && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1 && newData.val() <= 2000 && !root.child('voters/' + $day + '/' + $game + '/' + auth.uid).exists() && newData.parent().parent().parent().child('voters/' + $day + '/' + $game + '/' + auth.uid).val() === true",
-          ".validate": "$day.matches(/^20[0-9][0-9]-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/) && $game.matches(/^(queens|prime_zuma|sudoku|darts|beam|zip|rune_stones|bullet_storm|colour_ladder|guards|hashi|impressions|nonogram|patches|sumbreak|tangle|tango|trash_toss|unshackle)$/)"
+          ".write": "auth != null && $day === '' + (now - ((now + 28800000) % 86400000)) && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1 && newData.val() <= 2000 && !root.child('voters/' + $day + '/' + $game + '/' + auth.uid).exists() && newData.parent().parent().parent().child('voters/' + $day + '/' + $game + '/' + auth.uid).val() === true",
+          ".validate": "$game.matches(/^(queens|prime_zuma|sudoku|darts|beam|zip|rune_stones|bullet_storm|colour_ladder|guards|hashi|impressions|nonogram|patches|sumbreak|tangle|tango|trash_toss|unshackle)$/)"
         }
       }
     },
     "voters": {
       "$day": {
+        ".write": "auth != null && !newData.exists() && $day.matches(/^[0-9]{13}$/) && $day < '' + (now - ((now + 28800000) % 86400000) - 86400000)",
         "$game": {
           "$uid": {
-            ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.val() === true && newData.parent().parent().parent().parent().child('plays/' + $day + '/' + $game).val() === (root.child('plays/' + $day + '/' + $game).exists() ? root.child('plays/' + $day + '/' + $game).val() : 0) + 1"
+            ".write": "auth != null && auth.uid === $uid && $day === '' + (now - ((now + 28800000) % 86400000)) && !data.exists() && newData.val() === true && newData.parent().parent().parent().parent().child('plays/' + $day + '/' + $game).val() === (root.child('plays/' + $day + '/' + $game).exists() ? root.child('plays/' + $day + '/' + $game).val() : 0) + 1"
           }
         }
       }

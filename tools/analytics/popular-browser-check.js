@@ -19,8 +19,8 @@ const args = process.argv.slice(2);
 const chrome = args.find(arg => !arg.startsWith('--')) || 'google-chrome';
 const screenshot = args.includes('--screenshot') ? path.join(os.tmpdir(), 'gamebox-popular-sort.png') : null;
 const DAY_MS = 86_400_000;
-const today = popularity.taipeiDay(Date.now());
-const daysAgo = n => popularity.taipeiDay(Date.now() - n * DAY_MS);
+const today = popularity.dayKey(Date.now());
+const daysAgo = n => popularity.dayKey(Date.now() - n * DAY_MS);
 const launcher = fs.readFileSync(path.join(root, 'js/launcher.js'), 'utf8');
 const wipIds = [...launcher.matchAll(/id: '([a-z-]+)'[^}]*?wip: true/g)].map(match => match[1]);
 
@@ -87,14 +87,13 @@ async function run({ plays, status = 200, lang = 'en', shot = false }) {
         [today]: { zip: 9, sudoku: 4, queens: 2 },
         [daysAgo(1)]: { sudoku: 6, queens: 2 },
         [daysAgo(10)]: { queens: 40 },
-        [daysAgo(20)]: { hashi: 500 }, // outside the window, and not even asked for
+        [daysAgo(20)]: { hashi: 500 }, // outside the window
     };
     for (const id of wipIds) plays[today][id.replace(/-/g, '_')] = 1000;
     const shown = await run({ plays, shot: true });
     assert.equal(shown.reads.length, 1, 'one read per page');
     assert.equal(shown.reads[0].get('orderBy'), '"$key"');
-    assert.equal(shown.reads[0].get('startAt'), '"' + daysAgo(popularity.WINDOW_DAYS - 1) + '"');
-    assert.equal(shown.reads[0].get('endAt'), '"' + today + '"');
+    assert.equal(shown.reads[0].get('limitToLast'), String(popularity.WINDOW_DAYS));
     const scores = popularity.scores(plays, Date.now());
     assert.ok(scores.queens > scores.sudoku && scores.sudoku > scores.zip, 'fixture order');
     assert.deepEqual(shown.cards.slice(0, 3), ['queens', 'sudoku', 'zip']);

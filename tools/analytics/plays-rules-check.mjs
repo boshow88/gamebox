@@ -27,30 +27,42 @@ const NS = 'demo-gamebox';
 const env = await initializeTestEnvironment({ projectId: NS, database: {
     host, port: Number(port), rules: readFileSync(new URL('../../database.rules.json', import.meta.url), 'utf8'),
 } });
-const DAY = '2026-12-14';
+// The rules only take today's key, from the server clock: stay clear of Taipei midnight.
+const DAY_MS = 86_400_000;
+while ((Date.now() + 28_800_000) % DAY_MS > DAY_MS - 20_000) await new Promise(resolve => setTimeout(resolve, 1000));
+const DAY = client.playsDay(Date.now());
+const back = days => String(Number(DAY) - days * DAY_MS);
 const db = uid => (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).database();
 const vote = (uid, { day = DAY, game = 'queens', as = uid, by = { '.sv': { increment: 1 } } } = {}) => db(as).ref().update({
     ['plays/' + day + '/' + game]: by,
     ['voters/' + day + '/' + game + '/' + uid]: true,
 });
-const count = async (day = DAY, game = 'queens') => (await db('reader').ref('plays/' + day + '/' + game).once('value')).val();
+const peek = async path => { let value; await env.withSecurityRulesDisabled(async context => { value = (await context.database().ref(path).once('value')).val(); }); return value; };
+const count = (day = DAY, game = 'queens') => peek('plays/' + day + '/' + game);
 
 try {
     await env.clearDatabase();
 
-    // One per identity, per game, per day.
+    // One per account, per game, per day.
     await assertSucceeds(vote('a'));
     await assertFails(vote('a'));
     await assertSucceeds(vote('b'));
     assert.equal(await count(), 2);
     await assertSucceeds(vote('a', { game: 'prime_zuma' }));
-    await assertSucceeds(vote('a', { day: '2026-12-15' }));
-    assert.equal(await count(), 2);
 
-    // Anyone may read the counts; nobody may read who counted.
-    assert.deepEqual((await db(null).ref('plays').once('value')).val(),
-        { [DAY]: { queens: 2, prime_zuma: 1 }, '2026-12-15': { queens: 1 } });
-    await assertSucceeds(db(null).ref('plays').orderByKey().startAt('2026-12-01').endAt(DAY).once('value'));
+    // Today only, by the server's clock: no other day, nor any other kind of key.
+    for (const day of [back(1), back(-1), back(400), back(0.5), '2026-12-14', 'today', DAY + '0']) {
+        await assertFails(vote('c', { day }));
+    }
+    assert.equal(await peek('plays/' + back(1)), null);
+
+    // Anyone may read the latest days, at most 31 at a time; nobody may read who counted.
+    assert.deepEqual((await db(null).ref('plays').orderByKey().limitToLast(14).once('value')).val(), { [DAY]: { queens: 2, prime_zuma: 1 } });
+    await assertSucceeds(db(null).ref('plays').orderByKey().limitToLast(31).once('value'));
+    await assertFails(db(null).ref('plays').orderByKey().limitToLast(32).once('value'));
+    await assertFails(db(null).ref('plays').orderByKey().startAt(back(13)).once('value'));
+    await assertFails(db(null).ref('plays').once('value'));
+    await assertFails(db(null).ref('plays/' + DAY).once('value'));
     await assertFails(db('a').ref('voters').once('value'));
     await assertFails(db('a').ref('voters/' + DAY + '/queens/a').once('value'));
     await assertFails(db('a').ref().once('value'));
@@ -67,18 +79,32 @@ try {
     await assertFails(db('c').ref().update({ ['plays/' + DAY + '/queens']: { '.sv': { increment: 1 } }, ['voters/' + DAY + '/zip/c']: true }));
     // Someone already counted cannot pay for another one with the same mark.
     await assertFails(db('a').ref().update({ ['plays/' + DAY + '/queens']: { '.sv': { increment: 1 } }, ['voters/' + DAY + '/queens/a']: true }));
-    // Nothing is taken away or replaced.
+    // Counts are never taken away or replaced.
     await assertFails(db('a').ref('plays/' + DAY + '/queens').remove());
     await assertFails(db('a').ref('plays/' + DAY).remove());
-    await assertFails(db('a').ref('voters/' + DAY + '/queens/a').remove());
     await assertFails(db('a').ref('plays/' + DAY).set({ queens: 3 }));
     assert.equal(await count(), 2);
 
-    // Known games and real dates only; every game of the stats model can be counted.
+    // Marks from before yesterday may be deleted by anyone signed in; nothing newer, nothing else.
+    await env.withSecurityRulesDisabled(context => context.database().ref('voters').update({
+        [back(1)]: { queens: { a: true } }, [back(2)]: { queens: { a: true } }, [back(9)]: { zip: { b: true } },
+    }));
+    await assertFails(db('a').ref('voters/' + DAY).remove());
+    await assertFails(db('a').ref('voters/' + DAY + '/queens/a').remove());
+    await assertFails(db('a').ref('voters/' + back(1)).remove());
+    await assertFails(db(null).ref('voters/' + back(2)).remove());
+    await assertFails(db('a').ref('voters/' + back(2)).set({ queens: { a: true, z: true } }));
+    await assertFails(db('a').ref('voters/' + back(2) + '/queens/z').set(true));
+    await assertFails(db('a').ref('voters/junk').remove());
+    await assertSucceeds(db('a').ref().update({ ['voters/' + back(2)]: null, ['voters/' + back(9)]: null, ['voters/' + back(5)]: null }));
+    assert.equal(await peek('voters/' + back(2)), null);
+    assert.equal(await peek('voters/' + back(9)), null);
+    assert.deepEqual(await peek('voters/' + back(1)), { queens: { a: true } });
+    assert.deepEqual(await peek('voters/' + DAY + '/queens'), { a: true, b: true });
+
+    // Known games only; every game of the stats model can be counted.
     await assertFails(vote('c', { game: 'birthday' }));
     await assertFails(vote('c', { game: 'queens_x' }));
-    await assertFails(vote('c', { day: '2026-13-01' }));
-    await assertFails(vote('c', { day: 'today' }));
     for (const game of model.GAMES) await assertSucceeds(vote('every', { game: game.key }));
 
     // The daily cap.
@@ -88,19 +114,21 @@ try {
     assert.equal(await count(DAY, 'tango'), popularity.DAILY_CAP);
 
     // The browser's counter end to end: a real anonymous account from the Auth emulator,
-    // the REST write the page sends, and the read the launcher makes.
+    // the REST writes the page sends (the count, then tidying old marks) and the reads
+    // the launcher and the dashboard make.
     await env.clearDatabase();
-    const now = Date.parse('2026-12-14T03:00:00Z');
+    await env.withSecurityRulesDisabled(context => context.database().ref('voters/' + back(3)).set({ zip: { old: true } }));
     const database = 'http://' + host + ':' + port + '/';
-    const browser = () => {
+    const browser = (account) => {
         const store = {};
         return client.createPlayCounter({
-            database, ns: NS, auth: 'http://' + authHost + '/', apiKey: 'demo-key', now: () => now,
+            database, ns: NS, auth: 'http://' + authHost + '/', apiKey: 'demo-key', account,
             storage: (key, value) => (value === undefined ? (store[key] ?? null) : (store[key] = value)),
         });
     };
     const one = browser(), two = browser();
     assert.equal(await one.count('queens'), 'counted');
+    assert.equal(await peek('voters/' + back(3)), null, 'tidied');
     assert.equal(await one.count('queens'), 'already');
     assert.equal(await one.count('zip'), 'counted');
     assert.equal(await two.count('queens'), 'counted');
@@ -110,23 +138,21 @@ try {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: 'member@example.com', password: 'secret-123', returnSecureToken: true }),
     })).json();
-    const memberStore = {};
-    const member = client.createPlayCounter({
-        database, ns: NS, auth: 'http://' + authHost + '/', apiKey: 'demo-key', now: () => now,
-        storage: (key, value) => (value === undefined ? (memberStore[key] ?? null) : (memberStore[key] = value)),
-        account: async () => ({ uid: signUp.localId, token: signUp.idToken }),
-    });
+    const member = browser(async () => ({ uid: signUp.localId, token: signUp.idToken }));
     assert.equal(await member.count('zip'), 'counted');
-    assert.equal(memberStore['gamebox:plays-identity'], undefined, 'no account of its own');
     await assertFails(vote(signUp.localId, { game: 'zip' }));
-    const plays = await popularity.load({ database, ns: NS, now, storage: { getItem: () => null, setItem() {} } });
+    const plays = await popularity.load({ database, ns: NS, storage: { getItem: () => null, setItem() {} } });
     assert.deepEqual(plays, { [DAY]: { queens: 2, zip: 2 } });
-    const scores = popularity.scores(plays, now);
-    assert.equal(scores.queens, scores.zip);
+    assert.equal(popularity.scores(plays, Date.now()).queens, popularity.scores(plays, Date.now()).zip);
+    const wide = await fetch(popularity.playsUrl(database, NS, 31));
+    assert.equal(wide.status, 200);
+    assert.equal((await fetch(popularity.playsUrl(database, NS, 32))).status, 401);
+    assert.equal((await fetch(new URL('plays.json?ns=' + NS, database))).status, 401);
 
-    console.log('PASS: demo RTDB play counters: one per identity per game per day, exactly +1 with a fresh private mark, '
-        + 'public counts and private voters, known games and dates, daily cap, nothing removed; real anonymous REST flow '
-        + 'and the launcher read. No production rules were deployed.');
+    console.log('PASS: demo RTDB play counters: today only by the server clock, one per account per game per day, '
+        + 'exactly +1 with a fresh private mark, reads of at most 31 days, private marks deleted only before yesterday, '
+        + 'known games, daily cap; real anonymous and signed-in REST flows with tidying, launcher and dashboard reads. '
+        + 'No production rules were deployed.');
 } finally {
     await env.cleanup();
 }

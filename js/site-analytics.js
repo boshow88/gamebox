@@ -183,10 +183,17 @@
         return { counts, record: { first, lastDay: day } };
     }
 
+    // The Realtime Database key of the Taipei day containing ms: its start in milliseconds,
+    // as text. database.rules.json computes the same from the server clock and accepts
+    // play counts for today only (js/game-popularity.js has the same function).
+    function playsDay(ms) {
+        return String(ms - ((ms + 8 * 3_600_000) % DAY_MS));
+    }
+
     // One play for the launcher's Popular sort: a public counter in the Realtime Database,
     // plays/<day>/<game>, raised by exactly one, together with a private mark that this
-    // identity has counted that game that day. database.rules.json accepts the counter
-    // only with a new mark, so each identity adds at most one per game per day.
+    // account has counted that game that day. database.rules.json accepts the counter
+    // only with a new mark, so each account adds at most one per game per day.
     function playsUpdate(day, page, uid) {
         const key = statsKey(page);
         return {
@@ -204,6 +211,7 @@
     function createPlayCounter({ database, ns, auth = 'https://', apiKey, storage, account = async () => null, fetch = globalThis.fetch, now = Date.now }) {
         const identityKey = 'gamebox:plays-identity';
         const countedKey = 'gamebox:plays-counted';
+        const RETRY_MS = 600_000;
         const endpoint = api => auth + api + '?key=' + encodeURIComponent(apiKey);
 
         async function identity() {
@@ -238,27 +246,52 @@
             return kept;
         }
 
+        function databaseUrl(token) {
+            const url = new URL('.json', database);
+            if (ns) url.searchParams.set('ns', ns);
+            url.searchParams.set('print', 'silent');
+            url.searchParams.set('auth', token);
+            return url;
+        }
+
+        // The dedupe needs only today's marks: each browser, after its first count of a
+        // day, deletes the week of marks before yesterday (the rules allow nothing newer
+        // to be deleted). One small request a day; best effort.
+        function tidy(day, token) {
+            const old = {};
+            for (let back = 2; back <= 8; back++) old['voters/' + String(Number(day) - back * DAY_MS)] = null;
+            return fetch(databaseUrl(token), { method: 'PATCH', body: JSON.stringify(old) }).catch(() => {});
+        }
+
         // Resolves to 'counted', 'already' (this browser counted it today), 'refused'
-        // (by the rules) or 'failed' (offline, or no identity). Never rejects.
+        // (by the rules), 'failed' (offline, or no account; tried again on a later start
+        // after ten minutes) or 'later' (still waiting to try again). Never rejects.
         async function count(page) {
-            const day = taipeiDay(now());
-            const counted = storage(countedKey);
-            const games = counted?.day === day && Array.isArray(counted.games) ? counted.games : [];
-            if (games.includes(page)) return 'already';
-            storage(countedKey, { day, games: [...games, page] });
+            const day = playsDay(now());
+            const saved = storage(countedKey);
+            const counted = saved?.day === day && Array.isArray(saved.games) ? saved : { day, games: [] };
+            if (counted.games.includes(page)) return 'already';
+            if (counted.retryAt > now()) return 'later';
+            let result = 'failed', token = null;
             try {
                 const own = await account().catch(() => null);
                 const who = own?.uid && own.token ? own : await identity();
-                if (!who) return 'failed';
-                const url = new URL('.json', database);
-                if (ns) url.searchParams.set('ns', ns);
-                url.searchParams.set('print', 'silent');
-                url.searchParams.set('auth', who.token);
-                const response = await fetch(url, { method: 'PATCH', body: JSON.stringify(playsUpdate(day, page, who.uid)) });
-                return response.ok ? 'counted' : 'refused';
-            } catch (_) {
-                return 'failed'; // Offline: this play goes uncounted; nothing else depends on it.
+                if (who) {
+                    token = who.token;
+                    const response = await fetch(databaseUrl(token), { method: 'PATCH', body: JSON.stringify(playsUpdate(day, page, who.uid)) });
+                    result = response.ok ? 'counted' : 'refused';
+                }
+            } catch (_) { /* Offline: try again on a later start. */ }
+            // Another tab may have counted meanwhile: add to what is stored now.
+            const latest = storage(countedKey);
+            const stored = latest?.day === day && Array.isArray(latest.games) ? latest : { day, games: [] };
+            if (result === 'failed') {
+                storage(countedKey, { ...stored, retryAt: now() + RETRY_MS });
+                return result;
             }
+            storage(countedKey, { day, games: [...new Set([...stored.games, page])], tidied: !!stored.tidied || result === 'counted' });
+            if (result === 'counted' && !stored.tidied) await tidy(day, token);
+            return result;
         }
 
         return { count };
@@ -268,7 +301,7 @@
         module.exports = {
             STEP_LIMITS, VARIANT_LIMITS, VISIT_LIMITS, MEMBER_LIMITS, statsKey, variantKey, taipeiDay,
             statsCommit, visitCommit, visitSource, visitDevice, inAppBrowser,
-            memberCommit, errorKey, errorCommit, quitBucket, browserVisit, playsUpdate, createPlayCounter
+            memberCommit, errorKey, errorCommit, quitBucket, browserVisit, playsDay, playsUpdate, createPlayCounter
         };
         return;
     }
