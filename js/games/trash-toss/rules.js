@@ -136,7 +136,8 @@
             items: Object.freeze(['can', 'bottle', 'peel', 'apple', 'leaf', 'frisbee', 'shuttlecock', 'dogbag', 'seedbag', 'gnome']) }),
         // Bin points follow measured release precision (tools/trash-toss/balance-check.js):
         // a narrower scoring window never pays less. The lowest bin in every scene is 10.
-        arena: Object.freeze({ width: 1320, viewWidth: 840, phoneWidth: 720, launchScale: 1, launchY: 102, outdoor: true, windScale: .3, thrower: 'skater',
+        // hardSpread: the hard CPU's aim error multiplier (see cpuPlanSteps), 1 elsewhere.
+        arena: Object.freeze({ width: 1320, viewWidth: 840, phoneWidth: 720, launchScale: 1, launchY: 102, outdoor: true, windScale: .3, thrower: 'skater', hardSpread: 2,
             bins: Object.freeze([
                 { id: 'large', x: 350, width: 96, height: 66, points: 10, metal: true },
                 { id: 'shelf-front', x: 475, y: 100, width: 86, height: 68, points: 15, metal: true },
@@ -153,7 +154,7 @@
             ]),
             actors: Object.freeze([]), // 競技場只有依滿桶派出的清潔員。
             items: Object.freeze(['receipt', 'bubbletea', 'snapback', 'cassette', 'spraycan', 'mic', 'vinyl', 'deck', 'boombox', 'sneaker']) }),
-        construction: Object.freeze({ width: 1440, viewWidth: 960, phoneWidth: 720, launchScale: 1, launchY: 102, outdoor: true, windScale: .35, thrower: 'foreman',
+        construction: Object.freeze({ width: 1440, viewWidth: 960, phoneWidth: 720, launchScale: 1, launchY: 102, outdoor: true, windScale: .35, thrower: 'foreman', hardSpread: 2.2,
             bins: Object.freeze([
                 { id: 'large', x: 520, width: 152, height: 100, points: 10, metal: true },
                 { id: 'drum-near', x: 730, width: 144, height: 106, points: 15, metal: true },
@@ -455,6 +456,14 @@
         for (let i = 0; i < steps && !ball.resting && !ball.removed && (!ball.result || aftermath); i++) tick(scene, ball, dt / steps, debris || [], aftermath);
         return ball;
     }
+    // How far this wind carries this object, for the HUD: 0 (barely) to 3 (a lot), plus its direction.
+    // Drift is linear in |wind| × class factor (about 7 px of landing shift per unit at the most exposed
+    // angle); the steps sit near 15, 40 and 90 px so a lit arrow always means a bin-sized correction.
+    const DRIFT_STEPS = [2, 6, 13];
+    function drift(scene) {
+        const push = Math.abs(scene.wind) * WIND_CLASSES[ITEMS[scene.item].wind];
+        return { level: DRIFT_STEPS.filter(step => push >= step).length, direction: scene.wind < 0 ? -1 : 1 };
+    }
     function simulate(scene, angle, power, releaseAt, debris) {
         const ball = launch(scene, angle, power, releaseAt);
         while (!ball.result) advance(scene, ball, 1 / 60, debris);
@@ -527,7 +536,9 @@
         for (let a = -4; a <= 4; a += 2) for (let p = -4; p <= 4; p += 2) {
             evaluate(clamp(coarse.angle + a, 15, 80), clamp(coarse.power + p, 0, 100), coarse.releaseAt); yield;
         }
-        const error = { easy: [7, 10], normal: [3, 4], hard: [0.8, 1.2] }[difficulty] || [3, 4];
+        const error = ({ easy: [7, 10], normal: [3, 4], hard: [0.8, 1.2] }[difficulty] || [3, 4])
+            // Scenes with many high-value bins let a near-perfect CPU run away with the score: widen its hand there.
+            .map(e => e * (difficulty === 'hard' ? SCENES[scene.scene].hardSpread || 1 : 1));
         // One imperfect input, with no post-launch correction or retry.
         return { angle: clamp(best.angle + (rng() * 2 - 1) * error[0], 15, 80),
             power: clamp(best.power + (rng() * 2 - 1) * error[1], 1, 100), releaseAt: best.releaseAt };
@@ -558,5 +569,5 @@
         }
         return next;
     }
-    return { WORLD, ITEMS, WIND_CLASSES, FLIGHT, SCENES, CLEANER_SETTINGS, WEATHER, EVENTS, tornadoAt, fieldWidth, playLimit, createCleaning, advanceCleaning, cleaner, clamp, random, config, chargePower, scenario, properties, obstacles, launch, acceleration, advance, simulate, traceFlight, binContents, cpuPlanSteps, cpuPlan, createMatch, settle };
+    return { WORLD, ITEMS, WIND_CLASSES, FLIGHT, SCENES, CLEANER_SETTINGS, WEATHER, EVENTS, tornadoAt, fieldWidth, playLimit, createCleaning, advanceCleaning, cleaner, clamp, random, config, chargePower, scenario, properties, obstacles, launch, acceleration, advance, drift, simulate, traceFlight, binContents, cpuPlanSteps, cpuPlan, createMatch, settle };
 });

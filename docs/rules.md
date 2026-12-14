@@ -559,7 +559,10 @@ predicted landing point. Previous angle and power remain visible.
   (outdoors) or paper streamers (indoors) beside the thrower hang in calm air and lift and flutter
   faster as the wind strengthens. Ordinary rounds are named by wind alone (calm, breeze, strong wind),
   never by rain. The current object card shows two lines: its name, then its **wind class** as an icon
-  (feather = light, drifting ball = medium, kettlebell = heavy) and one word; the “Next” line names the next
+  (feather = light, drifting ball = medium, kettlebell = heavy) and one word, followed by three **drift arrows**
+  pointing downwind: how many are lit (0–3) says how far this wind will carry this object (`R.drift`: |wind| ×
+  class factor, steps at 2 / 6 / 13 ≈ 15 / 40 / 90 px of landing shift), so the wind number never has to be
+  converted by hand. The “Next” line names the next
   object and its class. No grams are shown anywhere: flight depends only on the wind class, and a weight
   beside it could contradict it (a 6 g screw is heavy, a 110 g frisbee is light).
 - **Rare events** (each about 8% of rounds, every scene, drawn from their own seeded stream so
@@ -686,8 +689,13 @@ predicted landing point. Previous angle and power remain visible.
 - In every mode, each player's own previous flight is drawn dashed on their turn (a timeout keeps
   the last real flight).
 - **Vs CPU:** five rounds against an Easy, Normal or Hard CPU. Each player gets
-  one throw per round and 12 seconds to release, including charging time.
-  Timeout scores zero. Both receive identical trash weights and weather in a
+  one throw per round and 12 seconds to release, including charging time
+  (no limit against the Easy CPU, so a first game can take its time).
+  Timeout scores zero. Each match opens with a camera sweep across the field to every bin and back
+  (about 2–3 s, skipped by any key or tap; scenes that fit the view skip it); the turn clock and the CPU
+  wait for it. In the arena and on the construction site the Hard CPU's aim error is widened
+  (`hardSpread` 2 and 2.2) so its many high-value bins don't put it out of reach (about 36 and 23 points a
+  throw, against 32 and 18 for Normal). Both receive identical trash weights and weather in a
   round. The background clock and shared debris
   keep evolving, including during handoff; obstacles never reset on a throw.
   CPUs choose a target and execute imperfect angle/power

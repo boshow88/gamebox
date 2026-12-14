@@ -415,4 +415,14 @@ assert.equal(tie.over, true); assert.equal(tie.winner, null); assert.equal(tie.r
 let practice = R.createMatch({ mode: 'practice' }, 1);
 for (let i = 0; i < 30; i++) practice = R.settle(practice, { kind: 'obstacle', points: -5 }, {});
 assert.equal(practice.over, false); assert.equal(practice.scores[0], -150);
+// Drift arrows: lit by wind × class, pointing downwind, and they match the measured landing shift.
+const driftOf = (item, wind) => R.drift({ item, wind });
+assert.deepEqual(driftOf('paper', 0), { level: 0, direction: 1 });
+assert.equal(driftOf('stapler', 12).level, 0, 'Heavy trash in a breeze barely drifts');
+assert.equal(driftOf('paper', 12).level, 2); assert.deepEqual(driftOf('paper', -20), { level: 3, direction: -1 });
+{
+    const base = R.scenario({ scene: 'park', mode: 'practice' }, 1, 5);
+    const shift = (item, wind) => Math.abs(R.traceFlight({ ...base, item, wind }, 50, 72).range - R.traceFlight({ ...base, item, wind: 0 }, 50, 72).range);
+    assert.ok(shift('paper', 3) < 25 && shift('paper', 12) > 40 && shift('paper', 20) > 90, 'Arrow steps match real drift: ' + [3, 12, 20].map(w => shift('paper', w).toFixed(0)));
+}
 console.log('PASS: five exclusive ten-item pools, living-room blockers, five construction targets, collection lifecycle, deterministic physics, rim/ricochet scoring, QA collision modes, rare hurricane/tornado rounds and match rules.');

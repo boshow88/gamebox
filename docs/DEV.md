@@ -996,7 +996,11 @@ and Clear tests remove the corresponding references.
 `SCENES` owns map width, desktop/phone camera width, release height, thrower,
 indoor/outdoor climate, launch scale, bins and exclusive item pools. A first visit
 opens on Vs CPU, easy, in the office; afterwards the saved mode, scene and difficulty are restored
-(this replaces the earlier rule of always opening on the street arena). The living room is 600px wide and always fully visible.
+(this replaces the earlier rule of always opening on the street arena). `view.sweep(scene)` runs the
+opening camera sweep (game.js `intro` holds the turn clock and defers `planCpu()` until it ends; any
+keydown/pointerdown calls `view.skipSweep()`); `timed()` exempts free play and the Easy CPU from the
+12-second limit; `SCENES[*].hardSpread` widens the Hard CPU's aim error per scene; `R.drift(scene)` feeds
+the HUD drift arrows. The living room is 600px wide and always fully visible.
 Office/park/arena are 960px, viewed through 840px desktop / 720px phone windows.
 Construction is 2400px, with 960px desktop / 720px phone windows. Desktop fields
 are capped at their logical width. Narrow portraits are at most 620px wide.

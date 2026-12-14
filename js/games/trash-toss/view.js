@@ -25,6 +25,21 @@
         let backdrop = null, backdropScene = '', pixelScale = 1;
         let binLayers = new WeakMap(), personLayers = new Map(), restingLayers = new WeakMap(), ruler = null;
         let portrait = false, qa = false, cameraX = 0, cameraY = 0, manual = false, lastTime = null, wasFlying = false;
+        // The opening sweep: glide right to show every bin, pause, then snap back to the thrower.
+        let intro = null;
+        const clock = () => (globalThis.performance ? performance.now() : Date.now()) / 1000;
+        function sweepPlan(span) { return { out: R.clamp(span / 260, .9, 1.8), hold: .45, back: .5 }; }
+        function sweep(scene) {
+            const layout = R.SCENES[scene.scene];
+            const span = R.fieldWidth(scene) - (portrait ? layout.phoneWidth : layout.viewWidth);
+            if (qa || span <= 0) { intro = null; return 0; }
+            const plan = sweepPlan(span);
+            intro = Object.assign({ start: clock() }, plan);
+            manual = false;
+            return plan.out + plan.hold + plan.back;
+        }
+        function skipSweep() { intro = null; lastTime = null; }
+        function sweeping() { return !!intro; }
         let worldWidth = W.width, layout = R.SCENES.office, overviewGrab = null;
         const overviewHeight = 68, viewport = R.SCENES.construction;
         const playfield = canvas.parentElement.closest?.('.tt-playfield');
@@ -82,6 +97,17 @@
             const target = anchor ? R.clamp(anchor.x - width * .42, 0, worldWidth - width) : 0;
             const targetY = qa ? W.height - frameHeight() : manual ? 0 : anchor ? Math.min(0, W.floor - anchor.y - 140) : 0;
             const dt = lastTime == null ? 0 : R.clamp(model.time - lastTime, 0, .1);
+            if (intro && (model.ball || manual || !cameraEnabled())) intro = null;
+            if (intro) {
+                const span = worldWidth - width, t = clock() - intro.start;
+                const smooth = u => u * u * (3 - 2 * u);
+                if (t < intro.out) cameraX = span * smooth(t / intro.out);
+                else if (t < intro.out + intro.hold) cameraX = span;
+                else if (t < intro.out + intro.hold + intro.back) cameraX = span * (1 - smooth((t - intro.out - intro.hold) / intro.back));
+                else { intro = null; cameraX = 0; }
+                cameraY = 0; lastTime = model.time; wasFlying = false;
+                return width;
+            }
             if (!manual) {
                 if (!cameraEnabled() || lastTime == null || model.time < lastTime || model.ball && !wasFlying) cameraX = target;
                 else cameraX += (target - cameraX) * (1 - Math.exp(-dt * 12));
@@ -133,12 +159,13 @@
             if (arena) {
                 rect(0, 92, field, 374, '#a7aaa1');
                 for (let y = 105; y < 458; y += 28) for (let x = (y % 56 ? -35 : 0); x < field; x += 72) {
-                    rect(x + 2, y, 68, 24, ['#a4a69d', '#b1b0a4', '#999e98'][(Math.abs(x) + y) % 3], 1);
+                    // Low-contrast bricks and faded wall art keep the twelve painted bins the loudest thing on screen.
+                    rect(x + 2, y, 68, 24, ['#a5a79e', '#acada2', '#a0a49d'][(Math.abs(x) + y) % 3], 1);
                 }
                 rect(0, 86, field, 8, '#798e88');
-                line([[240, 278], [315, 214], [393, 275], [466, 203]], '#c07d8790', 14);
-                line([[260, 299], [324, 255], [401, 308], [480, 237]], '#73a6a590', 8);
-                text('THROW / REPEAT', 280, 153, 23, '#f3dfb9', 'center');
+                line([[240, 278], [315, 214], [393, 275], [466, 203]], '#c07d8740', 14);
+                line([[260, 299], [324, 255], [401, 308], [480, 237]], '#73a6a540', 8);
+                text('THROW / REPEAT', 280, 153, 23, '#efe2c47a', 'center');
                 line([[45, 60], [field - 45, 65]], '#6d7a75', 2);
                 for (let x = 75; x < field - 10; x += 96) circle(x, 63 + Math.sin(x) * 3, 5, '#efd5a0');
                 rect(180, 374, 97, 55, '#6b8381', 3);
@@ -1402,7 +1429,7 @@
         }
         // rig: the skeleton solver, for tools/trash-toss/rig-check.js (bone lengths, bend sides, hands on targets).
         const rig = { BONES, ELBOW, KNEE, roles: Object.keys(LOOKS), skeleton, throwingPose: (model, role) => throwingPose(model, LOOKS[role] || LOOKS.walker) };
-        fit(); return { fit, render, follow, beginPan, panBy, canPan: cameraEnabled, isPortrait: () => portrait, rig };
+        fit(); return { fit, render, follow, beginPan, panBy, canPan: cameraEnabled, isPortrait: () => portrait, sweep, skipSweep, sweeping, rig };
     }
     root.TrashTossView = { create };
 })(window);

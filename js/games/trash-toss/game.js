@@ -49,8 +49,8 @@
             ttFinal: (a, b) => a + ' : ' + b, ttExtra: n => 'Extra ' + n, ttPending: (a, b) => a + ' → ' + b + ' · Apply with New game',
             ttHelp1: 'Set the angle, hold Space or the throw button to charge, then release. Drag the scene to look around.',
             ttHelp2: 'Each bin shows its points; narrower openings score more. Hitting a person, animal or cleaner costs 5.',
-            ttHelp3: 'In calm air every object flies the same way. Wind pushes light trash far and barely moves heavy trash; rain is only weather. In a round, both players get the same trash and weather.',
-            ttHelp4: 'Matches have five rounds and 12 seconds per throw; ties play up to three extra rounds. P pauses, R returns to ready, M mutes.',
+            ttDrift: n => ['Wind barely moves it', 'Wind moves it a little', 'Wind moves it a fair way', 'Wind carries it far'][n], ttHelp3: 'In calm air every object flies the same way. Wind pushes light trash far and barely moves heavy trash; the arrows beside the trash show how far this wind will carry it. Rain is only weather. In a round, both players get the same trash and weather.',
+            ttHelp4: 'Matches have five rounds and 12 seconds per throw (no limit against the easy CPU); ties play up to three extra rounds. P pauses, R returns to ready, M mutes.',
         },
         zh: {
             ttLaunching: '準備出手…', ttName: '丟垃圾', ttOnline: '連線對戰', ttRoom: '連線房間', ttArena: '街頭競技場・多層挑戰', ttParrot: '寵物鸚鵡',
@@ -98,8 +98,8 @@
             ttFinal: (a, b) => a + '：' + b, ttExtra: n => '加賽' + n, ttPending: (a, b) => a + ' → ' + b + '；按「新遊戲」套用',
             ttHelp1: '調整角度，按住空白鍵或投擲鈕蓄力，放開出手。拖曳場景可查看各處。',
             ttHelp2: '各桶標示分數，桶口越窄分數越高；撞到人物、動物或清潔人員扣５分。',
-            ttHelp3: '無風時每種垃圾飛法都一樣；風會把輕的垃圾吹很遠，重的幾乎吹不動，下雨只是天氣。同一回合雙方的垃圾與天氣相同。',
-            ttHelp4: '比賽共五回合，每投限十二秒內出手；平手最多加賽三回合。P暫停，R回到準備畫面，M靜音。',
+            ttDrift: n => ['幾乎不會被吹偏', '會被吹偏一點', '會被吹偏不少', '會被吹偏很多'][n], ttHelp3: '無風時每種垃圾飛法都一樣；風會把輕的垃圾吹很遠，重的幾乎吹不動，垃圾旁的箭頭亮越多格，代表這陣風會把它吹得越偏。下雨只是天氣。同一回合雙方的垃圾與天氣相同。',
+            ttHelp4: '比賽共五回合，每投限十二秒內出手（挑戰簡單電腦不限時）；平手最多加賽三回合。P暫停，R回到準備畫面，M靜音。',
         },
     };
     Object.assign(AC.i18n.STRINGS.en, strings.en); Object.assign(AC.i18n.STRINGS.zh, strings.zh);
@@ -132,7 +132,7 @@
     let charging = null, pointerId = null, chargeStart = 0, last = [null, null], angleCarry = 0;
     let angleHold = null;
     let angleDirection = 0, angleHeldSeconds = 0;
-    let worldTime = 0, debris = [], resultPosition = null, releaseAt = null;
+    let worldTime = 0, debris = [], resultPosition = null, releaseAt = null, intro = 0;
     let visualRain = 0, previousThrow = null, cleaning = R.createCleaning(), feedback = [], drag = null;
     let previousFrame = null, updateStamp = null;
     const fx = window.TrashTossFX.create(AC.audio);
@@ -145,6 +145,8 @@
     function isOnline() { return !!(online && online.game()); }
     function isQa() { return match && match.config.mode === 'qa'; }
     function isFree() { return match.config.mode === 'practice' || isQa(); }
+    // Throws are timed except in free play and against the easy CPU, where a newcomer can take their time.
+    function timed() { return !isFree() && !(match.config.mode === 'cpu' && match.config.difficulty === 'easy'); }
     // An object's name. Grams are not shown: flight depends only on the wind class, and a weight beside it could
     // contradict it (a 6 g screw shrugs the wind off, a 110 g frisbee catches it).
     function material(s) { return t('tt' + s.item[0].toUpperCase() + s.item.slice(1)); }
@@ -198,21 +200,23 @@
         phase = handoff ? 'handoff' : 'aim';
         releaseAt = null;
         plan = null;
-        if (isCpu()) {
-            const turn = match;
-            cpu.plan(scene, match.config.difficulty, match.seed + match.round * 101 + match.active, worldTime, debris, value => {
-                if (match !== turn || !isCpu() || phase !== 'aim') return;
-                plan = value;
-                // A slow worker may finish after its intended release. Give the
-                // CPU a visible release instead of firing during this callback.
-                plan.releaseAt = Math.max(plan.releaseAt, time + .15);
-                sync();
-            });
-        }
+        if (isCpu() && !intro) planCpu();
         sync();
     }
+    // The CPU plans against the wind at the moment it starts its turn, so the opening sweep delays the request.
+    function planCpu() {
+        const turn = match;
+        cpu.plan(scene, match.config.difficulty, match.seed + match.round * 101 + match.active, worldTime, debris, value => {
+            if (match !== turn || !isCpu() || phase !== 'aim') return;
+            plan = value;
+            // A slow worker may finish after its intended release. Give the
+            // CPU a visible release instead of firing during this callback.
+            plan.releaseAt = Math.max(plan.releaseAt, time + .15);
+            sync();
+        });
+    }
     function reset() {
-        cpu.cancel(); previousFrame = null;
+        cpu.cancel(); previousFrame = null; intro = 0; view.skipSweep();
         hudAt = -Infinity; paintAt = -Infinity;
         pendingRelease = null; sending = false; inputMessage = '';
         if (isOnline()) { applyOnline(); return; }
@@ -367,6 +371,11 @@
         putText('tt-material', material(scene));
         $('tt-wind-class').setAttribute('data-wind-class', R.ITEMS[scene.item].wind);
         putText('tt-wind-class-label', t(windClassKey(scene)));
+        // Drift arrows: this object in this wind, lit 0–3 and pointing downwind, so no number needs converting.
+        const drift = R.drift(scene), arrows = $('tt-drift');
+        arrows.setAttribute('data-level', drift.level);
+        putClass(arrows, 'is-left', drift.direction < 0);
+        arrows.setAttribute('aria-label', t('ttDrift', drift.level)); arrows.title = t('ttDrift', drift.level);
         putText('tt-points', t('ttPoints', scene.bins.map(bin => bin.points)));
         const nextRound = isFree() || match.turn === 1 ? match.round + 1 : match.round;
         const nextKey = [match.seed, match.config.mode, match.config.scene, match.config.item, nextRound].join(':');
@@ -428,7 +437,7 @@
         return isCpu() ? t('ttCpuAim') : t('ttAim');
     }
     function syncStatus() {
-        const clock = !isFree() && ['aim', 'charge'].includes(phase) ? Math.max(0, Math.ceil(R.WORLD.turnSeconds - time)) : null;
+        const clock = timed() && ['aim', 'charge'].includes(phase) ? Math.max(0, Math.ceil(R.WORLD.turnSeconds - time)) : null;
         if (unchanged('status', inputMessage, sending, isOnline() && online.canControl(), result, phase, match, !!(ball && ball.hits.length),
             shell && shell.isPlaying(), clock, AC.i18n.locale)) return;
         putText('tt-status', statusText());
@@ -546,6 +555,12 @@
             }
             return;
         }
+        // The opening camera sweep holds the turn: its clock, the aim and the CPU wait until it ends or is skipped.
+        if (intro > 0 && phase === 'aim') {
+            intro = view.sweeping() ? intro - dt : 0;
+            if (intro > 0) { sync(false); return; }
+            intro = 0; if (isCpu() && !plan) planCpu();
+        }
         time += dt;
         if (phase === 'flight') {
             const hadHit = ball.hits.length > 0;
@@ -566,7 +581,7 @@
                 power = R.chargePower(time - chargeStart);
                 if (isCpu() && time >= plan.releaseAt) { power = plan.power; release(); }
             }
-            if (['aim', 'charge'].includes(phase) && !isFree() && time >= R.WORLD.turnSeconds) finish({ kind: 'timeout', points: 0 });
+            if (['aim', 'charge'].includes(phase) && timed() && time >= R.WORLD.turnSeconds) finish({ kind: 'timeout', points: 0 });
         }
         sync(false);
     }
@@ -601,6 +616,7 @@
     // Capture before the shared shell: the Space that starts a game must not also charge it.
     window.addEventListener('keydown', e => {
         if (!shell) return;
+        if (intro && shell.isPlaying()) view.skipSweep();
         if (isOnline() && phase === 'over' && ['Space', 'Enter'].includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); online.playAgain(); return; }
         const editing = e.target instanceof Element && e.target.closest('select, input, button') && e.target !== $('tt-throw');
         if (editing) { e.stopImmediatePropagation(); return; }
@@ -628,7 +644,11 @@
         preventKeys: [], update, render, reset, canPause: () => !isOnline(), canRestart: () => !(online && online.inRoom()),
         onStart() {
             if (isOnline()) { applyOnline(); sync(); return; }
-            if (JSON.stringify(chosen()) !== JSON.stringify(match.config)) reset(); sync();
+            if (JSON.stringify(chosen()) !== JSON.stringify(match.config)) reset();
+            // Each match opens with a sweep across the field so every bin is seen once.
+            intro = isQa() ? 0 : view.sweep(scene);
+            if (intro && isCpu()) { cpu.cancel(); plan = null; }
+            sync();
             if (view.isPortrait() && !isQa()) $('tt-playfield').scrollIntoView({ block: 'start', behavior: 'smooth' });
         },
         onPause() { cancelCharge(); sync(); }, onResume: sync,
@@ -651,6 +671,7 @@
         else $('overlay-btn').focus({ preventScroll: true });
     });
     $('tt-ready').addEventListener('click', () => { if (shell.isPlaying()) { phase = 'aim'; sync(); } });
+    window.addEventListener('pointerdown', () => { if (intro && shell.isPlaying()) view.skipSweep(); }, true);
     $('stage').addEventListener('pointerdown', e => {
         if (!view.canPan() || e.button !== 0 || e.isPrimary === false) return;
         const overview = view.beginPan(e.clientX, e.clientY);

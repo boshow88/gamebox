@@ -4,7 +4,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const R = require('../../js/games/trash-toss/rules.js');
-function fixture(mobile = false, savedPrefs = { mode: 'local', scene: 'park', item: 'mixed', difficulty: 'normal', version: 2, motion: 'efficient' }) {
+function fixture(mobile = false, savedPrefs = { mode: 'local', scene: 'park', item: 'mixed', difficulty: 'normal', version: 2, motion: 'efficient' }, sweepSeconds = 0) {
+    let sweepLeft = 0;
     class Node {
         constructor(id) {
             this.id = id; this.value = ''; this.textContent = ''; this.hidden = false; this.disabled = false;
@@ -45,7 +46,7 @@ function fixture(mobile = false, savedPrefs = { mode: 'local', scene: 'park', it
     const i18n = { STRINGS: { en: {}, zh: {} }, subscribe() {}, t(key, ...args) {
         const value = i18n.STRINGS.en[key]; return typeof value === 'function' ? value(...args) : value || key;
     } };
-    const window = { innerWidth: mobile ? 375 : 960, performance: { now: () => wallMs }, setTimeout(run) { tasks.set(++timerId, run); return timerId; }, clearTimeout(id) { tasks.delete(id); }, TrashTossRules: R, TrashTossView: { create: () => ({ fit() {}, follow() {}, beginPan() { return false; }, panBy() {}, canPan: () => false, isPortrait: () => false, render(value) { model = value; renders++; } }) },
+    const window = { innerWidth: mobile ? 375 : 960, performance: { now: () => wallMs }, setTimeout(run) { tasks.set(++timerId, run); return timerId; }, clearTimeout(id) { tasks.delete(id); }, TrashTossRules: R, TrashTossView: { create: () => ({ fit() {}, follow() {}, beginPan() { return false; }, panBy() {}, canPan: () => false, sweep: () => (sweepLeft = sweepSeconds), skipSweep() { sweepLeft = 0; }, sweeping: () => sweepLeft > 0, isPortrait: () => false, render(value) { model = value; renders++; } }) },
         addEventListener(type, fn) { (events[type] ||= []).push(fn); }, ArcadeCommon: {
             i18n, prefs: { get: () => prefs, set: (id, value) => { prefs = Object.assign(prefs || {}, value); } }, audio: { unlock() {}, play() {}, tone() {} },
             shell: { create(opts) {
@@ -323,4 +324,17 @@ cancelledCpu.get('tt-mode').value = 'cpu'; cancelledCpu.get('tt-apply').fire('cl
 assert.equal(cancelledCpu.model().active, 1);
 cancelledCpu.get('tt-mode').value = 'practice'; cancelledCpu.get('tt-apply').fire('click'); cancelledCpu.shell.start(); cancelledCpu.tick(2);
 assert.equal(cancelledCpu.model().active, 0); assert.equal(cancelledCpu.model().ball, null, 'New game cancels pending CPU work without a late throw');
+const relaxed = fixture(false, { mode: 'cpu', scene: 'office', difficulty: 'easy' });
+relaxed.shell.start(); relaxed.tick(20);
+assert.equal(relaxed.model().active, 0, 'Against the easy CPU the player is never timed out');
+assert.equal(relaxed.get('tt-clock').textContent, '', 'No countdown is shown against the easy CPU');
+// The opening camera sweep holds the turn clock (and the CPU) until it ends; any key skips it.
+const swept = fixture(false, { mode: 'cpu', scene: 'office', difficulty: 'normal' }, 2);
+swept.shell.start(); swept.tick(1.5);
+assert.ok(swept.get('tt-clock').textContent.includes('12'), 'The turn clock waits for the opening sweep: ' + swept.get('tt-clock').textContent);
+swept.tick(2.5);
+assert.ok(swept.get('tt-clock').textContent.includes('11'), 'The turn clock runs once the sweep ends: ' + swept.get('tt-clock').textContent);
+const skipped = fixture(false, { mode: 'cpu', scene: 'office', difficulty: 'normal' }, 2);
+skipped.shell.start(); skipped.tick(.2); skipped.key('keydown', 'ArrowUp'); skipped.key('keyup', 'ArrowUp'); skipped.tick(1.2);
+assert.ok(skipped.get('tt-clock').textContent.includes('11'), 'A key press skips the sweep and starts the clock: ' + skipped.get('tt-clock').textContent);
 console.log('PASS: controller clock continuity, collection lifecycle, separate penalty/basket feedback, construction CPU turn, handoff/pause/cancel, alternating first thrower, per-player wind and flight references, aiming while charging and numeric QA.');

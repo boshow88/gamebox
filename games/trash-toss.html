@@ -77,7 +77,7 @@
         <div class="tt-playfield" id="tt-playfield">
             <div class="tt-field-info">
                 <div class="tt-field-weather" role="group" data-i18n-aria-label="ttWeather" aria-label="Weather and wind"><strong id="tt-weather-name"></strong><div class="tt-wind-line"><svg id="tt-wind-icon" viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><!-- custom: flowing wind curls --><path d="M2 8h17c7 0 7-7 2-7-3 0-4 2-4 3M1 13h24c7 0 7 9 1 9-3 0-4-2-4-3M5 18h8c5 0 5 5 1 5"/></svg><span id="tt-wind"></span></div><small id="tt-previous-wind" hidden></small></div>
-                <div class="tt-field-material" role="group" data-i18n-aria-label="ttCurrentTrash" aria-label="Current trash"><strong id="tt-material"></strong><div class="tt-wind-class" id="tt-wind-class" data-wind-class="normal"><svg class="tt-wind-class-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><!-- custom: feather (light), ball with drift lines (normal), kettlebell (heavy) --><path class="tt-icon-light" d="M20 3C12 3 6 8 5 17l-2 4M5 17c5 0 10-3 12-8M8 13h6M10 9h5"/><path class="tt-icon-normal" d="M20 12a6 6 0 1 1-12 0a6 6 0 1 1 12 0M2 9h4M1 13h4M3 17h3"/><path class="tt-icon-heavy" d="M8.5 9a3.5 3.5 0 0 1 7 0M7 9h10l2 11H5z"/></svg><span id="tt-wind-class-label"></span></div></div>
+                <div class="tt-field-material" role="group" data-i18n-aria-label="ttCurrentTrash" aria-label="Current trash"><strong id="tt-material"></strong><div class="tt-wind-class" id="tt-wind-class" data-wind-class="normal"><svg class="tt-wind-class-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><!-- custom: feather (light), ball with drift lines (normal), kettlebell (heavy) --><path class="tt-icon-light" d="M20 3C12 3 6 8 5 17l-2 4M5 17c5 0 10-3 12-8M8 13h6M10 9h5"/><path class="tt-icon-normal" d="M20 12a6 6 0 1 1-12 0a6 6 0 1 1 12 0M2 9h4M1 13h4M3 17h3"/><path class="tt-icon-heavy" d="M8.5 9a3.5 3.5 0 0 1 7 0M7 9h10l2 11H5z"/></svg><span id="tt-wind-class-label"></span><span class="tt-drift" id="tt-drift" data-level="0" role="img"><i></i><i></i><i></i></span></div></div>
             </div>
             <div class="stage-wrap">
                 <canvas class="stage-canvas" id="stage" width="960" height="540" role="img" data-i18n-aria-label="ttCanvas" aria-label="Side-view throwing field"></canvas>
@@ -137,8 +137,8 @@
         <section class="game-footer"><h4 data-i18n="howToPlay">How to play</h4><ul>
             <li data-i18n="ttHelp1">Set the angle, hold Space or the throw button to charge, then release. Drag the scene to look around.</li>
             <li data-i18n="ttHelp2">Each bin shows its points; narrower openings score more. Hitting a person, animal or cleaner costs 5.</li>
-            <li data-i18n="ttHelp3">In calm air every object flies the same way. Wind pushes light trash far and barely moves heavy trash; rain is only weather. In a round, both players get the same trash and weather.</li>
-            <li data-i18n="ttHelp4">Matches have five rounds and 12 seconds per throw; ties play up to three extra rounds. P pauses, R returns to ready, M mutes.</li>
+            <li data-i18n="ttHelp3">In calm air every object flies the same way. Wind pushes light trash far and barely moves heavy trash; the arrows beside the trash show how far this wind will carry it. Rain is only weather. In a round, both players get the same trash and weather.</li>
+            <li data-i18n="ttHelp4">Matches have five rounds and 12 seconds per throw (no limit against the easy CPU); ties play up to three extra rounds. P pauses, R returns to ready, M mutes.</li>
         </ul></section>
     </main>
     <script src="../js/shell-core.js"></script>
