@@ -4,7 +4,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const R = require('../../js/games/trash-toss/rules.js');
-function fixture(mobile = false) {
+function fixture(mobile = false, savedPrefs = { mode: 'local', scene: 'park', item: 'mixed', difficulty: 'normal', version: 2, motion: 'efficient' }, sweepSeconds = 0) {
+    let sweepLeft = 0;
     class Node {
         constructor(id) {
             this.id = id; this.value = ''; this.textContent = ''; this.hidden = false; this.disabled = false;
@@ -34,7 +35,8 @@ function fixture(mobile = false) {
         if (!nodes.has(id)) { const node = new Node(id); node.parentElement = { classList: node.classList }; nodes.set(id, node); }
         return nodes.get(id);
     };
-    const events = {}, heldKeys = new Set(), prefs = { mode: 'local', scene: 'park', item: 'mixed', difficulty: 'normal', version: 2, motion: 'efficient' };
+    const events = {}, heldKeys = new Set();
+    let prefs = savedPrefs ? Object.assign({}, savedPrefs) : null;
     let options, shell, model, result, wallMs = 0, renders = 0, accumulator = 0;
     let timerId = 0;
     const tasks = new Map(), runTasks = () => {
@@ -44,9 +46,9 @@ function fixture(mobile = false) {
     const i18n = { STRINGS: { en: {}, zh: {} }, subscribe() {}, t(key, ...args) {
         const value = i18n.STRINGS.en[key]; return typeof value === 'function' ? value(...args) : value || key;
     } };
-    const window = { innerWidth: mobile ? 375 : 960, performance: { now: () => wallMs }, setTimeout(run) { tasks.set(++timerId, run); return timerId; }, clearTimeout(id) { tasks.delete(id); }, TrashTossRules: R, TrashTossView: { create: () => ({ fit() {}, follow() {}, beginPan() { return false; }, panBy() {}, canPan: () => false, isPortrait: () => false, render(value) { model = value; renders++; } }) },
+    const window = { innerWidth: mobile ? 375 : 960, performance: { now: () => wallMs }, setTimeout(run) { tasks.set(++timerId, run); return timerId; }, clearTimeout(id) { tasks.delete(id); }, TrashTossRules: R, TrashTossView: { create: () => ({ fit() {}, follow() {}, beginPan() { return false; }, panBy() {}, canPan: () => false, sweep: () => (sweepLeft = sweepSeconds), skipSweep() { sweepLeft = 0; }, sweeping: () => sweepLeft > 0, isPortrait: () => false, render(value) { model = value; renders++; } }) },
         addEventListener(type, fn) { (events[type] ||= []).push(fn); }, ArcadeCommon: {
-            i18n, prefs: { get: () => prefs, set: (id, value) => Object.assign(prefs, value) }, audio: { unlock() {}, play() {}, tone() {} },
+            i18n, prefs: { get: () => prefs, set: (id, value) => { prefs = Object.assign(prefs || {}, value); } }, audio: { unlock() {}, play() {}, tone() {} },
             shell: { create(opts) {
                 options = opts;
                 assert.match(opts.mode(), /^(practice|cpu|local|online|qa)-(office|living|park|arena|construction)-(standard|easy|normal|hard)$/, 'Record modes use stable scene/difficulty keys without rule-version suffixes');
@@ -64,6 +66,7 @@ function fixture(mobile = false) {
     const context = vm.createContext({ window, document, Element: Node, Date: Clock });
     vm.runInContext(fs.readFileSync(require.resolve('../../js/games/trash-toss/cpu.js'), 'utf8'), context);
     vm.runInContext(fs.readFileSync(require.resolve('../../js/games/trash-toss/qa.js'), 'utf8'), context);
+    vm.runInContext(fs.readFileSync(require.resolve('../../js/games/trash-toss/fx.js'), 'utf8'), context);
     vm.runInContext(fs.readFileSync(require.resolve('../../js/games/trash-toss/game.js'), 'utf8'), context);
     return { get, shell, model: () => model, result: () => result,
         tick(seconds) { for (let i = 0; i < Math.round(seconds * 60); i++) { runTasks(); if (shell.isPlaying()) options.update(1 / 60); wallMs += 1000 / 60; options.render(); } },
@@ -156,12 +159,18 @@ interrupted.pointer('pointerdown'); interrupted.tick(.2); interrupted.pointer('p
 assert.equal(interrupted.model().ball, null, 'A cancelled gesture must not become an unintended throw');
 assert.ok(interrupted.get('tt-status').textContent.includes('interrupted'), 'Gesture cancellation must be explained');
 const f = fixture();
-assert.equal(f.get('tt-scene').value, 'arena', 'Each page starts at the street arena despite old scene preferences');
+assert.deepEqual(['tt-mode', 'tt-scene', 'tt-difficulty'].map(id => f.get(id).value), ['local', 'park', 'normal'], 'A returning player reopens on the last mode, scene and difficulty');
+const firstVisit = fixture(false, null);
+assert.deepEqual(['tt-mode', 'tt-scene', 'tt-difficulty'].map(id => firstVisit.get(id).value), ['cpu', 'office', 'easy'], 'A first visit starts against an easy CPU in the office');
 f.get('tt-scene').value = 'park'; f.get('tt-apply').fire('click'); f.shell.start();
 assert.equal(f.model().players, 2);
 assert.equal(f.get('tt-previous-wind').hidden, true, 'A first throw has no invented wind reference');
-assert.equal(f.get('tt-previous-material').hidden, true);
 const first = [f.get('tt-material').textContent, f.get('tt-wind').textContent, f.get('tt-weather-name').textContent];
+assert.equal(f.get('tt-wind-class').attributes['data-wind-class'], R.ITEMS[f.model().scene.item].wind, 'The trash card shows the object\u2019s wind class icon');
+assert.match(f.get('tt-wind-class-label').textContent, /^(Light|Medium|Heavy)$/, 'The trash card names how hard the wind pushes this object in one word');
+assert.doesNotMatch(f.get('tt-material').textContent + f.get('tt-next').textContent + f.get('tt-last').textContent, /\d\s*g\b/, 'No grams are shown: flight depends only on the wind class');
+assert.match(f.get('tt-next').textContent, /\((light|medium|heavy)\)$/, 'The next object also shows its wind class');
+assert.doesNotMatch(f.get('tt-weather-name').textContent, /rain|drizzle/i, 'Weather is named by wind alone: rain never changes a flight');
 const angleBefore = Number(f.get('tt-angle').value);
 f.get('tt-angle-up').fire('pointerdown'); f.tick(.2); f.get('tt-angle-up').fire('pointerup');
 assert.equal(Number(f.get('tt-angle').value), angleBefore + 1, 'A short tap adjusts only one degree');
@@ -210,7 +219,7 @@ assert.equal(f.model().ghost.length, 0, 'Player B timed out, so has no previous 
 f.tick(12.6);
 assert.equal(f.model().active, 0); assert.equal(f.get('tt-ready').hidden, false, 'Switching to player A hands the device over');
 assert.ok(f.model().ghost.length > 1, 'Player A sees their own previous flight as a dashed reference');
-assert.equal(f.get('tt-previous-wind').textContent, 'Last throw: ' + first[1] + ' · ' + first[2], 'Player A sees their own previous wind and weather across rounds');
+assert.equal(f.get('tt-previous-wind').textContent, 'Last throw: ' + first[1], 'Player A sees their own previous wind across rounds (rain is scenery, so no weather name)');
 f.get('tt-ready').fire('click');
 f.pointer('pointerdown'); f.tick(.4); f.shell.pause(); f.pointer('pointerup');
 const paused = f.model().time; f.tick(2); assert.equal(f.model().time, paused);
@@ -237,16 +246,16 @@ assert.ok(f.model().scene.cleaning.active.cleared);
 f.tick(collection.endAt - f.model().time + .1);
 assert.equal(f.model().scene.cleaning.active, null, 'Collection ends independently of throws');
 f.pointer('pointerdown'); f.tick(.3); f.pointer('pointerup'); f.tick(1 / 60);
-const actualBall = f.model().ball;
+const actualBall = f.model().ball, scoreBefore = Number(f.get('tt-score-a').textContent);
 actualBall.hits.push('cleaner'); f.tick(1 / 60);
-assert.equal(f.get('tt-score-a').textContent, -5, 'Collision deduction appears before a later basket');
+assert.equal(Number(f.get('tt-score-a').textContent), scoreBefore - 5, 'Collision deduction appears before a later basket');
 actualBall.result = { kind: 'basket', points: 5, basketPoints: 10, penalty: -5 }; f.tick(1 / 60);
 assert.match(f.get('tt-status').textContent, /Collision −5 · Basket \+10/);
-assert.equal(f.get('tt-score-a').textContent, 5, 'The basket adds ten after the separate five-point deduction');
+assert.equal(Number(f.get('tt-score-a').textContent), scoreBefore + 5, 'The basket adds ten after the separate five-point deduction');
 assert.equal(f.model().result.basketPoints, 10, 'Canvas receives the full positive basket event');
 f.get('tt-mode').value = 'qa'; f.get('tt-scene').value = 'office'; f.get('tt-apply').fire('click'); f.shell.start();
 assert.equal(f.get('tt-qa-panel').hidden, false); assert.equal(f.get('tt-normal-controls').hidden, true);
-for (const [id, value] of [['item', 'paper'], ['weight', '8'], ['angle', '45'], ['power', '65'], ['wind', '30'], ['rain', '0']]) f.get('tt-qa-' + id).value = value;
+for (const [id, value] of [['item', 'paper'], ['angle', '45'], ['power', '65'], ['wind', '30']]) f.get('tt-qa-' + id).value = value;
 f.get('tt-qa-form').fire('submit');
 f.tick(1 / 60);
 assert.equal(f.model().scene.qa, true); assert.equal(f.model().scene.wind, 30); assert.equal(f.model().ball.grams, 8);
@@ -257,7 +266,6 @@ assert.equal(f.get('tt-qa-fire').disabled, false, 'QA can repeat numeric throws 
 assert.equal(f.get('tt-qa-history').children.length, 1);
 const previousTrail = JSON.stringify(f.model().trail);
 f.get('tt-qa-power').value = '70'; f.get('tt-qa-wind').value = '-30'; f.get('tt-qa-form').fire('submit'); f.tick(1 / 60);
-assert.match(f.get('tt-previous-material').textContent, /8g/, 'Previous weight stays beside the current weight');
 assert.match(f.get('tt-previous-wind').textContent, /→ A\/C airflow 30/, 'QA keeps the previous throw wind while the next throw uses a different wind');
 assert.equal(JSON.stringify(f.model().ghost), previousTrail, 'QA preserves the actual previous trajectory on the next throw');
 f.tick(6);
@@ -283,7 +291,7 @@ f.tick(6);
 assert.match(f.get('tt-status').textContent, /Bin collisions and scoring are off/, 'Free-flight results explain why buckets do not score');
 f.get('tt-qa-sweep').fire('click');
 assert.equal(f.get('tt-qa-history').children.length, 10, 'Wind comparison records five controlled experiments (history keeps the latest 10)');
-f.get('tt-qa-freeflight').checked = false; f.get('tt-qa-wind').value = '0'; f.get('tt-qa-power').value = '94';
+f.get('tt-qa-freeflight').checked = false; f.get('tt-qa-wind').value = '0'; f.get('tt-qa-power').value = '66';
 for (let i = 0; i < 2; i++) {
     f.get('tt-qa-form').fire('submit');
     assert.equal(f.get('tt-score-a').textContent, 0, 'Each QA throw starts with its own test score');
@@ -299,11 +307,6 @@ for (const [name, layout] of Object.entries(R.SCENES)) {
     f.get('tt-scene').value = name; f.get('tt-apply').fire('click'); f.shell.start();
     assert.deepEqual(f.get('tt-qa-item').children.map(n => n.value), layout.items, 'QA only lists the applied scene’s objects');
     assert.ok(layout.items.includes(f.get('tt-qa-item').value));
-    for (const key of layout.items) {
-        f.get('tt-qa-item').value = key; f.get('tt-qa-item').fire('input');
-        assert.equal(Number(f.get('tt-qa-weight').value), R.ITEMS[key].grams);
-        assert.equal(Number(f.get('tt-qa-weight').min), R.ITEMS[key].grams / 4);
-    }
 }
 const cpu = fixture();
 cpu.get('tt-mode').value = 'cpu'; cpu.get('tt-scene').value = 'construction'; cpu.get('tt-apply').fire('click'); cpu.shell.start();
@@ -311,7 +314,9 @@ assert.equal(cpu.model().scene.width, 1440); assert.equal(cpu.model().players, 2
 cpu.tick(12.6);
 assert.equal(cpu.model().active, 1, 'CPU starts planning after the human timeout');
 assert.equal(cpu.model().ball, null, 'The field keeps updating while CPU planning is pending');
-cpu.tick(9.4);
+// Unified flight (launch speed 1.2) lengthens construction flights slightly, and a basket holds its result up to
+// 1.25 s for the celebration (fx.holdSeconds): allow 12 s for both CPU throws.
+cpu.tick(12);
 assert.equal(cpu.get('tt-round').textContent, '2 / 5', 'A construction CPU completes its throw after the human timeout');
 assert.equal(cpu.model().active, 0);
 const cancelledCpu = fixture();
@@ -319,4 +324,17 @@ cancelledCpu.get('tt-mode').value = 'cpu'; cancelledCpu.get('tt-apply').fire('cl
 assert.equal(cancelledCpu.model().active, 1);
 cancelledCpu.get('tt-mode').value = 'practice'; cancelledCpu.get('tt-apply').fire('click'); cancelledCpu.shell.start(); cancelledCpu.tick(2);
 assert.equal(cancelledCpu.model().active, 0); assert.equal(cancelledCpu.model().ball, null, 'New game cancels pending CPU work without a late throw');
+const relaxed = fixture(false, { mode: 'cpu', scene: 'office', difficulty: 'easy' });
+relaxed.shell.start(); relaxed.tick(20);
+assert.equal(relaxed.model().active, 0, 'Against the easy CPU the player is never timed out');
+assert.equal(relaxed.get('tt-clock').textContent, '', 'No countdown is shown against the easy CPU');
+// The opening camera sweep holds the turn clock (and the CPU) until it ends; any key skips it.
+const swept = fixture(false, { mode: 'cpu', scene: 'office', difficulty: 'normal' }, 2);
+swept.shell.start(); swept.tick(1.5);
+assert.ok(swept.get('tt-clock').textContent.includes('12'), 'The turn clock waits for the opening sweep: ' + swept.get('tt-clock').textContent);
+swept.tick(2.5);
+assert.ok(swept.get('tt-clock').textContent.includes('11'), 'The turn clock runs once the sweep ends: ' + swept.get('tt-clock').textContent);
+const skipped = fixture(false, { mode: 'cpu', scene: 'office', difficulty: 'normal' }, 2);
+skipped.shell.start(); skipped.tick(.2); skipped.key('keydown', 'ArrowUp'); skipped.key('keyup', 'ArrowUp'); skipped.tick(1.2);
+assert.ok(skipped.get('tt-clock').textContent.includes('11'), 'A key press skips the sweep and starts the clock: ' + skipped.get('tt-clock').textContent);
 console.log('PASS: controller clock continuity, collection lifecycle, separate penalty/basket feedback, construction CPU turn, handoff/pause/cancel, alternating first thrower, per-player wind and flight references, aiming while charging and numeric QA.');

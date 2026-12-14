@@ -25,6 +25,21 @@
         let backdrop = null, backdropScene = '', pixelScale = 1;
         let binLayers = new WeakMap(), personLayers = new Map(), restingLayers = new WeakMap(), ruler = null;
         let portrait = false, qa = false, cameraX = 0, cameraY = 0, manual = false, lastTime = null, wasFlying = false;
+        // The opening sweep: glide right to show every bin, pause, then snap back to the thrower.
+        let intro = null;
+        const clock = () => (globalThis.performance ? performance.now() : Date.now()) / 1000;
+        function sweepPlan(span) { return { out: R.clamp(span / 260, .9, 1.8), hold: .45, back: .5 }; }
+        function sweep(scene) {
+            const layout = R.SCENES[scene.scene];
+            const span = R.fieldWidth(scene) - (portrait ? layout.phoneWidth : layout.viewWidth);
+            if (qa || span <= 0) { intro = null; return 0; }
+            const plan = sweepPlan(span);
+            intro = Object.assign({ start: clock() }, plan);
+            manual = false;
+            return plan.out + plan.hold + plan.back;
+        }
+        function skipSweep() { intro = null; lastTime = null; }
+        function sweeping() { return !!intro; }
         let worldWidth = W.width, layout = R.SCENES.office, overviewGrab = null;
         const overviewHeight = 68, viewport = R.SCENES.construction;
         const playfield = canvas.parentElement.closest?.('.tt-playfield');
@@ -82,6 +97,17 @@
             const target = anchor ? R.clamp(anchor.x - width * .42, 0, worldWidth - width) : 0;
             const targetY = qa ? W.height - frameHeight() : manual ? 0 : anchor ? Math.min(0, W.floor - anchor.y - 140) : 0;
             const dt = lastTime == null ? 0 : R.clamp(model.time - lastTime, 0, .1);
+            if (intro && (model.ball || manual || !cameraEnabled())) intro = null;
+            if (intro) {
+                const span = worldWidth - width, t = clock() - intro.start;
+                const smooth = u => u * u * (3 - 2 * u);
+                if (t < intro.out) cameraX = span * smooth(t / intro.out);
+                else if (t < intro.out + intro.hold) cameraX = span;
+                else if (t < intro.out + intro.hold + intro.back) cameraX = span * (1 - smooth((t - intro.out - intro.hold) / intro.back));
+                else { intro = null; cameraX = 0; }
+                cameraY = 0; lastTime = model.time; wasFlying = false;
+                return width;
+            }
             if (!manual) {
                 if (!cameraEnabled() || lastTime == null || model.time < lastTime || model.ball && !wasFlying) cameraX = target;
                 else cameraX += (target - cameraX) * (1 - Math.exp(-dt * 12));
@@ -133,12 +159,13 @@
             if (arena) {
                 rect(0, 92, field, 374, '#a7aaa1');
                 for (let y = 105; y < 458; y += 28) for (let x = (y % 56 ? -35 : 0); x < field; x += 72) {
-                    rect(x + 2, y, 68, 24, ['#a4a69d', '#b1b0a4', '#999e98'][(Math.abs(x) + y) % 3], 1);
+                    // Low-contrast bricks and faded wall art keep the twelve painted bins the loudest thing on screen.
+                    rect(x + 2, y, 68, 24, ['#a5a79e', '#acada2', '#a0a49d'][(Math.abs(x) + y) % 3], 1);
                 }
                 rect(0, 86, field, 8, '#798e88');
-                line([[240, 278], [315, 214], [393, 275], [466, 203]], '#c07d8790', 14);
-                line([[260, 299], [324, 255], [401, 308], [480, 237]], '#73a6a590', 8);
-                text('THROW / REPEAT', 280, 153, 23, '#f3dfb9', 'center');
+                line([[240, 278], [315, 214], [393, 275], [466, 203]], '#c07d8740', 14);
+                line([[260, 299], [324, 255], [401, 308], [480, 237]], '#73a6a540', 8);
+                text('THROW / REPEAT', 280, 153, 23, '#efe2c47a', 'center');
                 line([[45, 60], [field - 45, 65]], '#6d7a75', 2);
                 for (let x = 75; x < field - 10; x += 96) circle(x, 63 + Math.sin(x) * 3, 5, '#efd5a0');
                 rect(180, 374, 97, 55, '#6b8381', 3);
@@ -260,7 +287,7 @@
         // People: one profile figure facing +x (obstacle() mirrors anyone heading left), dressed from a
         // per-role look. The head is a single circle that hair is clipped to and that at most one hat sits on.
         // Poses put the near hand where the prop is: throw = launch point (96, launchY), hold = under the
-        // files/laundry, overhead = under the planks, push = the cart handle (see the cart drawing).
+        // files, overhead = under the planks, push = the cart handle (see the cart drawing).
         const SKIN = '#deb38c', SKIN_FAR = '#c99d79', EAR = '#d2a37d', PANTS = '#465d61', SHOES = '#354f51';
         const LOOKS = {
             employee: { shirt: ['#6f9d90', '#7393b8'], hair: 'short', hairColor: '#4c655a', detail: 'lanyard' },
@@ -269,7 +296,7 @@
             skater: { shirt: ['#5f9481', '#6a88b3'], hair: 'short', hairColor: '#4c655a', hat: 'cap', hatColor: '#9a7f99', detail: 'backpack' },
             foreman: { shirt: '#d79856', hair: 'short', hairColor: '#4c655a', hat: 'hardhat', hatColor: ['#eee6d2', '#a9c9cf'], detail: 'vest' },
             boss: { shirt: '#647785', hair: 'short', hairColor: '#596365', detail: 'tie', pose: 'hold', holdX: 28, holdY: -93 },
-            mother: { shirt: '#c99591', hair: 'ponytail', hairColor: '#655c52', detail: 'apron', pose: 'hold', holdX: 22, holdY: -81 },
+            mother: { shirt: '#c99591', hair: 'ponytail', hairColor: '#655c52' },
             walker: { shirt: '#c49567', hair: 'short', hairColor: '#6a6358', hat: 'bucket', hatColor: '#829585', pose: 'push', handX: 8 },
             worker: { shirt: '#d79856', hair: 'short', hairColor: '#4c655a', hat: 'hardhat', hatColor: '#edcc70', detail: 'vest', pose: 'overhead' },
             'worker-far': { shirt: '#d79856', hair: 'short', hairColor: '#4c655a', hat: 'hardhat', hatColor: '#edcc70', detail: 'vest', pose: 'push', handX: 18 },
@@ -285,10 +312,13 @@
             return shades.get(key);
         }
         function arm(shoulder, elbow, hand, sleeve, skin) {
+            circle(shoulder[0], shoulder[1], 5, sleeve);
             line([shoulder, elbow], sleeve, 9);
             line([elbow, hand], skin, 8); circle(hand[0], hand[1], 4.6, skin);
         }
-        function head(look, hat) {
+        // face: undefined (calm), 'easy' (light toss, half smile), 'effort' (normal throw at high power),
+        // 'strain' (heavy object: squeezed eye, gritted teeth, flushed cheek) or 'puff' (heavy release: blowing out).
+        function head(look, hat, face) {
             // Local coordinates: (0, 0) is the head's centre, radius 15, facing +x.
             const hair = look.hairColor;
             if (look.hair === 'bun') circle(-8, -15, 7.5, hair);
@@ -303,8 +333,16 @@
             ctx.restore();
             if (look.hair === 'tuft') line([[-5, -14], [-1, -21], [3, -15]], hair, 4);
             circle(-3, 3, 3.4, EAR);
-            circle(7, -1, 1.8, '#3d5853'); circle(6, 5, 2.6, '#e7a28a66');
-            line([[9, 8.5], [12.5, 8]], '#b07d64', 1.4);
+            if (face === 'strain' || face === 'effort') line([[4.5, -3.2], [8.5, -1], [4.5, 1]], '#3d5853', 1.6);
+            else circle(7, -1, 1.8, '#3d5853');
+            circle(6, 5, face === 'strain' || face === 'puff' ? 3.4 : 2.6, face === 'strain' || face === 'puff' ? '#e0857399' : '#e7a28a66');
+            if (face === 'strain') { rect(7.5, 6.5, 6.5, 4, '#f6f0e1', 1.5); line([[7.5, 8.5], [14, 8.5]], '#b07d64', 1); line([[5, -6.5], [10, -5.5]], '#3d5853', 1.4); }
+            else if (face === 'puff') { ctx.fillStyle = '#7e4f45'; ctx.beginPath(); ctx.ellipse(12.5, 8.5, 2.4, 3, 0, 0, Math.PI * 2); ctx.fill(); }
+            else if (face === 'effort') line([[8.5, 8.8], [13, 8.2]], '#b07d64', 2);
+            else if (face === 'ouch') { line([[4.5, -3.2], [8.5, -1], [4.5, 1]], '#3d5853', 1.6); ctx.fillStyle = '#7e4f45'; ctx.beginPath(); ctx.ellipse(11.5, 8.4, 2.6, 2, 0, 0, Math.PI * 2); ctx.fill(); }
+            else if (face === 'angry') { line([[3.5, -6.5], [10, -3.6]], '#3d5853', 2); line([[9, 8.4], [13.5, 7.6]], '#7e4f45', 2.2); circle(6, 5, 3.4, '#e0857399'); }
+            else if (face === 'easy') { ctx.strokeStyle = '#b07d64'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(10.5, 5.5, 3.2, .35, 1.6); ctx.stroke(); }
+            else line([[9, 8.5], [12.5, 8]], '#b07d64', 1.4);
             if (look.glasses) {
                 ctx.strokeStyle = '#7f7772'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(7, -1, 4, 4.5, 0, 0, Math.PI * 2); ctx.stroke();
                 line([[-2, -2], [3, -1.5]], '#7f7772', 1.4);
@@ -326,57 +364,166 @@
             const look = LOOKS[role] || LOOKS.walker;
             return { x: W.launchX - THROW_REACH * (look.size || 1), launchY };
         }
+        // How the thrower handles the current object. Every object flies the same (unified flight), so its
+        // weight is acted out instead: light trash is flicked one-handed, heavy trash is heaved with both hands,
+        // shaking and sweating as the charge builds. Only the body moves; the hand stays on the launch point.
+        const THROW_STYLES = {
+            // Light: an effortless flick. The body stays completely still (no load, lean, lunge or counter-swing);
+            // only the hand cocks back a little with the charge (cock) and snaps forward on release.
+            light: { load: 0, crouch: 0, lean: 0, swing: .22, reach: .55, lunge: 0, followLean: 0, still: true, cock: [-3, 6], twoHand: false, grip: [.35, -.5] },
+            normal: { load: 1, crouch: 10, lean: .25, swing: .48, reach: 1, lunge: 12, twoHand: false, grip: [.3, -.55] },
+            heavy: { load: 1.25, crouch: 16, lean: .3, swing: .7, reach: .85, reachUp: -.4, lunge: 16, push: 2.4, followLean: .05, twoHand: true, grip: [.05, -.8] },
+        };
         function throwingPose(model, look) {
             const angle = (model.angle || 45) * Math.PI / 180;
+            const windClass = (R.ITEMS[model.scene.item] || {}).wind || 'normal', style = THROW_STYLES[windClass] || THROW_STYLES.normal;
             const strength = R.clamp((model.power || 0) / 100, 0, 1);
             const fired = model.releaseAt != null && model.time >= model.releaseAt;
             const elapsed = fired ? model.time - model.releaseAt : 0;
             const motion = !reduceMotion?.matches;
-            const charge = .18 + strength * .82;
+            const charge = (.18 + strength * .82) * style.load;
             const windingUp = model.charging || model.releaseAt != null && !fired;
             const load = fired ? charge * Math.max(0, 1 - elapsed / .12) : windingUp ? charge : 0;
-            const swing = motion ? Math.sin(Math.PI * Math.pow(R.clamp(elapsed / .48, 0, 1), .58)) : 0;
-            const breath = motion && model.aiming && !model.charging ? Math.sin(model.time * 3.3) : 0;
-            const crouch = load * 10 + swing * 5 + breath;
-            const shift = -load * 7 + swing * 12;
-            const lean = -load * .25 + swing * .29 + breath * .025;
+            const swing = motion ? Math.sin(Math.PI * Math.pow(R.clamp(elapsed / style.swing, 0, 1), .58)) : 0;
+            const breath = motion && model.aiming && !model.charging && !style.still ? Math.sin(model.time * 3.3) : 0;
+            // Heavy objects make the whole body tremble, harder as the charge grows.
+            const tremble = motion && windClass === 'heavy' && windingUp ? strength * strength * 1.8 : 0;
+            const shake = tremble * Math.sin(model.time * 53), shakeY = tremble * Math.cos(model.time * 41);
+            const crouch = load * style.crouch + swing * style.crouch * .5 + breath + shakeY;
+            const shift = -load * 7 + swing * style.lunge + shake;
+            const lean = -load * style.lean + swing * (style.followLean ?? .29) + breath * .025;
             const handY = -(model.scene.launchY || R.SCENES[model.scene.scene].launchY) / (look.size || 1);
-            const rest = fired ? R.clamp((elapsed - .16) / .32, 0, 1) : Number(!model.aiming && !windingUp);
+            const rest = fired ? R.clamp((elapsed - style.swing / 3) / (style.swing * .66), 0, 1) : Number(!model.aiming && !windingUp);
+            // The held object rides with the body: the wind-up (crouch, lean back, tremble, breath) moves the
+            // hand like the rest of the upper body instead of stretching the arm. hold is that displacement;
+            // it fades with load in the first .12 s after release, so the flying object joins its real path.
+            const holdCrouch = load * style.crouch + breath + shakeY, holdShift = -load * 7 + shake, holdLean = -load * style.lean + breath * .025;
+            const hc = Math.cos(holdLean), hs = Math.sin(holdLean), dy = handY + 42;
+            const hold = [holdShift + THROW_REACH * hc - dy * hs - THROW_REACH, -42 + holdCrouch + THROW_REACH * hs + dy * hc - handY];
+            if (style.cock) { const k = strength * (windingUp ? 1 : fired ? Math.max(0, 1 - elapsed / .12) : 0); hold[0] += style.cock[0] * k; hold[1] += style.cock[1] * k; }
+            // Heavy objects are shoved forward and down (negative reachUp) rather than lifted overhead, keeping the arms below the face. Returning to rest, the hand drops first and only then comes back in, so it passes in front of
+            // the body rather than across the face; it also travels with the body's forward lunge.
             const hand = [
-                THROW_REACH + Math.cos(angle) * swing * 31 - rest * 29,
-                handY - Math.sin(angle) * swing * 34 + rest * (-52 - handY)
+                THROW_REACH + Math.cos(angle) * swing * 31 * style.reach + swing * style.lunge * (style.push || .8) - rest * rest * rest * 29 + hold[0],
+                handY - Math.sin(angle) * swing * 34 * (style.reachUp || style.reach) + Math.sqrt(rest) * (-31 - handY) + hold[1]
             ];
-            return { crouch, shift, lean, hand, counter: load - swing, lookUp: Math.sin(angle) * -.22 - swing * .16 };
+            const face = windClass === 'heavy' ? windingUp ? 'strain' : fired && elapsed < .7 ? 'puff' : undefined
+                : windClass === 'light' ? windingUp || fired && elapsed < .5 ? 'easy' : undefined
+                : windingUp && strength > .7 ? 'effort' : undefined;
+            const size = look.size || 1;
+            // The hand grips the object's lower edge (both hands under it for heavy objects), so the object
+            // sits a little up and forward of the hand; like hold, this fades to the launch point after release.
+            const radius = (R.ITEMS[model.scene.item] || { radius: 10 }).radius, gripFade = fired ? Math.max(0, 1 - elapsed / .12) : 1;
+            return { crouch, shift, lean, hand, counter: style.still ? 0 : load - swing, swing, lookUp: Math.sin(angle) * -.22 - (style.still ? 0 : swing * .16),
+                hold: [hold[0] * size + style.grip[0] * radius * gripFade, hold[1] * size + style.grip[1] * radius * gripFade],
+                twoHand: style.twoHand && rest < 1, face, time: model.time, motion,
+                // Sweat beads from half power on a heavy charge; after release they fly off with the exhale.
+                sweat: windClass === 'heavy' ? windingUp ? R.clamp((strength - .45) / .4, 0, 1) : 0 : 0,
+                fling: windClass === 'heavy' && fired && elapsed < .7 ? elapsed / .7 : null };
+        }
+        // Sweat beads and the exhale, in head-local coordinates (head centre at 0, 0, facing +x).
+        function effort(pose) {
+            if (!pose.motion) return;
+            const drop = (x, y, a) => {
+                ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#7fb6cf'; ctx.beginPath();
+                ctx.moveTo(x, y - 4); ctx.quadraticCurveTo(x + 3, y + 1, x, y + 2.5); ctx.quadraticCurveTo(x - 3, y + 1, x, y - 4); ctx.fill(); ctx.restore();
+            };
+            if (pose.sweat > 0) for (let i = 0; i < 3; i++) {
+                const cycle = (pose.time * .9 + i / 3) % 1;
+                if (i / 3 < pose.sweat) drop([-9, 2, -13][i], [-13, -16, -6][i] + cycle * 9, Math.min(1, (1 - cycle) * 2));
+            }
+            if (pose.fling != null) {
+                const k = pose.fling, a = 1 - k;
+                for (const [dx, dy] of [[-1, -.6], [-.7, -1], [-1.1, -.1]]) drop(-12 + dx * 30 * k, -10 + dy * 22 * k + 30 * k * k, a);
+                ctx.save(); ctx.globalAlpha = a * .8; ctx.fillStyle = '#f3efe2';
+                for (const [d, r] of [[0, 3], [6, 4], [13, 5.5]]) { ctx.beginPath(); ctx.arc(17 + d + k * 14, 9 - d * .2, r * (.6 + k), 0, Math.PI * 2); ctx.fill(); }
+                ctx.restore();
+            }
         }
 
+        // Skeleton: every limb is two bones of fixed length, solved by two-bone IK, so no pose can stretch or
+        // shrink an arm or a leg. Poses only say where the hands and feet go; elbows and knees follow anatomy.
+        const BONES = Object.freeze({ upperArm: 26, forearm: 25, thigh: 19, shin: 19 }), ELBOW = 1, KNEE = -1, UMBRELLA_HAND = 131, UMBRELLA_BACK = 9;
+        // Two-bone IK in canvas coordinates (y down). ELBOW: the joint sits on the side an elbow does (the forearm
+        // folds toward the front of the body, so a hanging arm's elbow points back); KNEE: bends forward.
+        // Out of reach, the limb points straight at the target.
+        function ik(root, target, a, b, side) {
+            const dx = target[0] - root[0], dy = target[1] - root[1], d = Math.max(1e-6, Math.hypot(dx, dy));
+            const reach = Math.min(d, a + b - 1e-6), along = (reach * reach + a * a - b * b) / (2 * reach);
+            const h = Math.sqrt(Math.max(0, a * a - along * along)), ux = dx / d, uy = dy / d;
+            const joint = [root[0] + ux * along - side * uy * h, root[1] + uy * along + side * ux * h];
+            return [joint, [root[0] + ux * reach, root[1] + uy * reach]];
+        }
+        // A hit reaction's strength over its age: a sharp recoil in .12 s that settles by 1 s.
+        function recoil(age) { return age == null || age < 0 ? 0 : age < .12 ? Math.sin(age / .12 * Math.PI / 2) : Math.max(0, 1 - (age - .12) / .88) ** 2; }
+        const JOLT = -7;   // how far a struck person and what they carry are knocked back
+        // Joint positions of one figure in its own frame (feet centre at 0, 0 on the floor, facing +x, before size).
+        // Hand targets: rest hangs the arms to mid-thigh and swings them against the stride; props put the hands
+        // on the files, planks, cart handle or broom; the thrower's near hand comes from throwingPose.
+        function skeleton(box, time, motion) {
+            const role = box.role || box.id, look = LOOKS[role] || LOOKS.walker;
+            const pose = box.waiting ? 'rest' : look.pose || 'rest';
+            const stride = motion || box.waiting || box.working ? 0 : Math.sin(time * 5) * 9;
+            let { crouch = 0, shift = 0, lean = 0 } = motion || {};
+            // Struck: knocked back and leaning away, hands still on what they carry (which jolts back with them).
+            // Someone holding planks overhead only steps back (leaning or sagging would pull the hands off them).
+            const hitK = recoil(box.react), jolt = JOLT * hitK, overhead = pose === 'overhead';
+            lean -= (overhead ? 0 : .28) * hitK; shift -= 5 * hitK; crouch += (overhead ? 0 : 2) * hitK;
+            const c = Math.cos(lean), s = Math.sin(lean);
+            const upper = (x, y) => [shift + x * c - (y + 42) * s, -42 + crouch + x * s + (y + 42) * c];
+            const lift = pose === 'overhead' ? -5 : 0;   // shoulders rise when the arms go overhead
+            // The umbrella hand rises above the hat, so that shoulder lifts too.
+            const shoulderNear = upper(1, -79 + lift), shoulderFar = upper(-1, -79 + (box.umbrella ? -5 : lift));
+            const swing = stride * .8;
+            const held = (x, y) => [x + jolt, y];
+            const handNear = motion ? motion.hand
+                : pose === 'hold' ? held(look.holdX, look.holdY) : pose === 'overhead' ? held(25, -128)
+                : pose === 'push' ? held(look.handX, -60) : pose === 'broom' ? held(25, -66) : [8 - swing, -31];
+            const handFar = motion && motion.twoHand ? [motion.hand[0] - 8, motion.hand[1] + 3]
+                : motion ? upper(-6 - motion.counter * 4, -33 - motion.counter * 4)
+                : pose === 'hold' ? held(look.holdX - 5, look.holdY + 2) : pose === 'overhead' ? held(6, -128)
+                : box.umbrella ? held(-UMBRELLA_BACK, -UMBRELLA_HAND) : pose === 'push' ? held(look.handX - 2, -60) : pose === 'broom' && box.carrying ? [-22, -36] : [-6 + swing, -32];
+            const footNear = motion ? 14 + (motion.twoHand ? Math.max(0, motion.shift) * .6 : 0) : 4 + stride;
+            const footFar = motion ? -11 : -3 - stride;
+            const hipNear = upper(3, -42), hipFar = upper(-1, -42);
+            const [elbowNear, wristNear] = ik(shoulderNear, handNear, BONES.upperArm, BONES.forearm, ELBOW);
+            const [elbowFar, wristFar] = ik(shoulderFar, handFar, BONES.upperArm, BONES.forearm, ELBOW);
+            const [kneeNear, ankleNear] = ik(hipNear, [footNear, -6], BONES.thigh, BONES.shin, KNEE);
+            const [kneeFar, ankleFar] = ik(hipFar, [footFar, -6], BONES.thigh, BONES.shin, KNEE);
+            return { pose, crouch, shift, lean, upper, shoulderNear, elbowNear, handNear: wristNear, shoulderFar, elbowFar, handFar: wristFar,
+                hipNear, kneeNear, ankleNear, hipFar, kneeFar, ankleFar, targets: { handNear, handFar } };
+        }
+        // Above a struck head (head-local coordinates): dizzy stars circling, or the boss's / mom's anger mark.
+        function hitMark(angry, age, time) {
+            const fade = Math.min(1, (1.2 - age) / .3);
+            ctx.save(); ctx.globalAlpha = Math.max(0, fade);
+            if (angry) {
+                ctx.translate(-11, -19); ctx.rotate(.2); ctx.strokeStyle = '#d0453a'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+                for (const [dx, dy, a] of [[-3, -3, 0], [3, -3, Math.PI / 2], [3, 3, Math.PI], [-3, 3, Math.PI * 1.5]]) { ctx.beginPath(); ctx.arc(dx, dy, 2.6, a, a + Math.PI / 2); ctx.stroke(); }
+            } else for (let i = 0; i < 3; i++) {
+                const a = time * 5 + i * Math.PI * 2 / 3, sx = Math.cos(a) * 11, sy = -24 + Math.sin(a) * 3.5;
+                ctx.fillStyle = '#f1c75b'; ctx.beginPath();
+                for (let j = 0; j < 10; j++) { const r = j % 2 ? 1.6 : 3.8, b = j * Math.PI / 5 - Math.PI / 2; ctx[j ? 'lineTo' : 'moveTo'](sx + Math.cos(b) * r, sy + Math.sin(b) * r); }
+                ctx.closePath(); ctx.fill();
+            }
+            ctx.restore();
+        }
         function person(box, time, motion) {
             const role = box.role || box.id, look = LOOKS[role] || LOOKS.walker;
             const pick = value => Array.isArray(value) ? value[box.player === 1 ? 1 : 0] : value;
             const shirt = pick(look.shirt), sleeveFar = shade(shirt, .82);
-            const pose = box.waiting ? 'rest' : look.pose || 'rest';
-            const stride = motion || box.waiting || box.working ? 0 : Math.sin(time * 5) * 9;
-            const { crouch = 0, shift = 0, lean = 0 } = motion || {};
-            const c = Math.cos(lean), s = Math.sin(lean);
-            function upper(x, y) {
-                return [shift + x * c - (y + 42) * s, -42 + crouch + x * s + (y + 42) * c];
-            }
-            function leg(x, foot, colour, shoe) {
-                const hip = upper(x, -42);
-                const knee = motion ? [(hip[0] + foot) / 2 + crouch * .6, -25 + crouch / 2] : null;
-                line(knee ? [hip, knee, [foot, -6]] : [hip, [foot, -6]], colour, 10);
-                rect(foot - 5, -8, 17, 8, shoe, [3, 5, 2, 2]);
+            const rig = skeleton(box, time, motion), pose = rig.pose, { crouch, shift, lean } = rig;
+            function leg(hip, knee, ankle, colour, shoe) {
+                line([hip, knee, ankle], colour, 10);
+                rect(ankle[0] - 5, -8, 17, 8, shoe, [3, 5, 2, 2]);
             }
             ctx.save(); ctx.translate(box.x, W.floor); if (look.size) ctx.scale(look.size, look.size);
             ctx.fillStyle = '#263e3420'; ctx.beginPath(); ctx.ellipse(0, 4, 27, 6, 0, 0, Math.PI * 2); ctx.fill();
             // Far side, darker: leg and arm behind the torso.
-            leg(-1, motion ? -11 : -3 - stride, shade(PANTS, .85), shade(SHOES, .85));
-            const far = motion ? [upper(-10, -64), upper(-22 - motion.counter * 12, -57 - motion.counter * 18)]
-                : pose === 'hold' ? [[9, -66], [look.holdX - 5, look.holdY]]
-                : pose === 'overhead' ? [[4, -103], [6, -128]] : pose === 'push' ? [[look.handX - 5, -66], [look.handX - 2, -60]]
-                : pose === 'broom' && box.carrying ? [[-12, -62], [-24, -55]] : [[-5, -64], [-9, -51]];
-            arm(upper(-1, -79), far[0], far[1], sleeveFar, SKIN_FAR);
+            leg(rig.hipFar, rig.kneeFar, rig.ankleFar, shade(PANTS, .85), shade(SHOES, .85));
+            arm(rig.shoulderFar, rig.elbowFar, rig.handFar, sleeveFar, SKIN_FAR);
             if (pose === 'broom' && box.carrying) { ctx.fillStyle = '#718878'; ctx.beginPath(); ctx.ellipse(-32, -31, 18, 25, -.15, 0, Math.PI * 2); ctx.fill(); }
-            leg(3, motion ? 14 : 4 + stride, PANTS, SHOES);
+            leg(rig.hipNear, rig.kneeNear, rig.ankleNear, PANTS, SHOES);
             ctx.save();
             ctx.translate(shift, -42 + crouch); ctx.rotate(lean); ctx.translate(0, 42);
             if (look.detail === 'backpack') rect(-21, -83, 11, 30, shade(look.hatColor, .85), 4);
@@ -393,13 +540,16 @@
             } else if (look.detail === 'cardigan') {
                 line([[11, -84], [12, -40]], shade(shirt, .85), 2);
                 for (const dy of [-74, -63, -52]) circle(9, dy, 2, '#e6d3df');
-            } else if (look.detail === 'apron') {
-                line([[-12, -66], [8, -66]], '#e0d7b9', 2); line([[2, -85], [9, -70]], '#e0d7b9', 2);
-                rect(4, -71, 11, 33, '#b8c4a6', [3, 6, 6, 3]);
             } else if (look.detail === 'star') {
                 circle(6, -64, 5.5, '#eed38f'); circle(6.5, -64.5, 1.8, '#77765a');
             } else if (look.detail === 'backpack') line([[-6, -85], [-2, -58]], shade(look.hatColor, .7), 3);
-            ctx.save(); ctx.translate(1, -101); if (motion) ctx.rotate(motion.lookUp); head(look, pick(look.hatColor)); ctx.restore();
+            // Struck grown-ups wince and see stars; the boss and mom glare instead.
+            const angry = role === 'boss' || role === 'mother', hurt = !motion && box.react != null && box.react < 1.2;
+            ctx.save(); ctx.translate(1, -101); if (motion) ctx.rotate(motion.lookUp); else if (hurt) ctx.rotate(-.12 * recoil(box.react));
+            head(look, pick(look.hatColor), motion ? motion.face : hurt ? angry ? 'angry' : 'ouch' : undefined);
+            if (motion) effort(motion);
+            if (hurt) hitMark(angry, box.react, time);
+            ctx.restore();
             ctx.restore();
             // Near arm, on top of everything.
             const sway = box.working ? Math.sin(time * 8) * 9 : 0;
@@ -407,13 +557,9 @@
                 line([[25, -70], [42 + sway, -4 - (box.working ? box.reach || 0 : 0)]], '#987b55', 4);
                 rect(29 + sway, -7, 29, 7, '#a5b58a', 3);
             }
-            // While aiming, the hand meets the trash at the physics launch point.
-            const near = motion ? [[motion.hand[0] * .54 - motion.counter * 12,
-                (motion.hand[1] - 79 + crouch) / 2 + 13 + motion.counter * 12], motion.hand]
-                : pose === 'hold' ? [[13, -64], [look.holdX, look.holdY]]
-                : pose === 'overhead' ? [[24, -95], [25, -128]] : pose === 'push' ? [[look.handX - 2, -66], [look.handX, -60]]
-                : pose === 'broom' ? [[13, -60], [25, -66]] : [[4, -63], [6, -50]];
-            arm(upper(1, -79), near[0], near[1], shirt, SKIN);
+            // The held object goes between the body and the near hand, so the hand is seen gripping it.
+            if (motion && motion.drawHeld) { ctx.save(); ctx.scale(1 / (look.size || 1), 1 / (look.size || 1)); ctx.translate(-box.x, -W.floor); motion.drawHeld(); ctx.restore(); }
+            arm(rig.shoulderNear, rig.elbowNear, rig.handNear, shirt, SKIN);
             ctx.restore();
         }
         function drawWaitingPlayer(box, time) {
@@ -426,55 +572,117 @@
             }
             blit(sprite, box.x - 32, W.floor - 136);
         }
+        // Birds: one side-view figure facing +x around its body centre (obstacle() mirrors it), dressed per kind.
+        // The wings run a real flap cycle: a quick downstroke and a slower, folded upstroke. Mid-stroke the wing
+        // points at the viewer, so its visible length shrinks; the body lifts a little on each downstroke.
+        // react (seconds since a hit): the bird tumbles once and recovers (fx.js drops the feathers).
+        const BIRDS = {
+            pigeon: { scale: 1, hz: 4.6, body: '#8d9da0', belly: '#b9c3c1', back: '#7b8c90', wing: '#8597a0', wingFar: '#6a7b80', tip: '#66767c',
+                head: '#8d9da0', neck: '#6f9585', neck2: '#9a7fa3', iris: '#e3a25a', beak: '#d6b48a', tail: '#6c7c80', feet: '#c98b82', wingLength: 27, chord: .72 },
+            parrot: { scale: 1.22, hz: 6, body: '#5f9f5b', belly: '#93c070', back: '#4f8a52', wing: '#5c9a63', wingFar: '#3f7346', tip: '#3f7fa8',
+                head: '#c9c45c', cheek: '#f3efe1', iris: '#f0e6c8', beak: '#4c4a44', tail: '#3c8d94', tail2: '#74b9c0', feet: '#8f8a7a', wingLength: 25, chord: .78, hooked: true },
+        };
+        function bird(kind, cx, cy, time, react) {
+            const k = kind, phase = (time * k.hz) % 1;
+            // Downstroke 0-45% of the cycle (eased), upstroke the rest with the wing folded mid-way.
+            const down = phase < .45, u = down ? phase / .45 : (phase - .45) / .55, ease = .5 - Math.cos(Math.PI * u) / 2;
+            const flap = down ? ease * Math.PI : Math.PI - ease * Math.PI, fold = down ? 1 : 1 - .32 * Math.sin(Math.PI * u);
+            const bob = -Math.sin(flap) * (down ? 1.6 : .6);
+            ctx.save(); ctx.translate(cx, cy + bob); ctx.scale(k.scale, k.scale);
+            if (react != null && react < .7) { const t = react / .7; ctx.rotate(-Math.PI * 2 * (1 - Math.pow(1 - t, 3))); }
+            // A wing in its own frame: u along the wing from the shoulder (0) to the tip (L), v across it, negative on
+            // the leading edge, which always faces the flight direction. Broad at the root, a rounded leading edge,
+            // scalloped trailing feathers and darker primaries on the outer third.
+            const WING = [[0, -4.6], [.3, -5.6], [.6, -4.8], [.8, -3.4], [.94, -1.4], [1.04, .6], [.92, 2.6], [.84, 3.2], [.76, 4.4], [.66, 4.4], [.56, 5.6], [.44, 5.2], [.3, 6.4], [.12, 6], [0, 5]];
+            const PRIMARIES = [[.66, -4.4], [.8, -3.4], [.94, -1.4], [1.04, .6], [.92, 2.6], [.84, 3.2], [.76, 4.4], [.66, 4.4]];
+            const wing = (shoulder, color, tipColor) => {
+                const L = k.wingLength * fold, tip = [shoulder[0] - L * (.5 + .2 * Math.sin(flap)), shoulder[1] - L * Math.cos(flap) * .9];
+                const len = Math.hypot(tip[0] - shoulder[0], tip[1] - shoulder[1]) || 1, ax = (tip[0] - shoulder[0]) / len, ay = (tip[1] - shoulder[1]) / len;
+                let nx = ay, ny = -ax; if (nx > 0) { nx = -nx; ny = -ny; }
+                const at = ([u, v]) => [shoulder[0] + ax * u * len + nx * v * k.chord, shoulder[1] + ay * u * len + ny * v * k.chord];
+                const shape = (points, fill) => { ctx.fillStyle = fill; ctx.beginPath(); points.map(at).forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p)); ctx.closePath(); ctx.fill(); };
+                shape(WING, color); shape(PRIMARIES, tipColor);
+            };
+            wing([1, -3], k.wingFar, shade(k.tip, .8));               // far wing, behind the body
+            // Tail: a fan for the pigeon, two long streamers for the parrot.
+            if (k.tail2) {
+                ctx.fillStyle = shade(k.tail, .8); ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(-25, 9); ctx.lineTo(-23, 11); ctx.lineTo(-7, 4); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = k.tail; ctx.beginPath(); ctx.moveTo(-8, -1.5); ctx.lineTo(-27, 5); ctx.lineTo(-26, 8); ctx.lineTo(-8, 3); ctx.closePath(); ctx.fill();
+                line([[-22, 5.8], [-27, 6.5]], k.tail2, 2.6);
+            } else {
+                // A spread fan with the pigeon's dark terminal band along its rounded end.
+                const fan = (r, color) => { ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(-8, -1.5); ctx.lineTo(-8 - r * .82, -5.2 * r / 13);
+                    ctx.quadraticCurveTo(-8 - r * 1.08, 0, -8 - r * .82, 4.8 * r / 13); ctx.lineTo(-8, 3); ctx.closePath(); ctx.fill(); };
+                fan(14, shade(k.tail, .7)); fan(11.5, k.tail);
+            }
+            // Body, belly, back.
+            ctx.fillStyle = k.body; ctx.beginPath(); ctx.ellipse(0, 0, 11.5, 6.8, -.12, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = k.belly; ctx.beginPath(); ctx.ellipse(2.5, 2.6, 8, 3.8, -.1, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = k.back; ctx.beginPath(); ctx.ellipse(-2, -3.4, 7.5, 2.6, -.15, 0, Math.PI * 2); ctx.fill();
+            line([[-1, 6], [-5, 8]], k.feet, 1.6); line([[2, 6.4], [-2, 8.6]], k.feet, 1.6);   // feet tucked in flight
+            // Neck and head.
+            if (k.neck) { circle(8, -4, 5.2, k.neck); circle(9.5, -2.6, 2.4, k.neck2); }
+            circle(11, -7, k.hooked ? 6 : 4.8, k.head);
+            if (k.cheek) { ctx.fillStyle = k.cheek; ctx.beginPath(); ctx.ellipse(12.4, -7, 3.4, 3, 0, 0, Math.PI * 2); ctx.fill(); }
+            const hurt = react != null && react < 1;
+            if (hurt) line([[11.3, -9], [13.7, -7.6], [11.3, -6.4]], '#2f3b3a', 1.3);   // squeezed eye
+            else { circle(12.6, -7.8, 1.6, k.iris); circle(12.9, -7.8, .8, '#2f3b3a'); circle(12.4, -8.3, .35, '#ffffff'); }
+            ctx.fillStyle = k.beak; ctx.beginPath();
+            if (k.hooked) { ctx.moveTo(15.4, -9.4); ctx.quadraticCurveTo(21.5, -9.4, 19.6, -4.4); ctx.quadraticCurveTo(18.4, -6.4, 15.6, -5.4); }
+            else { ctx.moveTo(15.2, -8); ctx.lineTo(19.6, -6.8); ctx.lineTo(15.2, -5.8); }
+            ctx.closePath(); ctx.fill();
+            if (hurt) { ctx.fillStyle = '#7e4f45'; ctx.beginPath(); ctx.moveTo(15.4, -6.2); ctx.lineTo(19, -4.2); ctx.lineTo(15.6, -4.6); ctx.closePath(); ctx.fill(); }  // open beak: squawk
+            wing([0, -3.5], k.wing, k.tip);                           // near wing, over the body
+            ctx.restore();
+        }
         function obstacle(box, time) {
             const x = box.x, y = W.floor - box.y;
             ctx.save(); ctx.translate(x, y); ctx.scale(box.direction || 1, 1); ctx.translate(-x, -y);
+            if (box.jolt) ctx.translate(JOLT * recoil(box.jolt), 0);   // a carried prop knocked back with its carrier
             if (box.id === 'baby') {
-                const crawl = Math.sin(time * 4) * 5;
+                const cry = box.react != null && box.react < 1.3, crawl = cry ? 0 : Math.sin(time * 4) * 5;
+                if (cry) ctx.translate(0, -Math.abs(Math.sin(box.react * 16)) * 3 * recoil(box.react));
                 ctx.fillStyle = '#617b6a24'; ctx.beginPath(); ctx.ellipse(x, y - 1, 25, 5, 0, 0, Math.PI * 2); ctx.fill();
                 line([[x - 11, y - 17], [x - 20 - crawl, y - 3]], '#d8ad8b', 7); line([[x + 7, y - 17], [x + 17 + crawl, y - 3]], '#d8ad8b', 7);
                 rect(x - 15, y - 25, 30, 18, '#e2daca', 8); circle(x + 16, y - 28, 10, '#deb58e');
-                line([[x + 15, y - 37], [x + 18, y - 40]], '#8c795e', 2); circle(x + 21, y - 29, 1.5, '#586354');
+                line([[x + 15, y - 37], [x + 18, y - 40]], '#8c795e', 2);
+                if (cry) {
+                    // Crying: eyes squeezed shut, mouth wide open, tears running down.
+                    line([[x + 18.5, y - 31], [x + 22.5, y - 29.6]], '#586354', 1.6);
+                    ctx.fillStyle = '#7e4f45'; ctx.beginPath(); ctx.ellipse(x + 22, y - 23.5, 2.8, 3.2, 0, 0, Math.PI * 2); ctx.fill();
+                    for (const k of [0, .5]) { const f = (box.react * 2.2 + k) % 1; circle(x + 20 - f * 3, y - 27 + f * 12, 1.6, '#7fb6cf'); }
+                } else circle(x + 21, y - 29, 1.5, '#586354');
             } else if (box.id === 'parrot') {
-                ctx.save(); ctx.translate(x, y);
-                const flap = Math.sin(time * 12) * 12;
-                line([[-5, -8], [-27, -12]], '#3c8d94', 6);
-                ctx.fillStyle = '#83a96e'; ctx.beginPath(); ctx.ellipse(0, -10, 15, 9, -.2, 0, Math.PI * 2); ctx.fill();
-                line([[-1, -10], [-13, -25 - flap]], '#6a9d85', 9);
-                circle(11, -17, 8, '#b4bd73'); circle(14, -19, 2, '#445c54');
-                line([[17, -16], [23, -13], [18, -11]], '#c58f65', 3); ctx.restore();
-            } else if (box.id === 'laundry') {
-                for (const dx of [-12, 0, 12]) circle(x + dx, y - 30, 9, dx === 0 ? '#cba9a0' : '#acbf9f');
-                rect(x - box.width / 2, y - 28, box.width, 28, '#cfb281', 5);
-                for (let dx = -16; dx < 20; dx += 10) line([[x + dx, y - 23], [x + dx + 2, y - 5]], '#ae956f', 2);
+                bird(BIRDS.parrot, x, y - box.height / 2, time, box.react);
             } else if (box.id === 'bird') {
-                const flap = Math.sin(time * 12) * 10;
-                line([[x - 17, y - 12 - flap], [x - 3, y - 6], [x + 13, y - 15 - flap]], '#536e68', 5);
-                circle(x + 10, y - 8, 5, '#536e68'); line([[x + 13, y - 8], [x + 19, y - 7]], '#c88c51', 3);
+                bird(BIRDS.pigeon, x, y - box.height / 2, time, box.react);
             } else if (box.id === 'files') {
                 const left = x - box.width / 2;
-                for (let i = 0; i < 5; i++) {
+                for (let i = 0; i < Math.round(box.height / 12); i++) {   // one folder per 12 units of the stack's height
                     rect(left + i % 2 * 3, y - 12 - i * 13, box.width - 3 - i % 2 * 4, 12, ['#c0a77f', '#8ca59b', '#e4d5b7'][i % 3], 2);
                     rect(left + 7, y - 8 - i * 13, 14, 3, '#f5eddb', 1);
                 }
             } else if (box.id === 'umbrella') {
-                line([[x, y], [x, y + 80]], '#6b7776', 3);
-                ctx.fillStyle = '#6e99aa'; ctx.beginPath(); ctx.moveTo(x - 59, y);
-                ctx.quadraticCurveTo(x, y - 36, x + 59, y); ctx.closePath(); ctx.fill();
-                line([[x - 59, y], [x + 59, y]], '#527c90', 2);
+                // The pole ends in the walker's raised far hand, just above and behind the head (box.holder: the
+                // walker's facing, since the umbrella itself does not turn).
+                line([[x, y], [x - UMBRELLA_BACK * (box.holder || 1), y + box.y - UMBRELLA_HAND + 3]], '#6b7776', 3);
+                const half = box.width / 2;
+                ctx.fillStyle = '#6e99aa'; ctx.beginPath(); ctx.moveTo(x - half, y);
+                ctx.quadraticCurveTo(x, y - half * .6, x + half, y); ctx.closePath(); ctx.fill();
+                line([[x - half, y], [x + half, y]], '#527c90', 2);
             } else if (box.id === 'planks') {
-                for (let i = 0; i < 3; i++) rect(x - 47 + i * 3, y - 8 - i * 8, 91, 7, i % 2 ? '#c49b6c' : '#d7b180', 2);
+                for (let i = 0; i < 3; i++) rect(x - box.width / 2 + i * 3, y - 8 - i * 8, box.width - 3, 7, i % 2 ? '#c49b6c' : '#d7b180', 2);
             } else if (box.id === 'cart' || box.id === 'wheelbarrow') {
                 rect(x - 24, y - 45, 48, 31, '#879f94', 5); line([[x - 24, y - 41], [x - 20, y - 60]], '#657e75', 3);
                 circle(x - 14, y - 7, 7, '#5e766d'); circle(x + 14, y - 7, 7, '#5e766d');
             } else person(box, time, false, false);
             ctx.restore();
         }
-        function binRim(bin, front) {
+        function binRim(bin, front, rimColor, rimWidth) {
             const y = W.floor - (bin.y || 0) - bin.height;
-            const color = bin.style === 'park' ? '#72917a' : bin.metal ? '#829b96' : bin.id === 'large' ? '#5ea994' : '#d69974';
+            const color = rimColor || (bin.style === 'park' ? '#72917a' : bin.metal ? '#829b96' : bin.id === 'large' ? '#5ea994' : '#d69974');
             // The rear half sits behind trash; only the near lip belongs in front.
-            ctx.strokeStyle = color; ctx.lineWidth = 3;
+            ctx.strokeStyle = color; ctx.lineWidth = rimWidth || 3;
             ctx.beginPath(); ctx.ellipse(bin.x, y, bin.width / 2, 5, 0, front ? 0 : Math.PI, front ? Math.PI : Math.PI * 2); ctx.stroke();
         }
         function binCount(bin, contents) {
@@ -521,8 +729,162 @@
                 text(String(bin.points), x, y - 12, 22, frame, 'center');
             }
         }
+        // Each scene dresses its bins in its own style (drawing only: openings, walls and sizes stay as in rules.js).
+        // Fronts stay see-through so stored trash shows. The park keeps its slatted bins (parkBin).
+        function binFrame(bin) {
+            const x = bin.x, base = W.floor - (bin.y || 0), width = bin.width;
+            return { x, base, y: base - bin.height, width, left: x - width / 2, right: x + width / 2, h: bin.height };
+        }
+        function binShadow(f) { ctx.fillStyle = '#314d3d24'; ctx.beginPath(); ctx.ellipse(f.x + 4, f.base + 7, f.width * .57, 9, 0, 0, Math.PI * 2); ctx.fill(); }
+        function shelf(bin, f) {
+            if (!bin.y) return;
+            rect(f.left - 8, f.base, f.width + 16, 8, '#6a7d78', 2);
+            line([[f.left, f.base + 8], [f.left + 22, f.base + 34], [f.left + 22, f.base + 8]], '#7d8c83', 3);
+        }
+        function sees(color, alpha, f, radius) { ctx.save(); ctx.globalAlpha = alpha; rect(f.left + 3, f.y + 4, f.width - 6, f.h - 6, color, radius || [0, 0, 8, 8]); ctx.restore(); }
+        function sides(f, color, width) { line([[f.left + 2, f.y + 3], [f.left + 2, f.base - 4], [f.right - 2, f.base - 4], [f.right - 2, f.y + 3]], color, width || 3); }
+        function hashOf(text) { let h = 7; for (const c of text) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
+        // Office: a black wire-mesh basket, a blue paper-recycling bin and a stainless pedal bin with its lid up.
+        function officeBin(bin, front) {
+            const f = binFrame(bin), kind = bin.id === 'large' ? 'mesh' : bin.id === 'medium' ? 'recycle' : 'pedal';
+            const ink = { mesh: '#3a4447', recycle: '#2f6c9e', pedal: '#7d8a8b' }[kind];
+            if (!front) {
+                binShadow(f);
+                if (kind === 'pedal') {
+                    // Flip lid swung open on a hinge at the right of the rim, leaning out so its round face shows
+                    // and the points label above the opening stays clear.
+                    ctx.save(); ctx.translate(f.right + 2, f.y - 2); ctx.rotate(-.95);
+                    ctx.fillStyle = '#d3dad9'; ctx.beginPath(); ctx.ellipse(f.width / 2, 0, f.width / 2 + 1, 9, 0, 0, Math.PI * 2); ctx.fill();
+                    ctx.strokeStyle = '#8d9898'; ctx.lineWidth = 2; ctx.stroke();
+                    ctx.fillStyle = '#eef2f1'; ctx.beginPath(); ctx.ellipse(f.width / 2 - 4, -2, f.width / 2 - 10, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+                    ctx.restore();
+                    rect(f.right - 4, f.y - 5, 8, 8, '#8d9898', 2);   // hinge
+                }
+                sees(kind === 'recycle' ? '#2f6c9e' : '#33393b', .14, f);
+                binRim(bin, false, ink);
+                return;
+            }
+            if (kind === 'mesh') {
+                ctx.save(); ctx.beginPath(); ctx.rect(f.left + 3, f.y + 6, f.width - 6, f.h - 14); ctx.clip(); ctx.globalAlpha = .55;
+                for (let d = -f.h; d < f.width + f.h; d += 9) { line([[f.left + d, f.y], [f.left + d + f.h, f.base]], ink, 1.2); line([[f.left + d, f.base], [f.left + d + f.h, f.y]], ink, 1.2); }
+                ctx.restore();
+                sides(f, ink, 3); rect(f.left + 1, f.base - 10, f.width - 2, 7, ink, 2); rect(f.left + 1, f.y + 7, f.width - 2, 4, ink, 2);
+            } else if (kind === 'recycle') {
+                sees('#3f86c0', .3, f, [0, 0, 6, 6]); sides(f, ink, 3.5); rect(f.left + 2, f.base - 9, f.width - 4, 6, ink, 2);
+                // Three chasing arrows around a centre, in white.
+                const cx = f.x, cy = f.y + f.h * .5, r = Math.min(13, f.width * .17);
+                ctx.save(); ctx.strokeStyle = '#f4f7f6'; ctx.fillStyle = '#f4f7f6'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+                for (let i = 0; i < 3; i++) {
+                    const a0 = i * Math.PI * 2 / 3 - Math.PI / 2 + .25, a1 = a0 + Math.PI * 2 / 3 - .55;
+                    ctx.beginPath(); ctx.arc(cx, cy, r, a0, a1); ctx.stroke();
+                    const hx = cx + Math.cos(a1) * r, hy = cy + Math.sin(a1) * r, tx = -Math.sin(a1), ty = Math.cos(a1);
+                    ctx.beginPath(); ctx.moveTo(hx + tx * 5, hy + ty * 5); ctx.lineTo(hx - ty * 4 - tx * 1, hy + tx * 4 - ty * 1); ctx.lineTo(hx + ty * 4 - tx * 1, hy - tx * 4 - ty * 1); ctx.closePath(); ctx.fill();
+                }
+                ctx.restore();
+                rect(cx - 9, f.y + f.h * .76, 18, 5, '#f4f7f6', 2);
+            } else {
+                sees('#b8c2c2', .3, f, [3, 3, 6, 6]); sides(f, ink, 3);
+                ctx.save(); ctx.globalAlpha = .55; rect(f.left + 9, f.y + 8, 5, f.h - 24, '#ffffff', 3); ctx.restore();
+                rect(f.left + 1, f.base - 12, f.width - 2, 9, '#3b4244', 3);
+                rect(f.left - 9, f.base - 7, 14, 5, '#3b4244', 2);        // foot pedal
+            }
+            binRim(bin, true, ink);
+            text(String(bin.points), f.x, f.y - 12, 22, kind === 'recycle' ? ink : kind === 'mesh' ? '#3a4447' : '#6d7879', 'center');
+        }
+        // Living room: a woven wicker basket and a bear-faced kids' bin.
+        function livingBin(bin, front) {
+            const f = binFrame(bin), bear = bin.id !== 'large', ink = bear ? '#b5755a' : '#9a7445';
+            if (!front) {
+                binShadow(f);
+                if (bear) for (const side of [-1, 1]) { circle(f.x + side * f.width * .3, f.y - 5, 11, '#d9a07c'); circle(f.x + side * f.width * .3, f.y - 5, 5.5, '#f1c3ad'); }
+                sees(bear ? '#d9a07c' : '#a37f4d', .14, f);
+                binRim(bin, false, ink, bear ? 3 : 5);
+                return;
+            }
+            if (!bear) {
+                sees('#c9a46c', .32, f, [0, 0, 10, 10]);
+                // Weave: offset rows of short strands, with darker uprights.
+                ctx.save(); ctx.beginPath(); ctx.rect(f.left + 3, f.y + 7, f.width - 6, f.h - 11); ctx.clip(); ctx.globalAlpha = .75;
+                for (let row = 0, yy = f.y + 9; yy < f.base - 4; row++, yy += 8) for (let xx = f.left + (row % 2 ? 3 : 9); xx < f.right; xx += 12) line([[xx, yy], [xx + 7, yy + 1]], '#a37f4d', 3);
+                ctx.restore();
+                sides(f, '#9a7445', 3);
+                for (const side of [-1, 1]) { ctx.fillStyle = '#6f5333aa'; ctx.beginPath(); ctx.ellipse(f.x + side * (f.width / 2 - 13), f.y + 15, 7, 3.2, 0, 0, Math.PI * 2); ctx.fill(); }
+                binRim(bin, true, '#b48a52', 6);
+                for (let xx = f.left + 4; xx < f.right - 2; xx += 6) line([[xx, f.y + 1], [xx + 3, f.y + 5]], '#8a6a3c', 1.2);
+            } else {
+                sees('#e0a882', .34, f, [4, 4, 12, 12]); sides(f, '#c2805f', 3);
+                for (const side of [-1, 1]) rect(f.x + side * f.width * .28 - 9, f.base - 7, 18, 7, '#b5755a', 4);   // feet
+                const cy = f.y + f.h * .38;
+                for (const side of [-1, 1]) { circle(f.x + side * 12, cy - 4, 3.4, '#4a3b36'); circle(f.x + side * 12 + 1, cy - 5, 1, '#ffffff'); circle(f.x + side * 20, cy + 5, 4, '#f0a9a0aa'); }
+                ctx.fillStyle = '#f6e6d4'; ctx.beginPath(); ctx.ellipse(f.x, cy + 8, 11, 8, 0, 0, Math.PI * 2); ctx.fill();
+                circle(f.x, cy + 4.5, 3, '#4a3b36');
+                ctx.strokeStyle = '#4a3b36'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(f.x - 3, cy + 9, 3, .2, Math.PI - .4); ctx.arc(f.x + 3, cy + 9, 3, .4, Math.PI - .2); ctx.stroke();
+                binRim(bin, true, '#c2805f');
+            }
+            text(String(bin.points), f.x, f.y - (bear ? 20 : 12), 22, ink, 'center');
+        }
+        // Street arena: spray-painted metal cans, each with its own colour, tags and stickers.
+        const STREET = ['#5cc3b4', '#f2c14e', '#e86a5c', '#b07cd8', '#7fb069', '#f08fb0'];
+        function streetBin(bin, front) {
+            const f = binFrame(bin), h = hashOf(bin.id), paint = STREET[h % STREET.length], tag = STREET[(h >> 3) % STREET.length] === paint ? STREET[(h + 2) % STREET.length] : STREET[(h >> 3) % STREET.length];
+            if (!front) {
+                shelf(bin, f); binShadow(f);
+                sees('#2f3a3c', .16, f);
+                binRim(bin, false, '#56656a');
+                return;
+            }
+            sees('#3a4648', .3, f); sides(f, '#4b585b', 3);
+            ctx.save(); ctx.globalAlpha = .45; rect(f.left + 3, f.y + f.h * .5, f.width - 6, f.h * .5 - 6, paint, [0, 0, 8, 8]); ctx.restore();
+            for (const row of [.3, .72]) rect(f.left + 2, f.y + f.h * row, f.width - 4, 3, '#6d7c80', 1);
+            // Tags: two loose spray strokes and a drip.
+            ctx.save(); ctx.beginPath(); ctx.rect(f.left + 3, f.y + 6, f.width - 6, f.h - 10); ctx.clip();
+            ctx.strokeStyle = tag; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
+            const sx = f.left + 8 + h % 9, sy = f.y + f.h * .42;
+            ctx.moveTo(sx, sy); ctx.bezierCurveTo(sx + 8, sy - 12, sx + 10, sy + 10, sx + 18, sy - 4); ctx.bezierCurveTo(sx + 24, sy - 12, sx + 26, sy + 6, Math.min(f.right - 8, sx + 36), sy - 2); ctx.stroke();
+            line([[sx + 4, sy + 8], [Math.min(f.right - 10, sx + 30), sy + 6]], '#f4f1e8', 2);
+            line([[sx + 18, sy], [sx + 18, sy + 9 + h % 6]], tag, 2);
+            ctx.restore();
+            // A sticker or two.
+            ctx.save(); ctx.translate(f.right - 14, f.y + f.h * .62); ctx.rotate(((h >> 5) % 7 - 3) * .08);
+            rect(-6, -5, 12, 10, '#f4f1e8', 2); circle(0, 0, 2.6, paint); ctx.restore();
+            binRim(bin, true, '#6d7c80');
+            text(String(bin.points), f.x, f.y - 12, bin.y ? 14 : 16, '#4b585b', 'center');
+        }
+        // Construction: ribbed steel oil drums in weathered industrial paint (muted, dusty), rolled rims, hoops,
+        // grime at the foot, a worn hazard band and rust.
+        const DRUMS = ['#a7784f', '#64798a', '#a39360', '#6c7f69', '#8f5f52'];
+        function drumBin(bin, front) {
+            const f = binFrame(bin), index = R.SCENES.construction.bins.findIndex(b => b.id === bin.id), color = DRUMS[(index < 0 ? 0 : index) % DRUMS.length];
+            if (!front) {
+                binShadow(f);
+                sees(shade(color, .6), .16, f);
+                binRim(bin, false, shade(color, .7), 5);
+                return;
+            }
+            sees(color, .3, f, [2, 2, 6, 6]); sides(f, shade(color, .75), 3.5);
+            // Dust and grime gathered at the foot of the drum.
+            ctx.save(); ctx.globalAlpha = .22; rect(f.left + 3, f.base - f.h * .3, f.width - 6, f.h * .3 - 6, '#5b4c3c', [0, 0, 6, 6]); ctx.restore();
+            for (const row of [.33, .66]) { rect(f.left, f.y + f.h * row - 3, f.width, 6, shade(color, .8), 3); line([[f.left + 3, f.y + f.h * row - 2], [f.right - 3, f.y + f.h * row - 2]], shade(color, 1.15), 1); }
+            rect(f.left, f.base - 8, f.width, 6, shade(color, .7), 3);
+            if (index === 0) {   // hazard band on the big drum
+                ctx.save(); ctx.beginPath(); ctx.rect(f.left + 4, f.y + f.h * .78, f.width - 8, 9); ctx.clip();
+                rect(f.left, f.y + f.h * .78, f.width, 9, '#c9ab55');
+                for (let xx = f.left - 10; xx < f.right; xx += 12) { ctx.fillStyle = '#3d3b36'; ctx.beginPath(); ctx.moveTo(xx, f.y + f.h * .78 + 9); ctx.lineTo(xx + 6, f.y + f.h * .78 + 9); ctx.lineTo(xx + 12, f.y + f.h * .78); ctx.lineTo(xx + 6, f.y + f.h * .78); ctx.closePath(); ctx.fill(); }
+                ctx.restore();
+            }
+            // Rust spots and a stencilled mark.
+            for (const [u, v, r] of [[.18, .2, 3], [.8, .5, 2.4], [.3, .88, 2]]) circle(f.left + f.width * u, f.y + f.h * v, r, '#8a4f2d88');
+            rect(f.x - 10, f.y + f.h * .46, 20, 3, shade(color, 1.3), 1);
+            binRim(bin, true, shade(color, .65), 5);
+            text(String(bin.points), f.x, f.y - 12, 22, shade(color, .6), 'center');
+        }
         function bin(bin, front) {
             if (bin.style === 'park') { parkBin(bin, front); return; }
+            const scene = layout === R.SCENES.office ? 'office' : layout === R.SCENES.living ? 'living' : layout === R.SCENES.arena ? 'arena' : layout === R.SCENES.construction ? 'construction' : '';
+            if (scene === 'office') { officeBin(bin, front); return; }
+            if (scene === 'living') { livingBin(bin, front); return; }
+            if (scene === 'arena') { streetBin(bin, front); return; }
+            if (scene === 'construction') { drumBin(bin, front); return; }
             const x = bin.x, base = W.floor - (bin.y || 0), y = base - bin.height, width = bin.width;
             const color = bin.metal ? bin.id === 'large' ? '#718d8e' : '#9c8464' : bin.id === 'large' ? '#3c8f7d' : '#bf7955';
             if (!front) {
@@ -552,8 +914,11 @@
                 let layers = binLayers.get(b);
                 if (!layers) { layers = {}; binLayers.set(b, layers); }
                 const key = front ? 'front' : 'back';
-                if (!layers[key]) layers[key] = layer(b.x - b.width / 2 - (front ? 8 : 24), W.floor - (b.y || 0) - b.height - 42,
-                    b.width + (front ? 16 : 48), b.height + (front ? 52 : (b.y || 0) + 84), () => bin(b, front));
+                // The back layer leaves room above and to the right for whatever stands behind the rim (the office
+                // pedal bin's open lid reaches about .6 of the width right and .8 of it up; the bear's ears).
+                const above = front ? 42 : Math.max(42, b.width * .9 + 12), right = front ? 8 : 24 + b.width * .7;
+                if (!layers[key]) layers[key] = layer(b.x - b.width / 2 - (front ? 8 : 24), W.floor - (b.y || 0) - b.height - above,
+                    b.width + (front ? 8 : 24) + right, b.height + above + (front ? 10 : (b.y || 0) + 42), () => bin(b, front));
                 blit(layers[key]);
             }
             if (front) binCount(b, contents);
@@ -605,12 +970,18 @@
                 line([[-9, 7], [10, -8]], '#9aacaa', 7);
                 line([[2, -12], [10, -5], [18, -12]], '#849a98', 6); circle(-10, 8, 6, '#8c9f9b'); circle(-10, 8, 2.5, '#dce3d5');
             },
-            nut(item) {
-                if (item === 'washer') circle(0, 0, 9, '#a4b4ab');
-                else { ctx.fillStyle = '#9aaa9f'; ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; i ? ctx.lineTo(Math.cos(a) * 10, Math.sin(a) * 10) : ctx.moveTo(10, 0); } ctx.closePath(); ctx.fill(); }
-                circle(0, 0, 4, '#e3dfc7');
+            bento() {
+                // custom: empty paper lunchbox, lid flipped half open, chopsticks poking out.
+                rect(-13, -3, 26, 13, '#d9c49a', 2); rect(-11, -1, 22, 4, '#efe3c4', 1);
+                ctx.save(); ctx.rotate(-.35); rect(-14, -12, 26, 5, '#c7a873', 2); ctx.restore();
+                line([[-4, -2], [9, -15]], '#a98a5d', 2); line([[0, -2], [12, -13]], '#a98a5d', 2);
             },
-            washer() { ITEM_ART.nut('washer'); },
+            notice() {
+                // custom: crumpled site notice with a hazard stripe and an exclamation mark.
+                ctx.save(); ctx.rotate(.12); rect(-10, -13, 20, 26, '#f1ead3', 1);
+                rect(-10, -13, 20, 6, '#d9a24f', 1); for (const x of [-6, 0, 6]) line([[x - 2, -7], [x + 2, -13]], '#5f625a', 2);
+                line([[0, -3], [0, 5]], '#b25d4c', 2.5); circle(0, 9, 1.4, '#b25d4c'); ctx.restore();
+            },
             offcut() {
                 rect(-15, -6, 30, 12, '#c49d6e', 1); line([[-10, -3], [10, -2]], '#a78258', 1); line([[-7, 3], [13, 2]], '#a78258', 1);
             },
@@ -712,32 +1083,57 @@
             receipt() {
                 rect(-7, -13, 14, 26, '#eee6ce', 1); for (let y = -8; y < 11; y += 5) line([[-4, y], [4, y]], '#9d9e8a', 1);
             },
-            spraycap() {
-                rect(-8, -9, 16, 19, '#a783a0', 3); rect(-5, -11, 10, 4, '#c8aac0', 2); line([[-5, 8], [5, 8]], '#786b83', 2);
-            },
             cassette() {
                 rect(-14, -9, 28, 18, '#677a7e', 3); rect(-11, -6, 22, 9, '#c9c3a3', 1); circle(-6, -1, 3, '#64736e'); circle(6, -1, 3, '#64736e'); line([[-6, 12], [-13, 18], [5, 18], [8, 11]], '#75675b', 1);
-            },
-            bottlecap() {
-                circle(0, 0, 7, '#c99276'); circle(0, 0, 4, '#e5bf94'); for (let a = 0; a < 6.2; a += .8) line([[Math.cos(a) * 6, Math.sin(a) * 6], [Math.cos(a) * 8, Math.sin(a) * 8]], '#a87565', 2);
-            },
-            wristband() {
-                ctx.strokeStyle = '#b78aa4'; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(0, 0, 10, 7, .3, 0, Math.PI * 2); ctx.stroke(); rect(-4, -8, 10, 7, '#dcc291', 2);
-            },
-            padlock() {
-                ctx.strokeStyle = '#94a6a1'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, -6, 7, Math.PI, Math.PI * 2); ctx.stroke(); rect(-10, -5, 20, 18, '#baa46e', 3); circle(0, 2, 2, '#727b6d'); line([[0, 3], [0, 7]], '#727b6d', 2);
-            },
-            skatewheel() {
-                circle(0, 0, 12, '#d4ba83'); circle(0, 0, 7, '#8c9f97'); circle(0, 0, 3, '#d7dfcc');
-            },
-            noodlebox() {
-                rect(-11, -9, 22, 21, '#d7c7a3', 2); line([[-11, -9], [-15, -16], [0, -12], [14, -16], [11, -9]], '#b7a888', 2); line([[-4, -4], [5, 6], [-4, 6], [5, -4]], '#ba8271', 2);
             },
             vinyl() {
                 circle(0, 0, 15, '#526467'); ctx.strokeStyle = '#81908a'; ctx.lineWidth = 1; for (const r of [9, 12]) { ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke(); } circle(0, 0, 5, '#ba8d9b'); circle(0, 0, 1.5, '#dfddc4');
             },
+            bubbletea() {
+                // custom: emptied bubble tea, domed lid, fat straw, a few pearls left at the bottom.
+                ctx.fillStyle = '#e9e1cdcc'; ctx.beginPath(); ctx.moveTo(-8, -8); ctx.lineTo(8, -8); ctx.lineTo(6, 13); ctx.lineTo(-6, 13); ctx.closePath(); ctx.fill();
+                rect(-7, 2, 13, 4, '#c9a27e', 1); for (const [x, y] of [[-3, 10], [1, 9], [3, 11], [-1, 11]]) circle(x, y, 1.7, '#4d4440');
+                ctx.fillStyle = '#f2ecdc'; ctx.beginPath(); ctx.ellipse(0, -9, 9, 4, 0, Math.PI, Math.PI * 2); ctx.fill(); line([[-9, -8], [9, -8]], '#bdb39b', 2);
+                line([[2, -12], [6, -21]], '#c96f68', 4);
+            },
+            snapback() {
+                // custom: flat-brim cap, crown dented flat, a shoe print across it.
+                ctx.fillStyle = '#5f6d8c'; ctx.beginPath(); ctx.moveTo(-11, 4); ctx.quadraticCurveTo(-10, -9, 1, -8); ctx.quadraticCurveTo(9, -7, 9, 4); ctx.closePath(); ctx.fill();
+                rect(6, 2, 13, 4, '#46516b', 2); circle(15, 4, 1.6, '#dcc68c');
+                for (const x of [-6, -2, 2]) line([[x, -5], [x + 3, 1]], '#8b93a8', 1.5);
+                circle(-1, -8, 1.5, '#46516b');
+            },
+            spraycan() {
+                // custom: empty spray can with a paint drip down the side.
+                rect(-6, -10, 12, 22, '#b6bec0', 3); rect(-6, -3, 12, 8, '#d07a5d', 1); rect(-3, -14, 6, 5, '#8f9a9b', 2); rect(-1, -16, 3, 3, '#6b7676', 1);
+                line([[4, 5], [4, 12]], '#d07a5d', 2); circle(4, 13, 1.6, '#d07a5d');
+            },
+            mic() {
+                // custom: handheld mic with a dented grille and a tangled cord.
+                line([[-2, 2], [-7, 15]], '#4f5658', 5); circle(1, -5, 7, '#a9b1b0');
+                for (const r of [3, 6]) { ctx.strokeStyle = '#7c8685'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(1, -5, r, 0, Math.PI * 2); ctx.stroke(); }
+                line([[-7, 15], [-12, 13], [-9, 9], [-14, 6]], '#3d3f40', 1.5);
+            },
+            deck() {
+                // custom: half a skateboard deck with a jagged break and one truck still on.
+                ctx.fillStyle = '#c4884f'; ctx.beginPath(); ctx.moveTo(-17, -2); ctx.quadraticCurveTo(-20, -8, -15, -7);
+                ctx.lineTo(10, -4); ctx.lineTo(13, -7); ctx.lineTo(12, -2); ctx.lineTo(15, 0); ctx.lineTo(10, 2); ctx.lineTo(-15, 2); ctx.closePath(); ctx.fill();
+                line([[-15, -4], [8, -2]], '#e8c38f', 1.5); line([[-14, 0], [9, 1]], '#7e5f4a', 1);
+                rect(-11, 2, 10, 3, '#8e9999', 1); circle(-11, 7, 3, '#e5d9b5'); circle(-1, 7, 3, '#e5d9b5');
+            },
+            boombox() {
+                // custom: dead boombox: two speakers, a tape door and a bent carry handle.
+                rect(-17, -7, 34, 19, '#545d61', 3); line([[-11, -7], [-9, -14], [8, -15], [11, -7]], '#868f91', 2.5);
+                for (const x of [-10, 10]) { circle(x, 3, 6, '#2f3537'); circle(x, 3, 2.5, '#7c8587'); }
+                rect(-4, -3, 8, 6, '#a5aea6', 1); rect(-4, 6, 8, 3, '#bf6f62', 1);
+            },
             sneaker() {
-                rect(-15, -5, 29, 15, '#98a5b4', 5); rect(-16, 7, 33, 5, '#ddd7bd', 3); rect(-13, -10, 11, 12, '#8c8ca4', 2); for (let x = -3; x < 9; x += 4) line([[x, -4], [x + 2, 1]], '#efdfba', 2);
+                // custom: retired sneaker whose sole has come unglued at the toe, flapping open.
+                rect(-15, -5, 27, 13, '#98a5b4', 5); rect(-13, -10, 11, 12, '#8c8ca4', 2);
+                for (let x = -3; x < 9; x += 4) line([[x, -4], [x + 2, 1]], '#efdfba', 2);
+                rect(-16, 7, 18, 5, '#ddd7bd', 3);
+                ctx.save(); ctx.translate(2, 10); ctx.rotate(.45); rect(0, -2, 16, 4, '#ddd7bd', 2); ctx.restore();
+                ctx.fillStyle = '#4f4743'; ctx.beginPath(); ctx.moveTo(2, 8); ctx.lineTo(12, 8); ctx.lineTo(8, 14); ctx.closePath(); ctx.fill();
             },
             book() { rect(-11, -8, 22, 16, '#9a6e61', 2); rect(-7, -6, 18, 12, '#eee4c9', 1); rect(-11, -8, 4, 16, '#7f594e', 1); },
         };
@@ -807,7 +1203,7 @@
             }
             ctx.restore();
         }
-        const CARRIED_PROPS = new Set(['files', 'laundry', 'cart', 'umbrella', 'planks', 'wheelbarrow']);
+        const CARRIED_PROPS = new Set(['files', 'cart', 'umbrella', 'planks', 'wheelbarrow']);
         function overview(model, boxes) {
             const y = W.height, width = frameWidth(), scale = width / Math.max(worldWidth, width);
             rect(0, y, width, overviewHeight, '#e7e9da');
@@ -847,6 +1243,71 @@
             }
             if (model.ball) circle(R.clamp(model.ball.x * scale, 5, width - 5), y + 37 - R.clamp(model.ball.y * .05, 0, 24), 5, '#f4b24a');
         }
+        // Feedback effects from fx.js (world coordinates, y up from the floor). Confetti and dust use fixed
+        // per-piece numbers, so a given effect always looks the same at the same age.
+        const CONFETTI = ['#e0a13c', '#d0574a', '#3f8f7c', '#6c86c4', '#f0d36b', '#b36fa0'];
+        const POP = { 0: '#b0622e', 1: '#2b6958', 2: '#c27a2c', 3: '#c8463b' };
+        function drawEffects(effects, time, still, width) {
+            for (const effect of effects) {
+                const age = time - effect.t;
+                if (age < 0) continue;
+                if (effect.kind === 'confetti') {
+                    const count = still ? Math.min(6, effect.count) : effect.count;
+                    if (age > 1.6) continue;
+                    ctx.save(); ctx.globalAlpha = Math.min(1, (1.6 - age) / .5);
+                    for (let i = 0; i < count; i++) {
+                        const spread = ((i * 37) % 100 / 100 - .5) * 2, lift = 260 + (i * 53) % 140;
+                        const vx = spread * (90 + effect.spread * 1.5), x = effect.x + spread * effect.spread * .6 + vx * age;
+                        const y = effect.y + lift * age - 380 * age * age;
+                        if (y < -10) continue;
+                        ctx.save(); ctx.translate(x, W.floor - y); ctx.rotate(age * (6 + i % 5) * (i % 2 ? 1 : -1));
+                        ctx.fillStyle = CONFETTI[i % CONFETTI.length]; ctx.fillRect(-4.5, -2, 9, 4); ctx.restore();
+                    }
+                    ctx.restore();
+                } else if (effect.kind === 'pop') {
+                    if (age > 1.4) continue;
+                    const grow = age < .14 ? .5 + age / .14 * .8 : 1.3 - Math.min(.3, (age - .14) * 1.5), size = (effect.tier === 3 ? 44 : effect.tier === 2 ? 36 : 30) * (still ? 1 : grow);
+                    const x = R.clamp(effect.x, cameraX + 50, cameraX + width - 50), y = W.floor - effect.y - age * 18;
+                    ctx.save(); ctx.globalAlpha = Math.min(1, (1.4 - age) / .4);
+                    ctx.font = '800 ' + size.toFixed(1) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+                    ctx.lineWidth = 5; ctx.strokeStyle = '#fffaf0'; ctx.strokeText(effect.text, x, y);
+                    ctx.fillStyle = POP[effect.tier] || POP[1]; ctx.fillText(effect.text, x, y); ctx.restore();
+                } else if (effect.kind === 'flash') {
+                    if (age > .5 || still) continue;
+                    ctx.save(); ctx.globalAlpha = 1 - age / .5; ctx.strokeStyle = '#f4d27a'; ctx.lineWidth = 6 * (1 - age / .5) + 1;
+                    ctx.beginPath(); ctx.arc(effect.x, W.floor - effect.y, 14 + age * 160, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+                } else if (effect.kind === 'dust') {
+                    if (age > .55) continue;
+                    ctx.save(); ctx.globalAlpha = .75 * (1 - age / .55); ctx.fillStyle = '#a28d6a';
+                    const n = Math.max(2, Math.round(3 + effect.size * 3));
+                    for (let i = 0; i < n; i++) {
+                        const side = i / (n - 1) - .5, r = (3 + effect.size * 4) * (.6 + age * 2.2);
+                        ctx.beginPath(); ctx.arc(effect.x + side * (18 + effect.size * 30) * (.4 + age * 1.6), W.floor - 2 - (4 + i % 2 * 5) * effect.size * age * 3, r, 0, Math.PI * 2); ctx.fill();
+                    }
+                    ctx.restore();
+                } else if (effect.kind === 'feathers') {
+                    if (age > 1.8) continue;
+                    ctx.save(); ctx.globalAlpha = Math.min(1, (1.8 - age) / .5);
+                    for (let i = 0; i < 10; i++) {
+                        const out = ((i * 47) % 100 / 100 - .5) * 2, burst = 1 - Math.exp(-age * 6);
+                        const fx = effect.x + out * 34 * burst + Math.sin(age * 4 + i) * 6 * age, fy = effect.y + (8 + i % 3 * 6) * burst - 22 * age * age - 10 * age;
+                        ctx.save(); ctx.translate(fx, W.floor - fy); ctx.rotate(Math.sin(age * 5 + i * 1.7) * .9 + i);
+                        // A soft feather: a leaf shape, fuller on one side, no hard outline.
+                        ctx.fillStyle = effect.colors[i % effect.colors.length]; ctx.beginPath(); ctx.moveTo(-8, 0);
+                        ctx.quadraticCurveTo(-2, -4.2, 8, -.6); ctx.quadraticCurveTo(0, 2.6, -8, 0); ctx.fill(); ctx.restore();
+                    }
+                    ctx.restore();
+                } else if (effect.kind === 'spark') {
+                    if (age > .2) continue;
+                    ctx.save(); ctx.globalAlpha = 1 - age / .2;
+                    for (let i = 0; i < 5; i++) {
+                        const a = i / 5 * Math.PI * 2 + .3, r0 = 6 + age * 40, r1 = r0 + 7;
+                        line([[effect.x + Math.cos(a) * r0, W.floor - effect.y - Math.sin(a) * r0], [effect.x + Math.cos(a) * r1, W.floor - effect.y - Math.sin(a) * r1]], '#f6d778', 2);
+                    }
+                    ctx.restore();
+                }
+            }
+        }
         function render(model) {
             model = interpolate(model);
             const scene = model.scene;
@@ -856,6 +1317,19 @@
             const height = frameHeight();
             const boxes = R.obstacles(scene, model.time);
             ctx.save(); ctx.beginPath(); ctx.rect(0, 0, width, height); ctx.clip(); ctx.translate(-cameraX, -cameraY);
+            const effects = model.effects || [], still = !!reduceMotion?.matches;
+            // Screen shake (heavy landings, top-bin baskets) and bin wobble, both decaying; none with reduced motion.
+            const wobble = {};
+            if (!still) for (const effect of effects) {
+                const age = model.time - effect.t, left = effect.duration ? 1 - age / effect.duration : 0;
+                if (left <= 0) continue;
+                if (effect.kind === 'shake') ctx.translate(Math.sin(age * 90) * effect.amp * left, Math.cos(age * 77) * effect.amp * left * .6);
+                if (effect.kind === 'wobble') wobble[effect.bin] = (wobble[effect.bin] || 0) + Math.sin(age * 38) * effect.amp * left;
+            }
+            const binDraw = (b, front, contents) => {
+                if (!wobble[b.id]) { drawBin(b, front, contents); return; }
+                ctx.save(); ctx.translate(wobble[b.id], 0); drawBin(b, front, contents); ctx.restore();
+            };
             rect(cameraX, cameraY, width, height, !layout.outdoor ? '#efe6d9' : '#d7e9e5');
             drawBackground(scene);
             const rain = model.visualRain == null ? scene.rain : model.visualRain;
@@ -883,30 +1357,36 @@
             }
             if (!model.qa && visible(FLAG_X, 40)) windFlag(scene, model.time, layout.outdoor);
             drawTornado(scene, model.time);
-            scene.bins.forEach(b => drawBin(b, false));
+            scene.bins.forEach(b => binDraw(b, false));
             if (model.players === 2 && visible(22, 80)) {
                 ctx.save(); ctx.translate(22, W.floor); ctx.scale(.78, .78); ctx.translate(-22, -W.floor);
                 drawWaitingPlayer({ x: 22, player: 1 - model.active, waiting: true, role: scene.thrower }, model.time); ctx.restore();
                 text(model.playerLabels[1 - model.active], 23, W.floor + 27, 14, '#38564d', 'center');
             }
+            const throwerLook = LOOKS[scene.thrower] || LOOKS.walker, pose = throwingPose(model, throwerLook);
+            const heldX = W.launchX + pose.hold[0], heldY = W.floor - (scene.launchY || layout.launchY) + pose.hold[1];
+            if (model.aiming) pose.drawHeld = () => trash(scene.item, heldX, heldY, -.3);
             if (visible(73, 100)) {
                 const stand = throwerStand(scene.thrower, scene.launchY || layout.launchY);
-                const look = LOOKS[scene.thrower] || LOOKS.walker;
-                person({ x: stand.x, player: model.active, role: scene.thrower }, model.time, throwingPose(model, look));
+                person({ x: stand.x, player: model.active, role: scene.thrower }, model.time, pose);
                 text(model.playerLabels[model.active], 73, W.floor + 27, 15, model.active ? '#47638b' : '#2e6657', 'center');
             }
             if (model.aiming && visible(W.launchX, 80)) {
                 const angle = model.angle * Math.PI / 180;
                 const launchY = scene.launchY || layout.launchY;
-                ctx.setLineDash([5, 7]); line([[W.launchX, W.floor - launchY], [W.launchX + Math.cos(angle) * 72, W.floor - launchY - Math.sin(angle) * 72]], '#315d51', 2); ctx.setLineDash([]);
-                trash(scene.item, W.launchX, W.floor - launchY, -.3);
+                // The aim line starts at the object's edge, so it never crosses the object or the gripping hand.
+                const edge = (R.ITEMS[scene.item] || { radius: 10 }).radius + 6;
+                ctx.setLineDash([5, 7]); line([[heldX + Math.cos(angle) * edge, heldY - Math.sin(angle) * edge], [heldX + Math.cos(angle) * (edge + 60), heldY - Math.sin(angle) * (edge + 60)]], '#315d51', 2); ctx.setLineDash([]);
+                if (!visible(73, 100)) trash(scene.item, heldX, heldY, -.3);
             }
             if (model.trail) line(model.trail.map(p => [p.x, W.floor - p.y]), model.qa ? '#2f8570d9' : '#ffffff99', 2);
             for (const scrap of model.debris) body(scene, scrap);
             if (model.ball) {
-                const b = model.ball;
+                // Just after release the object leaves from the hand, which the wind-up had moved; the offset
+                // fades to zero within .12 s (pose.hold), after which this is exactly the physics position.
+                const b = model.ball.age < .2 && (pose.hold[0] || pose.hold[1])
+                    ? Object.assign({}, model.ball, { x: model.ball.x + pose.hold[0], y: model.ball.y - pose.hold[1] }) : model.ball;
                 ctx.fillStyle = '#34544822'; ctx.beginPath(); ctx.ellipse(b.x, W.floor + 3, Math.max(3, 11 - b.y / 80), 3, 0, 0, Math.PI * 2); ctx.fill();
-                circle(b.x, W.floor - b.y, b.radius + 5, '#fff7db88');
                 body(scene, b);
                 if (b.y > W.floor - cameraY - 18) {
                     const x = R.clamp(b.x, cameraX + 18, cameraX + width - 18);
@@ -914,17 +1394,23 @@
                     trash(b.item, x, cameraY + 40, b.rotation);
                 }
             }
-            scene.bins.forEach(b => drawBin(b, true, model.binContents[b.id]));
+            scene.bins.forEach(b => binDraw(b, true, model.binContents[b.id]));
             // Actors occupy one foreground layer, never between the bin's back and front.
+            // In rain the walker holds the umbrella up with the far hand (both other hands stay on the cart).
+            const umbrellaUp = boxes.some(box => box.id === 'umbrella'), walkerBox = boxes.find(box => box.id === 'walker');
+            // Hit reactions (fx.js): the one struck reacts; a carried prop jolts with its carrier.
+            const reactions = model.reactions || {}, carrier = {};
+            for (const actor of layout.actors) if (actor.follow) carrier[actor.id] = actor.follow;
             boxes.forEach(box => {
                 if (!visible(box.x, box.width / 2 + 80)) return;
                 ctx.save(); if (box.id === 'umbrella') ctx.globalAlpha = Math.min(1, rain / .22);
-                obstacle(box, model.time); ctx.restore();
+                const extra = {}, age = reactions[carrier[box.id] || box.id];
+                if (age != null) { if (carrier[box.id]) extra.jolt = age; else extra.react = age; }
+                if (umbrellaUp && box.id === 'walker') extra.umbrella = true;
+                if (box.id === 'umbrella' && walkerBox) extra.holder = walkerBox.direction || 1;
+                obstacle(Object.keys(extra).length ? Object.assign({}, box, extra) : box, model.time); ctx.restore();
             });
-            if (model.result && model.result.kind === 'basket' && model.resultPosition) {
-                const b = model.resultPosition;
-                text('+' + (model.result.basketPoints || model.result.points), R.clamp(b.x, cameraX + 35, cameraX + width - 35), W.floor - b.y - 35, 36, '#2b6958', 'center');
-            }
+            drawEffects(effects, model.time, still, width);
             for (const event of model.feedback || []) {
                 const age = model.time - event.time;
                 ctx.save(); ctx.globalAlpha = Math.max(0, 1 - age / 1.5);
@@ -941,7 +1427,9 @@
             ctx.restore();
             if (!qa) overview(model, boxes);
         }
-        fit(); return { fit, render, follow, beginPan, panBy, canPan: cameraEnabled, isPortrait: () => portrait };
+        // rig: the skeleton solver, for tools/trash-toss/rig-check.js (bone lengths, bend sides, hands on targets).
+        const rig = { BONES, ELBOW, KNEE, roles: Object.keys(LOOKS), skeleton, throwingPose: (model, role) => throwingPose(model, LOOKS[role] || LOOKS.walker) };
+        fit(); return { fit, render, follow, beginPan, panBy, canPan: cameraEnabled, isPortrait: () => portrait, sweep, skipSweep, sweeping, rig };
     }
     root.TrashTossView = { create };
 })(window);

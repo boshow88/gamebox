@@ -66,6 +66,8 @@ export const CHECKS = [
     { group: 'node', ms: 100, cmd: ['tools/room-traffic-check.js'] },
     { group: 'node', ms: 100, cmd: ['tools/rooms-check.js'] },
     { group: 'node', ms: 100, cmd: ['tools/trash-toss/actors-check.js'] },
+    { group: 'node', ms: 200, cmd: ['tools/trash-toss/rig-check.js'] },
+    { group: 'node', ms: 2500, cmd: ['tools/trash-toss/fx-check.js'] },
     { group: 'node', ms: 100, cmd: ['tools/darts/feedback-check.js'] },
     { group: 'node', ms: 100, cmd: ['tools/darts/opening-check.js'] },
     { group: 'node', ms: 100, cmd: ['tools/impressions/audio-check.js'] },

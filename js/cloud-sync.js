@@ -253,6 +253,16 @@
                 return map;
             },
         },
+        {
+            at: 1797206400000,   // 2026-12-14. trash-toss: unified flight replaced the per-object physics (and re-scored bins),
+                                 // so every earlier CPU high is from a different game. Clear them all; new highs start fresh.
+            note: 'trash-toss: drop every high score recorded under the old physics',
+            scores: function (map) {
+                if (!map || !map['trash-toss']) return map;   // every OTHER game is left untouched
+                map['trash-toss'] = {};
+                return map;
+            },
+        },
     ];
     var MIGR_MARK = PREFIX + ':migratedAt';   // local (live-keys) watermark
     function migrationsLatestAt() { return MIGRATIONS.reduce(function (m, x) { return Math.max(m, x.at || 0); }, 0); }

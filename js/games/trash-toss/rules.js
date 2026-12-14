@@ -7,58 +7,67 @@
     'use strict';
     // launchX is where every throw leaves the thrower's hand; minimap distances count from it.
     const WORLD = Object.freeze({ width: 960, height: 540, floor: 466, launchX: 96, binFloor: 8, gravity: 700, step: 1 / 240, chargeSeconds: 1.3, turnSeconds: 12, resultSeconds: .45, debrisLimit: 40 });
+    // Unified flight: in calm air every object flies the same arc for the same angle and power.
+    // Objects differ only in how hard the wind pushes them (wind class); grams are shown, not simulated.
+    // radius is the visible size and still decides whether the whole object fits through a bin opening.
+    // Classes follow area over weight, as you would guess by looking: small dense things (a screw, an apple core)
+    // shrug the wind off; big hollow or flat ones (a hard hat, a frisbee, an empty can) catch it.
     const ITEMS = Object.freeze({
-        paper: Object.freeze({ grams: 8, drag: .14, wind: 1, speed: 1, radius: 8 }),
-        can: Object.freeze({ grams: 16, drag: .07, wind: .85, speed: .96, radius: 9 }),
-        bottle: Object.freeze({ grams: 30, drag: .12, wind: 1.3, speed: .94, radius: 11 }),
-        cup: Object.freeze({ grams: 12, drag: .18, wind: 1.1, speed: .98, radius: 10 }),
-        carton: Object.freeze({ grams: 45, drag: .12, wind: 1.3, speed: .92, radius: 13 }),
-        peel: Object.freeze({ grams: 55, drag: .10, wind: .8, speed: .91, radius: 11 }),
-        apple: Object.freeze({ grams: 80, drag: .06, wind: .7, speed: .90, radius: 10 }),
-        book: Object.freeze({ grams: 280, drag: .05, wind: 1.1, speed: .87, radius: 12 }),
-        screwdriver: Object.freeze({ grams: 120, drag: .08, wind: .7, speed: 1, radius: 12 }),
-        screw: Object.freeze({ grams: 6, drag: .04, wind: .35, speed: 1.10, radius: 6 }),
-        wrench: Object.freeze({ grams: 350, drag: .07, wind: .8, speed: .88, radius: 14 }),
-        nut: Object.freeze({ grams: 12, drag: .05, wind: .4, speed: 1.05, radius: 8 }),
-        washer: Object.freeze({ grams: 8, drag: .035, wind: .65, speed: 1.07, radius: 7 }),
-        bolt: Object.freeze({ grams: 35, drag: .05, wind: .45, speed: 1.02, radius: 9 }),
-        offcut: Object.freeze({ grams: 180, drag: .10, wind: .9, speed: .94, radius: 13 }),
-        tape: Object.freeze({ grams: 90, drag: .14, wind: 1.1, speed: .96, radius: 11 }),
-        laptop: Object.freeze({ grams: 1400, drag: .08, wind: 1.2, speed: .88, radius: 17 }),
-        mouse: Object.freeze({ grams: 90, drag: .10, wind: .9, speed: .95, radius: 11 }),
-        folder: Object.freeze({ grams: 240, drag: .12, wind: 1.2, speed: .91, radius: 13 }),
-        voodoo: Object.freeze({ grams: 66, drag: .11, wind: 1.1, speed: .98, radius: 12 }),
-        keyboard: Object.freeze({ grams: 420, drag: .10, wind: 1.1, speed: .89, radius: 15 }),
-        badge: Object.freeze({ grams: 8, drag: .07, wind: 1.1, speed: 1.06, radius: 8 }),
-        stapler: Object.freeze({ grams: 180, drag: .07, wind: .8, speed: .94, radius: 11 }),
-        overtime: Object.freeze({ grams: 300, drag: .08, wind: .9, speed: .91, radius: 13 }),
-        sock: Object.freeze({ grams: 25, drag: .13, wind: 1.4, speed: .98, radius: 10 }),
-        remote: Object.freeze({ grams: 100, drag: .09, wind: .9, speed: .96, radius: 11 }),
-        block: Object.freeze({ grams: 12, drag: .06, wind: .6, speed: 1.04, radius: 8 }),
-        duck: Object.freeze({ grams: 55, drag: .13, wind: 1.2, speed: .95, radius: 12 }),
-        pacifier: Object.freeze({ grams: 18, drag: .09, wind: 1, speed: 1.02, radius: 8 }),
-        plush: Object.freeze({ grams: 180, drag: .14, wind: 1.3, speed: .90, radius: 15 }),
-        slipper: Object.freeze({ grams: 160, drag: .10, wind: 1, speed: .94, radius: 13 }),
-        robot: Object.freeze({ grams: 360, drag: .07, wind: .9, speed: .92, radius: 14 }),
-        leaf: Object.freeze({ grams: 6, drag: .035, wind: 1.4, speed: 1.09, radius: 10 }),
-        frisbee: Object.freeze({ grams: 110, drag: .10, wind: 1.2, speed: .98, radius: 13 }),
-        shuttlecock: Object.freeze({ grams: 5, drag: .022, wind: 1.1, speed: 1.10, radius: 9 }),
-        dogbag: Object.freeze({ grams: 45, drag: .10, wind: .9, speed: .97, radius: 10 }),
-        seedbag: Object.freeze({ grams: 70, drag: .13, wind: 1.2, speed: .95, radius: 12 }),
-        gnome: Object.freeze({ grams: 650, drag: .07, wind: 1, speed: .90, radius: 15 }),
-        helmet: Object.freeze({ grams: 320, drag: .09, wind: 1, speed: .95, radius: 16 }),
-        brick: Object.freeze({ grams: 1800, drag: .05, wind: .7, speed: .85, radius: 17 }),
-        receipt: Object.freeze({ grams: 4, drag: .025, wind: 1.1, speed: 1.08, radius: 8 }),
-        spraycap: Object.freeze({ grams: 10, drag: .08, wind: .7, speed: 1.02, radius: 8 }),
-        cassette: Object.freeze({ grams: 65, drag: .09, wind: .9, speed: .97, radius: 12 }),
-        bottlecap: Object.freeze({ grams: 3, drag: .02, wind: .6, speed: 1.1, radius: 6 }),
-        wristband: Object.freeze({ grams: 20, drag: .11, wind: 1.1, speed: 1, radius: 9 }),
-        padlock: Object.freeze({ grams: 220, drag: .06, wind: .6, speed: .92, radius: 11 }),
-        skatewheel: Object.freeze({ grams: 70, drag: .07, wind: .6, speed: .98, radius: 11 }),
-        noodlebox: Object.freeze({ grams: 40, drag: .12, wind: 1.2, speed: .97, radius: 12 }),
-        vinyl: Object.freeze({ grams: 150, drag: .11, wind: 1.3, speed: .94, radius: 14 }),
-        sneaker: Object.freeze({ grams: 300, drag: .10, wind: .9, speed: .91, radius: 15 }),
+        paper: Object.freeze({ grams: 8, wind: 'light', radius: 8 }),
+        badge: Object.freeze({ grams: 8, wind: 'light', radius: 8 }),
+        cup: Object.freeze({ grams: 12, wind: 'light', radius: 10 }),
+        voodoo: Object.freeze({ grams: 66, wind: 'normal', radius: 12 }),
+        mouse: Object.freeze({ grams: 90, wind: 'normal', radius: 11 }),
+        folder: Object.freeze({ grams: 240, wind: 'normal', radius: 13 }),
+        stapler: Object.freeze({ grams: 180, wind: 'heavy', radius: 11 }),
+        keyboard: Object.freeze({ grams: 420, wind: 'heavy', radius: 15 }),
+        overtime: Object.freeze({ grams: 300, wind: 'heavy', radius: 13 }),
+        laptop: Object.freeze({ grams: 1400, wind: 'heavy', radius: 17 }),
+        sock: Object.freeze({ grams: 25, wind: 'light', radius: 10 }),
+        carton: Object.freeze({ grams: 45, wind: 'light', radius: 13 }),
+        duck: Object.freeze({ grams: 55, wind: 'light', radius: 12 }),
+        pacifier: Object.freeze({ grams: 18, wind: 'normal', radius: 8 }),
+        block: Object.freeze({ grams: 12, wind: 'normal', radius: 8 }),
+        plush: Object.freeze({ grams: 180, wind: 'normal', radius: 15 }),
+        slipper: Object.freeze({ grams: 160, wind: 'normal', radius: 13 }),
+        remote: Object.freeze({ grams: 100, wind: 'normal', radius: 11 }),
+        book: Object.freeze({ grams: 280, wind: 'heavy', radius: 12 }),
+        robot: Object.freeze({ grams: 360, wind: 'heavy', radius: 14 }),
+        leaf: Object.freeze({ grams: 6, wind: 'light', radius: 10 }),
+        shuttlecock: Object.freeze({ grams: 5, wind: 'light', radius: 9 }),
+        bottle: Object.freeze({ grams: 30, wind: 'light', radius: 11 }),
+        can: Object.freeze({ grams: 16, wind: 'light', radius: 9 }),
+        dogbag: Object.freeze({ grams: 45, wind: 'normal', radius: 10 }),
+        seedbag: Object.freeze({ grams: 70, wind: 'normal', radius: 12 }),
+        peel: Object.freeze({ grams: 55, wind: 'normal', radius: 11 }),
+        frisbee: Object.freeze({ grams: 110, wind: 'light', radius: 13 }),
+        apple: Object.freeze({ grams: 25, wind: 'normal', radius: 10 }),
+        gnome: Object.freeze({ grams: 650, wind: 'heavy', radius: 15 }),
+        receipt: Object.freeze({ grams: 4, wind: 'light', radius: 8 }),
+        bubbletea: Object.freeze({ grams: 25, wind: 'light', radius: 11 }),
+        snapback: Object.freeze({ grams: 90, wind: 'light', radius: 13 }),
+        cassette: Object.freeze({ grams: 65, wind: 'normal', radius: 12 }),
+        spraycan: Object.freeze({ grams: 120, wind: 'normal', radius: 10 }),
+        mic: Object.freeze({ grams: 250, wind: 'normal', radius: 10 }),
+        vinyl: Object.freeze({ grams: 150, wind: 'normal', radius: 14 }),
+        deck: Object.freeze({ grams: 900, wind: 'heavy', radius: 16 }),
+        boombox: Object.freeze({ grams: 2400, wind: 'heavy', radius: 16 }),
+        sneaker: Object.freeze({ grams: 300, wind: 'heavy', radius: 15 }),
+        bento: Object.freeze({ grams: 30, wind: 'light', radius: 13 }),
+        notice: Object.freeze({ grams: 15, wind: 'light', radius: 12 }),
+        screw: Object.freeze({ grams: 6, wind: 'heavy', radius: 6 }),
+        tape: Object.freeze({ grams: 90, wind: 'normal', radius: 11 }),
+        offcut: Object.freeze({ grams: 180, wind: 'normal', radius: 13 }),
+        bolt: Object.freeze({ grams: 35, wind: 'heavy', radius: 9 }),
+        screwdriver: Object.freeze({ grams: 120, wind: 'heavy', radius: 12 }),
+        wrench: Object.freeze({ grams: 350, wind: 'heavy', radius: 14 }),
+        helmet: Object.freeze({ grams: 320, wind: 'normal', radius: 16 }),
+        brick: Object.freeze({ grams: 1800, wind: 'heavy', radius: 17 }),
     });
+    // Wind sensitivity per class: light objects take the full push, heavy ones barely notice it.
+    const WIND_CLASSES = Object.freeze({ light: 1, normal: .5, heavy: .15 });
+    // Shared by every object. Rain is scenery only: it never changes a flight.
+    const FLIGHT = Object.freeze({ drag: .03, speed: 1.2 });
     // 所有地圖共用的清潔員設定；行走路線依滿桶位置自動安排。
     const CLEANER_SETTINGS = Object.freeze({
         speed: 220, entryMargin: 50, standOff: 30,
@@ -74,7 +83,7 @@
             bins: Object.freeze([
                 { id: 'large', x: 520, width: 100, height: 82, points: 10 },
                 { id: 'medium', x: 760, width: 82, height: 96, points: 15 },
-                { id: 'small', x: 1000, width: 74, height: 115, points: 25 },
+                { id: 'small', x: 1000, width: 86, height: 115, points: 25 },   // 原本 74：與競技場 55–70 分桶一樣難
             ]),
             actors: Object.freeze([
                 { id: 'boss', // 主管
@@ -82,7 +91,7 @@
                     y: 0, width: 35, height: 112 },
                 { id: 'files', // 主管手中的文件（捧在身前，不擋住主管的臉）
                     follow: 'boss', offsetX: 44,
-                    y: 95, width: 46, height: 66 },
+                    y: 95, width: 46, height: 48 },   // 四疊（原本五疊、高 66，擋掉約兩成投擲）
             ]),
             items: Object.freeze(['paper', 'cup', 'laptop', 'mouse', 'folder', 'voodoo', 'keyboard', 'badge', 'stapler', 'overtime']) }),
         living: Object.freeze({ width: 720, viewWidth: 720, phoneWidth: 720, launchScale: 1, launchY: 76, outdoor: false, windScale: .35, thrower: 'child',
@@ -91,26 +100,23 @@
                 { id: 'small', x: 580, width: 80, height: 88, points: 25 },
             ]),
             actors: Object.freeze([
-                { id: 'mother', // 媽媽
-                    minX: 256, maxX: 736, speed: .27,
+                { id: 'mother', // 媽媽：在 10 分桶附近折返，不走到投擲者這一側；另一端走到電視櫃前，不在 25 分桶前徘徊
+                    minX: 420, maxX: 880, speed: .27,   // 原本 256–736；880 讓她仍在 960 寬的畫面內
                     y: 0, width: 38, height: 130 },
                 { id: 'baby', // 寶寶
                     minX: 130, maxX: 650, speed: .16,
                     y: 0, width: 46, height: 38 },
-                { id: 'parrot', // 鸚鵡
-                    minX: 150, maxX: 690, speed: .72,
+                { id: 'parrot', // 鸚鵡：只在房間中後段盤旋，不在投擲者頭上擋住出手（原本 minX 150）
+                    minX: 330, maxX: 690, speed: .72,
                     minY: 141, maxY: 249, verticalSpeed: 1.4,
                     width: 37, height: 28 },
-                { id: 'laundry', // 媽媽手中的洗衣籃
-                    follow: 'mother', offsetX: 38,
-                    y: 83, width: 46, height: 44 },
             ]),
             items: Object.freeze(['carton', 'book', 'sock', 'remote', 'block', 'duck', 'pacifier', 'plush', 'slipper', 'robot']) }),
-        park: Object.freeze({ width: 1080, viewWidth: 840, phoneWidth: 720, launchScale: 1, launchY: 102, outdoor: true, windScale: 1, thrower: 'grandma',
+        park: Object.freeze({ width: 1080, viewWidth: 840, phoneWidth: 720, launchScale: 1, launchY: 102, outdoor: true, windScale: .35, thrower: 'grandma',
             bins: Object.freeze([
                 { id: 'large', x: 520, width: 110, height: 82, points: 10, style: 'park' },
                 { id: 'medium', x: 720, width: 90, height: 96, points: 15, style: 'park' },
-                { id: 'small', x: 920, width: 72, height: 115, points: 25, style: 'park' },
+                { id: 'small', x: 920, width: 84, height: 115, points: 25, style: 'park' },   // 原本 72
             ]),
             actors: Object.freeze([
                 { id: 'walker', // 散步路人
@@ -121,7 +127,7 @@
                     y: 0, width: 48, height: 50 },
                 { id: 'umbrella', // 下雨時才出現的雨傘
                     follow: 'walker', offsetX: 0, followFacing: false, rainOnly: true,
-                    y: 165, width: 118, height: 18 },
+                    y: 165, width: 90, height: 18 },   // 原本 118，比任何桶都寬，下雨時擋掉約四分之一投擲
                 { id: 'bird', // 每隔 interval 秒飛過，飛行 duration 秒
                     motion: 'flyby', fromX: 1040, toX: -80, duration: 8, interval: 24, phaseScale: 2,
                     levels: Object.freeze([130, 300, 390]), verticalAmplitude: 55, verticalSpeed: .85,
@@ -130,24 +136,25 @@
             items: Object.freeze(['can', 'bottle', 'peel', 'apple', 'leaf', 'frisbee', 'shuttlecock', 'dogbag', 'seedbag', 'gnome']) }),
         // Bin points follow measured release precision (tools/trash-toss/balance-check.js):
         // a narrower scoring window never pays less. The lowest bin in every scene is 10.
-        arena: Object.freeze({ width: 1320, viewWidth: 840, phoneWidth: 720, launchScale: 1, launchY: 102, outdoor: true, windScale: .7, thrower: 'skater',
+        // hardSpread: the hard CPU's aim error multiplier (see cpuPlanSteps), 1 elsewhere.
+        arena: Object.freeze({ width: 1320, viewWidth: 840, phoneWidth: 720, launchScale: 1, launchY: 102, outdoor: true, windScale: .3, thrower: 'skater', hardSpread: 2,
             bins: Object.freeze([
                 { id: 'large', x: 350, width: 96, height: 66, points: 10, metal: true },
                 { id: 'shelf-front', x: 475, y: 100, width: 86, height: 68, points: 15, metal: true },
                 { id: 'floor-front', x: 585, width: 90, height: 72, points: 15, metal: true },
                 { id: 'high-front', x: 650, y: 220, width: 70, height: 70, points: 25, metal: true },
                 { id: 'shelf-mid', x: 735, y: 105, width: 74, height: 76, points: 20, metal: true },
-                { id: 'floor-mid', x: 820, width: 66, height: 84, points: 30, metal: true },
-                { id: 'high-mid', x: 850, y: 270, width: 60, height: 66, points: 40, metal: true },
-                { id: 'small', x: 920, y: 145, width: 56, height: 70, points: 55, metal: true },
-                { id: 'rear-floor', x: 1005, width: 108, height: 66, points: 40, metal: true },
-                { id: 'rear-mid', x: 1090, y: 145, width: 100, height: 60, points: 45, metal: true },
-                { id: 'deep-high', x: 1055, y: 300, width: 80, height: 58, points: 55, metal: true },
-                { id: 'deep-mid', x: 1220, y: 205, width: 104, height: 68, points: 70, metal: true },
+                { id: 'floor-mid', x: 820, width: 78, height: 84, points: 30, metal: true },
+                { id: 'high-mid', x: 850, y: 270, width: 76, height: 66, points: 40, metal: true },
+                { id: 'small', x: 920, y: 145, width: 56, height: 70, points: 40, metal: true },
+                { id: 'rear-floor', x: 1005, width: 114, height: 66, points: 25, metal: true },
+                { id: 'rear-mid', x: 1090, y: 135, width: 116, height: 60, points: 55, metal: true },
+                { id: 'deep-high', x: 1055, y: 320, width: 86, height: 58, points: 55, metal: true },
+                { id: 'deep-mid', x: 1220, y: 205, width: 87, height: 68, points: 70, metal: true },
             ]),
             actors: Object.freeze([]), // 競技場只有依滿桶派出的清潔員。
-            items: Object.freeze(['receipt', 'spraycap', 'cassette', 'bottlecap', 'wristband', 'padlock', 'skatewheel', 'noodlebox', 'vinyl', 'sneaker']) }),
-        construction: Object.freeze({ width: 1440, viewWidth: 960, phoneWidth: 720, launchScale: 1, launchY: 102, outdoor: true, windScale: 1, thrower: 'foreman',
+            items: Object.freeze(['receipt', 'bubbletea', 'snapback', 'cassette', 'spraycan', 'mic', 'vinyl', 'deck', 'boombox', 'sneaker']) }),
+        construction: Object.freeze({ width: 1440, viewWidth: 960, phoneWidth: 720, launchScale: 1, launchY: 102, outdoor: true, windScale: .35, thrower: 'foreman', hardSpread: 2.2,
             bins: Object.freeze([
                 { id: 'large', x: 520, width: 152, height: 100, points: 10, metal: true },
                 { id: 'drum-near', x: 730, width: 144, height: 106, points: 15, metal: true },
@@ -164,20 +171,24 @@
                     y: 0, width: 36, height: 130 },
                 { id: 'planks', // 工人扛的木板
                     follow: 'worker', offsetX: 26,
-                    y: 128, width: 94, height: 24 },
+                    y: 128, width: 70, height: 24 },   // 原本 94
                 { id: 'wheelbarrow', // 工地推車
                     follow: 'worker-far', offsetX: 38,
                     y: 0, width: 64, height: 50 },
             ]),
-            items: Object.freeze(['screwdriver', 'screw', 'wrench', 'nut', 'washer', 'bolt', 'offcut', 'tape', 'helmet', 'brick']) }),
+            items: Object.freeze(['screwdriver', 'screw', 'wrench', 'bento', 'notice', 'bolt', 'offcut', 'tape', 'helmet', 'brick']) }),
     });
     function fieldWidth(scene) { return scene.width || SCENES[scene.scene].width; }
-    const WEATHER = Object.freeze({ calm: { wind: 8, rain: 0 }, breeze: { wind: 28, rain: 0 }, hurricane: { wind: 2000, rain: .7 },
+    // Where a flight may go before it counts as gone: the field, or the whole desktop view when the field is
+    // narrower (the living room's 720 units sit in a 960-unit view, so its back wall area must keep trash visible).
+    function playLimit(scene) { return Math.max(fieldWidth(scene), WORLD.width); }
+    const WEATHER = Object.freeze({ calm: { wind: 8, rain: 0 }, breeze: { wind: 28, rain: 0 }, hurricane: { wind: 800, rain: .7 },
         strong: { wind: 68, rain: 0 }, drizzle: { wind: 18, rain: .22 }, rain: { wind: 22, rain: .7 }, storm: { wind: 48, rain: 1.6 } });
     // Rare round events, drawn from their own seeded stream so ordinary rounds keep their weather.
-    // hurricane: a tailwind strong enough that a gentle tap can ride it into a bin (heavy objects barely move).
+    // hurricane: a tailwind strong enough that only a gentle tap rides a light object into a bin; heavy objects
+    // take the push at their wind class (.15), so they still need a real throw. 800 keeps every object a bin to aim for.
     // tornado: a funnel drifting across the field; trash that enters is lifted and flung somewhere.
-    const EVENTS = Object.freeze({ chance: .08, hurricaneWind: 2000, hurricaneRain: .7,
+    const EVENTS = Object.freeze({ chance: .08, hurricaneWind: 800, hurricaneRain: .7,
         tornado: Object.freeze({ height: 290, base: 9, top: 58, speed: .16, margin: 180 }) });
     function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
     function random(seed) {
@@ -241,16 +252,15 @@
         ball.flung = true;
     }
     function properties(scene) {
-        const item = ITEMS[scene.item], grams = scene.grams || item.grams;
-        return Object.assign({}, item, { grams, mass: grams / 8, speed: item.speed * Math.sqrt(item.grams / grams) });
+        const item = ITEMS[scene.item];
+        return Object.assign({}, item, { grams: item.grams, windClass: item.wind, wind: WIND_CLASSES[item.wind], drag: FLIGHT.drag, speed: FLIGHT.speed });
     }
     // Physics steps 240 times a second. The helpers below compute exactly the same numbers as
     // the public functions, but reuse objects instead of allocating new ones on every step.
     const propertyCache = new Map();
-    function itemProperties(item, grams) {
-        const key = item + ':' + grams;
-        let value = propertyCache.get(key);
-        if (!value) { value = Object.freeze(properties({ item, grams })); propertyCache.set(key, value); }
+    function itemProperties(item) {
+        let value = propertyCache.get(item);
+        if (!value) { value = Object.freeze(properties({ item })); propertyCache.set(item, value); }
         return value;
     }
     // Writes into `into` when given (a reused scratch box); otherwise returns a new box.
@@ -318,9 +328,9 @@
             rim: false, blocked: false, quiet: 0, supported: false, supportAt: -1e9, hits: [], entries: {}, resting: false, result: null, crossing: null };
     }
     function acceleration(scene, ball) {
-        const item = itemProperties(ball.item, ball.grams);
-        const drag = item.drag * (1 + (scene.rain || 0) * 1.8) * 1.64 / item.mass;
-        const wind = scene.wind * 2.7 * item.wind / item.mass;
+        const item = itemProperties(ball.item);
+        const drag = item.drag * 1.64;
+        const wind = scene.wind * 2.7 * item.wind;
         return { x: wind - drag * ball.vx, y: -WORLD.gravity - drag * ball.vy, wind, drag };
     }
     function intersects(ball, box) {
@@ -420,7 +430,7 @@
             if (ball.vy < 0) { ball.vy = Math.abs(ball.vy) < 45 ? 0 : -ball.vy * .2; ball.vx *= .65; }
             if (!ball.result) ball.result = missResult(ball);
         }
-        if ((!scene.freeFlight && (ball.x < -40 || ball.x > fieldWidth(scene) + 40)) || ball.age >= (scene.freeFlight ? 20 : scene.scene === 'construction' ? 6 : 5) && !aftermath) {
+        if ((!scene.freeFlight && (ball.x < -40 || ball.x > playLimit(scene) + 40)) || ball.age >= (scene.freeFlight ? 20 : scene.scene === 'construction' ? 6 : 5) && !aftermath) {
             if (!ball.result) ball.result = missResult(ball);
             ball.removed = true;
         }
@@ -445,6 +455,14 @@
         const steps = Math.max(1, Math.ceil(dt / WORLD.step), Math.ceil(reach / MAX_TRAVEL));
         for (let i = 0; i < steps && !ball.resting && !ball.removed && (!ball.result || aftermath); i++) tick(scene, ball, dt / steps, debris || [], aftermath);
         return ball;
+    }
+    // How far this wind carries this object, for the HUD: 0 (barely) to 3 (a lot), plus its direction.
+    // Drift is linear in |wind| × class factor (about 7 px of landing shift per unit at the most exposed
+    // angle); the steps sit near 15, 40 and 90 px so a lit arrow always means a bin-sized correction.
+    const DRIFT_STEPS = [2, 6, 13];
+    function drift(scene) {
+        const push = Math.abs(scene.wind) * WIND_CLASSES[ITEMS[scene.item].wind];
+        return { level: DRIFT_STEPS.filter(step => push >= step).length, direction: scene.wind < 0 ? -1 : 1 };
     }
     function simulate(scene, angle, power, releaseAt, debris) {
         const ball = launch(scene, angle, power, releaseAt);
@@ -518,7 +536,9 @@
         for (let a = -4; a <= 4; a += 2) for (let p = -4; p <= 4; p += 2) {
             evaluate(clamp(coarse.angle + a, 15, 80), clamp(coarse.power + p, 0, 100), coarse.releaseAt); yield;
         }
-        const error = { easy: [7, 10], normal: [3, 4], hard: [0.8, 1.2] }[difficulty] || [3, 4];
+        const error = ({ easy: [7, 10], normal: [3, 4], hard: [0.8, 1.2] }[difficulty] || [3, 4])
+            // Scenes with many high-value bins let a near-perfect CPU run away with the score: widen its hand there.
+            .map(e => e * (difficulty === 'hard' ? SCENES[scene.scene].hardSpread || 1 : 1));
         // One imperfect input, with no post-launch correction or retry.
         return { angle: clamp(best.angle + (rng() * 2 - 1) * error[0], 15, 80),
             power: clamp(best.power + (rng() * 2 - 1) * error[1], 1, 100), releaseAt: best.releaseAt };
@@ -549,5 +569,5 @@
         }
         return next;
     }
-    return { WORLD, ITEMS, SCENES, CLEANER_SETTINGS, WEATHER, EVENTS, tornadoAt, fieldWidth, createCleaning, advanceCleaning, cleaner, clamp, random, config, chargePower, scenario, properties, obstacles, launch, acceleration, advance, simulate, traceFlight, binContents, cpuPlanSteps, cpuPlan, createMatch, settle };
+    return { WORLD, ITEMS, WIND_CLASSES, FLIGHT, SCENES, CLEANER_SETTINGS, WEATHER, EVENTS, tornadoAt, fieldWidth, playLimit, createCleaning, advanceCleaning, cleaner, clamp, random, config, chargePower, scenario, properties, obstacles, launch, acceleration, advance, drift, simulate, traceFlight, binContents, cpuPlanSteps, cpuPlan, createMatch, settle };
 });

@@ -104,8 +104,8 @@ const windy = { ...scene, wind: 30 };
 const paper = R.launch(windy, 45, 50, 0), bookScene = { ...windy, item: 'book', grams: 280 }, book = R.launch(bookScene, 45, 50, 0);
 Object.assign(paper, { vx: 0 }); Object.assign(book, { vx: 0 });
 R.advance(windy, paper, 1 / 60); R.advance(bookScene, book, 1 / 60);
-assert.ok(paper.vx > book.vx * 3, 'Wind acceleration follows object properties');
-assert.ok(Math.abs(paper.vy - book.vy) > 0, 'Launch speed differs by object');
+assert.ok(paper.vx > book.vx * 3, 'Wind pushes light trash far harder than heavy trash');
+assert.equal(paper.vy, book.vy, 'Every object launches and falls the same; only the wind response differs');
 const longFrame = R.launch(scene, 45, 70, 1), shortFrames = R.launch(scene, 45, 70, 1);
 R.advance(scene, longFrame, 1 / 60);
 for (let i = 0; i < 4; i++) R.advance(scene, shortFrames, 1 / 240);
@@ -188,17 +188,17 @@ assert.deepEqual([...new Set(Array.from({ length: 8 }, (_, i) => R.scenario({ mo
 for (const [scene, round, weather, wind, rain] of [
     ['office', 1, 'calm', 4, 0], ['office', 4, 'breeze', -18, 0],
     ['living', 1, 'calm', 2, 0], ['living', 4, 'breeze', -10, 0],
-    ['park', 1, 'strong', 57, 0], ['park', 4, 'storm', -48, 1.6],
-    ['arena', 1, 'strong', 40, 0], ['arena', 4, 'storm', -34, 1.6],
-    ['construction', 1, 'strong', 57, 0], ['construction', 4, 'storm', -48, 1.6],
+    ['park', 1, 'strong', 20, 0], ['park', 4, 'storm', -17, 1.6],
+    ['arena', 1, 'strong', 17, 0], ['arena', 4, 'storm', -14, 1.6],
+    ['construction', 1, 'strong', 20, 0], ['construction', 4, 'storm', -17, 1.6],
 ]) {
     const s = R.scenario({ scene }, round, 42);
-    assert.deepEqual([s.weather, s.wind, s.rain], [weather, wind, rain], 'Fixed weights preserve existing seeded wind and rain in ' + scene);
+    assert.deepEqual([s.weather, s.wind, s.rain], [weather, wind, rain], 'Seeded weather keeps its stream (outdoor wind scaled down for unified flight) in ' + scene);
 }
 const dry = { ...scene, wind: 0, rain: 0 }, wet = { ...dry, rain: 1.6 };
 const dryBall = R.launch(dry, 45, 70, 0), wetBall = R.launch(wet, 45, 70, 0);
 R.advance(dry, dryBall, .2); R.advance(wet, wetBall, .2);
-assert.ok(wetBall.vx < dryBall.vx && wetBall.x < dryBall.x, 'Rain changes physical drag, not only artwork');
+assert.deepEqual(wetBall, dryBall, 'Rain is scenery only: it never changes a flight');
 const oldTrash = { x: 300, y: 150, radius: 25, resting: true, item: 'book' };
 const blocked = R.launch(dry, 45, 70, 0);
 Object.assign(blocked, { x: 270, y: 150, vx: 300, vy: 0 });
@@ -211,18 +211,20 @@ while (!leftover.result) R.advance(dry, leftover, 1 / 60);
 for (let i = 0; i < 300 && !leftover.resting; i++) R.advance(dry, leftover, 1 / 60, [], true);
 assert.ok(leftover.resting); assert.equal(leftover.y, leftover.radius, 'Missed trash settles and remains on the ground');
 assert.ok(rounds.filter(s => s.rain).every(s => R.obstacles(s, 0).some(o => o.id === 'umbrella')));
-assert.ok(R.obstacles(scene, 0).some(o => o.id === 'files' && o.y + o.height > 150), 'Realistic carried obstacles reach above head height');
+// The boss's head tops out near 116 units; the (lowered, four-folder) stack still rises above it.
+assert.ok(R.obstacles(scene, 0).some(o => o.id === 'files' && o.y + o.height > 125), 'Realistic carried obstacles reach above head height');
 const lab = { ...dry, qa: true, freeFlight: true, item: 'paper', grams: 8, wind: 30 };
 assert.deepEqual(R.obstacles(lab, 100), [], 'QA removes birds and moving blockers');
 const windTrace = R.traceFlight(lab, 45, 65), noWind = R.traceFlight({ ...lab, wind: 0 }, 45, 65);
 assert.equal(windTrace.ball.result.kind, 'miss', 'Free-flight traces ignore bin scoring and collisions');
 assert.ok(windTrace.ball.x - noWind.ball.x > 70, 'Paper has a measurable wind effect');
 assert.equal(windTrace.seconds, noWind.seconds, 'Horizontal wind does not alter vertical flight time');
-const heavy = { ...lab, item: 'book', grams: 280 };
-assert.ok(R.traceFlight(heavy, 45, 65).ball.x - R.traceFlight({ ...heavy, wind: 0 }, 45, 65).ball.x < 4);
+const heavy = { ...lab, item: 'book', grams: 280 }, heavyDrift = R.traceFlight(heavy, 45, 65).ball.x - R.traceFlight({ ...heavy, wind: 0 }, 45, 65).ball.x;
+assert.ok(heavyDrift > 0 && heavyDrift < (windTrace.ball.x - noWind.ball.x) * .2, 'Heavy trash drifts a fraction of light trash');
+assert.deepEqual(R.traceFlight({ ...heavy, wind: 0 }, 45, 65).points.slice(0, 60), noWind.points.slice(0, 60), 'In calm air heavy and light trash fly the same arc (only their size differs on landing)');
 const physical = R.simulate(lab, 45, 65, 0);
 assert.deepEqual(physical, windTrace.ball, 'QA traces execute the actual launch and physics');
-assert.equal(R.acceleration(lab, windTrace.initial).wind, 81, 'Displayed wind acceleration uses actual mass and wind response');
+assert.equal(R.acceleration(lab, windTrace.initial).wind, 81, 'Displayed wind acceleration uses the actual wind class response');
 const beyond = R.traceFlight(lab, 45, 100);
 assert.ok(beyond.ball.x > R.WORLD.width, 'QA measures full ground range beyond the visible scene');
 const withBins = { ...lab, wind: 0, freeFlight: false };
@@ -286,15 +288,16 @@ for (const item of R.SCENES.living.items) for (const wind of [-10, 0, 10]) {
     const shots = findCleanThrows(environment, { maxPower: 75 });
     for (const target of living.bins) assert.ok(shots[target.id], item + ' reaches living-room ' + target.id + ' cleanly within 75 power, including fan airflow');
 }
-for (const [name, wind, rain] of [['office', -18, 0], ['park', -68, 0], ['park', -48, 1.6]]) for (const item of R.SCENES[name].items) {
+for (const [name, wind, rain] of [['office', -18, 0], ['park', -24, 0], ['park', -17, 1.6]]) for (const item of R.SCENES[name].items) {
     const environment = { ...R.scenario({ scene: name }, 1, 42), qa: true, item, grams: R.ITEMS[item].grams, wind, rain };
     const shots = findCleanThrows(environment);
     for (const target of environment.bins) assert.ok(shots[target.id], name + '/' + item + ' can reach moved ' + target.id + ' cleanly in adverse weather');
 }
-const leafStorm = { ...R.scenario({ scene: 'park' }, 1, 42), qa: true, item: 'leaf', grams: 6, wind: -48, rain: 1.6 };
-const leafShot = R.simulate(leafStorm, 32, 100, 0);
-assert.equal(leafShot.result.bin, 'small'); assert.equal(leafShot.rim, false);
-assert.ok(findCleanThrows(leafStorm, { targets: ['small'], minPower: 100 }).small,
+const leafStorm = { ...R.scenario({ scene: 'park' }, 1, 42), qa: true, item: 'leaf', grams: 6, wind: -17, rain: 1.6 };
+// A flat 26° throw whose leading edge crosses the large bin's rim height under 1 px inside the opening.
+const leafPower = R.chargePower(32 / 60), leafShot = R.simulate(leafStorm, 26, leafPower, 0);
+assert.equal(leafShot.result.bin, 'large'); assert.equal(leafShot.rim, false);
+assert.ok(findCleanThrows(leafStorm, { targets: ['large'], minPower: leafPower, maxPower: leafPower }).large,
     'Reachability includes legal entry after the center advances horizontally below the initial approach height');
 for (const id of ['baby', 'mother', 'parrot']) {
     const box = R.obstacles(living, 0).find(b => b.id === id), hit = R.launch(living, 45, 50, 0);
@@ -312,8 +315,7 @@ for (const seed of [0, 7, 42]) {
             const range = travel[box.id] ||= { min: Infinity, max: -Infinity };
             range.min = Math.min(range.min, box.x); range.max = Math.max(range.max, box.x);
         }
-        const mother = boxes.find(b => b.id === 'mother');
-        assert.equal(boxes.find(b => b.id === 'laundry').x, mother.x + 38 * mother.direction, 'The basket follows its carrier and facing through the extended route');
+        assert.ok(!boxes.some(b => b.id === 'laundry'), 'Mom carries nothing (no laundry basket)');
     }
     for (const id of ['mother', 'baby', 'parrot']) {
         const definition = R.SCENES.living.actors.find(actor => actor.id === id);
@@ -333,14 +335,14 @@ for (let time = 0; time < 180; time++) for (const box of R.obstacles(constructio
     assert.ok(box.x - box.width / 2 >= 0 && box.x + box.width / 2 <= construction.width, 'Workers and carried objects remain inside the shorter map');
 }
 for (const item of R.SCENES.construction.items) {
-    const lab = { ...construction, qa: true, item, grams: R.ITEMS[item].grams, wind: -68, rain: 1.6 };
+    const lab = { ...construction, qa: true, item, grams: R.ITEMS[item].grams, wind: -24, rain: 1.6 };
     const shots = findCleanThrows(lab);
     // The two rear barrels are distance challenges; every item keeps three scoring choices.
     for (const target of lab.bins.slice(0, 3)) {
-        assert.ok(shots[target.id], item + ' can reach ' + target.id + ' directly without a rim rebound in maximum headwind and heavy rain');
+        assert.ok(shots[target.id], item + ' can reach ' + target.id + ' directly without a rim rebound in maximum headwind');
     }
 }
-for (const [wind, rain] of [[0, 0], [-68, 1.6]]) {
+for (const [wind, rain] of [[0, 0], [-24, 1.6]]) {
     const lab = { ...construction, qa: true, item: 'screwdriver', grams: R.ITEMS.screwdriver.grams, wind, rain };
     const shots = findCleanThrows(lab);
     for (const target of lab.bins) assert.ok(shots[target.id], 'Every spread-out construction barrel has a clean scoring throw, including the far 30-point barrel');
@@ -354,14 +356,14 @@ assert.deepEqual(arena.bins.slice(0, 8), [
     { id: 'floor-front', x: 585, width: 90, height: 72, points: 15, metal: true },
     { id: 'high-front', x: 650, y: 220, width: 70, height: 70, points: 25, metal: true },
     { id: 'shelf-mid', x: 735, y: 105, width: 74, height: 76, points: 20, metal: true },
-    { id: 'floor-mid', x: 820, width: 66, height: 84, points: 30, metal: true },
-    { id: 'high-mid', x: 850, y: 270, width: 60, height: 66, points: 40, metal: true },
-    { id: 'small', x: 920, y: 145, width: 56, height: 70, points: 55, metal: true },
-], 'The eight original arena bins keep their positions and sizes; points follow measured difficulty');
+    { id: 'floor-mid', x: 820, width: 78, height: 84, points: 30, metal: true },
+    { id: 'high-mid', x: 850, y: 270, width: 76, height: 66, points: 40, metal: true },
+    { id: 'small', x: 920, y: 145, width: 56, height: 70, points: 40, metal: true },
+], 'The eight original arena bins keep their positions; unified flight widened two and points follow measured difficulty');
 const newArenaBins = arena.bins.slice(8);
 assert.ok(newArenaBins.every(bin => bin.x > 920 && bin.x + bin.width / 2 < arena.width), 'New arena targets extend the back of the field');
 assert.ok(newArenaBins.some(bin => (bin.y || 0) + bin.height > 336), 'A rear target is higher than the original highest opening');
-for (const item of ['receipt', 'bottlecap']) {
+for (const item of ['receipt', 'mic']) {
     const shots = findCleanThrows({ ...arena, item, grams: R.ITEMS[item].grams }, { targets: newArenaBins.map(bin => bin.id) });
     for (const target of newArenaBins) assert.ok(shots[target.id], item + ' reaches added ' + target.id + ' using actual charge frames without rim luck');
 }
@@ -413,4 +415,14 @@ assert.equal(tie.over, true); assert.equal(tie.winner, null); assert.equal(tie.r
 let practice = R.createMatch({ mode: 'practice' }, 1);
 for (let i = 0; i < 30; i++) practice = R.settle(practice, { kind: 'obstacle', points: -5 }, {});
 assert.equal(practice.over, false); assert.equal(practice.scores[0], -150);
+// Drift arrows: lit by wind × class, pointing downwind, and they match the measured landing shift.
+const driftOf = (item, wind) => R.drift({ item, wind });
+assert.deepEqual(driftOf('paper', 0), { level: 0, direction: 1 });
+assert.equal(driftOf('stapler', 12).level, 0, 'Heavy trash in a breeze barely drifts');
+assert.equal(driftOf('paper', 12).level, 2); assert.deepEqual(driftOf('paper', -20), { level: 3, direction: -1 });
+{
+    const base = R.scenario({ scene: 'park', mode: 'practice' }, 1, 5);
+    const shift = (item, wind) => Math.abs(R.traceFlight({ ...base, item, wind }, 50, 72).range - R.traceFlight({ ...base, item, wind: 0 }, 50, 72).range);
+    assert.ok(shift('paper', 3) < 25 && shift('paper', 12) > 40 && shift('paper', 20) > 90, 'Arrow steps match real drift: ' + [3, 12, 20].map(w => shift('paper', w).toFixed(0)));
+}
 console.log('PASS: five exclusive ten-item pools, living-room blockers, five construction targets, collection lifecycle, deterministic physics, rim/ricochet scoring, QA collision modes, rare hurricane/tornado rounds and match rules.');

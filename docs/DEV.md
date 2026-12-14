@@ -994,9 +994,13 @@ not replace it. QA snapshots the reference before each numeric throw. New game
 and Clear tests remove the corresponding references.
 
 `SCENES` owns map width, desktop/phone camera width, release height, thrower,
-indoor/outdoor climate, launch scale, bins and exclusive item pools. Every page
-opens on the street arena even if a different scene was previously selected; other settings
-retain their preferences. The living room is 600px wide and always fully visible.
+indoor/outdoor climate, launch scale, bins and exclusive item pools. A first visit
+opens on Vs CPU, easy, in the office; afterwards the saved mode, scene and difficulty are restored
+(this replaces the earlier rule of always opening on the street arena). `view.sweep(scene)` runs the
+opening camera sweep (game.js `intro` holds the turn clock and defers `planCpu()` until it ends; any
+keydown/pointerdown calls `view.skipSweep()`); `timed()` exempts free play and the Easy CPU from the
+12-second limit; `SCENES[*].hardSpread` widens the Hard CPU's aim error per scene; `R.drift(scene)` feeds
+the HUD drift arrows. The living room is 600px wide and always fully visible.
 Office/park/arena are 960px, viewed through 840px desktop / 720px phone windows.
 Construction is 2400px, with 960px desktop / 720px phone windows. Desktop fields
 are capped at their logical width. Narrow portraits are at most 620px wide.
@@ -1018,9 +1022,10 @@ the container's own height. Side walls, solid bottom, entry plane, internal floo
 contents, cleaning and clipping all include that base. Throws can pass underneath
 raised bins; hitting their underside does not teleport trash inside. Decorative
 wall brackets do not add invisible collision boxes. Cleaners use an extended
-collection pole for elevated bins. The exclusive street objects are receipts,
-spray caps, mixtapes, bottle caps, gig wristbands, padlocks, skate wheels, noodle
-boxes, scratched vinyl and old sneakers.
+collection pole for elevated bins. The exclusive street objects are a losing lottery
+receipt, drained bubble tea, stepped-on snapback, unspooled mixtape, empty spray can,
+a mic that lost the battle, scratched vinyl, half a skateboard, a dead boombox and a
+sole-flapping sneaker.
 CPU target selection supports any number of bins; easy favors the widest and
 stronger CPUs usually aim at the highest score. Flight bounds remain five seconds
 normally and six on construction.

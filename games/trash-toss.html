@@ -76,8 +76,8 @@
         <div class="tt-scene-bar"><div><span class="tt-live-dot" aria-hidden="true"></span><strong id="tt-turn"></strong><span id="tt-turn-order"></span></div><span id="tt-next"></span></div>
         <div class="tt-playfield" id="tt-playfield">
             <div class="tt-field-info">
-                <div class="tt-field-weather" role="group" data-i18n-aria-label="ttWeather" aria-label="Weather and wind"><strong id="tt-weather-name"></strong><div class="tt-wind-line"><svg id="tt-wind-icon" viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><!-- custom: flowing wind curls --><path d="M2 8h17c7 0 7-7 2-7-3 0-4 2-4 3M1 13h24c7 0 7 9 1 9-3 0-4-2-4-3M5 18h8c5 0 5 5 1 5"/></svg><span id="tt-wind"></span></div><small id="tt-previous-wind" hidden></small><small id="tt-rain-effect" data-i18n="ttRainEffect" hidden>Rain increases air resistance</small></div>
-                <div class="tt-field-material"><span data-i18n="ttCurrentTrash">Current trash</span><strong id="tt-material"></strong><small id="tt-previous-material" hidden></small></div>
+                <div class="tt-field-weather" role="group" data-i18n-aria-label="ttWeather" aria-label="Weather and wind"><strong id="tt-weather-name"></strong><div class="tt-wind-line"><svg id="tt-wind-icon" viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><!-- custom: flowing wind curls --><path d="M2 8h17c7 0 7-7 2-7-3 0-4 2-4 3M1 13h24c7 0 7 9 1 9-3 0-4-2-4-3M5 18h8c5 0 5 5 1 5"/></svg><span id="tt-wind"></span></div><small id="tt-previous-wind" hidden></small></div>
+                <div class="tt-field-material" role="group" data-i18n-aria-label="ttCurrentTrash" aria-label="Current trash"><strong id="tt-material"></strong><div class="tt-wind-class" id="tt-wind-class" data-wind-class="normal"><svg class="tt-wind-class-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><!-- custom: feather (light), ball with drift lines (normal), kettlebell (heavy) --><path class="tt-icon-light" d="M20 3C12 3 6 8 5 17l-2 4M5 17c5 0 10-3 12-8M8 13h6M10 9h5"/><path class="tt-icon-normal" d="M20 12a6 6 0 1 1-12 0a6 6 0 1 1 12 0M2 9h4M1 13h4M3 17h3"/><path class="tt-icon-heavy" d="M8.5 9a3.5 3.5 0 0 1 7 0M7 9h10l2 11H5z"/></svg><span id="tt-wind-class-label"></span><span class="tt-drift" id="tt-drift" data-level="0" role="img"><i></i><i></i><i></i></span></div></div>
             </div>
             <div class="stage-wrap">
                 <canvas class="stage-canvas" id="stage" width="960" height="540" role="img" data-i18n-aria-label="ttCanvas" aria-label="Side-view throwing field"></canvas>
@@ -119,18 +119,16 @@
             <p class="tt-qa-note" data-i18n="ttQaNote">No people, birds or old trash. Bin collisions are on unless Free flight is checked. Units are game px and seconds, not m/s.</p>
             <form id="tt-qa-form" class="tt-qa-inputs">
                 <label><span data-i18n="ttItem">Trash</span><select id="tt-qa-item"><option value="paper" data-i18n="ttPaper">Paper</option></select></label>
-                <label><span data-i18n="ttQaWeight">Weight (g)</span><input id="tt-qa-weight" type="number" min="2" max="32" step="0.01" value="8" required></label>
-                <label><span data-i18n="ttAngle">Angle</span><input id="tt-qa-angle" type="number" min="15" max="80" step="0.1" value="45" required></label>
+                                <label><span data-i18n="ttAngle">Angle</span><input id="tt-qa-angle" type="number" min="15" max="80" step="0.1" value="45" required></label>
                 <label><span data-i18n="ttPower">Power</span><input id="tt-qa-power" type="number" min="0" max="100" step="0.1" value="65" required></label>
                 <label><span data-i18n="ttQaWind">Wind (−100 to +100)</span><input id="tt-qa-wind" type="number" min="-100" max="100" step="1" value="30" required></label>
-                <label><span data-i18n="ttQaRain">Rain intensity</span><select id="tt-qa-rain"><option value="0" data-i18n="ttQaDry">Dry</option><option value="0.22" data-i18n="ttDrizzleWeather">Drizzle</option><option value="0.7" data-i18n="ttRainWeather">Rain</option><option value="1.6" data-i18n="ttStormWeather">Heavy rain</option></select></label>
-                <label><span data-i18n="ttQaEvent">Event</span><select id="tt-qa-event"><option value="" data-i18n="ttQaNoEvent">None</option><option value="hurricane" data-i18n="ttHurricaneWeather">Hurricane!</option><option value="tornado" data-i18n="ttTornado">Tornado</option></select></label>
+                                <label><span data-i18n="ttQaEvent">Event</span><select id="tt-qa-event"><option value="" data-i18n="ttQaNoEvent">None</option><option value="hurricane" data-i18n="ttHurricaneWeather">Hurricane!</option><option value="tornado" data-i18n="ttTornado">Tornado</option></select></label>
                 <label class="tt-qa-check"><input id="tt-qa-freeflight" type="checkbox"><span data-i18n="ttQaFreeFlight">Free flight: ignore bin collisions</span></label>
                 <div class="tt-qa-actions"><button class="btn btn-primary" id="tt-qa-fire" type="submit" data-i18n="ttQaFire">Test throw</button><button class="btn" id="tt-qa-sweep" type="button" data-i18n="ttQaSweep">Compare wind</button><button class="btn" id="tt-qa-clear" type="button" data-i18n="ttQaClear">Clear tests</button></div>
             </form>
             <p class="tt-qa-note" data-i18n="ttQaBaseline">Green: current actual flight. Orange dashes: previous actual flight. Blue dots: no wind. All follow the selected bin collision setting.</p>
             <details class="tt-qa-details"><summary data-i18n="ttQaDetails">Full diagnostics and test history</summary><div class="tt-qa-metrics" id="tt-qa-metrics"></div>
-            <div class="tt-qa-table-wrap"><table class="tt-qa-table"><caption data-i18n="ttQaHistory">Recent tests</caption><thead><tr><th data-i18n="ttItem">Trash</th><th data-i18n="ttQaWeight">Weight (g)</th><th data-i18n="ttAngle">Angle</th><th data-i18n="ttPower">Power</th><th data-i18n="ttQaWindShort">Wind</th><th data-i18n="ttQaRain">Rain</th><th data-i18n="ttQaCollision">Bins</th><th data-i18n="ttQaTime">Flight (s)</th><th data-i18n="ttQaRange">Range (px)</th><th data-i18n="ttQaDrift">Wind drift (px)</th></tr></thead><tbody id="tt-qa-history"></tbody></table></div></details>
+            <div class="tt-qa-table-wrap"><table class="tt-qa-table"><caption data-i18n="ttQaHistory">Recent tests</caption><thead><tr><th data-i18n="ttItem">Trash</th><th data-i18n="ttQaWindClass">Wind class</th><th data-i18n="ttAngle">Angle</th><th data-i18n="ttPower">Power</th><th data-i18n="ttQaWindShort">Wind</th><th data-i18n="ttQaCollision">Bins</th><th data-i18n="ttQaTime">Flight (s)</th><th data-i18n="ttQaRange">Range (px)</th><th data-i18n="ttQaDrift">Wind drift (px)</th></tr></thead><tbody id="tt-qa-history"></tbody></table></div></details>
         </section>
         <div class="control-row tt-actions"><span class="tt-rules-summary" id="tt-points">Large 10 · Small 25 · Hit someone −5</span><span class="spacer"></span>
             <button class="btn" id="pause-btn" type="button" disabled><span data-icon="pause" aria-hidden="true"></span><span data-role="pause-label" data-i18n="pause">Pause</span></button>
@@ -139,8 +137,8 @@
         <section class="game-footer"><h4 data-i18n="howToPlay">How to play</h4><ul>
             <li data-i18n="ttHelp1">Set the angle, hold Space or the throw button to charge, then release. Drag the scene to look around.</li>
             <li data-i18n="ttHelp2">Each bin shows its points; narrower openings score more. Hitting a person, animal or cleaner costs 5.</li>
-            <li data-i18n="ttHelp3">Weight, wind and rain bend each throw. In a round, both players get the same trash and weather.</li>
-            <li data-i18n="ttHelp4">Matches have five rounds and 12 seconds per throw; ties play up to three extra rounds. P pauses, R returns to ready, M mutes.</li>
+            <li data-i18n="ttHelp3">In calm air every object flies the same way. Wind pushes light trash far and barely moves heavy trash; the arrows beside the trash show how far this wind will carry it. Rain is only weather. In a round, both players get the same trash and weather.</li>
+            <li data-i18n="ttHelp4">Matches have five rounds and 12 seconds per throw (no limit against the easy CPU); ties play up to three extra rounds. P pauses, R returns to ready, M mutes.</li>
         </ul></section>
     </main>
     <script src="../js/shell-core.js"></script>
@@ -151,6 +149,7 @@
     <script src="../js/games/trash-toss/rules.js"></script>
     <script src="../js/games/trash-toss/cpu.js"></script>
     <script src="../js/games/trash-toss/view.js"></script>
+    <script src="../js/games/trash-toss/fx.js"></script>
     <script src="../js/games/trash-toss/qa.js"></script>
     <script src="../js/games/trash-toss/room.js"></script>
     <script src="../js/games/trash-toss/online.js"></script>
