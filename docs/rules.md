@@ -567,7 +567,8 @@ predicted landing point. Previous angle and power remain visible.
   object and its class. No grams are shown anywhere: flight depends only on the wind class, and a weight
   beside it could contradict it (a 6 g screw is heavy, a 110 g frisbee is light).
 - **Rare events** (each about 8% of rounds, every scene, drawn from their own seeded stream so
-  both throws of a round share them and ordinary rounds keep their weather):
+  both throws of a round share them and ordinary rounds keep their weather; never in round 1, so no
+  mode opens on a hurricane or tornado):
   - **Hurricane** (indoors: *A/C meltdown* in the office, *Runaway fan* in the living room): a
     800-strength tailwind toward the bins, with heavy rain outdoors. Normal throws are blown off
     the field; a light object needs a gentle tap to ride the wind into a bin, while heavy objects

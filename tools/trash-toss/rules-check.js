@@ -125,11 +125,12 @@ assert.equal(new Set(rounds.filter(s => !s.event).map(s => s.weather)).size, 6, 
 // Rare events: own seeded stream, about 8% each, same for both throws of a round.
 {
     const counts = { hurricane: 0, tornado: 0, none: 0 };
-    for (let seed = 1; seed <= 400; seed++) for (let round = 1; round <= 5; round++) counts[R.scenario({ scene: 'park' }, round, seed).event || 'none']++;
+    // Rounds 2–6: the opening round is always event-free (checked below).
+    for (let seed = 1; seed <= 400; seed++) for (let round = 2; round <= 6; round++) counts[R.scenario({ scene: 'park' }, round, seed).event || 'none']++;
     for (const event of ['hurricane', 'tornado']) assert.ok(counts[event] > 120 && counts[event] < 200, event + ' appears in about 8% of rounds: ' + counts[event] + '/2000');
     let hurricane = null, tornado = null;
     for (let seed = 1; !hurricane || !tornado; seed++) {
-        const s = R.scenario({ scene: 'arena' }, 1, seed);
+        const s = R.scenario({ scene: 'arena' }, 2, seed);
         if (s.event === 'hurricane' && !hurricane) hurricane = s;
         if (s.event === 'tornado' && !tornado) tornado = s;
         // Ordinary rounds keep exactly the weather they had before events existed.
@@ -137,7 +138,7 @@ assert.equal(new Set(rounds.filter(s => !s.event).map(s => s.weather)).size, 6, 
     }
     assert.equal(hurricane.weather, 'hurricane'); assert.equal(hurricane.wind, R.EVENTS.hurricaneWind, 'Hurricanes always blow toward the bins');
     let indoor = null;
-    for (let seed = 1; !indoor; seed++) { const s = R.scenario({ scene: 'office' }, 1, seed); if (s.event === 'hurricane') indoor = s; }
+    for (let seed = 1; !indoor; seed++) { const s = R.scenario({ scene: 'office' }, 2, seed); if (s.event === 'hurricane') indoor = s; }
     assert.equal(indoor.rain, 0, 'An indoor hurricane (A/C meltdown) brings no rain');
     const funnel = R.tornadoAt(tornado, 3);
     assert.ok(funnel && funnel.x > R.WORLD.launchX && funnel.x < R.fieldWidth(tornado), 'The tornado stands inside the field');
@@ -415,6 +416,9 @@ assert.equal(tie.over, true); assert.equal(tie.winner, null); assert.equal(tie.r
 let practice = R.createMatch({ mode: 'practice' }, 1);
 for (let i = 0; i < 30; i++) practice = R.settle(practice, { kind: 'obstacle', points: -5 }, {});
 assert.equal(practice.over, false); assert.equal(practice.scores[0], -150);
+// The opening round never has a hurricane or tornado, in any scene or mode.
+for (const scene of Object.keys(R.SCENES)) for (const mode of ['practice', 'cpu', 'local', 'online'])
+    for (let seed = 0; seed < 400; seed++) assert.equal(R.scenario({ scene, mode }, 1, seed).event, null, scene + ' ' + mode + ' seed ' + seed);
 // Drift arrows: lit by wind × class, pointing downwind, and they match the measured landing shift.
 const driftOf = (item, wind) => R.drift({ item, wind });
 assert.deepEqual(driftOf('paper', 0), { level: 0, direction: 1 });

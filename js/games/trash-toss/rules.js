@@ -225,7 +225,9 @@
             rain: WEATHER[weather].rain, wind: Math.round((rng() < .5 ? -1 : 1) * strength * (.75 + rng() * .25)),
             phase: random(seed ^ 0x182f)() * Math.PI * 2,
             bins: layout.bins.map(bin => Object.assign({}, bin)), event: null };
-        const roll = random(((seed ^ 0x7e57ab1e) + round * 104729) >>> 0)();
+        // The opening round never has a rare event, so a first throw is never a hurricane or tornado.
+        // Later rounds keep their own seeded roll unchanged.
+        const roll = round > 1 ? random(((seed ^ 0x7e57ab1e) + round * 104729) >>> 0)() : 1;
         if (roll < EVENTS.chance) Object.assign(out, { event: 'hurricane', weather: 'hurricane', wind: EVENTS.hurricaneWind, rain: layout.outdoor ? EVENTS.hurricaneRain : 0 });
         else if (roll < EVENTS.chance * 2) out.event = 'tornado';
         return out;
