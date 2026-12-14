@@ -113,8 +113,11 @@
     const devHost = !window.location || ['localhost', '127.0.0.1', ''].includes(window.location.hostname);
     if (!devHost) { const option = fields.mode.querySelector('option[value="qa"]'); if (option) option.remove(); }
     const prefs = AC.prefs.get('trash-toss');
-    // Every page opens on the street arena (documented design); other settings keep their preferences.
-    const saved = R.config(Object.assign({}, prefs, { scene: 'arena', item: 'mixed' }));
+    // A first visit starts a match against an easy CPU in the office: a clear, winnable goal in the simplest,
+    // most familiar scene (practice has no end; the arena's twelve bins are a lot to take in). After that the
+    // page reopens on whatever mode, scene and difficulty were last chosen.
+    const FIRST_VISIT = { mode: 'cpu', scene: 'office', difficulty: 'easy' };
+    const saved = R.config(Object.assign({}, FIRST_VISIT, prefs, { item: 'mixed' }));
     Object.keys(fields).forEach(key => { fields[key].value = saved[key]; });
     const view = window.TrashTossView.create($('stage'));
     const cpu = window.TrashTossCPU.create();

@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const R = require('../../js/games/trash-toss/rules.js');
-function fixture(mobile = false) {
+function fixture(mobile = false, savedPrefs = { mode: 'local', scene: 'park', item: 'mixed', difficulty: 'normal', version: 2, motion: 'efficient' }) {
     class Node {
         constructor(id) {
             this.id = id; this.value = ''; this.textContent = ''; this.hidden = false; this.disabled = false;
@@ -34,7 +34,8 @@ function fixture(mobile = false) {
         if (!nodes.has(id)) { const node = new Node(id); node.parentElement = { classList: node.classList }; nodes.set(id, node); }
         return nodes.get(id);
     };
-    const events = {}, heldKeys = new Set(), prefs = { mode: 'local', scene: 'park', item: 'mixed', difficulty: 'normal', version: 2, motion: 'efficient' };
+    const events = {}, heldKeys = new Set();
+    let prefs = savedPrefs ? Object.assign({}, savedPrefs) : null;
     let options, shell, model, result, wallMs = 0, renders = 0, accumulator = 0;
     let timerId = 0;
     const tasks = new Map(), runTasks = () => {
@@ -46,7 +47,7 @@ function fixture(mobile = false) {
     } };
     const window = { innerWidth: mobile ? 375 : 960, performance: { now: () => wallMs }, setTimeout(run) { tasks.set(++timerId, run); return timerId; }, clearTimeout(id) { tasks.delete(id); }, TrashTossRules: R, TrashTossView: { create: () => ({ fit() {}, follow() {}, beginPan() { return false; }, panBy() {}, canPan: () => false, isPortrait: () => false, render(value) { model = value; renders++; } }) },
         addEventListener(type, fn) { (events[type] ||= []).push(fn); }, ArcadeCommon: {
-            i18n, prefs: { get: () => prefs, set: (id, value) => Object.assign(prefs, value) }, audio: { unlock() {}, play() {}, tone() {} },
+            i18n, prefs: { get: () => prefs, set: (id, value) => { prefs = Object.assign(prefs || {}, value); } }, audio: { unlock() {}, play() {}, tone() {} },
             shell: { create(opts) {
                 options = opts;
                 assert.match(opts.mode(), /^(practice|cpu|local|online|qa)-(office|living|park|arena|construction)-(standard|easy|normal|hard)$/, 'Record modes use stable scene/difficulty keys without rule-version suffixes');
@@ -157,7 +158,9 @@ interrupted.pointer('pointerdown'); interrupted.tick(.2); interrupted.pointer('p
 assert.equal(interrupted.model().ball, null, 'A cancelled gesture must not become an unintended throw');
 assert.ok(interrupted.get('tt-status').textContent.includes('interrupted'), 'Gesture cancellation must be explained');
 const f = fixture();
-assert.equal(f.get('tt-scene').value, 'arena', 'Each page starts at the street arena despite old scene preferences');
+assert.deepEqual(['tt-mode', 'tt-scene', 'tt-difficulty'].map(id => f.get(id).value), ['local', 'park', 'normal'], 'A returning player reopens on the last mode, scene and difficulty');
+const firstVisit = fixture(false, null);
+assert.deepEqual(['tt-mode', 'tt-scene', 'tt-difficulty'].map(id => firstVisit.get(id).value), ['cpu', 'office', 'easy'], 'A first visit starts against an easy CPU in the office');
 f.get('tt-scene').value = 'park'; f.get('tt-apply').fire('click'); f.shell.start();
 assert.equal(f.model().players, 2);
 assert.equal(f.get('tt-previous-wind').hidden, true, 'A first throw has no invented wind reference');

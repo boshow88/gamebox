@@ -994,9 +994,9 @@ not replace it. QA snapshots the reference before each numeric throw. New game
 and Clear tests remove the corresponding references.
 
 `SCENES` owns map width, desktop/phone camera width, release height, thrower,
-indoor/outdoor climate, launch scale, bins and exclusive item pools. Every page
-opens on the street arena even if a different scene was previously selected; other settings
-retain their preferences. The living room is 600px wide and always fully visible.
+indoor/outdoor climate, launch scale, bins and exclusive item pools. A first visit
+opens on Vs CPU, easy, in the office; afterwards the saved mode, scene and difficulty are restored
+(this replaces the earlier rule of always opening on the street arena). The living room is 600px wide and always fully visible.
 Office/park/arena are 960px, viewed through 840px desktop / 720px phone windows.
 Construction is 2400px, with 960px desktop / 720px phone windows. Desktop fields
 are capped at their logical width. Narrow portraits are at most 620px wide.
