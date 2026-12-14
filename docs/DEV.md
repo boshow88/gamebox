@@ -994,9 +994,9 @@ not replace it. QA snapshots the reference before each numeric throw. New game
 and Clear tests remove the corresponding references.
 
 `SCENES` owns map width, desktop/phone camera width, release height, thrower,
-indoor/outdoor climate, launch scale, bins and exclusive item pools. A first visit
-opens on Vs CPU, easy, in the office; afterwards the saved mode, scene and difficulty are restored
-(this replaces the earlier rule of always opening on the street arena). `view.sweep(scene)` runs the
+indoor/outdoor climate, launch scale, bins and exclusive item pools. Every page
+opens on Vs CPU, easy; only the scene is restored (office on a first visit; scenes saved before prefs
+version 4 are ignored). This replaces the earlier rule of always opening on the street arena. `view.sweep(scene)` runs the
 opening camera sweep (game.js `intro` holds the turn clock and defers `planCpu()` until it ends; any
 keydown/pointerdown calls `view.skipSweep()`); `timed()` exempts free play and the Easy CPU from the
 12-second limit; `SCENES[*].hardSpread` widens the Hard CPU's aim error per scene; `R.drift(scene)` feeds

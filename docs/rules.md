@@ -526,10 +526,10 @@ timings (`ANSWER_SEC`, `countSec`, memorise scaling), and the late-match speed-u
 ## Trash Toss
 
 **Goal.** Toss objects into bins in an office, living room, park, construction
-site or street arena. Each scene has ten exclusive objects and its own thrower. A first visit opens a
-match against the easy CPU in the office (a clear, winnable goal in the simplest scene); after that the
-page reopens on the last chosen mode, scene and difficulty. Preferences saved before this rule
-(version < 4) are reset once, so returning players also start there. Practice is listed last in the mode menu.
+site or street arena. Each scene has ten exclusive objects and its own thrower. Every page opens on a
+match against the easy CPU (a clear, winnable goal); only the scene is remembered, and a first visit
+starts in the office, the simplest scene. Scenes saved before preference version 4 (the old forced-arena
+rule) are not kept. Practice is listed last in the mode menu.
 Set an angle (15–80 degrees) with the slider, buttons (hold to repeat) or arrow keys, then hold
 Space or the throw button. The angle stays adjustable while charging (arrow keys, slider, or the
 angle buttons with a second finger). Release to launch. Power cycles 0–100–0 continuously,
