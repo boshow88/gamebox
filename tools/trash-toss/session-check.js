@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const R = require('../../js/games/trash-toss/rules.js');
-function fixture(mobile = false, savedPrefs = { mode: 'local', scene: 'park', item: 'mixed', difficulty: 'normal', version: 2, motion: 'efficient' }, sweepSeconds = 0) {
+function fixture(mobile = false, savedPrefs = { mode: 'local', scene: 'park', item: 'mixed', difficulty: 'normal', version: 4, motion: 'efficient' }, sweepSeconds = 0) {
     let sweepLeft = 0;
     class Node {
         constructor(id) {
@@ -162,6 +162,8 @@ const f = fixture();
 assert.deepEqual(['tt-mode', 'tt-scene', 'tt-difficulty'].map(id => f.get(id).value), ['local', 'park', 'normal'], 'A returning player reopens on the last mode, scene and difficulty');
 const firstVisit = fixture(false, null);
 assert.deepEqual(['tt-mode', 'tt-scene', 'tt-difficulty'].map(id => firstVisit.get(id).value), ['cpu', 'office', 'easy'], 'A first visit starts against an easy CPU in the office');
+const oldPrefs = fixture(false, { mode: 'practice', scene: 'arena', item: 'mixed', difficulty: 'hard', version: 3 });
+assert.deepEqual(['tt-mode', 'tt-scene', 'tt-difficulty'].map(id => oldPrefs.get(id).value), ['cpu', 'office', 'easy'], 'Preferences saved before version 4 start once on the new default');
 f.get('tt-scene').value = 'park'; f.get('tt-apply').fire('click'); f.shell.start();
 assert.equal(f.model().players, 2);
 assert.equal(f.get('tt-previous-wind').hidden, true, 'A first throw has no invented wind reference');
@@ -329,12 +331,12 @@ relaxed.shell.start(); relaxed.tick(20);
 assert.equal(relaxed.model().active, 0, 'Against the easy CPU the player is never timed out');
 assert.equal(relaxed.get('tt-clock').textContent, '', 'No countdown is shown against the easy CPU');
 // The opening camera sweep holds the turn clock (and the CPU) until it ends; any key skips it.
-const swept = fixture(false, { mode: 'cpu', scene: 'office', difficulty: 'normal' }, 2);
+const swept = fixture(false, { mode: 'cpu', scene: 'office', difficulty: 'normal', version: 4 }, 2);
 swept.shell.start(); swept.tick(1.5);
 assert.ok(swept.get('tt-clock').textContent.includes('12'), 'The turn clock waits for the opening sweep: ' + swept.get('tt-clock').textContent);
 swept.tick(2.5);
 assert.ok(swept.get('tt-clock').textContent.includes('11'), 'The turn clock runs once the sweep ends: ' + swept.get('tt-clock').textContent);
-const skipped = fixture(false, { mode: 'cpu', scene: 'office', difficulty: 'normal' }, 2);
+const skipped = fixture(false, { mode: 'cpu', scene: 'office', difficulty: 'normal', version: 4 }, 2);
 skipped.shell.start(); skipped.tick(.2); skipped.key('keydown', 'ArrowUp'); skipped.key('keyup', 'ArrowUp'); skipped.tick(1.2);
 assert.ok(skipped.get('tt-clock').textContent.includes('11'), 'A key press skips the sweep and starts the clock: ' + skipped.get('tt-clock').textContent);
 console.log('PASS: controller clock continuity, collection lifecycle, separate penalty/basket feedback, construction CPU turn, handoff/pause/cancel, alternating first thrower, per-player wind and flight references, aiming while charging and numeric QA.');

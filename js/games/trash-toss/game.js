@@ -116,8 +116,11 @@
     // A first visit starts a match against an easy CPU in the office: a clear, winnable goal in the simplest,
     // most familiar scene (practice has no end; the arena's twelve bins are a lot to take in). After that the
     // page reopens on whatever mode, scene and difficulty were last chosen.
+    // Preferences saved before version 4 (when practice was the default and every page opened on the arena)
+    // are not a choice to keep: everyone starts once on the new default, then their own choices stick.
     const FIRST_VISIT = { mode: 'cpu', scene: 'office', difficulty: 'easy' };
-    const saved = R.config(Object.assign({}, FIRST_VISIT, prefs, { item: 'mixed' }));
+    const kept = prefs && prefs.version >= 4 ? prefs : null;
+    const saved = R.config(Object.assign({}, FIRST_VISIT, kept, { item: 'mixed' }));
     Object.keys(fields).forEach(key => { fields[key].value = saved[key]; });
     const view = window.TrashTossView.create($('stage'));
     const cpu = window.TrashTossCPU.create();
@@ -177,7 +180,7 @@
         $('tt-pending').hidden = !different;
         $('tt-pending').textContent = different ? t('ttPending', setupLabel(match.config), setupLabel(c)) : '';
         // Drop the retired frame-rate preference when preferences are serialized.
-        AC.prefs.set('trash-toss', Object.assign({ version: 3, motion: undefined }, c));
+        AC.prefs.set('trash-toss', Object.assign({ version: 4, motion: undefined }, c));
     }
     function cancelCharge() {
         angleHold = null; resetAngleRepeat(); charging = null; pointerId = null; power = 0;
