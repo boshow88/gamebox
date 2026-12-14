@@ -716,6 +716,8 @@
         } catch (_) { /* Storage refused: the switch shows what is actually stored. */ }
         paintDevMode();
     }
+    // Another tab turning developer mode on or off (or signing out) repaints this one too.
+    window.addEventListener('storage', function (e) { if (e.key === DEV_MODE_KEY || e.key === null) paintDevMode(); });
     function paintDevMode() {
         var on = devMode();
         var sw = document.getElementById('drawer-dev-mode');
@@ -1798,6 +1800,8 @@
     function setRoles(admin, vip, state) {
         adminUnlock = admin; vipUnlock = vip; roleState = state; paintAdmin();
         if (state === 'ready' && !admin && devMode()) setDevMode(false);
+        // Sign-out (net.signOut) may already have cleared the flag; repaint so its badge goes with it.
+        paintDevMode();
         if (!admin && memberDialog) memberDialog.close({ immediate: true });
         if (feedback && accountUser) feedback.setAdmin(admin, accountUser.uid);
         settleAccess();
