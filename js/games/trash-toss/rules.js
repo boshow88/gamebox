@@ -83,7 +83,7 @@
             bins: Object.freeze([
                 { id: 'large', x: 520, width: 100, height: 82, points: 10 },
                 { id: 'medium', x: 760, width: 82, height: 96, points: 15 },
-                { id: 'small', x: 1000, width: 74, height: 115, points: 25 },
+                { id: 'small', x: 1000, width: 86, height: 115, points: 25 },   // 原本 74：與競技場 55–70 分桶一樣難
             ]),
             actors: Object.freeze([
                 { id: 'boss', // 主管
@@ -91,7 +91,7 @@
                     y: 0, width: 35, height: 112 },
                 { id: 'files', // 主管手中的文件（捧在身前，不擋住主管的臉）
                     follow: 'boss', offsetX: 44,
-                    y: 95, width: 46, height: 66 },
+                    y: 95, width: 46, height: 48 },   // 四疊（原本五疊、高 66，擋掉約兩成投擲）
             ]),
             items: Object.freeze(['paper', 'cup', 'laptop', 'mouse', 'folder', 'voodoo', 'keyboard', 'badge', 'stapler', 'overtime']) }),
         living: Object.freeze({ width: 720, viewWidth: 720, phoneWidth: 720, launchScale: 1, launchY: 76, outdoor: false, windScale: .35, thrower: 'child',
@@ -116,7 +116,7 @@
             bins: Object.freeze([
                 { id: 'large', x: 520, width: 110, height: 82, points: 10, style: 'park' },
                 { id: 'medium', x: 720, width: 90, height: 96, points: 15, style: 'park' },
-                { id: 'small', x: 920, width: 72, height: 115, points: 25, style: 'park' },
+                { id: 'small', x: 920, width: 84, height: 115, points: 25, style: 'park' },   // 原本 72
             ]),
             actors: Object.freeze([
                 { id: 'walker', // 散步路人
@@ -127,7 +127,7 @@
                     y: 0, width: 48, height: 50 },
                 { id: 'umbrella', // 下雨時才出現的雨傘
                     follow: 'walker', offsetX: 0, followFacing: false, rainOnly: true,
-                    y: 165, width: 118, height: 18 },
+                    y: 165, width: 90, height: 18 },   // 原本 118，比任何桶都寬，下雨時擋掉約四分之一投擲
                 { id: 'bird', // 每隔 interval 秒飛過，飛行 duration 秒
                     motion: 'flyby', fromX: 1040, toX: -80, duration: 8, interval: 24, phaseScale: 2,
                     levels: Object.freeze([130, 300, 390]), verticalAmplitude: 55, verticalSpeed: .85,
@@ -170,7 +170,7 @@
                     y: 0, width: 36, height: 130 },
                 { id: 'planks', // 工人扛的木板
                     follow: 'worker', offsetX: 26,
-                    y: 128, width: 94, height: 24 },
+                    y: 128, width: 70, height: 24 },   // 原本 94
                 { id: 'wheelbarrow', // 工地推車
                     follow: 'worker-far', offsetX: 38,
                     y: 0, width: 64, height: 50 },

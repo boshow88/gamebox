@@ -211,7 +211,8 @@ while (!leftover.result) R.advance(dry, leftover, 1 / 60);
 for (let i = 0; i < 300 && !leftover.resting; i++) R.advance(dry, leftover, 1 / 60, [], true);
 assert.ok(leftover.resting); assert.equal(leftover.y, leftover.radius, 'Missed trash settles and remains on the ground');
 assert.ok(rounds.filter(s => s.rain).every(s => R.obstacles(s, 0).some(o => o.id === 'umbrella')));
-assert.ok(R.obstacles(scene, 0).some(o => o.id === 'files' && o.y + o.height > 150), 'Realistic carried obstacles reach above head height');
+// The boss's head tops out near 116 units; the (lowered, four-folder) stack still rises above it.
+assert.ok(R.obstacles(scene, 0).some(o => o.id === 'files' && o.y + o.height > 125), 'Realistic carried obstacles reach above head height');
 const lab = { ...dry, qa: true, freeFlight: true, item: 'paper', grams: 8, wind: 30 };
 assert.deepEqual(R.obstacles(lab, 100), [], 'QA removes birds and moving blockers');
 const windTrace = R.traceFlight(lab, 45, 65), noWind = R.traceFlight({ ...lab, wind: 0 }, 45, 65);

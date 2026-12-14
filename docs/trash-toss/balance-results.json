@@ -67,10 +67,10 @@
         {
           "id": "small",
           "points": 25,
-          "meanWindow": 3.344,
+          "meanWindow": 4.162,
           "reach": 1,
-          "bestCalmWindow": 3.75,
-          "calmWindowForMinItems": 3.75
+          "bestCalmWindow": 4.5,
+          "calmWindowForMinItems": 4.5
         }
       ],
       "hurricaneItemsWithAChance": 10,
@@ -119,10 +119,10 @@
         {
           "id": "small",
           "points": 25,
-          "meanWindow": 3.595,
+          "meanWindow": 4.495,
           "reach": 1,
-          "bestCalmWindow": 3.75,
-          "calmWindowForMinItems": 3.75
+          "bestCalmWindow": 4.75,
+          "calmWindowForMinItems": 4.75
         }
       ],
       "hurricaneItemsWithAChance": 10,

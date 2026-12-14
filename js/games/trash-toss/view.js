@@ -631,7 +631,7 @@
                 bird(BIRDS.pigeon, x, y - box.height / 2, time, box.react);
             } else if (box.id === 'files') {
                 const left = x - box.width / 2;
-                for (let i = 0; i < 5; i++) {
+                for (let i = 0; i < Math.round(box.height / 12); i++) {   // one folder per 12 units of the stack's height
                     rect(left + i % 2 * 3, y - 12 - i * 13, box.width - 3 - i % 2 * 4, 12, ['#c0a77f', '#8ca59b', '#e4d5b7'][i % 3], 2);
                     rect(left + 7, y - 8 - i * 13, 14, 3, '#f5eddb', 1);
                 }
@@ -639,11 +639,12 @@
                 // The pole ends in the walker's raised far hand, just above and behind the head (box.holder: the
                 // walker's facing, since the umbrella itself does not turn).
                 line([[x, y], [x - UMBRELLA_BACK * (box.holder || 1), y + box.y - UMBRELLA_HAND + 3]], '#6b7776', 3);
-                ctx.fillStyle = '#6e99aa'; ctx.beginPath(); ctx.moveTo(x - 59, y);
-                ctx.quadraticCurveTo(x, y - 36, x + 59, y); ctx.closePath(); ctx.fill();
-                line([[x - 59, y], [x + 59, y]], '#527c90', 2);
+                const half = box.width / 2;
+                ctx.fillStyle = '#6e99aa'; ctx.beginPath(); ctx.moveTo(x - half, y);
+                ctx.quadraticCurveTo(x, y - half * .6, x + half, y); ctx.closePath(); ctx.fill();
+                line([[x - half, y], [x + half, y]], '#527c90', 2);
             } else if (box.id === 'planks') {
-                for (let i = 0; i < 3; i++) rect(x - 47 + i * 3, y - 8 - i * 8, 91, 7, i % 2 ? '#c49b6c' : '#d7b180', 2);
+                for (let i = 0; i < 3; i++) rect(x - box.width / 2 + i * 3, y - 8 - i * 8, box.width - 3, 7, i % 2 ? '#c49b6c' : '#d7b180', 2);
             } else if (box.id === 'cart' || box.id === 'wheelbarrow') {
                 rect(x - 24, y - 45, 48, 31, '#879f94', 5); line([[x - 24, y - 41], [x - 20, y - 60]], '#657e75', 3);
                 circle(x - 14, y - 7, 7, '#5e766d'); circle(x + 14, y - 7, 7, '#5e766d');
