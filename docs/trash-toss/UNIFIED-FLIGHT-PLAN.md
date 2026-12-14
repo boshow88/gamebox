@@ -212,8 +212,11 @@
   - [x] CI node 檢查 69 項、`render-browser-check`、`balance-check`、`wind-shift-check` 全過
   - [ ] `online-browser-check` 未跑：需要手動啟動固定除錯埠的 Chrome 與另一個靜態伺服器；連線的決定性重播由
         `room-check`（CI 內）涵蓋
-  - [ ] 成績紀錄：紀錄鍵 `cpu-<場景>-<難度>` 沒有版本，新舊物理的成績會混在一起（待使用者決定）
-  - [ ] commit（待使用者決定）
+  - [x] 成績紀錄（使用者決定刪除舊成績）：在 `js/cloud-sync.js` 的 `MIGRATIONS` 加一筆（at 1797206400000，2026-12-14），
+        清空丟垃圾的所有最高分；每台裝置的本機紀錄與每個帳號的雲端紀錄（`profiles/{uid}.games['trash-toss'].bests`，
+        以 deleteField 刪除）各執行一次，跟著新版物理一起上線。其他遊戲不受影響。`records-browser-check` 加入驗證
+  - [x] commit 到 `trash-toss-unified-flight` 分支（未 push、未合併）
+  - [x] CI node 69 項全過；瀏覽器組 38 項中飛鏢連線房間 2 項在平行執行時逾時，單獨執行（main 與本分支）皆通過，與本次改動無關
 
 ## 驗證指令
 
