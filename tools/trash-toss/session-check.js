@@ -162,6 +162,7 @@ const f = fixture();
 assert.deepEqual(['tt-mode', 'tt-scene', 'tt-difficulty'].map(id => f.get(id).value), ['cpu', 'park', 'easy'], 'A returning player opens on the easy CPU in their last scene');
 const firstVisit = fixture(false, null);
 assert.deepEqual(['tt-mode', 'tt-scene', 'tt-difficulty'].map(id => firstVisit.get(id).value), ['cpu', 'office', 'easy'], 'A first visit starts against an easy CPU in the office');
+assert.equal(firstVisit.get('tt-online-room').hidden, true, 'The Online room button stays hidden unless Online duel is picked');
 const oldPrefs = fixture(false, { mode: 'practice', scene: 'arena', item: 'mixed', difficulty: 'hard', version: 3 });
 assert.deepEqual(['tt-mode', 'tt-scene', 'tt-difficulty'].map(id => oldPrefs.get(id).value), ['cpu', 'office', 'easy'], 'Preferences saved before version 4 start once on the new default');
 f.get('tt-mode').value = 'local'; f.get('tt-scene').value = 'park'; f.get('tt-apply').fire('click'); f.shell.start();

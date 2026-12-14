@@ -710,7 +710,8 @@ predicted landing point. Previous angle and power remain visible.
   with quiet intervals, rather than occupying the throwing lane continuously.
 - **Two players:** the same rules on one device. Confirm Ready after handing
   over; the next turn's clock does not run while waiting for confirmation.
-- **Online duel:** open Online room, sign in with Google or as a guest, create
+- **Online duel:** pick Online duel (the Online room button appears only then, or while a room is
+  open) and open Online room, sign in with Google or as a guest, create
   a four-character code and invite one friend. The guest readies up; the host
   starts. The host chooses the map inside the room lobby; changing maps clears
   readiness. After a match, return to the same lobby to choose another map and

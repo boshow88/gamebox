@@ -176,6 +176,8 @@
         Object.values(fields).forEach(field => { field.disabled = locked; });
         $('tt-apply').disabled = locked;
         $('tt-difficulty-field').hidden = c.mode !== 'cpu';
+        // The room button only matters for online duels: shown when Online is picked or a room is open.
+        $('tt-online-room').hidden = !online || (c.mode !== 'online' && !locked);
         const different = JSON.stringify(c) !== JSON.stringify(match.config);
         $('tt-pending').hidden = !different;
         $('tt-pending').textContent = different ? t('ttPending', setupLabel(match.config), setupLabel(c)) : '';
@@ -758,6 +760,7 @@
             },
         });
         $('tt-online-room').addEventListener('click', () => online.open());
+        syncSettings();   // the room button's visibility depends on online being available
         $('overlay-btn').addEventListener('click', e => {
             if (chosen().mode !== 'online' && !isOnline()) return;
             e.preventDefault(); e.stopImmediatePropagation(); if (isOnline() && phase === 'over') online.playAgain(); else online.open();
