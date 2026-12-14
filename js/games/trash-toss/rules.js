@@ -101,7 +101,7 @@
             ]),
             actors: Object.freeze([
                 { id: 'mother', // 媽媽：在 10 分桶附近折返，不走到投擲者這一側；另一端走到電視櫃前，不在 25 分桶前徘徊
-                    minX: 420, maxX: 880, speed: .27,   // 原本 256–736；880 讓洗衣籃仍在 960 寬的畫面內
+                    minX: 420, maxX: 880, speed: .27,   // 原本 256–736；880 讓她仍在 960 寬的畫面內
                     y: 0, width: 38, height: 130 },
                 { id: 'baby', // 寶寶
                     minX: 130, maxX: 650, speed: .16,
@@ -110,9 +110,6 @@
                     minX: 330, maxX: 690, speed: .72,
                     minY: 141, maxY: 249, verticalSpeed: 1.4,
                     width: 37, height: 28 },
-                { id: 'laundry', // 媽媽手中的洗衣籃
-                    follow: 'mother', offsetX: 38,
-                    y: 83, width: 46, height: 44 },
             ]),
             items: Object.freeze(['carton', 'book', 'sock', 'remote', 'block', 'duck', 'pacifier', 'plush', 'slipper', 'robot']) }),
         park: Object.freeze({ width: 1080, viewWidth: 840, phoneWidth: 720, launchScale: 1, launchY: 102, outdoor: true, windScale: .35, thrower: 'grandma',

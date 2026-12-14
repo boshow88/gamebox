@@ -134,7 +134,7 @@
                         }
                     }
                     // Contacts with people and animals (the view also shows −5): whoever was hit reacts. A carried
-                    // prop (files, laundry, planks, cart, umbrella, wheelbarrow) counts as hitting its carrier.
+                    // prop (files, planks, cart, umbrella, wheelbarrow) counts as hitting its carrier.
                     while (current.hits.length > hits) hit(scene, current.hits[hits++], current, time);
                 }
                 if (result && key !== resultKey) {

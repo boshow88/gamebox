@@ -1,5 +1,5 @@
 /* Character rig: every limb keeps its bone lengths in every pose, elbows and knees bend the anatomical
- * way, and hands land on what they hold (the thrown object, files, laundry, planks, cart, broom).
+ * way, and hands land on what they hold (the thrown object, files, planks, cart, broom).
  * node tools/trash-toss/rig-check.js
  *
  * Sweeps every role (actors at rest, walking, holding, pushing, overhead, sweeping, carrying; waiting players)

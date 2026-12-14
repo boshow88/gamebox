@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const R = require('../../js/games/trash-toss/rules.js');
 const actors = new Set(['mother', 'baby', 'parrot', 'boss', 'walker', 'worker', 'worker-far', 'bird']);
 const seen = new Map();
-const carried = { laundry: ['mother', 38], files: ['boss', 44], cart: ['walker', 28], planks: ['worker', 26], wheelbarrow: ['worker-far', 38] };
+const carried = { files: ['boss', 44], cart: ['walker', 28], planks: ['worker', 26], wheelbarrow: ['worker-far', 38] };
 let maximumBabySpeed = 0;
 for (const name of Object.keys(R.SCENES)) for (const seed of [0, 7, 42]) {
     const scene = R.scenario({ scene: name }, 1, seed);
@@ -54,7 +54,6 @@ try {
     for (const [time, direction] of [[turnaround - .01, 1], [turnaround + .01, -1]]) {
         const boxes = R.obstacles(scene, time), carrier = boxes.find(actor => actor.id === 'mother');
         assert.equal(carrier.direction, direction, 'Changing speed also updates the turnaround time');
-        assert.equal(boxes.find(actor => actor.id === 'laundry').x, carrier.x + 38 * direction);
     }
 } finally { Object.assign(mother, original); }
 

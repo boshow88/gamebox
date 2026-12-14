@@ -260,7 +260,7 @@
         // People: one profile figure facing +x (obstacle() mirrors anyone heading left), dressed from a
         // per-role look. The head is a single circle that hair is clipped to and that at most one hat sits on.
         // Poses put the near hand where the prop is: throw = launch point (96, launchY), hold = under the
-        // files/laundry, overhead = under the planks, push = the cart handle (see the cart drawing).
+        // files, overhead = under the planks, push = the cart handle (see the cart drawing).
         const SKIN = '#deb38c', SKIN_FAR = '#c99d79', EAR = '#d2a37d', PANTS = '#465d61', SHOES = '#354f51';
         const LOOKS = {
             employee: { shirt: ['#6f9d90', '#7393b8'], hair: 'short', hairColor: '#4c655a', detail: 'lanyard' },
@@ -269,7 +269,7 @@
             skater: { shirt: ['#5f9481', '#6a88b3'], hair: 'short', hairColor: '#4c655a', hat: 'cap', hatColor: '#9a7f99', detail: 'backpack' },
             foreman: { shirt: '#d79856', hair: 'short', hairColor: '#4c655a', hat: 'hardhat', hatColor: ['#eee6d2', '#a9c9cf'], detail: 'vest' },
             boss: { shirt: '#647785', hair: 'short', hairColor: '#596365', detail: 'tie', pose: 'hold', holdX: 28, holdY: -93 },
-            mother: { shirt: '#c99591', hair: 'ponytail', hairColor: '#655c52', detail: 'apron', pose: 'hold', holdX: 22, holdY: -81 },
+            mother: { shirt: '#c99591', hair: 'ponytail', hairColor: '#655c52' },
             walker: { shirt: '#c49567', hair: 'short', hairColor: '#6a6358', hat: 'bucket', hatColor: '#829585', pose: 'push', handX: 8 },
             worker: { shirt: '#d79856', hair: 'short', hairColor: '#4c655a', hat: 'hardhat', hatColor: '#edcc70', detail: 'vest', pose: 'overhead' },
             'worker-far': { shirt: '#d79856', hair: 'short', hairColor: '#4c655a', hat: 'hardhat', hatColor: '#edcc70', detail: 'vest', pose: 'push', handX: 18 },
@@ -432,7 +432,7 @@
         const JOLT = -7;   // how far a struck person and what they carry are knocked back
         // Joint positions of one figure in its own frame (feet centre at 0, 0 on the floor, facing +x, before size).
         // Hand targets: rest hangs the arms to mid-thigh and swings them against the stride; props put the hands
-        // on the files, laundry, planks, cart handle or broom; the thrower's near hand comes from throwingPose.
+        // on the files, planks, cart handle or broom; the thrower's near hand comes from throwingPose.
         function skeleton(box, time, motion) {
             const role = box.role || box.id, look = LOOKS[role] || LOOKS.walker;
             const pose = box.waiting ? 'rest' : look.pose || 'rest';
@@ -513,9 +513,6 @@
             } else if (look.detail === 'cardigan') {
                 line([[11, -84], [12, -40]], shade(shirt, .85), 2);
                 for (const dy of [-74, -63, -52]) circle(9, dy, 2, '#e6d3df');
-            } else if (look.detail === 'apron') {
-                line([[-12, -66], [8, -66]], '#e0d7b9', 2); line([[2, -85], [9, -70]], '#e0d7b9', 2);
-                rect(4, -71, 11, 33, '#b8c4a6', [3, 6, 6, 3]);
             } else if (look.detail === 'star') {
                 circle(6, -64, 5.5, '#eed38f'); circle(6.5, -64.5, 1.8, '#77765a');
             } else if (look.detail === 'backpack') line([[-6, -85], [-2, -58]], shade(look.hatColor, .7), 3);
@@ -630,10 +627,6 @@
                 } else circle(x + 21, y - 29, 1.5, '#586354');
             } else if (box.id === 'parrot') {
                 bird(BIRDS.parrot, x, y - box.height / 2, time, box.react);
-            } else if (box.id === 'laundry') {
-                for (const dx of [-12, 0, 12]) circle(x + dx, y - 30, 9, dx === 0 ? '#cba9a0' : '#acbf9f');
-                rect(x - box.width / 2, y - 28, box.width, 28, '#cfb281', 5);
-                for (let dx = -16; dx < 20; dx += 10) line([[x + dx, y - 23], [x + dx + 2, y - 5]], '#ae956f', 2);
             } else if (box.id === 'bird') {
                 bird(BIRDS.pigeon, x, y - box.height / 2, time, box.react);
             } else if (box.id === 'files') {
@@ -1182,7 +1175,7 @@
             }
             ctx.restore();
         }
-        const CARRIED_PROPS = new Set(['files', 'laundry', 'cart', 'umbrella', 'planks', 'wheelbarrow']);
+        const CARRIED_PROPS = new Set(['files', 'cart', 'umbrella', 'planks', 'wheelbarrow']);
         function overview(model, boxes) {
             const y = W.height, width = frameWidth(), scale = width / Math.max(worldWidth, width);
             rect(0, y, width, overviewHeight, '#e7e9da');

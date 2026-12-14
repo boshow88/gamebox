@@ -624,8 +624,8 @@ predicted landing point. Previous angle and power remain visible.
 - A flight counts as gone only past the field or the 960-unit desktop view, whichever is wider (`playLimit`
   in `rules.js`). The living room's field is 720 units, but its TV console, lamp and bookcase fill the rest of
   the view, so trash thrown past the bins flies on in front of them and lands there instead of vanishing.
-- Living-room blockers are a crawling baby, walking mother with a laundry basket
-  and a flying pet parrot. All moving people and birds face their travel direction;
+- Living-room blockers are a crawling baby, a walking mother (empty-handed, arms swinging; no laundry basket
+  or apron, to avoid a domestic stereotype) and a flying pet parrot. All moving people and birds face their travel direction;
   carried objects and carts follow the carrier's facing, including their collision boxes.
   Cleaners face the bin while working and turn for their return trip. Both indoor scenes stay dry.
   Mother patrols x=420–880 (turning at the 10-point bin and in front of the TV console, beyond the bins), baby x=130–650 and parrot x=330–690 (mother and parrot kept off the thrower's launch lane); the basket follows mother.

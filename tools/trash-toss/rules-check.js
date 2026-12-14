@@ -314,8 +314,7 @@ for (const seed of [0, 7, 42]) {
             const range = travel[box.id] ||= { min: Infinity, max: -Infinity };
             range.min = Math.min(range.min, box.x); range.max = Math.max(range.max, box.x);
         }
-        const mother = boxes.find(b => b.id === 'mother');
-        assert.equal(boxes.find(b => b.id === 'laundry').x, mother.x + 38 * mother.direction, 'The basket follows its carrier and facing through the extended route');
+        assert.ok(!boxes.some(b => b.id === 'laundry'), 'Mom carries nothing (no laundry basket)');
     }
     for (const id of ['mother', 'baby', 'parrot']) {
         const definition = R.SCENES.living.actors.find(actor => actor.id === id);

@@ -70,7 +70,7 @@ fixtures.runner = `<!doctype html><meta charset="utf-8"><pre id="result">RUNNING
  if(facing.canvas.width!==1920)throw Error('Facing check needs an integer canvas scale');
  const facingContext=facing.canvas.getContext('2d'),spriteWidth=320,spriteHeight=400;
  let facingChecks=0;
- for(const id of ['mother','boss','walker','worker','worker-far','cleaner','baby','parrot','bird','laundry','files','planks','cart','wheelbarrow','umbrella']){
+ for(const id of ['mother','boss','walker','worker','worker-far','cleaner','baby','parrot','bird','files','planks','cart','wheelbarrow','umbrella']){
   const paint=direction=>{
    facingContext.save();facingContext.setTransform(1,0,0,1,0,0);facingContext.fillStyle='#ffffff';facingContext.fillRect(0,0,facing.canvas.width,facing.canvas.height);facingContext.restore();
    facing.root.__paintObstacle({id,x:240,y:0,width:46,height:130,direction,carrying:true,working:id==='cleaner',reach:0},.37);

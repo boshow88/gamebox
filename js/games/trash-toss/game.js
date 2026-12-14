@@ -17,7 +17,7 @@
             ttConstruction: 'Construction · long', ttFanWind: (arrow, n) => arrow + ' Fan ' + n,
             ttScrewdriver: 'Screwdriver', ttScrew: 'Screw', ttWrench: 'Wrench', ttBento: 'Empty lunchbox', ttNotice: 'Site notice', ttBolt: 'Bolt', ttOffcut: 'Wood offcut', ttTape: 'Tape roll',
             ttCleaner: 'the cleaner', ttWorker: 'a worker', ttPlanks: 'the planks', ttWheelbarrow: 'the wheelbarrow',
-            ttMother: 'Mom', ttBaby: 'the crawling baby', ttLaundry: 'the laundry basket',
+            ttMother: 'Mom', ttBaby: 'the crawling baby',
             ttCleaning: n => n + '-point bin: cleaner on the way', ttCleaningWork: n => n + '-point bin: collecting trash', ttCleaned: n => n + '-point bin cleared; cleaner leaving',
             ttFirstThrow: 'First throw', ttSecondThrow: 'Second throw', ttQaScore: 'Test points',
             ttQaComplete: 'Test: no basket, 0 points. No score is saved.', ttQaBasket: points => 'Test: basket, +' + points + ' points. No score is saved.',
@@ -66,7 +66,7 @@
             ttConstruction: '工地・長距離', ttFanWind: (arrow, n) => arrow + '電扇風量' + n,
             ttScrewdriver: '螺絲起子', ttScrew: '螺絲', ttWrench: '板手', ttBento: '空便當盒', ttNotice: '施工告示單', ttBolt: '螺栓', ttOffcut: '木料', ttTape: '膠帶捲',
             ttCleaner: '清潔人員', ttWorker: '工人', ttPlanks: '木板', ttWheelbarrow: '推車',
-            ttMother: '媽媽', ttBaby: '爬行寶寶', ttLaundry: '洗衣籃',
+            ttMother: '媽媽', ttBaby: '爬行寶寶',
             ttCleaning: n => n + '分桶：清潔人員前往清運', ttCleaningWork: n => n + '分桶：清運中', ttCleaned: n => n + '分桶已清空，清潔人員離場中',
             ttFirstThrow: '本回合先手', ttSecondThrow: '本回合後手', ttQaScore: '本投測試分數',
             ttQaComplete: '測試判定：未入桶，０分；不寫入遊戲成績。', ttQaBasket: points => '測試判定：進桶，加' + points + '分；不寫入遊戲成績。',
@@ -288,7 +288,7 @@
         sync();
     }
     const OBSTACLE_NAMES = { boss: 'ttBoss', walker: 'ttWalker', cart: 'ttCart', bird: 'ttBird', files: 'ttFiles', umbrella: 'ttUmbrella', cleaner: 'ttCleaner',
-        worker: 'ttWorker', 'worker-far': 'ttWorker', planks: 'ttPlanks', wheelbarrow: 'ttWheelbarrow', mother: 'ttMother', baby: 'ttBaby', parrot: 'ttParrot', laundry: 'ttLaundry' };
+        worker: 'ttWorker', 'worker-far': 'ttWorker', planks: 'ttPlanks', wheelbarrow: 'ttWheelbarrow', mother: 'ttMother', baby: 'ttBaby', parrot: 'ttParrot' };
     function resultText() {
         if (!result) return '';
         if (isQa()) return scene.freeFlight ? t('ttQaFreeComplete') : result.kind === 'basket' ? t('ttQaBasket', result.points) : t('ttQaComplete');

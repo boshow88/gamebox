@@ -112,7 +112,7 @@ for (const id of ['park', 'office']) {
     assert.ok(flung > 0, 'some tornado flings were exercised');
 }
 // Hits: whoever was struck reacts (a carried prop counts as its carrier) with their own voice; birds shed feathers.
-for (const [id, struck, owner, voice] of [['office', 'files', 'boss', 330], ['office', 'boss', 'boss', 330], ['living', 'laundry', 'mother', 330],
+for (const [id, struck, owner, voice] of [['office', 'files', 'boss', 330], ['office', 'boss', 'boss', 330], ['living', 'mother', 'mother', 330],
     ['living', 'baby', 'baby', 620], ['living', 'parrot', 'parrot', 1500], ['park', 'bird', 'bird', 1500], ['park', 'cart', 'walker', 200],
     ['park', 'umbrella', 'walker', 200], ['construction', 'planks', 'worker', 200], ['construction', 'wheelbarrow', 'worker-far', 200], ['arena', 'cleaner', 'cleaner', 200]]) {
     const scene = { ...R.scenario({ scene: id }, 1, 42), item: R.SCENES[id].items[0] };
