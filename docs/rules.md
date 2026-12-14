@@ -628,7 +628,7 @@ predicted landing point. Previous angle and power remain visible.
   and a flying pet parrot. All moving people and birds face their travel direction;
   carried objects and carts follow the carrier's facing, including their collision boxes.
   Cleaners face the bin while working and turn for their return trip. Both indoor scenes stay dry.
-  Mother patrols x=256–736, baby x=130–650 and parrot x=330–690 (kept off the thrower's launch lane); the basket follows mother.
+  Mother patrols x=420–736, baby x=130–650 and parrot x=330–690 (mother and parrot kept off the thrower's launch lane); the basket follows mother.
   Baby movement and crawl animation run at about 55% of their previous speed, with the same patrol range.
   The room has a window/seating area at the front, gallery wall and side table in the middle,
   and TV console, reading lamp and bookcase toward the back of the desktop viewport.
