@@ -49,7 +49,7 @@ fixtures.runner = `<!doctype html><meta charset="utf-8"><pre id="result">RUNNING
   renderer.canvas.parentElement.style.width='962px';renderer.root.innerWidth=1200;renderer.root.innerHeight=900;renderer.view.fit();
   for(const id of Object.keys(R.SCENES))for(const bin of R.SCENES[id].bins){
    const scene={...R.scenario({scene:id},1,42),qa:true,wind:0,rain:0,bins:[]};
-   const ball={x:bin.x,y:(bin.y||0)+bin.height,item:'spraycap',radius:8,rotation:0};
+   const ball={x:bin.x,y:(bin.y||0)+bin.height,item:'receipt',radius:8,rotation:0};
    const model={scene,time:0,visualRain:0,angle:45,ball,trail:[],ghost:[],debris:[],binContents:{},players:1,active:0,playerLabels:['P1'],aiming:false,practice:true,qa:true};
    renderer.view.follow();renderer.view.render(model);
    const scale=renderer.canvas.width/scene.width;

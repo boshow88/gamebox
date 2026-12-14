@@ -552,16 +552,21 @@ predicted landing point. Previous angle and power remain visible.
 - Weather and wind are shown inside the field and fixed within a round. Outdoor
   rounds pass through drizzle and rain before heavy wind/rain, then ease back.
   Rain visuals fade gradually; the displayed round conditions govern physics
-  for both players. Rain adds air resistance. Office wind is gentler and labeled
+  for both players. Rain is scenery only (it never changes a flight), but the park walker
+  opens an umbrella in rain, which is an extra blocker. Office wind is gentler and labeled
   A/C airflow; the living room uses a fan. Wind streaks show direction/strength, and a pennant
   (outdoors) or paper streamers (indoors) beside the thrower hang in calm air and lift and flutter
-  faster as the wind strengthens. Weight is inside the field, with the active player’s previous object/grams shown
-  faintly alongside it, just like previous wind.
+  faster as the wind strengthens. Ordinary rounds are named by wind alone (calm, breeze, strong wind),
+  never by rain. The current object card shows two lines: its name, then its **wind class** as an icon
+  (feather = light, drifting ball = medium, kettlebell = heavy) and one word; the “Next” line names the next
+  object and its class. No grams are shown anywhere: flight depends only on the wind class, and a weight
+  beside it could contradict it (a 6 g screw is heavy, a 110 g frisbee is light).
 - **Rare events** (each about 8% of rounds, every scene, drawn from their own seeded stream so
   both throws of a round share them and ordinary rounds keep their weather):
   - **Hurricane** (indoors: *A/C meltdown* in the office, *Runaway fan* in the living room): a
-    2000-strength tailwind toward the bins, with heavy rain outdoors. Normal throws are blown off
-    the field; a gentle tap may ride the wind into a bin. Heavy objects barely move.
+    800-strength tailwind toward the bins, with heavy rain outdoors. Normal throws are blown off
+    the field; a light object needs a gentle tap to ride the wind into a bin, while heavy objects
+    take the push at their wind class and still need a real throw.
     `balance-check` requires most objects in every scene to keep at least one bin within reach.
     The CPU also tries low power in a hurricane.
   - **Tornado** (indoors: *indoor whirlwind*): a funnel drifting slowly across the middle of the
@@ -572,24 +577,58 @@ predicted landing point. Previous angle and power remain visible.
   one-line hint) that pulses twice and fades after about three seconds, so it never covers the
   bins or the flight; the alert-tinted weather card keeps naming the event for the rest of the turn.
   Physics QA has no events unless its **Event** field forces a hurricane or tornado for testing.
-- Objects rotate in a seeded ten-item order; each type always uses its fixed native weight.
-  Each scene has its own item pool; next object and actual grams remain visible.
-  All scenes use the same launch multiplier. The living room's closer targets need less power;
-  different object properties, release heights and weather still affect flight.
+- Objects rotate in a seeded ten-item order. Each scene has its own item pool; the next object remains visible.
+- **Unified flight.** In calm air every object flies the identical arc for the same angle and power
+  (shared launch speed and drag, `FLIGHT` in `rules.js`); the `grams` kept in `ITEMS` are neither simulated nor shown.
+  Objects differ only in their **wind class** (`WIND_CLASSES`): *light* objects take the full wind
+  push, *normal* ones half, *heavy* ones .15. Size (radius) still decides whether the whole object
+  fits through an opening. So a player learns one angle/power feel and only judges, per throw,
+  how hard the wind pushes this object. Low, flat throws spend less time in the air and drift less
+  than high lobs. `tools/trash-toss/wind-shift-check.js` measures, per scene, bin and class, how
+  much power the strongest ordinary wind shifts a basket, and checks heavy < normal < light.
+  The thrower acts the weight out instead (`THROW_STYLES` in `view.js`): light objects are flicked
+  with the hand alone (the body, head, legs and other arm stay completely still); medium objects get the ordinary throw; heavy objects are held from below in both hands,
+  and the thrower squats, leans back, trembles, grits their teeth and sweats as the charge builds, then
+  lunges and shoves forward, blowing out on release. Every figure uses one skeleton with fixed bone
+  lengths and two-bone IK (`skeleton()` in `view.js`; checked by `tools/trash-toss/rig-check.js`): poses
+  only place hands and feet, so arms and legs never stretch, and elbows and knees bend the anatomical way.
+  In rain the park walker holds the umbrella up with the far hand.
+- **Feedback** (`js/games/trash-toss/fx.js`, presentational only, checked by `tools/trash-toss/fx-check.js`):
+  baskets celebrate by the bin's rank in its scene (top bin: arpeggio, big red pop, 40 confetti, flash, shake,
+  result held 1.25 s; upper half: chime, 18 confetti, 0.9 s; the rest: pling, 8 confetti, 0.65 s), and the bin
+  wobbles. Rim contacts spark and clang (metal) or tock; a rim-out or edge miss shows “So close!”. Landings
+  follow the wind class: light puffs, medium tocks, heavy thuds with dust and a small shake. Reduced motion
+  drops shake, wobble and flash. Online play keeps the room's 0.45 s result hold.
+  Hits: whoever is struck reacts for 1.4 s (a carried prop counts as its carrier): grown-ups are knocked back,
+  still holding what they carry, wince and see stars (the boss and mom glare, with an anger mark); the baby
+  cries; birds tumble once and shed feathers. Each has its own voice.
+- Bins are dressed per scene (drawing only; openings and walls follow `rules.js`, fronts stay see-through):
+  office wire-mesh basket, blue paper-recycling bin and stainless pedal bin with its lid up; living-room wicker
+  basket and bear-faced kids' bin; park slatted bins; spray-tagged street cans in the arena; ribbed oil drums
+  (hazard band on the big one) on the construction site.
+- Birds (park pigeon, living-room parrot) share one side-view drawing with a real flap cycle: a quick
+  downstroke, a slower folded upstroke, the wing foreshortened mid-stroke and the body lifting on each beat. The held object moves with the body (the arm never
+  stretches), the near hand is drawn in front of it, and it leaves the hand on release. With reduced motion only the poses remain.
+  The original per-object physics (weight, drag, speed and wind response per object) is kept at git
+  tag `trash-toss-realistic-physics`.
+  The living room's closer targets need less power; release heights and wind still affect flight.
 
 | Scene | Distance / thrower | Exclusive objects |
 | --- | --- | --- |
 | Living room | Short, fully visible 720-unit room / child | Cookie box, comic, stinky sock, remote, foot-trap brick, rubber duck, pacifier, dinosaur plush, slipper, toy robot |
 | Office | Medium, small camera range / employee | Memo, coffee cup, laptop, mouse, rejected folder, boss curse doll, keyboard, badge, stapler, overtime alarm |
 | Park | Medium, small camera range / grandma | Soda can, bottle, banana peel, apple core, giant leaf, frisbee, shuttlecock, pet bag, pigeon snack bag, garden gnome |
-| Street arena | Multi-level, twelve bins across a 1320-unit field / street skater | Receipt, spray cap, mixtape, bottle cap, gig wristband, padlock, skate wheel, noodle box, scratched vinyl, sneaker |
-| Construction | Long, 1440-unit field / foreman | Screwdriver, screw, wrench, nut, washer, bolt, offcut, tape roll, hard hat, red brick |
+| Street arena | Multi-level, twelve bins across a 1320-unit field / street skater | Losing lottery receipt, drained bubble tea, stepped-on snapback, unspooled mixtape, empty spray can, mic that lost the battle, scratched vinyl, half a skateboard, dead boombox, sole-flapping sneaker |
+| Construction | Long, 1440-unit field / foreman | Screwdriver, screw, wrench, empty lunchbox, site notice, bolt, offcut, tape roll, hard hat, red brick |
 
+- A flight counts as gone only past the field or the 960-unit desktop view, whichever is wider (`playLimit`
+  in `rules.js`). The living room's field is 720 units, but its TV console, lamp and bookcase fill the rest of
+  the view, so trash thrown past the bins flies on in front of them and lands there instead of vanishing.
 - Living-room blockers are a crawling baby, walking mother with a laundry basket
   and a flying pet parrot. All moving people and birds face their travel direction;
   carried objects and carts follow the carrier's facing, including their collision boxes.
   Cleaners face the bin while working and turn for their return trip. Both indoor scenes stay dry.
-  Mother patrols x=256–736, baby x=130–650 and parrot x=150–690; the basket follows mother.
+  Mother patrols x=256–736, baby x=130–650 and parrot x=330–690 (kept off the thrower's launch lane); the basket follows mother.
   Baby movement and crawl animation run at about 55% of their previous speed, with the same patrol range.
   The room has a window/seating area at the front, gallery wall and side table in the middle,
   and TV console, reading lamp and bookcase toward the back of the desktop viewport.

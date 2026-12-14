@@ -1018,9 +1018,10 @@ the container's own height. Side walls, solid bottom, entry plane, internal floo
 contents, cleaning and clipping all include that base. Throws can pass underneath
 raised bins; hitting their underside does not teleport trash inside. Decorative
 wall brackets do not add invisible collision boxes. Cleaners use an extended
-collection pole for elevated bins. The exclusive street objects are receipts,
-spray caps, mixtapes, bottle caps, gig wristbands, padlocks, skate wheels, noodle
-boxes, scratched vinyl and old sneakers.
+collection pole for elevated bins. The exclusive street objects are a losing lottery
+receipt, drained bubble tea, stepped-on snapback, unspooled mixtape, empty spray can,
+a mic that lost the battle, scratched vinyl, half a skateboard, a dead boombox and a
+sole-flapping sneaker.
 CPU target selection supports any number of bins; easy favors the widest and
 stronger CPUs usually aim at the highest score. Flight bounds remain five seconds
 normally and six on construction.

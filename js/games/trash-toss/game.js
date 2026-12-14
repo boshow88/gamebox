@@ -6,16 +6,16 @@
         en: {
             ttLaunching: 'Releasing…', ttName: 'Trash Toss', ttOnline: 'Online duel', ttRoom: 'Online room', ttArena: 'Street arena · multi-level', ttParrot: 'the pet parrot',
             ttInputInterrupted: 'The gesture was interrupted. Hold and release to try again.',
-            ttReceipt: 'Lottery receipt', ttSpraycap: 'Spray paint cap', ttCassette: 'Tangled mixtape', ttBottlecap: 'Soda bottle cap', ttWristband: 'Expired gig wristband', ttPadlock: 'Keyless padlock', ttSkatewheel: 'Worn skate wheel', ttNoodlebox: 'Empty noodle box', ttVinyl: 'Scratched vinyl', ttSneaker: 'Retired sneaker', ttSettings: 'Game settings', ttMode: 'Mode', ttPractice: 'Practice', ttCpu: 'Vs CPU', ttLocal: 'Two players',
+            ttReceipt: 'Losing lottery receipt', ttBubbletea: 'Drained bubble tea', ttSnapback: 'Stepped-on snapback', ttCassette: 'Unspooled mixtape', ttSpraycan: 'Empty spray can', ttMic: 'Mic that lost the battle', ttVinyl: 'Scratched vinyl', ttDeck: 'Half a skateboard', ttBoombox: 'Dead boombox', ttSneaker: 'Sole-flapping sneaker', ttSettings: 'Game settings', ttMode: 'Mode', ttPractice: 'Practice', ttCpu: 'Vs CPU', ttLocal: 'Two players',
             ttScene: 'Scene', ttOffice: 'Office · medium', ttLiving: 'Living room · short', ttPark: 'Park · medium', ttItem: 'Object', ttPaper: 'Scrunched memo', ttCan: 'Crushed soda can', ttBook: 'Outdated comic',
             ttMixed: 'Mixed objects', ttBottle: 'Empty bottle', ttCup: 'Yesterday’s coffee cup', ttCarton: 'Empty cookie box', ttPeel: 'Banana peel', ttApple: 'Apple core',
             ttLaptop: 'Retired laptop', ttMouse: 'Striking mouse', ttFolder: 'Rejected folder', ttVoodoo: 'Boss curse doll', ttKeyboard: 'Keyless keyboard', ttBadge: 'Expired work badge', ttStapler: 'Jammed stapler', ttOvertime: 'Overtime alarm',
             ttSock: 'Lonely stinky sock', ttRemote: 'Broken remote', ttBlock: 'Foot-trap brick', ttDuck: 'Deflated rubber duck', ttPacifier: 'Spare pacifier', ttPlush: 'Unstitched dinosaur', ttSlipper: 'Flying slipper', ttRobot: 'Powerless robot',
             ttLeaf: 'Giant fallen leaf', ttFrisbee: 'Cracked frisbee', ttShuttlecock: 'Bald shuttlecock', ttDogbag: 'Tied pet bag', ttSeedbag: 'Pigeon snack bag', ttGnome: 'Retired garden gnome', ttHelmet: 'Cracked hard hat', ttBrick: 'Retired red brick',
-            ttCurrentTrash: 'Current trash', ttDrizzleWeather: 'Drizzle', ttAcWind: (arrow, n) => arrow + ' A/C airflow ' + n,
+            ttCurrentTrash: 'Current trash', ttClassLight: 'Light', ttClassNormal: 'Medium', ttClassHeavy: 'Heavy', ttClassLightShort: 'light', ttClassNormalShort: 'medium', ttClassHeavyShort: 'heavy', ttAcWind: (arrow, n) => arrow + ' A/C airflow ' + n,
             ttPreviousWind: value => 'Last throw: ' + value,
             ttConstruction: 'Construction · long', ttFanWind: (arrow, n) => arrow + ' Fan ' + n,
-            ttScrewdriver: 'Screwdriver', ttScrew: 'Screw', ttWrench: 'Wrench', ttNut: 'Nut', ttWasher: 'Washer', ttBolt: 'Bolt', ttOffcut: 'Wood offcut', ttTape: 'Tape roll',
+            ttScrewdriver: 'Screwdriver', ttScrew: 'Screw', ttWrench: 'Wrench', ttBento: 'Empty lunchbox', ttNotice: 'Site notice', ttBolt: 'Bolt', ttOffcut: 'Wood offcut', ttTape: 'Tape roll',
             ttCleaner: 'the cleaner', ttWorker: 'a worker', ttPlanks: 'the planks', ttWheelbarrow: 'the wheelbarrow',
             ttMother: 'Mom', ttBaby: 'the crawling baby', ttLaundry: 'the laundry basket',
             ttCleaning: n => n + '-point bin: cleaner on the way', ttCleaningWork: n => n + '-point bin: collecting trash', ttCleaned: n => n + '-point bin cleared; cleaner leaving',
@@ -24,14 +24,14 @@
             ttQaFreeComplete: 'Free-flight test complete. Bin collisions and scoring are off.',
             ttBasketAfterHit: base => 'Collision −5 · Basket +' + base,
             ttHitContinue: 'Collision −5. Still in flight — a basket can still score.',
-            ttMaterial: (name, grams) => name + ' · ' + grams + 'g', ttNext: label => 'Next: ' + label,
-            ttCalmWeather: 'Calm', ttBreezeWeather: 'Breeze', ttStrongWeather: 'Strong wind', ttRainWeather: 'Rain', ttStormWeather: 'Wind & rain',
+            ttNearMiss: 'So close!', ttNext: label => 'Next: ' + label, ttWithClass: (label, windClass) => label + ' (' + windClass + ')',
+            ttCalmWeather: 'Calm', ttBreezeWeather: 'Breeze', ttStrongWeather: 'Strong wind',
             ttHurricaneWeather: 'Hurricane!', ttAcMeltdownWeather: 'A/C meltdown!', ttFanMeltdownWeather: 'Runaway fan!', ttTornado: 'Tornado', ttWhirlwind: 'Indoor whirlwind',
             ttFlungBasket: points => 'Flung by the whirlwind… and in! +' + points, ttFlungMiss: 'Caught by the whirlwind and flung away.',
             ttEventHurricane: 'Hurricane incoming!', ttEventAcMeltdown: 'A/C meltdown!', ttEventFanMeltdown: 'Runaway fan!',
             ttEventHurricaneHint: 'Normal power blows off the field — only a gentle tap can ride it in.',
             ttEventTornado: 'Tornado on the field!', ttEventWhirlwind: 'Indoor whirlwind!', ttEventTornadoHint: 'Trash that flies into the funnel gets flung somewhere.',
-            ttWeather: 'Weather and wind', ttRainEffect: 'Rain increases air resistance', ttDebris: n => n + (n === 1 ? ' piece' : ' pieces') + ' on the field',
+            ttWeather: 'Weather and wind', ttWindLight: 'Light: wind pushes it far', ttWindNormal: 'Medium: some wind drift', ttWindHeavy: 'Heavy: wind barely moves it', ttDebris: n => n + (n === 1 ? ' piece' : ' pieces') + ' on the field',
             ttFiles: 'the files', ttUmbrella: 'the umbrella', ttBlocked: 'Blocked by earlier trash. Try a higher arc.',
             ttStrength: 'CPU strength', ttEasy: 'Easy', ttNormal: 'Normal', ttHard: 'Hard', ttNew: 'New game', ttRound: 'Round', ttBestFive: 'Best five rounds',
             ttYou: 'You', ttPlayer: n => 'Player ' + n, ttComputer: 'CPU', ttControls: 'Throwing controls', ttCanvas: 'Throwing field. Drag sideways to inspect the field or overview; release a throw to return to the thrower and follow the trash.',
@@ -49,22 +49,22 @@
             ttFinal: (a, b) => a + ' : ' + b, ttExtra: n => 'Extra ' + n, ttPending: (a, b) => a + ' → ' + b + ' · Apply with New game',
             ttHelp1: 'Set the angle, hold Space or the throw button to charge, then release. Drag the scene to look around.',
             ttHelp2: 'Each bin shows its points; narrower openings score more. Hitting a person, animal or cleaner costs 5.',
-            ttHelp3: 'Weight, wind and rain bend each throw. In a round, both players get the same trash and weather.',
+            ttHelp3: 'In calm air every object flies the same way. Wind pushes light trash far and barely moves heavy trash; rain is only weather. In a round, both players get the same trash and weather.',
             ttHelp4: 'Matches have five rounds and 12 seconds per throw; ties play up to three extra rounds. P pauses, R returns to ready, M mutes.',
         },
         zh: {
             ttLaunching: '準備出手…', ttName: '丟垃圾', ttOnline: '連線對戰', ttRoom: '連線房間', ttArena: '街頭競技場・多層挑戰', ttParrot: '寵物鸚鵡',
             ttInputInterrupted: '手勢已被系統中斷，請重新按住並放開投擲。',
-            ttReceipt: '沒中的發票', ttSpraycap: '噴漆罐蓋', ttCassette: '卡帶混音帶', ttBottlecap: '汽水瓶蓋', ttWristband: '過期演唱會手環', ttPadlock: '沒鑰匙的掛鎖', ttSkatewheel: '磨平滑板輪', ttNoodlebox: '空炒麵盒', ttVinyl: '刮花黑膠唱片', ttSneaker: '退休球鞋', ttSettings: '遊戲設定', ttMode: '模式', ttPractice: '自由練習', ttCpu: '挑戰電腦', ttLocal: '同機雙人',
+            ttReceipt: '沒中的發票', ttBubbletea: '喝完的珍奶', ttSnapback: '被踩扁的棒球帽', ttCassette: '磁帶被扯出來的卡帶', ttSpraycan: '噴完的噴漆罐', ttMic: '輸掉 battle 的麥克風', ttVinyl: '刮花黑膠唱片', ttDeck: '斷成一半的滑板', ttBoombox: '沒電的手提音響', ttSneaker: '開口笑球鞋', ttSettings: '遊戲設定', ttMode: '模式', ttPractice: '自由練習', ttCpu: '挑戰電腦', ttLocal: '同機雙人',
             ttScene: '場景', ttOffice: '辦公室・中距離', ttLiving: '客廳・短距離', ttPark: '公園・中距離', ttItem: '投擲物', ttPaper: '廢紙團', ttCan: '喝扁的汽水罐', ttBook: '過期漫畫',
             ttMixed: '輪換物件', ttBottle: '空寶特瓶', ttCup: '隔夜咖啡杯', ttCarton: '空餅乾盒', ttPeel: '香蕉皮', ttApple: '蘋果核',
             ttLaptop: '退休筆電', ttMouse: '罷工滑鼠', ttFolder: '退件文件夾', ttVoodoo: '老闆詛咒娃娃', ttKeyboard: '掉鍵鍵盤', ttBadge: '失效識別證', ttStapler: '卡針訂書機', ttOvertime: '加班鬧鐘',
             ttSock: '孤單臭襪子', ttRemote: '失靈遙控器', ttBlock: '踩了會尖叫積木', ttDuck: '漏氣橡皮鴨', ttPacifier: '備用奶嘴', ttPlush: '開線恐龍玩偶', ttSlipper: '飛天拖鞋', ttRobot: '沒電機器人',
             ttLeaf: '超大落葉', ttFrisbee: '裂開飛盤', ttShuttlecock: '禿毛羽球', ttDogbag: '打結寵物便袋', ttSeedbag: '鴿飼料袋', ttGnome: '退休花園小矮人', ttHelmet: '裂痕安全帽', ttBrick: '退休紅磚',
-            ttCurrentTrash: '本投垃圾與重量', ttDrizzleWeather: '毛毛雨', ttAcWind: (arrow, n) => arrow + '冷氣風量' + n,
+            ttCurrentTrash: '本投垃圾', ttClassLight: '怕風', ttClassNormal: '普通', ttClassHeavy: '不怕風', ttClassLightShort: '怕風', ttClassNormalShort: '普通', ttClassHeavyShort: '不怕風', ttAcWind: (arrow, n) => arrow + '冷氣風量' + n,
             ttPreviousWind: value => '上一投：' + value,
             ttConstruction: '工地・長距離', ttFanWind: (arrow, n) => arrow + '電扇風量' + n,
-            ttScrewdriver: '螺絲起子', ttScrew: '螺絲', ttWrench: '板手', ttNut: '螺帽', ttWasher: '墊圈', ttBolt: '螺栓', ttOffcut: '木料', ttTape: '膠帶捲',
+            ttScrewdriver: '螺絲起子', ttScrew: '螺絲', ttWrench: '板手', ttBento: '空便當盒', ttNotice: '施工告示單', ttBolt: '螺栓', ttOffcut: '木料', ttTape: '膠帶捲',
             ttCleaner: '清潔人員', ttWorker: '工人', ttPlanks: '木板', ttWheelbarrow: '推車',
             ttMother: '媽媽', ttBaby: '爬行寶寶', ttLaundry: '洗衣籃',
             ttCleaning: n => n + '分桶：清潔人員前往清運', ttCleaningWork: n => n + '分桶：清運中', ttCleaned: n => n + '分桶已清空，清潔人員離場中',
@@ -73,14 +73,14 @@
             ttQaFreeComplete: '自由飛行測試完成；目前已關閉垃圾桶碰撞與計分。',
             ttBasketAfterHit: base => '碰撞 −5分 · 入桶 ＋' + base + '分',
             ttHitContinue: '碰撞扣５分，仍在飛行，入桶還能得分。',
-            ttMaterial: (name, grams) => name + '・' + grams + 'g', ttNext: label => '下一投：' + label,
-            ttCalmWeather: '微風', ttBreezeWeather: '和風', ttStrongWeather: '強風', ttRainWeather: '下雨', ttStormWeather: '風雨',
+            ttNearMiss: '差一點！', ttNext: label => '下一投：' + label, ttWithClass: (label, windClass) => label + '（' + windClass + '）',
+            ttCalmWeather: '微風', ttBreezeWeather: '和風', ttStrongWeather: '強風',
             ttHurricaneWeather: '颶風！', ttAcMeltdownWeather: '冷氣暴走！', ttFanMeltdownWeather: '電扇失控！', ttTornado: '龍捲風', ttWhirlwind: '室內旋風',
             ttFlungBasket: points => '被旋風甩進桶！加' + points + '分', ttFlungMiss: '被旋風捲走，甩飛了。',
             ttEventHurricane: '颶風來襲！', ttEventAcMeltdown: '冷氣暴走！', ttEventFanMeltdown: '電扇失控！',
             ttEventHurricaneHint: '正常力道會被吹出場外，只有輕輕一按才有機會。',
             ttEventTornado: '龍捲風出沒！', ttEventWhirlwind: '室內旋風出沒！', ttEventTornadoHint: '飛進漏斗的垃圾會被甩到不知道哪裡去。',
-            ttWeather: '天氣與風力', ttRainEffect: '雨天增加空氣阻力', ttDebris: n => '場上垃圾：' + n + '件',
+            ttWeather: '天氣與風力', ttWindLight: '怕風：風一吹就飄', ttWindNormal: '普通：會被風吹偏', ttWindHeavy: '不怕風：幾乎吹不動', ttDebris: n => '場上垃圾：' + n + '件',
             ttFiles: '文件堆', ttUmbrella: '雨傘', ttBlocked: '被之前的垃圾擋住了，試著提高拋物線。',
             ttStrength: '電腦強度', ttEasy: '簡單', ttNormal: '普通', ttHard: '困難', ttNew: '新遊戲', ttRound: '回合', ttBestFive: '五回合最佳',
             ttYou: '你', ttPlayer: n => '玩家' + n, ttComputer: '電腦', ttControls: '投擲控制', ttCanvas: '投擲場地：可左右拖曳場景或全場小圖查看，出手時切回投擲者並跟隨垃圾。',
@@ -98,7 +98,7 @@
             ttFinal: (a, b) => a + '：' + b, ttExtra: n => '加賽' + n, ttPending: (a, b) => a + ' → ' + b + '；按「新遊戲」套用',
             ttHelp1: '調整角度，按住空白鍵或投擲鈕蓄力，放開出手。拖曳場景可查看各處。',
             ttHelp2: '各桶標示分數，桶口越窄分數越高；撞到人物、動物或清潔人員扣５分。',
-            ttHelp3: '重量、風與雨都會影響軌跡；同一回合雙方的垃圾與天氣相同。',
+            ttHelp3: '無風時每種垃圾飛法都一樣；風會把輕的垃圾吹很遠，重的幾乎吹不動，下雨只是天氣。同一回合雙方的垃圾與天氣相同。',
             ttHelp4: '比賽共五回合，每投限十二秒內出手；平手最多加賽三回合。P暫停，R回到準備畫面，M靜音。',
         },
     };
@@ -132,11 +132,22 @@
     let worldTime = 0, debris = [], resultPosition = null, releaseAt = null;
     let visualRain = 0, previousThrow = null, cleaning = R.createCleaning(), feedback = [], drag = null;
     let previousFrame = null, updateStamp = null;
+    const fx = window.TrashTossFX.create(AC.audio);
+    let throwSerial = 0;
+    // Feedback (sounds, confetti, dust, near misses) reads the flying object; it never changes the flight.
+    function observeFx() {
+        fx.observe(scene, ball, result, worldTime, isOnline() ? netKey : 'L' + throwSerial, { nearMiss: t('ttNearMiss') }, resultPosition);
+    }
     const qa = window.TrashTossQA.create({ onThrow: startQaThrow, onClear: clearQa, getScene: () => scene });
     function isOnline() { return !!(online && online.game()); }
     function isQa() { return match && match.config.mode === 'qa'; }
     function isFree() { return match.config.mode === 'practice' || isQa(); }
-    function material(s) { return t('ttMaterial', t('tt' + s.item[0].toUpperCase() + s.item.slice(1)), s.grams); }
+    // An object's name. Grams are not shown: flight depends only on the wind class, and a weight beside it could
+    // contradict it (a 6 g screw shrugs the wind off, a 110 g frisbee catches it).
+    function material(s) { return t('tt' + s.item[0].toUpperCase() + s.item.slice(1)); }
+    // light / normal / heavy → ttClassLight…: how hard the wind pushes this object (the only per-object flight difference).
+    function windClassKey(s) { const c = R.ITEMS[s.item].wind; return 'ttClass' + c[0].toUpperCase() + c.slice(1); }
+    function materialWithClass(s) { return t('ttWithClass', material(s), t(windClassKey(s) + 'Short')); }
     function windLabel(s) {
         return !R.SCENES[s.scene].outdoor ? t(s.scene === 'living' ? 'ttFanWind' : 'ttAcWind', s.wind < 0 ? '←' : '→', Math.abs(s.wind)) :
             s.wind === 0 ? t('ttCalm') : t('ttWind', s.wind > 0 ? '→' : '←', Math.abs(s.wind));
@@ -203,7 +214,7 @@
         pendingRelease = null; sending = false; inputMessage = '';
         if (isOnline()) { applyOnline(); return; }
         match = R.createMatch(chosen(), Date.now()); last = [null, null]; ghost = []; ghosts = [null, null]; debris = []; worldTime = 0;
-        cleaning = R.createCleaning(); feedback = []; drag = null;
+        cleaning = R.createCleaning(); feedback = []; drag = null; fx.reset();
         view.follow();
         qa.clear();
         resultPosition = null; beginTurn(false); syncSettings();
@@ -265,7 +276,7 @@
         scene = qa.environment(scene); visualRain = scene.rain; sync(); render();
     }
     function finish(value) {
-        result = value; resultTime = 0; phase = 'result'; charging = null; pointerId = null;
+        result = value; resultTime = 0; phase = 'result'; charging = null; pointerId = null; throwSerial++;
         const controls = value.kind === 'timeout' ? {} : { angle, power, releaseAt: ball.time - ball.age };
         pendingMatch = isQa() ? null : R.settle(match, value, controls);
         resultPosition = ball ? { x: ball.x, y: ball.y } : null;
@@ -274,7 +285,7 @@
             if (debris.length > R.WORLD.debrisLimit) debris.shift();
         }
         ball = null;
-        AC.audio.tone(value.points > 0 ? 880 : value.points < 0 ? 160 : 330, .12, { type: 'triangle', volume: .12 }); sync();
+        sync();
     }
     const OBSTACLE_NAMES = { boss: 'ttBoss', walker: 'ttWalker', cart: 'ttCart', bird: 'ttBird', files: 'ttFiles', umbrella: 'ttUmbrella', cleaner: 'ttCleaner',
         worker: 'ttWorker', 'worker-far': 'ttWorker', planks: 'ttPlanks', wheelbarrow: 'ttWheelbarrow', mother: 'ttMother', baby: 'ttBaby', parrot: 'ttParrot', laundry: 'ttLaundry' };
@@ -340,29 +351,31 @@
     // Indoors a hurricane is the A/C (office) or the fan (living room) running wild; a tornado is a whirlwind.
     function weatherName(s) {
         const indoor = !R.SCENES[s.scene].outdoor;
-        const key = s.weather === 'hurricane' && indoor ? s.scene === 'living' ? 'ttFanMeltdown' : 'ttAcMeltdown' : 'tt' + s.weather[0].toUpperCase() + s.weather.slice(1);
+        // Rain never changes a flight, so ordinary rounds are named by their wind alone (rain still shows in the scene).
+        const windWord = { calm: 'Calm', drizzle: 'Breeze', rain: 'Breeze', breeze: 'Breeze', storm: 'Strong', strong: 'Strong' }[s.weather];
+        const key = s.weather === 'hurricane' ? indoor ? s.scene === 'living' ? 'ttFanMeltdown' : 'ttAcMeltdown' : 'ttHurricane' : 'tt' + windWord;
         return t(key + 'Weather') + (s.event === 'tornado' ? ' · ' + t(indoor ? 'ttWhirlwind' : 'ttTornado') : '');
     }
     function syncConditions() {
         const job = cleaning.active;
         if (unchanged('conditions', scene, match, previousThrow, debris.length, job, job && job.cleared, job && worldTime >= job.arriveAt, AC.i18n.locale)) return;
+        // The trash card: the name, then the wind class (icon and one word). Every object flies the same in calm
+        // air, so the previous object is not repeated here; the next one is named in the scene bar.
         putText('tt-material', material(scene));
-        putHidden('tt-previous-material', !previousThrow);
-        putText('tt-previous-material', previousThrow ? t('ttPreviousWind', material(previousThrow)) : '');
+        $('tt-wind-class').setAttribute('data-wind-class', R.ITEMS[scene.item].wind);
+        putText('tt-wind-class-label', t(windClassKey(scene)));
         putText('tt-points', t('ttPoints', scene.bins.map(bin => bin.points)));
         const nextRound = isFree() || match.turn === 1 ? match.round + 1 : match.round;
         const nextKey = [match.seed, match.config.mode, match.config.scene, match.config.item, nextRound].join(':');
         if (nextKey !== nextScenarioKey) { nextScenarioKey = nextKey; nextScenario = R.scenario(match.config, nextRound, match.seed); }
-        putText('tt-next', t('ttNext', material(nextScenario)));
+        putText('tt-next', t('ttNext', materialWithClass(nextScenario)));
         putText('tt-debris', t('ttDebris', debris.length));
         putHidden('tt-cleaning', !job || isQa());
         putText('tt-cleaning', job ? t(job.cleared ? 'ttCleaned' : worldTime >= job.arriveAt ? 'ttCleaningWork' : 'ttCleaning', job.points) : '');
         putText('tt-weather-name', weatherName(scene));
-        putHidden('tt-rain-effect', !scene.rain);
         putText('tt-wind', windLabel(scene));
         putHidden('tt-previous-wind', !previousThrow);
-        putText('tt-previous-wind', previousThrow ? t('ttPreviousWind', windLabel(previousThrow) +
-            (R.SCENES[previousThrow.scene].outdoor ? ' · ' + weatherName(previousThrow) : '')) : '');
+        putText('tt-previous-wind', previousThrow ? t('ttPreviousWind', windLabel(previousThrow)) : '');
         putClass($('tt-wind-icon'), 'is-left', scene.wind < 0);
         // Rare events are announced by a banner over the field for a few seconds at the
         // start of each throw, then it fades so it never hides bins or the flight on a
@@ -452,6 +465,7 @@
         visualRain += R.clamp(scene.rain - visualRain, -.011, .011);
         debris = netCache.world.debris; ball = netCache.ball; trail = netCache.trail; feedback = netCache.feedback;
         result = netCache.result; resultPosition = g.outcome && g.outcome.position;
+        observeFx();
         pendingMatch = result && g.outcome ? g.outcome.match : null;
         time = Math.max(0, (now - g.turnStartedAt) / 1000);
         releaseAt = g.status === 'flight' && !g.shot.timeout ? (g.shot.at - g.originAt) / 1000 : null;
@@ -513,7 +527,9 @@
         if (phase === 'result') {
             resultTime += dt;
             if (isQa()) { if (resultTime >= R.WORLD.resultSeconds) { phase = 'aim'; sync(false); } return; }
-            if (resultTime >= R.WORLD.resultSeconds) {
+            // Bigger baskets hold the result a little longer so their celebration is seen (fx.holdSeconds).
+            observeFx();
+            if (resultTime >= fx.holdSeconds()) {
                 const previousPlayer = match.active;
                 // A timeout has no flight; the player keeps their last real path.
                 if (trail.length > 1) ghosts[previousPlayer] = trail.slice();
@@ -535,6 +551,7 @@
             if (isQa()) qa.live(scene, ball);
             trail.push({ x: ball.x, y: ball.y });
             if (ball.result) finish(ball.result);
+            observeFx();
         } else {
             if (isCpu() && plan) {
                 angle = plan.angle;
@@ -571,6 +588,7 @@
             alpha = R.clamp((target - previousFrame.time) / (worldTime - previousFrame.time), 0, 1);
         }
         view.render({ scene, time: worldTime, visualRain, angle, ball, trail, ghost, reference: isQa() ? qa.baseline() : null, result: isQa() ? null : result, debris, resultPosition, feedback,
+            effects: fx.effects(worldTime), reactions: fx.reactions(worldTime),
             previous: shell && shell.isPlaying() && force !== true ? previousFrame : null, alpha,
             binContents: R.binContents(scene, debris), players: isFree() ? 1 : 2, active: match.active,
             playerLabels: ['P1', match.config.mode === 'cpu' ? 'CPU' : 'P2'],

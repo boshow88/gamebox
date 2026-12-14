@@ -4,8 +4,8 @@
     const AC = root.ArcadeCommon, R = root.TrashTossRules;
     const strings = {
         en: {
-            ttQaName: 'Physics QA', ttQaIntro: 'Start, enter exact angle, power and wind values, then press Test throw. No charging required.', ttQaWeight: 'Weight (g)', ttQaWind: 'Wind (−100 to +100)', ttQaWindShort: 'Wind',
-            ttQaRain: 'Rain', ttQaDry: 'Dry', ttQaEvent: 'Event', ttQaNoEvent: 'None', ttQaFire: 'Test throw', ttQaSweep: 'Compare wind', ttQaClear: 'Clear tests',
+            ttQaName: 'Physics QA', ttQaIntro: 'Start, enter exact angle, power and wind values, then press Test throw. No charging required.', ttQaWindClass: 'Wind class', ttQaWind: 'Wind (−100 to +100)', ttQaWindShort: 'Wind',
+            ttQaEvent: 'Event', ttQaNoEvent: 'None', ttQaFire: 'Test throw', ttQaSweep: 'Compare wind', ttQaClear: 'Clear tests',
             ttQaCollision: 'Bins', ttQaOn: 'On', ttQaOff: 'Off',
             ttQaHud: 'QA data · px / s', ttQaRepeat: 'Repeat numeric throw', ttQaFreeFlight: 'Free flight: ignore bin collisions', ttQaDetails: 'Full diagnostics and test history',
             ttQaHudFree: 'QA · free flight (no bin collisions)', ttQaHudBins: 'QA · bin collisions on',
@@ -20,8 +20,8 @@
             ttQaLiveVx: 'Live vx · px/s', ttQaLiveVy: 'Live vy · px/s', ttQaAx: 'Net ax · px/s²', ttQaAy: 'Net ay · px/s²',
         },
         zh: {
-            ttQaName: '物理QA', ttQaIntro: '開始後輸入角度、力度與風力，按「測試投擲」即可，不必按住蓄力。', ttQaWeight: '重量（g）', ttQaWind: '風力（−100～＋100）', ttQaWindShort: '風力',
-            ttQaRain: '雨量', ttQaDry: '無雨', ttQaEvent: '事件', ttQaNoEvent: '無', ttQaFire: '測試投擲', ttQaSweep: '比較風力', ttQaClear: '清除測試',
+            ttQaName: '物理QA', ttQaIntro: '開始後輸入角度、力度與風力，按「測試投擲」即可，不必按住蓄力。', ttQaWindClass: '怕風程度', ttQaWind: '風力（−100～＋100）', ttQaWindShort: '風力',
+            ttQaEvent: '事件', ttQaNoEvent: '無', ttQaFire: '測試投擲', ttQaSweep: '比較風力', ttQaClear: '清除測試',
             ttQaCollision: '桶碰撞', ttQaOn: '開啟', ttQaOff: '關閉',
             ttQaHud: 'QA數據・px／s', ttQaRepeat: '重投目前數值', ttQaFreeFlight: '自由飛行：忽略垃圾桶碰撞', ttQaDetails: '完整數值與測試紀錄',
             ttQaHudFree: 'QA・自由飛行（無桶碰撞）', ttQaHudBins: 'QA・桶碰撞開啟',
@@ -37,6 +37,7 @@
         },
     };
     for (const locale of ['en', 'zh']) Object.assign(AC.i18n.STRINGS[locale], strings[locale]);
+    const WIND_CLASS_LABELS = { light: 'ttWindLight', normal: 'ttWindNormal', heavy: 'ttWindHeavy' };
     function create(options) {
         const $ = id => document.getElementById(id), t = AC.i18n.t;
         const metrics = new Map(), rows = [], panel = $('tt-qa-metrics');
@@ -56,16 +57,17 @@
             return R.clamp(Number.isFinite(parsed) ? parsed : fallback, min, max);
         }
         function read() {
-            const item = R.ITEMS[$('tt-qa-item').value] ? $('tt-qa-item').value : 'paper', grams = R.ITEMS[item].grams;
-            return { item, grams: number('tt-qa-weight', grams, grams / 4, grams * 4), angle: number('tt-qa-angle', 45, 15, 80),
-                power: number('tt-qa-power', 65, 0, 100), wind: number('tt-qa-wind', 30, -100, 100), rain: number('tt-qa-rain', 0, 0, 1.6), freeFlight: $('tt-qa-freeflight').checked === true,
+            const item = R.ITEMS[$('tt-qa-item').value] ? $('tt-qa-item').value : 'paper';
+            return { item, grams: R.ITEMS[item].grams, angle: number('tt-qa-angle', 45, 15, 80),
+                power: number('tt-qa-power', 65, 0, 100), wind: number('tt-qa-wind', 30, -100, 100), freeFlight: $('tt-qa-freeflight').checked === true,
                 event: ['hurricane', 'tornado'].includes($('tt-qa-event').value) ? $('tt-qa-event').value : null };
         }
         function environment(base, input) {
             const c = input || read();
-            const scene = Object.assign({}, base, { qa: true, event: null, qaEvent: false, freeFlight: c.freeFlight, item: c.item, grams: c.grams, wind: c.wind, rain: c.rain,
-                weather: c.rain > 1 ? 'storm' : c.rain > .3 ? 'rain' : c.rain > 0 ? 'drizzle' : Math.abs(c.wind) > 40 ? 'strong' : 'breeze' });
-            // A forced event replaces the wind/rain inputs exactly as a real event round would.
+            // Rain never changes a flight, so the lab is always dry.
+            const scene = Object.assign({}, base, { qa: true, event: null, qaEvent: false, freeFlight: c.freeFlight, item: c.item, grams: c.grams, wind: c.wind, rain: 0,
+                weather: Math.abs(c.wind) > 40 ? 'strong' : 'breeze' });
+            // A forced event replaces the wind input exactly as a real event round would.
             if (c.event === 'hurricane') Object.assign(scene, { event: 'hurricane', weather: 'hurricane', wind: R.EVENTS.hurricaneWind,
                 rain: R.SCENES[scene.scene].outdoor ? R.EVENTS.hurricaneRain : 0 });
             else if (c.event === 'tornado') Object.assign(scene, { event: 'tornado', qaEvent: true });
@@ -80,7 +82,7 @@
             $('tt-qa-history').replaceChildren();
             for (const row of rows) {
                 const tr = document.createElement('tr');
-                for (const value of [t('tt' + row.item[0].toUpperCase() + row.item.slice(1)), row.grams, row.angle, row.power, row.wind, row.rain, t(row.freeFlight ? 'ttQaOff' : 'ttQaOn'), row.seconds.toFixed(3), row.range.toFixed(2), row.drift.toFixed(2)]) {
+                for (const value of [t('tt' + row.item[0].toUpperCase() + row.item.slice(1)), t(WIND_CLASS_LABELS[R.ITEMS[row.item].wind]), row.angle, row.power, row.wind, t(row.freeFlight ? 'ttQaOff' : 'ttQaOn'), row.seconds.toFixed(3), row.range.toFixed(2), row.drift.toFixed(2)]) {
                     const td = document.createElement('td'); td.textContent = value; tr.appendChild(td);
                 }
                 $('tt-qa-history').appendChild(tr);
@@ -111,19 +113,13 @@
             rows.length = 0; current = null; comparison = null; baseline = null; renderRows();
             for (const key of metricKeys) set(key, NaN);
         }
-        function weightForItem() {
-            const grams = R.ITEMS[$('tt-qa-item').value].grams;
-            $('tt-qa-weight').value = grams; $('tt-qa-weight').min = grams / 4; $('tt-qa-weight').max = grams * 4;
-        }
         function configureScene(scene) {
             currentScene = scene.scene;
             const pool = R.SCENES[currentScene].items, previous = $('tt-qa-item').value;
             const nodes = pool.map(key => { const node = document.createElement('option'); node.value = key; node.textContent = t('tt' + key[0].toUpperCase() + key.slice(1)); return node; });
             $('tt-qa-item').replaceChildren(...nodes);
             $('tt-qa-item').value = pool.includes(previous) ? previous : pool[0];
-            if ($('tt-qa-item').value !== previous) weightForItem();
         }
-        $('tt-qa-item').addEventListener('input', weightForItem);
         $('tt-qa-form').addEventListener('submit', e => { e.preventDefault(); if ($('tt-qa-form').reportValidity()) options.onThrow(read()); });
         $('tt-qa-sweep').addEventListener('click', () => {
             if (!$('tt-qa-form').reportValidity() || $('tt-qa-fire').disabled) return;
