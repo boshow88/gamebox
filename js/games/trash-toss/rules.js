@@ -100,8 +100,8 @@
                 { id: 'small', x: 580, width: 80, height: 88, points: 25 },
             ]),
             actors: Object.freeze([
-                { id: 'mother', // 媽媽：在 10 分桶附近折返，不走到投擲者這一側（原本 minX 256）
-                    minX: 420, maxX: 736, speed: .27,
+                { id: 'mother', // 媽媽：在 10 分桶附近折返，不走到投擲者這一側；另一端走到電視櫃前，不在 25 分桶前徘徊
+                    minX: 420, maxX: 880, speed: .27,   // 原本 256–736；880 讓洗衣籃仍在 960 寬的畫面內
                     y: 0, width: 38, height: 130 },
                 { id: 'baby', // 寶寶
                     minX: 130, maxX: 650, speed: .16,
