@@ -1359,7 +1359,6 @@
                 const b = model.ball.age < .2 && (pose.hold[0] || pose.hold[1])
                     ? Object.assign({}, model.ball, { x: model.ball.x + pose.hold[0], y: model.ball.y - pose.hold[1] }) : model.ball;
                 ctx.fillStyle = '#34544822'; ctx.beginPath(); ctx.ellipse(b.x, W.floor + 3, Math.max(3, 11 - b.y / 80), 3, 0, 0, Math.PI * 2); ctx.fill();
-                circle(b.x, W.floor - b.y, b.radius + 5, '#fff7db88');
                 body(scene, b);
                 if (b.y > W.floor - cameraY - 18) {
                     const x = R.clamp(b.x, cameraX + 18, cameraX + width - 18);
