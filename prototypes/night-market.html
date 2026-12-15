@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="arcade">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+        // Chinese chosen: hide the English placeholder text until the page's own
+        // script has translated it (css/page-transition.css), so a slow first load
+        // never flashes English. Layout is kept; a 2s fallback unhides regardless.
+        try {
+            // First visit: follow the browser's language (the same rule as js/launcher.js).
+            if (localStorage.getItem('gamebox:lang') === null) {
+                var pref = [].concat(navigator.languages || [], navigator.language || []).filter(function (l) { return /^(zh|en)\b/i.test(l); })[0] || 'en';
+                localStorage.setItem('gamebox:lang', JSON.stringify(/^zh/i.test(pref) ? 'zh' : 'en'));
+            }
+            if (JSON.parse(localStorage.getItem('gamebox:lang')) === 'zh') {
+                document.documentElement.lang = 'zh-Hant';
+                document.documentElement.classList.add('i18n-pending');
+                setTimeout(function () { document.documentElement.classList.remove('i18n-pending'); }, 2000);
+            }
+        } catch (e) { /* no storage: English as before */ }
+    </script>
+    <title>Night Market Dash · GameBox</title>
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+    <!-- Hold the first paint until the whole document is parsed, i.e. until the
+         scripts at the end of <body> have built and translated the page, so a slow
+         first load never shows half-built HTML (English text, missing icons and
+         controls) that then jumps. The id is deliberately absent: the hold ends when
+         parsing finishes. Chromium only; other browsers ignore it. -->
+    <link rel="expect" href="#document-parsed" blocking="render">
+    <link rel="stylesheet" href="../css/page-transition.css">
+    <link rel="stylesheet" href="../css/common.css">
+    <link rel="stylesheet" href="../css/arcade.css">
+    <style>
+        body { --game-color: #ff8a3d; }
+        /* Portrait board: as wide as fits, but never taller than the screen below the HUD. */
+        .stage-wrap { max-width: min(480px, calc((100svh - 190px) * 0.6667)); margin: 0 auto; }
+        /* Swipes can start anywhere in this pad, so a gesture never scrolls the page. */
+        .stage-pad { touch-action: none; padding: 8px 8px 40px; user-select: none; -webkit-user-select: none; }
+        .hud { margin-bottom: 4px; }
+    </style>
+</head>
+<body>
+    <div class="game-shell">
+        <header class="game-topbar">
+            <a class="back-link" href="../index.html">
+                <span data-icon="arrow-left" aria-hidden="true"></span>
+                <span data-i18n="menu">Menu</span>
+            </a>
+            <div class="game-title">
+                <span class="game-icon" data-icon="fast-forward" aria-hidden="true"></span>
+                <span data-i18n="nmName">Night Market Dash</span>
+            </div>
+            <div class="lang-toggle" id="lang-toggle" role="radiogroup" data-i18n-aria-label="language">
+                <button type="button" data-lang="en" role="radio" aria-checked="true">EN</button>
+                <button type="button" data-lang="zh" role="radio" aria-checked="false">中</button>
+            </div>
+        </header>
+
+        <div class="hud">
+            <div class="hud-stat accent">
+                <span class="hud-label"><span data-icon="trophy" aria-hidden="true"></span><span data-i18n="score">Score</span></span>
+                <span class="hud-value" id="score">0</span>
+            </div>
+            <div class="hud-stat">
+                <span class="hud-label"><span data-icon="coins" aria-hidden="true"></span><span data-i18n="nmSnacks">Snacks</span></span>
+                <span class="hud-value" id="snacks">0</span>
+            </div>
+            <div class="hud-stat">
+                <span class="hud-label"><span data-icon="trophy" aria-hidden="true"></span><span data-i18n="best">Best</span></span>
+                <span class="hud-value" id="best">0</span>
+            </div>
+        </div>
+
+        <div class="control-row">
+            <span class="spacer"></span>
+            <div class="control-actions">
+                <button class="btn" id="pause-btn" type="button" disabled>
+                    <span data-icon="pause" aria-hidden="true"></span>
+                    <span data-role="pause-label" data-i18n="pause">Pause</span>
+                </button>
+                <button class="btn" id="restart-btn" type="button" disabled>
+                    <span data-icon="rotate-ccw" aria-hidden="true"></span>
+                    <span data-i18n="restart">Restart</span>
+                </button>
+                <button class="btn btn-icon toggle" id="sound-btn" type="button" aria-pressed="true" data-i18n-title="sound" title="Sound">
+                    <span data-role="sound-icon" aria-hidden="true"></span>
+                </button>
+            </div>
+        </div>
+
+        <div class="stage-pad" id="stage-pad">
+        <div class="stage-wrap">
+            <canvas class="stage-canvas drag-stage" id="stage" width="600" height="900"
+                    role="img" aria-label="Night Market Dash play field"></canvas>
+            <div class="overlay" id="overlay" hidden>
+                <div class="overlay-card">
+                    <span class="overlay-badge" id="overlay-badge" aria-hidden="true"></span>
+                    <h2 class="overlay-title" id="overlay-title"></h2>
+                    <p class="overlay-message" id="overlay-message"></p>
+                    <button class="btn btn-primary overlay-btn" id="overlay-btn" type="button"></button>
+                    <p class="overlay-hint" id="overlay-hint"></p>
+                </div>
+            </div>
+        </div>
+        </div>
+
+        <section class="game-footer">
+            <h4 data-i18n="howToPlay">How to play</h4>
+            <ul>
+                <li data-i18n="nmHelp1Html">Run through the night market for as long as you can. <strong>Swipe left / right</strong> to change lanes, <strong>up</strong> to jump, <strong>down</strong> to slide.</li>
+                <li data-i18n="nmHelp2Html">Jump over <strong>parked scooters</strong>, slide under <strong>hanging signs</strong>, and go around <strong>stalls</strong> and <strong>queues</strong>.</li>
+                <li data-i18n="nmHelp3Html">Score is metres run plus 10 per <strong>snack</strong>. Keyboard: arrow keys or WASD · <kbd>P</kbd> pause · <kbd>M</kbd> mute.</li>
+            </ul>
+        </section>
+    </div>
+
+    <script src="../js/shell-core.js"></script>
+    <script src="../js/arcade.js"></script>
+    <script src="../js/games/night-market.js"></script>
+</body>
+</html>
