@@ -418,15 +418,16 @@
                 if (k === 'shifter') {
                     const from = [i - 1, i + 1].filter(j => j >= 0 && j <= 2);
                     addObstacle(k, i - 1, z, { from: G.rng.one(from) - 1 });
-                    // Bait: a gold snack in the lane it is about to slide into.
-                    if (G.rng.float() < 0.5) addSnackLine(i - 1, z - CONFIG.shiftNear - 4, 2, 2.5, null, true);
                 } else addObstacle(k, i - 1, z);
             }
             const vertical = lanes.every(k => k);
 
             // Risk over safety: gold snacks right in front of blockers (grab, then dodge late)
             // or at the top of a scooter jump; ordinary snacks in open lanes are rarer.
-            const blocks = [0, 1, 2].filter(i => isBlock(lanes[i]) && lanes[i] !== 'shifter');
+            // Only bait a blocker whose neighbouring lane is open in the same row: a late
+            // dodge must always have somewhere to go.
+            const blocks = [0, 1, 2].filter(i => isBlock(lanes[i]) && lanes[i] !== 'shifter'
+                && [i - 1, i + 1].some(j => j >= 0 && j <= 2 && !lanes[j]));
             const lows = [0, 1, 2].filter(i => lanes[i] === 'scooter');
             const openLanes = [0, 1, 2].filter(i => !lanes[i]);
             const roll = G.rng.float();
