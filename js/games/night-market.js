@@ -33,37 +33,53 @@
         nmName: 'Night Market Dash',
         nmSnacks: 'Snacks',
         nmReady: 'Night Market Dash',
-        nmIntro: 'Dash through a crowded night market. Dodge the stalls, jump the parked scooters, slide under the hanging signs, and grab snacks on the way.',
+        nmIntro: 'Dash through a crowded night market. Dodge at the last instant and grab the risky gold snacks to raise your multiplier; running head-on into a stall ends the run.',
         nmStartHintHtml: 'Swipe ← → to change lanes, ↑ to jump, ↓ to slide · keyboard: arrow keys',
-        nmOverMsgHtml: (m, s, score) => `You ran <strong>${m}</strong> m and ate <strong>${s}</strong> snacks. Score <strong>${score}</strong>.`,
+        nmOverMsgHtml: (score, m, s, l, h) => `Score <strong>${score}</strong> · ${m} m · ${s} snacks · ${l} late dodges · best multiplier ×${h}`,
         nmOverHintHtml: 'Press <kbd>Space</kbd> or the button to run again.',
         nmAgain: 'Run again',
-        nmNear: 'Close!',
-        nmCombo: (n) => `Combo ×${n}`,
+        nmHeat: 'Multiplier',
+        nmLate: (h) => `Late dodge! ×${h}`,
+        nmCombo: (n, h) => `${n} in a row! ×${h}`,
+        nmCrash: 'Crash!',
+        nmWhyCaught: 'The owner caught you',
+        nmWhyCart: 'Ran into a stall',
+        nmWhyQueue: 'Ran into the queue',
+        nmWhyTruck: 'Ran into a food truck',
+        nmChaseBar: 'Don\'t trip again!',
+        nmDashBar: 'Bubble-tea dash',
         nmChased: 'The owner is after you!',
         nmCaught: 'Caught!',
         nmDash: 'Bubble-tea dash!',
         nmHelp1Html: 'Run through the night market for as long as you can. <strong>Swipe left / right</strong> to change lanes, <strong>up</strong> to jump, <strong>down</strong> to slide.',
         nmHelp2Html: 'Jump over <strong>scooters</strong>, slide under <strong>hanging signs</strong>, go around <strong>stalls</strong> and <strong>queues</strong>, and run up the ramp onto <strong>food trucks</strong>. Bump into something and the <strong>stall owner chases you</strong>: bump again before he gives up and you are caught. A <strong>bubble tea</strong> gives you a dash.',
-        nmHelp3Html: 'Score is metres run plus 10 per <strong>snack</strong>. Keyboard: arrow keys or WASD · <kbd>P</kbd> pause · <kbd>M</kbd> mute.',
+        nmHelp3Html: 'Metres and snacks (gold ones are worth 30) are multiplied by your <strong>multiplier</strong>. It rises with <strong>late dodges</strong> (dodge in the last instant) and snack streaks, and drops back to ×1 when you trip. Head-on into a stall, queue or truck ends the run. Keyboard: arrow keys or WASD · <kbd>P</kbd> pause · <kbd>M</kbd> mute.',
     });
     Object.assign(AC.i18n.STRINGS.zh, {
         nmName: '夜市快跑',
         nmSnacks: '小吃',
         nmReady: '夜市快跑',
-        nmIntro: '在人擠人的夜市裡往前衝。閃過攤車、跳過路邊的機車、滑過低垂的招牌，順手把小吃吃掉。',
+        nmIntro: '在人擠人的夜市裡往前衝。最後一瞬間才閃、冒險吃金色小吃，倍率就會往上衝；正面撞上攤車就結束。',
         nmStartHintHtml: '左右滑換線、上滑跳、下滑滑鏟 · 電腦用方向鍵',
-        nmOverMsgHtml: (m, s, score) => `跑了 <strong>${m}</strong> 公尺，吃了 <strong>${s}</strong> 份小吃，得分 <strong>${score}</strong>。`,
+        nmOverMsgHtml: (score, m, s, l, h) => `得分 <strong>${score}</strong> · ${m} 公尺 · 小吃 ${s} · 極限閃避 ${l} 次 · 最高倍率 ×${h}`,
         nmOverHintHtml: '按 <kbd>空白鍵</kbd> 或按鈕再跑一次。',
         nmAgain: '再跑一次',
-        nmNear: '驚險',
-        nmCombo: (n) => `連擊 ×${n}`,
+        nmHeat: '倍率',
+        nmLate: (h) => `極限閃避！×${h}`,
+        nmCombo: (n, h) => `連吃 ${n} 份！×${h}`,
+        nmCrash: '撞上了！',
+        nmWhyCaught: '被老闆抓到了',
+        nmWhyCart: '正面撞上攤車',
+        nmWhyQueue: '撞進排隊人潮',
+        nmWhyTruck: '撞上餐車',
+        nmChaseBar: '別再絆倒！',
+        nmDashBar: '珍奶衝刺',
         nmChased: '老闆追來了！',
         nmCaught: '被抓到了！',
         nmDash: '珍奶衝刺！',
         nmHelp1Html: '在夜市裡盡量跑遠。<strong>左右滑</strong>換線、<strong>上滑</strong>跳、<strong>下滑</strong>滑鏟。',
         nmHelp2Html: '<strong>跳過</strong>機車、<strong>滑過</strong>低垂的招牌、<strong>繞過</strong>攤車和排隊人潮，還能從斜板跑上<strong>餐車車頂</strong>。撞到東西<strong>老闆會追你</strong>，他放棄前再撞一次就被抓。吃到<strong>珍奶</strong>可以衝刺。',
-        nmHelp3Html: '分數 = 跑的公尺數 + 每份<strong>小吃</strong> 10 分。電腦：方向鍵或 WASD · <kbd>P</kbd> 暫停 · <kbd>M</kbd> 靜音。',
+        nmHelp3Html: '公尺數和小吃（金色的 30 分）都會乘上<strong>倍率</strong>。<strong>極限閃避</strong>（最後一瞬間才閃）和連續吃小吃會提高倍率，絆倒就回到 ×1。正面撞上攤車、人潮或餐車直接結束。電腦：方向鍵或 WASD · <kbd>P</kbd> 暫停 · <kbd>M</kbd> 靜音。',
     });
 
     // =================================================================
@@ -85,9 +101,11 @@
 
         // Speed: v(t) = start + (max - start)·(1 - e^(-t/tau)) metres/sec
         speedStart: 15,
-        speedMax: 32,
-        speedTau: 75,
-        rampSec: 100,          // pattern difficulty reaches 1 after this many seconds
+        speedMax: 29,
+        speedCapSec: 90,       // top speed is reached here and never exceeded
+        // After the cap, difficulty comes in waves instead of more speed:
+        waveSec: 36,           // one wave = a dense climax followed by a calm stretch
+        calmSec: 12,
 
         // Runner
         laneChangeSec: 0.13,   // time to move one lane
@@ -135,8 +153,16 @@
         magnetLanes: 1.6,
 
         snackPoints: 10,
-        nearPoints: 5,
+        goldPoints: 30,        // risky snacks (in front of obstacles, over scooters, on roofs)
         comboWindow: 0.9,      // snacks within this many seconds keep a combo going
+
+        // Heat multiplier: every point is multiplied by it
+        heatMax: 5,
+        lateWindow: 0.25,      // a dodge started this close (seconds) to impact counts as a late dodge
+        lateHeat: 0.5,         // heat per late dodge
+        comboHeat: 0.25,       // heat per 5 snacks in a row
+        heatHoldSec: 5,        // heat starts cooling after this long without a gain…
+        heatCool: 0.15,        // …at this many per second
         crashSec: 0.7,         // caught animation before the game-over panel
     };
     const GRAVITY = 2 * CONFIG.jumpPeak / (CONFIG.jumpUpSec * CONFIG.jumpUpSec);
@@ -151,7 +177,7 @@
         rider:   { w: 0.8,  len: 1.5, h: 0.9, need: 'jump' },     // oncoming, moves toward you
         sign:    { w: 1.25, len: 0.3, bottom: 1.05, need: 'slide' },
         shifter: { w: 1.15, len: 1.6, need: 'around' },            // cart that slides into its lane
-        roof:    { w: 1.15, len: 24, need: 'roof' },               // food truck: ramp in front, run on top
+        roof:    { w: 1.15, len: 12, need: 'roof' },               // food truck; the first of a convoy has a ramp
     };
     const isBlock = k => k === 'cart' || k === 'queue' || k === 'shifter';
 
@@ -176,7 +202,8 @@
         nextRowZ: 0, rowsLeft: 0, firstOfGroup: true,
         roofLane: null, roofEnd: -1,   // food truck being generated: lane and end z
         nextDashT: 0,
-        snacksEaten: 0, bonus: 0, combo: 0, lastSnackT: -9,
+        snacksEaten: 0, points: 0, combo: 0, lastSnackT: -9,
+        heat: 1, maxHeat: 1, lastHeatT: 0, lateDodges: 0, deathReason: null, camLift: 0,
         chase: 0, slowT: 0, graceT: 0, stumbles: 0,
         dash: 0,
         caught: 0,             // >0 while the caught animation plays
@@ -228,11 +255,20 @@
         };
     }
     function speedAt(t) {
-        return CONFIG.speedStart + (CONFIG.speedMax - CONFIG.speedStart) * (1 - Math.exp(-t / CONFIG.speedTau));
+        const f = clamp(t / CONFIG.speedCapSec, 0, 1);
+        return CONFIG.speedStart + (CONFIG.speedMax - CONFIG.speedStart) * (1 - (1 - f) * (1 - f));
     }
-    function score() { return Math.floor(G.dist) + G.snacksEaten * CONFIG.snackPoints + G.bonus; }
+    // Course intensity at time t: d (0..1) drives pattern choice and spacing; calm = breather.
+    function phaseAt(t) {
+        if (t < CONFIG.speedCapSec) return { d: 0.85 * t / CONFIG.speedCapSec, calm: false };
+        const since = t - CONFIG.speedCapSec;
+        const n = Math.floor(since / CONFIG.waveSec), w = since % CONFIG.waveSec;
+        if (w >= CONFIG.waveSec - CONFIG.calmSec) return { d: 0.3, calm: true };
+        return { d: Math.min(1, 0.9 + n * 0.05), calm: false };
+    }
 
-    // Camera follows the runner's lane a little, so the road gently swings.
+    function score() { return Math.floor(G.points); }
+
     function camX() { return G.px * CONFIG.laneX * 0.45; }
 
     // Project a world point (x, y, z relative to the runner) to the screen.
@@ -240,7 +276,7 @@
         const dz = z + CONFIG.camBack;
         if (dz <= 0.3) return null;
         const s = CONFIG.focal / dz;
-        return { x: W / 2 + (x - camX()) * s, y: CONFIG.horizonY + (CONFIG.camHeight - y) * s, s };
+        return { x: W / 2 + (x - camX()) * s, y: CONFIG.horizonY + (CONFIG.camHeight + G.camLift - y) * s, s };
     }
     function fogAlpha(z) {
         const f = CONFIG.drawFar;
@@ -263,7 +299,7 @@
             if (o.kind !== 'roof' || Math.abs(px - o.lane) > 0.5) continue;
             const rel = o.z - G.dist;
             if (rel <= 0 && rel + o.len >= 0) g = Math.max(g, CONFIG.roofH);
-            else if (rel > 0 && rel <= CONFIG.rampLen) g = Math.max(g, CONFIG.roofH * (1 - rel / CONFIG.rampLen));
+            else if (o.ramp && rel > 0 && rel <= CONFIG.rampLen) g = Math.max(g, CONFIG.roofH * (1 - rel / CONFIG.rampLen));
         }
         return g;
     }
@@ -278,14 +314,13 @@
         G.obstacles.push(o);
         return o;
     }
-    function addSnackLine(lane, z0, count, spacing, yFn) {
+    function addSnackLine(lane, z0, count, spacing, yFn, gold) {
         for (let i = 0; i < count; i++) {
             G.snacks.push({ lane, z: z0 + i * spacing, y: yFn ? yFn(i, count) : 0.75,
-                kind: SNACKS[G.rng.int(0, SNACKS.length - 1)], got: false });
+                kind: SNACKS[G.rng.int(0, SNACKS.length - 1)], got: false, gold: !!gold });
         }
     }
 
-    // Pick a row pattern. Returns [lane -1, lane 0, lane 1] kinds, null = open.
     function pickPattern(d) {
         const r = G.rng.float();
         const lanes = [null, null, null];
@@ -316,71 +351,98 @@
         return lanes;
     }
 
+    // A convoy of food trucks: a ramp onto the first, gaps to jump between them,
+    // and now and then a sign over a roof to slide under. Most snacks are up there.
+    function addConvoy(lane, z0, v) {
+        const n = G.rng.int(2, 3);
+        let z = z0;
+        for (let i = 0; i < n; i++) {
+            const len = G.rng.int(10, 15);
+            addObstacle('roof', lane, z, { len, ramp: i === 0 });
+            addSnackLine(lane, z + 1.5, Math.floor(len / 2.5), 2.5, () => CONFIG.roofH + 0.75, true);
+            if (len >= 12 && G.rng.float() < 0.5) addObstacle('sign', lane, z + len * 0.55, { base: CONFIG.roofH });
+            z += len;
+            if (i < n - 1) z += lerp(4, 6, G.rng.float()) * v / 20;   // gap to jump
+        }
+        return z;
+    }
+
     function fillCourse() {
         const ahead = G.dist + CONFIG.drawFar;
         while (G.nextRowZ < ahead) {
             const tAt = G.t + (G.nextRowZ - G.dist) / Math.max(1, G.speed);
             const v = speedAt(tAt);
-            const d = clamp(tAt / CONFIG.rampSec, 0, 1);
+            const ph = phaseAt(tAt);
+            const d = ph.d;
             if (G.rowsLeft <= 0) {
-                // Calm stretch: snacks (and now and then a bubble tea), then a new group.
+                // Short rest between groups: a few snacks (and now and then a bubble tea).
                 const len = CONFIG.restSec * v;
                 const lane = G.rng.int(-1, 1);
                 if (tAt >= G.nextDashT) {
                     G.snacks.push({ lane, z: G.nextRowZ + len * 0.5, y: 0.9, kind: 'boba', got: false });
                     G.nextDashT = tAt + G.rng.int(CONFIG.dashEvery[0], CONFIG.dashEvery[1]);
                 } else {
-                    addSnackLine(lane, G.nextRowZ + v * 0.3, Math.max(4, Math.floor(len / 3.2)), 3.2);
+                    addSnackLine(lane, G.nextRowZ + v * 0.3, 3, 3.2);
                 }
                 G.nextRowZ += len;
                 G.rowsLeft = G.rng.int(CONFIG.groupMin, CONFIG.groupMax);
                 G.firstOfGroup = true;
                 continue;
             }
-            // A group may open with a food truck to run along.
-            if (G.firstOfGroup && tAt > 15 && G.roofEnd < G.nextRowZ && G.rng.float() < CONFIG.roofChance) {
+            if (G.firstOfGroup && tAt > 15 && G.roofEnd < G.nextRowZ && !ph.calm && G.rng.float() < CONFIG.roofChance) {
                 const lane = G.rng.int(-1, 1);
                 const z = G.nextRowZ + CONFIG.rampLen;
-                const len = Math.round(lerp(18, 30, G.rng.float()));
-                addObstacle('roof', lane, z, { len });
-                addSnackLine(lane, z + 2, Math.floor(len / 3), 3, () => CONFIG.roofH + 0.75);
+                const end = addConvoy(lane, z, v);
                 G.roofLane = lane;
-                G.roofEnd = z + len + v * 0.9;   // keep its lane clear for a moment after the drop
+                G.roofEnd = end + v * 0.9;   // keep its lane clear for a moment after the drop
                 G.nextRowZ = z + 4;
                 G.firstOfGroup = false;
             }
-            let lanes = G.firstOfGroup ? [null, null, null] : pickPattern(d);
-            if (G.firstOfGroup) lanes[G.rng.int(0, 2)] = 'cart';   // re-ease after a rest: one simple blocker
+            let lanes;
+            if (ph.calm) {
+                lanes = [null, null, null];
+                if (G.rng.float() < 0.6) lanes[G.rng.int(0, 2)] = G.rng.one(['cart', 'scooter', 'sign']);
+            } else lanes = G.firstOfGroup ? [null, null, null] : pickPattern(d);
+            if (G.firstOfGroup && !ph.calm) lanes[G.rng.int(0, 2)] = 'cart';   // re-ease after a rest
             G.firstOfGroup = false;
             const z = G.nextRowZ;
             if (G.roofEnd >= z - 2 && G.roofLane !== null) {
-                // Beside a food truck: its lane stays clear and at most one ground lane is blocked.
+                // Beside a truck convoy: its lane stays clear on the ground and at most one other lane is blocked.
                 lanes[G.roofLane + 1] = null;
                 const others = [0, 1, 2].filter(i => i !== G.roofLane + 1);
-                if (others.every(i => lanes[i] && lanes[i] !== 'sign' && lanes[i] !== 'scooter' && lanes[i] !== 'rider')) lanes[others[1]] = null;
                 if (others.every(i => lanes[i])) lanes[others[1]] = null;
             }
             for (let i = 0; i < 3; i++) {
                 const k = lanes[i];
                 if (!k) continue;
                 if (k === 'shifter') {
-                    // Slides over from a neighbouring lane that is open in this row.
                     const from = [i - 1, i + 1].filter(j => j >= 0 && j <= 2);
                     addObstacle(k, i - 1, z, { from: G.rng.one(from) - 1 });
+                    // Bait: a gold snack in the lane it is about to slide into.
+                    if (G.rng.float() < 0.5) addSnackLine(i - 1, z - CONFIG.shiftNear - 4, 2, 2.5, null, true);
                 } else addObstacle(k, i - 1, z);
             }
             const vertical = lanes.every(k => k);
 
+            // Risk over safety: gold snacks right in front of blockers (grab, then dodge late)
+            // or at the top of a scooter jump; ordinary snacks in open lanes are rarer.
+            const blocks = [0, 1, 2].filter(i => isBlock(lanes[i]) && lanes[i] !== 'shifter');
+            const lows = [0, 1, 2].filter(i => lanes[i] === 'scooter');
             const openLanes = [0, 1, 2].filter(i => !lanes[i]);
-            if (openLanes.length && G.rng.float() < 0.5) {
-                addSnackLine(G.rng.one(openLanes) - 1, z - v * 0.5, 3, 2.6);
-            } else {
-                const sc = [0, 1, 2].filter(i => lanes[i] === 'scooter');
-                if (sc.length && G.rng.float() < 0.6) addSnackLine(G.rng.one(sc) - 1, z - 1.6, 3, 1.6, (i) => [1.5, 2.1, 1.5][i]);
+            const roll = G.rng.float();
+            if (ph.calm) {
+                if (openLanes.length) addSnackLine(G.rng.one(openLanes) - 1, z - v * 0.6, 4, 2.6);
+            } else if (blocks.length && roll < 0.4) {
+                addSnackLine(G.rng.one(blocks) - 1, z - Math.max(1.2, v * 0.1), 1, 1, null, true);
+            } else if (lows.length && roll < 0.65) {
+                addSnackLine(G.rng.one(lows) - 1, z - 1.2, 3, 1.4, (i) => [1.6, 2.2, 1.6][i], true);
+            } else if (openLanes.length && roll < 0.8) {
+                addSnackLine(G.rng.one(openLanes) - 1, z - v * 0.5, 2, 2.6);
             }
 
             G.rowsLeft--;
             let gap = lerp(CONFIG.gapStart, CONFIG.gapEnd, d) + G.rng.float() * CONFIG.gapJitter;
+            if (ph.calm) gap *= 1.7;
             if (vertical) gap = Math.max(gap, CONFIG.vertGapMin);
             if (lanes.includes('rider')) gap = Math.max(gap, 0.75);
             G.nextRowZ += Math.max(...lanes.map(k => (k ? KINDS[k].len : 0))) + gap * v;
@@ -395,17 +457,33 @@
 
     function grounded() { return G.vy <= 0 && G.y <= groundAt(G.px) + 0.02; }
 
+    // A dodge started in the last instant before impact: remember it, and if the
+    // obstacle then passes without a hit it counts as a late dodge (heat).
+    function markLate(kind, lane) {
+        if (Math.abs(G.px - lane) > 0.3) return;
+        for (const o of G.obstacles) {
+            if (o.hit || o.passed || o.late || o.kind === 'roof') continue;
+            if (Math.abs(lanePos(o) - lane) > 0.5) continue;
+            const closing = G.speed + (o.kind === 'rider' ? CONFIG.riderSpeed : 0);
+            const tt = (o.z - G.dist - CONFIG.bodyHalfLen) / closing;
+            if (tt < -0.03 || tt > CONFIG.lateWindow) continue;
+            const need = KINDS[o.kind].need;
+            if (kind === 'lane' || kind === need) o.late = true;
+        }
+    }
+
     function act(action) {
         if (!shell || shell.state !== 'playing' || G.caught) return;
         AC.audio.unlock();
         if (action === 'left' || action === 'right') {
             const next = clamp(G.lane + (action === 'left' ? -1 : 1), -1, 1);
-            if (next !== G.lane) { G.fromLane = G.lane; G.lane = next; sfx('swish'); }
+            if (next !== G.lane) { markLate('lane', G.lane); G.fromLane = G.lane; G.lane = next; sfx('swish'); }
             return;
         }
         if (action === 'up') {
             if (!grounded()) { bufferAction('up'); return; }
             G.slideT = -1;
+            markLate('jump', G.lane);
             startJump();
         } else if (action === 'down') {
             if (!grounded()) {
@@ -413,9 +491,11 @@
                 bufferAction('down');
                 return;
             }
+            markLate('slide', G.lane);
             startSlide();
         }
     }
+
     function bufferAction(a) { G.buffered = { action: a, until: G.t + CONFIG.bufferSec }; }
     function startJump() { G.vy = JUMP_V; G.y += 0.01; sfx('jump'); }
     function startSlide() { G.slideT = 0; sfx('slide'); }
@@ -481,7 +561,8 @@
         G.flash = Math.max(0, G.flash - dt * 2);
         if (G.caught > 0) {
             G.caught -= dt;
-            if (G.caught <= 0) shell.gameOver({ score: score(), meta: { m: Math.floor(G.dist), snacks: G.snacksEaten } });
+            if (G.caught <= 0) shell.gameOver({ score: score(), meta: { m: Math.floor(G.dist), snacks: G.snacksEaten,
+                lates: G.lateDodges, heat: G.maxHeat, reason: G.deathReason } });
             return;
         }
         G.t += dt;
@@ -490,6 +571,8 @@
         else if (G.slowT > 0) v *= CONFIG.stumbleSlowMul;
         G.speed = v;
         G.dist += v * dt;
+        G.points += v * dt * G.heat;
+        if (G.t - G.lastHeatT > CONFIG.heatHoldSec) G.heat = Math.max(1, G.heat - CONFIG.heatCool * dt);
         G.runPhase += dt * (6 + v * 0.32);
         G.slowT = Math.max(0, G.slowT - dt);
         G.graceT = Math.max(0, G.graceT - dt);
@@ -510,8 +593,10 @@
             if (o.hit) o.knockT = (o.knockT || 0) + dt;
         }
 
-        // Vertical: gravity, ramps and roofs.
+        // Vertical: gravity, ramps and roofs. The camera rises with the ground (not with jumps),
+        // so you can still see ahead from a truck roof.
         const ground = groundAt(G.px);
+        G.camLift += (ground - G.camLift) * Math.min(1, dt * 5);
         if (G.vy > 0 || G.y > ground + 0.001) {
             G.vy -= GRAVITY * dt;
             G.y += G.vy * dt;
@@ -519,7 +604,7 @@
                 G.y = ground; G.vy = 0;
                 if (G.buffered && G.t <= G.buffered.until) {
                     const a = G.buffered.action; G.buffered = null;
-                    if (a === 'up') startJump(); else startSlide();
+                    if (a === 'up') { markLate('jump', G.lane); startJump(); } else { markLate('slide', G.lane); startSlide(); }
                 } else G.buffered = null;
             }
         } else { G.y = ground; G.vy = 0; }
@@ -539,6 +624,12 @@
         G.popups.push({ text, color: color || '#ffe9a8', t: 0, life: big ? 1.0 : 0.5, big: !!big, lane: G.px });
     }
 
+    function addHeat(n) {
+        G.heat = Math.min(CONFIG.heatMax, G.heat + n);
+        G.maxHeat = Math.max(G.maxHeat, G.heat);
+        G.lastHeatT = G.t;
+    }
+
     function collide() {
         const feet = G.y;
         const head = feet + (G.slideT >= 0 ? CONFIG.slideH : CONFIG.standH);
@@ -547,12 +638,12 @@
         for (const o of G.obstacles) {
             const k = KINDS[o.kind];
             const rel = o.z - G.dist;
-            // Passed: near-miss bonus.
             if (!o.passed && rel + o.len < -CONFIG.bodyHalfLen) {
                 o.passed = true;
-                if (o.close && !o.hit && !safe) {
-                    G.bonus += CONFIG.nearPoints;
-                    popup(AC.i18n.t('nmNear') + ' +' + CONFIG.nearPoints, '#7be3ff');
+                if (o.late && !o.hit && !safe) {
+                    addHeat(CONFIG.lateHeat);
+                    G.lateDodges++;
+                    popup(AC.i18n.t('nmLate', G.heat.toFixed(1)), '#7be3ff');
                     sfx('near');
                 }
             }
@@ -561,18 +652,15 @@
             const trim = k.need === 'jump' ? 0.3 : 0;
             if (rel + trim > CONFIG.bodyHalfLen || rel + o.len - trim < -CONFIG.bodyHalfLen) continue;
             const ow = (k.w / 2) / CONFIG.laneX;
-            const gapX = Math.abs(G.px - lanePos(o)) - (half + ow);
-            if (gapX >= 0) {
-                if (gapX < 0.22 && o.kind !== 'roof') o.close = true;
-                continue;
-            }
-            // Vertical clearance
+            if (Math.abs(G.px - lanePos(o)) >= half + ow) continue;
+            const base = o.base || 0;
+            if (base && feet < base - 0.3) continue;   // a sign up on a roof is above you on the ground
             if (o.kind === 'roof') {
                 if (feet >= CONFIG.roofH - 0.3) continue;   // on top (or landing on it)
             } else if (o.kind === 'scooter' || o.kind === 'rider') {
-                if (feet >= k.h) { if (feet - k.h < 0.35) o.close = true; continue; }
+                if (feet >= k.h) continue;
             } else if (o.kind === 'sign') {
-                if (head <= k.bottom) { o.close = true; continue; }
+                if (head <= k.bottom + base) continue;
             }
             if (safe) {
                 if (o.kind !== 'roof') { o.hit = true; o.knockDir = G.px >= lanePos(o) ? -1 : 1; sfx('knock'); G.shake = 5; }
@@ -580,16 +668,25 @@
             }
             const lp = lanePos(o);
             const movingIn = Math.abs(G.px - G.lane) > 0.05 && Math.abs(lp - G.lane) < 0.5 && Math.abs(G.px - lp) > 0.25;
-            if (movingIn || o.kind === 'roof') {
+            // Already alongside it (its front is behind yours) while changing lanes: a side clip.
+            const alongside = Math.abs(G.px - G.lane) > 0.05 && rel < -0.2;
+            if (movingIn || alongside) {
                 // Clipped the side while changing lanes: bounce back where you came from.
                 G.lane = G.fromLane;
                 stumble(null);
                 return;
             }
+            // Head-on into something solid ends the run; small things only trip you.
+            if (isBlock(o.kind)) { o.hit = true; caught(o.kind === 'shifter' ? 'cart' : o.kind); return; }
+            if (o.kind === 'roof') {
+                // Missed the jump across a gap between trucks: you scramble up, but you tripped.
+                stumble(null);
+                G.y = CONFIG.roofH; G.vy = 2;
+                return;
+            }
             stumble(o);
             return;
         }
-        // Snacks (and the magnet during a dash).
         for (const s of G.snacks) {
             if (s.got) continue;
             const rel = s.z - G.dist;
@@ -604,8 +701,12 @@
             G.snacksEaten++;
             G.combo = G.t - G.lastSnackT <= CONFIG.comboWindow ? G.combo + 1 : 0;
             G.lastSnackT = G.t;
-            if (G.combo > 0 && (G.combo + 1) % 5 === 0) popup(AC.i18n.t('nmCombo', G.combo + 1), '#ffd36b');
-            else popup('+' + CONFIG.snackPoints);
+            const pts = s.gold ? CONFIG.goldPoints : CONFIG.snackPoints;
+            G.points += pts * G.heat;
+            if (G.combo > 0 && (G.combo + 1) % 5 === 0) {
+                addHeat(CONFIG.comboHeat);
+                popup(AC.i18n.t('nmCombo', G.combo + 1, G.heat.toFixed(1)), '#ffd36b');
+            } else popup('+' + Math.round(pts * G.heat), s.gold ? '#ffd36b' : '#ffe9a8');
             sfx('snack', G.combo);
         }
     }
@@ -614,10 +715,11 @@
         if (G.graceT > 0) return;
         if (o) { o.hit = true; o.knockDir = G.px >= lanePos(o) ? -1 : 1; }
         G.stumbles++;
-        if (G.chase > 0) { caught(); return; }
+        if (G.chase > 0) { caught('caught'); return; }
         G.chase = CONFIG.chaseSec;
         G.slowT = CONFIG.stumbleSlowSec;
         G.graceT = CONFIG.stumbleGraceSec;
+        G.heat = 1;
         G.shake = 10;
         G.flash = 0.5;
         G.slideT = -1;
@@ -627,12 +729,13 @@
         if (navigator.vibrate) try { navigator.vibrate(40); } catch (e) { /* ignore */ }
     }
 
-    function caught() {
+    function caught(reason) {
         G.caught = CONFIG.crashSec;
+        G.deathReason = reason;
         G.shake = 18;
         G.flash = 1;
         sfx('caught');
-        popup(AC.i18n.t('nmCaught'), '#ff6a5a', true);
+        popup(AC.i18n.t(reason === 'caught' ? 'nmCaught' : 'nmCrash'), '#ff6a5a', true);
         if (navigator.vibrate) try { navigator.vibrate(80); } catch (e) { /* ignore */ }
     }
 
@@ -652,7 +755,10 @@
 
     function updateHud() {
         if (dom.score) dom.score.textContent = AC.format.score(score());
-        if (dom.snacks) dom.snacks.textContent = String(G.snacksEaten);
+        if (dom.snacks) {
+            dom.snacks.textContent = '×' + G.heat.toFixed(1);
+            dom.snacks.style.color = G.heat >= 3 ? '#ff8a3d' : G.heat >= 2 ? '#ffd36b' : '';
+        }
     }
 
     // =================================================================
@@ -669,6 +775,7 @@
         drawLights();
         drawSpeedLines();
         ctx.restore();
+        drawMeters();
         if (G.flash > 0) {
             ctx.fillStyle = `rgba(255,80,60,${G.flash * 0.35})`;
             ctx.fillRect(0, 0, W, H);
@@ -984,12 +1091,12 @@
             if (tl) { ctx.fillStyle = '#ff3b30'; ctx.fillRect(tl.x - 0.12 * tl.s, tl.y - 0.05 * tl.s, 0.24 * tl.s, 0.08 * tl.s); }
         } else if (o.kind === 'sign') {
             // Two poles at the lane edges with a banner hanging between them.
-            const half = k.w / 2;
+            const half = k.w / 2, yb = o.base || 0;
             for (const dx of [-half, half]) {
-                const a = project(x + dx, 0, z0), b = project(x + dx, 2.4, z0);
+                const a = project(x + dx, yb, z0), b = project(x + dx, yb + 2.4, z0);
                 if (a && b) { ctx.strokeStyle = '#8a8a8a'; ctx.lineWidth = Math.max(1, 0.06 * a.s); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
             }
-            const a = project(x - half, 2.15, z0), b = project(x + half, 1.05, z0);
+            const a = project(x - half, yb + 2.15, z0), b = project(x + half, yb + 1.05, z0);
             if (a && b) {
                 const red = o.variant % 2 === 0;
                 ctx.fillStyle = red ? '#c0182b' : '#f5c242';
@@ -1035,6 +1142,7 @@
             quad(project(l, 0.15, rel), project(r, 0.15, rel), project(r, h, rel), project(l, h, rel), '#a8392a');
             const wl = project(x - 0.35, 0.2, rel), wr = project(x + 0.35, 0.2, rel);
             if (wl && wr) { ctx.fillStyle = '#ffe38a'; for (const q of [wl, wr]) { ctx.beginPath(); ctx.arc(q.x, q.y - 0.35 * q.s, 0.09 * q.s, 0, Math.PI * 2); ctx.fill(); } }
+            if (!o.ramp) return;
             const rz = Math.max(rel - CONFIG.rampLen, -CONFIG.camBack + 1);
             const rh = CONFIG.roofH * clamp(1 - (rz - (rel - CONFIG.rampLen)) / CONFIG.rampLen, 0, 1);
             const rw = w * 0.85;
@@ -1134,47 +1242,96 @@
     // The angry stall owner who chases you after a stumble: closes in, then falls back.
     function drawChaser() {
         if (G.chase <= 0 && G.caught <= 0) return;
+        const caughtNow = G.caught > 0 && G.deathReason === 'caught';
+        if (G.caught > 0 && !caughtNow) return;
         let z;
-        if (G.caught > 0) z = lerp(-0.6, -1.5, G.caught / CONFIG.crashSec);
+        if (caughtNow) z = lerp(-0.25, -1.0, G.caught / CONFIG.crashSec);
         else {
             const f = 1 - G.chase / CONFIG.chaseSec;   // 0 just after the stumble → 1 when he gives up
-            z = f < 0.15 ? -1.5 : lerp(-1.5, -3.4, (f - 0.15) / 0.85);
+            z = f < 0.2 ? lerp(-0.9, -0.7, f / 0.2) : lerp(-0.7, -2.6, (f - 0.2) / 0.8);
         }
-        const x = G.px * CONFIG.laneX + 0.55;
+        const side = G.px > 0.2 ? -1 : 1;           // run on the inside so the outer lanes stay clear
+        const x = G.px * CONFIG.laneX + side * (caughtNow ? 0.3 : 0.7);
         const p = project(x, 0, z);
         if (!p) return;
         const s = p.s;
-        const bob = Math.abs(Math.sin(G.runPhase * 1.1)) * 0.06 * s;
-        const top = p.y - 1.75 * s - bob;
+        const ph = G.runPhase * 1.05;
+        const st = Math.sin(ph), bob = Math.abs(Math.cos(ph)) * 0.05 * s;
         ctx.save();
-        // body + apron
-        ctx.fillStyle = '#f2f2f2';
-        roundRect(p.x - 0.3 * s, top + 0.28 * s, 0.6 * s, 0.75 * s, 0.12 * s);
+        ctx.globalAlpha = G.chase > 0 && G.chase < 1 ? G.chase : 1;
+        ctx.translate(p.x, p.y);
+        shadowAt(0, 0, 0.35 * s);
+        // legs: shorts, bare shins, flip-flops, swinging
+        const leg = (dir) => {
+            ctx.save();
+            ctx.translate(dir * 0.1 * s, -0.85 * s - bob);
+            ctx.rotate(dir * st * 0.45);
+            ctx.fillStyle = '#2b3a55'; roundRect(-0.07 * s, 0, 0.14 * s, 0.32 * s, 0.04 * s);
+            ctx.fillStyle = '#d9a77c'; ctx.fillRect(-0.05 * s, 0.3 * s, 0.1 * s, 0.48 * s);
+            ctx.fillStyle = '#2f7fd8'; ctx.fillRect(-0.08 * s, 0.76 * s, 0.17 * s, 0.06 * s);
+            ctx.restore();
+        };
+        leg(-1); leg(1);
+        // body: white tank top, blue apron, a little belly
+        ctx.fillStyle = '#f4f4f4';
+        roundRect(-0.27 * s, -1.5 * s - bob, 0.54 * s, 0.7 * s, 0.14 * s);
         ctx.fillStyle = '#2f7fd8';
-        roundRect(p.x - 0.22 * s, top + 0.48 * s, 0.44 * s, 0.6 * s, 0.06 * s);
-        // head with headband, angry brows
+        roundRect(-0.21 * s, -1.25 * s - bob, 0.42 * s, 0.55 * s, 0.05 * s);
+        ctx.fillStyle = '#ffd36b';
+        ctx.font = `800 ${0.13 * s}px ${font()}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('老闆', 0, -1.0 * s - bob);
+        // arms: one pumping, one raising a spatula
+        ctx.strokeStyle = '#d9a77c'; ctx.lineCap = 'round'; ctx.lineWidth = 0.09 * s;
+        ctx.beginPath(); ctx.moveTo(0.25 * s, -1.4 * s - bob); ctx.lineTo(0.36 * s, -1.05 * s - bob + st * 0.08 * s); ctx.stroke();
+        const wave = Math.sin(ph * 1.6) * 0.3;
+        ctx.save();
+        ctx.translate(-0.25 * s, -1.4 * s - bob);
+        ctx.rotate(-0.5 + wave);
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-0.1 * s, -0.36 * s); ctx.stroke();
+        ctx.strokeStyle = '#6b4a2a'; ctx.lineWidth = 0.035 * s;
+        ctx.beginPath(); ctx.moveTo(-0.1 * s, -0.36 * s); ctx.lineTo(-0.14 * s, -0.62 * s); ctx.stroke();
+        ctx.fillStyle = '#c8c8c8'; ctx.fillRect(-0.24 * s, -0.82 * s, 0.2 * s, 0.22 * s);
+        ctx.restore();
+        // head: headband, angry brows, open shouting mouth
+        const hy = -1.68 * s - bob;
         ctx.fillStyle = '#e0b08a';
-        ctx.beginPath(); ctx.arc(p.x, top + 0.14 * s, 0.16 * s, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#d8262b';
-        ctx.fillRect(p.x - 0.17 * s, top + 0.02 * s, 0.34 * s, 0.05 * s);
+        ctx.beginPath(); ctx.arc(0, hy, 0.17 * s, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#2a1a10';
+        ctx.beginPath(); ctx.arc(0, hy - 0.04 * s, 0.17 * s, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
+        ctx.fillStyle = '#d8262b'; ctx.fillRect(-0.18 * s, hy - 0.1 * s, 0.36 * s, 0.05 * s);
         ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = Math.max(1, 0.025 * s);
         ctx.beginPath();
-        ctx.moveTo(p.x - 0.1 * s, top + 0.1 * s); ctx.lineTo(p.x - 0.03 * s, top + 0.13 * s);
-        ctx.moveTo(p.x + 0.1 * s, top + 0.1 * s); ctx.lineTo(p.x + 0.03 * s, top + 0.13 * s);
+        ctx.moveTo(-0.11 * s, hy - 0.01 * s); ctx.lineTo(-0.03 * s, hy + 0.03 * s);
+        ctx.moveTo(0.11 * s, hy - 0.01 * s); ctx.lineTo(0.03 * s, hy + 0.03 * s);
         ctx.stroke();
-        // raised spatula
-        const wave = Math.sin(G.runPhase * 1.6) * 0.25;
-        ctx.save();
-        ctx.translate(p.x - 0.3 * s, top + 0.4 * s);
-        ctx.rotate(-0.6 + wave);
-        ctx.strokeStyle = '#e0b08a'; ctx.lineWidth = 0.09 * s; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-0.05 * s, -0.35 * s); ctx.stroke();
-        ctx.strokeStyle = '#555'; ctx.lineWidth = 0.03 * s;
-        ctx.beginPath(); ctx.moveTo(-0.05 * s, -0.35 * s); ctx.lineTo(-0.08 * s, -0.6 * s); ctx.stroke();
-        ctx.fillStyle = '#b8b8b8';
-        ctx.fillRect(-0.16 * s, -0.78 * s, 0.16 * s, 0.2 * s);
+        ctx.fillStyle = '#6a1010';
+        ctx.beginPath(); ctx.ellipse(0, hy + 0.09 * s, 0.05 * s, (0.035 + 0.03 * Math.abs(st)) * s, 0, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
-        ctx.restore();
+    }
+    function shadowAt(x, y, w) {
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath(); ctx.ellipse(x, y, w, w * 0.28, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Screen-space danger and dash meters (drawn over the scene, unaffected by shake).
+    function drawMeters() {
+        if (G.chase > 0 && G.caught <= 0) {
+            const k = 0.35 + 0.25 * Math.abs(Math.sin(G.t * 6));
+            const g = ctx.createRadialGradient(W / 2, H * 0.55, H * 0.35, W / 2, H * 0.55, H * 0.75);
+            g.addColorStop(0, 'rgba(255,40,40,0)'); g.addColorStop(1, `rgba(255,40,40,${k})`);
+            ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+            bar(G.chase / CONFIG.chaseSec, '#ff5a4a', AC.i18n.t('nmChaseBar'));
+        } else if (G.dash > 0) {
+            bar(G.dash / CONFIG.dashSec, '#ffd36b', AC.i18n.t('nmDashBar'));
+        }
+    }
+    function bar(f, color, label) {
+        const w = 300, h = 12, x = (W - w) / 2, y = 22;
+        ctx.fillStyle = 'rgba(0,0,0,0.5)'; roundRect(x - 4, y - 4, w + 8, h + 8, 10);
+        ctx.fillStyle = color; roundRect(x, y, Math.max(h, w * clamp(f, 0, 1)), h, 6);
+        ctx.font = `800 18px ${font()}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.strokeText(label, W / 2, y + h + 8);
+        ctx.fillStyle = color; ctx.fillText(label, W / 2, y + h + 8);
     }
 
     const SKIN = ['#f1c7a0', '#d9a77c', '#b8835b', '#f5d6b8'];
@@ -1224,6 +1381,13 @@
         // glow
         ctx.fillStyle = 'rgba(255,220,120,0.25)';
         ctx.beginPath(); ctx.arc(p.x, p.y, 0.32 * s, 0, Math.PI * 2); ctx.fill();
+        if (sn.gold) {
+            const pulse = 1 + Math.sin(G.t * 10 + sn.z) * 0.1;
+            ctx.strokeStyle = 'rgba(255,211,107,0.9)'; ctx.lineWidth = Math.max(1.5, 0.035 * s);
+            ctx.beginPath(); ctx.arc(p.x, p.y, 0.36 * s * pulse, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = 'rgba(255,200,80,0.3)';
+            ctx.beginPath(); ctx.arc(p.x, p.y, 0.42 * s * pulse, 0, Math.PI * 2); ctx.fill();
+        }
         if (sn.kind === 'boba') {           // bubble-tea dash pickup: big, glowing, pulsing
             const pulse = 1 + Math.sin(G.t * 8) * 0.08;
             ctx.fillStyle = 'rgba(255,211,107,0.35)';
@@ -1360,12 +1524,12 @@
                 button: AC.i18n.t('play'), hint: AC.i18n.t('nmStartHintHtml') };
         }
         if (state === 'over') {
-            const m = (result && result.meta && result.meta.m) || 0;
-            const sn = (result && result.meta && result.meta.snacks) || 0;
-            let msg = AC.i18n.t('nmOverMsgHtml', AC.format.score(m), sn, AC.format.score(result ? result.score : 0));
+            const m = (result && result.meta) || {};
+            const title = AC.i18n.t({ caught: 'nmWhyCaught', cart: 'nmWhyCart', queue: 'nmWhyQueue', roof: 'nmWhyTruck' }[m.reason] || 'gameOver');
+            let msg = AC.i18n.t('nmOverMsgHtml', AC.format.score(result ? result.score : 0), AC.format.score(m.m || 0),
+                m.snacks || 0, m.lates || 0, (m.heat || 1).toFixed(1));
             if (result && result.isNewBest) msg += ` <strong>${AC.i18n.t('newBest')}</strong>`;
-            return { badge: 'skull', title: AC.i18n.t('gameOver'), message: msg,
-                button: AC.i18n.t('nmAgain'), hint: AC.i18n.t('nmOverHintHtml') };
+            return { badge: 'skull', title, message: msg, button: AC.i18n.t('nmAgain'), hint: AC.i18n.t('nmOverHintHtml') };
         }
         return {};
     }
@@ -1380,7 +1544,8 @@
             rowsLeft: G.rng.int(CONFIG.groupMin, CONFIG.groupMax), firstOfGroup: true,
             roofLane: null, roofEnd: -1,
             nextDashT: G.rng.int(CONFIG.dashEvery[0] - 10, CONFIG.dashEvery[1] - 10),
-            snacksEaten: 0, bonus: 0, combo: 0, lastSnackT: -9,
+            snacksEaten: 0, points: 0, combo: 0, lastSnackT: -9,
+            heat: 1, maxHeat: 1, lastHeatT: 0, lateDodges: 0, deathReason: null, camLift: 0,
             chase: 0, slowT: 0, graceT: 0, stumbles: 0, dash: 0,
             caught: 0, shake: 0, flash: 0, runPhase: 0,
         });
