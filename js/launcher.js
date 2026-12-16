@@ -40,6 +40,12 @@
             tags: ['action', 'multi'],
         },
         {
+            // Early 2D version. The page stays under prototypes/, so it has no play counter.
+            id: 'night-market', theme: 'arcade', icon: 'fast-forward', color: '#ff8a3d', wip: true,
+            href: './prototypes/night-market.html',
+            tags: ['action'],
+        },
+        {
             id: 'rune-stones', theme: 'arcade', icon: 'stone', color: '#86cfc6',
             href: './games/rune-stones.html',
             tags: ['puzzle', 'timeattack', 'multi'],
@@ -256,6 +262,9 @@
             'trash-toss_tagline': 'Find your angle. Make the toss.',
             'trash-toss_body': 'Aim, hold to charge, and toss past moving obstacles.',
             ttRecArena: 'Street arena', ttRecCpu: 'Vs CPU', ttRecOffice: 'Office', ttRecPark: 'Park', ttRecConstruction: 'Construction', ttRecLiving: 'Living room',
+            'night-market_name': 'Night Market Dash',
+            'night-market_tagline': 'Swipe, jump, slide, keep running.',
+            'night-market_body': 'A three-lane run through a night market: dodge scooters and stalls, grab snacks, and do not let the stall owner catch you.',
             'beam_name': 'Beam',
             'beam_tagline': 'Memorise mirrors, trace the laser.',
             'beam_body': 'Mirrors appear then vanish; a laser fires in and you tap where it exits in time.',
@@ -426,6 +435,9 @@
             'trash-toss_tagline': '找準角度，蓄力入桶。',
             'trash-toss_body': '調整角度，按住蓄力，避開人物與飛鳥，把垃圾丟進桶裡。',
             ttRecArena: '街頭競技場', ttRecCpu: '挑戰電腦', ttRecOffice: '辦公室', ttRecPark: '公園', ttRecConstruction: '工地', ttRecLiving: '客廳',
+            'night-market_name': '夜市快跑',
+            'night-market_tagline': '換道、跳躍、滑鏟，一路跑下去。',
+            'night-market_body': '在三線道的夜市裡狂奔：閃過機車和攤車、沿路拿小吃，別被攤販老闆追上。',
             'beam_name': '追光',
             'beam_tagline': '記住鏡子，追蹤雷射。',
             'beam_body': '鏡子出現後消失，雷射射入，在時間內點出它射出的邊界位置。',
@@ -503,6 +515,8 @@
         user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
         image: '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
         crown: '<path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/>',
+        // lucide: fast-forward (Night Market Dash); mirror of js/arcade.js
+        'fast-forward': '<polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/>',
         zap: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
         // lucide: combine (Sumbreak); mirror of js/puzzle.js
         combine: '<path d="M14 3a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1"/><path d="M19 3a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1"/><path d="m7 15 3 3"/><path d="m7 21 3-3H5a2 2 0 0 1-2-2v-2"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="3" width="7" height="7" rx="1"/>',
