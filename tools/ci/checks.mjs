@@ -126,6 +126,7 @@ export const CHECKS = [
     { group: 'browser', ms: 5200, cmd: ['tools/auth-startup-browser-audit.js', '$CHROME'] },
     { group: 'browser', ms: 1200, cmd: ['tools/trash-toss/records-browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 4000, cmd: ['tools/trash-toss/render-browser-check.js', '$CHROME'] },
+    { group: 'browser', ms: 2000, cmd: ['tools/night-market-browser-check.js', '$CHROME'] },
 
     // ---- Firebase emulators (one CI job per group, checks run one at a time) -----
     { group: 'firestore', ms: 3700, cmd: ['tools/feedback-rules-check.mjs'] },

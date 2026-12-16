@@ -33,12 +33,75 @@
     <link rel="stylesheet" href="../css/common.css">
     <link rel="stylesheet" href="../css/arcade.css">
     <style>
-        body { --game-color: #ff8a3d; }
-        /* Portrait board: as wide as fits, but never taller than the screen below the HUD. */
-        .stage-wrap { max-width: min(480px, calc((100svh - 190px) * 0.6667)); margin: 0 auto; }
-        /* Swipes can start anywhere in this pad, so a gesture never scrolls the page. */
-        .stage-pad { touch-action: none; padding: 8px 8px 40px; user-select: none; -webkit-user-select: none; }
-        .hud { margin-bottom: 4px; }
+        body { --game-color: #ffbe56; background: radial-gradient(ellipse at top, #342044, #121027 60%); }
+        .game-shell { max-width: 526px; padding: 12px 12px 30px; }
+        .game-topbar { gap: 5px; margin-bottom: 12px; }
+        .game-title { font-size: clamp(14px,4.2vw,20px); color: #ffe6bf; }
+        .game-title .game-icon { display: none; }
+        .hud { margin-bottom: 7px; gap: 5px; }
+        .hud-stat { flex: 1; padding: 5px 10px; border-color: #524267; background: #261e40; }
+        .hud-stat .hud-label { color: #c6badf; }
+        .hud-stat .hud-value { font-size: 1rem; }
+        .control-row { flex-direction: row; align-items: center; flex-wrap: nowrap; margin: 0 0 8px; }
+        .control-actions { gap: 5px; width: auto; }
+        .control-actions .btn { padding: 7px 9px; font-size: 13px; white-space: nowrap; }
+        #route { font-weight: 700; font-size: .81rem; flex: 1; color: #8af6df; }
+        .stage-pad { user-select: none; -webkit-user-select: none; }
+        .stage-wrap { max-width: min(100%, max(267px, (100svh - 183px) * .6667)); margin: auto; border: 1px solid #624978; container-type: inline-size; }
+        #status { position: absolute; bottom: 0; left: 0; right: 0; padding: 10% 4% 3%;
+            display: flex; align-items: end; justify-content: space-between; color: #fff2cc;
+            background: linear-gradient(transparent,#100d2de8); font-weight: bold; font-size: clamp(11px,3.4cqw,16px); pointer-events: none; }
+        .stage-wrap:has([data-view="idle"]:not([hidden])) #status { display: none; }
+        #build { color: #7ef6db; font-size: .89em; text-align: right; }
+        .overlay { padding: 4%; backdrop-filter: none; touch-action: pan-y; }
+        .overlay-card { background: #211938f7; border-color: #805070; gap: 12px; padding: 6%; }
+        .overlay-title { color: #ffe5aa; }
+        .overlay-message { color: #eee4ff; font-size: clamp(13px,3.95cqw,16px); }
+        .overlay-hint { color: #dacff1; line-height: 1.4; }
+        .overlay-btn { border: 2px solid #fff1b1; background: linear-gradient(#ffdb6a, #ff9740); color: #42192d;
+            box-shadow: 0 4px #bd453e, 0 7px #281835; font-weight: 900; border-radius: 30px; min-width: 58%; }
+        .overlay-btn:hover { background: #ffda7c; }
+        [data-view="idle"] { padding: 0; background: linear-gradient(transparent 70%, #140f33ed); }
+        [data-view="idle"] .overlay-card { padding: 0 3% 4%; height: 100%; border: none; max-width: none; gap: 2%;
+            background: none; box-shadow: none; }
+        [data-view="idle"] .overlay-title { margin-top: 19%; font-size: 8.4cqw; line-height: 1.1; font-weight: 1000;
+            color: #fff3af; paint-order: stroke fill; -webkit-text-stroke: .95cqw #49153b;
+            text-shadow: 0 1cqw #e35345, 0 1.5cqw #3c1539; transform: rotate(-4deg); }
+        :lang(zh-Hant) [data-view="idle"] .overlay-title { font-size: 15cqw; letter-spacing: .045em; }
+        [data-view="idle"] .overlay-message { color: #fff4d5; background: #26153aeb; border: 1px solid #ffb86a; border-radius: 20px;
+            font-weight: 700; padding: 1% 4%; font-size: 3.6cqw; }
+        [data-view="idle"] .overlay-btn { margin-top: auto; padding: 2.6% 6%; font-size: 5.1cqw; }
+        [data-view="idle"] .overlay-hint { color: white; font-size: 3.6cqw; font-weight: 700; }
+        [data-view="idle"] .overlay-badge, [data-view="choice"] :is(.overlay-badge,.overlay-btn), #choices { display: none; }
+        [data-view="choice"] #choices { display: grid; gap: 7px; width: 100%; }
+        [data-view="choice"] .overlay-card { padding: 4%; gap: 8px; }
+        [data-view="choice"] .overlay-title { font-size: 6cqw; }
+        .choice { display: block; text-align: left; padding: 8px 12px; font-size: clamp(12px,3.6cqw,16px);
+            line-height: 1.4; background: #372950; color: #f6eeff; border-color: #6d5788; }
+        .choice strong { display: block; font-size: 1.15em; color: #7ff4da; }
+        .choice.keep, .choice.exit { text-align: center; padding: 11px 4px; }
+        .choice.exit { background: #ffbd5d; color: #341731; font-weight: 800; }
+        @container (max-width: 320px) {
+            [data-view="choice"] { padding: 2%; }
+            [data-view="choice"] .overlay-card { gap: 5px; padding: 3%; }
+            [data-view="choice"] .overlay-message, [data-view="choice"] .overlay-hint { font-size: 12px; line-height: 1.3; }
+            [data-view="choice"] #choices { gap: 5px; }
+            .choice { padding: 6px 9px; line-height: 1.3; }
+            .choice.keep, .choice.exit { padding: 9px 4px; }
+        }
+        @media (max-width: 480px) {
+            :lang(en) .game-title { display: none; }
+            :lang(en) #route { font-size: 12px; }
+            :lang(en) .control-actions .btn [data-icon] { display: none; }
+        }
+        @media (max-width: 370px) {
+            .game-shell { padding: 7px; }
+            .game-title { font-size: 12px; }
+            .control-actions .btn { padding-inline: 6px; }
+            .control-actions .btn [data-icon] { display: none; }
+            .hud-stat { padding-inline: 6px; }
+            .hud-stat .hud-value { font-size: .85rem; }
+        }
     </style>
 </head>
 <body>
@@ -74,7 +137,7 @@
         </div>
 
         <div class="control-row">
-            <span class="spacer"></span>
+            <span id="route"></span>
             <div class="control-actions">
                 <button class="btn" id="pause-btn" type="button" disabled>
                     <span data-icon="pause" aria-hidden="true"></span>
@@ -94,11 +157,13 @@
         <div class="stage-wrap">
             <canvas class="stage-canvas drag-stage" id="stage" width="600" height="900"
                     role="img" aria-label="Night Market Dash play field"></canvas>
+            <div id="status"><span id="vouchers"></span><span id="build"></span></div>
             <div class="overlay" id="overlay" hidden>
                 <div class="overlay-card">
                     <span class="overlay-badge" id="overlay-badge" aria-hidden="true"></span>
                     <h2 class="overlay-title" id="overlay-title"></h2>
                     <p class="overlay-message" id="overlay-message"></p>
+                    <div id="choices"></div>
                     <button class="btn btn-primary overlay-btn" id="overlay-btn" type="button"></button>
                     <p class="overlay-hint" id="overlay-hint"></p>
                 </div>
@@ -112,12 +177,14 @@
                 <li data-i18n="nmHelp1Html">Run through the night market for as long as you can. <strong>Swipe left / right</strong> to change lanes, <strong>up</strong> to jump, <strong>down</strong> to slide.</li>
                 <li data-i18n="nmHelp2Html">Jump over <strong>parked scooters</strong>, slide under <strong>hanging signs</strong>, and go around <strong>stalls</strong> and <strong>queues</strong>.</li>
                 <li data-i18n="nmHelp3Html">Score is metres run plus 10 per <strong>snack</strong>. Keyboard: arrow keys or WASD · <kbd>P</kbd> pause · <kbd>M</kbd> mute.</li>
+                <li data-i18n="nmHelp4Html"></li>
             </ul>
         </section>
     </div>
 
     <script src="../js/shell-core.js"></script>
     <script src="../js/arcade.js"></script>
+    <script src="../js/games/night-market-art.js"></script>
     <script src="../js/games/night-market.js"></script>
 </body>
 </html>
