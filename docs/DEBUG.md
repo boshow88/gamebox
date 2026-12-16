@@ -831,7 +831,8 @@ loaded) and drives headless Chrome over its debugging protocol. It first compare
 the toolbar, action row, status row and the blocks under the board with Tango's. It
 then covers mouse tap-tap and drag (drags that overshoot their target, drift sideways
 or stop short of it still merge into it; a drag away from every partner merges
-nothing; one released on its own cell is a tap), keyboard, Ctrl+Z, reset, the toggling hint (pair
+nothing; one brought back to its own cell leaves the selection as it was, with no
+target highlighted), keyboard, Ctrl+Z, reset, the toggling hint (pair
 tiles named by position, red rings exactly when the text mentions them), the
 lost-position hint, the dead-end warning, the solution overlay, win, undo out of a
 win, New Game, and Hard serving one of its shapes. For the overlay it checks that every merge is

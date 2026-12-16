@@ -713,9 +713,8 @@
             return;
         }
         if (!cancelled && d.over != null && R.canMerge(current(), d.from, d.over)) { state.drag = null; merge(d.from, d.over); return; }
+        // Brought back to its own cell or pointing at no partner: as if it never happened.
         cancelDrag();
-        // Released back on its own cell: the same as tapping it.
-        if (!cancelled && d.over === d.from) { select(d.prior === d.from ? null : d.from); return; }
         if (d.prior == null) say('sumbreakCancelled'); else say('sumbreakSelected', label(current().cells[d.prior]));
         sync();
     }

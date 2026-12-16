@@ -2322,8 +2322,9 @@ before the drag. A drag picks its target by direction, not by the cell under the
 finger, which overshoots and drifts on phones: once it is a third of a cell from the
 tile's centre, the target is the neighbour it can merge into whose direction is
 nearest the drag's, within 60°, however far past it the finger goes, and the lifted
-tile slides toward that target, at most onto it. Back within a third of a cell, the
-release counts as a tap; pointing at no partner, it merges nothing.
+tile slides toward that target, at most onto it. Released back within a third of a
+cell, or pointing at no partner, the drag leaves the board and selection as they were
+before it (a press that moves less than `DRAG_PX` is a tap).
 
 ## Logging
 

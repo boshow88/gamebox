@@ -436,10 +436,19 @@ function connect(wsUrl) {
         assert.equal(await live(), 'Selection cleared.');
         {
             const a = await point(m0.from), b = await point(m0.to);
-            await mouse('mouseMoved', a); await mouse('mousePressed', a, true);
-            await mouse('mouseMoved', { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, true);
-            await mouse('mouseMoved', a, true); await mouse('mouseReleased', a);
-            assert.equal(await count('#board .sumbreak-tile.selected'), 1, 'a drag released on its own cell acts as a tap');
+            const dragBack = async () => {
+                await mouse('mouseMoved', a); await mouse('mousePressed', a, true);
+                await mouse('mouseMoved', { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, true);
+                await mouse('mouseMoved', a, true); await mouse('mouseReleased', a);
+            };
+            await dragBack();
+            assert.equal(await count('#board .sumbreak-tile.selected'), 0, 'a drag brought back to its own cell leaves nothing selected');
+            assert.equal(await count('#board .sumbreak-target'), 0, 'and no target highlighted');
+            assert.equal(await count('#board .sumbreak-tile.dim'), 0, 'and nothing dimmed');
+            assert.equal(await live(), 'Selection cleared.');
+            await click(m0.from);
+            await dragBack();
+            assert.equal(await count('#board .sumbreak-tile.selected'), 1, 'it keeps a selection made before it');
             await click(m0.from);
             assert.equal(await count('#board .sumbreak-tile.selected'), 0);
         }
