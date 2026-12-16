@@ -676,13 +676,34 @@
         if (d.inert) return;
         const b = current(), p = svgPoint(e), o = centre(b, d.from), reach = CELL + GAP;
         if (!p) return;
-        // At most one cell away, and never past the board edge.
-        const W = b.cols * (CELL + GAP) + GAP, H = b.rows * (CELL + GAP) + GAP;
-        d.dx = Math.max(-reach, CELL / 2 - o.x, Math.min(reach, W - CELL / 2 - o.x, p.x - o.x));
-        d.dy = Math.max(-reach, CELL / 2 - o.y, Math.min(reach, H - CELL / 2 - o.y, p.y - o.y));
-        d.over = cellAt(e);
+        const vx = p.x - o.x, vy = p.y - o.y, dist = Math.hypot(vx, vy);
+        d.over = dist < reach / 3 ? d.from : aim(b, d.from, vx, vy, dist);
+        if (d.over != null && d.over !== d.from) {
+            // Locked on: the tile slides toward its target, at most onto it.
+            const t = centre(b, d.over), ux = (t.x - o.x) / reach, uy = (t.y - o.y) / reach;
+            const along = Math.max(0, Math.min(reach, vx * ux + vy * uy));
+            d.dx = ux * along;
+            d.dy = uy * along;
+        } else {
+            // At most one cell away, and never past the board edge.
+            const W = b.cols * (CELL + GAP) + GAP, H = b.rows * (CELL + GAP) + GAP;
+            d.dx = Math.max(-reach, CELL / 2 - o.x, Math.min(reach, W - CELL / 2 - o.x, vx));
+            d.dy = Math.max(-reach, CELL / 2 - o.y, Math.min(reach, H - CELL / 2 - o.y, vy));
+        }
         render();
     });
+    // The neighbour a drag by (vx, vy) from `from` points at: of those it can merge into, the one
+    // whose direction is nearest the drag's, within 60°, however far past it or askew the finger
+    // goes. Fingers overshoot and drift, so the cell under the finger is not asked.
+    function aim(b, from, vx, vy, dist) {
+        const o = centre(b, from);
+        let best = null, bestCos = 0.5;
+        for (const j of targetsOf(b, from)) {
+            const t = centre(b, j), cos = ((t.x - o.x) * vx + (t.y - o.y) * vy) / ((CELL + GAP) * dist);
+            if (cos > bestCos) { best = j; bestCos = cos; }
+        }
+        return best;
+    }
     function endPointer(e, cancelled) {
         const d = state.drag;
         if (!d || d.id !== e.pointerId) return;

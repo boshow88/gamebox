@@ -2318,7 +2318,12 @@ is briefly re-selected, as in Unshackle. A capture listener on New
 Game catches generation failures without changing the shared shell. Tiles use an
 outer `translate` group and an inner animated group, because `transform-box` is
 unreliable on nested SVG. A drag that does not merge restores the selection from
-before the drag.
+before the drag. A drag picks its target by direction, not by the cell under the
+finger, which overshoots and drifts on phones: once it is a third of a cell from the
+tile's centre, the target is the neighbour it can merge into whose direction is
+nearest the drag's, within 60°, however far past it the finger goes, and the lifted
+tile slides toward that target, at most onto it. Back within a third of a cell, the
+release counts as a tap; pointing at no partner, it merges nothing.
 
 ## Logging
 

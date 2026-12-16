@@ -52,8 +52,13 @@ function pickPuzzle() {
         }
         if (lonely === undefined || !losing || !dead) continue;
         const solution = solver.solve(start), m0 = solution[0];
-        const far = R.tiles(start).find((i) => i !== m0.from && !R.neighbors(start, m0.from).includes(i));
-        return { p, start, solver, lonely, losing, dead, solution, far };
+        // A direction (rows, cols) pointing away from every merge the first tile could make.
+        const at = (i) => [Math.floor(i / start.cols), i % start.cols], [r0, c0] = at(m0.from);
+        const aims = R.neighbors(start, m0.from).filter((j) => R.canMerge(start, m0.from, j)).map((j) => [at(j)[0] - r0, at(j)[1] - c0]);
+        const away = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [-1, 1], [1, -1], [1, 1]]
+            .find(([dr, dc]) => aims.every(([ar, ac]) => (dr * ar + dc * ac) / Math.hypot(dr, dc) <= 0.45));
+        if (!away) continue;
+        return { p, start, solver, lonely, losing, dead, solution, away };
     }
     throw new Error('No suitable seed');
 }
@@ -307,21 +312,27 @@ function connect(wsUrl) {
             type, x: p.x, y: p.y, button: held || type !== 'mouseMoved' ? 'left' : 'none', buttons: held ? 1 : 0, clickCount: type === 'mouseMoved' ? 0 : 1,
         });
         const click = async (i) => { const p = await point(i); await mouse('mouseMoved', p); await mouse('mousePressed', p, true); await mouse('mouseReleased', p); };
-        const drag = async (from, to, during) => {
-            const a = await point(from), b = await point(to);
+        const dragPath = async (a, b, during) => {
             await mouse('mouseMoved', a); await mouse('mousePressed', a, true);
             for (let k = 1; k <= 6; k++) await mouse('mouseMoved', { x: a.x + ((b.x - a.x) * k) / 6, y: a.y + ((b.y - a.y) * k) / 6 }, true);
             if (during) await during();
             await mouse('mouseReleased', b);
         };
+        const drag = async (from, to, during) => dragPath(await point(from), await point(to), during);
+        // The screen point `rows` and `cols` cells (fractions allowed) from the centre of cell i.
+        const offset = async (i, rows, cols) => {
+            const a = await point(i), n = await point(i % shape.cols ? i - 1 : i + 1), pitch = Math.abs(n.x - a.x);
+            return { x: a.x + cols * pitch, y: a.y + rows * pitch };
+        };
+        const dragBy = async (from, rows, cols) => dragPath(await point(from), await offset(from, rows, cols));
         const touch = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p.x, y: p.y, id: 1, radiusX: 4, radiusY: 4, force: 1 }] : [] });
         const tapTouch = async (i) => { const p = await point(i); await touch('touchStart', p); await touch('touchEnd'); await pause(30); };
-        const dragTouch = async (from, to) => {
-            const a = await point(from), b = await point(to);
+        const dragTouchPath = async (a, b) => {
             await touch('touchStart', a);
             for (let k = 1; k <= 6; k++) await touch('touchMove', { x: a.x + ((b.x - a.x) * k) / 6, y: a.y + ((b.y - a.y) * k) / 6 });
             await touch('touchEnd');
         };
+        const dragTouch = async (from, to) => dragTouchPath(await point(from), await point(to));
         const VK = { ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39, Enter: 13, Escape: 27, z: 90 };
         const key = async (k, modifiers = 0) => {
             const params = { key: k, code: k.length === 1 ? 'Key' + k.toUpperCase() : k, windowsVirtualKeyCode: VK[k], modifiers };
@@ -341,7 +352,7 @@ function connect(wsUrl) {
         await open('/games/tango.html');
         await waitFor(`document.querySelector('#board').childElementCount > 0`, 'tango board', 20000);
         const tango = await layoutOf();
-        const { p, start, solver, lonely, losing, dead, solution, far } = pick;
+        const { p, start, solver, lonely, losing, dead, solution, away } = pick;
         await open(sumbreakPage(p.difficulty, p.seed));
         await ready();
         await until(() => workers() === 2, 'the puzzle and the next one are made in workers');
@@ -407,8 +418,20 @@ function connect(wsUrl) {
         await key('z', 2);
         await expectBoard(start, 'Ctrl+Z');
 
-        await drag(m0.from, far);
-        await expectBoard(start, 'a drag onto a non-neighbour does nothing');
+        // Fingers overshoot, drift and stop short: the drag's direction picks the target.
+        const toward = [Math.floor(m0.to / start.cols) - Math.floor(m0.from / start.cols), (m0.to % start.cols) - (m0.from % start.cols)];
+        for (const [what, rows, cols] of [
+            ['past its target', toward[0] * 1.8, toward[1] * 1.8],
+            ['askew', toward[0] + toward[1] * 0.45, toward[1] + toward[0] * 0.45],
+            ['short of its target', toward[0] * 0.45, toward[1] * 0.45],
+        ]) {
+            await dragBy(m0.from, rows, cols);
+            await expectBoard(after0, `a drag ${what} merges into it`);
+            await key('z', 2);
+            await expectBoard(start, `undo the drag ${what}`);
+        }
+        await dragBy(m0.from, away[0], away[1]);
+        await expectBoard(start, 'a drag away from every partner does nothing');
         assert.equal(await count('#board .sumbreak-tile.selected'), 0, 'a failed drop restores the earlier selection');
         assert.equal(await live(), 'Selection cleared.');
         {
@@ -804,6 +827,11 @@ function connect(wsUrl) {
             await expectBoard(after0, `touch tap-tap merge at ${width}px`);
             await dragTouch(m1.from, m1.to);
             await expectBoard(after1, `touch drag merge at ${width}px`);
+            await clickEl('#undo-btn');
+            await expectBoard(after0, 'undo on mobile');
+            const t1 = [Math.floor(m1.to / start.cols) - Math.floor(m1.from / start.cols), (m1.to % start.cols) - (m1.from % start.cols)];
+            await dragTouchPath(await point(m1.from), await offset(m1.from, t1[0] * 1.4 + t1[1] * 0.3, t1[1] * 1.4 + t1[0] * 0.3));
+            await expectBoard(after1, `a touch drag past its target and askew merges at ${width}px`);
             await clickEl('#undo-btn');
             await expectBoard(after0, 'undo on mobile');
             noErrors('sumbreak mobile ' + width);
