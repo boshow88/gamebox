@@ -811,8 +811,11 @@ at most `MAX_TILE`), determinism, ids, solution replay,
 and the
 shapes (never taller than wide) and wildcards each tier may use over seeds 1–8 (Medium: 4×4 with and without
 wildcards, at most three, some with two, some with two equal adders and some milestone
-boards; Hard: 4×4 and 4×5, at most eight, some with five or more and some milestone
-boards; ×2, ×4 and +1 to +5 must all be served).
+boards; Hard: 4×4 and 4×5, at most eight, some with five or more, some milestone
+boards and some with three or more multipliers alone and adders alone; ×2, ×4 and +1
+to +5 must all be served). LinkedIn's daily of 21 Dec 2026
+(`x2 128 1 x4/16 32 4 4/2 2 8 4/x4 2 2 x2`) must pass every check of a Hard puzzle and
+Hard's judge, and not Medium's.
 Only a tier with milestone builds may serve a board that starts with empty cells, and
 only with 2–4 of them, as many wildcards as one of its milestone entries draws, of the
 kinds its `MILESTONE_DRAWS` allow, and no empty row or column; served milestone

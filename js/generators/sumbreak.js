@@ -305,11 +305,21 @@
         medium: { wilds: ADDERS, reach: ADD_REACH, odds: ODD_PARTS },
         hard: { wilds: WILDCARDS, reach: 25, odds: Array.from({ length: 13 }, (_, i) => [2 * i + 1, 1]) },
     };
+    // A board's wildcards all come from one flavor, as [weight, type]: a type keeps only those
+    // tiles (multipliers alone, as in LinkedIn's daily of 21 Dec 2026, or adders alone, as in
+    // its earlier ones), null draws from both. Drawn independently, four wildcards are all
+    // multipliers one time in sixteen. Pure boards qualify for Hard on 2.7% of attempts
+    // against 1.2% for mixed ones, so at these weights Hard's boards with three or more
+    // wildcards mix 41% of the time and hold multipliers alone 32% and adders alone 27%, at
+    // the same first-try chances (full 4×4 boards of three or more multipliers alone went
+    // from 2 to 13 in 300). On Easy and Medium boards rarely mix (1% and 12%), so they draw
+    // from both and their seeds give the same puzzles.
+    const FLAVORS = { hard: [[9, null], [2, 'mul'], [2, 'add']] };
     // Hard takes every number of wildcards the builds can place (on 4×4 neither places 9),
     // each entry weighted against how often its attempts qualify (a third of full builds with
     // three wildcards, under 1% with eight, 0.06% of milestone builds with eight), so each count
-    // from one to eight ends 5–17% of Hard's puzzles and none about 1%. Nearly two thirds are
-    // milestone boards, and two thirds mix multipliers and adders. 4×5 is weighted the same way
+    // from one to eight ends 8–19% of Hard's puzzles and none about 3%. About three quarters
+    // are milestone boards, and a third mix multipliers and adders (FLAVORS). 4×5 is weighted the same way
     // from its own rates (a quarter of full builds with three or four wildcards, 0.4% of
     // milestone builds with eight), but its full builds stop at five: with six to eight, a
     // candidate's first-try chance takes seconds, and such builds took two thirds of Hard's
@@ -344,8 +354,8 @@
         medium: { min: 80, max: Infinity, firstTry: { min: 0, max: 20 } },
         hard: { min: 80, max: Infinity, firstTry: { min: 0, max: 5 }, search: true },
     };
-    // About 10% of Easy attempts qualify, 3% of Medium's and 1% of Hard's (86 attempts on
-    // average, at most 483 over 300 seeds), so each runs out and serves a curated puzzle about
+    // About 10% of Easy attempts qualify, 3% of Medium's and 1.6% of Hard's (63 attempts on
+    // average, at most 280 over 300 seeds), so each runs out and serves a curated puzzle about
     // once in a million puzzles or less.
     const ATTEMPTS = { easy: 150, medium: 800, hard: 2000 };
     // Boards solvable by reasoning stay under ~2700 states per position (tools/sumbreak/calibrate.js
@@ -360,7 +370,7 @@
     // boards (all one number, or many multipliers) take up to 100k and 20 s. Skipping those
     // past this budget loses about 3% of the boards that would qualify. The budget holds for
     // the solver's calls too (Solver limit), since one position on a 4×5 board with eight
-    // wildcards ran to 50k states and 14 s. A Hard puzzle takes at most ~11 s (p90 3.5 s).
+    // wildcards ran to 50k states and 14 s. A Hard puzzle takes at most ~9 s (p90 3.9 s).
     const FIRST_TRY_BUDGET = 10000;
 
     // Metrics when `board` belongs to `difficulty`, else null. The cheap trial count runs first,
@@ -413,9 +423,14 @@
             const cells = rows * cols, counts = WILD_COUNTS[difficulty][cells];
             const [count, , kind] = counts ? pickWeighted(rng, counts, (b) => b[1]) : [0];
             const draws = kind === 'milestone' ? MILESTONE_DRAWS[difficulty] : null;
+            let pool = draws ? draws.wilds : WILDCARDS;
+            if (count && kind !== 'twin' && FLAVORS[difficulty]) {
+                const type = pickWeighted(rng, FLAVORS[difficulty], (f) => f[0])[1], kept = pool.filter(([w]) => !type || w.type === type);
+                if (kept.length) pool = kept;
+            }
             const wilds = kind === 'twin'
                 ? Array(count).fill(pickWeighted(rng, ADDERS, (w) => w[1])[0])
-                : Array.from({ length: count }, () => pickWeighted(rng, draws ? draws.wilds : WILDCARDS, (w) => w[1])[0]);
+                : Array.from({ length: count }, () => pickWeighted(rng, pool, (w) => w[1])[0]);
             const exponent = EXPONENTS[cells][Math.floor(rng() * EXPONENTS[cells].length)] + lift(wilds);
             const amounts = wilds.filter((w) => w.type === 'add').map((w) => w.amount);
             const odds = (draws ? draws.odds : ODD_PARTS).filter(([o]) => amounts.some((k) => gcd(o, k) === 1));
@@ -491,7 +506,7 @@
     }
 
     return {
-        TIERS, SHAPES, EXPONENTS, ODD_PARTS, MILESTONE, MILESTONE_DRAWS, WILD_COUNTS, MAX_TILE, WILDCARDS, ADDERS, ADD_REACH, OFF_FAMILY, DIFFICULTY, ATTEMPTS, SEARCH_BUDGET, HINT_BUDGET, FIRST_TRY_BUDGET, CURATED, REVERSE_OPS, STYLES,
+        TIERS, SHAPES, EXPONENTS, ODD_PARTS, MILESTONE, MILESTONE_DRAWS, FLAVORS, WILD_COUNTS, MAX_TILE, WILDCARDS, ADDERS, ADD_REACH, OFF_FAMILY, DIFFICULTY, ATTEMPTS, SEARCH_BUDGET, HINT_BUDGET, FIRST_TRY_BUDGET, CURATED, REVERSE_OPS, STYLES,
         makeRng, normalize, commonFactor, reverseBuild, milestoneBuild, finalTile, lift, judge, generate, generatePuzzle,
     };
 });

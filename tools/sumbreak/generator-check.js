@@ -240,7 +240,7 @@ function checkBoard(text, tier, label) {
 
 // Generated puzzles: deterministic per seed, verified, and in the requested tier.
 const SEEDS = { easy: 8, medium: 8, hard: 8 };
-const timings = {}, wastes = {}, chances = {}, searches = {}, shapes = {}, wildCounts = {}, served = new Set(), twins = new Set(), holed = new Set();
+const timings = {}, wastes = {}, chances = {}, searches = {}, shapes = {}, wildCounts = {}, served = new Set(), twins = new Set(), holed = new Set(), pure = new Set();
 let generated = 0, total = 0;
 for (const tier of Gen.TIERS) {
     const boards = new Set();
@@ -284,6 +284,8 @@ for (const tier of Gen.TIERS) {
         const ws = wildsOf(board);
         for (const w of ws) served.add(w);
         if (ws.length === 2 && ws[0] === ws[1] && hasAdder(board)) twins.add(tier);
+        const types = new Set(board.cells.filter(R.isWildcard).map((c) => c.type));
+        if (ws.length >= 3 && types.size === 1) pure.add(`${tier} ${[...types][0]}`);
         if (holes) {
             holed.add(tier);
             const tiles = R.tileCount(board);
@@ -312,8 +314,15 @@ for (const tier of Gen.TIERS) assert.ok([...shapes[tier]].some((s) => s.endsWith
 assert.ok(wildCounts.medium.has(2), `medium serves boards with two wildcards (${[...wildCounts.medium]})`);
 assert.ok(Math.max(...wildCounts.hard) >= 5, `hard serves boards with many wildcards (${[...wildCounts.hard]})`);
 assert.ok(twins.has('medium'), 'medium serves boards with two equal adders');
+assert.ok(pure.has('hard mul') && pure.has('hard add'), `hard serves three or more multipliers alone and adders alone (${[...pure]})`);
 assert.deepEqual([...holed].sort(), ['hard', 'medium'], 'medium and hard serve milestone boards, which start with empty cells');
 assert.deepEqual([...served].sort(), Gen.WILDCARDS.map(([w]) => R.token(w)).sort(), `every wildcard is served (${[...served]})`);
+// LinkedIn's daily of 21 Dec 2026, two ×2 and two ×4 in the corners, is one Hard could serve.
+{
+    const linkedin = 'x2 128 1 x4/16 32 4 4/2 2 8 4/x4 2 2 x2', { board } = checkBoard(linkedin, 'hard', 'LinkedIn 21 Dec 2026');
+    assert.ok(Gen.judge(board, 'hard', Solver.createSolver(R).solve(board)), 'LinkedIn 21 Dec 2026 passes Hard\'s judge');
+    assert.equal(Gen.judge(board, 'medium'), null, 'and not Medium\'s');
+}
 // Curated fallbacks are valid members of their tier, and the fallback path is bounded.
 for (const tier of Gen.TIERS) {
     const list = Gen.CURATED[tier];

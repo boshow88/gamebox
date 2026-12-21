@@ -1540,7 +1540,7 @@ stay fixed; only the camera rotates. Clear every piece to finish a puzzle.
 **Goal.** Merge touching tiles until a single tile remains.
 
 The name and rules follow LinkedIn's Sumbreak, in both languages. This version has
-LinkedIn's ×2, +2 and +3 wildcards and adds ×4, +1, +4 and +5; it has no minus tiles.
+LinkedIn's ×2, ×4, +2 and +3 wildcards and adds +1, +4 and +5; it has no minus tiles.
 
 ### Board
 
@@ -1561,14 +1561,15 @@ LinkedIn's ×2, +2 and +3 wildcards and adds ×4, +1, +4 and +5; it has no minus
   share a factor: 3, 6, 12 with +3 would play just like 1, 2, 4 with +1.
 - About two in five Easy puzzles, five in six Medium puzzles and nearly every Hard
   puzzle have wildcard tiles. Adders appear in about one Easy puzzle in six, two
-  thirds of Medium puzzles and three quarters of Hard puzzles, each of +1 to +5 about
+  thirds of Medium puzzles and over half of Hard puzzles, each of +1 to +5 about
   as often; the rest of the wildcards are multipliers, ×2 about twice as often as ×4.
   3×3 boards have at most one wildcard, 3×4 boards rarely two, and Medium
   boards up to three; about a third of Medium puzzles have two, and about one in nine
   the same adder twice (two +2, say). Hard has no set limit: anything from none
-  to eight wildcards, five or more in about half its puzzles, and two thirds of them
-  mix multipliers and adders.
-- About a third of Medium puzzles and over half of Hard puzzles are built the way
+  to eight wildcards, five or more in over half its puzzles. A Hard board with three
+  or more wildcards mixes multipliers and adders about two times in five, and
+  otherwise has multipliers alone or adders alone, like LinkedIn's daily boards.
+- About a third of Medium puzzles and three quarters of Hard puzzles are built the way
   LinkedIn's read: each number is a running total caught at some size, wildcards step
   totals up (three adders on Medium, any wildcards on Hard), and 2–4 cells start
   empty, never a whole row or column. On Medium they are the hardest.

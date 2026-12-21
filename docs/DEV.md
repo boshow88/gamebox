@@ -1783,8 +1783,8 @@ powers of two included. The solver never assumes a sum or power-of-two invariant
 only calls the rules. The generator's `REVERSE_OPS` list `{ prior, move }` pairs where
 `applyMerge(prior, move)` reproduces the board, and `reverseBuild` re-checks every
 step, so new tile types extend generation by adding an op. Blocked cells are supported
-by the model, renderer and checks but no puzzle uses them yet. LinkedIn has not been
-seen to use ×4; it is this version's own addition. LinkedIn's +N tiles are in: +2 and
+by the model, renderer and checks but no puzzle uses them yet. LinkedIn uses ×4 too
+(its daily of 21 Dec 2026 had two ×2 and two ×4). LinkedIn's +N tiles are in: +2 and
 +3 as on LinkedIn, and +1, +4 and +5 of this version's own; minus tiles are not.
 
 ×2 cells (a bonus under the tile, so 4 + 4 there made 16) were the first version of ×2
@@ -2112,6 +2112,18 @@ Calibration (`tools/sumbreak/calibrate.js`, 40 random boards per kind) found:
   worst 4.1 s against 3.7 s), and Easy keeps its measures (first-try 28/47/73% over 300
   seeds). Easy seeds whose attempts drew 4×3 change (51 of the first 100); Medium's do
   not.
+- Wildcard flavors. LinkedIn's daily of 21 Dec 2026 (`x2 128 1 x4/16 32 4 4/2 2 8 4/x4 2 2
+  x2`) passes Hard's judge: first-try 0.34%, one search step, one plan, 4 of its 26 first
+  merges winning. Hard could build it, but drawing each wildcard independently made full
+  4×4 boards of four multipliers alone rare (none in 300 puzzles). With every wildcard of
+  a board drawn from one flavor (150 Hard seeds each, three runs side by side), multipliers
+  alone gave first-try 0.1/0.7/3.9%, 17% with at most one search step, 19% one plan and
+  medians of 2.5 s a puzzle and 1.0 s for the first hint at p90; adders alone 0/0.1/2.0%,
+  10%, 40%, 1.7 s and 2.1 s; mixed draws 0/0.5/3.4%, 19%, 28%, 1.6 s and 1.6 s. Pure
+  flavors qualify on 2.7% of attempts against 1.2%, so `FLAVORS.hard` weighs mixed,
+  multipliers and adders 9 : 2 : 2. On Easy and Medium flavors changed nothing measurable
+  (boards there mix 1% and 12% of the time), so they keep independent draws and their
+  seeds. Hard seeds change.
 
 With 30 seeds per tier, generated waste (p10–p90) runs 0 (Easy), 90–1459 (Medium) and
 126–1562 (Hard). The first-try chance
@@ -2165,6 +2177,13 @@ Hard puzzles are 4×5 or 5×4, none to eight wildcards end 1, 12, 13, 10, 12, 17
 63% are milestone boards (72% of the 4×5 and 5×4 ones), 64% mix multipliers and adders,
 first-try is 0/0.6/3.7% (4×4 0/0.9/3.8%, 4×5 and 5×4 0/0.4/3.6%), and the largest
 starting number is 32/448/3072 and the last tile 152/1792/8192.
+With flavors on Hard, over 300 seeds none falls back to `CURATED`; boards with three or
+more wildcards mix 41% of the time and hold multipliers alone 32% and adders alone 27%;
+none to eight wildcards end 3, 8, 11, 9, 12, 19, 17, 11 and 10%, 73% are milestone boards,
+first-try is 0/0.5/3.9%, 21% take at most one search step, 26% have one plan (multipliers
+alone 10%, adders alone 42%, mixed 36%), 13 are full 4×4 boards of three or more
+multipliers alone, and a puzzle takes a median of 0.95 s (p90 3.9 s, worst 8.6 s, four
+runs side by side) over 63 attempts on average.
 
 ### Generation
 
@@ -2173,9 +2192,10 @@ Each attempt draws a shape from `SHAPES[tier]` (`[rows, cols, weight]`: Easy 3×
 (`[count, weight]`: Easy 3×3 none or one, 3×4 none ×2, one, two; Medium none ×11, one ×3,
 two ×3, `[2, 2, 'twin']` and `[3, 8, 'milestone']`; Hard every count from none to eight,
 full and `milestone`, weighted against how often each qualifies, with full 4×5 and 5×4
-builds only up to five), a tile for each from `WILDCARDS` (×2 at
+builds only up to five), on Hard a flavor from `FLAVORS` (mixed, multipliers alone or
+adders alone, 9 : 2 : 2), and a tile for each from `WILDCARDS` (×2 at
 weight 10, ×4 at 5, +1 to +5 at 3 each, in every tier, so adders and multipliers are drawn
-equally often; a `twin` entry draws one adder and places it twice), a final exponent from `EXPONENTS[cells]` (plus `lift`:
+equally often) of the flavor's kind (a `twin` entry draws one adder and places it twice), a final exponent from `EXPONENTS[cells]` (plus `lift`:
 one per ×2 and two per ×4, which keeps the other values in range and the construction
 from running out of tiles to split; adders add nothing) and a construction style.
 `reverseBuild` then splits tiles backwards from one tile: `split-number` turns 2v into
