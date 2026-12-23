@@ -1890,7 +1890,7 @@
         tog.addEventListener('click', function (ev) {
             var btn = ev.target.closest ? ev.target.closest('button[data-lang]') : null;
             if (!btn) return;
-            setLang(btn.getAttribute('data-lang'), function () { if (birthday) birthday.refreshLocale(); });
+            setLang(btn.getAttribute('data-lang'), function () { if (birthday) birthday.refreshLocale(); if (christmas) christmas.refreshLocale(); });
         });
 
         var menuBtn = document.getElementById('menu-btn'); if (menuBtn) menuBtn.addEventListener('click', function () { openDrawer(); });
@@ -1965,6 +1965,7 @@
         });
 
         var birthday = window.GameBoxBirthday && window.GameBoxBirthday.create({ getLocale: function () { return lang; } });
+        var christmas = window.GameBoxChristmas && window.GameBoxChristmas.create({ getLocale: function () { return lang; } });
         personalization = window.GameBoxBirthdaySettings && window.GameBoxBirthdaySettings.create({ getLocale: function () { return lang; }, openModal: openModal });
         notifications = window.GameBoxNotifications.create({ getLocale: function () { return lang; } });
         notifications.bind(document.getElementById('menu-btn'), 'menu', function (state) { return t('menu') + (state.unread ? ' · ' + notifications.describe(state) : ''); });

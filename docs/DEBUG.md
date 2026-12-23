@@ -690,6 +690,23 @@ automatic redirect while preserving completed-proceedings wording. Normal use
 does not reset markers when the birthday field changes. Localhost and the deployed
 site, different browsers and different devices have independent marker storage.
 
+## Seasonal checks
+
+```text
+node tools/season-check.js
+```
+
+It covers the Dec 24-25 window, the preview flag and that every game page and the
+launcher load the shared shell.
+
+To preview the decoration on another date, run this in the browser console on any
+GameBox page, then reload; remove the key to return to the real date:
+
+```js
+localStorage.setItem('gamebox:season-preview', 'christmas')
+localStorage.removeItem('gamebox:season-preview')
+```
+
 ## Account startup checks
 
 Run `node tools/auth-startup-audit.js` for isolated SDK dependency/permission

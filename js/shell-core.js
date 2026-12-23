@@ -347,5 +347,76 @@
 
     function clamp(value, min, max) { return Math.min(max, Math.max(min, value)); }
 
-    global.GameBoxCore = { storage, whenParsed, createAudio, createIcons, createI18n, toast, rng, clamp };
+    // -----------------------------------------------------------------
+    // Seasons — date-based decoration shared by the launcher and every game page.
+    // On a listed day (device local calendar) <html> gets `season-<id>`,
+    // css/seasonal.css is loaded and, if the season has lights, a light string hangs
+    // across the top of the page. Nothing is loaded on other days. A new holiday is
+    // one more row in SEASONS plus its rules in css/seasonal.css.
+    // localStorage 'gamebox:season-preview' = '<id>' shows that season on any date.
+    // -----------------------------------------------------------------
+    const SEASONS = [{ id: 'christmas', month: 12, days: [24, 25], lights: true }];
+    const SEASON_PREVIEW_KEY = 'gamebox:season-preview';
+    function season(date) {
+        const d = date || new Date();
+        const today = SEASONS.find(s => d.getMonth() + 1 === s.month && s.days.includes(d.getDate()));
+        if (today) return today.id;
+        try {
+            const preview = localStorage.getItem(SEASON_PREVIEW_KEY);
+            return SEASONS.some(s => s.id === preview) ? preview : null;
+        } catch (e) { return null; }
+    }
+    function seasonLights() {
+        const garland = document.createElement('div');
+        garland.className = 'season-lights';
+        garland.setAttribute('aria-hidden', 'true');
+        let wire = 'M0 1';
+        for (let s = 0; s < 8; s++) wire += 'Q' + (s * 12.5 + 6.25) + ' 9 ' + (s + 1) * 12.5 + ' 1';
+        garland.innerHTML = '<svg viewBox="0 0 100 10" preserveAspectRatio="none"><path d="' + wire + '"/></svg>';
+        const colors = ['#ff5f5f', '#ffd45c', '#62d98f', '#6cb6ff'];
+        for (let i = 0; i < 24; i++) {
+            const bulb = document.createElement('i');
+            // Hang each bulb on the wire: three per span, each span sagging to its middle.
+            const t = ((i + 0.5) / 3) % 1;
+            bulb.style.cssText = '--x:' + (i + 0.5) / 24 * 100 + '%;--sag:' + (16 * t * (1 - t) / 4).toFixed(3)
+                + ';--color:' + colors[i % 4] + ';--delay:' + -(i % 4) * 0.45 + 's';
+            garland.append(bulb);
+        }
+        return garland;
+    }
+    const seasonSheet = typeof document !== 'undefined' && document.currentScript
+        ? new URL('../css/seasonal.css', document.currentScript.src).href : null;
+    function decorateSeason() {
+        let current = null, timer = null, sheet = null, garland = null;
+        function hang() {
+            const spec = SEASONS.find(s => s.id === current);
+            if (spec && spec.lights && !garland && document.body) { garland = seasonLights(); document.body.prepend(garland); }
+        }
+        function apply() {
+            clearTimeout(timer);
+            const next = season();
+            if (next !== current) {
+                if (current) document.documentElement.classList.remove('season-' + current);
+                if (garland) { garland.remove(); garland = null; }
+                current = next;
+                if (current) {
+                    document.documentElement.classList.add('season-' + current);
+                    if (!sheet && seasonSheet) {
+                        sheet = document.createElement('link');
+                        sheet.rel = 'stylesheet'; sheet.href = seasonSheet;
+                        sheet.addEventListener('load', hang);
+                        document.head.append(sheet);
+                    } else hang();
+                }
+            }
+            const now = new Date();
+            timer = setTimeout(apply, new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now + 50);
+        }
+        whenParsed(apply);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) apply(); });
+        window.addEventListener('pageshow', apply);
+    }
+    if (typeof document !== 'undefined') decorateSeason();
+
+    global.GameBoxCore = { storage, whenParsed, createAudio, createIcons, createI18n, toast, rng, clamp, season };
 })(window);

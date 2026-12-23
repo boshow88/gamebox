@@ -59,6 +59,9 @@ js/birthday-settings.js      Optional manual birthday account settings
 css/birthday-settings.css    Account settings modal styling
 js/games/birthday.js         Bilingual birthday-only ceremony and replayable candle game
 css/birthday.css             Birthday ceremony and homepage entry visuals
+css/seasonal.css             Holiday chrome for every page (light string, hats); loaded by shell-core
+js/christmas.js              Launcher-only Christmas banner and falling snow
+css/christmas.css            Launcher-only Christmas theme and banner
 js/games/colour-ladder.js    Small game entry with logic + Canvas 2D rendering
 js/games/unshackle/         Larger subsystem split into engine, view and game
 js/games/sumbreak/           Sumbreak rules, exact solver, human reasoning and view
@@ -742,6 +745,32 @@ For manual verification and first-entry resets, see [DEBUG.md](DEBUG.md#birthday
 The ceremony keeps its bilingual formal register, pointer/keyboard controls,
 mobile scroll cue and brief finished-cake pause; detailed mechanics live in
 `js/birthday-cake.js` and its checks rather than a duplicate feature manual.
+
+## Seasonal decoration
+
+`season()` in `js/shell-core.js` names the holiday for a date (device local
+calendar) from its `SEASONS` table; today only Christmas, December 24 and 25.
+Every game page and the launcher load `shell-core.js`, so one check decides for the
+whole site. On a season's days it adds `season-<id>` to `<html>`, loads
+`css/seasonal.css` and hangs a light string across the top of the page; on other
+days nothing is loaded. Midnight, tab return and `pageshow` re-check the date.
+
+Game pages are decorated only in their chrome: the light string and a Santa hat on
+the topbar game icon. Falling snow and colour changes stay off game pages, where
+they would compete with the play area (falling dots read as bullets in Bullet
+Storm, and white snow disappears on the light puzzle theme). A new game gets the
+decoration through its `.game-topbar` with no extra work; `tools/season-check.js`
+fails if a game page stops loading the shell or loses its topbar.
+
+The launcher adds its own extras on top: `css/christmas.css` (accent and
+background, snow on the card edges) and `js/christmas.js` (falling snow and the
+`#christmas-entry` greeting banner). Christmas needs no account and never navigates
+automatically.
+
+To add a holiday, add a row to `SEASONS` (`lights: true` for the light string) and
+its rules to `css/seasonal.css`, keyed on `.season-<id>`. Setting localStorage
+`gamebox:season-preview` to a season id shows it on any date, for testing only
+(see [DEBUG.md](DEBUG.md#seasonal-checks)).
 
 ## Adding a new game
 

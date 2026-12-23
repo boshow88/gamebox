@@ -1,0 +1,68 @@
+/* Launcher-only Christmas theme and entry banner. Shared decoration (light string,
+   hats) lives in css/seasonal.css; js/shell-core.js adds html.season-christmas. */
+.christmas-entry[hidden] { display: none !important; }
+
+.season-christmas {
+    --accent: #ff7a7a;
+    --accent-success: #5fd59a;
+}
+.season-christmas body {
+    background:
+        radial-gradient(1100px 560px at 12% -8%, rgba(255, 98, 98, 0.12), transparent 60%),
+        radial-gradient(900px 480px at 100% 0%, rgba(72, 196, 128, 0.11), transparent 55%),
+        radial-gradient(700px 400px at 50% 110%, rgba(255, 214, 120, 0.05), transparent 60%),
+        var(--bg-primary);
+    background-attachment: fixed;
+}
+.season-christmas .app-title { text-shadow: 0 0 28px rgba(255, 122, 122, 0.28); }
+.season-christmas .app-title .title-accent { color: #ff7a7a; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .season-christmas .app-title:hover .title-wordmark { text-shadow: 0 0 24px rgba(255, 122, 122, 0.6); }
+}
+/* Snow resting along the top edge of each card. */
+.season-christmas .game-card::after {
+    content: ""; position: absolute; inset: 0 0 auto 0; height: 9px; pointer-events: none;
+    background: radial-gradient(circle at 13px -1px, #eef3fa 6.5px, transparent 7px) 0 0 / 27px 9px repeat-x;
+    opacity: 0.85;
+}
+
+.christmas-snow { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+.christmas-flake {
+    position: absolute; left: var(--x); top: -12px; width: var(--size); height: var(--size); border-radius: 50%;
+    background: #fff; opacity: var(--alpha); animation: christmas-fall var(--duration) var(--delay) linear infinite;
+}
+.christmas-snow.is-paused .christmas-flake { animation-play-state: paused; }
+
+.christmas-entry {
+    position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: space-between; gap: 24px;
+    margin: 0 0 28px; padding: 24px 30px; border: 1px solid #c9a75f88; border-radius: 18px;
+    color: #f4ead6;
+    background:
+        radial-gradient(circle at 18% 22%, #ffffff10 1.5px, transparent 2px) 0 0 / 46px 38px,
+        radial-gradient(circle at 70% 64%, #ffffff0d 1px, transparent 1.6px) 0 0 / 34px 30px,
+        radial-gradient(ellipse at 100% 50%, #9c2a3299, transparent 65%),
+        linear-gradient(120deg, #15342a, #1b2d2a 55%, #3a1b22);
+    box-shadow: 0 10px 40px #0004, inset 0 1px 0 #ffffff12;
+    animation: gb-rise-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.christmas-entry-copy { position: relative; min-width: 0; overflow-wrap: anywhere; }
+.christmas-entry-title { margin: 0 0 8px; font-size: 24px; font-weight: 700; line-height: 1.35; }
+.christmas-entry-body { margin: 0; max-width: 620px; color: #d9d2c2; font-size: 14px; line-height: 1.7; }
+.christmas-entry-art { position: relative; flex: none; width: 76px; height: 95px; margin-right: 8px; filter: drop-shadow(0 6px 14px #0006); }
+.christmas-entry-art svg { width: 100%; height: 100%; }
+.christmas-tree-lights circle { animation: christmas-twinkle 1.6s ease-in-out infinite alternate; }
+.christmas-tree-lights circle:nth-child(2n) { animation-delay: -.8s; }
+
+@keyframes christmas-fall { 0% { transform: translate(0, -12px); } 100% { transform: translate(var(--sway), calc(100dvh + 24px)); } }
+@keyframes christmas-twinkle { from { opacity: 1; } to { opacity: .45; } }
+
+@media (max-width: 700px) {
+    .christmas-entry { padding: 20px; gap: 14px; }
+    .christmas-entry-title { font-size: 20px; }
+    .christmas-entry-body { font-size: 13px; }
+    .christmas-entry-art { width: 52px; height: 65px; margin-right: 0; align-self: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .christmas-entry, .christmas-flake, .christmas-tree-lights circle { animation: none; }
+}
