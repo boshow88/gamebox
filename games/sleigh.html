@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="arcade">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+        // Chinese chosen: hide the English placeholder text until the page's own
+        // script has translated it (css/page-transition.css), so a slow first load
+        // never flashes English. Layout is kept; a 2s fallback unhides regardless.
+        try {
+            // First visit: follow the browser's language (the same rule as js/launcher.js).
+            if (localStorage.getItem('gamebox:lang') === null) {
+                var pref = [].concat(navigator.languages || [], navigator.language || []).filter(function (l) { return /^(zh|en)\b/i.test(l); })[0] || 'en';
+                localStorage.setItem('gamebox:lang', JSON.stringify(/^zh/i.test(pref) ? 'zh' : 'en'));
+            }
+            if (JSON.parse(localStorage.getItem('gamebox:lang')) === 'zh') {
+                document.documentElement.lang = 'zh-Hant';
+                document.documentElement.classList.add('i18n-pending');
+                setTimeout(function () { document.documentElement.classList.remove('i18n-pending'); }, 2000);
+            }
+        } catch (e) { /* no storage: English as before */ }
+    </script>
+    <title>Sleigh Express · GameBox</title>
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+    <!-- Hold the first paint until the whole document is parsed, i.e. until the
+         scripts at the end of <body> have built and translated the page, so a slow
+         first load never shows half-built HTML (English text, missing icons and
+         controls) that then jumps. The id is deliberately absent: the hold ends when
+         parsing finishes. Chromium only; other browsers ignore it. -->
+    <link rel="expect" href="#document-parsed" blocking="render">
+    <link rel="stylesheet" href="../css/page-transition.css">
+    <link rel="stylesheet" href="../css/common.css">
+    <link rel="stylesheet" href="../css/arcade.css">
+    <style>
+        body { --game-color: #ef5b5b; }
+        .stage-wrap { max-width: min(100%, calc((100svh - 230px) * 900 / 560)); min-width: min(100%, 320px); margin: 0 auto; aspect-ratio: 900 / 560;
+            touch-action: none; user-select: none; -webkit-user-select: none; cursor: none; background: #0a1024; }
+        .stage-wrap > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; background: none; }
+        #hud { pointer-events: none; }
+        .sleigh-debug { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border: 1px dashed #ffb347; border-radius: 10px; font-size: .8rem; color: #ffcf8a; }
+        .sleigh-debug select { max-width: 12rem; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-secondary); color: var(--text-primary); font: inherit; }
+        .sleigh-debug .btn { padding: 6px 10px; }
+        @media (max-width: 480px) { .control-actions .btn { padding-inline: 10px; white-space: nowrap; } }
+        .stage-wrap .overlay { cursor: auto; }
+        /* Below the stage, so it never covers the view ahead. */
+        .sleigh-drop {
+            display: none; width: 100%; height: 62px; margin: 12px auto 0; border: 2px solid #ffe1a3; border-radius: 16px;
+            background: linear-gradient(#ff7a6b, #c8333b); color: #fff7e6; font: 800 18px var(--font-body, system-ui); letter-spacing: .08em;
+            box-shadow: 0 4px 0 #7d1f27; touch-action: none; user-select: none; -webkit-user-select: none;
+        }
+        .sleigh-drop:active { transform: translateY(3px); box-shadow: 0 1px 0 #7d1f27; }
+        @media (pointer: coarse) { .sleigh-drop { display: block; max-width: min(100%, calc((100svh - 230px) * 900 / 560)); } }
+        @media (max-width: 600px) {
+            .overlay { padding: 8px; }
+            .overlay-card { padding: 12px 14px; gap: 6px; }
+            .overlay-badge, .overlay-hint { display: none; }
+            .overlay-title { font-size: 1.15rem; margin: 0; }
+            .overlay-message { font-size: .78rem; line-height: 1.45; margin: 0; }
+            .overlay-btn { padding: 8px 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-shell">
+        <header class="game-topbar">
+            <a class="back-link" href="../index.html">
+                <span data-icon="arrow-left" aria-hidden="true"></span>
+                <span data-i18n="menu">Menu</span>
+            </a>
+            <div class="game-title">
+                <span class="game-icon" data-icon="gift" aria-hidden="true"></span>
+                <span data-i18n="sleighName">Sleigh Express</span>
+            </div>
+            <div class="lang-toggle" id="lang-toggle" role="radiogroup" data-i18n-aria-label="language">
+                <button type="button" data-lang="en" role="radio" aria-checked="true">EN</button>
+                <button type="button" data-lang="zh" role="radio" aria-checked="false">中</button>
+            </div>
+        </header>
+
+        <div class="hud">
+            <div class="hud-stat accent">
+                <span class="hud-label"><span data-icon="coins" aria-hidden="true"></span><span data-i18n="score">Score</span></span>
+                <span class="hud-value" id="score">0</span>
+            </div>
+            <div class="hud-stat">
+                <span class="hud-label"><span data-icon="clock" aria-hidden="true"></span><span data-i18n="sleighTime">Time</span></span>
+                <span class="hud-value" id="clock">22:00</span>
+            </div>
+            <div class="hud-stat">
+                <span class="hud-label"><span data-icon="target" aria-hidden="true"></span><span data-i18n="sleighStage">District</span></span>
+                <span class="hud-value" id="stage-no">1 / 5</span>
+            </div>
+            <div class="hud-stat">
+                <span class="hud-label"><span data-icon="trophy" aria-hidden="true"></span><span data-i18n="best">Best</span></span>
+                <span class="hud-value" id="best">0</span>
+            </div>
+        </div>
+
+        <div class="control-row">
+            <span class="spacer"></span>
+            <div class="control-actions">
+                <button class="btn" id="pause-btn" type="button" disabled>
+                    <span data-icon="pause" aria-hidden="true"></span>
+                    <span data-role="pause-label" data-i18n="pause">Pause</span>
+                </button>
+                <button class="btn" id="restart-btn" type="button" disabled>
+                    <span data-icon="rotate-ccw" aria-hidden="true"></span>
+                    <span data-i18n="restart">Restart</span>
+                </button>
+                <button class="btn btn-icon toggle" id="sound-btn" type="button" aria-pressed="true" data-i18n-title="sound" title="Sound">
+                    <span data-role="sound-icon" aria-hidden="true"></span>
+                </button>
+            </div>
+        </div>
+
+        <div class="stage-wrap">
+            <canvas id="sky" aria-hidden="true"></canvas>
+            <canvas id="stage" role="img" aria-label="Sleigh Express play field"></canvas>
+            <canvas id="hud" aria-hidden="true"></canvas>
+            <div class="overlay" id="overlay" hidden>
+                <div class="overlay-card">
+                    <span class="overlay-badge" id="overlay-badge" aria-hidden="true"></span>
+                    <h2 class="overlay-title" id="overlay-title"></h2>
+                    <p class="overlay-message" id="overlay-message"></p>
+                    <button class="btn btn-primary overlay-btn" id="overlay-btn" type="button"></button>
+                    <p class="overlay-hint" id="overlay-hint"></p>
+                </div>
+            </div>
+        </div>
+        <button type="button" class="sleigh-drop" id="shoot-btn">Shoot</button>
+
+        <section class="game-footer">
+            <h4 data-i18n="howToPlay">How to play</h4>
+            <ul>
+                <li data-i18n="sleighHelp1Html">The sleigh flies toward the pointer; keep it in the middle to hold course. On a phone, drag; on a keyboard, <kbd>WASD</kbd>. The frame in the corner shows where you are in the sky.</li>
+                <li data-i18n="sleighHelp2Html">Now and then a ring closes on a chimney ahead. Shoot while it is <strong>green</strong> to deliver, or on <strong>gold</strong> for a perfect. Shoot too early and the next present takes longer.</li>
+                <li data-i18n="sleighHelp3Html">Three hearts. Anything you hit costs one; a floating heart gives one back.</li>
+                <li data-i18n="sleighHelp4Html">At the end of each district something big stands in the way. Shoot its glowing weak spots the same way until it falls.</li>
+                <li data-i18n="sleighHelp5Html">Deliveries and time in the air both score, more in later districts.</li>
+                <li data-i18n="sleighHelp6Html"><kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>M</kbd> mute</li>
+            </ul>
+        </section>
+    </div>
+
+    <script src="../js/shell-core.js"></script>
+    <script src="../js/arcade.js"></script>
+    <script src="../js/games/sleigh-bosses.js"></script>
+    <script src="../js/games/sleigh-world.js"></script>
+    <script src="../js/games/sleigh-models.js"></script>
+    <script src="../js/games/sleigh-gl.js"></script>
+    <script src="../js/games/sleigh.js"></script>
+</body>
+</html>

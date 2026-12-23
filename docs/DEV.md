@@ -62,6 +62,11 @@ css/birthday.css             Birthday ceremony and homepage entry visuals
 css/seasonal.css             Holiday chrome for every page (light string, hats); loaded by shell-core
 js/christmas.js              Launcher-only Christmas banner and falling snow
 css/christmas.css            Launcher-only Christmas theme and banner
+js/games/sleigh-world.js     Sleigh Express simulation: stages, hearts, lock, obstacles (no DOM)
+js/games/sleigh-bosses.js    Sleigh Express bosses: weak points and straight-line attacks (no DOM)
+js/games/sleigh-models.js    Sleigh Express low-poly models (houses, birds, aircraft, bosses)
+js/games/sleigh-gl.js        Sleigh Express WebGL renderer (fog, shadow, boss debris)
+js/games/sleigh.js           Sleigh Express input, HUD, sky and arcade-shell wiring
 js/games/colour-ladder.js    Small game entry with logic + Canvas 2D rendering
 js/games/unshackle/         Larger subsystem split into engine, view and game
 js/games/sumbreak/           Sumbreak rules, exact solver, human reasoning and view
@@ -764,13 +769,108 @@ fails if a game page stops loading the shell or loses its topbar.
 
 The launcher adds its own extras on top: `css/christmas.css` (accent and
 background, snow on the card edges) and `js/christmas.js` (falling snow and the
-`#christmas-entry` greeting banner). Christmas needs no account and never navigates
+`#christmas-entry` greeting banner). The banner links to no game while Sleigh
+Express is in development. Christmas needs no account and never navigates
 automatically.
 
 To add a holiday, add a row to `SEASONS` (`lights: true` for the light string) and
 its rules to `css/seasonal.css`, keyed on `.season-<id>`. Setting localStorage
 `gamebox:season-preview` to a season id shows it on any date, for testing only
 (see [DEBUG.md](DEBUG.md#seasonal-checks)).
+
+## Sleigh Express
+
+`games/sleigh.html` uses the arcade shell. It is 3D and first person, from Santa's
+seat at the sleigh's own height, so whatever crosses the middle of the view is at the
+sleigh's height; a flight mark shows the sleigh's line, and the reindeer is drawn a
+little lower in this view (`DEER_DROP`) so its antlers peek in at the bottom. At a
+district's end and when the night is over the camera swings out to show Santa, then
+returns (the results wait for it). The sleigh flies forward on its own; the player
+steers it like a stick (`input.steer`): it flies toward the pointer, faster the
+further from the middle, and keys or a touch drag do the same. A frosty glow on the
+side of the view and a small map in the corner show the edges of the flying box.
+A night is five stages (countryside, forest village, town, city, downtown at dawn),
+each a minute of delivering followed by a boss that stays until beaten. The sleigh
+has three hearts; survival comes first and delivering well second, so most players
+fall somewhere in the night and only a sharp pilot sees the dawn. Deliveries and
+every second in the air score, more in later districts (`deliveryPoints`,
+`secondPoints`).
+
+The flying band (`band()`) rises with each district's rooftops (`lift` per stage),
+so taller buildings do not squeeze the room to fly. Nothing makes one height a
+haven: flying things spread evenly over the whole band, smoke columns, giant pines,
+spires and towers reach its top, and boss volleys cover all of it. Parked without
+dodging, the sleigh is hit about as often at any height above the roofs (the floor,
+skimming them, is the worst); the check prints this profile per stage. Full-height
+blockers are few; birds and aircraft carry most of the dodging.
+
+Aiming is automatic and needs no steering, so the pointer is only for dodging: a
+present always flies to the ring's target. A chimney in view picks up a ring only as
+it comes into range far ahead (`LEAD`, 1.4 s before its perfect moment, at any
+speed), one at a time and only `RING_GAP` after the last, so rings come now and then
+and firing never conjures a new target; one out of view is marked by an arrow at the
+edge. Green delivers, gold is perfect. A miss leaves the ring running but reloads for
+`MISS_COOLDOWN` per miss in a row (up to `MISS_MAX`), shown as a red arc; a hit
+reloads quickly and resets that. Holding the button down therefore delivers a small
+fraction of what timing does. During a boss the ring is on its lit weak point.
+
+Everything that moves comes straight down the route (birds, planes, boss attacks)
+or hangs still; nothing slides sideways or up and down, because judging a sideways
+mover's depth is unreliable. The ice dragon's wisps are the one exception: they
+steer after the sleigh until they are close, then fly straight. Pillars and boss
+volleys always leave a way through, and smoking chimneys get no ring but their smoke
+hurts. A beaten boss takes everything it threw down with it. Each boss has its own
+attacks: the snowman heaves a few big snowballs (one at the sleigh once it is hurt);
+the nutcracker sends rows of soldiers taller than the band with one gap, each gap
+within a sidestep of the last while that row is still coming; the wind-up teddy
+never repeats a trick twice in a row: aimed blocks (its eyes glow and red brackets
+close in on the flight mark, then a burst flies at where the sleigh was as each is
+thrown), a scatter of blocks, block columns, and a wall of separate blocks with nine
+openings that never touch, whose gaps are too narrow to fly through but show what
+comes next; the black sleigh throws coal, in scatters and in lines with one gap,
+releases crows and charges back along the route; the ice dragon at dawn, the
+hardest, spits glowing icicles, sends wisps, and now and then takes aim (cyan
+brackets) and breathes a beam of ice down a fixed line for a few seconds.
+
+`js/games/sleigh-world.js` and `js/games/sleigh-bosses.js` are the whole simulation
+with no DOM, so `tools/sleigh-check.js` plays full nights. Its bots plan like a
+player: one wave at a time, judging every obstacle by when the sleigh will reach it,
+holding still when something is about to pass, and shooting with some timing error.
+An expert must clear the night on most seeds and a casual one (late reactions, shaky
+hands, looser timing) must usually fall. It also checks that there is always a way
+out: for every moment of every stage and boss fight, some share of the band must
+have a path that stays clear for the next three seconds at well under top speed.
+A shot is judged against the lock from the previous step, the one on screen.
+
+`js/games/sleigh-models.js` builds the low-poly models and `js/games/sleigh-gl.js`
+draws them with hand-written WebGL like Tangle and Unshackle: one buffer per
+building, pillar and block column, per-fragment fog that fades into the sky, a
+blended shadow, and a beaten boss bursting into blocks of its colours. See-through
+things that can stand against the empty sky (smoke, the beam, wisp trails) blend
+into the canvas alpha too, so they show as themselves over the sky canvas. The
+shadow falls well ahead of the sleigh (`shadowPoint`), since straight down is out of
+view. Three stacked canvases make up the stage: `#sky` (2D sky, stars, moon, hills),
+`#stage` (WebGL, transparent where empty) and `#hud` (2D hearts, score, boss bar,
+flight mark, lock ring, edge glow and map, warnings, popups). Model sizes match the
+collision shapes in the simulation. The player's rules are in the page's How to play.
+
+On a local server or a `file://` page the control row also has a debug box: start
+at any stage or boss (`jumpTo`) and an invincible toggle (`run.god`: hits still
+knock, but cost no heart). A run that used either is not recorded.
+
+The game is in development. Its best scores (id `sleigh`) sync like any arcade
+game's, through the launcher, which syncs every local `arcadeGames:scores:*` key;
+earlier test scores under `sleigh-dev` stay on the device (`EXCLUDE` in
+`js/cloud-sync.js`). Scores from development play may need tidying in the database
+at release. The page loads no Firebase or site analytics, so it counts no plays; its
+launcher card is marked work in progress, and `tools/analytics/check.cjs` and
+`tools/analytics/plays-check.cjs` exempt it. To release it:
+
+1. Load `firebase-config.js`, `net/net.js` and `cloud-sync.js`, and add
+   `site-analytics.js` with `data-analytics-page="sleigh"`, following the other
+   game pages; add `sleigh` to the statistics pages and the play counters, and drop
+   both exemptions.
+2. Drop `wip` from the launcher card, and add a section in `docs/rules.md`.
 
 ## Adding a new game
 

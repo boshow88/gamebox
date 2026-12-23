@@ -72,8 +72,9 @@
     // (1) Generic arcade high scores — the `best` map of every arcadeGames:scores:<game>
     // key. Cloud: games.<game>.bests[<mode>] (max). A couple of games keep a scores key
     // for shell bookkeeping but own a bespoke descriptor below (Beam, and Rune Stones'
-    // Sandbag) — EXCLUDE stops them being counted or offered twice.
-    var EXCLUDE = { 'beam': 1, 'rune-stones': 1 };
+    // Sandbag) — EXCLUDE stops them being counted or offered twice. 'sleigh-dev' holds
+    // Sleigh Express test scores from before its scores synced; they stay on the device.
+    var EXCLUDE = { 'beam': 1, 'rune-stones': 1, 'sleigh-dev': 1 };
     function scoreGames() {
         var out = [], p = PREFIX + ':scores:';
         for (var i = 0; i < localStorage.length; i++) {

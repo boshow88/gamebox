@@ -1,0 +1,465 @@
+/**
+ * Sleigh Express — low-poly models for js/games/sleigh-gl.js.
+ *
+ * Everything is built from a handful of shapes (boxes, spheres, cylinders, cones,
+ * stars) into one vertex format: position(3) normal(3) colour(3) emissive(1) kind(1),
+ * where kind 1 marks a window and 2 a door wreath (both warm up once a house is
+ * served). Models face −z, toward the oncoming sleigh, in their own local space; the
+ * renderer places them. Sizes match the collision shapes in sleigh-world.js and
+ * sleigh-bosses.js, so what looks solid is solid.
+ */
+(function () {
+    'use strict';
+    const K = window.SleighWorld.constants;
+
+    function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+    function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+    function norm(a) { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+    function hex(c) { return [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255); }
+    function seeded(seed) { let n = Math.floor(Math.abs(seed)) % 2147483647 || 7; return () => { n = (n * 16807) % 2147483647; return n / 2147483647; }; }
+
+    function Mesh() { this.v = []; }
+    Mesh.prototype.tri = function (a, b, c, color, emi, kind, n) {
+        n = n || norm(cross(sub(b, a), sub(c, a)));
+        const col = typeof color === 'string' ? hex(color) : color;
+        [a, b, c].forEach(p => this.v.push(p[0], p[1], p[2], n[0], n[1], n[2], col[0], col[1], col[2], emi || 0, kind || 0));
+        return this;
+    };
+    Mesh.prototype.quad = function (a, b, c, d, color, emi, kind, n) { return this.tri(a, b, c, color, emi, kind, n).tri(a, c, d, color, emi, kind, n); };
+    Mesh.prototype.box = function (x0, y0, z0, x1, y1, z1, color, emi, kind) {
+        this.quad([x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], color, emi, kind, [0, 0, -1]);
+        this.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], color, emi, kind, [0, 0, 1]);
+        this.quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], color, emi, kind, [-1, 0, 0]);
+        this.quad([x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0], color, emi, kind, [1, 0, 0]);
+        this.quad([x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], color, emi, kind, [0, 1, 0]);
+        this.quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], color, emi, kind, [0, -1, 0]);
+        return this;
+    };
+    // Upright cone (or tapered cylinder if r1 > 0) around (x, z) from y0 to y1.
+    Mesh.prototype.cone = function (x, y0, z, r, y1, sides, color, emi, r1) {
+        const top = r1 || 0;
+        for (let i = 0; i < sides; i++) {
+            const a = i / sides * Math.PI * 2, b = (i + 1) / sides * Math.PI * 2, m = (a + b) / 2;
+            const n = norm([Math.cos(m), (r - top) / (y1 - y0), Math.sin(m)]);
+            const p0 = [x + Math.cos(a) * r, y0, z + Math.sin(a) * r], p1 = [x + Math.cos(b) * r, y0, z + Math.sin(b) * r];
+            if (top) this.quad(p0, p1, [x + Math.cos(b) * top, y1, z + Math.sin(b) * top], [x + Math.cos(a) * top, y1, z + Math.sin(a) * top], color, emi, 0, n);
+            else this.tri(p0, [x, y1, z], p1, color, emi, 0, n);
+            if (top) this.tri([x, y1, z], [x + Math.cos(a) * top, y1, z + Math.sin(a) * top], [x + Math.cos(b) * top, y1, z + Math.sin(b) * top], color, emi, 0, [0, 1, 0]);
+            this.tri([x, y0, z], p0, p1, color, emi, 0, [0, -1, 0]);
+        }
+        return this;
+    };
+    // Cylinder or cone lying along z from z0 to z1 (radius r0 → r1) around (x, y).
+    Mesh.prototype.tube = function (x, y, z0, z1, r0, r1, sides, color, emi) {
+        for (let i = 0; i < sides; i++) {
+            const a = i / sides * Math.PI * 2, b = (i + 1) / sides * Math.PI * 2, m = (a + b) / 2;
+            const n = norm([Math.cos(m), Math.sin(m), (r0 - r1) / (z1 - z0)]);
+            this.quad([x + Math.cos(a) * r0, y + Math.sin(a) * r0, z0], [x + Math.cos(b) * r0, y + Math.sin(b) * r0, z0],
+                [x + Math.cos(b) * r1, y + Math.sin(b) * r1, z1], [x + Math.cos(a) * r1, y + Math.sin(a) * r1, z1], color, emi, 0, n);
+            this.tri([x, y, z0], [x + Math.cos(a) * r0, y + Math.sin(a) * r0, z0], [x + Math.cos(b) * r0, y + Math.sin(b) * r0, z0], color, emi, 0, [0, 0, -1]);
+            if (r1) this.tri([x, y, z1], [x + Math.cos(a) * r1, y + Math.sin(a) * r1, z1], [x + Math.cos(b) * r1, y + Math.sin(b) * r1, z1], color, emi, 0, [0, 0, 1]);
+        }
+        return this;
+    };
+    // Sphere or ellipsoid; `paint(i, j)` may colour each facet (i around, j down).
+    Mesh.prototype.sphere = function (x, y, z, r, color, emi, scale, paint, seg, rings) {
+        const s = scale || [1, 1, 1], S = seg || 10, R = rings || 7;
+        const dir = (t, p) => [Math.sin(t) * Math.cos(p), Math.cos(t), Math.sin(t) * Math.sin(p)];
+        const at = d => [x + d[0] * r * s[0], y + d[1] * r * s[1], z + d[2] * r * s[2]];
+        for (let j = 0; j < R; j++) for (let i = 0; i < S; i++) {
+            const t0 = Math.PI * j / R, t1 = Math.PI * (j + 1) / R, p0 = Math.PI * 2 * i / S, p1 = Math.PI * 2 * (i + 1) / S;
+            const c = paint ? paint(i, j) : color, n = norm(dir((t0 + t1) / 2, (p0 + p1) / 2));
+            this.quad(at(dir(t0, p0)), at(dir(t0, p1)), at(dir(t1, p1)), at(dir(t1, p0)), c, emi, 0, [n[0] / s[0], n[1] / s[1], n[2] / s[2]]);
+        }
+        return this;
+    };
+    // A rounded box (superellipsoid) of half-size (hx, hy, hz): `eps` 1 is an ellipsoid,
+    // smaller squares it off into flat faces with soft edges. Faceted, normals per facet.
+    Mesh.prototype.blob = function (x, y, z, hx, hy, hz, color, emi, eps, seg, rings) {
+        const S = seg || 12, R = rings || 8, e = eps == null ? 0.55 : eps;
+        const f = v => Math.sign(v) * Math.pow(Math.abs(v), e);
+        const at = (t, p) => [x + hx * f(Math.sin(t)) * f(Math.cos(p)), y + hy * f(Math.cos(t)), z + hz * f(Math.sin(t)) * f(Math.sin(p))];
+        for (let j = 0; j < R; j++) for (let i = 0; i < S; i++) {
+            const t0 = Math.PI * j / R, t1 = Math.PI * (j + 1) / R, p0 = Math.PI * 2 * i / S, p1 = Math.PI * 2 * (i + 1) / S;
+            const a = at(t0, p0), b = at(t0, p1), c = at(t1, p1), d = at(t1, p0);
+            let n = norm(cross(sub(c, a), sub(d, b)));
+            const mid = [(a[0] + c[0]) / 2 - x, (a[1] + c[1]) / 2 - y, (a[2] + c[2]) / 2 - z];
+            if (n[0] * mid[0] + n[1] * mid[1] + n[2] * mid[2] < 0) n = [-n[0], -n[1], -n[2]];
+            this.quad(a, b, c, d, color, emi, 0, n);
+        }
+        return this;
+    };
+    // A flat five-pointed star facing −z, centred on (x, y, z), with a little depth.
+    Mesh.prototype.star = function (x, y, z, r, color, emi) {
+        const pts = [];
+        for (let i = 0; i < 10; i++) {
+            const a = Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? r * 0.42 : r;
+            pts.push([x + Math.cos(a) * rad, y + Math.sin(a) * rad]);
+        }
+        [z - 0.12, z + 0.12].forEach((zz, side) => {
+            for (let i = 0; i < 10; i++) {
+                const a = pts[i], b = pts[(i + 1) % 10];
+                this.tri([x, y, zz + (side ? 0.1 : -0.1)], [a[0], a[1], zz], [b[0], b[1], zz], color, emi, 0, [0, 0, side ? 1 : -1]);
+            }
+        });
+        return this;
+    };
+    // A thin straight bar from a to b (square section `w`), for sticks, ropes and swords.
+    Mesh.prototype.bar = function (a, b, w, color, emi) {
+        const d = norm(sub(b, a)), up = Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+        const u = norm(cross(d, up)), v = cross(u, d), h = w / 2;
+        const c = (p, su, sv) => [p[0] + (u[0] * su + v[0] * sv) * h, p[1] + (u[1] * su + v[1] * sv) * h, p[2] + (u[2] * su + v[2] * sv) * h];
+        [[1, 1, -1, 1], [-1, 1, -1, -1], [-1, -1, 1, -1], [1, -1, 1, 1]].forEach(q => {
+            this.quad(c(a, q[0], q[1]), c(b, q[0], q[1]), c(b, q[2], q[3]), c(a, q[2], q[3]), color, emi, 0, norm([(u[0] * (q[0] + q[2]) + v[0] * (q[1] + q[3])), (u[1] * (q[0] + q[2]) + v[1] * (q[1] + q[3])), (u[2] * (q[0] + q[2]) + v[2] * (q[1] + q[3]))]));
+        });
+        return this;
+    };
+
+    // ---------------- Town ----------------
+    const SNOW = '#e8eef7', ROOF_TRIM = '#2b2433', BRICK = '#7a4038';
+    function building(b) {
+        const m = new Mesh(), xc = (b.x0 + b.x1) / 2, rand = seeded(b.seed);
+        m.box(b.x0, 0, b.z0, b.x1, b.eave, b.z1, b.color);
+        const door = b.kind === 'cottage' || b.kind === 'townhouse' || b.kind === 'church';
+        const pane = (a, b2, c, d) => rand() < 0.15 ? m.quad(a, b2, c, d, '#ffd27a', 0.85, 1) : m.quad(a, b2, c, d, '#1d2740', 0, 1);
+        // Windows on the front (facing the oncoming sleigh) and both sides; the door on the front.
+        for (let y = 1.3; y + 1.0 < b.eave - 0.3; y += 2.3) {
+            for (let x = b.x0 + 0.9; x + 0.9 < b.x1 - 0.5; x += 1.9) {
+                if (door && y < 2.4 && Math.abs(x + 0.45 - xc) < 1.3) continue;
+                pane([x, y, b.z0 - 0.04], [x + 0.9, y, b.z0 - 0.04], [x + 0.9, y + 1.05, b.z0 - 0.04], [x, y + 1.05, b.z0 - 0.04]);
+            }
+            for (let z = b.z0 + 0.9; z + 0.9 < b.z1 - 0.5; z += 1.9) {
+                [b.x0 - 0.04, b.x1 + 0.04].forEach(x => pane([x, y, z], [x, y, z + 0.9], [x, y + 1.05, z + 0.9], [x, y + 1.05, z]));
+            }
+        }
+        if (door) {
+            m.quad([xc - 0.55, 0, b.z0 - 0.05], [xc + 0.55, 0, b.z0 - 0.05], [xc + 0.55, 2.1, b.z0 - 0.05], [xc - 0.55, 2.1, b.z0 - 0.05], '#3a2a26');
+            m.quad([xc - 0.35, 2.25, b.z0 - 0.07], [xc + 0.35, 2.25, b.z0 - 0.07], [xc + 0.35, 2.95, b.z0 - 0.07], [xc - 0.35, 2.95, b.z0 - 0.07], '#3a2a26', 0, 2);
+        }
+        if (b.roof === 'gable') {
+            const top = b.eave + b.roofH, z0 = b.z0 - 0.3, z1 = b.z1 + 0.3;
+            m.quad([b.x0 - 0.3, b.eave - 0.1, z0], [xc, top, z0], [xc, top, z1], [b.x0 - 0.3, b.eave - 0.1, z1], SNOW, 0, 0, norm([-b.roofH, xc - b.x0, 0]));
+            m.quad([b.x1 + 0.3, b.eave - 0.1, z0], [xc, top, z0], [xc, top, z1], [b.x1 + 0.3, b.eave - 0.1, z1], SNOW, 0, 0, norm([b.roofH, b.x1 - xc, 0]));
+            m.tri([b.x0, b.eave, b.z0], [xc, top, b.z0], [b.x1, b.eave, b.z0], b.color, 0, 0, [0, 0, -1]);
+            m.tri([b.x0, b.eave, b.z1], [xc, top, b.z1], [b.x1, b.eave, b.z1], b.color, 0, 0, [0, 0, 1]);
+            m.box(b.x0 - 0.35, b.eave - 0.3, z0, b.x0 - 0.05, b.eave - 0.05, z1, ROOF_TRIM);
+            m.box(b.x1 + 0.05, b.eave - 0.3, z0, b.x1 + 0.35, b.eave - 0.05, z1, ROOF_TRIM);
+        } else m.box(b.x0 - 0.1, b.eave, b.z0 - 0.1, b.x1 + 0.1, b.eave + 0.3, b.z1 + 0.1, SNOW);
+        b.chimneys.forEach(c => {
+            m.box(c.x - K.CHIMNEY, c.base - 0.6, c.z - K.CHIMNEY, c.x + K.CHIMNEY, c.top, c.z + K.CHIMNEY, c.smoke ? '#4a3634' : BRICK);
+            m.box(c.x - 0.68, c.top - 0.05, c.z - 0.68, c.x + 0.68, c.top + 0.2, c.z + 0.68, c.smoke ? '#6d625f' : SNOW);
+            m.quad([c.x - 0.42, c.top + 0.21, c.z - 0.42], [c.x + 0.42, c.top + 0.21, c.z - 0.42], [c.x + 0.42, c.top + 0.21, c.z + 0.42], [c.x - 0.42, c.top + 0.21, c.z + 0.42],
+                c.smoke ? '#ff6a2a' : '#140d0d', c.smoke ? 0.9 : 0, 0, [0, 1, 0]);
+        });
+        return m;
+    }
+    function pillar(p) {
+        const m = new Mesh(), x = p.x, z = p.z, rand = seeded(x * 977 + z * 131 + 7);
+        if (p.kind === 'spire') {
+            // A square tower up to 7 below the tip, then a pyramid (sleigh-world.js pillarHalfAt).
+            const top = p.top, base = top - 7;
+            m.box(x - 1.2, 6, z - 1.2, x + 1.2, base, z + 1.2, '#9c8f84');
+            const c = [[x - 1.2, base, z - 1.2], [x + 1.2, base, z - 1.2], [x + 1.2, base, z + 1.2], [x - 1.2, base, z + 1.2]];
+            for (let i = 0; i < 4; i++) m.tri(c[i], [x, top, z], c[(i + 1) % 4], '#3a2f45');
+            m.box(x - 0.07, top, z - 0.07, x + 0.07, top + 1.5, z + 0.07, '#e3be6a', 0.7);
+            m.box(x - 0.45, top + 0.8, z - 0.07, x + 0.45, top + 0.95, z + 0.07, '#e3be6a', 0.7);
+            m.quad([x - 0.5, base - 4, z - 1.24], [x + 0.5, base - 4, z - 1.24], [x + 0.5, base - 2.4, z - 1.24], [x - 0.5, base - 2.4, z - 1.24], '#ffd27a', 0.8);
+        } else if (p.kind === 'tree') {
+            // A giant pine tapering from 3.2 across at the ground to nothing at p.top.
+            const s = p.top / 22;
+            m.box(x - 0.5, 0, z - 0.5, x + 0.5, 2.5 * s, z + 0.5, '#5a3d28');
+            [[2, 3.2, 10], [7.5, 2.5, 15], [12.5, 1.8, 19], [16.5, 1.1, 22]].forEach(t => m.cone(x, t[0] * s, z, t[1], t[2] * s, 9, '#1f5a3d'));
+            const bulbs = ['#ff5f5f', '#ffd45c', '#6cb6ff', '#62d98f', '#ff9ad5'];
+            for (let i = 0; i < 46; i++) {
+                const y = (2.5 + rand() * 17) * s, a = rand() * Math.PI * 2, r = 3.2 * (1 - y / p.top) + 0.1;
+                const bx = x + Math.cos(a) * r, bz = z + Math.sin(a) * r;
+                m.box(bx - 0.17, y - 0.17, bz - 0.17, bx + 0.17, y + 0.17, bz + 0.17, bulbs[i % bulbs.length], 1);
+            }
+            m.star(x, p.top + 1, z, 1.3, '#ffd04a', 1);
+        } else if (p.kind === 'tower') {
+            const h = p.half;
+            m.box(x - h, 0, z - h, x + h, p.top, z + h, '#3b4560');
+            for (let y = 1.5; y < p.top - 1.5; y += 2.2) {
+                for (let k = -h + 0.6; k < h - 0.9; k += 1.4) {
+                    const lit = rand() < 0.25, col = lit ? '#ffd27a' : '#1b2338', e = lit ? 0.85 : 0;
+                    m.quad([x + k, y, z - h - 0.04], [x + k + 0.8, y, z - h - 0.04], [x + k + 0.8, y + 1.1, z - h - 0.04], [x + k, y + 1.1, z - h - 0.04], col, e);
+                    [x - h - 0.04, x + h + 0.04].forEach(wx => m.quad([wx, y, z + k], [wx, y, z + k + 0.8], [wx, y + 1.1, z + k + 0.8], [wx, y + 1.1, z + k], col, e));
+                }
+            }
+            m.box(x - h - 0.1, p.top, z - h - 0.1, x + h + 0.1, p.top + 0.3, z + h + 0.1, SNOW);
+            m.box(x - 0.25, p.top + 0.3, z - 0.25, x + 0.25, p.top + 0.8, z + 0.25, '#ff4040', 1);
+        } else {
+            const h = 0.4;
+            [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(c => m.box(x + c[0] * h - 0.06, 0, z + c[1] * h - 0.06, x + c[0] * h + 0.06, p.top, z + c[1] * h + 0.06, '#c6ccd8'));
+            for (let y = 2; y < p.top; y += 3) m.box(x - h - 0.06, y, z - h - 0.06, x + h + 0.06, y + 0.22, z + h + 0.06, Math.floor(y / 3) % 2 ? '#d84a4a' : '#e9edf4');
+            [p.top * 0.5, p.top].forEach(y => m.box(x - 0.22, y, z - 0.22, x + 0.22, y + 0.45, z + 0.22, '#ff4040', 1));
+        }
+        return m;
+    }
+
+    // ---------------- Sleighs ----------------
+    const SANTA = { body: '#c8333b', trim: '#e3be6a', coat: '#d63c3f', face: '#f2d2b6', white: '#f6f6f6', sack: '#7a5434', deer: '#8b5a3c', legs: '#6b4530', antler: '#c9a77a', nose: '#ff4b4b' };
+    // The sleigh, its reindeer and (unless `santa` is false, for the first-person view,
+    // where the camera sits in his seat) Santa and his sack.
+    function sleigh(c, santa) {
+        const m = new Mesh();
+        [-1, 1].forEach(s => {
+            m.box(s * 0.68, -0.72, -1.5, s * 0.8, -0.6, 1.3, c.trim);
+            m.box(s * 0.68, -0.6, 1.2, s * 0.8, -0.05, 1.34, c.trim);
+            m.box(s * 0.7, -0.6, -0.95, s * 0.78, -0.38, -0.85, c.trim);
+            m.box(s * 0.7, -0.6, 0.6, s * 0.78, -0.38, 0.7, c.trim);
+            m.box(s * 0.28, 0.17, 1.1, s * 0.32, 0.21, 2.3, c.trim);
+        });
+        m.box(-0.85, -0.4, -1.4, 0.85, 0.25, 0.9, c.body);
+        m.box(-0.85, -0.1, 0.9, 0.85, 0.35, 1.15, c.body);
+        m.box(-0.85, 0.25, -1.4, 0.85, 0.95, -1.05, c.body);
+        m.box(-0.87, 0.18, -1.42, 0.87, 0.27, 1.17, c.trim);
+        if (santa !== false) {
+            m.box(-0.75, 0.25, -1.3, -0.05, 1.2, -0.55, c.sack);
+            m.box(-0.05, 0.25, -0.95, 0.75, 1.05, -0.25, c.coat);
+            m.box(-0.07, 0.45, -0.97, 0.77, 0.58, -0.23, '#2a1f22');
+            m.box(0.1, 1.05, -0.8, 0.6, 1.45, -0.35, c.face);
+            m.box(0.1, 0.85, -0.37, 0.6, 1.2, -0.25, c.white);
+            m.box(0.12, 1.45, -0.78, 0.58, 1.72, -0.37, c.coat);
+            m.box(0.08, 1.42, -0.82, 0.62, 1.53, -0.33, c.white);
+            m.box(0.28, 1.75, -0.62, 0.42, 1.89, -0.48, c.white);
+        }
+        m.box(-0.32, -0.15, 2.2, 0.32, 0.4, 3.25, c.deer);
+        [[-0.28, 2.3], [0.16, 2.3], [-0.28, 3.05], [0.16, 3.05]].forEach(p => m.box(p[0], -0.75, p[1], p[0] + 0.12, -0.15, p[1] + 0.12, c.legs));
+        m.box(-0.15, 0.3, 3.05, 0.15, 0.85, 3.3, c.deer);
+        m.box(-0.2, 0.7, 3.2, 0.2, 1.0, 3.6, c.deer);
+        m.box(-0.09, 0.78, 3.58, 0.09, 0.93, 3.7, c.nose, 1);
+        [-1, 1].forEach(s => {
+            m.box(s * 0.24, 1.0, 3.25, s * 0.32, 1.42, 3.33, c.antler);
+            m.box(s * 0.24, 1.26, 3.25, s * 0.46, 1.32, 3.33, c.antler);
+        });
+        return m;
+    }
+
+    // ---------------- Birds and aircraft ----------------
+    // Each bird: a body mesh and one wing (drawn twice, mirrored, flapping). Saturated
+    // colours with a little glow, never plain white or black, which vanish into the
+    // snow and the night sky.
+    const BIRDS = {
+        // A cardinal: red with a dark mask.
+        sparrow: { base: 0.45, body: () => new Mesh().sphere(0, 0, 0, 1, '#ff3b3b', 0.45, [0.32, 0.26, 0.42]).sphere(0, 0.18, -0.34, 0.2, '#ff3b3b', 0.45)
+                .cone(0, 0.3, -0.3, 0.1, 0.48, 5, '#ff3b3b', 0.45).box(-0.12, 0.14, -0.53, 0.12, 0.22, -0.49, '#3a1010').box(-0.04, 0.12, -0.62, 0.04, 0.18, -0.52, '#ffb02e', 0.7),
+            wing: () => new Mesh().box(0, -0.02, -0.18, 0.55, 0.02, 0.16, '#d82a33', 0.4) },
+        // A tawny owl in bright orange with big glowing eyes.
+        owl: { base: 1.0, body: () => new Mesh().sphere(0, 0, 0, 1, '#ff8f2a', 0.4, [0.75, 0.95, 0.7]).sphere(0, 0.32, -0.5, 1, '#ffe2b0', 0.45, [0.55, 0.45, 0.16])
+                .sphere(-0.24, 0.4, -0.62, 0.16, '#ffe14a', 1).sphere(0.24, 0.4, -0.62, 0.16, '#ffe14a', 1).sphere(-0.24, 0.4, -0.72, 0.07, '#2a1405').sphere(0.24, 0.4, -0.72, 0.07, '#2a1405')
+                .cone(-0.42, 0.75, 0, 0.16, 1.15, 5, '#e0701a', 0.4).cone(0.42, 0.75, 0, 0.16, 1.15, 5, '#e0701a', 0.4).box(-0.06, 0.18, -0.68, 0.06, 0.28, -0.6, '#7a3a10'),
+            wing: () => new Mesh().box(0, -0.05, -0.45, 1.1, 0.05, 0.4, '#e0701a', 0.35) },
+        // A blue goose with a teal head and an orange beak.
+        goose: { base: 0.6, body: () => new Mesh().sphere(0, 0, 0, 1, '#3d9bff', 0.45, [0.45, 0.38, 0.75]).bar([0, 0.15, -0.55], [0, 0.75, -0.95], 0.18, '#1fd1c1', 0.45)
+                .sphere(0, 0.85, -1.02, 0.18, '#1fd1c1', 0.45).box(-0.05, 0.78, -1.32, 0.05, 0.86, -1.16, '#ffa133', 0.7),
+            wing: () => new Mesh().box(0, -0.03, -0.3, 1.2, 0.03, 0.25, '#2f7fe0', 0.4) },
+        // A dawn crow in deep violet with a magenta sheen and red eyes.
+        crow: { base: 0.55, body: () => new Mesh().sphere(0, 0, 0, 1, '#8a3cf0', 0.5, [0.38, 0.32, 0.6]).sphere(0, 0.22, -0.5, 0.2, '#b44cff', 0.5).box(-0.04, 0.16, -0.82, 0.04, 0.24, -0.66, '#ffcf3a', 0.6)
+                .sphere(-0.1, 0.28, -0.64, 0.05, '#ff3030', 1).sphere(0.1, 0.28, -0.64, 0.05, '#ff3030', 1),
+            wing: () => new Mesh().box(0, -0.03, -0.24, 0.9, 0.03, 0.2, '#6a24c8', 0.45) },
+    };
+    function plane() {
+        return new Mesh().box(-3, -0.45, -0.45, 3, 0.45, 0.45, '#dfe5ee').box(3, -0.35, -0.35, 3.5, 0.3, 0.35, '#dfe5ee')
+            .box(-0.6, -0.08, -3, 0.8, 0.08, 3, '#c3ccd9').box(-3, 0.45, -0.08, -2.2, 1.5, 0.08, '#c3ccd9').box(-3, -0.05, -1.2, -2.4, 0.05, 1.2, '#c3ccd9')
+            .box(-2.2, 0.1, -0.47, 2.4, 0.25, 0.47, '#3b4a66').box(0.5, 0, -3.05, 0.7, 0.12, -2.9, '#ff4040', 1).box(0.5, 0, 2.9, 0.7, 0.12, 3.05, '#40ff7a', 1)
+            .box(3.45, -0.15, -0.18, 3.6, 0.15, 0.18, '#fff6d0', 1);
+    }
+    // An airliner facing −z: long fuselage, swept wings 10 across, four engines.
+    function jet() {
+        const m = new Mesh().tube(0, 0, -4.5, 4.2, 0.85, 0.85, 10, '#eef1f6').tube(0, 0, -5.6, -4.5, 0.05, 0.85, 10, '#eef1f6').tube(0, 0.1, 4.2, 5, 0.85, 0.3, 10, '#eef1f6');
+        [-1, 1].forEach(s => {
+            m.quad([s * 0.7, -0.2, -1.2], [s * 5, -0.35, 1.2], [s * 5, -0.35, 2], [s * 0.7, -0.2, 0.9], '#c3ccd9', 0, 0, [0, 1, 0]);
+            m.quad([s * 0.7, -0.3, -1.2], [s * 5, -0.45, 1.2], [s * 5, -0.45, 2], [s * 0.7, -0.3, 0.9], '#aab4c4', 0, 0, [0, -1, 0]);
+            [2, 3.6].forEach(e => m.tube(s * e, -0.75, -0.9 + e * 0.35, 0.6 + e * 0.35, 0.32, 0.28, 8, '#9aa4b6'));
+            m.quad([s * 0.4, 0.2, 3.4], [s * 2.4, 0.15, 4.4], [s * 2.4, 0.15, 4.9], [s * 0.4, 0.2, 4.6], '#c3ccd9', 0, 0, [0, 1, 0]);
+            m.box(s * 5 - 0.1, -0.45, 1.5, s * 5 + 0.1, -0.3, 1.7, s < 0 ? '#ff4040' : '#40ff7a', 1);
+            for (let k = -3.6; k < 3.6; k += 0.6) m.box(s * 0.84, 0.15, k, s * 0.88, 0.35, k + 0.25, '#ffe3a0', 0.7);
+        });
+        m.quad([0, 0.6, 3.2], [0, 2.6, 4.6], [0, 2.6, 5.1], [0, 0.6, 4.9], '#c3ccd9', 0, 0, [1, 0, 0]);
+        m.box(-0.25, -0.25, -5.65, 0.25, 0.15, -5.5, '#fff6d0', 1);
+        return m;
+    }
+    const BALLOON_COLORS = [['#e14b4b', '#f3d36b'], ['#4b7fe1', '#f2f2f2'], ['#3fa65a', '#e8e2c8']];
+    function balloon(tint) {
+        const c = BALLOON_COLORS[tint];
+        const m = new Mesh().sphere(0, 0.6, 0, 2.6, null, 0.15, [1, 1.08, 1], i => c[i % 2], 12, 8);
+        m.cone(0, -1.9, 0, 0.5, -1.2, 8, c[0], 0.15, 1.3);
+        m.box(-0.55, -3.6, -0.55, 0.55, -2.9, 0.55, '#7a5434');
+        [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(q => m.bar([q[0] * 0.5, -2.9, q[1] * 0.5], [q[0] * 0.5, -1.9, q[1] * 0.5], 0.05, '#4a3a2a'));
+        m.box(-0.18, -2.85, -0.18, 0.18, -2.55, 0.18, '#ff9a3a', 1);
+        return m;
+    }
+    function blimp() {
+        const m = new Mesh().sphere(0, 0, 0, 1, '#c9ced8', 0.15, [2, 2, 6], null, 12, 8);
+        [[0, 1], [0, -1], [1, 0], [-1, 0]].forEach(d => m.quad([d[0] * 0.6, d[1] * 0.6, 4.4], [d[0] * 2.3, d[1] * 2.3, 5.6], [d[0] * 2.3, d[1] * 2.3, 6.3], [d[0] * 0.3, d[1] * 0.3, 6], '#d84a4a', 0.15, 0, norm([d[1], -d[0], 0])));
+        m.box(-0.5, -2.5, -1.2, 0.5, -1.8, 1.2, '#4a5468');
+        for (let k = -3.6; k <= 3.6; k += 0.9) [-1, 1].forEach(s => m.box(s * 2.03 - 0.03, -0.3, k, s * 2.03 + 0.03, 0.3, k + 0.4, k % 1.8 ? '#ff6a6a' : '#6aff8a', 1));
+        return m;
+    }
+
+    // ---------------- Boss attacks ----------------
+    function snowball() { return new Mesh().sphere(0, 0, 0, 1, '#f4f7fc', 0.15, null, null, 9, 6); }
+    function coal() {
+        const m = new Mesh().sphere(0, 0, 0, 1, '#262223', 0.05, [1, 0.85, 0.95], null, 8, 5), rand = seeded(11);
+        for (let i = 0; i < 7; i++) { const a = rand() * 6.28, b = rand() * 3.14, p = [Math.sin(b) * Math.cos(a) * 0.9, Math.cos(b) * 0.8, Math.sin(b) * Math.sin(a) * 0.9]; m.box(p[0] - 0.13, p[1] - 0.13, p[2] - 0.13, p[0] + 0.13, p[1] + 0.13, p[2] + 0.13, '#ff7a2f', 1); }
+        return m;
+    }
+    // Glowing ice blue, so it never blends into the snow.
+    function icicle() {
+        const m = new Mesh(), h = 0.5, base = [[-h, -h], [h, -h], [h, h], [-h, h]];
+        for (let i = 0; i < 4; i++) { const a = base[i], b = base[(i + 1) % 4]; m.tri([a[0], a[1], 2.4], [0, 0, -2.4], [b[0], b[1], 2.4], '#38c8ff', 0.8); }
+        m.quad([-h, -h, 2.4], [h, -h, 2.4], [h, h, 2.4], [-h, h, 2.4], '#9fe9ff', 0.9, 0, [0, 0, 1]);
+        return m;
+    }
+    // The dragon's wisp: a bright core in a paler glow (drawn with a fading trail).
+    function wisp() { return new Mesh().sphere(0, 0, 0, 1, '#7ff6ff', 1, null, null, 10, 7).sphere(0, 0, -0.35, 0.55, '#ffffff', 1, null, null, 8, 5); }
+    // The dragon's beam: a unit-long tube along z, stretched between mouth and sleigh.
+    function beam() { return new Mesh().tube(0, 0, -0.5, 0.5, 1, 1, 12, '#8ff3ff', 1); }
+    // A nutcracker soldier 20 tall, facing −z (the renderer stretches it to its height).
+    function nutcracker(m, x, captain) {
+        const red = captain ? '#b8262e' : '#d83a3a', w = captain ? 1.6 : 1.3;
+        [-1, 1].forEach(s => {
+            m.box(x + s * 0.2, 0, -0.8, x + s * (w - 0.1), 2, 0.8, '#1a1a1e');
+            m.box(x + s * 0.25, 2, -0.6, x + s * (w - 0.25), 8, 0.6, '#f2ede0');
+        });
+        m.box(x - w, 8, -0.9, x + w, 14, 0.9, red);
+        m.box(x - w - 0.02, 8.6, -0.92, x + w + 0.02, 9.2, 0.92, '#e3be6a', 0.3);
+        for (let y = 10; y < 13.6; y += 1.2) m.box(x - 0.15, y, -0.95, x + 0.15, y + 0.3, -0.9, '#e3be6a', 0.4);
+        if (!captain) [-1, 1].forEach(s => { m.box(x + s * w, 9.2, -0.5, x + s * (w + 0.55), 13.6, 0.5, red); m.box(x + s * w, 8.4, -0.45, x + s * (w + 0.55), 9.2, 0.45, '#f2d2b6'); });
+        m.box(x - 1, 14, -0.9, x + 1, 16.8, 0.9, '#f2d2b6');
+        m.box(x - 1.02, 13.6, -1.02, x + 1.02, 15, -0.85, '#f6f6f6');
+        [-1, 1].forEach(s => m.box(x + s * 0.35 - 0.12, 15.6, -0.95, x + s * 0.35 + 0.12, 15.9, -0.9, '#111111'));
+        m.box(x - 1.05, 16.8, -0.95, x + 1.05, 20, 0.95, '#1a1a1e');
+        m.box(x - 1.07, 17.2, -0.97, x + 1.07, 17.6, 0.97, '#e3be6a', 0.4);
+        m.cone(x, 20, 0, 0.5, captain ? 22.6 : 21.4, 6, captain ? '#ff3a3a' : '#e8e8e8', captain ? 0.3 : 0.1);
+        return m;
+    }
+    const TOYS = ['#e0473f', '#f2c14e', '#3f8fd8', '#4cb86a', '#a462d8', '#ff8a3d'];
+    // A toy block of half-size 1 with a pale inset on each face, so it reads as a toy.
+    function toyBlock(color) {
+        const m = new Mesh().box(-1, -1, -1, 1, 1, 1, color, 0.2);
+        [[0, 0, -1], [0, 0, 1], [-1, 0, 0], [1, 0, 0], [0, 1, 0], [0, -1, 0]].forEach(n => {
+            const a = n.findIndex(v => v !== 0), s = n[a], u = (a + 1) % 3, v = (a + 2) % 3;
+            const p = (du, dv, out) => { const q = [0, 0, 0]; q[a] = s * out; q[u] = du; q[v] = dv; return q; };
+            m.quad(p(-0.7, -0.7, 1.02), p(0.7, -0.7, 1.02), p(0.7, 0.7, 1.02), p(-0.7, 0.7, 1.02), '#fff4d6', 0.35, 0, n);
+            m.quad(p(-0.56, -0.56, 1.04), p(0.56, -0.56, 1.04), p(0.56, 0.56, 1.04), p(-0.56, 0.56, 1.04), color, 0.3, 0, n);
+        });
+        return m;
+    }
+    // A tower of toy blocks from the ground to its collision height (2 × hy), 4.4 across.
+    function stack(h) {
+        const m = new Mesh(), rand = seeded(h.seed + 3), height = h.hy * 2;
+        for (let y = 0; y < height; y += 4.4) {
+            const c = TOYS[Math.floor(rand() * TOYS.length)], top = Math.min(height, y + 4.4);
+            m.box(-2.2, y, -2.2, 2.2, top - 0.08, 2.2, c, 0.2).box(-1.6, y + 0.6, -2.25, 1.6, top - 0.7, -2.2, '#fff4d6', 0.3);
+        }
+        return m;
+    }
+    function heart() {
+        return new Mesh().sphere(-0.42, 0.25, 0, 0.58, '#ff4d6d', 0.6, null, null, 9, 6).sphere(0.42, 0.25, 0, 0.58, '#ff4d6d', 0.6, null, null, 9, 6)
+            .cone(0, 0.25, 0, 0.98, -1.05, 10, '#ff4d6d', 0.6);
+    }
+
+    // ---------------- Bosses ----------------
+    // Built around the boss's own origin (x, y, z in the simulation), matching the weak
+    // points listed in sleigh-bosses.js.
+    function snowmanBoss() {
+        const m = new Mesh(), w = '#f2f5fb';
+        m.sphere(0, 6, 0, 6, w, 0.12, null, null, 14, 9).sphere(0, 15, 0, 4.6, w, 0.12, null, null, 14, 9).sphere(0, 21.8, 0, 3.3, w, 0.12, null, null, 12, 8);
+        [[0, 17, -4.4], [0, 15, -4.62]].forEach(p => m.sphere(p[0], p[1], p[2], 0.5, '#1d1d1d'));
+        [-1, 1].forEach(s => m.sphere(s * 1.15, 22.9, -2.95, 0.42, '#1d1d1d'));
+        for (let i = -2; i <= 2; i++) m.sphere(i * 0.55, 20.6 - Math.abs(i) * -0.15, -3.05, 0.2, '#1d1d1d');
+        m.tube(0, 22.2, -5.6, -3.1, 0.02, 0.55, 8, '#ff8a2f', 0.25);
+        m.cone(0, 24.4, 0, 3.2, 24.8, 14, '#1a1a1e', 0, 3.2).cone(0, 24.8, 0, 2.2, 28.4, 14, '#1a1a1e', 0, 2.2).cone(0, 25.1, 0, 2.26, 25.7, 14, '#d8343c', 0.2, 2.26);
+        m.cone(0, 18.6, 0, 3.75, 19.7, 14, '#d8343c', 0.15, 3.75).box(0.6, 15.5, -4.1, 1.6, 19, -3.6, '#d8343c', 0.15);
+        [-1, 1].forEach(s => {
+            m.bar([s * 4.1, 16.4, 0], [s * 7.6, 17.1, -1.2], 0.35, '#6a4a30').bar([s * 6.2, 16.8, -0.7], [s * 6.9, 18.2, -0.9], 0.22, '#6a4a30');
+            m.sphere(s * 8, 17, -1.4, 1.0, '#c8333b', 0.2);
+        });
+        return m;
+    }
+    function nutcrackerBoss() {
+        const m = nutcracker(new Mesh(), 0, true);
+        [-1, 1].forEach(s => { m.box(s * 1.6, 13.2, -0.9, s * 2.7, 14, 0.9, '#e3be6a', 0.4); for (let k = 0; k < 4; k++) m.box(s * (1.7 + k * 0.25), 12.6, -0.85, s * (1.8 + k * 0.25), 13.2, -0.75, '#e3be6a', 0.4); });
+        m.tube(0, 10, -2.8, -1, 2, 2, 14, '#f2ede0', 0.15).tube(0, 10, -2.9, -2.6, 2.08, 2.08, 14, '#c8333b', 0.2).tube(0, 10, -1.2, -0.9, 2.08, 2.08, 14, '#c8333b', 0.2);
+        m.bar([-1.7, 13, 0], [-5.4, 14, -0.8], 0.75, '#b8262e').sphere(-5.5, 14, -0.8, 0.5, '#f2d2b6').bar([-5.5, 14, -0.8], [-3, 11.2, -2.6], 0.18, '#e3be6a');
+        m.bar([1.7, 13, 0], [4.8, 15.6, -0.6], 0.75, '#b8262e').sphere(5.2, 16, -0.6, 0.5, '#f2d2b6').bar([5.3, 16.4, -0.6], [6.2, 21.5, -0.6], 0.3, '#dfe6f0', 0.5);
+        m.box(4.6, 15.9, -0.9, 6.0, 16.2, -0.3, '#e3be6a', 0.4);
+        return m;
+    }
+    // A sitting teddy bear, rounded but squared off (blob), with stitched seams, button
+    // eyes, a bow tie and a wind-up key in its head. Weak points: the key, both paw
+    // pads and the belly (sleigh-bosses.js).
+    function bearBoss() {
+        const m = new Mesh(), fur = '#a8703f', cream = '#ecd3a8', pad = '#d9a27c', dark = '#2a1a12';
+        [-1, 1].forEach(s => {
+            m.blob(s * 3.9, 2.4, -3.2, 2.3, 2.3, 3.2, fur, 0.1).blob(s * 3.9, 2.5, -6.35, 1.6, 1.7, 0.4, pad, 0.15, 0.45);
+            m.blob(s * 6.6, 10.8, -1.6, 1.9, 3.6, 2, fur, 0.1).blob(s * 7.4, 9.8, -3.1, 1.4, 1.3, 0.6, pad, 0.15, 0.45);
+            m.blob(s * 3.7, 22.4, -0.2, 1.6, 1.5, 0.9, fur, 0.1, 0.6).blob(s * 3.7, 22.3, -0.95, 1, 0.9, 0.3, pad, 0.15, 0.6);
+            m.sphere(s * 1.8, 20, -4.05, 0.5, dark, 0.05, null, null, 8, 6).sphere(s * 1.65, 20.15, -4.5, 0.13, '#ffffff', 0.8);
+            m.blob(s * 1.1, 14.4, -4.5, 1, 0.6, 0.3, '#d8343c', 0.2, 0.7);
+        });
+        m.blob(0, 9.2, 0, 6, 6.6, 5, fur, 0.1).blob(0, 8.6, -4.6, 3.8, 4.4, 0.9, cream, 0.12, 0.5);
+        m.blob(0, 18.6, -0.3, 4.8, 4.2, 4, fur, 0.1).blob(0, 17.4, -4, 2.1, 1.6, 1.3, cream, 0.12, 0.5);
+        m.blob(0, 18.2, -5.25, 0.8, 0.55, 0.4, dark, 0.05, 0.6).blob(0, 14.4, -4.65, 0.4, 0.45, 0.3, '#a8242c', 0.2, 0.7);
+        m.bar([0, 17.75, -5.4], [0, 16.95, -5.3], 0.13, dark);
+        [-1, 1].forEach(s => m.bar([0, 16.95, -5.3], [s * 0.7, 17.2, -5.2], 0.13, dark));
+        // Stitches down the belly patch.
+        for (let y = 5.2; y < 12.4; y += 1.1) m.box(-0.07, y, -5.56, 0.07, y + 0.6, -5.48, dark);
+        m.cone(0, 22.8, 0, 0.36, 25.6, 8, '#e3be6a', 0.35, 0.36);
+        [-1, 1].forEach(s => {
+            m.bar([s * 0.3, 25.6, -0.4], [s * 1.8, 25.8, -0.4], 0.38, '#e3be6a', 0.35).bar([s * 1.8, 25.8, -0.4], [s * 1.9, 28, -0.4], 0.38, '#e3be6a', 0.35);
+            m.bar([s * 1.9, 28, -0.4], [s * 0.3, 28.2, -0.4], 0.38, '#e3be6a', 0.35).bar([s * 0.3, 28.2, -0.4], [s * 0.3, 25.6, -0.4], 0.38, '#e3be6a', 0.35);
+        });
+        return m;
+    }
+    function dragonBody() {
+        const m = new Mesh(), ice = '#bfe1f0', pale = '#e6f6fc';
+        m.sphere(0, 0, 0, 1, ice, 0.2, [2.4, 2.1, 6]).sphere(0, -0.9, -0.5, 1, pale, 0.25, [1.8, 1.3, 4.6]);
+        [[0, 1.2, -5], [0, 2.2, -5.9], [0, 3.1, -6.6]].forEach((p, i) => m.sphere(p[0], p[1], p[2], 1.3 - i * 0.15, ice, 0.2));
+        m.sphere(0, 4, -8, 1, ice, 0.2, [1.3, 1.1, 2]).box(-0.9, 3.0, -9.6, 0.9, 3.5, -7.4, pale, 0.25);
+        [-1, 1].forEach(s => {
+            m.sphere(s * 0.6, 4.5, -9.1, 0.26, '#6ee7ff', 1);
+            m.bar([s * 0.6, 4.8, -7.3], [s * 1.4, 6.4, -6.3], 0.3, pale, 0.3);
+        });
+        for (let k = 0; k < 6; k++) m.sphere(0, -0.2 - k * 0.12, 5 + k * 1.3, 1.1 - k * 0.15, ice, 0.2);
+        for (let k = -4; k <= 6; k += 2) m.cone(0, 1.8, k, 0.45, 3, 5, '#e6f6fc', 0.3);
+        return m;
+    }
+    function dragonWing() {
+        const m = new Mesh(), c = '#9fcbe2';
+        m.tri([0, 0, -1.6], [10, 1.5, 0.6], [0, 0, 2.6], c, 0.3, 0, [0, 1, 0]).tri([0, -0.05, -1.6], [10, 1.45, 0.6], [0, -0.05, 2.6], c, 0.3, 0, [0, -1, 0]);
+        m.tri([4, 0.6, 1.6], [10, 1.5, 0.6], [7, 1, 4.2], c, 0.3, 0, [0, 1, 0]).bar([0, 0, -1.6], [10, 1.5, 0.6], 0.3, '#e6f6fc', 0.35);
+        return m;
+    }
+    function rivalBoss() {
+        const m = new Mesh(), dark = '#24222e', trim = '#8a63ff';
+        [-1, 1].forEach(s => {
+            m.box(s * 1.2, -1.0, -2.2, s * 1.38, -0.82, 2.2, trim, 0.5).box(s * 1.2, -0.82, -2.35, s * 1.38, -0.1, -2.15, trim, 0.5);
+            m.sphere(s * 1.1, 1.3, -0.6, 0.85, '#2b2420', 0.05, [1, 1.1, 1]).box(s * 1.1 - 0.2, 1.5, -1.45, s * 1.1 + 0.2, 1.8, -1.35, '#ff7a2f', 1);
+        });
+        m.box(-1.4, -0.7, -2, 1.4, 0.4, 2, dark).box(-1.4, 0.4, 1.4, 1.4, 1.6, 2, dark).box(-1.42, 0.32, -2.02, 1.42, 0.45, 2.02, trim, 0.4);
+        m.sphere(0, 2.1, 0.5, 1, '#3a2b4a', 0.05, [0.85, 1.1, 0.8]).cone(0, 2.6, 0.5, 0.75, 3.6, 8, '#3a2b4a', 0.05);
+        [-1, 1].forEach(s => m.sphere(s * 0.28, 2.8, -0.2, 0.12, '#ff3030', 1));
+        [-1, 1].forEach(s => {
+            m.box(s * 0.5 - 0.35, -0.3, -5.6, s * 0.5 + 0.35, 0.4, -3.8, '#2f2626');
+            m.box(s * 0.5 - 0.22, 0.3, -6.1, s * 0.5 + 0.22, 0.8, -5.5, '#2f2626').sphere(s * 0.5 - 0.1, 0.65, -6.15, 0.08, '#ff3030', 1).sphere(s * 0.5 + 0.1, 0.65, -6.15, 0.08, '#ff3030', 1);
+            m.bar([s * 0.5, 0.8, -5.8], [s * 0.9, 1.6, -5.6], 0.1, '#5a4a4a');
+            m.bar([s * 1, 0.2, -2], [s * 0.5, 0.1, -3.8], 0.06, trim, 0.4);
+        });
+        return m;
+    }
+    function weakPoint(color, emi) { return new Mesh().sphere(0, 0, 0, 0.6, color, emi, null, null, 8, 6); }
+
+    window.SleighModels = {
+        Mesh, building, pillar, sleigh: () => sleigh(SANTA), sleighFront: () => sleigh(SANTA, false),
+        birds: () => Object.fromEntries(Object.entries(BIRDS).map(([k, b]) => [k, { base: b.base, body: b.body(), wing: b.wing() }])),
+        plane, jet, balloon, blimp, snowball, coal, icicle, wisp, beam, heart, stack, soldier: () => nutcracker(new Mesh(), 0, false),
+        blocks: () => TOYS.map(toyBlock),
+        bosses: () => ({ snowman: snowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss() }),
+        dragonWing, weakPoint, SNOW,
+        debris: { snowman: ['#f4f7fc', '#e1e8f2', '#1d1d1d', '#ff8a2f'], nutcracker: ['#d83a3a', '#f2ede0', '#e3be6a', '#1a1a1e'],
+            bear: ['#a8703f', '#ecd3a8', '#e3be6a', '#d8343c'], dragon: ['#bfe1f0', '#9fcbe2', '#6ee7ff', '#e6f6fc'], rival: ['#24222e', '#8a63ff', '#2b2420', '#ff3030'] },
+    };
+})();

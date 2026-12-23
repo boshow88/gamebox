@@ -46,6 +46,13 @@
             tags: ['action'],
         },
         {
+            // In development: scores stay under the id `sleigh-dev` and the page counts no
+            // plays (docs/DEV.md, Sleigh Express).
+            id: 'sleigh', theme: 'arcade', icon: 'gift', color: '#ef5b5b', wip: true,
+            href: './games/sleigh.html',
+            tags: ['action'],
+        },
+        {
             id: 'rune-stones', theme: 'arcade', icon: 'stone', color: '#86cfc6',
             href: './games/rune-stones.html',
             tags: ['puzzle', 'timeattack', 'multi'],
@@ -265,6 +272,9 @@
             'night-market_name': 'Night Market Dash',
             'night-market_tagline': 'Swipe, jump, slide, keep running.',
             'night-market_body': 'A three-lane run through a night market: dodge scooters and stalls, grab snacks, and do not let the stall owner catch you.',
+            'sleigh_name': 'Sleigh Express',
+            'sleigh_tagline': 'One night, five districts, until dawn.',
+            'sleigh_body': 'Fly Santa\u2019s sleigh through a winter night: dodge everything in the sky and send presents down the chimneys.',
             'beam_name': 'Beam',
             'beam_tagline': 'Memorise mirrors, trace the laser.',
             'beam_body': 'Mirrors appear then vanish; a laser fires in and you tap where it exits in time.',
@@ -438,6 +448,9 @@
             'night-market_name': '夜市快跑',
             'night-market_tagline': '換道、跳躍、滑鏟，一路跑下去。',
             'night-market_body': '在三線道的夜市裡狂奔：閃過機車和攤車、沿路拿小吃，別被攤販老闆追上。',
+            'sleigh_name': '雪橇快遞',
+            'sleigh_tagline': '一個晚上、五個地區，飛到天亮。',
+            'sleigh_body': '駕著聖誕老人的雪橇穿過冬夜：閃開天上的一切，把禮物送進煙囪。',
             'beam_name': '追光',
             'beam_tagline': '記住鏡子，追蹤雷射。',
             'beam_body': '鏡子出現後消失，雷射射入，在時間內點出它射出的邊界位置。',
@@ -498,6 +511,8 @@
         // custom: two rounded links separating along a diagonal.
         unlink: '<path d="m9 15-2 2a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m2 8a3.5 3.5 0 0 0 5 0l4-4a3.5 3.5 0 0 0-5-5l-2 2M9 3v2m-6 0 2 2m14 10 2 2m-6 0v2"/>',
         ladder: '<path d="M8 3v18"/><path d="M16 3v18"/><path d="M8 8h8"/><path d="M8 13h8"/><path d="M8 18h8"/>',
+        // lucide: gift; mirror of js/arcade.js.
+        gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>',
         target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
         // lucide: blend; mirror of js/arcade.js.
         blend: '<circle cx="15" cy="9" r="7"/><circle cx="9" cy="15" r="7"/>',

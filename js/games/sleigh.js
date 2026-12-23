@@ -1,0 +1,564 @@
+/**
+ * Sleigh Express — input, HUD and arcade-shell wiring around js/games/sleigh-world.js
+ * (simulation, with js/games/sleigh-bosses.js) and js/games/sleigh-gl.js (3D view).
+ *
+ * The pointer only steers: the sleigh drifts toward the spot the pointer marks in its
+ * flying box. Aiming is automatic (the simulation rings a chimney coming into range, or
+ * a boss's lit weak point); the player chooses when to shoot, guided by the ring as it
+ * shrinks onto the target. Mouse: move to steer, click to shoot. Touch: drag anywhere to
+ * steer (relative, so the finger never covers the view), Shoot button to shoot.
+ * Keyboard: WASD or arrows to steer, Space, Enter or X to shoot.
+ *
+ * Three stacked canvases: #sky (2D sky, stars, moon, hills), #stage (WebGL world,
+ * transparent where nothing is drawn) and #hud (2D hearts, boss bar, lock ring, popups).
+ */
+(function () {
+    'use strict';
+    const AC = window.ArcadeCommon, S = window.SleighWorld, B = window.SleighBosses, K = S.constants;
+    const GAME_ID = 'sleigh';
+
+    Object.assign(AC.i18n.STRINGS.en, {
+        sleighName: 'Sleigh Express',
+        sleighIntro: 'One night, five districts. Deliver presents down the chimneys, dodge everything in the sky, and reach dawn with three hearts.',
+        sleighStartHintHtml: 'The sleigh flies where you point · click when the ring turns gold · or <kbd>WASD</kbd> and <kbd>Space</kbd>',
+        sleighStartHintTouchHtml: 'Drag to steer · tap <strong>Shoot</strong> when the ring turns gold',
+        sleighStart: 'Take off',
+        sleighClearTitle: 'Dawn: every district delivered!',
+        sleighDeadTitle: 'The sleigh went down',
+        sleighOverMsgHtml: (score, place, homes) => `<strong>${score}</strong> points<br>${place} · ${homes} homes`,
+        sleighNewBestHtml: '<strong>New best!</strong>',
+        sleighOverHintHtml: 'Press <kbd>R</kbd> or the button to fly another night.',
+        sleighAgain: 'Fly again',
+        sleighShoot: 'Shoot',
+        sleighTime: 'Time',
+        sleighStage: 'District',
+        sleighStages: ['Countryside', 'Forest village', 'Town', 'City', 'Downtown at dawn'],
+        sleighBosses: { snowman: 'Giant Snowman', nutcracker: 'Nutcracker Regiment', bear: 'Wind-up Teddy', dragon: 'Ice Dragon', rival: 'The Black Sleigh' },
+        sleighBossDown: name => `${name} defeated!`,
+        sleighPerfect: 'Perfect',
+        sleighEarly: 'Too early!',
+        sleighHeal: '+1 heart',
+        sleighCharge: 'Incoming!',
+        sleighAimed: 'It is aiming at you!',
+        sleighBeam: 'Ice beam!',
+        sleighDebug: 'Debug',
+        sleighDebugNormal: 'From the start',
+        sleighDebugGod: 'Invincible',
+        sleighNoGl: 'This browser cannot show 3D graphics, so Sleigh Express cannot run here.',
+        sleighCanvasLabel: 'Sleigh Express play field',
+        sleighHelp1Html: 'The sleigh flies toward the pointer; keep it in the middle to hold course. On a phone, drag; on a keyboard, <kbd>WASD</kbd>. The frame in the corner shows where you are in the sky.',
+        sleighHelp2Html: 'Now and then a ring closes on a chimney ahead. Shoot while it is <strong>green</strong> to deliver, or on <strong>gold</strong> for a perfect. Shoot too early and the next present takes longer.',
+        sleighHelp3Html: 'Three hearts. Anything you hit costs one; a floating heart gives one back.',
+        sleighHelp4Html: 'At the end of each district something big stands in the way. Shoot its glowing weak spots the same way until it falls.',
+        sleighHelp5Html: 'Deliveries and time in the air both score, more in later districts.',
+        sleighHelp6Html: '<kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>M</kbd> mute',
+    });
+    Object.assign(AC.i18n.STRINGS.zh, {
+        sleighName: '雪橇快遞',
+        sleighIntro: '一個晚上、五個地區。把禮物送進煙囪、閃開天上的一切，帶著三顆心撐到天亮。',
+        sleighStartHintHtml: '游標指向哪裡，雪橇就往哪裡飛 · 圈變金色時點擊 · 或用 <kbd>WASD</kbd> 和 <kbd>空白鍵</kbd>',
+        sleighStartHintTouchHtml: '拖動轉向 · 圈變金色時按<strong>射出</strong>',
+        sleighStart: '出發',
+        sleighClearTitle: '天亮了：全部地區送達！',
+        sleighDeadTitle: '雪橇墜落了',
+        sleighOverMsgHtml: (score, place, homes) => `<strong>${score}</strong> 分<br>${place} · 送達 ${homes} 戶`,
+        sleighNewBestHtml: '<strong>新紀錄！</strong>',
+        sleighOverHintHtml: '按 <kbd>R</kbd> 或按鈕再飛一晚。',
+        sleighAgain: '再飛一晚',
+        sleighShoot: '射出',
+        sleighTime: '時間',
+        sleighStage: '地區',
+        sleighStages: ['鄉間', '森林小村', '小鎮', '城市', '黎明市中心'],
+        sleighBosses: { snowman: '巨型雪人', nutcracker: '胡桃鉗士兵隊', bear: '發條泰迪熊', dragon: '冰龍', rival: '黑色雪橇' },
+        sleighBossDown: name => `擊倒${name}！`,
+        sleighPerfect: '正中！',
+        sleighEarly: '太早了！',
+        sleighHeal: '+1 顆心',
+        sleighCharge: '小心衝撞！',
+        sleighAimed: '被瞄準了！',
+        sleighBeam: '冰光束！',
+        sleighDebug: '除錯',
+        sleighDebugNormal: '從頭開始',
+        sleighDebugGod: '無敵',
+        sleighNoGl: '這個瀏覽器無法顯示 3D 畫面，所以沒辦法玩雪橇快遞。',
+        sleighCanvasLabel: '雪橇快遞遊戲畫面',
+        sleighHelp1Html: '游標指向哪裡，雪橇就往哪裡飛；放在畫面中央就保持不動。手機用拖動，鍵盤用 <kbd>WASD</kbd>。角落的小框顯示你在天空中的位置。',
+        sleighHelp2Html: '前方的煙囪不時會出現縮小的圈：<strong>綠色</strong>時射出就能送達，<strong>金色</strong>時是正中。太早射的話，下一份禮物要等比較久。',
+        sleighHelp3Html: '三顆心。撞到任何東西扣一顆，空中的愛心補回一顆。',
+        sleighHelp4Html: '每個地區的盡頭都有大傢伙擋路。用同樣的方式射它身上發光的弱點，直到打倒它。',
+        sleighHelp5Html: '送禮和飛行時間都會得分，越後面的地區越多。',
+        sleighHelp6Html: '<kbd>P</kbd> 暫停 · <kbd>R</kbd> 重新開始 · <kbd>M</kbd> 靜音',
+    });
+    const t = AC.i18n.t;
+    const tx = key => AC.i18n.STRINGS[AC.i18n.locale === 'zh' ? 'zh' : 'en'][key];
+
+    const wrap = document.querySelector('.stage-wrap');
+    const skyCanvas = document.getElementById('sky'), sky = skyCanvas.getContext('2d');
+    const glCanvas = document.getElementById('stage');
+    const hudCanvas = document.getElementById('hud'), hud = hudCanvas.getContext('2d');
+    const dom = { score: document.getElementById('score'), clock: document.getElementById('clock'), stage: document.getElementById('stage-no'), shoot: document.getElementById('shoot-btn') };
+    const coarse = window.matchMedia('(pointer: coarse)').matches;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let view = null;
+    try { view = window.SleighGL.create(glCanvas); } catch (e) { console.warn('[sleigh] WebGL setup failed', e); }
+
+    let shell, run, ended = false, endedFor = 0, startedAt = 0, fireQueued = false;
+    // The stick: (u, v) in -1..1 each way, from the pointer's place on the stage (mouse),
+    // a drag from where the finger went down (touch, `drag`) or the keys.
+    let u = 0, v = 0, drag = null, width = 900, height = 560, dpr = 1;
+    let popups = [], sparks = [], banner = null, nextBanner = null, flash = 0, whiteout = 0;
+    const SKY_STARS = Array.from({ length: 80 }, (_, i) => ({ x: hash(i), y: hash(i + 99) * 0.6, r: hash(i + 7) < 0.15 ? 1.5 : 0.8, ph: hash(i + 3) * 6 }));
+    const FLAKES = Array.from({ length: 70 }, (_, i) => ({ x: hash(i + 500), y: hash(i + 600), r: 0.8 + hash(i + 700) * 2.2, v: 0.12 + hash(i + 800) * 0.18 }));
+
+    function hash(n) { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
+    function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
+    function smooth(a, b, x) { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); }
+    function rgb(c) { return [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); }
+    function mixRgb(a, b, k) { const x = rgb(a), y = rgb(b); return x.map((n, i) => Math.round(n + (y[i] - n) * k)); }
+    function css(c) { return 'rgb(' + c.join(',') + ')'; }
+    function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); }
+
+    // ---------------- Layout ----------------
+    function fit() {
+        width = wrap.clientWidth || 900; height = Math.round(width * 560 / 900);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        [skyCanvas, hudCanvas].forEach(c => { c.width = Math.round(width * dpr); c.height = Math.round(height * dpr); });
+        sky.setTransform(dpr, 0, 0, dpr, 0, 0); hud.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (view) view.resize(width, height, Math.min(dpr, 1.5));
+    }
+    // The stick steers: the sleigh flies toward where it points, faster the further from
+    // the middle, past a small dead zone. The camera looks down +z, so screen right is
+    // world −x.
+    const DEAD = 0.1;
+    function axis(a) { const m = Math.abs(a); return m < DEAD ? 0 : Math.sign(a) * Math.min(1, (m - DEAD) / (0.85 - DEAD)); }
+    function steer() { return { x: -axis(u), y: axis(v) }; }
+    // First person from Santa's seat, at the sleigh's own height, so whatever crosses the
+    // middle of the view is at the sleigh's height. The reindeer is drawn DEER_DROP lower
+    // in this view so its head and antlers peek in at the bottom instead of filling the
+    // middle. At a district's end and when the night is over the camera swings out to
+    // look back at Santa (`show` 0 → 1), then returns.
+    const DEER_DROP = 2.4;
+    let eye = [0, 0, 0], show = 0, showUntil = -1;
+    function mix3(a, b, k) { return a.map((n, i) => n + (b[i] - n) * k); }
+    function camera() {
+        const k = smooth(0, 1, show), side = run.x > 0 ? -1 : 1;
+        eye = mix3([run.x, run.y + 0.75, run.z - 1.2], [run.x + side * 5.5, run.y + 2.6, run.z + 7], k);
+        view.camera(eye, mix3([run.x, run.y + 0.3, run.z + 30], [run.x, run.y + 0.7, run.z + 0.5], k));
+    }
+
+    // ---------------- Drawing ----------------
+    function palette() {
+        const dawn = smooth(0.72, 1, S.progress(run));
+        // The horizon is a pale snow haze, so far fogged snow and the sky meet without a seam.
+        return { dawn, top: mixRgb('#060b1c', '#34437a', dawn), mid: mixRgb('#15213f', '#7a6a9e', dawn), horizon: mixRgb('#5d6b91', '#f2b08e', dawn) };
+    }
+    function drawSky(pal) {
+        const horizon = view.project([eye[0], eye[1], eye[2] + 2000]).y;
+        const g = sky.createLinearGradient(0, 0, 0, horizon);
+        g.addColorStop(0, css(pal.top)); g.addColorStop(0.65, css(pal.mid)); g.addColorStop(1, css(pal.horizon));
+        sky.fillStyle = g; sky.fillRect(0, 0, width, horizon);
+        sky.fillStyle = css(pal.horizon); sky.fillRect(0, horizon, width, height - horizon);
+        sky.fillStyle = '#fdf6df';
+        SKY_STARS.forEach(s => {
+            sky.globalAlpha = (1 - pal.dawn) * (reduced ? 0.8 : 0.55 + 0.45 * Math.sin(run.time * 2 + s.ph));
+            const x = ((s.x * width - run.x * 3) % width + width) % width;
+            sky.fillRect(x, s.y * horizon, s.r * 1.6, s.r * 1.6);
+        });
+        sky.globalAlpha = 1 - pal.dawn * 0.6;
+        const mx = width * (0.78 - 0.25 * S.progress(run)) - run.x * 2, my = height * 0.1;
+        const halo = sky.createRadialGradient(mx, my, 6, mx, my, 70);
+        halo.addColorStop(0, 'rgba(255,244,214,.35)'); halo.addColorStop(1, 'rgba(255,244,214,0)');
+        sky.fillStyle = halo; sky.fillRect(mx - 70, my - 70, 140, 140);
+        sky.fillStyle = '#f6efd8'; sky.beginPath(); sky.arc(mx, my, 22, 0, Math.PI * 2); sky.fill();
+        sky.globalAlpha = 1;
+        sky.fillStyle = css(mixRgb('#2c3a5e', '#9a82a2', pal.dawn));
+        sky.beginPath(); sky.moveTo(0, horizon);
+        for (let x = 0; x <= width; x += 12) {
+            const w = (x + run.x * 4) / width * 9;
+            sky.lineTo(x, horizon - height * (0.05 + 0.03 * Math.sin(w) + 0.02 * Math.sin(w * 2.7 + 1)));
+        }
+        sky.lineTo(width, horizon); sky.fill();
+    }
+    function heartShape(x, y, s, fill) {
+        hud.fillStyle = fill; hud.beginPath();
+        hud.moveTo(x, y + s * 0.35);
+        hud.bezierCurveTo(x - s * 1.1, y - s * 0.4, x - s * 0.45, y - s * 1.05, x, y - s * 0.45);
+        hud.bezierCurveTo(x + s * 0.45, y - s * 1.05, x + s * 1.1, y - s * 0.4, x, y + s * 0.35);
+        hud.fill();
+    }
+    // The stick: a faint ring for the dead zone in the middle (or where the finger went
+    // down), and a line out to the pointer while it steers.
+    function drawStick() {
+        const cx = drag ? drag.x0 : width / 2, cy = drag ? drag.y0 : height / 2, r = DEAD * Math.min(width, height) / 2 + (drag ? 10 : 0);
+        const px = drag ? cx + u * drag.reach : (u + 1) / 2 * width, py = drag ? cy - v * drag.reach : (1 - v) / 2 * height;
+        hud.strokeStyle = 'rgba(255,255,255,.28)'; hud.lineWidth = 1.5;
+        hud.beginPath(); hud.arc(cx, cy, r, 0, Math.PI * 2); hud.stroke();
+        if (axis(u) || axis(v)) { hud.beginPath(); hud.moveTo(cx, cy); hud.lineTo(px, py); hud.stroke(); }
+        hud.strokeStyle = 'rgba(255,255,255,.55)';
+        hud.beginPath(); hud.moveTo(px - 7, py); hud.lineTo(px + 7, py); hud.moveTo(px, py - 7); hud.lineTo(px, py + 7); hud.stroke();
+    }
+    // Where the sleigh itself is headed: anything passing through this mark will hit it.
+    function drawFlightMark() {
+        const s = view.project([run.x, run.y, run.z + 20]);
+        if (!s.visible) return;
+        hud.strokeStyle = 'rgba(255,240,210,.7)'; hud.lineWidth = 2;
+        hud.beginPath(); hud.arc(s.x, s.y, 6, 0, Math.PI * 2);
+        hud.moveTo(s.x - 18, s.y); hud.lineTo(s.x - 9, s.y); hud.moveTo(s.x + 9, s.y); hud.lineTo(s.x + 18, s.y); hud.moveTo(s.x, s.y - 6); hud.lineTo(s.x, s.y - 12);
+        hud.stroke();
+    }
+    function onScreen(s, pad) { return s.visible && s.x > pad && s.x < width - pad && s.y > pad && s.y < height - pad; }
+    // An arrow at the edge of the view, pointing toward something outside it.
+    function edgeArrow(p, color) {
+        const s = view.project(p), cx = width / 2, cy = height / 2;
+        let dx = s.x - cx, dy = s.y - cy;
+        if (!s.visible) { dx = -dx; dy = -dy; }
+        const k = Math.min((width / 2 - 26) / Math.max(1e-3, Math.abs(dx)), (height / 2 - 26) / Math.max(1e-3, Math.abs(dy))), a = Math.atan2(dy, dx);
+        const x = cx + dx * k, y = cy + dy * k;
+        hud.fillStyle = color; hud.beginPath();
+        hud.moveTo(x + Math.cos(a) * 12, y + Math.sin(a) * 12); hud.lineTo(x + Math.cos(a + 2.5) * 10, y + Math.sin(a + 2.5) * 10); hud.lineTo(x + Math.cos(a - 2.5) * 10, y + Math.sin(a - 2.5) * 10);
+        hud.closePath(); hud.fill();
+    }
+    // The lock: a ring that shrinks onto the target, reaching the dashed inner circle at
+    // the perfect moment; an arrow at the edge when the target is out of view. After a
+    // miss, a red arc winds down until the next present is ready, and the ring dims.
+    function drawLock() {
+        const lock = run.lock, base = 14, reloading = run.misses > 0 && run.cooldown > 0;
+        const s = lock ? view.project(lock.pos) : null;
+        const color = lock && (lock.phase === 'perfect' ? '#ffd45c' : lock.phase === 'window' ? '#7cf0a0' : 'rgba(255,255,255,.75)');
+        if (s && onScreen(s, 4)) {
+            const r = lock.k >= 0 ? base + lock.k * 58 : base * (1 - lock.k / lock.end);
+            hud.globalAlpha = reloading ? 0.4 : 1;
+            hud.setLineDash([4, 4]); hud.strokeStyle = 'rgba(255,255,255,.55)'; hud.lineWidth = 1.5;
+            hud.beginPath(); hud.arc(s.x, s.y, base, 0, Math.PI * 2); hud.stroke();
+            hud.setLineDash([]);
+            hud.strokeStyle = color; hud.lineWidth = lock.phase === 'perfect' ? 4 : 3;
+            hud.beginPath(); hud.arc(s.x, s.y, Math.max(1, r), 0, Math.PI * 2); hud.stroke();
+            hud.globalAlpha = 1;
+        } else if (lock) edgeArrow(lock.pos, color);
+        if (!reloading) return;
+        const at = s && onScreen(s, 4) ? s : view.project(sleighPoint());
+        if (!at.visible) return;
+        hud.strokeStyle = '#ff6a5a'; hud.lineWidth = 3;
+        hud.beginPath(); hud.arc(at.x, at.y, base + 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * run.cooldown / run.reload); hud.stroke();
+    }
+    // The edges of the flying box: a frosty glow on the side of the view the sleigh is
+    // close to, and a small map of the box with the sleigh in it.
+    function drawEdges() {
+        const [lo, hi] = S.band(run), reach = 3.5;
+        // Screen left is world +x.
+        const near = { left: run.x - (K.X_MAX - reach), right: -K.X_MAX + reach - run.x, top: run.y - (hi - reach), bottom: lo + reach - run.y };
+        Object.keys(near).forEach(side => {
+            const k = clamp(near[side] / reach, 0, 1);
+            if (!k) return;
+            const horizontal = side === 'left' || side === 'right', depth = 70;
+            const x0 = side === 'right' ? width : 0, y0 = side === 'bottom' ? height : 0;
+            const g = horizontal ? hud.createLinearGradient(x0, 0, x0 + (side === 'left' ? depth : -depth), 0) : hud.createLinearGradient(0, y0, 0, y0 + (side === 'top' ? depth : -depth));
+            g.addColorStop(0, `rgba(190,230,255,${(0.55 * k).toFixed(3)})`); g.addColorStop(1, 'rgba(190,230,255,0)');
+            hud.fillStyle = g;
+            if (horizontal) hud.fillRect(side === 'left' ? 0 : width - depth, 0, depth, height); else hud.fillRect(0, side === 'top' ? 0 : height - depth, width, depth);
+        });
+        const w = clamp(width * 0.1, 40, 66), h = w * (hi - lo) / (2 * K.X_MAX), x = width - w - 14, y = height - h - 14;
+        hud.fillStyle = 'rgba(10,14,30,.45)'; rr(hud, x - 4, y - 4, w + 8, h + 8, 6); hud.fill();
+        hud.strokeStyle = 'rgba(255,255,255,.45)'; hud.lineWidth = 1.2; hud.strokeRect(x, y, w, h);
+        hud.fillStyle = '#ffd27a'; hud.beginPath();
+        hud.arc(x + (K.X_MAX - run.x) / (2 * K.X_MAX) * w, y + (hi - run.y) / (hi - lo) * h, 3.5, 0, Math.PI * 2); hud.fill();
+    }
+    function warning(p) {
+        const s = view.project(p);
+        if (!s.visible) return;
+        hud.fillStyle = '#ff5a4f'; hud.beginPath(); hud.moveTo(s.x, s.y - 15); hud.lineTo(s.x - 13, s.y + 8); hud.lineTo(s.x + 13, s.y + 8); hud.closePath(); hud.fill();
+        hud.fillStyle = '#fff'; hud.font = '900 13px system-ui, sans-serif'; hud.textAlign = 'center'; hud.fillText('!', s.x, s.y + 6);
+    }
+    function corners(x, y, g, color) {
+        hud.strokeStyle = color; hud.lineWidth = 3;
+        [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(c => {
+            hud.beginPath(); hud.moveTo(x + c[0] * g, y + c[1] * (g - 8)); hud.lineTo(x + c[0] * g, y + c[1] * g); hud.lineTo(x + c[0] * (g - 8), y + c[1] * g); hud.stroke();
+        });
+    }
+    // Things flying head-on are still deep in the fog when they matter: flag them early.
+    function drawWarnings() {
+        const b = run.boss;
+        // The bear is taking aim: red corners close in on the sleigh's line until it throws.
+        if (b && b.aim) {
+            const s = view.project([run.x, run.y, run.z + 20]);
+            if (s.visible) corners(s.x, s.y, 18 + Math.max(0, b.aim.next - b.time) * 40, '#ff4a3d');
+        }
+        // The dragon's beam: where it will burn, closing in until it fires.
+        if (b && b.beam && b.time < b.beam.fire) {
+            const s = view.project([b.beam.x, b.beam.y, run.z + 20]);
+            if (s.visible) corners(s.x, s.y, 16 + (b.beam.fire - b.time) * 36, '#7ff6ff');
+        }
+        if (Math.floor(run.time * 5) % 2) return;
+        run.hazards.forEach(h => { if ((h.kind === 'plane' || h.kind === 'jet') && h.z - run.z > 35) warning([h.x, h.y, h.z]); });
+        if (b && b.charge === 'warn') warning([b.x, b.y + 3, b.z]);
+    }
+    function drawBossBar() {
+        const b = run.boss;
+        if (!b) return;
+        const w = Math.min(320, width * 0.5), x = width / 2 - w / 2, y = 16;
+        hud.fillStyle = 'rgba(10,14,30,.7)'; rr(hud, x - 8, y - 4, w + 16, 34, 9); hud.fill();
+        hud.fillStyle = '#f4ead6'; hud.font = '700 12px system-ui, "Noto Sans TC", sans-serif'; hud.textAlign = 'center';
+        hud.fillText(tx('sleighBosses')[b.kind], width / 2, y + 10);
+        hud.fillStyle = 'rgba(255,255,255,.15)'; rr(hud, x, y + 16, w, 8, 4); hud.fill();
+        hud.fillStyle = '#ff6b5a'; rr(hud, x, y + 16, w * b.hp / b.max, 8, 4); hud.fill();
+    }
+    function drawHud() {
+        hud.clearRect(0, 0, width, height);
+        const nose = view.project([run.x, run.y + 0.85 - (show < 0.3 ? DEER_DROP : 0), run.z + 3.7]);
+        if (nose.visible) {
+            const g = hud.createRadialGradient(nose.x, nose.y, 1, nose.x, nose.y, 14);
+            g.addColorStop(0, 'rgba(255,80,80,.85)'); g.addColorStop(1, 'rgba(255,80,80,0)');
+            hud.fillStyle = g; hud.fillRect(nose.x - 14, nose.y - 14, 28, 28);
+        }
+        hud.fillStyle = '#fff';
+        FLAKES.forEach(f => { hud.globalAlpha = 0.6; hud.beginPath(); hud.arc(f.x * width, f.y * height, f.r, 0, Math.PI * 2); hud.fill(); });
+        hud.globalAlpha = 1;
+        sparks.forEach(p => {
+            hud.globalAlpha = Math.max(0, p.life / p.max);
+            hud.fillStyle = p.color; hud.beginPath(); hud.arc(p.x, p.y, p.r, 0, Math.PI * 2); hud.fill();
+        });
+        hud.textAlign = 'center';
+        popups.forEach(p => {
+            const s = view.project(p.at);
+            if (!s.visible) return;
+            hud.globalAlpha = Math.max(0, Math.min(1, (p.max - p.t) / 0.35));
+            hud.font = `800 ${p.size}px system-ui, "Noto Sans TC", sans-serif`;
+            hud.lineWidth = 4; hud.strokeStyle = 'rgba(8,10,24,.75)';
+            const y = s.y - p.lift - p.t * 30;
+            hud.strokeText(p.text, s.x, y); hud.fillStyle = p.color; hud.fillText(p.text, s.x, y);
+        });
+        hud.globalAlpha = 1;
+        for (let i = 0; i < K.HP; i++) heartShape(24 + i * 30, 26, 11, i < run.hp ? '#ff4d6d' : 'rgba(255,255,255,.18)');
+        hud.textAlign = 'right';
+        hud.font = '700 11px system-ui, "Noto Sans TC", sans-serif'; hud.fillStyle = 'rgba(244,234,214,.75)'; hud.fillText(t('score'), width - 16, 20);
+        hud.font = '800 24px system-ui, sans-serif'; hud.lineWidth = 4; hud.strokeStyle = 'rgba(8,10,24,.6)';
+        hud.strokeText(AC.format.score(run.score), width - 16, 44); hud.fillStyle = '#ffe9b0'; hud.fillText(AC.format.score(run.score), width - 16, 44);
+        hud.textAlign = 'center';
+        drawBossBar();
+        if (banner) {
+            hud.globalAlpha = Math.max(0, Math.min(1, banner.t / 0.3, (banner.life - banner.t) / 0.4));
+            hud.font = '700 19px system-ui, "Noto Sans TC", sans-serif';
+            const w = hud.measureText(banner.text).width + 34, y = run.boss ? 66 : 46;
+            hud.fillStyle = 'rgba(10,14,30,.72)'; rr(hud, width / 2 - w / 2, y, w, 34, 17); hud.fill();
+            hud.fillStyle = banner.color; hud.textAlign = 'center'; hud.fillText(banner.text, width / 2, y + 23);
+            hud.globalAlpha = 1;
+        }
+        if (flash > 0) {
+            const g = hud.createRadialGradient(width / 2, height / 2, height * 0.3, width / 2, height / 2, height * 0.8);
+            g.addColorStop(0, 'rgba(255,60,60,0)'); g.addColorStop(1, `rgba(255,60,60,${(flash / 0.4 * 0.5).toFixed(3)})`);
+            hud.fillStyle = g; hud.fillRect(0, 0, width, height);
+        }
+        if (whiteout > 0) { hud.fillStyle = `rgba(255,250,235,${(whiteout * 0.7).toFixed(3)})`; hud.fillRect(0, 0, width, height); }
+        if (shell && shell.isPlaying() && show < 0.3) { drawEdges(); drawWarnings(); drawFlightMark(); drawLock(); drawStick(); }
+    }
+    function render() {
+        if (!view) return;
+        camera();
+        const pal = palette();
+        drawSky(pal);
+        view.render({ run, time: run.time, fog: pal.horizon.map(n => n / 255), ambient: [0.4 + pal.dawn * 0.2, 0.44 + pal.dawn * 0.12, 0.58],
+            blink: run.invuln > 0 && Math.floor(run.time * 14) % 2 === 1, bob: reduced ? 0 : Math.sin(run.time * 4) * 0.08, firstPerson: show < 0.3, deerDrop: DEER_DROP });
+        drawHud();
+    }
+
+    // ---------------- Feedback ----------------
+    function popup(text, at, color, size, lift) { popups.push({ text, at, color, size: size || 18, lift: lift || 0, t: 0, max: 1 }); }
+    function burst(at, color, n) {
+        if (reduced) return;
+        const s = view.project(at);
+        if (!s.visible) return;
+        for (let i = 0; i < n; i++) {
+            const a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 120;
+            sparks.push({ x: s.x, y: s.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60, life: 0.6, max: 0.6, r: 1.5 + Math.random() * 2.5, color });
+        }
+    }
+    function sound(name) {
+        const A = AC.audio;
+        if (name === 'shoot') A.tone(720, 0.07, { type: 'sine', slideTo: 1100, volume: 0.05 });
+        else if (name === 'deliver') { A.tone(1319, 0.12, { type: 'triangle', volume: 0.09 }); setTimeout(() => A.tone(1568, 0.16, { type: 'triangle', volume: 0.09 }), 70); }
+        else if (name === 'perfect') setTimeout(() => A.tone(2093, 0.18, { type: 'triangle', volume: 0.08 }), 140);
+        else if (name === 'heart') [660, 880, 1320].forEach((f, i) => setTimeout(() => A.tone(f, 0.1, { type: 'sine', volume: 0.08 }), i * 60));
+        else if (name === 'miss') A.tone(170, 0.12, { type: 'triangle', slideTo: 90, volume: 0.07 });
+        else if (name === 'hit') { A.noise(0.2, { volume: 0.14, filter: { type: 'lowpass', freq: 700 } }); A.tone(120, 0.25, { type: 'triangle', slideTo: 60, volume: 0.12 }); }
+        else if (name === 'bossHit') { A.tone(330, 0.12, { type: 'square', slideTo: 220, volume: 0.07 }); A.noise(0.1, { volume: 0.06, filter: { type: 'highpass', freq: 1500 } }); }
+        else if (name === 'boss') [196, 185, 175].forEach((f, i) => setTimeout(() => A.tone(f, 0.35, { type: 'sawtooth', volume: 0.06, filter: { type: 'lowpass', freq: 900 } }), i * 260));
+        else if (name === 'bossDown') { A.noise(0.7, { volume: 0.16, filter: { type: 'lowpass', freq: 1200, to: 200 } }); [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => A.tone(f, 0.16, { type: 'triangle', volume: 0.1 }), 300 + i * 100)); }
+        else if (name === 'charge') [880, 880].forEach((f, i) => setTimeout(() => A.tone(f, 0.1, { type: 'square', volume: 0.05 }), i * 180));
+    }
+    // Just ahead of the sleigh, in view from the first-person seat.
+    function sleighPoint() { return [run.x, run.y + 0.6, run.z + 10]; }
+    function handle(e) {
+        if (e.type === 'shoot') sound(e.miss ? 'miss' : 'shoot');
+        else if (e.type === 'deliver') {
+            popup('+' + e.points, e.at, '#ffffff', 20, 12);
+            if (e.perfect) popup(t('sleighPerfect'), e.at, '#8ff0c4', 15, 36);
+            burst(e.at, '#ffd77a', 18); burst(e.at, '#ffffff', 8);
+            sound('deliver'); if (e.perfect) sound('perfect');
+        } else if (e.type === 'miss') {
+            if (e.reason === 'early') popup(t('sleighEarly'), e.at, '#ffb3a3', 16, 14);
+            burst(e.at, '#eef3fa', 8);
+        } else if (e.type === 'bossHit') {
+            if (e.perfect) popup(t('sleighPerfect'), e.at, '#8ff0c4', 16, 18);
+            burst(e.at, '#ffd77a', 22); sound('bossHit'); if (e.perfect) sound('perfect');
+        } else if (e.type === 'bossDown') {
+            view.explode(e.kind, e.at, run.speed);
+            e.debris.slice(0, 40).forEach(p => burst(p, '#ffe7b0', 6));
+            whiteout = 0.6;
+            showUntil = run.time + 2.6;
+            banner = { text: tx('sleighBossDown')(tx('sleighBosses')[e.kind]) + '  +' + e.points, color: '#ffd27a', t: 0, life: 3 };
+            sound('bossDown');
+        } else if (e.type === 'boss') { banner = { text: tx('sleighBosses')[e.kind], color: '#ff9d8a', t: 0, life: 2.6 }; sound('boss'); }
+        else if (e.type === 'stage') nextBanner = { at: run.time + 2.8, index: e.index };
+        else if (e.type === 'heart') { popup(e.heal ? t('sleighHeal') : '+50', e.at, '#ff8aa0', 17, 10); burst(e.at, '#ff8aa0', 14); sound('heart'); }
+        else if (e.type === 'hit') { flash = 0.4; sound('hit'); }
+        else if (e.type === 'charge') { banner = { text: t('sleighCharge'), color: '#ff8a7a', t: 0, life: 1.2 }; sound('charge'); }
+        else if (e.type === 'aim') { popup(t('sleighAimed'), sleighPoint(), '#ff8a7a', 16, 30); sound('charge'); }
+        else if (e.type === 'beam') { banner = { text: t('sleighBeam'), color: '#8ff3ff', t: 0, life: 1.4 }; sound('charge'); }
+    }
+    function stepEffects(dt) {
+        flash = Math.max(0, flash - dt); whiteout = Math.max(0, whiteout - dt);
+        sparks.forEach(p => { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 240 * dt; });
+        sparks = sparks.filter(p => p.life > 0);
+        popups.forEach(p => { p.t += dt; }); popups = popups.filter(p => p.t < p.max);
+        if (banner) { banner.t += dt; if (banner.t > banner.life) banner = null; }
+        // The next stage is announced once the boss-defeated banner has had its moment.
+        if (nextBanner && run.time >= nextBanner.at) {
+            banner = { text: tx('sleighStages')[nextBanner.index], color: '#eaf2ff', t: 0, life: 2.6 };
+            nextBanner = null;
+        }
+        // Swing out to Santa at a district's end and once the night is over.
+        const showing = run.over || run.phase === 'clear' || run.time < showUntil;
+        show = clamp(show + (showing ? 1 : -1) * dt * 1.6, 0, 1);
+        FLAKES.forEach(f => {
+            f.y += f.v * dt; f.x -= (0.03 + run.vx * 0.004) * dt;
+            if (f.y > 1) { f.y = -0.02; f.x = Math.random(); }
+            if (f.x < 0) f.x += 1; else if (f.x > 1) f.x -= 1;
+        });
+    }
+    function updateHud() {
+        dom.score.textContent = AC.format.score(run.score);
+        const minutes = 22 * 60 + Math.floor(S.progress(run) * 48) * 10;
+        dom.clock.textContent = String(Math.floor(minutes / 60) % 24).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
+        dom.stage.textContent = (run.stage + 1) + ' / 5';
+    }
+
+    // ---------------- Loop + input ----------------
+    function update(dt) {
+        const kb = shell.keyboard;
+        const dx = (kb.isDown('ArrowRight', 'd', 'D') ? 1 : 0) - (kb.isDown('ArrowLeft', 'a', 'A') ? 1 : 0);
+        const dy = (kb.isDown('ArrowUp', 'w', 'W') ? 1 : 0) - (kb.isDown('ArrowDown', 's', 'S') ? 1 : 0);
+        // Keys steer while held; otherwise the pointer does.
+        if (dx || dy) { u = dx; v = dy; keysHeld = true; } else if (keysHeld) { u = 0; v = 0; keysHeld = false; }
+        const events = S.step(run, dt, { steer: steer(), fire: fireQueued });
+        fireQueued = false;
+        events.forEach(handle);
+        stepEffects(dt);
+        updateHud();
+        // The night is over: hold on Santa for a moment before the results.
+        if (run.over && !ended && (endedFor += dt) > 1.6) {
+            ended = true;
+            shell.gameOver({ score: run.score, win: run.cleared, meta: { stage: run.stage + 1, delivered: run.delivered, cleared: run.cleared } });
+        }
+    }
+    let keysHeld = false;
+    function reset() {
+        run = S.create(Math.floor(Math.random() * 2147483647));
+        S.step(run, 0, {});
+        ended = false; endedFor = 0; fireQueued = false; u = 0; v = 0; drag = null; keysHeld = false; show = 0; showUntil = -1;
+        popups = []; sparks = []; banner = null; nextBanner = null; flash = 0; whiteout = 0;
+        updateHud();
+    }
+    function queueFire() { if (view && shell.isPlaying() && performance.now() - startedAt > 200) fireQueued = true; }
+    function overlayContent(state, result) {
+        if (!view) return { badge: 'gift', title: t('sleighName'), message: t('sleighNoGl'), button: t('sleighStart'), hint: '' };
+        if (state === 'idle') {
+            return { badge: 'gift', title: t('sleighName'), message: t('sleighIntro'), button: t('sleighStart'),
+                hint: t(coarse ? 'sleighStartHintTouchHtml' : 'sleighStartHintHtml') };
+        }
+        if (state === 'over' && result) {
+            const meta = result.meta || {};
+            return { badge: meta.cleared ? 'trophy' : 'gift', title: t(meta.cleared ? 'sleighClearTitle' : 'sleighDeadTitle'),
+                message: t('sleighOverMsgHtml', AC.format.score(result.score), tx('sleighStages')[(meta.stage || 1) - 1], meta.delivered || 0)
+                    + (result.isNewBest ? '<br>' + t('sleighNewBestHtml') : ''),
+                button: t('sleighAgain'), hint: t('sleighOverHintHtml') };
+        }
+        return null;
+    }
+    // Debugging aids (start at a later stage or boss, invincible) are dev surface:
+    // offered only on a local server or a file:// page, and such runs are not recorded.
+    const devHost = !window.location || ['localhost', '127.0.0.1', ''].includes(window.location.hostname);
+    const debug = { start: '', god: false, used: false };
+    function buildDebug() {
+        const box = document.createElement('div'); box.className = 'sleigh-debug';
+        const label = document.createElement('span'); label.className = 'sleigh-debug-label';
+        const select = document.createElement('select'); select.id = 'sleigh-debug-start';
+        const god = document.createElement('button'); god.type = 'button'; god.className = 'btn toggle'; god.setAttribute('aria-pressed', 'false');
+        select.addEventListener('change', () => { debug.start = select.value; });
+        god.addEventListener('click', () => { debug.god = !debug.god; god.setAttribute('aria-pressed', String(debug.god)); god.classList.toggle('active', debug.god); });
+        box.append(label, select, god);
+        document.querySelector('.control-row').prepend(box);
+        return () => {
+            label.textContent = t('sleighDebug'); god.textContent = t('sleighDebugGod');
+            const stages = tx('sleighStages'), names = tx('sleighBosses');
+            const options = [['', t('sleighDebugNormal')]];
+            for (let n = 1; n < 5; n++) options.push(['stage:' + n, stages[n]]);
+            B.order.forEach((k, n) => options.push(['boss:' + n, names[k]]));
+            select.replaceChildren(...options.map(([value, text]) => { const o = document.createElement('option'); o.value = value; o.textContent = text; o.selected = value === debug.start; return o; }));
+        };
+    }
+    function startRun() {
+        startedAt = performance.now();
+        debug.used = !!debug.start || debug.god;
+        if (debug.start) { const [kind, n] = debug.start.split(':'); S.jumpTo(run, Number(n), kind === 'boss'); }
+        run.god = debug.god;
+        if (!(debug.start && debug.start.startsWith('boss'))) banner = { text: tx('sleighStages')[run.stage], color: '#eaf2ff', t: 0, life: 2.6 };
+    }
+    function init() {
+        fit();
+        reset();
+        shell = AC.shell.create({
+            gameId: GAME_ID,
+            step: 1 / 60,
+            preventKeys: ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'],
+            update, render, reset,
+            onStart: startRun,
+            canRecord: () => !debug.used,
+            overlayContent,
+        });
+        const relabelDebug = devHost ? buildDebug() : () => {};
+        if (!view) document.getElementById('overlay-btn').disabled = true;
+        // Mouse: the pointer's place on the stage is the stick. Touch: a drag from where the
+        // finger went down, full deflection at `reach`.
+        wrap.addEventListener('pointermove', e => {
+            const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+            if (e.pointerType === 'touch') {
+                if (!drag || drag.id !== e.pointerId) return;
+                u = clamp((x - drag.x0) / drag.reach, -1, 1); v = clamp((drag.y0 - y) / drag.reach, -1, 1);
+                return;
+            }
+            u = clamp(x / r.width * 2 - 1, -1, 1); v = clamp(1 - y / r.height * 2, -1, 1);
+        });
+        wrap.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { u = 0; v = 0; } });
+        wrap.addEventListener('pointerdown', e => {
+            if (e.target.closest('.overlay')) return;
+            if (e.pointerType === 'touch') {
+                const r = wrap.getBoundingClientRect();
+                drag = { id: e.pointerId, x0: e.clientX - r.left, y0: e.clientY - r.top, reach: Math.min(r.width, r.height) * 0.2 };
+                wrap.setPointerCapture?.(e.pointerId);
+                return;
+            }
+            if (e.button === 0) { e.preventDefault(); queueFire(); }
+        });
+        ['pointerup', 'pointercancel'].forEach(n => wrap.addEventListener(n, e => { if (drag && drag.id === e.pointerId) { drag = null; u = 0; v = 0; } }));
+        dom.shoot.addEventListener('pointerdown', e => { e.preventDefault(); queueFire(); });
+        shell.keyboard.onPress(k => { if (k === 'Space' || k === 'Enter' || k === 'x' || k === 'X') queueFire(); });
+        window.addEventListener('resize', () => { fit(); render(); });
+        function relabel() {
+            glCanvas.setAttribute('aria-label', t('sleighCanvasLabel')); dom.shoot.textContent = t('sleighShoot');
+            relabelDebug(); updateHud(); render();
+        }
+        AC.i18n.subscribe(relabel);
+        relabel();
+    }
+    AC.whenParsed(init);
+})();

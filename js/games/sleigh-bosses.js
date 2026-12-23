@@ -1,0 +1,308 @@
+/**
+ * Sleigh Express — the five bosses (simulation only, driven by js/games/sleigh-world.js).
+ *
+ * A boss keeps a fixed distance ahead of the sleigh, over open snowfield. One weak point
+ * lights at a time and can be shot from anywhere; its ring shrinks with time: perfect
+ * LIT_PERFECT seconds after it lights. A hit closes that weak point and the next lights
+ * after GAP; a miss leaves it lit. There is no time limit: the boss falls or the sleigh
+ * does.
+ *
+ * Attacks come straight down the route toward the sleigh or hang still, so a dodge is
+ * "be somewhere else when it arrives"; the ice dragon's beam holds still while it burns
+ * and its wisps are the one thing that steers, and only until they close in. Each volley
+ * leaves room within reach of the sleigh, keeping in mind the volley still on its way,
+ * and volleys cover the whole flying band (which rises with the district, run.lift) so
+ * no height is a haven.
+ */
+(function (root) {
+    'use strict';
+    var LIT_PERFECT = 1.4, WIN_BEFORE = 0.34, WIN_AFTER = 0.3, PERFECT_T = 0.09, GAP = 0.9;
+    // The flying box; must match sleigh-world.js (tools/sleigh-check.js checks).
+    var X_MAX = 17, Y_MIN = 6, Y_MAX = 28;
+
+    function range(r, a, b) { return a + r() * (b - a); }
+    function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+    function ramp(b, slow, fast) { return slow - (slow - fast) * (1 - b.hp / b.max); }
+    // The flying band, raised with the district's rooftops.
+    function lo(run) { return Y_MIN + (run.lift || 0); }
+    function hi(run) { return Y_MAX + (run.lift || 0); }
+    // Somewhere the sleigh can reach before the next volley lands, kept clear of it.
+    function safeSpot(run, b, reach) {
+        return { x: clamp(run.x + range(b.rng, -reach, reach), -X_MAX + 2, X_MAX - 2), y: clamp(run.y + range(b.rng, -reach * 0.7, reach * 0.7), lo(run) + 2, hi(run) - 2) };
+    }
+    // A volley of `count` across the band, clear of one safe spot up to `reach` away.
+    function scatter(run, b, kind, count, size, closing, clearR, reach) {
+        var safe = safeSpot(run, b, reach || 4);
+        for (var i = 0, tries = 0; i < count && tries < count * 8; tries++) {
+            var x = range(b.rng, -X_MAX, X_MAX), y = range(b.rng, lo(run), hi(run));
+            if (Math.hypot(x - safe.x, y - safe.y) < clearR) continue;
+            run.hazards.push(projectile(b, kind, x, y, b.z - 6, run.speed - closing, size));
+            i++;
+        }
+    }
+    function block(b, x, y, size, vz) {
+        return { kind: 'block', shape: 'box', x: x, y: y, z: b.z - 6, vz: vz, hx: size, hy: size, hz: size, tint: Math.floor(b.rng() * 6), spin: b.rng() * 6 };
+    }
+    // A wall of separate toy blocks across the whole band, with gaps too narrow to fly
+    // through but wide enough to see what follows. Nine openings (three each of 2×2,
+    // 1×2 and 2×1 blocks) that never touch, even at a corner, within reach of the sleigh.
+    var LATTICE_X = 3.6, LATTICE_Y = 3.4, LATTICE_HALF = 1.3, LATTICE_NX = 12, LATTICE_NY = 7;
+    var OPENINGS = [[2, 2], [2, 2], [2, 2], [1, 2], [1, 2], [1, 2], [2, 1], [2, 1], [2, 1]];
+    function lattice(run, b, vz) {
+        var nx = LATTICE_NX, ny = LATTICE_NY, x0 = -LATTICE_X * (nx - 1) / 2, y0 = lo(run) + 0.4, id = Math.floor(b.rng() * 1e9);
+        // Place the openings one by one, each at a random spot (columns 1..nx-2, so the
+        // sleigh can reach it) a block's width from every other; the grid is tight, so
+        // when one no longer fits, start the layout over.
+        var hole, placed = 0;
+        for (var attempt = 0; attempt < 30 && placed < OPENINGS.length; attempt++) {
+            hole = new Array(nx * ny).fill(false); placed = 0;
+            OPENINGS.forEach(function (s) {
+                var spots = [];
+                for (var ci = 1; ci + s[0] <= nx - 1; ci++) for (var cj = 0; cj + s[1] <= ny; cj++) spots.push([ci, cj, b.rng()]);
+                spots.sort(function (p, q) { return p[2] - q[2]; });
+                var spot = spots.find(function (p) {
+                    for (var i = p[0] - 1; i <= p[0] + s[0]; i++) for (var j = p[1] - 1; j <= p[1] + s[1]; j++) {
+                        if (i >= 0 && i < nx && j >= 0 && j < ny && hole[i * ny + j]) return false;
+                    }
+                    return true;
+                });
+                if (!spot) return;
+                for (var a = spot[0]; a < spot[0] + s[0]; a++) for (var c = spot[1]; c < spot[1] + s[1]; c++) hole[a * ny + c] = true;
+                placed++;
+            });
+        }
+        for (var i = 0; i < nx; i++) for (var j = 0; j < ny; j++) {
+            if (hole[i * ny + j]) continue;
+            var h = block(b, x0 + i * LATTICE_X, y0 + j * LATTICE_Y, LATTICE_HALF, vz);
+            h.lattice = id; h.still = true;
+            run.hazards.push(h);
+        }
+    }
+    function projectile(b, kind, x, y, z, vz, size) {
+        if (kind === 'icicle') return { kind: kind, shape: 'box', x: x, y: y, z: z, vz: vz, hx: 0.5, hy: 0.5, hz: 2.4 };
+        return { kind: kind, shape: 'sphere', x: x, y: y, z: z, vz: vz, r: size, spin: b.rng() * 6 };
+    }
+    // The dragon's mouth, relative to its origin (sleigh-models.js dragonBody).
+    var MOUTH = [0, 3.6, -9.8];
+
+    var KINDS = {
+        // Stage 1: stands in the snowfield and heaves a few big snowballs at a time anywhere
+        // in the band, always leaving a spot to dodge to; once hurt, one comes at the sleigh.
+        snowman: {
+            hp: 14, dist: 55,
+            weak: [[-8, 17, -1.5], [8, 17, -1.5], [0, 22.5, -3.4], [0, 13, -4.6]],
+            step: function (b, run) {
+                if (b.time < b.attackAt) return;
+                var R = 2.6, hurt = b.hp <= b.max / 2, n = hurt ? 5 : 4, safe = null;
+                for (var k = 0; k < 8; k++) {
+                    var a = range(b.rng, 0, Math.PI * 2);
+                    safe = { x: clamp(run.x + Math.cos(a) * 7, -X_MAX + 1, X_MAX - 1), y: clamp(run.y + Math.sin(a) * 6, lo(run) + 1, hi(run) - 1) };
+                    if (Math.hypot(safe.x - run.x, safe.y - run.y) >= R + 3.6) break;
+                }
+                var balls = hurt ? [{ x: clamp(run.x + range(b.rng, -1.2, 1.2), -X_MAX, X_MAX), y: clamp(run.y + range(b.rng, -1, 1), lo(run), hi(run)) }] : [];
+                for (var tries = 0; balls.length < n && tries < 60; tries++) {
+                    var p = { x: range(b.rng, -X_MAX, X_MAX), y: range(b.rng, lo(run), hi(run)) };
+                    if (Math.hypot(p.x - safe.x, p.y - safe.y) < R + 3 || balls.some(function (q) { return Math.hypot(q.x - p.x, q.y - p.y) < R * 2; })) continue;
+                    balls.push(p);
+                }
+                balls.forEach(function (p) { run.hazards.push(projectile(b, 'snowball', p.x, p.y, b.z - 8, run.speed - 24, R)); });
+                b.attackAt = b.time + ramp(b, 2.1, 1.5);
+            },
+        },
+        // Stage 2: the captain drums while rows of giant nutcracker soldiers march down the
+        // route, taller than the band, each row leaving one gap. While a row is still on
+        // its way, the next row's gap stays within reach of its gap, so two rows in a row
+        // never ask for more than a quick sidestep.
+        nutcracker: {
+            hp: 18, dist: 55,
+            weak: [[0, 10, -1.8], [0, 21.5, -0.5], [-5.5, 14, -0.8], [5.5, 16.5, -0.8]],
+            step: function (b, run) {
+                if (b.time < b.attackAt) return;
+                var prev = b.row && b.time < b.row.at ? b.row.gap : run.x;
+                var gap = clamp(prev + range(b.rng, -6, 6), -X_MAX + 2, X_MAX - 2), h = hi(run) + 2, closing = 14;
+                for (var x = -22.5; x <= 22.5; x += 4.5) {
+                    if (Math.abs(x - gap) < 4.5) continue;
+                    run.hazards.push({ kind: 'soldier', shape: 'box', x: x, y: h / 2, z: b.z - 6, vz: run.speed - closing, hx: 1.3, hy: h / 2, hz: 1, h: h });
+                }
+                b.row = { gap: gap, at: b.time + (b.z - 6 - run.z) / closing };
+                b.attackAt = b.time + ramp(b, 2.7, 1.95);
+            },
+        },
+        // Stage 3: a wind-up teddy bear with a toy box of tricks, never the same twice
+        // running: aimed blocks (it stares at the sleigh, then throws straight at where it
+        // is), a scatter of loose blocks, towers of blocks to weave between, or a
+        // see-through wall of blocks with nine openings.
+        bear: {
+            hp: 22, dist: 58,
+            weak: [[0, 27.2, -0.3], [-7.4, 9.8, -3.6], [7.4, 9.8, -3.6], [0, 8.6, -6.2]],
+            step: function (b, run, dt, events) {
+                if (b.aim) {
+                    if (b.time < b.aim.next) return;
+                    run.hazards.push(block(b, clamp(run.x, -X_MAX, X_MAX), clamp(run.y, lo(run), hi(run)), 2.2, run.speed - 34));
+                    b.aim.left--; b.aim.next = b.time + 0.45;
+                    if (!b.aim.left) { b.aim = null; b.attackAt = b.time + ramp(b, 2.1, 1.4); }
+                    return;
+                }
+                if (b.time < b.attackAt) return;
+                var options = [['aim', 3], ['scatter', 2], ['stacks', 2], ['wall', 1.6]].filter(function (o) { return o[0] !== b.last; });
+                var total = options.reduce(function (s, o) { return s + o[1]; }, 0), roll = b.rng() * total, pick = options[0][0];
+                for (var i = 0, at = 0; i < options.length; i++) { at += options[i][1]; if (roll < at) { pick = options[i][0]; break; } }
+                b.last = pick;
+                b.attackAt = b.time + ramp(b, 2.3, 1.5);
+                if (pick === 'aim') {
+                    b.aim = { next: b.time + 0.8, left: (b.hp > b.max / 2 ? 2 : 3) + (b.rng() < 0.5 ? 1 : 0) };
+                    events.push({ type: 'aim' });
+                } else if (pick === 'scatter') {
+                    var safe = safeSpot(run, b, 4);
+                    for (var n = 0, tries = 0; n < 13 && tries < 110; tries++) {
+                        var s = range(b.rng, 1.2, 2.4), x = range(b.rng, -X_MAX, X_MAX), y = range(b.rng, lo(run), hi(run));
+                        if (Math.abs(x - safe.x) < s + 3 && Math.abs(y - safe.y) < s + 2.6) continue;
+                        run.hazards.push(block(b, x, y, s, run.speed - 26)); n++;
+                    }
+                } else if (pick === 'stacks') {
+                    var gap = clamp(run.x + range(b.rng, -7, 7), -X_MAX + 3, X_MAX - 3), placed = [], half = (hi(run) + 2) / 2;
+                    for (var t = 0; t < 16 && placed.length < 4; t++) {
+                        var tx = range(b.rng, -X_MAX - 2, X_MAX + 2);
+                        if (Math.abs(tx - gap) < 6 || placed.some(function (p) { return Math.abs(p - tx) < 7.5; })) continue;
+                        placed.push(tx);
+                        run.hazards.push({ kind: 'stack', shape: 'box', x: tx, y: half, z: b.z - 6, vz: run.speed - 18, hx: 2.2, hy: half, hz: 2.2, seed: Math.floor(b.rng() * 1e6) });
+                    }
+                } else {
+                    lattice(run, b, run.speed - 18);
+                    b.attackAt += 0.6;
+                }
+            },
+        },
+        // Stage 4: a rival black sleigh that throws coal, releases crows and, once worn a
+        // little, charges straight back along the route at where the sleigh was, more
+        // often as it wears down.
+        rival: {
+            hp: 26, dist: 42,
+            weak: [[-1.1, 1.3, -0.6], [1.1, 1.3, -0.6], [0, 2.8, 0.4]],
+            move: function (b, run, dt) {
+                if (b.charge === 'warn') { b.x += (b.target.x - b.x) * Math.min(1, 8 * dt); b.y += (b.target.y - b.y) * Math.min(1, 8 * dt); return; }
+                if (b.charge) return;
+                b.x += (run.x - b.x) * Math.min(1, 0.6 * dt);
+                b.y += (clamp(run.y, lo(run) + 3, hi(run) - 4) - b.y) * Math.min(1, 0.5 * dt);
+            },
+            step: function (b, run, dt, events) {
+                if (b.charge === 'warn' && b.time >= b.chargeAt) { b.charge = 'rush'; }
+                else if (b.charge === 'rush') { b.dist -= 46 * dt; if (b.dist < -12) { b.charge = 'return'; b.dist = 80; } }
+                else if (b.charge === 'return') { b.dist = Math.max(42, b.dist - 25 * dt); if (b.dist === 42) { b.charge = null; b.chargeAt = b.time + (b.hp <= b.max * 0.35 ? 3 : 4.5); } }
+                else if (b.hp <= b.max * 0.8 && b.time >= b.chargeAt) {
+                    b.charge = 'warn'; b.target = { x: run.x, y: run.y }; b.chargeAt = b.time + 1; b.lit = -1;
+                    events.push({ type: 'charge' });
+                }
+                if (b.charge) return;
+                if (b.time >= b.attackAt) {
+                    // Every other volley is a line of coal across the band (or up it), near
+                    // the sleigh, with one gap.
+                    b.volley = (b.volley || 0) + 1;
+                    if (b.volley % 2) scatter(run, b, 'coal', Math.round(16 + 4 * (1 - b.hp / b.max)), 1.4, 34, 4.5, 7);
+                    else if (b.rng() < 0.5) {
+                        var ly = clamp(run.y + range(b.rng, -2, 2), lo(run) + 1, hi(run) - 1), gx = clamp(run.x + range(b.rng, -8, 8), -X_MAX + 2, X_MAX - 2);
+                        for (var x = -X_MAX - 2; x <= X_MAX + 2; x += 2.6) if (Math.abs(x - gx) > 3.1) run.hazards.push(projectile(b, 'coal', x, ly, b.z - 6, run.speed - 32, 1.2));
+                    } else {
+                        var lx = clamp(run.x + range(b.rng, -2, 2), -X_MAX + 1, X_MAX - 1), gy = clamp(run.y + range(b.rng, -6, 6), lo(run) + 2, hi(run) - 2);
+                        for (var y = lo(run) - 1; y <= hi(run) + 1; y += 2.6) if (Math.abs(y - gy) > 3) run.hazards.push(projectile(b, 'coal', lx, y, b.z - 6, run.speed - 32, 1.2));
+                    }
+                    b.attackAt = b.time + ramp(b, 1.15, 0.8);
+                }
+                if (b.time >= b.crowAt) {
+                    var cx = range(b.rng, -X_MAX + 3, X_MAX - 3), cy = range(b.rng, lo(run) + 2, hi(run) - 1);
+                    for (var i = 0; i < 6; i++) run.hazards.push({ kind: 'crow', shape: 'sphere', x: cx + range(b.rng, -2.2, 2.2), y: cy + range(b.rng, -1.5, 1.5), z: b.z - 4 + range(b.rng, -2, 2), vz: 0, r: 0.55, phase: b.rng() * 6 });
+                    b.crowAt = b.time + range(b.rng, 4, 5.5);
+                }
+            },
+            hits: function (b, box) {
+                return b.charge === 'rush' && box.x1 > b.x - 1.8 && box.x0 < b.x + 1.8 && box.y1 > b.y - 1.3 && box.y0 < b.y + 1.3 && box.z1 > b.z - 4 && box.z0 < b.z + 3;
+            },
+        },
+        // Stage 5: an ice dragon over the open snowfield at dawn. Volleys of glowing
+        // icicles; now and then it hovers, takes aim at where the sleigh is and breathes
+        // a beam of ice straight down the route for a few seconds; and it sends wisps of
+        // ice that steer after the sleigh until they are close, then fly straight on.
+        dragon: {
+            hp: 30, dist: 50,
+            weak: [[0, -1.5, -2.2], [-7, 1.5, 0], [7, 1.5, 0], [0, 4, -6.5]],
+            move: function (b, run, dt) {
+                var k = Math.min(1, 3 * dt);
+                if (b.beam) { b.x += (b.beam.x - MOUTH[0] - b.x) * Math.min(1, 6 * dt); b.y += (b.beam.y - MOUTH[1] - b.y) * Math.min(1, 6 * dt); return; }
+                b.x += (9 * Math.sin(b.time * 0.45) - b.x) * (dt ? k : 1);
+                b.y += (lo(run) + 11 + 3 * Math.sin(b.time * 0.7) - b.y) * (dt ? k : 1);
+            },
+            step: function (b, run, dt, events) {
+                if (b.beam) {
+                    if (b.time >= b.beam.end) { b.beam = null; b.beamAt = b.time + ramp(b, 8, 5.5); b.attackAt = b.time + 0.8; }
+                    return;
+                }
+                if (b.time >= b.beamAt) {
+                    b.beam = { x: clamp(run.x, -X_MAX, X_MAX), y: clamp(run.y, lo(run), hi(run)), fire: b.time + 1.2, end: b.time + 1.2 + 2.4 };
+                    events.push({ type: 'beam' });
+                    return;
+                }
+                if (b.time >= b.attackAt) {
+                    scatter(run, b, 'icicle', Math.round(19 + 6 * (1 - b.hp / b.max)), 0, 32, 4.5, 7);
+                    b.attackAt = b.time + ramp(b, 1.3, 0.85);
+                }
+                if (b.time >= b.wispAt) {
+                    var n = b.hp > b.max / 2 ? 2 : 3;
+                    for (var i = 0; i < n; i++) {
+                        run.hazards.push({ kind: 'wisp', shape: 'sphere', x: b.x + (i - (n - 1) / 2) * 5, y: b.y + 2, z: b.z - 8, vz: run.speed - 20, r: 0.9,
+                            homing: true, vx: 0, vy: 0, lat: 6, turn: 10, commit: 14 });
+                    }
+                    b.wispAt = b.time + ramp(b, 6, 4);
+                }
+            },
+            // The beam: from the dragon's mouth back past the sleigh, held still while it burns.
+            hits: function (b, box) {
+                var beam = b.beam;
+                return !!beam && b.time >= beam.fire && box.x1 > beam.x - BEAM_R && box.x0 < beam.x + BEAM_R && box.y1 > beam.y - BEAM_R && box.y0 < beam.y + BEAM_R;
+            },
+        },
+    };
+    var BEAM_R = 1.5;
+
+    function create(kind, run, rng) {
+        var k = KINDS[kind];
+        var b = { kind: kind, hp: k.hp, max: k.hp, dist: k.dist, weak: k.weak, x: 0, y: 0, z: run.z + k.dist, rng: rng,
+            time: 0, lit: -1, litAt: 0, nextLightAt: 1.2, attackAt: 2, crowAt: 4, chargeAt: 0, charge: null, target: null, lastLit: -1, aim: null, last: null,
+            row: null, beam: null, beamAt: 7, wispAt: 4 };
+        if (k.move) k.move(b, run, 0);
+        return b;
+    }
+    function weakPos(b, i) { var w = b.weak[i]; return [b.x + w[0], b.y + w[1], b.z + w[2]]; }
+    function mouth(b) { return [b.x + MOUTH[0], b.y + MOUTH[1], b.z + MOUTH[2]]; }
+    function step(b, run, dt, events) {
+        var k = KINDS[b.kind];
+        b.time += dt;
+        if (k.move) k.move(b, run, dt);
+        b.z = run.z + b.dist;
+        if (!b.charge) {
+            if (b.lit < 0 && b.time >= b.nextLightAt) {
+                var next;
+                do { next = Math.floor(b.rng() * b.weak.length); } while (b.weak.length > 1 && next === b.lastLit);
+                b.lit = b.lastLit = next; b.litAt = b.time;
+            }
+            if (b.lit >= 0 && b.time - b.litAt > LIT_PERFECT + WIN_AFTER) { b.lit = -1; b.nextLightAt = b.time + GAP; }
+        }
+        k.step(b, run, dt, events);
+    }
+    function lock(b) {
+        if (b.lit < 0 || b.charge) return null;
+        var e = b.time - b.litAt;
+        return { type: 'weak', ref: b, index: b.lit, pos: weakPos(b, b.lit), k: (LIT_PERFECT - e) / LIT_PERFECT, end: -WIN_AFTER / LIT_PERFECT,
+            phase: e < LIT_PERFECT - WIN_BEFORE ? 'early' : Math.abs(e - LIT_PERFECT) <= PERFECT_T ? 'perfect' : 'window' };
+    }
+    function consume(b) { b.lit = -1; b.nextLightAt = b.time + GAP; }
+    function hit(b, perfect) { b.hp = Math.max(0, b.hp - (perfect ? 2 : 1)); return b.hp === 0; }
+    function hitsSleigh(b, box) { var k = KINDS[b.kind]; return !!(k.hits && k.hits(b, box)); }
+
+    var api = { create: create, step: step, lock: lock, consume: consume, hit: hit, hitsSleigh: hitsSleigh, weakPos: weakPos, mouth: mouth,
+        order: ['snowman', 'nutcracker', 'bear', 'rival', 'dragon'],
+        constants: { LIT_PERFECT: LIT_PERFECT, WIN_BEFORE: WIN_BEFORE, WIN_AFTER: WIN_AFTER, PERFECT_T: PERFECT_T, GAP: GAP,
+            X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, BEAM_R: BEAM_R,
+            LATTICE_X: LATTICE_X, LATTICE_Y: LATTICE_Y, LATTICE_HALF: LATTICE_HALF, LATTICE_NX: LATTICE_NX, LATTICE_NY: LATTICE_NY, OPENINGS: OPENINGS.length } };
+    if (typeof module === 'object' && module.exports) module.exports = api;
+    else root.SleighBosses = api;
+})(typeof window !== 'undefined' ? window : this);

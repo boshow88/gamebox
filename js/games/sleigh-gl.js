@@ -1,0 +1,296 @@
+/**
+ * Sleigh Express — WebGL view of js/games/sleigh-world.js, using the models in
+ * js/games/sleigh-models.js. One shader: moonlight + ambient, emissive parts, windows
+ * that warm up when their house is served, and per-fragment distance fog that fades
+ * into the sky canvas behind (the GL canvas is transparent where nothing is drawn).
+ * Buildings, pillars and walls get one buffer each, built when they appear.
+ */
+(function () {
+    'use strict';
+    const S = window.SleighWorld, B = window.SleighBosses, M = window.SleighModels, K = S.constants;
+    const FOV = 58 * Math.PI / 180, NEAR = 0.3, FAR = 230;
+
+    function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+    function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+    function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+    function norm(a) { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+    function perspective(aspect) {
+        const f = 1 / Math.tan(FOV / 2), nf = 1 / (NEAR - FAR);
+        return new Float32Array([f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (FAR + NEAR) * nf, -1, 0, 0, 2 * FAR * NEAR * nf, 0]);
+    }
+    function lookAt(eye, center) {
+        const z = norm(sub(eye, center)), x = norm(cross([0, 1, 0], z)), y = cross(z, x);
+        return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, eye), -dot(y, eye), -dot(z, eye), 1]);
+    }
+    function mul(a, b) {
+        const o = new Float32Array(16);
+        for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+            let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k];
+            o[c * 4 + r] = s;
+        }
+        return o;
+    }
+    // Translate · Ry(yaw) · Rx(pitch) · Rz(roll) · Scale (a negative scale mirrors).
+    function model(t, yaw, pitch, roll, scale) {
+        const cy = Math.cos(yaw || 0), sy = Math.sin(yaw || 0), cx = Math.cos(pitch || 0), sx = Math.sin(pitch || 0), cz = Math.cos(roll || 0), sz = Math.sin(roll || 0);
+        const s = scale == null ? [1, 1, 1] : typeof scale === 'number' ? [scale, scale, scale] : scale;
+        return new Float32Array([
+            (cy * cz + sy * sx * sz) * s[0], cx * sz * s[0], (-sy * cz + cy * sx * sz) * s[0], 0,
+            (-cy * sz + sy * sx * cz) * s[1], cx * cz * s[1], (sy * sz + cy * sx * cz) * s[1], 0,
+            sy * cx * s[2], -sx * s[2], cy * cx * s[2], 0,
+            t[0], t[1], t[2], 1]);
+    }
+    const IDENTITY = model([0, 0, 0]);
+
+    const VS = `attribute vec3 aPos; attribute vec3 aNrm; attribute vec3 aCol; attribute vec2 aExt;
+uniform mat4 uVP; uniform mat4 uModel; uniform float uLit; uniform vec3 uAmb;
+varying vec3 vCol; varying vec3 vWorld;
+void main() {
+    vec4 w = uModel * vec4(aPos, 1.0);
+    gl_Position = uVP * w;
+    vWorld = w.xyz;
+    vec3 n = normalize((uModel * vec4(aNrm, 0.0)).xyz);
+    float diff = max(dot(n, normalize(vec3(-0.5, 0.75, -0.45))), 0.0);
+    float glow = aExt.x;
+    vec3 c = aCol;
+    if (aExt.y > 0.5 && aExt.y < 1.5) { glow = max(glow, uLit); c = mix(aCol, vec3(1.0, 0.83, 0.47), uLit); }
+    else if (aExt.y > 1.5) { c = mix(aCol, vec3(0.25, 0.62, 0.35), uLit); }
+    vCol = mix(c * (uAmb + vec3(0.6, 0.58, 0.52) * diff), c, glow);
+}`;
+    // Fog per fragment: the ground is a few huge triangles, so per-vertex fog would smear.
+    const FS = `precision highp float; varying vec3 vCol; varying vec3 vWorld;
+uniform vec3 uFog; uniform vec3 uCam; uniform float uFogNear; uniform float uFogFar; uniform float uAlpha;
+void main() { gl_FragColor = vec4(mix(vCol, uFog, smoothstep(uFogNear, uFogFar, distance(vWorld, uCam))), uAlpha); }`;
+
+    function create(canvas) {
+        const gl = canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true });
+        if (!gl) return null;
+        function shader(type, src) {
+            const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+            if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+            return s;
+        }
+        const prog = gl.createProgram();
+        gl.attachShader(prog, shader(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+        gl.useProgram(prog);
+        const attr = ['aPos', 'aNrm', 'aCol', 'aExt'].map(n => gl.getAttribLocation(prog, n));
+        const uni = {};
+        ['uVP', 'uModel', 'uLit', 'uCam', 'uAmb', 'uFogNear', 'uFogFar', 'uFog', 'uAlpha'].forEach(n => { uni[n] = gl.getUniformLocation(prog, n); });
+        attr.forEach(a => gl.enableVertexAttribArray(a));
+        gl.enable(gl.DEPTH_TEST);
+
+        function upload(mesh) {
+            const buf = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh.v), gl.STATIC_DRAW);
+            return { buf, count: mesh.v.length / 11 };
+        }
+        const Mesh = M.Mesh;
+        const ground = new Mesh().quad([-300, 0, 0], [300, 0, 0], [300, 0, 420], [-300, 0, 420], M.SNOW, 0, 0, [0, 1, 0]);
+        const shadow = new Mesh();
+        for (let i = 0; i < 16; i++) {
+            const a = i / 16 * Math.PI * 2, b = (i + 1) / 16 * Math.PI * 2;
+            shadow.tri([0, 0, 0], [Math.cos(a) * 1.3, 0, Math.sin(a) * 2.7], [Math.cos(b) * 1.3, 0, Math.sin(b) * 2.7], '#0b1020', 0, 0, [0, 1, 0]);
+        }
+        const tree = new Mesh().box(-0.18, 0, -0.18, 0.18, 0.7, 0.18, '#5a3d28').cone(0, 0.6, 0, 1.4, 3.3, 7, '#1f4d3a').cone(0, 2.2, 0, 1.0, 4.3, 7, '#24573f').cone(0, 3.4, 0, 0.5, 4.4, 7, M.SNOW);
+        const gifts = ['#d6453f', '#3e9a63', '#4f7bd9', '#c9852f'].map(c => upload(new Mesh().box(-0.28, -0.28, -0.28, 0.28, 0.28, 0.28, c)
+            .box(-0.07, -0.3, -0.3, 0.07, 0.3, 0.3, '#f4d77c').box(-0.3, -0.3, -0.07, 0.3, 0.3, 0.07, '#f4d77c')));
+        const puff = upload(new Mesh().box(-0.5, -0.5, -0.5, 0.5, 0.5, 0.5, '#8e8a96', 0.15));
+        const birds = M.birds(), up = {
+            ground: upload(ground), shadow: upload(shadow), tree: upload(tree), sleigh: upload(M.sleigh()), sleighFront: upload(M.sleighFront()),
+            wisp: upload(M.wisp()), beam: upload(M.beam()),
+            plane: upload(M.plane()), jet: upload(M.jet()), blimp: upload(M.blimp()), balloons: [0, 1, 2].map(i => upload(M.balloon(i))),
+            snowball: upload(M.snowball()), coal: upload(M.coal()), icicle: upload(M.icicle()), soldier: upload(M.soldier()), heart: upload(M.heart()),
+            wing: upload(M.dragonWing()), weakOn: upload(M.weakPoint('#ffd54a', 1)), weakOff: upload(M.weakPoint('#3a3f55', 0.2)),
+            eye: upload(M.weakPoint('#ff2a2a', 1)), blocks: M.blocks().map(upload),
+        };
+        Object.keys(birds).forEach(k => { up[k] = { base: birds[k].base, body: upload(birds[k].body), wing: upload(birds[k].wing) }; });
+        const bosses = M.bosses();
+        Object.keys(bosses).forEach(k => { bosses[k] = upload(bosses[k]); });
+        const chips = {};
+        Object.keys(M.debris).forEach(k => { chips[k] = M.debris[k].map(c => upload(new Mesh().box(-0.5, -0.5, -0.5, 0.5, 0.5, 0.5, c, 0.2))); });
+        const buildings = new Map(), pillars = new Map(), stacks = new Map();
+        let bound = null, debris = [], lastTime = 0;
+
+        function draw(m, matrix, lit) {
+            if (bound !== m.buf) {
+                gl.bindBuffer(gl.ARRAY_BUFFER, m.buf);
+                gl.vertexAttribPointer(attr[0], 3, gl.FLOAT, false, 44, 0);
+                gl.vertexAttribPointer(attr[1], 3, gl.FLOAT, false, 44, 12);
+                gl.vertexAttribPointer(attr[2], 3, gl.FLOAT, false, 44, 24);
+                gl.vertexAttribPointer(attr[3], 2, gl.FLOAT, false, 44, 36);
+                bound = m.buf;
+            }
+            gl.uniformMatrix4fv(uni.uModel, false, matrix || IDENTITY);
+            gl.uniform1f(uni.uLit, lit || 0);
+            gl.drawArrays(gl.TRIANGLES, 0, m.count);
+        }
+        // One buffer per item while it is alive; freed once it leaves the run.
+        function cached(map, items, build) {
+            const live = new Set(items);
+            map.forEach((m, item) => { if (!live.has(item)) { gl.deleteBuffer(m.buf); map.delete(item); } });
+            return item => {
+                let m = map.get(item);
+                if (!m) { m = upload(build(item)); map.set(item, m); bound = null; }
+                return m;
+            };
+        }
+
+        let vp = null, eye = [0, 0, 0], width = 1, height = 1;
+        function resize(w, h, dpr) {
+            width = w; height = h;
+            canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+            gl.viewport(0, 0, canvas.width, canvas.height);
+        }
+        function camera(e, c) { eye = e; vp = mul(perspective(width / height), lookAt(eye, c)); }
+        function project(p) {
+            const m = vp, x = p[0], y = p[1], z = p[2];
+            const cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], cw = m[3] * x + m[7] * y + m[11] * z + m[15];
+            return { x: (cx / cw + 1) / 2 * width, y: (1 - cy / cw) / 2 * height, visible: cw > 0.1 };
+        }
+        // A beaten boss flies apart into blocks of its own colours.
+        function explode(kind, at, speed) {
+            const set = chips[kind];
+            for (let i = 0; i < 48; i++) {
+                const a = Math.random() * Math.PI * 2, up2 = Math.random();
+                debris.push({ p: [at[0] + (Math.random() - 0.5) * 6, at[1] + 4 + Math.random() * 14, at[2] + (Math.random() - 0.5) * 4],
+                    v: [Math.cos(a) * (6 + Math.random() * 10), 4 + up2 * 14, speed * 0.75 + (Math.random() - 0.5) * 10],
+                    r: [Math.random() * 6, Math.random() * 6], spin: [(Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8],
+                    s: 0.6 + Math.random() * 1.4, life: 2.4, mesh: set[i % set.length] });
+            }
+        }
+        function drawBird(h, time) {
+            const b = up[h.kind], s = h.r / b.base, flap = Math.sin(time * (h.kind === 'owl' ? 6 : 12) + (h.phase || 0)) * 0.6;
+            draw(b.body, model([h.x, h.y, h.z], 0, 0, 0, s));
+            draw(b.wing, model([h.x + 0.12 * s, h.y, h.z], 0, 0, flap, s));
+            draw(b.wing, model([h.x - 0.12 * s, h.y, h.z], 0, 0, -flap, [-s, s, s]));
+        }
+        function drawHazard(h, time) {
+            if (up[h.kind] && up[h.kind].body) return drawBird(h, time);
+            if (h.kind === 'plane') draw(up.plane, model([h.x, h.y, h.z], Math.PI / 2));
+            else if (h.kind === 'jet') draw(up.jet, model([h.x, h.y, h.z]));
+            else if (h.kind === 'balloon') draw(up.balloons[h.tint || 0], model([h.x, h.y, h.z], time * 0.1));
+            else if (h.kind === 'blimp') draw(up.blimp, model([h.x, h.y, h.z]));
+            else if (h.kind === 'snowball') draw(up.snowball, model([h.x, h.y, h.z], h.spin + time * 3, time * 2, 0, h.r));
+            else if (h.kind === 'coal') draw(up.coal, model([h.x, h.y, h.z], h.spin + time * 4, time * 3, 0, h.r));
+            else if (h.kind === 'icicle') draw(up.icicle, model([h.x, h.y, h.z], 0, 0, time * 2));
+            else if (h.kind === 'soldier') draw(up.soldier, model([h.x, 0, h.z], 0, 0, Math.sin(time * 6 + h.x) * 0.03, [1, h.h / 20, 1]));
+            else if (h.kind === 'block') draw(up.blocks[h.tint], h.still ? model([h.x, h.y, h.z], 0, 0, 0, h.hx) : model([h.x, h.y, h.z], h.spin + time * 2.5, h.spin + time * 1.7, 0, h.hx));
+            else if (h.kind === 'stack') draw(stackOf(h), model([h.x, 0, h.z], Math.sin(time * 3 + h.x) * 0.06));
+            else if (h.kind === 'wisp') draw(up.wisp, model([h.x, h.y, h.z], time * 4, 0, 0, h.r * (1 + Math.sin(time * 14 + h.x) * 0.08)));
+        }
+        let stackOf = null;
+        function drawBoss(b, time) {
+            const shake = b.charge === 'warn' ? Math.sin(time * 60) * 0.15 : 0;
+            draw(bosses[b.kind], model([b.x + shake, b.y, b.z], 0, 0, b.kind === 'dragon' ? Math.sin(b.time * 0.45) * -0.12 : 0));
+            if (b.kind === 'dragon') {
+                const flap = Math.sin(time * 3) * 0.45;
+                draw(up.wing, model([b.x + 2, b.y + 1, b.z], 0, 0, flap));
+                draw(up.wing, model([b.x - 2, b.y + 1, b.z], 0, 0, -flap, [-1, 1, 1]));
+            }
+            // The bear's eyes burn red while it takes aim.
+            if (b.kind === 'bear' && b.aim) [-1, 1].forEach(s => draw(up.eye, model([b.x + s * 1.8, b.y + 20, b.z - 4.2], 0, 0, 0, 0.8 + Math.sin(time * 30) * 0.15)));
+            b.weak.forEach((w, i) => {
+                const p = B.weakPos(b, i), lit = i === b.lit;
+                draw(lit ? up.weakOn : up.weakOff, model(p, time * 2, 0, 0, lit ? 1.15 + Math.sin(time * 10) * 0.2 : 0.7));
+            });
+        }
+
+        function render(scene) {
+            const run = scene.run, time = scene.time, dt = Math.min(0.05, Math.max(0, time - lastTime));
+            lastTime = time;
+            gl.clearColor(0, 0, 0, 0);
+            gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+            gl.uniformMatrix4fv(uni.uVP, false, vp);
+            gl.uniform3fv(uni.uCam, eye);
+            gl.uniform3fv(uni.uFog, scene.fog);
+            gl.uniform3fv(uni.uAmb, scene.ambient);
+            gl.uniform1f(uni.uFogNear, 30); gl.uniform1f(uni.uFogFar, K.AHEAD - 15);
+            gl.uniform1f(uni.uAlpha, 1);
+            bound = null;
+
+            draw(up.ground, model([0, 0, eye[2] - 40]));
+            run.decor.forEach(d => draw(up.tree, model([d.x, 0, d.z], d.spin, 0, 0, d.size)));
+            const pillarOf = cached(pillars, run.pillars, M.pillar);
+            run.pillars.forEach(p => draw(pillarOf(p)));
+            const buildingOf = cached(buildings, run.buildings, M.building), smoky = [];
+            run.buildings.forEach(b => {
+                draw(buildingOf(b), null, b.lit ? 1 : 0);
+                b.chimneys.forEach(c => { if (c.smoke) smoky.push(c); });
+            });
+            run.hearts.forEach(h => draw(up.heart, model([h.x, h.y + Math.sin(time * 3 + h.x) * 0.25, h.z], time * 2)));
+            stackOf = cached(stacks, run.hazards.filter(h => h.kind === 'stack'), M.stack);
+            run.hazards.forEach(h => drawHazard(h, time));
+            if (run.boss) drawBoss(run.boss, time);
+            run.gifts.forEach(g => {
+                const k = Math.min(1, g.t / g.dur);
+                const pos = [g.from[0] + (g.to[0] - g.from[0]) * k, g.from[1] + (g.to[1] - g.from[1]) * k + Math.sin(k * Math.PI) * 0.6, g.from[2] + (g.to[2] - g.from[2]) * k];
+                draw(gifts[g.id % 4], model(pos, g.t * 9, g.t * 7));
+            });
+            // In first person the camera sits in Santa's seat: only the sleigh's front and
+            // the reindeer are drawn, `deerDrop` lower so they stay at the bottom of the view.
+            const sleighAt = model([run.x, run.y + scene.bob - (scene.firstPerson ? scene.deerDrop : 0), run.z], 0, -run.vy * 0.025, -run.vx * 0.035);
+            if (!scene.blink) draw(scene.firstPerson ? up.sleighFront : up.sleigh, sleighAt);
+            debris = debris.filter(d => {
+                d.life -= dt;
+                d.v[1] -= 18 * dt;
+                for (let i = 0; i < 3; i++) d.p[i] += d.v[i] * dt;
+                d.r[0] += d.spin[0] * dt; d.r[1] += d.spin[1] * dt;
+                if (d.life > 0) draw(d.mesh, model(d.p, d.r[0], d.r[1], 0, d.s * Math.min(1, d.life / 0.6)));
+                return d.life > 0;
+            });
+            // The sleigh's shadow on whatever roof or ground it falls on (S.shadowPoint).
+            // Blending keeps the canvas's own alpha, so the sky canvas never shows through.
+            gl.enable(gl.BLEND);
+            gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+            gl.depthMask(false);
+            gl.uniform1f(uni.uAlpha, 0.5);
+            const sp = S.shadowPoint(run);
+            draw(up.shadow, model([sp[0], sp[1] + 0.08, sp[2]]));
+            // See-through things that may stand against the empty sky: these also build up
+            // the canvas's alpha, so they show as themselves over the sky canvas rather
+            // than adding light to it.
+            gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+            // Smoke columns: about as wide as the part that hurts (SMOKE_R), grey and half
+            // see-through all the way up, so a column up the whole sky does not wall off the view.
+            gl.uniform1f(uni.uAlpha, 0.6);
+            smoky.forEach(c => {
+                const rise = c.smokeTop - c.top, n = Math.ceil(rise / 1.6);
+                for (let k = 0; k < n; k++) {
+                    const u = (time * 0.2 + k / n) % 1;
+                    draw(puff, model([c.x + Math.sin(u * 19 + k) * 0.25, c.top + 0.4 + u * rise, c.z + Math.cos(u * 13 + k) * 0.25], u * 3, u * 2, 0, 1.8 + Math.sin(u * 11 + k) * 0.25));
+                }
+            });
+            // A wisp's fading trail, back along its path.
+            run.hazards.forEach(h => {
+                if (h.kind !== 'wisp') return;
+                for (let k = 1; k <= 3; k++) {
+                    gl.uniform1f(uni.uAlpha, 0.5 - k * 0.12);
+                    draw(up.wisp, model([h.x - h.vx * k * 0.06, h.y - h.vy * k * 0.06, h.z + k * 1.1], 0, 0, 0, h.r * (1 - k * 0.2)));
+                }
+            });
+            // The dragon's beam: a flickering thread while it takes aim, then a column of
+            // light from its mouth back past the sleigh.
+            const b = run.boss;
+            if (b && b.beam) {
+                const mouth = B.mouth(b), z0 = run.z - 8, len = mouth[2] - z0, firing = b.time >= b.beam.fire;
+                const at = [b.beam.x, b.beam.y, z0 + len / 2];
+                if (firing) {
+                    gl.uniform1f(uni.uAlpha, 0.28);
+                    draw(up.beam, model(at, 0, 0, time * 3, [B.constants.BEAM_R, B.constants.BEAM_R, len]));
+                    gl.uniform1f(uni.uAlpha, 0.8);
+                    draw(up.beam, model(at, 0, 0, 0, [0.5, 0.5, len]));
+                } else {
+                    gl.uniform1f(uni.uAlpha, 0.35 + 0.3 * Math.abs(Math.sin(time * 18)));
+                    draw(up.beam, model(at, 0, 0, 0, [0.12, 0.12, len]));
+                }
+            }
+            gl.uniform1f(uni.uAlpha, 1);
+            gl.depthMask(true);
+            gl.disable(gl.BLEND);
+        }
+        return { resize, camera, project, render, explode };
+    }
+    window.SleighGL = { create };
+})();
