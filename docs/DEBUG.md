@@ -702,15 +702,17 @@ page and the launcher load the shared shell. The sleigh check covers the rules
 (stages and bosses in order, straight-line obstacles and the wisps that steer only
 until close, steering, rings now and then for chimneys coming into range in view and
 shootable from anywhere, longer reloads after misses, scoring by district, smoke up
-the whole band, hearts and death, the teddy's block wall with its nine separate
-openings and its aimed blocks, the nutcracker's back-to-back gaps, the dragon's beam,
+the whole band, hearts and death, the teddy's block wall with its six separate
+openings and its aimed blocks, the nutcracker's back-to-back gaps, the black sleigh
+over the city with no birds or aircraft and its warned streams of presents, the
+dragon's beam swinging after the sleigh,
 weak points, a beaten boss's attacks vanishing, rings timed the same at every stage
 speed, the debug start and invincibility), that the band rises with the rooftops, no
 height above them is much safer (threat measured with the sleigh parked) and there is
 always a way out at human speed, that every boss can be beaten and the ice dragon
 presses hardest, and balance on six seeds: an expert bot clears the night on most, a
 casual one usually falls, sitting still never survives, and holding the button while
-dodging well delivers well under half of what timing does. It takes about three
+dodging well delivers well under half of what timing does. It takes about five
 minutes. `--table` prints each seed's results, boss pressure, the room to
 escape and the threat-by-height profile for tuning; `--bosses` and `--escape` print
 only those, in seconds.

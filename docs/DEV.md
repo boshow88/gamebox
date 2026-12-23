@@ -782,13 +782,22 @@ its rules to `css/seasonal.css`, keyed on `.season-<id>`. Setting localStorage
 
 `games/sleigh.html` uses the arcade shell. It is 3D and first person, from Santa's
 seat at the sleigh's own height, so whatever crosses the middle of the view is at the
-sleigh's height; a flight mark shows the sleigh's line, and the reindeer is drawn a
-little lower in this view (`DEER_DROP`) so its antlers peek in at the bottom. At a
-district's end and when the night is over the camera swings out to show Santa, then
-returns (the results wait for it). The sleigh flies forward on its own; the player
+sleigh's height. A frame `FRAME_AHEAD` along the sleigh's line is drawn at the
+sleigh's exact size: everything flies straight, so whatever overlaps it as it passes
+will hit. Anything that will hit within `THREAT_AHEAD` seconds if the sleigh holds
+course gets red corners (birds, aircraft, boss attacks, towers, smoke, roofs), so
+the hitbox never has to be guessed; model sizes match their collision shapes, and
+where they differ the collision is the smaller. The reindeer is drawn a little lower
+in this view (`DEER_DROP`) so its antlers peek in at the bottom. At a
+district's end and when the night is over the camera swings out to show Santa, from
+the first of a few viewpoints with a clear line to him, with a little fill light on
+the sleigh, then returns (the results wait for it). The sleigh flies forward on its own; the player
 steers it like a stick (`input.steer`): it flies toward the pointer, faster the
 further from the middle, and keys or a touch drag do the same. A frosty glow on the
-side of the view and a small map in the corner show the edges of the flying box.
+side of the view and a small map in the corner show the edges of the flying box. On
+touch screens a round Shoot button sits in the stage's lower right (the map moves to
+the lower left), the HUD shrinks on narrow stages, and popups are kept inside the
+view.
 A night is five stages (countryside, forest village, town, city, downtown at dawn),
 each a minute of delivering followed by a boss that stays until beaten. The sleigh
 has three hearts; survival comes first and delivering well second, so most players
@@ -797,7 +806,8 @@ every second in the air score, more in later districts (`deliveryPoints`,
 `secondPoints`).
 
 The flying band (`band()`) rises with each district's rooftops (`lift` per stage),
-so taller buildings do not squeeze the room to fly. Nothing makes one height a
+so taller buildings do not squeeze the room to fly; in the city and downtown it is as
+if the ground fell away, under blocks tall enough to read as high-rises. Nothing makes one height a
 haven: flying things spread evenly over the whole band, smoke columns, giant pines,
 spires and towers reach its top, and boss volleys cover all of it. Parked without
 dodging, the sleigh is hit about as often at any height above the roofs (the floor,
@@ -816,8 +826,9 @@ fraction of what timing does. During a boss the ring is on its lit weak point.
 
 Everything that moves comes straight down the route (birds, planes, boss attacks)
 or hangs still; nothing slides sideways or up and down, because judging a sideways
-mover's depth is unreliable. The ice dragon's wisps are the one exception: they
-steer after the sleigh until they are close, then fly straight. Pillars and boss
+mover's depth is unreliable. The ice dragon is the exception: its wisps steer after
+the sleigh until they are close, then fly straight, and its beam swings after the
+sleigh, slower than the sleigh can fly. Pillars and boss
 volleys always leave a way through, and smoking chimneys get no ring but their smoke
 hurts. A beaten boss takes everything it threw down with it. Each boss has its own
 attacks: the snowman heaves a few big snowballs (one at the sleigh once it is hurt);
@@ -825,12 +836,17 @@ the nutcracker sends rows of soldiers taller than the band with one gap, each ga
 within a sidestep of the last while that row is still coming; the wind-up teddy
 never repeats a trick twice in a row: aimed blocks (its eyes glow and red brackets
 close in on the flight mark, then a burst flies at where the sleigh was as each is
-thrown), a scatter of blocks, block columns, and a wall of separate blocks with nine
-openings that never touch, whose gaps are too narrow to fly through but show what
-comes next; the black sleigh throws coal, in scatters and in lines with one gap,
-releases crows and charges back along the route; the ice dragon at dawn, the
-hardest, spits glowing icicles, sends wisps, and now and then takes aim (cyan
-brackets) and breathes a beam of ice down a fixed line for a few seconds.
+thrown), a scatter of blocks, block columns, and a wall of separate blocks with six
+openings (two each of 2×2, 1×2 and 2×1 blocks) that never touch, whose gaps are too
+narrow to fly through but show what comes next; the black sleigh, drawn and hitting
+at `RIVAL_SCALE`, races over the city, its towers and smoke still standing
+(`field: 'city'`), throws coal, releases crows, and every few seconds lines up with a
+warning and either fires a quick stream of presents, each at where the sleigh is as
+it leaves, or, less often, charges back along the route at an unhurried
+`CHARGE_SPEED`; the ice dragon at dawn, the hardest, spits glowing icicles, sends
+wisps, and now and then takes aim (cyan brackets) and breathes a beam of ice for a
+few seconds. The other bosses fight over open snow. No birds or aircraft come during
+any boss fight.
 
 `js/games/sleigh-world.js` and `js/games/sleigh-bosses.js` are the whole simulation
 with no DOM, so `tools/sleigh-check.js` plays full nights. Its bots plan like a

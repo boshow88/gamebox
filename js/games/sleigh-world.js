@@ -43,14 +43,15 @@
     // it starts LEAD seconds before the sleigh is PERFECT_DZ short of it, whatever the
     // speed, on chimneys within RING_SIDE across of the sleigh (in view), and then only
     // RING_GAP seconds after the last ring ended.
-    var T = Bosses.constants, LEAD = T.LIT_PERFECT, PERFECT_DZ = 28, RING_SIDE = 14, RING_GAP = [2, 3.5];
+    var T = Bosses.constants, LEAD = T.LIT_PERFECT, PERFECT_DZ = 34, RING_SIDE = 14, RING_GAP = [2, 3.5];
     // Points grow with the district: a delivery is worth 100 + 20 per district (half as
     // much again when perfect), and every second in the air 10 + 2 per district.
     function deliveryPoints(stage, perfect) { return (100 + 20 * stage) * (perfect ? 1.5 : 1); }
     function secondPoints(stage) { return 10 + 2 * stage; }
     var COLORS = ['#8a4a42', '#4a6a7e', '#6a578a', '#3a6d5e', '#9a7a48', '#7a4a6a', '#4a5c8c', '#8a6040'];
 
-    // Per stage: speed, how far the band rises over its rooftops, buildings per chunk and
+    // Per stage: speed, how far the band rises over its rooftops (the city and downtown
+    // fly high over tall blocks, as if the ground fell away), buildings per chunk and
     // their mix, trees, pillar groups, how often each obstacle appears ([min, max]
     // seconds), hearts and smoking chimneys.
     var STAGES = [
@@ -60,9 +61,9 @@
             pillars: { kinds: ['tree'], every: [55, 80], count: [1, 2] }, hazards: { sparrows: [2, 3.2], owl: [4, 6], geese: [5, 7.5] } },
         { id: 'town', speed: 20, lift: 3, houses: 6, mix: [['townhouse', 0.45], ['apartment', 0.3], ['cottage', 0.25]], trees: 6, smoke: 0.07, hearts: 2, eave: [7, 9],
             pillars: { kinds: ['spire', 'spire', 'tree'], every: [55, 80], count: [1, 2] }, hazards: { sparrows: [1.9, 2.9], owl: [5, 7.5], geese: [3.6, 5.6], plane: [4.4, 6.4], balloon: [7, 10] } },
-        { id: 'city', speed: 22, lift: 6.5, houses: 7, mix: [['apartment', 0.7], ['townhouse', 0.3]], trees: 2, smoke: 0.07, hearts: 2, eave: [9, 13],
+        { id: 'city', speed: 22, lift: 13, houses: 7, mix: [['apartment', 0.75], ['townhouse', 0.25]], trees: 2, smoke: 0.07, hearts: 2, eave: [14.5, 19.5],
             pillars: { kinds: ['tower', 'tower', 'mast'], every: [50, 75], count: [1, 2] }, hazards: { sparrows: [1.9, 2.9], owl: [5, 7.5], geese: [3.2, 4.8], plane: [3.2, 4.8], jet: [5.6, 8], blimp: [7, 10] } },
-        { id: 'downtown', speed: 24, lift: 8.5, houses: 7, mix: [['apartment', 0.8], ['townhouse', 0.2]], trees: 1, smoke: 0.07, hearts: 1, eave: [11, 14],
+        { id: 'downtown', speed: 24, lift: 19, houses: 7, mix: [['apartment', 0.85], ['townhouse', 0.15]], trees: 1, smoke: 0.07, hearts: 1, eave: [20.5, 25.5],
             pillars: { kinds: ['tower', 'tower', 'mast'], every: [45, 70], count: [1, 2] }, hazards: { crows: [1.7, 2.6], geese: [2.9, 4.3], plane: [2.7, 4], jet: [4.8, 6.8], blimp: [6, 8.5], balloon: [7, 9] } },
     ];
     function band(run) { return [Y_MIN + run.lift, Y_MAX + run.lift]; }
@@ -137,11 +138,12 @@
             i++;
         }
     }
-    // Which layout a chunk gets: the current stage's district, or open snowfield for the
-    // boss once the sleigh will reach it after the stage's travel time is up.
+    // Which layout a chunk gets: the current stage's district, or, where the sleigh will
+    // reach it after the stage's travel time is up, the boss's field: open snowfield, or
+    // the district again for a boss that fights over it.
     function fillChunk(run, z0) {
         var stage = STAGES[run.stage], r = run.rng;
-        var open = run.phase !== 'travel' || run.phaseTime + Math.max(0, z0 - run.z) / run.speed > TRAVEL;
+        var open = (run.phase !== 'travel' || run.phaseTime + Math.max(0, z0 - run.z) / run.speed > TRAVEL) && Bosses.field(Bosses.order[run.stage]) !== 'city';
         if (!open) {
             if (stage.pillars && z0 >= run.nextGate) {
                 placePillars(run, stage, z0);

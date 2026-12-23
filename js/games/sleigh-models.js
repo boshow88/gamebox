@@ -117,15 +117,27 @@
 
     // ---------------- Town ----------------
     const SNOW = '#e8eef7', ROOF_TRIM = '#2b2433', BRICK = '#7a4038';
+    // A tall block reads as a high-rise: stone corner piers, a band every three floors and
+    // a dark glass lobby, all flush with the walls so the shape matches its collision box.
+    const STONE = '#c3c9d6';
+    function highRise(m, b, xc) {
+        const p = 0.4;
+        [[b.x0, b.z0], [b.x1, b.z0], [b.x0, b.z1], [b.x1, b.z1]].forEach(([x, z]) => m.box(x - p / 2, 0, z - p / 2, x + p / 2, b.eave, z + p / 2, STONE));
+        for (let y = 1.3 + 2.3 * 3 - 0.45; y < b.eave - 1; y += 2.3 * 3) m.box(b.x0 - 0.06, y, b.z0 - 0.06, b.x1 + 0.06, y + 0.22, b.z1 + 0.06, STONE);
+        m.quad([b.x0 + 0.3, 0.05, b.z0 - 0.06], [b.x1 - 0.3, 0.05, b.z0 - 0.06], [b.x1 - 0.3, 2.4, b.z0 - 0.06], [b.x0 + 0.3, 2.4, b.z0 - 0.06], '#24304a');
+        m.quad([xc - 0.8, 0.05, b.z0 - 0.08], [xc + 0.8, 0.05, b.z0 - 0.08], [xc + 0.8, 2.1, b.z0 - 0.08], [xc - 0.8, 2.1, b.z0 - 0.08], '#ffd27a', 0.8);
+    }
     function building(b) {
-        const m = new Mesh(), xc = (b.x0 + b.x1) / 2, rand = seeded(b.seed);
+        const m = new Mesh(), xc = (b.x0 + b.x1) / 2, rand = seeded(b.seed), tall = b.kind === 'apartment' && b.eave >= 12;
         m.box(b.x0, 0, b.z0, b.x1, b.eave, b.z1, b.color);
         const door = b.kind === 'cottage' || b.kind === 'townhouse' || b.kind === 'church';
-        const pane = (a, b2, c, d) => rand() < 0.15 ? m.quad(a, b2, c, d, '#ffd27a', 0.85, 1) : m.quad(a, b2, c, d, '#1d2740', 0, 1);
+        const lit = tall ? 0.3 : 0.15;
+        const pane = (a, b2, c, d) => rand() < lit ? m.quad(a, b2, c, d, '#ffd27a', 0.85, 1) : m.quad(a, b2, c, d, '#1d2740', 0, 1);
+        if (tall) highRise(m, b, xc);
         // Windows on the front (facing the oncoming sleigh) and both sides; the door on the front.
         for (let y = 1.3; y + 1.0 < b.eave - 0.3; y += 2.3) {
             for (let x = b.x0 + 0.9; x + 0.9 < b.x1 - 0.5; x += 1.9) {
-                if (door && y < 2.4 && Math.abs(x + 0.45 - xc) < 1.3) continue;
+                if ((door && y < 2.4 && Math.abs(x + 0.45 - xc) < 1.3) || (tall && y < 2.4)) continue;
                 pane([x, y, b.z0 - 0.04], [x + 0.9, y, b.z0 - 0.04], [x + 0.9, y + 1.05, b.z0 - 0.04], [x, y + 1.05, b.z0 - 0.04]);
             }
             for (let z = b.z0 + 0.9; z + 0.9 < b.z1 - 0.5; z += 1.9) {

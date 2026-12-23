@@ -39,19 +39,26 @@ function danger(run, x, y, from, until, margin, early = 0) {
         if (h.shape === 'sphere' && Math.hypot(Math.max(0, Math.abs(h.x - x) - 1), Math.max(0, Math.abs(h.y - y) - 0.7)) < h.r + m) return true;
         if (h.shape === 'box' && Math.abs(h.x - x) < h.hx + 1 + m && Math.abs(h.y - y) < h.hy + 0.7 + m) return true;
     }
-    // A charge rushes back along the route at 46/s once the warning ends; judged by
-    // when it gets here, so the bot can still leave the target zone in time.
+    // A charge rushes back along the route once the warning ends; judged by when it gets
+    // here, so the bot can still leave the target zone in time.
     const boss = run.boss;
     if (boss && boss.charge && boss.charge !== 'return') {
         const tx = boss.charge === 'warn' ? boss.target.x : boss.x, ty = boss.charge === 'warn' ? boss.target.y : boss.y;
-        const wait = boss.charge === 'warn' ? Math.max(0, boss.chargeAt - boss.time) : 0;
-        const enter = wait + (boss.dist - C.FRONT - 4) / 46, leave = wait + (boss.dist + C.BACK + 3) / 46;
-        if (enter <= until && leave >= from && Math.abs(tx - x) < 1.8 + 1 + m + 1 && Math.abs(ty - y) < 1.3 + 0.7 + m + 1) return true;
+        const wait = boss.charge === 'warn' ? Math.max(0, boss.chargeAt - boss.time) : 0, k = T.RIVAL_SCALE;
+        const enter = wait + (boss.dist - C.FRONT - 4 * k) / T.CHARGE_SPEED, leave = wait + (boss.dist + C.BACK + 3 * k) / T.CHARGE_SPEED;
+        if (enter <= until && leave >= from && Math.abs(tx - x) < T.RIVAL_HALF[0] + 1 + m + 1 && Math.abs(ty - y) < T.RIVAL_HALF[1] + 0.7 + m + 1) return true;
     }
-    // The dragon's beam burns along a fixed line from `fire` to `end`.
+    // Its stream of presents goes at wherever the sleigh is: keep moving off its own spot.
+    if (boss && boss.volley) {
+        const on = boss.volley.fire - boss.time + (boss.dist - 6) / T.PRESENT_SPEED;
+        if (on <= until && Math.abs(run.x - x) < 0.55 + 1 + m + 0.6 && Math.abs(run.y - y) < 0.55 + 0.7 + m + 0.6) return true;
+    }
+    // The dragon's beam burns from `fire` to `end`, swinging after the sleigh: keep clear
+    // of where it is plus how far it can swing by then.
     if (boss && boss.beam) {
         const on = boss.beam.fire - boss.time, off = boss.beam.end - boss.time;
-        if (on <= until && off >= from && Math.abs(boss.beam.x - x) < T.BEAM_R + 1 + m && Math.abs(boss.beam.y - y) < T.BEAM_R + 0.7 + m) return true;
+        const swing = T.BEAM_AIM_SPEED * Math.max(0, Math.min(on, until)) + T.BEAM_BURN_SPEED * Math.max(0, Math.min(until, off) - Math.max(0, on));
+        if (on <= until && off >= from && Math.abs(boss.beam.x - x) < T.BEAM_R + 1 + m + swing && Math.abs(boss.beam.y - y) < T.BEAM_R + 0.7 + m + swing) return true;
     }
     return false;
 }
@@ -70,8 +77,13 @@ function safeRoute(run, x, y, skill) {
     }
     return true;
 }
-// Something is about to arrive where the sleigh already is safe: hold position.
-function brace(run, skill) { return !danger(run, run.x, run.y, 0, 0.5, skill.margin) && danger(run, run.x, run.y, 0, 0.5, skill.margin + 4); }
+// Something is about to arrive where the sleigh already is safe: hold position. Not
+// against what follows the sleigh (the beam, a stream of presents, a charge's aim).
+function brace(run, skill) {
+    const b = run.boss;
+    if (b && (b.beam || b.volley || b.charge)) return false;
+    return !danger(run, run.x, run.y, 0, 0.5, skill.margin) && danger(run, run.x, run.y, 0, 0.5, skill.margin + 4);
+}
 // skill: margin, how far ahead it looks, how often it replans, how noisy its hands are,
 // and how far off its shooting is (seconds, roughly normal). Steering is only for
 // dodging and hearts: presents reach their target from anywhere.
@@ -261,7 +273,7 @@ assert(C.X_MAX === T.X_MAX && C.Y_MIN === T.Y_MIN && C.Y_MAX === T.Y_MAX, 'The b
         }
     }
     const kinds = new Set([...seen.keys()].map(h => h.kind));
-    for (const k of ['sparrow', 'owl', 'goose', 'crow', 'plane', 'balloon', 'jet', 'blimp', 'snowball', 'soldier', 'block', 'stack', 'icicle', 'coal', 'wisp']) assert(kinds.has(k), k + ' appears');
+    for (const k of ['sparrow', 'owl', 'goose', 'crow', 'plane', 'balloon', 'jet', 'blimp', 'snowball', 'soldier', 'block', 'stack', 'icicle', 'coal', 'present', 'wisp']) assert(kinds.has(k), k + ' appears');
     assert(run.cleared, 'The night can be flown to dawn');
     assert.deepEqual(log.filter(e => e.type === 'stage').map(e => e.id), ['forest', 'town', 'city', 'downtown'], 'Stages come in order');
     assert.deepEqual(log.filter(e => e.type === 'boss').map(e => e.kind), B.order, 'Each stage ends with its own boss, in order');
@@ -436,6 +448,25 @@ function setUp(seed, minZ = 60) {
     assert(ev.some(e => e.type === 'boss' && e.kind === 'rival') && run.stage === 3, 'Jumping to the fourth boss starts the black sleigh');
     assert(near(run.lift, S.stages[3].lift), 'The band rises to the new district');
 }
+// The black sleigh fights over the city: buildings and towers stay, but no birds or
+// aircraft come and no chimney gets a ring. The other bosses fight over open snow.
+{
+    const run = S.create(7), flyers = ['sparrow', 'owl', 'goose', 'crow', 'plane', 'jet', 'balloon', 'blimp'];
+    S.jumpTo(run, 3, true);
+    run.keepSafe = true;
+    let rings = 0, flying = 0;
+    stepUntil(run, { aim: { x: 0, y: 20 } }, () => {
+        if (run.lock && run.lock.type === 'chimney') rings++;
+        flying += run.hazards.filter(h => !h.boss && flyers.includes(h.kind)).length;
+        return run.boss && run.boss.time > 20;
+    }, 'twenty seconds of the fight');
+    assert(run.buildings.length > 10 && run.buildings.every(b => b.stage === 'city'), 'The city stays under the black sleigh');
+    assert(rings === 0 && flying === 0, 'No rings, birds or aircraft during the fight');
+    const open = S.create(7);
+    S.jumpTo(open, 4, true);
+    for (let i = 0; i < 60 * 8; i++) { S.step(open, DT, { aim: { x: 0, y: 24 } }); open.invuln = 9; }
+    assert.equal(open.buildings.length, 0, 'The ice dragon fights over open snow');
+}
 // The bear's aimed blocks fly at where the sleigh was when it threw.
 {
     const run = S.create(6);
@@ -454,7 +485,7 @@ function setUp(seed, minZ = 60) {
     assert(throws >= 4 && aimed === throws, 'Aimed blocks fly straight at where the sleigh is as they are thrown');
 }
 // The bear's block wall: separate blocks with gaps too narrow to fly through (but there
-// to see through), and nine openings the sleigh fits, none touching another.
+// to see through), and three openings the sleigh fits, none touching another.
 {
     const run = S.create(6);
     S.jumpTo(run, 2, true);
@@ -479,7 +510,7 @@ function setUp(seed, minZ = 60) {
                 for (const k of [(i + 1) + ',' + j, (i - 1) + ',' + j, i + ',' + (j + 1), i + ',' + (j - 1)]) if (left.has(k)) { left.delete(k); queue.push(k); }
             }
         }
-        assert.equal(ways, T.OPENINGS, 'The block wall leaves its nine separate ways through');
+        assert.equal(ways, T.OPENINGS, 'The block wall leaves one separate way through per opening');
         stepUntil(run, { aim: { x: 0, y: 16 } }, () => !run.hazards.some(h => h.lattice === id), 'the wall to pass', 30);
     }
     assert(T.LATTICE_X - 2 * T.LATTICE_HALF > 0.5, 'Its blocks stand apart, so the way ahead shows through');
@@ -531,17 +562,45 @@ function setUp(seed, minZ = 60) {
     const down = ev.find(e => e.type === 'bossDown');
     assert(down && down.debris.length > 0 && !run.hazards.some(h => h.boss || h.kind === 'soldier'), 'The soldiers still marching fall with their captain');
 }
-// The ice dragon's beam: aimed where the sleigh was, held still, harmless until it fires.
+// The ice dragon's beam: aimed at the sleigh, harmless until it fires, then burning along
+// its line as it swings after the sleigh, slower than the sleigh can fly.
 {
     const run = S.create(8);
     S.jumpTo(run, 4, true);
     run.keepSafe = true;
-    stepUntil(run, { aim: { x: 5, y: 20 } }, () => run.boss && run.boss.beam, 'the beam', 60);
-    const beam = run.boss.beam, spot = at(run, beam.x, beam.y);
-    assert(Math.abs(beam.x - run.x) < 0.5 && Math.abs(beam.y - run.y) < 0.5, 'The beam is aimed where the sleigh was');
-    assert(!B.hitsSleigh(run.boss, spot), 'Harmless while it charges');
-    stepUntil(run, { aim: { x: -10, y: 12 } }, () => run.boss.time >= beam.fire + 0.1, 'the beam to fire');
+    const [lo] = S.band(run);
+    stepUntil(run, { aim: { x: 5, y: lo + 14 } }, () => run.boss && run.boss.beam, 'the beam', 60);
+    const beam = run.boss.beam;
+    assert(Math.abs(beam.x - run.x) < 0.5 && Math.abs(beam.y - run.y) < 0.5, 'The beam is aimed at the sleigh');
+    assert(!B.hitsSleigh(run.boss, at(run, beam.x, beam.y)), 'Harmless while it takes aim');
+    stepUntil(run, { aim: { x: 5, y: lo + 14 } }, () => run.boss.time >= beam.fire + 0.05, 'the beam to fire');
     assert(B.hitsSleigh(run.boss, at(run, beam.x, beam.y)) && !B.hitsSleigh(run.boss, at(run, beam.x + 5, beam.y)), 'Then it burns along its line, and only there');
+    const x0 = beam.x, t0 = run.boss.time;
+    stepUntil(run, { aim: { x: -15, y: lo + 14 } }, () => run.boss.time >= t0 + 1, 'a second of burning');
+    assert(beam.x < x0 - 1 && x0 - beam.x <= T.BEAM_BURN_SPEED * 1.02 + 1e-6, 'It swings after the sleigh at its own pace');
+    assert(Math.abs(run.x - beam.x) > T.BEAM_R + 1, 'and the sleigh can outfly it');
+}
+// The black sleigh's presents: a warning, then a quick stream, each at where the sleigh
+// is as it leaves. Its charge is the rarer move.
+{
+    const run = S.create(4);
+    S.jumpTo(run, 3, true);
+    run.keepSafe = true;
+    let volleys = 0, charges = 0, presents = 0, aimed = 0, warned = false;
+    for (let i = 0; i < 60 * 90; i++) {
+        const before = new Set(run.hazards);
+        const ev = S.step(run, DT, { aim: { x: Math.sin(i / 40) * 12, y: S.band(run)[0] + 10 + Math.cos(i / 55) * 6 } }); run.invuln = 9;
+        if (run.boss) run.boss.hp = Math.ceil(run.boss.max * 0.6);
+        volleys += ev.filter(e => e.type === 'volley').length; charges += ev.filter(e => e.type === 'charge').length;
+        if (ev.some(e => e.type === 'volley')) warned = true;
+        for (const h of run.hazards) if (!before.has(h) && h.kind === 'present') {
+            presents++;
+            if (Math.abs(h.x - run.x) < 0.01 && Math.abs(h.y - run.y) < 0.01) aimed++;
+            assert(warned, 'Presents come only after a warning');
+        }
+    }
+    assert(volleys > charges && charges >= 1, 'Presents are its usual move, charges the rarer (' + volleys + ' / ' + charges + ')');
+    assert(presents >= volleys * 4 && aimed === presents, 'Each present flies at where the sleigh is as it leaves');
 }
 for (const kind of B.order) {
     const run = S.create(21), stage = B.order.indexOf(kind);

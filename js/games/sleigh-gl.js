@@ -43,7 +43,7 @@
     const IDENTITY = model([0, 0, 0]);
 
     const VS = `attribute vec3 aPos; attribute vec3 aNrm; attribute vec3 aCol; attribute vec2 aExt;
-uniform mat4 uVP; uniform mat4 uModel; uniform float uLit; uniform vec3 uAmb;
+uniform mat4 uVP; uniform mat4 uModel; uniform float uLit; uniform float uGlow; uniform vec3 uAmb;
 varying vec3 vCol; varying vec3 vWorld;
 void main() {
     vec4 w = uModel * vec4(aPos, 1.0);
@@ -51,7 +51,7 @@ void main() {
     vWorld = w.xyz;
     vec3 n = normalize((uModel * vec4(aNrm, 0.0)).xyz);
     float diff = max(dot(n, normalize(vec3(-0.5, 0.75, -0.45))), 0.0);
-    float glow = aExt.x;
+    float glow = max(aExt.x, uGlow);
     vec3 c = aCol;
     if (aExt.y > 0.5 && aExt.y < 1.5) { glow = max(glow, uLit); c = mix(aCol, vec3(1.0, 0.83, 0.47), uLit); }
     else if (aExt.y > 1.5) { c = mix(aCol, vec3(0.25, 0.62, 0.35), uLit); }
@@ -76,7 +76,7 @@ void main() { gl_FragColor = vec4(mix(vCol, uFog, smoothstep(uFogNear, uFogFar, 
         gl.useProgram(prog);
         const attr = ['aPos', 'aNrm', 'aCol', 'aExt'].map(n => gl.getAttribLocation(prog, n));
         const uni = {};
-        ['uVP', 'uModel', 'uLit', 'uCam', 'uAmb', 'uFogNear', 'uFogFar', 'uFog', 'uAlpha'].forEach(n => { uni[n] = gl.getUniformLocation(prog, n); });
+        ['uVP', 'uModel', 'uLit', 'uGlow', 'uCam', 'uAmb', 'uFogNear', 'uFogFar', 'uFog', 'uAlpha'].forEach(n => { uni[n] = gl.getUniformLocation(prog, n); });
         attr.forEach(a => gl.enableVertexAttribArray(a));
         gl.enable(gl.DEPTH_TEST);
 
@@ -97,6 +97,9 @@ void main() { gl_FragColor = vec4(mix(vCol, uFog, smoothstep(uFogNear, uFogFar, 
         const gifts = ['#d6453f', '#3e9a63', '#4f7bd9', '#c9852f'].map(c => upload(new Mesh().box(-0.28, -0.28, -0.28, 0.28, 0.28, 0.28, c)
             .box(-0.07, -0.3, -0.3, 0.07, 0.3, 0.3, '#f4d77c').box(-0.3, -0.3, -0.07, 0.3, 0.3, 0.07, '#f4d77c')));
         const puff = upload(new Mesh().box(-0.5, -0.5, -0.5, 0.5, 0.5, 0.5, '#8e8a96', 0.15));
+        // The black sleigh's presents: like Santa's, in its dark purple and gold (half-size 1).
+        const rivalGift = upload(new Mesh().box(-1, -1, -1, 1, 1, 1, '#4a2f6e', 0.25)
+            .box(-0.26, -1.06, -1.06, 0.26, 1.06, 1.06, '#e3be6a', 0.5).box(-1.06, -1.06, -0.26, 1.06, 1.06, 0.26, '#e3be6a', 0.5));
         const birds = M.birds(), up = {
             ground: upload(ground), shadow: upload(shadow), tree: upload(tree), sleigh: upload(M.sleigh()), sleighFront: upload(M.sleighFront()),
             wisp: upload(M.wisp()), beam: upload(M.beam()),
@@ -179,11 +182,12 @@ void main() { gl_FragColor = vec4(mix(vCol, uFog, smoothstep(uFogNear, uFogFar, 
             else if (h.kind === 'block') draw(up.blocks[h.tint], h.still ? model([h.x, h.y, h.z], 0, 0, 0, h.hx) : model([h.x, h.y, h.z], h.spin + time * 2.5, h.spin + time * 1.7, 0, h.hx));
             else if (h.kind === 'stack') draw(stackOf(h), model([h.x, 0, h.z], Math.sin(time * 3 + h.x) * 0.06));
             else if (h.kind === 'wisp') draw(up.wisp, model([h.x, h.y, h.z], time * 4, 0, 0, h.r * (1 + Math.sin(time * 14 + h.x) * 0.08)));
+            else if (h.kind === 'present') draw(rivalGift, model([h.x, h.y, h.z], h.spin + time * 7, time * 5, 0, h.hx));
         }
         let stackOf = null;
         function drawBoss(b, time) {
-            const shake = b.charge === 'warn' ? Math.sin(time * 60) * 0.15 : 0;
-            draw(bosses[b.kind], model([b.x + shake, b.y, b.z], 0, 0, b.kind === 'dragon' ? Math.sin(b.time * 0.45) * -0.12 : 0));
+            const shake = b.charge === 'warn' || (b.volley && b.time < b.volley.fire) ? Math.sin(time * 60) * 0.2 : 0;
+            draw(bosses[b.kind], model([b.x + shake, b.y, b.z], 0, 0, b.kind === 'dragon' ? Math.sin(b.time * 0.45) * -0.12 : 0, b.kind === 'rival' ? B.constants.RIVAL_SCALE : 1));
             if (b.kind === 'dragon') {
                 const flap = Math.sin(time * 3) * 0.45;
                 draw(up.wing, model([b.x + 2, b.y + 1, b.z], 0, 0, flap));
@@ -208,6 +212,7 @@ void main() { gl_FragColor = vec4(mix(vCol, uFog, smoothstep(uFogNear, uFogFar, 
             gl.uniform3fv(uni.uAmb, scene.ambient);
             gl.uniform1f(uni.uFogNear, 30); gl.uniform1f(uni.uFogFar, K.AHEAD - 15);
             gl.uniform1f(uni.uAlpha, 1);
+            gl.uniform1f(uni.uGlow, 0);
             bound = null;
 
             draw(up.ground, model([0, 0, eye[2] - 40]));
@@ -221,7 +226,9 @@ void main() { gl_FragColor = vec4(mix(vCol, uFog, smoothstep(uFogNear, uFogFar, 
             });
             run.hearts.forEach(h => draw(up.heart, model([h.x, h.y + Math.sin(time * 3 + h.x) * 0.25, h.z], time * 2)));
             stackOf = cached(stacks, run.hazards.filter(h => h.kind === 'stack'), M.stack);
-            run.hazards.forEach(h => drawHazard(h, time));
+            // While the camera shows Santa, whatever sits right on the sleigh (what hit it)
+            // is left out so it does not hide him.
+            run.hazards.forEach(h => { if (!(scene.spotlight && Math.hypot(h.x - run.x, h.y - run.y, h.z - run.z) < 4.5)) drawHazard(h, time); });
             if (run.boss) drawBoss(run.boss, time);
             run.gifts.forEach(g => {
                 const k = Math.min(1, g.t / g.dur);
@@ -231,7 +238,10 @@ void main() { gl_FragColor = vec4(mix(vCol, uFog, smoothstep(uFogNear, uFogFar, 
             // In first person the camera sits in Santa's seat: only the sleigh's front and
             // the reindeer are drawn, `deerDrop` lower so they stay at the bottom of the view.
             const sleighAt = model([run.x, run.y + scene.bob - (scene.firstPerson ? scene.deerDrop : 0), run.z], 0, -run.vy * 0.025, -run.vx * 0.035);
+            // `spotlight` lifts the sleigh out of the night when the camera swings out to it.
+            gl.uniform1f(uni.uGlow, scene.spotlight || 0);
             if (!scene.blink) draw(scene.firstPerson ? up.sleighFront : up.sleigh, sleighAt);
+            gl.uniform1f(uni.uGlow, 0);
             debris = debris.filter(d => {
                 d.life -= dt;
                 d.v[1] -= 18 * dt;

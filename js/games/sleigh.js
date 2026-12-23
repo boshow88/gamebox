@@ -41,6 +41,7 @@
         sleighCharge: 'Incoming!',
         sleighAimed: 'It is aiming at you!',
         sleighBeam: 'Ice beam!',
+        sleighVolley: 'Presents incoming!',
         sleighDebug: 'Debug',
         sleighDebugNormal: 'From the start',
         sleighDebugGod: 'Invincible',
@@ -48,7 +49,7 @@
         sleighCanvasLabel: 'Sleigh Express play field',
         sleighHelp1Html: 'The sleigh flies toward the pointer; keep it in the middle to hold course. On a phone, drag; on a keyboard, <kbd>WASD</kbd>. The frame in the corner shows where you are in the sky.',
         sleighHelp2Html: 'Now and then a ring closes on a chimney ahead. Shoot while it is <strong>green</strong> to deliver, or on <strong>gold</strong> for a perfect. Shoot too early and the next present takes longer.',
-        sleighHelp3Html: 'Three hearts. Anything you hit costs one; a floating heart gives one back.',
+        sleighHelp3Html: 'Three hearts. Anything you hit costs one; a floating heart gives one back. The frame in the middle is the sleigh’s size, and anything about to hit it gets red corners.',
         sleighHelp4Html: 'At the end of each district something big stands in the way. Shoot its glowing weak spots the same way until it falls.',
         sleighHelp5Html: 'Deliveries and time in the air both score, more in later districts.',
         sleighHelp6Html: '<kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>M</kbd> mute',
@@ -77,6 +78,7 @@
         sleighCharge: '小心衝撞！',
         sleighAimed: '被瞄準了！',
         sleighBeam: '冰光束！',
+        sleighVolley: '小心禮物！',
         sleighDebug: '除錯',
         sleighDebugNormal: '從頭開始',
         sleighDebugGod: '無敵',
@@ -84,7 +86,7 @@
         sleighCanvasLabel: '雪橇快遞遊戲畫面',
         sleighHelp1Html: '游標指向哪裡，雪橇就往哪裡飛；放在畫面中央就保持不動。手機用拖動，鍵盤用 <kbd>WASD</kbd>。角落的小框顯示你在天空中的位置。',
         sleighHelp2Html: '前方的煙囪不時會出現縮小的圈：<strong>綠色</strong>時射出就能送達，<strong>金色</strong>時是正中。太早射的話，下一份禮物要等比較久。',
-        sleighHelp3Html: '三顆心。撞到任何東西扣一顆，空中的愛心補回一顆。',
+        sleighHelp3Html: '三顆心。撞到任何東西扣一顆，空中的愛心補回一顆。畫面中央的框是雪橇的大小，快撞上的東西會被紅色角框標出來。',
         sleighHelp4Html: '每個地區的盡頭都有大傢伙擋路。用同樣的方式射它身上發光的弱點，直到打倒它。',
         sleighHelp5Html: '送禮和飛行時間都會得分，越後面的地區越多。',
         sleighHelp6Html: '<kbd>P</kbd> 暫停 · <kbd>R</kbd> 重新開始 · <kbd>M</kbd> 靜音',
@@ -138,12 +140,34 @@
     // middle. At a district's end and when the night is over the camera swings out to
     // look back at Santa (`show` 0 → 1), then returns.
     const DEER_DROP = 2.4;
-    let eye = [0, 0, 0], show = 0, showUntil = -1;
+    let eye = [0, 0, 0], show = 0, showUntil = -1, wasShowing = false;
     function mix3(a, b, k) { return a.map((n, i) => n + (b[i] - n) * k); }
+    // Where the swing-out camera may sit, relative to the sleigh, best first: the first
+    // with a clear line to Santa (no roof, tower, smoke or flying thing in between) wins.
+    const SHOW_VIEWS = [[5, 2.4, 6.5], [-5, 2.4, 6.5], [6.5, 1.6, 2.5], [-6.5, 1.6, 2.5], [0, 5, 7], [4, 4.5, -6.5], [-4, 4.5, -6.5]];
+    let showView = SHOW_VIEWS[0];
+    function santa() { return [run.x + 0.35, run.y + 1.2, run.z - 0.5]; }
+    function solidAt(p) {
+        const box = { x0: p[0] - 0.4, x1: p[0] + 0.4, y0: p[1] - 0.4, y1: p[1] + 0.4, z0: p[2] - 0.4, z1: p[2] + 0.4 };
+        if (box.y0 < S.surfaceBelow(run, p[0], p[2])) return true;
+        if (run.pillars.some(q => Math.abs(q.z - p[2]) < q.half + 0.4 && Math.abs(q.x - p[0]) < S.pillarHalfAt(q, p[1]) + 0.4)) return true;
+        if (run.buildings.some(b => b.chimneys.some(c => c.smoke && Math.abs(c.x - p[0]) < K.SMOKE_R + 0.4 && Math.abs(c.z - p[2]) < K.SMOKE_R + 0.4 && p[1] > c.top && p[1] < c.smokeTop))) return true;
+        return run.hazards.some(h => S.hazardHits(h, box));
+    }
+    function pickShowView() {
+        const to = santa();
+        let best = Infinity;
+        SHOW_VIEWS.forEach((o, i) => {
+            const from = [run.x + o[0], run.y + o[1], run.z + o[2]];
+            let blocked = 0;
+            for (let k = 0; k <= 10; k++) if (solidAt(mix3(from, to, k / 12))) blocked++;
+            if (blocked + i * 0.01 < best) { best = blocked + i * 0.01; showView = o; }
+        });
+    }
     function camera() {
-        const k = smooth(0, 1, show), side = run.x > 0 ? -1 : 1;
-        eye = mix3([run.x, run.y + 0.75, run.z - 1.2], [run.x + side * 5.5, run.y + 2.6, run.z + 7], k);
-        view.camera(eye, mix3([run.x, run.y + 0.3, run.z + 30], [run.x, run.y + 0.7, run.z + 0.5], k));
+        const k = smooth(0, 1, show);
+        eye = mix3([run.x, run.y + 0.75, run.z - 1.2], [run.x + showView[0], run.y + showView[1], run.z + showView[2]], k);
+        view.camera(eye, mix3([run.x, run.y + 0.3, run.z + 30], santa(), k));
     }
 
     // ---------------- Drawing ----------------
@@ -197,14 +221,51 @@
         hud.strokeStyle = 'rgba(255,255,255,.55)';
         hud.beginPath(); hud.moveTo(px - 7, py); hud.lineTo(px + 7, py); hud.moveTo(px, py - 7); hud.lineTo(px, py + 7); hud.stroke();
     }
-    // Where the sleigh itself is headed: anything passing through this mark will hit it.
-    function drawFlightMark() {
-        const s = view.project([run.x, run.y, run.z + 20]);
-        if (!s.visible) return;
-        hud.strokeStyle = 'rgba(255,240,210,.7)'; hud.lineWidth = 2;
-        hud.beginPath(); hud.arc(s.x, s.y, 6, 0, Math.PI * 2);
-        hud.moveTo(s.x - 18, s.y); hud.lineTo(s.x - 9, s.y); hud.moveTo(s.x + 9, s.y); hud.lineTo(s.x + 18, s.y); hud.moveTo(s.x, s.y - 6); hud.lineTo(s.x, s.y - 12);
-        hud.stroke();
+    // HUD scale: smaller on narrow (phone) stages.
+    function ui() { return clamp(width / 800, 0.62, 1); }
+    // The sleigh's own size, drawn as a frame FRAME_AHEAD along its line: everything
+    // flies straight, so whatever overlaps this frame as it passes will hit the sleigh.
+    const FRAME_AHEAD = 12;
+    function drawFrame() {
+        const z = run.z + FRAME_AHEAD, a = view.project([run.x + K.HALF_W, run.y + K.HALF_H, z]), b = view.project([run.x - K.HALF_W, run.y - K.HALF_H, z]);
+        if (!a.visible || !b.visible) return;
+        const x0 = Math.min(a.x, b.x), y0 = Math.min(a.y, b.y), w = Math.abs(a.x - b.x), h = Math.abs(a.y - b.y);
+        hud.strokeStyle = 'rgba(255,240,210,.65)'; hud.lineWidth = 1.5;
+        rr(hud, x0, y0, w, h, 6); hud.stroke();
+        hud.fillStyle = 'rgba(255,240,210,.8)'; hud.beginPath(); hud.arc(x0 + w / 2, y0 + h / 2, 2, 0, Math.PI * 2); hud.fill();
+    }
+    // Whatever will hit the sleigh within THREAT_AHEAD seconds if it holds its course gets
+    // red corners, brighter as it closes in; moving off its line clears them.
+    const THREAT_AHEAD = 1.6;
+    function drawThreats() {
+        const x = run.x, y = run.y, hw = K.HALF_W, hh = K.HALF_H;
+        const when = (z0, z1, vz) => { const v = run.speed - vz; return (z1 - run.z + K.BACK) / v < 0 ? Infinity : Math.max(0, (z0 - run.z - K.FRONT) / v); };
+        const mark = (p, size, t) => {
+            const s = view.project(p);
+            if (!s.visible || t > THREAT_AHEAD) return;
+            const edge = view.project([p[0] + size, p[1], p[2]]), r = clamp(Math.abs(edge.x - s.x), 9, 140) + 5;
+            hud.globalAlpha = clamp(1.15 - t / THREAT_AHEAD, 0.3, 1);
+            corners(s.x, s.y, r, '#ff4a3d');
+            hud.globalAlpha = 1;
+        };
+        run.hazards.forEach(h => {
+            const size = h.hz || h.r || 0, t = when(h.z - size, h.z + size, h.vz);
+            if (t > THREAT_AHEAD) return;
+            const hx = h.homing && h.z - run.z <= h.commit ? h.x + h.vx * t : h.x, hy = h.homing && h.z - run.z <= h.commit ? h.y + h.vy * t : h.y;
+            const hit = h.shape === 'sphere' ? Math.hypot(Math.max(0, Math.abs(hx - x) - hw), Math.max(0, Math.abs(hy - y) - hh)) < h.r
+                : Math.abs(hx - x) < h.hx + hw && Math.abs(hy - y) < h.hy + hh;
+            if (hit) mark([hx, hy, h.z], h.r || Math.max(h.hx, h.hy), t);
+        });
+        run.pillars.forEach(p => {
+            if (Math.abs(p.x - x) < S.pillarHalfAt(p, y - hh) + hw) mark([p.x, y, p.z], Math.max(p.half, 1), when(p.z - p.half, p.z + p.half, 0));
+        });
+        run.buildings.forEach(b => {
+            const roof = S.heightUnder(b, x - hw, x + hw, b.z0, b.z1);
+            if (roof > y - hh) mark([x, roof, Math.max(b.z0, run.z + K.FRONT)], 2, when(b.z0, b.z1, 0));
+            b.chimneys.forEach(c => {
+                if (c.smoke && Math.abs(c.x - x) < K.SMOKE_R + hw && y + hh > c.top && y - hh < c.smokeTop) mark([c.x, y, c.z], K.SMOKE_R, when(c.z - K.SMOKE_R, c.z + K.SMOKE_R, 0));
+            });
+        });
     }
     function onScreen(s, pad) { return s.visible && s.x > pad && s.x < width - pad && s.y > pad && s.y < height - pad; }
     // An arrow at the edge of the view, pointing toward something outside it.
@@ -257,7 +318,8 @@
             hud.fillStyle = g;
             if (horizontal) hud.fillRect(side === 'left' ? 0 : width - depth, 0, depth, height); else hud.fillRect(0, side === 'top' ? 0 : height - depth, width, depth);
         });
-        const w = clamp(width * 0.1, 40, 66), h = w * (hi - lo) / (2 * K.X_MAX), x = width - w - 14, y = height - h - 14;
+        // Bottom right, or bottom left on touch screens, where the Shoot button sits right.
+        const w = clamp(width * 0.1, 40, 66), h = w * (hi - lo) / (2 * K.X_MAX), x = coarse ? 14 : width - w - 14, y = height - h - 14;
         hud.fillStyle = 'rgba(10,14,30,.45)'; rr(hud, x - 4, y - 4, w + 8, h + 8, 6); hud.fill();
         hud.strokeStyle = 'rgba(255,255,255,.45)'; hud.lineWidth = 1.2; hud.strokeRect(x, y, w, h);
         hud.fillStyle = '#ffd27a'; hud.beginPath();
@@ -280,27 +342,28 @@
         const b = run.boss;
         // The bear is taking aim: red corners close in on the sleigh's line until it throws.
         if (b && b.aim) {
-            const s = view.project([run.x, run.y, run.z + 20]);
+            const s = view.project([run.x, run.y, run.z + FRAME_AHEAD]);
             if (s.visible) corners(s.x, s.y, 18 + Math.max(0, b.aim.next - b.time) * 40, '#ff4a3d');
         }
         // The dragon's beam: where it will burn, closing in until it fires.
         if (b && b.beam && b.time < b.beam.fire) {
-            const s = view.project([b.beam.x, b.beam.y, run.z + 20]);
+            const s = view.project([b.beam.x, b.beam.y, run.z + FRAME_AHEAD]);
             if (s.visible) corners(s.x, s.y, 16 + (b.beam.fire - b.time) * 36, '#7ff6ff');
         }
         if (Math.floor(run.time * 5) % 2) return;
         run.hazards.forEach(h => { if ((h.kind === 'plane' || h.kind === 'jet') && h.z - run.z > 35) warning([h.x, h.y, h.z]); });
-        if (b && b.charge === 'warn') warning([b.x, b.y + 3, b.z]);
+        // The black sleigh lining up to charge or to fire its presents.
+        if (b && (b.charge === 'warn' || (b.volley && b.time < b.volley.fire))) warning([b.x, b.y + 3.2 * B.constants.RIVAL_SCALE, b.z]);
     }
     function drawBossBar() {
         const b = run.boss;
         if (!b) return;
-        const w = Math.min(320, width * 0.5), x = width / 2 - w / 2, y = 16;
-        hud.fillStyle = 'rgba(10,14,30,.7)'; rr(hud, x - 8, y - 4, w + 16, 34, 9); hud.fill();
-        hud.fillStyle = '#f4ead6'; hud.font = '700 12px system-ui, "Noto Sans TC", sans-serif'; hud.textAlign = 'center';
-        hud.fillText(tx('sleighBosses')[b.kind], width / 2, y + 10);
-        hud.fillStyle = 'rgba(255,255,255,.15)'; rr(hud, x, y + 16, w, 8, 4); hud.fill();
-        hud.fillStyle = '#ff6b5a'; rr(hud, x, y + 16, w * b.hp / b.max, 8, 4); hud.fill();
+        const k = ui(), w = Math.min(320, width * 0.5), x = width / 2 - w / 2, y = 16 * k;
+        hud.fillStyle = 'rgba(10,14,30,.7)'; rr(hud, x - 8, y - 4, w + 16, 34 * k, 9); hud.fill();
+        hud.fillStyle = '#f4ead6'; hud.font = `700 ${Math.round(12 * k)}px system-ui, "Noto Sans TC", sans-serif`; hud.textAlign = 'center';
+        hud.fillText(tx('sleighBosses')[b.kind], width / 2, y + 10 * k);
+        hud.fillStyle = 'rgba(255,255,255,.15)'; rr(hud, x, y + 16 * k, w, 8 * k, 4 * k); hud.fill();
+        hud.fillStyle = '#ff6b5a'; rr(hud, x, y + 16 * k, w * b.hp / b.max, 8 * k, 4 * k); hud.fill();
     }
     function drawHud() {
         hud.clearRect(0, 0, width, height);
@@ -318,29 +381,36 @@
             hud.fillStyle = p.color; hud.beginPath(); hud.arc(p.x, p.y, p.r, 0, Math.PI * 2); hud.fill();
         });
         hud.textAlign = 'center';
+        // Popups float up from where things happened, kept inside the view; one whose spot
+        // is behind the camera shows in the upper middle instead.
+        const k = ui();
         popups.forEach(p => {
-            const s = view.project(p.at);
-            if (!s.visible) return;
+            const s = view.project(p.at), size = Math.round(p.size * k);
             hud.globalAlpha = Math.max(0, Math.min(1, (p.max - p.t) / 0.35));
-            hud.font = `800 ${p.size}px system-ui, "Noto Sans TC", sans-serif`;
+            hud.font = `800 ${size}px system-ui, "Noto Sans TC", sans-serif`;
             hud.lineWidth = 4; hud.strokeStyle = 'rgba(8,10,24,.75)';
-            const y = s.y - p.lift - p.t * 30;
-            hud.strokeText(p.text, s.x, y); hud.fillStyle = p.color; hud.fillText(p.text, s.x, y);
+            const half = hud.measureText(p.text).width / 2 + 8;
+            const x = clamp(s.visible ? s.x : width / 2, half, width - half), y = clamp((s.visible ? s.y : height * 0.38) - (p.lift + p.t * 30) * k, size + 6, height - 8);
+            hud.strokeText(p.text, x, y); hud.fillStyle = p.color; hud.fillText(p.text, x, y);
         });
         hud.globalAlpha = 1;
-        for (let i = 0; i < K.HP; i++) heartShape(24 + i * 30, 26, 11, i < run.hp ? '#ff4d6d' : 'rgba(255,255,255,.18)');
+        for (let i = 0; i < K.HP; i++) heartShape((24 + i * 30) * k, 26 * k, 11 * k, i < run.hp ? '#ff4d6d' : 'rgba(255,255,255,.18)');
         hud.textAlign = 'right';
-        hud.font = '700 11px system-ui, "Noto Sans TC", sans-serif'; hud.fillStyle = 'rgba(244,234,214,.75)'; hud.fillText(t('score'), width - 16, 20);
-        hud.font = '800 24px system-ui, sans-serif'; hud.lineWidth = 4; hud.strokeStyle = 'rgba(8,10,24,.6)';
-        hud.strokeText(AC.format.score(run.score), width - 16, 44); hud.fillStyle = '#ffe9b0'; hud.fillText(AC.format.score(run.score), width - 16, 44);
+        hud.font = `700 ${Math.round(11 * k)}px system-ui, "Noto Sans TC", sans-serif`; hud.fillStyle = 'rgba(244,234,214,.75)'; hud.fillText(t('score'), width - 16 * k, 20 * k);
+        hud.font = `800 ${Math.round(24 * k)}px system-ui, sans-serif`; hud.lineWidth = 4 * k; hud.strokeStyle = 'rgba(8,10,24,.6)';
+        hud.strokeText(AC.format.score(run.score), width - 16 * k, 44 * k); hud.fillStyle = '#ffe9b0'; hud.fillText(AC.format.score(run.score), width - 16 * k, 44 * k);
         hud.textAlign = 'center';
         drawBossBar();
         if (banner) {
+            // Shrunk to fit a narrow stage.
             hud.globalAlpha = Math.max(0, Math.min(1, banner.t / 0.3, (banner.life - banner.t) / 0.4));
-            hud.font = '700 19px system-ui, "Noto Sans TC", sans-serif';
-            const w = hud.measureText(banner.text).width + 34, y = run.boss ? 66 : 46;
-            hud.fillStyle = 'rgba(10,14,30,.72)'; rr(hud, width / 2 - w / 2, y, w, 34, 17); hud.fill();
-            hud.fillStyle = banner.color; hud.textAlign = 'center'; hud.fillText(banner.text, width / 2, y + 23);
+            let size = Math.round(19 * k);
+            hud.font = `700 ${size}px system-ui, "Noto Sans TC", sans-serif`;
+            const fits = (width - 24) / (hud.measureText(banner.text).width + 34 * k);
+            if (fits < 1) { size = Math.floor(size * fits); hud.font = `700 ${size}px system-ui, "Noto Sans TC", sans-serif`; }
+            const w = hud.measureText(banner.text).width + 34 * k, h = size + 15 * k, y = (run.boss ? 66 : 46) * k;
+            hud.fillStyle = 'rgba(10,14,30,.72)'; rr(hud, width / 2 - w / 2, y, w, h, h / 2); hud.fill();
+            hud.fillStyle = banner.color; hud.textAlign = 'center'; hud.fillText(banner.text, width / 2, y + h / 2 + size * 0.36);
             hud.globalAlpha = 1;
         }
         if (flash > 0) {
@@ -349,7 +419,7 @@
             hud.fillStyle = g; hud.fillRect(0, 0, width, height);
         }
         if (whiteout > 0) { hud.fillStyle = `rgba(255,250,235,${(whiteout * 0.7).toFixed(3)})`; hud.fillRect(0, 0, width, height); }
-        if (shell && shell.isPlaying() && show < 0.3) { drawEdges(); drawWarnings(); drawFlightMark(); drawLock(); drawStick(); }
+        if (shell && shell.isPlaying() && show < 0.3) { drawEdges(); drawWarnings(); drawThreats(); drawFrame(); drawLock(); drawStick(); }
     }
     function render() {
         if (!view) return;
@@ -357,7 +427,8 @@
         const pal = palette();
         drawSky(pal);
         view.render({ run, time: run.time, fog: pal.horizon.map(n => n / 255), ambient: [0.4 + pal.dawn * 0.2, 0.44 + pal.dawn * 0.12, 0.58],
-            blink: run.invuln > 0 && Math.floor(run.time * 14) % 2 === 1, bob: reduced ? 0 : Math.sin(run.time * 4) * 0.08, firstPerson: show < 0.3, deerDrop: DEER_DROP });
+            blink: run.invuln > 0 && !run.over && Math.floor(run.time * 14) % 2 === 1, bob: reduced ? 0 : Math.sin(run.time * 4) * 0.08,
+            firstPerson: show < 0.3, deerDrop: DEER_DROP, spotlight: 0.4 * smooth(0.3, 1, show) });
         drawHud();
     }
 
@@ -414,6 +485,7 @@
         else if (e.type === 'charge') { banner = { text: t('sleighCharge'), color: '#ff8a7a', t: 0, life: 1.2 }; sound('charge'); }
         else if (e.type === 'aim') { popup(t('sleighAimed'), sleighPoint(), '#ff8a7a', 16, 30); sound('charge'); }
         else if (e.type === 'beam') { banner = { text: t('sleighBeam'), color: '#8ff3ff', t: 0, life: 1.4 }; sound('charge'); }
+        else if (e.type === 'volley') { banner = { text: t('sleighVolley'), color: '#c9a7ff', t: 0, life: 1.2 }; sound('charge'); }
     }
     function stepEffects(dt) {
         flash = Math.max(0, flash - dt); whiteout = Math.max(0, whiteout - dt);
@@ -428,6 +500,8 @@
         }
         // Swing out to Santa at a district's end and once the night is over.
         const showing = run.over || run.phase === 'clear' || run.time < showUntil;
+        if (showing && !wasShowing) pickShowView();
+        wasShowing = showing;
         show = clamp(show + (showing ? 1 : -1) * dt * 1.6, 0, 1);
         FLAKES.forEach(f => {
             f.y += f.v * dt; f.x -= (0.03 + run.vx * 0.004) * dt;
@@ -455,7 +529,7 @@
         stepEffects(dt);
         updateHud();
         // The night is over: hold on Santa for a moment before the results.
-        if (run.over && !ended && (endedFor += dt) > 1.6) {
+        if (run.over && !ended && (endedFor += dt) > 2.2) {
             ended = true;
             shell.gameOver({ score: run.score, win: run.cleared, meta: { stage: run.stage + 1, delivered: run.delivered, cleared: run.cleared } });
         }
@@ -464,7 +538,7 @@
     function reset() {
         run = S.create(Math.floor(Math.random() * 2147483647));
         S.step(run, 0, {});
-        ended = false; endedFor = 0; fireQueued = false; u = 0; v = 0; drag = null; keysHeld = false; show = 0; showUntil = -1;
+        ended = false; endedFor = 0; fireQueued = false; u = 0; v = 0; drag = null; keysHeld = false; show = 0; showUntil = -1; wasShowing = false;
         popups = []; sparks = []; banner = null; nextBanner = null; flash = 0; whiteout = 0;
         updateHud();
     }
@@ -540,7 +614,7 @@
         });
         wrap.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { u = 0; v = 0; } });
         wrap.addEventListener('pointerdown', e => {
-            if (e.target.closest('.overlay')) return;
+            if (e.target.closest('.overlay') || e.target === dom.shoot) return;
             if (e.pointerType === 'touch') {
                 const r = wrap.getBoundingClientRect();
                 drag = { id: e.pointerId, x0: e.clientX - r.left, y0: e.clientY - r.top, reach: Math.min(r.width, r.height) * 0.2 };
@@ -550,7 +624,7 @@
             if (e.button === 0) { e.preventDefault(); queueFire(); }
         });
         ['pointerup', 'pointercancel'].forEach(n => wrap.addEventListener(n, e => { if (drag && drag.id === e.pointerId) { drag = null; u = 0; v = 0; } }));
-        dom.shoot.addEventListener('pointerdown', e => { e.preventDefault(); queueFire(); });
+        dom.shoot.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); queueFire(); });
         shell.keyboard.onPress(k => { if (k === 'Space' || k === 'Enter' || k === 'x' || k === 'X') queueFire(); });
         window.addEventListener('resize', () => { fit(); render(); });
         function relabel() {
