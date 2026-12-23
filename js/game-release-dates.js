@@ -14,6 +14,7 @@ window.GameBoxGameReleases = {
     "./games/prime-zuma.html": "2026-10-22T17:07:18Z", // 7258533583
     "./games/queens.html": "2026-10-13T19:04:53Z", // 7047513571
     "./games/rune-stones.html": "2026-10-13T19:04:53Z", // 7047513571
+    "./games/sleigh.html": "2026-12-23T19:37:35Z", // 8801555846
     "./games/sudoku.html": "2026-10-13T19:04:53Z", // 7047513571
     "./games/sumbreak.html": "2026-11-26T18:01:05Z", // 8092636693
     "./games/tangle.html": "2026-12-03T15:14:25Z", // 8260144124
