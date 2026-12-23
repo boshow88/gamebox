@@ -22,6 +22,9 @@
     var LIT_PERFECT = 1.4, WIN_BEFORE = 0.34, WIN_AFTER = 0.3, PERFECT_T = 0.09, GAP = 0.9;
     // The flying box; must match sleigh-world.js (tools/sleigh-check.js checks).
     var X_MAX = 17, Y_MIN = 6, Y_MAX = 28;
+    // How fast a pilot is counted on to move across when lining up with a gap: about half
+    // the sleigh's top speed, leaving room for reaction and easing in.
+    var SIDESTEP = 10;
 
     function range(r, a, b) { return a + r() * (b - a); }
     function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -119,22 +122,25 @@
             },
         },
         // Stage 2: the captain drums while rows of giant nutcracker soldiers march down the
-        // route, taller than the band, each row leaving one gap. While a row is still on
-        // its way, the next row's gap stays within reach of its gap, so two rows in a row
-        // never ask for more than a quick sidestep.
+        // route, taller than the band, each row leaving one gap anywhere across it. While
+        // a row is still on its way, the next row's gap is no further from its gap than a
+        // pilot can cover at SIDESTEP in the time between the two (less a moment to react),
+        // and never more than 14 across.
         nutcracker: {
             hp: 18, dist: 55,
             weak: [[0, 10, -1.8], [0, 21.5, -0.5], [-5.5, 14, -0.8], [5.5, 16.5, -0.8]],
             step: function (b, run) {
                 if (b.time < b.attackAt) return;
-                var prev = b.row && b.time < b.row.at ? b.row.gap : run.x;
-                var gap = clamp(prev + range(b.rng, -6, 6), -X_MAX + 2, X_MAX - 2), h = hi(run) + 2, closing = 14;
+                var h = hi(run) + 2, closing = 14, at = b.time + (b.z - 6 - run.z) / closing;
+                var prev = b.row && b.time < b.row.at ? b.row : null, from = prev ? prev.gap : run.x;
+                var reach = prev ? clamp(SIDESTEP * (at - prev.at - 0.7), 4, 14) : 12;
+                var gap = range(b.rng, Math.max(-X_MAX + 2, from - reach), Math.min(X_MAX - 2, from + reach));
                 for (var x = -22.5; x <= 22.5; x += 4.5) {
                     if (Math.abs(x - gap) < 4.5) continue;
                     run.hazards.push({ kind: 'soldier', shape: 'box', x: x, y: h / 2, z: b.z - 6, vz: run.speed - closing, hx: 1.3, hy: h / 2, hz: 1, h: h });
                 }
-                b.row = { gap: gap, at: b.time + (b.z - 6 - run.z) / closing };
-                b.attackAt = b.time + ramp(b, 2.7, 1.95);
+                b.row = { gap: gap, at: at };
+                b.attackAt = b.time + ramp(b, 3, 2.3);
             },
         },
         // Stage 3: a wind-up teddy bear with a toy box of tricks, never the same twice
@@ -327,7 +333,7 @@
     var api = { create: create, step: step, lock: lock, consume: consume, hit: hit, hitsSleigh: hitsSleigh, weakPos: weakPos, mouth: mouth, field: field,
         order: ['snowman', 'nutcracker', 'bear', 'rival', 'dragon'],
         constants: { LIT_PERFECT: LIT_PERFECT, WIN_BEFORE: WIN_BEFORE, WIN_AFTER: WIN_AFTER, PERFECT_T: PERFECT_T, GAP: GAP,
-            X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, BEAM_R: BEAM_R, BEAM_AIM_SPEED: BEAM_AIM_SPEED, BEAM_BURN_SPEED: BEAM_BURN_SPEED,
+            X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, SIDESTEP: SIDESTEP, BEAM_R: BEAM_R, BEAM_AIM_SPEED: BEAM_AIM_SPEED, BEAM_BURN_SPEED: BEAM_BURN_SPEED,
             RIVAL_SCALE: RIVAL_SCALE, RIVAL_HALF: RIVAL_HALF, CHARGE_SPEED: CHARGE_SPEED, PRESENT_SPEED: PRESENT_SPEED,
             LATTICE_X: LATTICE_X, LATTICE_Y: LATTICE_Y, LATTICE_HALF: LATTICE_HALF, LATTICE_NX: LATTICE_NX, LATTICE_NY: LATTICE_NY, OPENINGS: OPENINGS.length } };
     if (typeof module === 'object' && module.exports) module.exports = api;

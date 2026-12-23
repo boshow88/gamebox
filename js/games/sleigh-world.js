@@ -35,7 +35,7 @@
     // Steering: `input.steer` (-1..1 each way, the player) sets a velocity the sleigh eases
     // into at ACCEL; `input.aim` (a spot, the test bots) closes on it at FOLLOW. Both top
     // out at DRIFT across and 0.85 × DRIFT up and down.
-    var X_MAX = 17, Y_MIN = 6, Y_MAX = 28, FOLLOW = 4.5, DRIFT = 18, ACCEL = 8, LIFT_RATE = 2;
+    var X_MAX = 17, Y_MIN = 6, Y_MAX = 28, FOLLOW = 4.5, DRIFT = 18, ACCEL = 12, LIFT_RATE = 2;
     var HALF_W = 1, HALF_H = 0.7, BACK = 1.6, FRONT = 3.6;
     var HP = 3, INVULN = 1.5, STUN = 0.3, COOLDOWN = 0.4, MISS_COOLDOWN = 0.7, MISS_MAX = 2.1, GIFT_TIME = 0.25, HEART_REACH = 1.9;
     var CHIMNEY = 0.55, CHIMNEY_H = 1.4, SMOKE_R = 1.2;

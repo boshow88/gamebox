@@ -49,7 +49,7 @@
         sleighCanvasLabel: 'Sleigh Express play field',
         sleighHelp1Html: 'The sleigh flies toward the pointer; keep it in the middle to hold course. On a phone, drag; on a keyboard, <kbd>WASD</kbd>. The frame in the corner shows where you are in the sky.',
         sleighHelp2Html: 'Now and then a ring closes on a chimney ahead. Shoot while it is <strong>green</strong> to deliver, or on <strong>gold</strong> for a perfect. Shoot too early and the next present takes longer.',
-        sleighHelp3Html: 'Three hearts. Anything you hit costs one; a floating heart gives one back. The frame in the middle is the sleigh’s size, and anything about to hit it gets red corners.',
+        sleighHelp3Html: 'Three hearts. Anything you hit costs one; a floating heart gives one back. Anything about to hit you gets red corners.',
         sleighHelp4Html: 'At the end of each district something big stands in the way. Shoot its glowing weak spots the same way until it falls.',
         sleighHelp5Html: 'Deliveries and time in the air both score, more in later districts.',
         sleighHelp6Html: '<kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>M</kbd> mute',
@@ -86,7 +86,7 @@
         sleighCanvasLabel: '雪橇快遞遊戲畫面',
         sleighHelp1Html: '游標指向哪裡，雪橇就往哪裡飛；放在畫面中央就保持不動。手機用拖動，鍵盤用 <kbd>WASD</kbd>。角落的小框顯示你在天空中的位置。',
         sleighHelp2Html: '前方的煙囪不時會出現縮小的圈：<strong>綠色</strong>時射出就能送達，<strong>金色</strong>時是正中。太早射的話，下一份禮物要等比較久。',
-        sleighHelp3Html: '三顆心。撞到任何東西扣一顆，空中的愛心補回一顆。畫面中央的框是雪橇的大小，快撞上的東西會被紅色角框標出來。',
+        sleighHelp3Html: '三顆心。撞到任何東西扣一顆，空中的愛心補回一顆。快撞上的東西會被紅色角框標出來。',
         sleighHelp4Html: '每個地區的盡頭都有大傢伙擋路。用同樣的方式射它身上發光的弱點，直到打倒它。',
         sleighHelp5Html: '送禮和飛行時間都會得分，越後面的地區越多。',
         sleighHelp6Html: '<kbd>P</kbd> 暫停 · <kbd>R</kbd> 重新開始 · <kbd>M</kbd> 靜音',
@@ -223,17 +223,8 @@
     }
     // HUD scale: smaller on narrow (phone) stages.
     function ui() { return clamp(width / 800, 0.62, 1); }
-    // The sleigh's own size, drawn as a frame FRAME_AHEAD along its line: everything
-    // flies straight, so whatever overlaps this frame as it passes will hit the sleigh.
-    const FRAME_AHEAD = 12;
-    function drawFrame() {
-        const z = run.z + FRAME_AHEAD, a = view.project([run.x + K.HALF_W, run.y + K.HALF_H, z]), b = view.project([run.x - K.HALF_W, run.y - K.HALF_H, z]);
-        if (!a.visible || !b.visible) return;
-        const x0 = Math.min(a.x, b.x), y0 = Math.min(a.y, b.y), w = Math.abs(a.x - b.x), h = Math.abs(a.y - b.y);
-        hud.strokeStyle = 'rgba(255,240,210,.65)'; hud.lineWidth = 1.5;
-        rr(hud, x0, y0, w, h, 6); hud.stroke();
-        hud.fillStyle = 'rgba(255,240,210,.8)'; hud.beginPath(); hud.arc(x0 + w / 2, y0 + h / 2, 2, 0, Math.PI * 2); hud.fill();
-    }
+    // How far along the sleigh's line its own warnings (the bear's aim, the beam) sit.
+    const MARK_AHEAD = 12;
     // Whatever will hit the sleigh within THREAT_AHEAD seconds if it holds its course gets
     // red corners, brighter as it closes in; moving off its line clears them.
     const THREAT_AHEAD = 1.6;
@@ -342,12 +333,12 @@
         const b = run.boss;
         // The bear is taking aim: red corners close in on the sleigh's line until it throws.
         if (b && b.aim) {
-            const s = view.project([run.x, run.y, run.z + FRAME_AHEAD]);
+            const s = view.project([run.x, run.y, run.z + MARK_AHEAD]);
             if (s.visible) corners(s.x, s.y, 18 + Math.max(0, b.aim.next - b.time) * 40, '#ff4a3d');
         }
         // The dragon's beam: where it will burn, closing in until it fires.
         if (b && b.beam && b.time < b.beam.fire) {
-            const s = view.project([b.beam.x, b.beam.y, run.z + FRAME_AHEAD]);
+            const s = view.project([b.beam.x, b.beam.y, run.z + MARK_AHEAD]);
             if (s.visible) corners(s.x, s.y, 16 + (b.beam.fire - b.time) * 36, '#7ff6ff');
         }
         if (Math.floor(run.time * 5) % 2) return;
@@ -419,7 +410,7 @@
             hud.fillStyle = g; hud.fillRect(0, 0, width, height);
         }
         if (whiteout > 0) { hud.fillStyle = `rgba(255,250,235,${(whiteout * 0.7).toFixed(3)})`; hud.fillRect(0, 0, width, height); }
-        if (shell && shell.isPlaying() && show < 0.3) { drawEdges(); drawWarnings(); drawThreats(); drawFrame(); drawLock(); drawStick(); }
+        if (shell && shell.isPlaying() && show < 0.3) { drawEdges(); drawWarnings(); drawThreats(); drawLock(); drawStick(); }
     }
     function render() {
         if (!view) return;

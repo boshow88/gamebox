@@ -703,7 +703,8 @@ page and the launcher load the shared shell. The sleigh check covers the rules
 until close, steering, rings now and then for chimneys coming into range in view and
 shootable from anywhere, longer reloads after misses, scoring by district, smoke up
 the whole band, hearts and death, the teddy's block wall with its six separate
-openings and its aimed blocks, the nutcracker's back-to-back gaps, the black sleigh
+openings and its aimed blocks, the nutcracker's gaps varying across the band yet
+within reach of each other, the black sleigh
 over the city with no birds or aircraft and its warned streams of presents, the
 dragon's beam swinging after the sleigh,
 weak points, a beaten boss's attacks vanishing, rings timed the same at every stage

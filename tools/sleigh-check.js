@@ -537,8 +537,8 @@ function setUp(seed, minZ = 60) {
     for (let i = 0; i < 30; i++) { ev.push(...S.step(run, DT, {})); run.invuln = 9; }
     assert(ev.some(e => e.type === 'bossHit' && e.perfect) && boss.hp === hp - 2, 'A perfect hit counts double');
 }
-// The nutcracker: while a row is still on its way, the next row's gap is within a quick
-// sidestep of its gap.
+// The nutcracker: gaps land all across the band, but while a row is still on its way,
+// the next row's gap is within reach of its gap in the time between them.
 {
     const run = S.create(3);
     S.jumpTo(run, 1, true);
@@ -548,7 +548,12 @@ function setUp(seed, minZ = 60) {
         if (run.boss && run.boss.row && rows[rows.length - 1] !== run.boss.row) rows.push(run.boss.row);
         return rows.length >= 12;
     }, 'twelve rows', 90);
-    for (let i = 1; i < rows.length; i++) if (rows[i].at - rows[i - 1].at < 3) assert(Math.abs(rows[i].gap - rows[i - 1].gap) <= 6 + 1e-9, 'Back-to-back rows keep their gaps close');
+    for (let i = 1; i < rows.length; i++) {
+        const gapTime = rows[i].at - rows[i - 1].at;
+        assert(Math.abs(rows[i].gap - rows[i - 1].gap) <= Math.min(14, Math.max(4, T.SIDESTEP * (gapTime - 0.7))) + 1e-9, 'Back-to-back rows keep their gaps within reach');
+    }
+    const gaps = rows.map(r => r.gap), jumps = rows.slice(1).map((r, i) => Math.abs(r.gap - rows[i].gap));
+    assert(Math.max(...gaps) - Math.min(...gaps) > 16 && Math.max(...jumps) > 8, 'Gaps range across the band and jump well apart');
 }
 // A beaten boss takes everything it threw down with it.
 {

@@ -782,9 +782,7 @@ its rules to `css/seasonal.css`, keyed on `.season-<id>`. Setting localStorage
 
 `games/sleigh.html` uses the arcade shell. It is 3D and first person, from Santa's
 seat at the sleigh's own height, so whatever crosses the middle of the view is at the
-sleigh's height. A frame `FRAME_AHEAD` along the sleigh's line is drawn at the
-sleigh's exact size: everything flies straight, so whatever overlaps it as it passes
-will hit. Anything that will hit within `THREAT_AHEAD` seconds if the sleigh holds
+sleigh's height. Anything that will hit within `THREAT_AHEAD` seconds if the sleigh holds
 course gets red corners (birds, aircraft, boss attacks, towers, smoke, roofs), so
 the hitbox never has to be guessed; model sizes match their collision shapes, and
 where they differ the collision is the smaller. The reindeer is drawn a little lower
@@ -832,8 +830,9 @@ sleigh, slower than the sleigh can fly. Pillars and boss
 volleys always leave a way through, and smoking chimneys get no ring but their smoke
 hurts. A beaten boss takes everything it threw down with it. Each boss has its own
 attacks: the snowman heaves a few big snowballs (one at the sleigh once it is hurt);
-the nutcracker sends rows of soldiers taller than the band with one gap, each gap
-within a sidestep of the last while that row is still coming; the wind-up teddy
+the nutcracker sends rows of soldiers taller than the band with one gap anywhere
+across it, each no further from the last (while that row is still coming) than
+`SIDESTEP` covers in the time between them; the wind-up teddy
 never repeats a trick twice in a row: aimed blocks (its eyes glow and red brackets
 close in on the flight mark, then a burst flies at where the sleigh was as each is
 thrown), a scatter of blocks, block columns, and a wall of separate blocks with six
