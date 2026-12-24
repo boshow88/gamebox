@@ -569,7 +569,11 @@
         }
         else if (name === 'aim') { for (let i = 0; i < 7; i++) later(i * 70, () => clack(0.05)); later(520, () => [0, 120].forEach(ms => later(ms, () => A.tone(1760, 0.08, { type: 'square', volume: 0.04 })))); }
         else if (name === 'charge') { [880, 660, 880, 660].forEach((f, i) => later(i * 120, () => A.tone(f, 0.1, { type: 'square', volume: 0.05 }))); A.tone(60, 1, { type: 'sawtooth', slideTo: 180, volume: 0.08, filter: { type: 'lowpass', freq: 400, to: 1600 } }); }
-        else if (name === 'beam') { A.tone(200, 1.2, { type: 'sine', slideTo: 900, attack: 1, volume: 0.07 }); A.tone(400, 1.2, { type: 'triangle', slideTo: 1800, attack: 1, volume: 0.03 }); }
+        else if (name === 'beam') {
+            const aim = B.constants.BEAM_AIM;
+            A.tone(200, aim, { type: 'sine', slideTo: 900, attack: aim * 0.85, volume: 0.07 }); A.tone(400, aim, { type: 'triangle', slideTo: 1800, attack: aim * 0.85, volume: 0.03 });
+            for (let i = 0; i < 6; i++) later(aim * 1000 * (1 - 0.5 / (i + 1)), () => A.tone(1400 + i * 180, 0.06, { type: 'sine', volume: 0.03 }));
+        }
         else if (name === 'volley') [0, 90, 180, 270].forEach(ms => later(ms, () => A.tone(1500, 0.04, { type: 'square', volume: 0.045 })));
     }
     // While a boss fights, a low drum keeps time, quickening as it weakens.

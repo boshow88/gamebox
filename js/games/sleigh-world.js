@@ -33,7 +33,7 @@
 (function (root) {
     'use strict';
     var Bosses = typeof module === 'object' && module.exports ? require('./sleigh-bosses.js') : root.SleighBosses;
-    var AHEAD = 170, BEHIND = 14, CHUNK = 12, FIELD = 30, TRAVEL = 50;
+    var AHEAD = 170, BEHIND = 14, CHUNK = 12, FIELD = 30, TRAVEL = 60;
     // Steering: `input.steer` (-1..1 each way, the player) sets a velocity the sleigh eases
     // into at ACCEL; `input.aim` (a spot, the test bots) closes on it at FOLLOW. Both top
     // out at DRIFT across and 0.85 × DRIFT up and down.
@@ -42,7 +42,10 @@
     // crosses the middle of the view hits, and nothing else does. Everything that can
     // hurt it has a real size of its own.
     var HALF_W = 0.25, HALF_H = 0.25, BACK = 0.4, FRONT = 0.4;
-    // A shot within LATE seconds after a ring runs out counts as thrown late at it.
+    // A shot within LATE seconds after a ring runs out counts as thrown late at it. For
+    // SHOWN seconds after a boss falls nothing can hurt the sleigh: the camera is out
+    // looking back at Santa, so the player cannot see where it is going.
+    var SHOWN = 3.2;
     var HP = 3, INVULN = 1.5, STUN = 0.3, COOLDOWN = 0.4, MISS_COOLDOWN = 0.7, MISS_MAX = 2.8, GIFT_TIME = 0.25, HEART_REACH = 2.6, LATE = 0.35;
     var CHIMNEY = 0.55, CHIMNEY_H = 1.4, SMOKE_R = 1.2;
     // A chimney's ring runs on time, the same as a boss weak point's (sleigh-bosses.js):
@@ -66,15 +69,15 @@
     // The village has nothing tall to weave around, so it has the most birds of all.
     var STAGES = [
         { id: 'country', speed: 16, lift: 0, houses: 4, mix: [['cottage', 1]], trees: 7, smoke: 0, hearts: 1,
-            hazards: { sparrows: [0.56, 0.86], owl: [1.2, 1.8], geese: [1.8, 2.55] } },
+            hazards: { sparrows: [0.35, 0.55], owl: [0.75, 1.15], geese: [1.1, 1.6] } },
         { id: 'forest', speed: 18, lift: 1, houses: 3, mix: [['cottage', 0.8], ['townhouse', 0.2]], trees: 14, smoke: 0.06, hearts: 1,
-            pillars: { kinds: ['tree'], every: [55, 80], count: [1, 2] }, hazards: { sparrows: [0.75, 1.13], owl: [1.5, 2.25], geese: [1.95, 2.85] } },
+            pillars: { kinds: ['tree'], every: [55, 80], count: [1, 2] }, hazards: { sparrows: [0.5, 0.75], owl: [1, 1.5], geese: [1.25, 1.85] } },
         { id: 'town', speed: 20, lift: 3, houses: 6, mix: [['townhouse', 0.45], ['apartment', 0.3], ['cottage', 0.25]], trees: 6, smoke: 0.07, hearts: 2, eave: [7, 9],
-            pillars: { kinds: ['spire', 'spire', 'tree'], every: [55, 80], count: [1, 2] }, hazards: { sparrows: [0.75, 1.13], owl: [1.95, 2.85], geese: [1.43, 2.18], plane: [1.65, 2.4], balloon: [2.7, 3.75] } },
+            pillars: { kinds: ['spire', 'spire', 'tree'], every: [55, 80], count: [1, 2] }, hazards: { sparrows: [0.6, 0.9], owl: [1.55, 2.3], geese: [1.1, 1.7], plane: [1.25, 1.85], balloon: [2.15, 3] } },
         { id: 'city', speed: 22, lift: 13, houses: 7, mix: [['apartment', 0.75], ['townhouse', 0.25]], trees: 2, smoke: 0.07, hearts: 2, eave: [14.5, 19.5],
-            pillars: { kinds: ['tower', 'tower', 'mast'], every: [50, 75], count: [1, 2] }, hazards: { sparrows: [0.75, 1.13], owl: [1.95, 2.85], geese: [1.28, 1.88], plane: [1.28, 1.88], jet: [2.18, 3.08], blimp: [2.7, 3.75] } },
+            pillars: { kinds: ['tower', 'tower', 'mast'], every: [50, 75], count: [1, 2] }, hazards: { sparrows: [0.6, 0.9], owl: [1.55, 2.3], geese: [1, 1.45], plane: [0.95, 1.4], jet: [1.7, 2.4], blimp: [2.15, 3] } },
         { id: 'downtown', speed: 24, lift: 19, houses: 7, mix: [['apartment', 0.85], ['townhouse', 0.15]], trees: 1, smoke: 0.07, hearts: 1, eave: [20.5, 25.5],
-            pillars: { kinds: ['tower', 'tower', 'mast'], every: [45, 70], count: [1, 2] }, hazards: { crows: [0.64, 0.98], geese: [1.13, 1.65], plane: [1.05, 1.5], jet: [1.8, 2.55], blimp: [2.33, 3.23], balloon: [2.7, 3.45] } },
+            pillars: { kinds: ['tower', 'tower', 'mast'], every: [45, 70], count: [1, 2] }, hazards: { crows: [0.5, 0.78], geese: [0.88, 1.28], plane: [0.8, 1.15], jet: [1.4, 2], blimp: [1.85, 2.55], balloon: [2.15, 2.75] } },
     ];
     function band(run) { return [Y_MIN + run.lift, Y_MAX + run.lift]; }
 
@@ -209,9 +212,10 @@
     function spawnHazard(run, kind) {
         var r = run.rng, z = run.z + AHEAD - 30, list = [], top = band(run)[1];
         if (kind === 'sparrows' || kind === 'crows') {
-            var cx = airX(run, r, 2.9), cy = airY(run, r, 2, 1.9), n = 8 + Math.floor(r() * 5);
-            for (var i = 0; i < n; i++) list.push({ kind: kind === 'crows' ? 'crow' : 'sparrow', shape: 'sphere', x: cx + range(r, -2.4, 2.4), y: cy + range(r, -1.4, 1.4), z: z + range(r, -2, 2), vz: 0, r: kind === 'crows' ? 0.55 : 0.45, phase: r() * 6 });
-        } else if (kind === 'owl') list.push({ kind: 'owl', shape: 'sphere', x: airX(run, r, 1), y: airY(run, r, 2, 1), z: z, vz: 0, r: 1.0, phase: r() * 6 });
+            // A flock flies at the sleigh, all at one pace.
+            var cx = airX(run, r, 2.9), cy = airY(run, r, 2, 1.9), n = 10 + Math.floor(r() * 5), pace = kind === 'crows' ? -range(r, 6, 11) : -range(r, 4, 10);
+            for (var i = 0; i < n; i++) list.push({ kind: kind === 'crows' ? 'crow' : 'sparrow', shape: 'sphere', x: cx + range(r, -2.4, 2.4), y: cy + range(r, -1.4, 1.4), z: z + range(r, -2, 2), vz: pace, r: kind === 'crows' ? 0.55 : 0.45, phase: r() * 6 });
+        } else if (kind === 'owl') list.push({ kind: 'owl', shape: 'sphere', x: airX(run, r, 1), y: airY(run, r, 2, 1), z: z, vz: -3, r: 1.0, phase: r() * 6 });
         else if (kind === 'geese') {
             var gx = airX(run, r, 5), gy = airY(run, r, 3, 0.6);
             for (var g = 0; g < 7; g++) { var row = Math.ceil(g / 2), s = g % 2 ? 1 : -1; list.push({ kind: 'goose', shape: 'sphere', x: gx + s * row * 1.5, y: gy, z: z + row * 1.4, vz: -14, r: 0.6, phase: r() * 6 }); }
@@ -253,7 +257,7 @@
             stage: 0, phase: 'travel', phaseTime: 0, endAt: 0, boss: null, bossTime: 0, lift: STAGES[0].lift,
             x: 0, y: 14, vx: 0, vy: 0, tx: 0, ty: 14, bounce: 0, stun: 0, invuln: 0, cooldown: 0, reload: 0, misses: 0, hp: HP,
             score: 0, delivered: 0, perfect: 0, rainbow: 0, bossesDown: 0, hits: 0, shots: 0, flown: 0,
-            built: 20, nextGate: 0, lock: null, late: null, ringAt: 3, nextGift: 0, aimRng: mulberry32((seed ^ 0x5bd1e995) >>> 0),
+            built: 20, nextGate: 0, lock: null, late: null, shownUntil: 0, ringAt: 3, nextGift: 0, aimRng: mulberry32((seed ^ 0x5bd1e995) >>> 0),
             buildings: [], pillars: [], decor: [], gifts: [], hearts: [], hazards: [], spawnAt: {}, heartAt: [] };
         startStage(run);
         return run;
@@ -309,7 +313,7 @@
     }
     function restRings(run) { run.ringAt = run.time + range(run.rng, RING_GAP[0], RING_GAP[1]); }
     function collide(run, kind, events, aimed) {
-        if (run.invuln > 0 || run.over) return;
+        if (run.invuln > 0 || run.over || run.time < run.shownUntil) return;
         // Invincible (a debugging aid): the knock and the flash, but no heart lost.
         if (!run.god) run.hp--;
         run.hits++;
@@ -347,12 +351,14 @@
         run.invuln = Math.max(0, run.invuln - dt);
 
         // A shot is judged against the lock the player saw, i.e. before anything moves. One
-        // that something hard stops is a miss.
+        // that something hard stops is a miss. One with no ring at all (not even one that
+        // just ran out) costs nothing: there was nothing to miss.
         if (input.fire && run.cooldown === 0 && run.stun === 0) {
             var lock = run.lock, from = muzzle(run), stop = lock ? blockedAt(run, from, lock.pos, ownBuilding(lock)) : null, good = !!lock && lock.phase !== 'early' && !stop;
+            var idle = !lock && !(run.late && run.time <= run.late.until);
             run.shots++;
-            run.misses = good ? 0 : run.misses + 1;
-            run.cooldown = run.reload = good ? COOLDOWN : Math.min(MISS_MAX, MISS_COOLDOWN * run.misses);
+            if (!idle) run.misses = good ? 0 : run.misses + 1;
+            run.cooldown = run.reload = good || idle ? COOLDOWN : Math.min(MISS_MAX, MISS_COOLDOWN * run.misses);
             if (good) {
                 if (lock.type === 'weak') Bosses.consume(lock.ref); else restRings(run);
                 run.gifts.push({ id: run.nextGift++, from: from, to: landing(run, lock.pos, lock), t: 0, dur: GIFT_TIME, target: lock, phase: lock.phase });
@@ -452,7 +458,7 @@
                 events.push({ type: 'bossHit', at: g.to, phase: g.phase, perfect: g.phase !== 'window', hp: boss.hp, max: boss.max });
                 if (down) {
                     var won = bossPoints(run.stage, run.bossTime);
-                    run.score += won; run.bossesDown++;
+                    run.score += won; run.bossesDown++; run.shownUntil = run.time + SHOWN;
                     // Everything it threw goes down with it.
                     var gone = run.hazards.filter(function (h) { return h.boss; });
                     run.hazards = run.hazards.filter(function (h) { return !h.boss; });

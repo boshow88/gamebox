@@ -511,7 +511,8 @@ function setUp(seed, minZ = 60) {
     assert(ev.some(e => e.type === 'miss' && e.reason === 'late') && !c.done, 'Just after a ring runs out, a shot is late');
     stepUntil(run, hold, () => run.cooldown === 0, 'the reload');
     for (let i = 0; i < 30; i++) S.step(run, DT, hold);
-    const after = S.step(run, DT, Object.assign({ fire: true }, hold));
+    const misses = run.misses, after = S.step(run, DT, Object.assign({ fire: true }, hold));
+    assert(run.misses === misses && near(run.cooldown, C.COOLDOWN), 'A throw with no ring at all costs nothing');
     for (let i = 0; i < 30; i++) after.push(...S.step(run, DT, hold));
     assert(after.some(e => e.type === 'miss' && e.reason === 'none'), 'Later still, it is thrown at nothing');
 }
@@ -666,6 +667,8 @@ function setUp(seed, minZ = 60) {
             }
         }
         assert.equal(ways, T.OPENINGS, 'The block wall leaves one separate way through per opening');
+        const spots = [...free.keys()].map(k => k.split(',').map(n => Number(n) * step));
+        assert(spots.every(([x, y]) => Math.abs(x) < C.X_MAX - 4 && y > lo + 2 && y < hi - 2), 'No opening sits at the edge of the band');
         stepUntil(run, { aim: { x: 0, y: 16 } }, () => !run.hazards.some(h => h.lattice === id), 'the wall to pass', 30);
     }
     const slit = T.LATTICE_X - 2 * T.LATTICE_HALF;
@@ -699,11 +702,18 @@ function setUp(seed, minZ = 60) {
     const run = S.create(3);
     S.jumpTo(run, 1, true);
     run.keepSafe = true;
-    const rows = [];
+    const rows = [], openings = [];
     stepUntil(run, () => ({ aim: { x: Math.sin(run.time) * 12, y: 16 } }), () => {
-        if (run.boss && run.boss.row && rows[rows.length - 1] !== run.boss.row) rows.push(run.boss.row);
+        if (run.boss && run.boss.row && rows[rows.length - 1] !== run.boss.row) {
+            const row = run.boss.row, line = run.hazards.filter(h => h.kind === 'soldier' && Math.abs(h.z - (run.boss.z - 6)) < 0.5);
+            const left = Math.max(...line.filter(h => h.x < row.gap).map(h => h.x + h.hx)), right = Math.min(...line.filter(h => h.x > row.gap).map(h => h.x - h.hx));
+            openings.push(right - left);
+            rows.push(row);
+        }
         return rows.length >= 12;
     }, 'twelve rows', 90);
+    assert(openings.every(w => w >= T.OPENING[0] - 1e-9 && w <= T.OPENING[1] + 1e-9) && Math.max(...openings) - Math.min(...openings) > 0.5,
+        'Each row leaves one opening of ' + T.OPENING.join('–') + ' across, of varying width (' + openings.map(w => w.toFixed(1)).join(', ') + ')');
     for (let i = 1; i < rows.length; i++) {
         const gapTime = rows[i].at - rows[i - 1].at;
         assert(Math.abs(rows[i].gap - rows[i - 1].gap) <= Math.min(16, Math.max(4, T.SIDESTEP * (gapTime - 0.7))) + 1e-9, 'Back-to-back rows keep their gaps within reach');
@@ -724,6 +734,14 @@ function setUp(seed, minZ = 60) {
     for (let i = 0; i < 30; i++) ev.push(...S.step(run, DT, Object.assign({ fire: i === 0 }, hold)));
     const down = ev.find(e => e.type === 'bossDown');
     assert(down && down.debris.length > 0 && !run.hazards.some(h => h.boss || h.kind === 'soldier'), 'The soldiers still marching fall with their captain');
+    // While the camera looks back at Santa, nothing can hurt the sleigh; then it can.
+    run.keepSafe = false; run.invuln = 0;
+    const owl = () => run.hazards.push({ kind: 'owl', shape: 'sphere', x: run.x, y: run.y, z: run.z + 1, vz: 0, r: 1 });
+    owl();
+    assert(!S.step(run, DT, hold).some(e => e.type === 'hit'), 'Nothing hurts the sleigh just after a boss falls');
+    while (run.time < run.shownUntil) S.step(run, DT, hold);
+    run.hazards = []; owl();
+    assert(S.step(run, DT, hold).some(e => e.type === 'hit'), 'until the view is back');
 }
 // The ice dragon's beam: aimed at the sleigh, harmless until it fires, then burning along
 // its line as it swings after the sleigh, slower than the sleigh can fly. Its thinner
@@ -736,6 +754,7 @@ function setUp(seed, minZ = 60) {
     stepUntil(run, { aim: { x: 5, y: lo + 14 } }, () => run.boss && run.boss.beam, 'the beam', 60);
     const beam = run.boss.beam, fixed = JSON.stringify(beam.shafts);
     assert(Math.abs(beam.x - run.x) < 0.5 && Math.abs(beam.y - run.y) < 0.5, 'The beam is aimed at the sleigh');
+    assert(Math.abs(beam.fire - run.boss.time - T.BEAM_AIM) < 0.02 && T.BEAM_AIM >= 1.8, 'It takes aim for a good while first');
     assert(beam.shafts.length === T.SHAFTS && beam.shafts.every(s => Math.hypot(s.x - run.x, s.y - run.y) >= 5) && T.SHAFT_R < T.BEAM_R, 'Its shafts, thinner, are fixed clear of the sleigh');
     assert(!B.hitsSleigh(run.boss, at(run, beam.x, beam.y)) && !beam.shafts.some(s => B.hitsSleigh(run.boss, at(run, s.x, s.y))), 'Harmless while it takes aim');
     stepUntil(run, { aim: { x: 5, y: lo + 14 } }, () => run.boss.time >= beam.fire + 0.05, 'the beam to fire');

@@ -29,8 +29,8 @@
     // the sleigh's top speed, leaving room for reaction and easing in.
     var SIDESTEP = 10;
     // Soldiers stand SOLDIER_STEP apart (2 × 1.3 wide, so too close to slip between) out
-    // to SOLDIER_SPAN either side.
-    var SOLDIER_STEP = 2.9, SOLDIER_SPAN = 26.1;
+    // to SOLDIER_SPAN either side, leaving one opening OPENING[0]..OPENING[1] across.
+    var SOLDIER_STEP = 2.9, SOLDIER_SPAN = 26.1, OPENING = [4.6, 6.6];
 
     function range(r, a, b) { return a + r() * (b - a); }
     function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -60,20 +60,21 @@
     }
     // A wall of separate toy blocks across the whole band, with slits too narrow for even
     // the sleigh's small size but enough to glimpse what follows. Three openings of 2×2
-    // blocks that never touch, even at a corner, within reach of the sleigh.
+    // blocks that never touch, even at a corner, each with at least a whole row and
+    // column of blocks between it and the wall's edges, so none sits at the band's edge.
     var LATTICE_X = 3.6, LATTICE_Y = 3.4, LATTICE_HALF = 1.65, LATTICE_NX = 13, LATTICE_NY = 7;
     var OPENINGS = [[2, 2], [2, 2], [2, 2]];
     function lattice(run, b, vz) {
         var nx = LATTICE_NX, ny = LATTICE_NY, x0 = -LATTICE_X * (nx - 1) / 2, y0 = lo(run) + 0.4, id = Math.floor(b.rng() * 1e9);
-        // Place the openings one by one, each at a random spot (columns 1..nx-2, so the
-        // sleigh can reach it) a block's width from every other; when one no longer
-        // fits, start the layout over.
+        // Place the openings one by one, each at a random spot inside the outer ring of
+        // blocks (columns 2..nx-3, rows 1..ny-2) a block's width from every other; when
+        // one no longer fits, start the layout over.
         var hole, placed = 0;
         for (var attempt = 0; attempt < 30 && placed < OPENINGS.length; attempt++) {
             hole = new Array(nx * ny).fill(false); placed = 0;
             OPENINGS.forEach(function (s) {
                 var spots = [];
-                for (var ci = 1; ci + s[0] <= nx - 1; ci++) for (var cj = 0; cj + s[1] <= ny; cj++) spots.push([ci, cj, b.rng()]);
+                for (var ci = 2; ci + s[0] <= nx - 2; ci++) for (var cj = 1; cj + s[1] <= ny - 1; cj++) spots.push([ci, cj, b.rng()]);
                 spots.sort(function (p, q) { return p[2] - q[2]; });
                 var spot = spots.find(function (p) {
                     for (var i = p[0] - 1; i <= p[0] + s[0]; i++) for (var j = p[1] - 1; j <= p[1] + s[1]; j++) {
@@ -110,11 +111,12 @@
         if (kind === 'icicle') return { kind: kind, shape: 'box', x: x, y: y, z: z, vz: vz, hx: ICICLE_HALF, hy: ICICLE_HALF, hz: 2.4 };
         return { kind: kind, shape: 'sphere', x: x, y: y, z: z, vz: vz, r: size, spin: b.rng() * 6 };
     }
-    // The dragon's mouth, relative to its origin (sleigh-models.js dragonBody), and how
-    // fast its beam swings after the sleigh while it takes aim and while it burns. With
+    // The dragon's mouth, relative to its origin (sleigh-models.js dragonBody), how long
+    // it takes aim (BEAM_AIM) and burns (BEAM_BURN), and how fast its beam swings after
+    // the sleigh while it takes aim and while it burns. With
     // it come SHAFTS thinner shafts of ice (SHAFT_R) whose places are fixed when the
     // warning starts; they never move.
-    var MOUTH = [0, 3.6, -9.8], BEAM_AIM_SPEED = 4.5, BEAM_BURN_SPEED = 3.5, ICICLE_HALF = 0.8, SHAFTS = 3, SHAFT_R = 0.9;
+    var MOUTH = [0, 3.6, -9.8], BEAM_AIM = 1.8, BEAM_BURN = 2, BEAM_AIM_SPEED = 4.5, BEAM_BURN_SPEED = 3.5, ICICLE_HALF = 0.8, SHAFTS = 3, SHAFT_R = 0.9;
     function shaftSpots(run, b) {
         var spots = [];
         for (var tries = 0; spots.length < SHAFTS && tries < 60; tries++) {
@@ -167,8 +169,8 @@
             },
         },
         // Stage 2: the captain drums while rows of giant nutcracker soldiers march down the
-        // route shoulder to shoulder, taller than the band, each row leaving one gap
-        // anywhere across it, at uneven intervals. While a row is still on its way, the
+        // route shoulder to shoulder, taller than the band, each row leaving one opening of
+        // a varying width anywhere across it, at uneven intervals. While a row is still on its way, the
         // next row's gap is no further from its gap than a pilot can cover at SIDESTEP in
         // the time between the two (less a moment to react), and never more than 16 across.
         nutcracker: {
@@ -179,13 +181,13 @@
                 var h = hi(run) + 2, closing = 14, at = b.time + (b.z - 6 - run.z) / closing;
                 var prev = b.row && b.time < b.row.at ? b.row : null, from = prev ? prev.gap : run.x;
                 var reach = prev ? clamp(SIDESTEP * (at - prev.at - 0.7), 4, 16) : 12;
-                // One or two soldiers step out of line, depending on where the gap falls.
-                var gap = range(b.rng, Math.max(-X_MAX + 2, from - reach), Math.min(X_MAX - 2, from + reach));
-                for (var x = -SOLDIER_SPAN; x <= SOLDIER_SPAN + 1e-9; x += SOLDIER_STEP) {
-                    if (Math.abs(x - gap) < SOLDIER_STEP * 0.75) continue;
-                    run.hazards.push({ kind: 'soldier', shape: 'box', x: x, y: h / 2, z: b.z - 6, vz: run.speed - closing, hx: 1.3, hy: h / 2, hz: 1, h: h });
-                }
-                b.row = { gap: gap, at: at };
+                // The ranks stand shoulder to shoulder out from either side of an opening
+                // OPENING[0]..OPENING[1] across.
+                var gap = range(b.rng, Math.max(-X_MAX + 2, from - reach), Math.min(X_MAX - 2, from + reach)), width = range(b.rng, OPENING[0], OPENING[1]);
+                var soldier = function (x) { run.hazards.push({ kind: 'soldier', shape: 'box', x: x, y: h / 2, z: b.z - 6, vz: run.speed - closing, hx: 1.3, hy: h / 2, hz: 1, h: h }); };
+                for (var x = gap - width / 2 - 1.3; x > -SOLDIER_SPAN - 1.3; x -= SOLDIER_STEP) soldier(x);
+                for (x = gap + width / 2 + 1.3; x < SOLDIER_SPAN + 1.3; x += SOLDIER_STEP) soldier(x);
+                b.row = { gap: gap, at: at, width: width };
                 events.push({ type: 'throw', what: 'row' });
                 b.attackAt = b.time + ramp(b, 2.6, 2) * range(b.rng, 0.65, 1.35);
             },
@@ -327,7 +329,7 @@
                     return;
                 }
                 if (b.time >= b.beamAt) {
-                    b.beam = { x: clamp(run.x, -X_MAX, X_MAX), y: clamp(run.y, lo(run), hi(run)), fire: b.time + 1.2, end: b.time + 1.2 + 2, shafts: shaftSpots(run, b) };
+                    b.beam = { x: clamp(run.x, -X_MAX, X_MAX), y: clamp(run.y, lo(run), hi(run)), fire: b.time + BEAM_AIM, end: b.time + BEAM_AIM + BEAM_BURN, shafts: shaftSpots(run, b) };
                     events.push({ type: 'beam' });
                     return;
                 }
@@ -399,7 +401,7 @@
     var api = { create: create, step: step, lock: lock, consume: consume, hit: hit, hitsSleigh: hitsSleigh, weakPos: weakPos, mouth: mouth, field: field, grade: grade, burning: burning,
         order: ['snowman', 'nutcracker', 'bear', 'rival', 'dragon'],
         constants: { LIT_PERFECT: LIT_PERFECT, WIN_BEFORE: WIN_BEFORE, WIN_AFTER: WIN_AFTER, PERFECT_T: PERFECT_T, RAINBOW_T: RAINBOW_T, GAP: GAP,
-            X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, SIDESTEP: SIDESTEP, SOLDIER_STEP: SOLDIER_STEP, RAIL_HALF: RAIL_HALF, AIMED_HALF: AIMED_HALF, AIMED_CLOSING: AIMED_CLOSING, BEAM_R: BEAM_R, BEAM_AIM_SPEED: BEAM_AIM_SPEED, BEAM_BURN_SPEED: BEAM_BURN_SPEED,
+            X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, SIDESTEP: SIDESTEP, SOLDIER_STEP: SOLDIER_STEP, OPENING: OPENING, BEAM_AIM: BEAM_AIM, RAIL_HALF: RAIL_HALF, AIMED_HALF: AIMED_HALF, AIMED_CLOSING: AIMED_CLOSING, BEAM_R: BEAM_R, BEAM_AIM_SPEED: BEAM_AIM_SPEED, BEAM_BURN_SPEED: BEAM_BURN_SPEED,
             SHAFTS: SHAFTS, SHAFT_R: SHAFT_R, RIVAL_SCALE: RIVAL_SCALE, RIVAL_HALF: RIVAL_HALF, RIVAL_DIST: RIVAL_DIST, CHARGE_SPEED: CHARGE_SPEED, PRESENT_SPEED: PRESENT_SPEED,
             LATTICE_X: LATTICE_X, LATTICE_Y: LATTICE_Y, LATTICE_HALF: LATTICE_HALF, LATTICE_NX: LATTICE_NX, LATTICE_NY: LATTICE_NY, OPENINGS: OPENINGS.length } };
     if (typeof module === 'object' && module.exports) module.exports = api;

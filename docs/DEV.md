@@ -816,7 +816,7 @@ offers restart, sound and leaving full screen; Back leaves it too, pausing, and
 resuming or flying again returns to it. A narrow view still spans `MIN_ACROSS` from
 side to side by seeing more above and below.
 A night is five stages (countryside, forest village, town, city, downtown at dawn),
-each `TRAVEL` (50 s) of delivering followed by a boss that stays until beaten. The sleigh
+each `TRAVEL` (60 s) of delivering followed by a boss that stays until beaten. The sleigh
 has three hearts; survival comes first and delivering well second, so most players
 fall somewhere in the night and only a sharp pilot sees the dawn. Every second in the
 air, every delivery and every beaten boss score, all growing 2 : 3 : 4 : 5 : 6 through
@@ -831,8 +831,9 @@ to match), smoke columns, giant pines, spires and towers reach its top. Parked w
 dodging, the sleigh is hit about as often at any height above the roofs (the floor,
 skimming them, is the worst) and at the band's sides as in its middle; the check
 prints both profiles. Full-height
-blockers are few; birds and aircraft carry most of the dodging, and the village,
-with nothing tall to weave around, has the most birds.
+blockers are few; birds and aircraft carry most of the dodging (flocks fly at the
+sleigh rather than hang still), and the village, with nothing tall to weave around,
+has the most birds.
 
 Aiming is automatic and needs no steering, so the pointer is only for dodging: a
 present flies straight to the ring's target unless something hard is in the way
@@ -849,8 +850,9 @@ double and counts triple. A present lands right on target on gold or rainbow, a 
 off on green, and well off when early, or late (`LATE`, just after the ring ran out),
 which are misses. A miss leaves the ring running but reloads for
 `MISS_COOLDOWN` per miss in a row (up to `MISS_MAX`), shown as a red arc; a hit
-reloads quickly and resets that. Holding the button down therefore delivers a small
-fraction of what timing does. During a boss the ring is on its lit weak point.
+reloads quickly and resets that, and a throw with no ring at all costs nothing (a
+stray tap). Holding the button down throws early at every ring as it appears and so
+delivers next to nothing. During a boss the ring is on its lit weak point.
 
 Everything that moves comes straight down the route (birds, planes, boss attacks)
 or hangs still; nothing slides sideways or up and down, because judging a sideways
@@ -858,25 +860,27 @@ mover's depth is unreliable. The ice dragon is the exception: its wisps steer af
 the sleigh until they are close, then fly straight, and its beam swings after the
 sleigh, slower than the sleigh can fly. Pillars and boss
 volleys always leave a way through, and smoking chimneys get no ring but their smoke
-hurts. A beaten boss takes everything it threw down with it. Each boss has its own
+hurts. A beaten boss takes everything it threw down with it, and nothing can hurt the
+sleigh for `SHOWN` seconds while the camera looks back at Santa. Each boss has its own
 attacks: the snowman heaves snowballs of all sizes (one at the sleigh once it is
 hurt); the nutcracker sends rows of soldiers shoulder to shoulder, taller than the
-band, at uneven intervals, with one or two stepping out of line anywhere across it,
+band, at uneven intervals, each with one opening `OPENING` across anywhere along it,
 each gap no further from the last (while that row is still coming) than `SIDESTEP`
 covers in the time between them; the wind-up teddy
 never repeats a trick twice in a row: aimed blocks (its eyes glow and red brackets
 close in on the flight mark, then block after block flies at where the sleigh is as
 each is thrown), a scatter of blocks, block columns followed by two rails of blocks
 right across the band (`RAILS_AFTER`), and a wall of separate blocks with three 2×2
-openings that never touch; the black sleigh, drawn and hitting
+openings that never touch and never sit at the band's edge; the black sleigh, drawn and hitting
 at `RIVAL_SCALE`, races over the city, its towers and smoke still standing
 (`field: 'city'`), throws coal (closing at `COAL_CLOSING`, slower than other volleys
 since it flies closer, at `RIVAL_DIST`), releases crows, and every few seconds lines up with a
 warning and either fires a stream of presents, each at where the sleigh is as
 it leaves, or, less often, charges back along the route at an unhurried
 `CHARGE_SPEED`; the ice dragon at dawn, the hardest, spits glowing icicles, sends
-wisps, and now and then takes aim (cyan brackets) and breathes a turning cyan beam of
-ice for a few seconds that swings after the sleigh, while `SHAFTS` thinner lilac
+wisps, and now and then takes aim for `BEAM_AIM` (cyan brackets; frost gathers in its
+mouth and rings run down the line, quicker and tighter as it nears) and breathes a
+turning cyan beam of ice for a few seconds that swings after the sleigh, while `SHAFTS` thinner lilac
 shafts burn where they were fixed at the warning (lilac brackets) and never move.
 The other bosses fight over open snow. No birds or aircraft come during
 any boss fight.

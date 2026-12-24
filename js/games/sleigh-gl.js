@@ -105,7 +105,7 @@ void main() { gl_FragColor = vec4(mix(vCol, uFog, smoothstep(uFogNear, uFogFar, 
             .box(-0.26, -1.06, -1.06, 0.26, 1.06, 1.06, '#e3be6a', 0.5).box(-1.06, -1.06, -0.26, 1.06, 1.06, 0.26, '#e3be6a', 0.5));
         const birds = M.birds(), up = {
             ground: upload(ground), shadow: upload(shadow), tree: upload(tree), sleigh: upload(M.sleigh()), sleighFront: upload(M.sleighFront()),
-            wisp: upload(M.wisp()), beam: upload(M.beam()), shaft: upload(M.beam('#d4bdff')),
+            wisp: upload(M.wisp()), beam: upload(M.beam()), shaft: upload(M.beam('#d4bdff')), ring: upload(M.ring('#bff9ff')),
             plane: upload(M.plane()), jet: upload(M.jet()), blimp: upload(M.blimp()), balloons: [0, 1, 2].map(i => upload(M.balloon(i))),
             snowball: upload(M.snowball()), coal: upload(M.coal()), icicle: upload(M.icicle()), soldier: upload(M.soldier()), heart: upload(M.heart()),
             wing: upload(M.dragonWing()), weakOn: upload(M.weakPoint('#ffd54a', 1)), weakOff: upload(M.weakPoint('#3a3f55', 0.2)),
@@ -285,13 +285,26 @@ void main() { gl_FragColor = vec4(mix(vCol, uFog, smoothstep(uFogNear, uFogFar, 
                     draw(up.wisp, model([h.x - h.vx * k * 0.06, h.y - h.vy * k * 0.06, h.z + k * 1.1], 0, 0, 0, h.r * (1 - k * 0.2)));
                 }
             });
-            // The dragon's beam: a flickering thread while it takes aim, then a turning cyan
-            // column from its mouth back past the sleigh. Its shafts: lilac, thinner and
-            // still, from just in front of the dragon.
+            // The dragon's beam. While it takes aim: frost gathering into a glowing ball in
+            // its mouth, a thread down the line that brightens, and rings running down it
+            // toward the sleigh, quicker and tighter as the moment nears. Then a turning
+            // cyan column from its mouth back past the sleigh. Its shafts: lilac, thinner
+            // and still, from just in front of the dragon.
             const b = run.boss;
             if (b && b.beam) {
                 const mouth = B.mouth(b), z0 = run.z - 8, len = mouth[2] - z0, firing = b.time >= b.beam.fire;
                 const at = [b.beam.x, b.beam.y, z0 + len / 2], shaftLen = b.z - 4 - z0, R = B.constants.SHAFT_R;
+                if (!firing) {
+                    const k = Math.min(1, 1 - (b.beam.fire - b.time) / B.constants.BEAM_AIM), r = B.constants.BEAM_R * (2.2 - 1.2 * k);
+                    gl.uniform1f(uni.uAlpha, 0.45 + 0.45 * k);
+                    draw(up.wisp, model(mouth, time * 6, time * 4, 0, 0.5 + 1.7 * k + Math.sin(time * 34) * 0.15 * k));
+                    // Stopping short of the sleigh, so the aim never fills the camera's view.
+                    for (let i = 0; i < 4; i++) {
+                        const u = (time * (0.6 + 1.6 * k) + i / 4) % 1;
+                        gl.uniform1f(uni.uAlpha, (0.25 + 0.55 * k) * Math.sin(u * Math.PI));
+                        draw(up.ring, model([b.beam.x, b.beam.y, mouth[2] - u * (mouth[2] - run.z - 9)], 0, 0, time * 2, r));
+                    }
+                }
                 if (firing) {
                     gl.uniform1f(uni.uAlpha, 0.28);
                     draw(up.beam, model(at, 0, 0, time * 3, [B.constants.BEAM_R, B.constants.BEAM_R, len]));
@@ -302,8 +315,9 @@ void main() { gl_FragColor = vec4(mix(vCol, uFog, smoothstep(uFogNear, uFogFar, 
                         draw(up.shaft, model([s.x, s.y, z0 + shaftLen / 2], 0, 0, 0, [R, R, shaftLen]));
                     });
                 } else {
-                    gl.uniform1f(uni.uAlpha, 0.35 + 0.3 * Math.abs(Math.sin(time * 18)));
-                    draw(up.beam, model(at, 0, 0, 0, [0.12, 0.12, len]));
+                    const k = Math.min(1, 1 - (b.beam.fire - b.time) / B.constants.BEAM_AIM), near = run.z + 5, thread = mouth[2] - near;
+                    gl.uniform1f(uni.uAlpha, (0.2 + 0.6 * k) * (0.6 + 0.4 * Math.abs(Math.sin(time * 18))));
+                    draw(up.beam, model([b.beam.x, b.beam.y, near + thread / 2], 0, 0, 0, [0.08 + 0.12 * k, 0.08 + 0.12 * k, thread]));
                     b.beam.shafts.forEach(s => draw(up.shaft, model([s.x, s.y, z0 + shaftLen / 2], 0, 0, 0, [0.1, 0.1, shaftLen])));
                 }
             }

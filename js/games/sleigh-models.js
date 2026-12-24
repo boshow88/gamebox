@@ -328,6 +328,15 @@
     function wisp() { return new Mesh().sphere(0, 0, 0, 1, '#7ff6ff', 1, null, null, 10, 7).sphere(0, 0, -0.35, 0.55, '#ffffff', 1, null, null, 8, 5); }
     // The dragon's beam: a unit-long tube along z, stretched between mouth and sleigh.
     function beam(color) { return new Mesh().tube(0, 0, -0.5, 0.5, 1, 1, 12, color || '#8ff3ff', 1); }
+    // A thin glowing ring of radius 1 facing along z (the beam's targeting rings).
+    function ring(color) {
+        const m = new Mesh();
+        for (let i = 0; i < 24; i++) {
+            const a = i / 24 * Math.PI * 2, b = (i + 1) / 24 * Math.PI * 2;
+            m.quad([Math.cos(a) * 0.86, Math.sin(a) * 0.86, 0], [Math.cos(b) * 0.86, Math.sin(b) * 0.86, 0], [Math.cos(b), Math.sin(b), 0], [Math.cos(a), Math.sin(a), 0], color, 1, 0, [0, 0, -1]);
+        }
+        return m;
+    }
     // A nutcracker soldier 20 tall, facing −z (the renderer stretches it to its height).
     // A soldier in the ranks stands at attention, arms at its sides, 2.6 across in all.
     function nutcracker(m, x, captain) {
@@ -468,7 +477,7 @@
     window.SleighModels = {
         Mesh, building, pillar, sleigh: () => sleigh(SANTA), sleighFront: () => sleigh(SANTA, false),
         birds: () => Object.fromEntries(Object.entries(BIRDS).map(([k, b]) => [k, { base: b.base, body: b.body(), wing: b.wing() }])),
-        plane, jet, balloon, blimp, snowball, coal, icicle, wisp, beam, heart, stack, soldier: () => nutcracker(new Mesh(), 0, false),
+        plane, jet, balloon, blimp, snowball, coal, icicle, wisp, beam, ring, heart, stack, soldier: () => nutcracker(new Mesh(), 0, false),
         blocks: () => TOYS.map(toyBlock),
         bosses: () => ({ snowman: snowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss() }),
         dragonWing, weakPoint, SNOW,
