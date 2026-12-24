@@ -31,7 +31,6 @@
         sleighOverHintHtml: 'Press <kbd>R</kbd> or the button to fly another night.',
         sleighAgain: 'Fly again',
         sleighLeave: 'Exit full screen',
-        sleighTime: 'Time',
         sleighStage: 'District',
         sleighStages: ['Countryside', 'Forest village', 'Town', 'City', 'Downtown at dawn'],
         sleighBosses: { snowman: 'Giant Snowman', nutcracker: 'Nutcracker Regiment', bear: 'Wind-up Teddy', dragon: 'Ice Dragon', rival: 'The Black Sleigh' },
@@ -68,7 +67,6 @@
         sleighOverHintHtml: '按 <kbd>R</kbd> 或按鈕再飛一晚。',
         sleighAgain: '再飛一晚',
         sleighLeave: '離開全螢幕',
-        sleighTime: '時間',
         sleighStage: '地區',
         sleighStages: ['鄉間', '森林小村', '小鎮', '城市', '黎明市中心'],
         sleighBosses: { snowman: '巨型雪人', nutcracker: '胡桃鉗士兵隊', bear: '發條泰迪熊', dragon: '冰龍', rival: '黑色雪橇' },
@@ -99,7 +97,7 @@
     const skyCanvas = document.getElementById('sky'), sky = skyCanvas.getContext('2d');
     const glCanvas = document.getElementById('stage');
     const hudCanvas = document.getElementById('hud'), hud = hudCanvas.getContext('2d');
-    const dom = { score: document.getElementById('score'), clock: document.getElementById('clock'), stage: document.getElementById('stage-no'),
+    const dom = { score: document.getElementById('score'), stage: document.getElementById('stage-no'),
         pause: document.getElementById('sleigh-pause'), menu: document.getElementById('sleigh-menu') };
     const coarse = window.matchMedia('(pointer: coarse)').matches;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -495,8 +493,8 @@
         });
         hud.globalAlpha = 1;
         drawHealth(k);
-        // Full screen hides the page's readouts: the district and the night's clock go
-        // under the score, which makes room for the pause button.
+        // Full screen hides the page's readouts: the district goes under the score, which
+        // makes room for the pause button.
         const right = full ? width - 58 : width - 16 * k;
         hud.textAlign = 'right';
         hud.font = `700 ${Math.round(11 * k)}px system-ui, "Noto Sans TC", sans-serif`; hud.fillStyle = 'rgba(244,234,214,.75)'; hud.fillText(t('score'), right, 20 * k);
@@ -504,7 +502,7 @@
         hud.strokeText(AC.format.score(run.score), right, 44 * k); hud.fillStyle = '#ffe9b0'; hud.fillText(AC.format.score(run.score), right, 44 * k);
         if (full) {
             hud.font = `700 ${Math.max(10, Math.round(11 * k))}px system-ui, sans-serif`; hud.fillStyle = 'rgba(244,234,214,.75)';
-            hud.fillText((run.stage + 1) + ' / 5 · ' + clockText(), right, 44 * k + 14);
+            hud.fillText(t('sleighStage') + ' ' + (run.stage + 1) + ' / 5', right, 44 * k + 14);
         }
         hud.textAlign = 'center';
         drawBossBar();
@@ -727,13 +725,8 @@
             if (f.x < 0) f.x += 1; else if (f.x > 1) f.x -= 1;
         });
     }
-    function clockText() {
-        const minutes = 22 * 60 + Math.floor(S.progress(run) * 48) * 10;
-        return String(Math.floor(minutes / 60) % 24).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
-    }
     function updateHud() {
         dom.score.textContent = AC.format.score(run.score);
-        dom.clock.textContent = clockText();
         dom.stage.textContent = (run.stage + 1) + ' / 5';
     }
 

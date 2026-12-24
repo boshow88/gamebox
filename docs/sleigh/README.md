@@ -39,10 +39,13 @@ back glows pink and the heart beside the bar swells. A present landing on a
 boss makes it flash white, recoil and shudder (`BOSS_HIT`), harder for a harder hit,
 and its bar keeps the lost piece pale for a moment before it drains. Phones play full screen: from a run's start the stage covers the page in the
 phone's own orientation (the browser's bars hidden where it allows), with a pause
-button in the top right and the district and clock under the score. The pause menu
+button in the top right and the district under the score. The pause menu
 offers restart, sound and leaving full screen; Back leaves it too, pausing, and
-resuming or flying again returns to it. A narrow view still spans `MIN_ACROSS` from
-side to side by seeing more above and below.
+resuming or flying again returns to it. Every screen sees as much as the computer's
+stage does (`AREA` in `js/games/sleigh/gl.js`), shaped to its own: a wide phone sees
+more across and less up and down, a tall one the other way round (up to `MAX_FOV`).
+The night has no clock on screen: the sky tells the time, darkest at dusk and
+brightening toward dawn.
 A night is five stages (countryside, forest village, town, city, downtown at dawn),
 each `TRAVEL` (60 s) of delivering followed by a boss that stays until beaten. The sleigh
 has a health bar (`HP`): each knock takes `DAMAGE` by what did it, bigger things more

@@ -609,7 +609,7 @@
         run.buildings = []; run.pillars = []; run.decor = []; run.throwers = []; run.hazards = []; run.hearts = []; run.lock = null;
         run.built = run.z + 20; run.nextGate = run.built; run.ringAt = run.time + 3;
     }
-    // How far through the night, 0 at dusk to 1 at dawn (for the clock and the sky).
+    // How far through the night, 0 at dusk to 1 at dawn (for the sky).
     function progress(run) {
         var within = run.phase === 'travel' ? 0.65 * Math.min(1, run.phaseTime / TRAVEL) : run.phase === 'boss' ? 0.65 + 0.35 * Math.min(1, run.bossTime / 30) : 1;
         return Math.min(1, (run.stage + within) / STAGES.length);
