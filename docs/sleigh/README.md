@@ -188,10 +188,9 @@ into the canvas alpha too, so they show as themselves over the sky canvas. Three
 flight mark, lock ring, edge glow and map, warnings, popups). Model sizes match the
 collision shapes in the simulation. The player's rules are in the page's How to play.
 
-On a local server or a `file://` page the control row also has a debug box: start
-at any stage or boss, or straight at the dragon's second bar (`jumpTo`), and an
-invincible toggle (`run.god`: hits still
-knock, but cost no health). A run that used either is not recorded.
+The simulation keeps two debugging aids for the checks (the page has none): `jumpTo`
+starts a run at any stage or boss, or straight at the dragon's second bar, and
+`run.god` makes the sleigh invincible (hits still knock, but cost no health).
 
 The game is released. Its best scores (id `sleigh`) sync like any arcade game's;
 test scores from before they synced, under `sleigh-dev`, stay on the device
@@ -223,7 +222,7 @@ teddy's wall coming alone, the dragon's two bars, its slashes flying at where th
 steering only a little and only until close, its beam swinging after the sleigh,
 throwers clinging to pines, spires, towers and masts,
 weak points, a beaten boss's attacks vanishing, rings timed the same at every stage
-speed, the debug start and invincibility), that the band rises with the rooftops, no
+speed, `jumpTo` and invincibility), that the band rises with the rooftops, no
 height above them is much safer (threat measured with the sleigh parked) and there is
 always a way out at human speed, that every boss can be beaten and the ice dragon
 presses hardest on its second bar (its first harder than the black sleigh but less
@@ -238,6 +237,5 @@ middle) print only those. Boss pressure swings a fair bit between seeds: tune it
 more (`--seeds=N`), on just the fights in question (`--only=`, the dragon's bars as
 `dragon 1` and `dragon 2`).
 
-To try a later stage or boss in the browser, open `games/sleigh.html` from a local
-server (or as a file): the debug box in the control row picks where the night starts
-and can make the sleigh invincible. Such runs are never recorded.
+In the browser every night starts from the beginning; later stages and bosses are
+reached through `jumpTo` in the checks.

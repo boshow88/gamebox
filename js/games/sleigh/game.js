@@ -46,10 +46,6 @@
         sleighBlocked: 'Blocked',
         sleighBeam: 'Ice beam!',
         sleighVolley: 'Presents incoming!',
-        sleighDebug: 'Debug',
-        sleighDebugNormal: 'From the start',
-        sleighDebugBar: name => `${name} (second bar)`,
-        sleighDebugGod: 'Invincible',
         sleighNoGl: 'This browser cannot show 3D graphics, so Sleigh Express cannot run here.',
         sleighCanvasLabel: 'Sleigh Express play field',
         sleighHelp1Html: 'The sleigh flies toward the pointer; keep it in the middle to hold course. On a phone, drag to steer and tap anywhere to throw (with another finger while steering); on a keyboard, <kbd>WASD</kbd>. The frame in the lower right shows where you are in the sky.',
@@ -87,10 +83,6 @@
         sleighBlocked: '被擋住了',
         sleighBeam: '冰光束！',
         sleighVolley: '小心禮物！',
-        sleighDebug: '除錯',
-        sleighDebugNormal: '從頭開始',
-        sleighDebugBar: name => `${name}（第二條血）`,
-        sleighDebugGod: '無敵',
         sleighNoGl: '這個瀏覽器無法顯示 3D 畫面，所以沒辦法玩雪橇快遞。',
         sleighCanvasLabel: '雪橇快遞遊戲畫面',
         sleighHelp1Html: '游標指向哪裡，雪橇就往哪裡飛；放在畫面中央就保持不動。手機用拖動轉向、點畫面射出（轉向時用另一指點），鍵盤用 <kbd>WASD</kbd>。右下角的小框顯示你在天空中的位置。',
@@ -795,36 +787,10 @@
         }
         return null;
     }
-    // Debugging aids (start at a later stage or boss, invincible) are dev surface:
-    // offered only on a local server or a file:// page, and such runs are not recorded.
-    const devHost = !window.location || ['localhost', '127.0.0.1', ''].includes(window.location.hostname);
-    const debug = { start: '', god: false, used: false };
-    function buildDebug() {
-        const box = document.createElement('div'); box.className = 'sleigh-debug';
-        const label = document.createElement('span'); label.className = 'sleigh-debug-label';
-        const select = document.createElement('select'); select.id = 'sleigh-debug-start';
-        const god = document.createElement('button'); god.type = 'button'; god.className = 'btn toggle'; god.setAttribute('aria-pressed', 'false');
-        select.addEventListener('change', () => { debug.start = select.value; });
-        god.addEventListener('click', () => { debug.god = !debug.god; god.setAttribute('aria-pressed', String(debug.god)); god.classList.toggle('active', debug.god); });
-        box.append(label, select, god);
-        document.querySelector('.control-row').prepend(box);
-        return () => {
-            label.textContent = t('sleighDebug'); god.textContent = t('sleighDebugGod');
-            const stages = tx('sleighStages'), names = tx('sleighBosses');
-            const options = [['', t('sleighDebugNormal')]];
-            for (let n = 1; n < 5; n++) options.push(['stage:' + n, stages[n]]);
-            B.order.forEach((k, n) => options.push(['boss:' + n, names[k]]));
-            options.push(['boss:4:2', tx('sleighDebugBar')(names.dragon)]);
-            select.replaceChildren(...options.map(([value, text]) => { const o = document.createElement('option'); o.value = value; o.textContent = text; o.selected = value === debug.start; return o; }));
-        };
-    }
     function startRun() {
         enterFull();
         startedAt = performance.now();
-        debug.used = !!debug.start || debug.god;
-        if (debug.start) { const [kind, n, bar] = debug.start.split(':'); S.jumpTo(run, Number(n), kind === 'boss', Number(bar) || 1); }
-        run.god = debug.god;
-        if (!(debug.start && debug.start.startsWith('boss'))) { banner = { text: tx('sleighStages')[run.stage], color: '#eaf2ff', t: 0, life: 2.6 }; sound('stage'); }
+        banner = { text: tx('sleighStages')[run.stage], color: '#eaf2ff', t: 0, life: 2.6 }; sound('stage');
     }
     function init() {
         fit();
@@ -836,10 +802,8 @@
             update, render, reset,
             onStart: startRun,
             onResume: enterFull,
-            canRecord: () => !debug.used,
             overlayContent,
         });
-        const relabelDebug = devHost ? buildDebug() : () => {};
         if (!view) document.getElementById('overlay-btn').disabled = true;
         // Mouse: the pointer's place on the stage is the stick. Touch: the first finger down
         // steers by dragging from where it went down (full deflection at `reach`), and a
@@ -891,7 +855,7 @@
         ['fullscreenchange', 'webkitfullscreenchange'].forEach(n => document.addEventListener(n, () => { if (full && !inBrowserFull()) shell.pause(); }));
         function relabel() {
             glCanvas.setAttribute('aria-label', t('sleighCanvasLabel'));
-            relabelDebug(); relabelSound(); updateHud(); render();
+            relabelSound(); updateHud(); render();
         }
         AC.i18n.subscribe(relabel);
         relabel();

@@ -775,8 +775,8 @@ fails if a game page stops loading the shell or loses its topbar.
 
 The launcher adds its own extras on top: `css/christmas.css` (accent and
 background, snow on the card edges) and `js/christmas.js` (falling snow and the
-`#christmas-entry` greeting banner). The banner links to no game. Christmas needs
-no account and never navigates automatically.
+`#christmas-entry` greeting banner). The whole banner is one link to Sleigh Express.
+Christmas needs no account and never navigates automatically.
 
 To add a holiday, add a row to `SEASONS` (`lights: true` for the light string) and
 its rules to `css/seasonal.css`, keyed on `.season-<id>`. Setting localStorage
