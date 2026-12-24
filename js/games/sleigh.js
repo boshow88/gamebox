@@ -306,7 +306,8 @@
         run.hazards.forEach(h => {
             const size = h.hz || h.r || 0, t = when(h.z - size, h.z + size, h.vz);
             if (t > THREAT_AHEAD) return;
-            const hx = h.homing && h.z - run.z <= h.commit ? h.x + h.vx * t : h.x, hy = h.homing && h.z - run.z <= h.commit ? h.y + h.vy * t : h.y;
+            // A wisp where it will be; a thrown snowball on the line it is settling into.
+            const hx = h.homing && h.z - run.z <= h.commit ? h.x + h.vx * t : h.lane ? h.lane[0] : h.x, hy = h.homing && h.z - run.z <= h.commit ? h.y + h.vy * t : h.lane ? h.lane[1] : h.y;
             const hit = h.shape === 'sphere' ? Math.hypot(Math.max(0, Math.abs(hx - x) - hw), Math.max(0, Math.abs(hy - y) - hh)) < h.r
                 : Math.abs(hx - x) < h.hx + hw && Math.abs(hy - y) < h.hy + hh;
             if (hit) mark([hx, hy, h.z], h.r || Math.max(h.hx, h.hy), t);
@@ -552,6 +553,7 @@
     // What each boss throws sounds like what it is.
     const THROWS = {
         snowballs() { whoosh(0.09, 250, 900, 0.45); kick(90, 0.12, 0.3); },
+        snowball() { whoosh(0.035, 500, 1500, 0.22); },
         row() { kick(78, 0.16); later(110, () => snare(0.07)); later(220, () => snare(0.05)); },
         aimed() { A.tone(540, 0.09, { type: 'triangle', slideTo: 260, volume: 0.07 }); clack(0.05); },
         blocks() { for (let i = 0; i < 6; i++) later(Math.random() * 240, () => clack(0.05)); },

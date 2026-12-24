@@ -838,7 +838,10 @@ blockers are few; birds and aircraft carry most of the dodging (a share of them,
 the district's `aimed`, come straight at where the sleigh is as they appear, so flying
 on without dodging never lasts; flocks fly at the sleigh rather than hang still; murmurations, great clouds of starlings, have to be
 flown around and skeins, long lines of geese, over or under), and the village, with
-nothing tall to weave around, has the most birds.
+nothing tall to weave around, has the most birds. From the forest on, people on roofs,
+at high-rise windows and up giant pines (the district's `throwers` chance) each throw
+one snowball as the sleigh comes into view, roughly at it but well spread
+(`THROW_SPREAD`); it arcs into its line within `THROW_SETTLE` and then flies straight.
 
 Aiming is automatic and needs no steering, so the pointer is only for dodging: a
 present flies straight to the ring's target unless something hard is in the way
@@ -910,12 +913,10 @@ A shot is judged against the lock from the previous step, the one on screen.
 
 `js/games/sleigh-models.js` builds the low-poly models and `js/games/sleigh-gl.js`
 draws them with hand-written WebGL like Tangle and Unshackle: one buffer per
-building, pillar and block column, per-fragment fog that fades into the sky, a
-blended shadow, and a beaten boss bursting into blocks of its colours. See-through
+building, pillar and block column, per-fragment fog that fades into the sky, and a
+beaten boss bursting into blocks of its colours. See-through
 things that can stand against the empty sky (smoke, the beam, wisp trails) blend
-into the canvas alpha too, so they show as themselves over the sky canvas. The
-shadow falls well ahead of the sleigh (`shadowPoint`), since straight down is out of
-view. Three stacked canvases make up the stage: `#sky` (2D sky, stars, moon, hills),
+into the canvas alpha too, so they show as themselves over the sky canvas. Three stacked canvases make up the stage: `#sky` (2D sky, stars, moon, hills),
 `#stage` (WebGL, transparent where empty) and `#hud` (2D hearts, score, boss bar,
 flight mark, lock ring, edge glow and map, warnings, popups). Model sizes match the
 collision shapes in the simulation. The player's rules are in the page's How to play.

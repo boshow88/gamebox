@@ -328,6 +328,23 @@
     function wisp() { return new Mesh().sphere(0, 0, 0, 1, '#7ff6ff', 1, null, null, 10, 7).sphere(0, 0, -0.35, 0.55, '#ffffff', 1, null, null, 8, 5); }
     // The dragon's beam: a unit-long tube along z, stretched between mouth and sleigh.
     function beam(color) { return new Mesh().tube(0, 0, -0.5, 0.5, 1, 1, 12, color || '#8ff3ff', 1); }
+    // Someone out on a roof, at a window or up a tree with a snowball, about 2.2 tall,
+    // facing −z: arm up holding it (`thrown` false) or swung forward after the throw.
+    const COATS = ['#c8333b', '#2f7d4f', '#3f6fc8', '#d9902f'];
+    function person(coat, thrown) {
+        const m = new Mesh(), c = COATS[coat % COATS.length], s = 1.2;
+        const box = (a, b, color, glow) => m.box(a[0] * s, a[1] * s, a[2] * s, b[0] * s, b[1] * s, b[2] * s, color, glow);
+        [-1, 1].forEach(k => box([k * 0.04, 0, -0.14], [k * 0.22, 0.72, 0.14], '#2a2f3d'));
+        box([-0.3, 0.72, -0.2], [0.3, 1.36, 0.2], c);
+        box([-0.17, 1.38, -0.17], [0.17, 1.7, 0.17], '#f2d2b6');
+        box([-0.19, 1.64, -0.19], [0.19, 1.82, 0.19], '#f4f1ea');
+        box([-0.07, 1.82, -0.07], [0.07, 1.94, 0.07], '#f4f1ea');
+        box([-0.42, 0.86, -0.1], [-0.3, 1.32, 0.1], c);
+        if (thrown) box([0.3, 1.16, -0.56], [0.42, 1.3, 0.06], c);
+        else { box([0.3, 1.26, -0.1], [0.42, 1.78, 0.1], c); m.sphere(0.36 * s, 1.9 * s, 0, 0.16 * s, '#ffffff', 0.2, null, null, 7, 5); }
+        return m;
+    }
+    function ledge() { return new Mesh().box(-0.8, -0.18, -0.55, 0.8, 0, 0.45, '#8d8a93').box(-0.8, 0, -0.55, 0.8, 0.5, -0.47, '#6f6c78'); }
     // A thin glowing ring of radius 1 facing along z (the beam's targeting rings).
     function ring(color) {
         const m = new Mesh();
@@ -477,7 +494,7 @@
     window.SleighModels = {
         Mesh, building, pillar, sleigh: () => sleigh(SANTA), sleighFront: () => sleigh(SANTA, false),
         birds: () => Object.fromEntries(Object.entries(BIRDS).map(([k, b]) => [k, { base: b.base, body: b.body(), wing: b.wing() }])),
-        plane, jet, balloon, blimp, snowball, coal, icicle, wisp, beam, ring, heart, stack, soldier: () => nutcracker(new Mesh(), 0, false),
+        plane, jet, balloon, blimp, snowball, coal, icicle, wisp, beam, ring, person, ledge, heart, stack, soldier: () => nutcracker(new Mesh(), 0, false),
         blocks: () => TOYS.map(toyBlock),
         bosses: () => ({ snowman: snowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss() }),
         dragonWing, weakPoint, SNOW,

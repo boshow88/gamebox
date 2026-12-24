@@ -167,7 +167,7 @@
                 }
                 balls.forEach(function (p) { run.hazards.push(projectile(b, 'snowball', p.x, p.y, b.z - 8, run.speed - 24, p.r)); });
                 events.push({ type: 'throw', what: 'snowballs' });
-                b.attackAt = b.time + ramp(b, 1.8, 1.25);
+                b.attackAt = b.time + ramp(b, 1.65, 1.15);
             },
         },
         // Stage 2: the captain drums while rows of giant nutcracker soldiers march down the

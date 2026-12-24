@@ -62,7 +62,8 @@
     function bossPoints(stage, bossTime) { return stageScale(stage) * (500 + Math.round(150 * clamp(1 - (bossTime - 15) / 60, 0, 1))); }
     var COLORS = ['#8a4a42', '#4a6a7e', '#6a578a', '#3a6d5e', '#9a7a48', '#7a4a6a', '#4a5c8c', '#8a6040'];
 
-    // Per stage: speed, the share of flying things aimed at the sleigh, how far the band
+    // Per stage: speed, the share of flying things aimed at the sleigh, the chance of a
+    // snowball thrower on each house or giant pine, how far the band
     // rises over its rooftops (the city and downtown
     // fly high over tall blocks, as if the ground fell away), buildings per chunk and
     // their mix, trees, pillar groups, how often each obstacle appears ([min, max]
@@ -71,13 +72,13 @@
     var STAGES = [
         { id: 'country', speed: 18, aimed: 0.08, lift: 0, houses: 4, mix: [['cottage', 1]], trees: 7, smoke: 0, hearts: 1,
             hazards: { sparrows: [0.35, 0.55], owl: [0.75, 1.15], geese: [1.1, 1.6], murmuration: [3.5, 5], skein: [4.5, 6.5] } },
-        { id: 'forest', speed: 20, aimed: 0.09, lift: 1, houses: 3, mix: [['cottage', 0.8], ['townhouse', 0.2]], trees: 14, smoke: 0.06, hearts: 1,
+        { id: 'forest', speed: 20, aimed: 0.09, throwers: 0.08, lift: 1, houses: 3, mix: [['cottage', 0.8], ['townhouse', 0.2]], trees: 14, smoke: 0.06, hearts: 1,
             pillars: { kinds: ['tree'], every: [55, 80], count: [1, 2] }, hazards: { sparrows: [0.5, 0.75], owl: [1, 1.5], geese: [1.25, 1.85], murmuration: [4.5, 6.5], skein: [5, 7] } },
-        { id: 'town', speed: 22.5, aimed: 0.1, lift: 3, houses: 6, mix: [['townhouse', 0.45], ['apartment', 0.3], ['cottage', 0.25]], trees: 6, smoke: 0.07, hearts: 2, eave: [7, 9],
+        { id: 'town', speed: 22.5, aimed: 0.1, throwers: 0.09, lift: 3, houses: 6, mix: [['townhouse', 0.45], ['apartment', 0.3], ['cottage', 0.25]], trees: 6, smoke: 0.07, hearts: 2, eave: [7, 9],
             pillars: { kinds: ['spire', 'spire', 'tree'], every: [55, 80], count: [1, 2] }, hazards: { sparrows: [0.6, 0.9], owl: [1.55, 2.3], geese: [1.1, 1.7], plane: [1.25, 1.85], balloon: [2.15, 3], murmuration: [5, 7], skein: [5.5, 7.5] } },
-        { id: 'city', speed: 24.5, aimed: 0.11, lift: 13, houses: 7, mix: [['apartment', 0.75], ['townhouse', 0.25]], trees: 2, smoke: 0.07, hearts: 2, eave: [14.5, 19.5],
+        { id: 'city', speed: 24.5, aimed: 0.11, throwers: 0.1, lift: 13, houses: 7, mix: [['apartment', 0.75], ['townhouse', 0.25]], trees: 2, smoke: 0.07, hearts: 2, eave: [14.5, 19.5],
             pillars: { kinds: ['tower', 'tower', 'mast'], every: [50, 75], count: [1, 2] }, hazards: { sparrows: [0.6, 0.9], owl: [1.55, 2.3], geese: [1, 1.45], plane: [0.95, 1.4], jet: [1.7, 2.4], blimp: [2.15, 3], murmuration: [5, 7] } },
-        { id: 'downtown', speed: 27, aimed: 0.12, lift: 19, houses: 7, mix: [['apartment', 0.85], ['townhouse', 0.15]], trees: 1, smoke: 0.07, hearts: 1, eave: [20.5, 25.5],
+        { id: 'downtown', speed: 27, aimed: 0.12, throwers: 0.13, lift: 19, houses: 7, mix: [['apartment', 0.85], ['townhouse', 0.15]], trees: 1, smoke: 0.07, hearts: 1, eave: [20.5, 25.5],
             pillars: { kinds: ['tower', 'tower', 'mast'], every: [45, 70], count: [1, 2] }, hazards: { crows: [0.5, 0.78], geese: [0.88, 1.28], plane: [0.8, 1.15], jet: [1.4, 2], blimp: [1.85, 2.55], balloon: [2.15, 2.75], murmuration: [4.5, 6.5] } },
     ];
     function band(run) { return [Y_MIN + run.lift, Y_MAX + run.lift]; }
@@ -152,6 +153,34 @@
             i++;
         }
     }
+    // From the forest on, now and then someone waits on a roof, at a high-rise window
+    // (on a little ledge) or up a giant pine (the district's `throwers` chance each) to
+    // throw a snowball as the sleigh comes into view. Only those near the route.
+    function placeThrower(run, stage, b, tree) {
+        var r = run.rng;
+        if (!stage.throwers || r() >= stage.throwers) return;
+        var t = { coat: Math.floor(r() * 4), thrown: false, at: 0, ledge: false };
+        if (tree) { var side = tree.x > 0 ? -1 : 1; t.x = tree.x + side * 1.8; t.y = tree.top * range(r, 0.3, 0.5); t.z = tree.z - 1.2; }
+        else if (b.roof === 'flat' && r() < 0.6) { t.x = range(r, b.x0 + 0.8, b.x1 - 0.8); t.y = b.eave * range(r, 0.45, 0.9); t.z = b.z0 - 0.4; t.ledge = true; }
+        else { t.x = range(r, b.x0 + 0.8, b.x1 - 0.8); t.y = roofAt(b, t.x); t.z = b.z0 + 1; }
+        if (Math.abs(t.x) <= X_MAX + 6) run.throwers.push(t);
+    }
+    // A thrower lets fly as the sleigh comes within THROW_AT: roughly at it, anywhere within
+    // THROW_SPREAD of it, arriving in about THROW_TIME. The snowball arcs into its line in
+    // the first THROW_SETTLE seconds, then flies straight down the route like everything else.
+    var THROW_AT = 90, THROW_SPREAD = [7, 5], THROW_TIME = 2.4, THROW_SETTLE = 0.6, THROW_R = 0.8;
+    function throwSnowballs(run, events) {
+        var r = run.rng, b = band(run);
+        run.throwers.forEach(function (t) {
+            if (t.thrown || t.z - run.z > THROW_AT) return;
+            t.thrown = true; t.at = run.time;
+            // One found already close (a new district, or during a fight) keeps still.
+            if (run.phase !== 'travel' || t.z - run.z < THROW_AT - 20) return;
+            var from = [t.x, t.y + 2], lane = [clamp(run.x + range(r, -THROW_SPREAD[0], THROW_SPREAD[0]), -X_MAX - 1, X_MAX + 1), clamp(run.y + range(r, -THROW_SPREAD[1], THROW_SPREAD[1]), b[0], b[1] + 1)];
+            run.hazards.push({ kind: 'snowball', shape: 'sphere', x: from[0], y: from[1], z: t.z - 0.6, vz: run.speed - (t.z - run.z) / THROW_TIME, r: THROW_R, spin: r() * 6, from: from, lane: lane, age: 0 });
+            events.push({ type: 'throw', what: 'snowball' });
+        });
+    }
     // Which layout a chunk gets: the current stage's district, or, where the sleigh will
     // reach it after the stage's travel time is up, the boss's field: open snowfield, or
     // the district again for a boss that fights over it.
@@ -164,8 +193,10 @@
                 run.nextGate = z0 + range(r, stage.pillars.every[0], stage.pillars.every[1]);
             }
             for (var k = 0, placed = 0; k < stage.houses * 3 && placed < stage.houses; k++) {
-                if (placeBuilding(run, pick(r, stage.mix), stage, range(r, -FIELD, FIELD), z0 + range(r, 0, CHUNK - 2))) placed++;
+                var house = placeBuilding(run, pick(r, stage.mix), stage, range(r, -FIELD, FIELD), z0 + range(r, 0, CHUNK - 2));
+                if (house) { placed++; placeThrower(run, stage, house); }
             }
+            run.pillars.forEach(function (p) { if (p.kind === 'tree' && p.z >= z0 && p.z < z0 + CHUNK) placeThrower(run, stage, null, p); });
         }
         var trees = open ? 4 : stage.trees;
         for (var t = 0; t < trees; t++) {
@@ -186,18 +217,6 @@
         run.buildings.forEach(function (b) { y = Math.max(y, heightUnder(b, x - 0.2, x + 0.2, z - 0.2, z + 0.2)); });
         return y;
     }
-    // Where the sleigh's shadow falls. The light is low, behind and a little to one side,
-    // so the shadow lands well ahead, about 2.4 × the sleigh's height: straight down is
-    // out of the first-person view.
-    var SHADOW_DX = 0.4, SHADOW_DZ = 2.4;
-    function shadowPoint(run) {
-        for (var t = 0; t < 45; t += 0.4) {
-            var x = run.x + SHADOW_DX * t, z = run.z + 1 + SHADOW_DZ * t, ground = surfaceBelow(run, x, z);
-            if (run.y - t <= ground) return [x, ground, z];
-        }
-        return [run.x + SHADOW_DX * run.y, 0, run.z + 1 + SHADOW_DZ * run.y];
-    }
-
     // ---------------- Obstacles ----------------
     // Nothing solid within the given half-extents (plus a little room) around (x, y, z).
     function spotFree(run, x, y, z, rx, ry, rz) {
@@ -278,7 +297,7 @@
             x: 0, y: 14, vx: 0, vy: 0, tx: 0, ty: 14, bounce: 0, stun: 0, invuln: 0, cooldown: 0, reload: 0, misses: 0, hp: HP,
             score: 0, delivered: 0, perfect: 0, rainbow: 0, bossesDown: 0, hits: 0, shots: 0, flown: 0,
             built: 20, nextGate: 0, lock: null, late: null, shownUntil: 0, ringAt: 3, nextGift: 0, aimRng: mulberry32((seed ^ 0x5bd1e995) >>> 0),
-            buildings: [], pillars: [], decor: [], gifts: [], hearts: [], hazards: [], spawnAt: {}, heartAt: [] };
+            buildings: [], pillars: [], decor: [], throwers: [], gifts: [], hearts: [], hazards: [], spawnAt: {}, heartAt: [] };
         startStage(run);
         return run;
     }
@@ -425,13 +444,22 @@
         }
 
         spawn(run);
+        throwSnowballs(run, events);
         var cut = run.z - BEHIND;
+        run.throwers = run.throwers.filter(function (t) { return t.z > cut; });
         run.buildings = run.buildings.filter(function (b) { return b.z1 > cut; });
         run.pillars = run.pillars.filter(function (p) { return p.z + p.half > cut; });
         run.decor = run.decor.filter(function (d) { return d.z > cut; });
         run.hearts = run.hearts.filter(function (h) { return h.z > cut; });
         run.hazards.forEach(function (h) {
             h.z += h.vz * dt;
+            // A thrown snowball arcs from the thrower into its line, then holds it.
+            if (h.lane) {
+                h.age += dt;
+                var e = Math.min(1, h.age / THROW_SETTLE), ease = 1 - (1 - e) * (1 - e);
+                h.x = h.from[0] + (h.lane[0] - h.from[0]) * ease;
+                h.y = h.from[1] + (h.lane[1] - h.from[1]) * ease + 1.5 * Math.sin(Math.PI * e);
+            }
             // A wisp steers after the sleigh, then flies straight once it is close.
             if (h.homing) {
                 if (h.z - run.z > h.commit) {
@@ -519,7 +547,7 @@
         run.y = run.ty = 14 + run.lift;
         startStage(run);
         if (boss) run.phaseTime = TRAVEL - 0.5;
-        run.buildings = []; run.pillars = []; run.decor = []; run.hazards = []; run.hearts = []; run.lock = null;
+        run.buildings = []; run.pillars = []; run.decor = []; run.throwers = []; run.hazards = []; run.hearts = []; run.lock = null;
         run.built = run.z + 20; run.nextGate = run.built; run.ringAt = run.time + 3;
     }
     // How far through the night, 0 at dusk to 1 at dawn (for the clock and the sky).
@@ -528,11 +556,11 @@
         return Math.min(1, (run.stage + within) / STAGES.length);
     }
 
-    var api = { create: create, step: step, progress: progress, jumpTo: jumpTo, band: band, untilPerfect: untilPerfect, heightUnder: heightUnder, pillarHalfAt: pillarHalfAt, surfaceBelow: surfaceBelow, shadowPoint: shadowPoint,
+    var api = { create: create, step: step, progress: progress, jumpTo: jumpTo, band: band, untilPerfect: untilPerfect, heightUnder: heightUnder, pillarHalfAt: pillarHalfAt, surfaceBelow: surfaceBelow,
         roofAt: roofAt, muzzle: muzzle, hazardHits: hazardHits, blockedAt: blockedAt, deliveryPoints: deliveryPoints, secondPoints: secondPoints, bossPoints: bossPoints, stageScale: stageScale, stages: STAGES,
         constants: { TRAVEL: TRAVEL, X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, DRIFT: DRIFT, ACCEL: ACCEL, HALF_W: HALF_W, HALF_H: HALF_H, BACK: BACK, FRONT: FRONT, HP: HP,
             COOLDOWN: COOLDOWN, MISS_COOLDOWN: MISS_COOLDOWN, MISS_MAX: MISS_MAX, CHIMNEY: CHIMNEY, CHIMNEY_H: CHIMNEY_H, SMOKE_R: SMOKE_R,
-            LEAD: LEAD, PERFECT_DZ: PERFECT_DZ, RING_SIDE: RING_SIDE, RING_GAP: RING_GAP, AHEAD: AHEAD } };
+            LEAD: LEAD, THROW_SETTLE: THROW_SETTLE, PERFECT_DZ: PERFECT_DZ, RING_SIDE: RING_SIDE, RING_GAP: RING_GAP, AHEAD: AHEAD } };
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.SleighWorld = api;
 })(typeof window !== 'undefined' ? window : this);

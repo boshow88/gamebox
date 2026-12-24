@@ -91,11 +91,6 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
         }
         const Mesh = M.Mesh;
         const ground = new Mesh().quad([-300, 0, 0], [300, 0, 0], [300, 0, 420], [-300, 0, 420], M.SNOW, 0, 0, [0, 1, 0]);
-        const shadow = new Mesh();
-        for (let i = 0; i < 16; i++) {
-            const a = i / 16 * Math.PI * 2, b = (i + 1) / 16 * Math.PI * 2;
-            shadow.tri([0, 0, 0], [Math.cos(a) * 1.3, 0, Math.sin(a) * 2.7], [Math.cos(b) * 1.3, 0, Math.sin(b) * 2.7], '#0b1020', 0, 0, [0, 1, 0]);
-        }
         const tree = new Mesh().box(-0.18, 0, -0.18, 0.18, 0.7, 0.18, '#5a3d28').cone(0, 0.6, 0, 1.4, 3.3, 7, '#1f4d3a').cone(0, 2.2, 0, 1.0, 4.3, 7, '#24573f').cone(0, 3.4, 0, 0.5, 4.4, 7, M.SNOW);
         const gifts = ['#d6453f', '#3e9a63', '#4f7bd9', '#c9852f'].map(c => upload(new Mesh().box(-0.28, -0.28, -0.28, 0.28, 0.28, 0.28, c)
             .box(-0.07, -0.3, -0.3, 0.07, 0.3, 0.3, '#f4d77c').box(-0.3, -0.3, -0.07, 0.3, 0.3, 0.07, '#f4d77c')));
@@ -104,8 +99,9 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
         const rivalGift = upload(new Mesh().box(-1, -1, -1, 1, 1, 1, '#4a2f6e', 0.25)
             .box(-0.26, -1.06, -1.06, 0.26, 1.06, 1.06, '#e3be6a', 0.5).box(-1.06, -1.06, -0.26, 1.06, 1.06, 0.26, '#e3be6a', 0.5));
         const birds = M.birds(), up = {
-            ground: upload(ground), shadow: upload(shadow), tree: upload(tree), sleigh: upload(M.sleigh()), sleighFront: upload(M.sleighFront()),
+            ground: upload(ground), tree: upload(tree), sleigh: upload(M.sleigh()), sleighFront: upload(M.sleighFront()),
             wisp: upload(M.wisp()), beam: upload(M.beam()), shaft: upload(M.beam('#d4bdff')), ring: upload(M.ring('#bff9ff')),
+            people: [false, true].map(thrown => [0, 1, 2, 3].map(c => upload(M.person(c, thrown)))), ledge: upload(M.ledge()),
             plane: upload(M.plane()), jet: upload(M.jet()), blimp: upload(M.blimp()), balloons: [0, 1, 2].map(i => upload(M.balloon(i))),
             snowball: upload(M.snowball()), coal: upload(M.coal()), icicle: upload(M.icicle()), soldier: upload(M.soldier()), heart: upload(M.heart()),
             wing: upload(M.dragonWing()), weakOn: upload(M.weakPoint('#ffd54a', 1)), weakOff: upload(M.weakPoint('#3a3f55', 0.2)),
@@ -235,6 +231,11 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                 draw(buildingOf(b), null, b.lit ? 1 : 0);
                 b.chimneys.forEach(c => { if (c.smoke) smoky.push(c); });
             });
+            // Snowball throwers: arm up until they throw, then follow through for a moment.
+            run.throwers.forEach(t => {
+                if (t.ledge) draw(up.ledge, model([t.x, t.y, t.z]));
+                draw(up.people[t.thrown && run.time - t.at < 0.7 ? 1 : 0][t.coat], model([t.x, t.y + (t.thrown && run.time - t.at < 0.25 ? 0.15 : 0), t.z]));
+            });
             run.hearts.forEach(h => draw(up.heart, model([h.x, h.y + Math.sin(time * 3 + h.x) * 0.25, h.z], time * 2)));
             stackOf = cached(stacks, run.hazards.filter(h => h.kind === 'stack' || h.kind === 'rail'), h => M.stack(h.kind === 'rail' ? { seed: h.seed, hy: h.hx } : h));
             // While the camera shows Santa, whatever sits right on the sleigh (what hit it)
@@ -261,17 +262,11 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                 if (d.life > 0) draw(d.mesh, model(d.p, d.r[0], d.r[1], 0, d.s * Math.min(1, d.life / 0.6)));
                 return d.life > 0;
             });
-            // The sleigh's shadow on whatever roof or ground it falls on (S.shadowPoint).
-            // Blending keeps the canvas's own alpha, so the sky canvas never shows through.
-            gl.enable(gl.BLEND);
-            gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
-            gl.depthMask(false);
-            gl.uniform1f(uni.uAlpha, 0.5);
-            const sp = S.shadowPoint(run);
-            draw(up.shadow, model([sp[0], sp[1] + 0.08, sp[2]]));
             // See-through things that may stand against the empty sky: these also build up
             // the canvas's alpha, so they show as themselves over the sky canvas rather
             // than adding light to it.
+            gl.enable(gl.BLEND);
+            gl.depthMask(false);
             gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
             // Smoke columns: about as wide as the part that hurts (SMOKE_R), grey and half
             // see-through all the way up, so a column up the whole sky does not wall off the view.
