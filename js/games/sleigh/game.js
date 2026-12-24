@@ -426,6 +426,25 @@
         hud.fillStyle = '#ff5a4f'; hud.beginPath(); hud.moveTo(s.x, s.y - 15); hud.lineTo(s.x - 13, s.y + 8); hud.lineTo(s.x + 13, s.y + 8); hud.closePath(); hud.fill();
         hud.fillStyle = '#fff'; hud.font = '900 13px system-ui, sans-serif'; hud.textAlign = 'center'; hud.fillText('!', s.x, s.y + 6);
     }
+    // A slash's cut lingers a moment in the sleigh's plane after its blade has passed (its
+    // `trail`): a bright line across the view, drawn MARK_AHEAD along like the other marks,
+    // fading as the moment ends. Being on it then still hurts.
+    function drawCuts() {
+        run.hazards.forEach(h => {
+            if (h.shape !== 'line' || !h.trail) return;
+            const span = h.trail + 2 * h.hz + K.FRONT + K.BACK, past = run.z + K.FRONT - (h.z - h.hz);
+            if (past < 0 || past > span) return;
+            const fade = 1 - past / span, z = run.z + MARK_AHEAD;
+            const p = view.project([h.x + h.ax * h.len, h.y + h.ay * h.len, z]), q = view.project([h.x - h.ax * h.len, h.y - h.ay * h.len, z]);
+            if (!p.visible || !q.visible) return;
+            hud.lineCap = 'round';
+            [[12, '#7ff6ff', 0.35], [3, '#ffffff', 0.95]].forEach(([lineWidth, color, alpha]) => {
+                hud.globalAlpha = alpha * fade; hud.strokeStyle = color; hud.lineWidth = lineWidth;
+                hud.beginPath(); hud.moveTo(p.x, p.y); hud.lineTo(q.x, q.y); hud.stroke();
+            });
+            hud.globalAlpha = 1; hud.lineCap = 'butt';
+        });
+    }
     function corners(x, y, g, color) {
         hud.strokeStyle = color; hud.lineWidth = 3;
         [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(c => {
@@ -535,7 +554,7 @@
         if (flash > 0) edgeGlow('255,45,45', 0.7 * flash / FLASH, 0.22);
         if (healGlow > 0) edgeGlow('255,140,190', 0.5 * healGlow / HEAL_GLOW, 0.3);
         if (whiteout > 0) { hud.fillStyle = `rgba(255,250,235,${(whiteout * 0.7).toFixed(3)})`; hud.fillRect(0, 0, width, height); }
-        if (shell && shell.isPlaying() && show < 0.3) { drawEdges(); drawWarnings(); drawThreats(); drawLock(); drawStick(); }
+        if (shell && shell.isPlaying() && show < 0.3) { drawEdges(); drawWarnings(); drawCuts(); drawThreats(); drawLock(); drawStick(); }
     }
     function render() {
         if (!view) return;

@@ -28,7 +28,7 @@ function danger(run, x, y, from, until, margin, early = 0) {
     for (const h of run.hazards) {
         const size = h.hz || h.r || 0, blocking = isBlocking(h);
         if (blocking && Math.abs(h.z - nextBlock) > 0.5) continue;
-        if (!meets(h.z - size, h.z + size, h.vz, blocking && early ? 0 : from, until + (blocking ? early : 0))) continue;
+        if (!meets(h.z - size, h.z + size + (h.trail || 0), h.vz, blocking && early ? 0 : from, until + (blocking ? early : 0))) continue;
         // A slash's blade, along its line.
         if (h.shape === 'line') {
             const cx = x - h.x, cy = y - h.y;
@@ -222,7 +222,7 @@ function hitNow(run, box, near) {
 // What lies in the sleigh's slab of the route right now (everything else cannot hit it).
 function slab(run) {
     const z0 = run.z - C.BACK - 3, z1 = run.z + C.FRONT + 3;
-    return { hazards: run.hazards.filter(h => h.z + (h.hz || h.r) >= z0 && h.z - (h.hz || h.r) <= z1),
+    return { hazards: run.hazards.filter(h => h.z + (h.hz || h.r) + (h.trail || 0) >= z0 && h.z - (h.hz || h.r) <= z1),
         pillars: run.pillars.filter(p => p.z + p.half >= z0 && p.z - p.half <= z1), buildings: run.buildings.filter(b => b.z1 >= z0 && b.z0 <= z1) };
 }
 
@@ -968,6 +968,10 @@ function setUp(seed, minZ = 60) {
     assert(twisters.length >= 3 && slashes.every(s => twisters.every(t => s.to <= t.from || t.to <= s.from)), 'Slashes and twisters never share the way');
     const { h } = all[0], box = (x, y) => ({ x0: x - C.HALF_W, x1: x + C.HALF_W, y0: y - C.HALF_H, y1: y + C.HALF_H, z0: h.z - 0.2, z1: h.z + 0.2 });
     assert(S.hazardHits(h, box(h.x + h.ax * 30, h.y + h.ay * 30)) && !S.hazardHits(h, box(h.x - h.ay * 1.2, h.y + h.ax * 1.2)), 'A slash hurts along its line and nowhere else');
+    // Its cut lingers SLASH_LINGER where the blade passed, then is gone.
+    const behind = dz => ({ x0: h.x - C.HALF_W, x1: h.x + C.HALF_W, y0: h.y - C.HALF_H, y1: h.y + C.HALF_H, z0: h.z + dz - C.BACK, z1: h.z + dz + C.FRONT });
+    const linger = T.SLASH_LINGER * T.SLASH_CLOSING;
+    assert(T.SLASH_LINGER >= 0.15 && S.hazardHits(h, behind(linger * 0.8)) && !S.hazardHits(h, behind(linger + h.hz + C.BACK + 0.5)), 'Its cut lingers a moment where the blade passed, then is gone');
 }
 // Its twisters: from the ground to far above the band, drifting after the sleigh across
 // only, at up to TWISTER_DRIFT and only until TWISTER_COMMIT away, then straight on.

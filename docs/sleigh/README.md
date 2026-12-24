@@ -143,7 +143,10 @@ slashes, one now and then rather than in volleys (`SLASH_EVERY`, more often on t
 first): each a thin glowing blade of ice (`SLASH_W`) flashed from a wing that flies
 down the route at a steady pace in sight all the way, closing at `SLASH_CLOSING`,
 along a line through where the sleigh was as it left, never along the way it was
-flying, and so long (`SLASH_LEN` either way) that its ends are never in view. On the
+flying, and so long (`SLASH_LEN` either way) that its ends are never in view. Its cut
+lingers `SLASH_LINGER` where the blade passed (a `trail` behind it), so crossing the
+line just after it goes by hurts too; the view shows the lingering cut as a thin bright
+line across it, drawn like the other marks. On the
 first bar slashes never share the way with twisters: they come only in the calm spells
 (`CALM`) after the last twister has passed or the lunge is back, and a twister waits
 for the last blade. On the first bar it takes turns (never two lunges

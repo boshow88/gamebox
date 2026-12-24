@@ -313,11 +313,12 @@
         return null;
     }
     // A `line` (the dragon's slash, a flat blade) is `w` thick and `len` either way from
-    // (x, y) along (ax, ay); it hits what its middle line passes within w of.
+    // (x, y) along (ax, ay); it hits what its middle line passes within w of, from the
+    // blade back over its `trail` (the cut lingering where it passed).
     function hazardHits(h, box) {
         if (h.shape === 'sphere') return boxSphere(box, h.x, h.y, h.z, h.r);
         if (h.shape === 'line') {
-            if (!overlap(box.z0, box.z1, h.z - h.hz, h.z + h.hz)) return false;
+            if (!overlap(box.z0, box.z1, h.z - h.hz, h.z + h.hz + (h.trail || 0))) return false;
             var cx = (box.x0 + box.x1) / 2 - h.x, cy = (box.y0 + box.y1) / 2 - h.y, along = cx * h.ax + cy * h.ay;
             return Math.abs(along) <= h.len && Math.abs(cx * h.ay - cy * h.ax) <= h.w + (box.x1 - box.x0) / 2;
         }
