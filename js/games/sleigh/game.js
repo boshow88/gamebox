@@ -703,6 +703,8 @@
         else if (e.type === 'throw') sound('throw', e);
         else if (e.type === 'dead') sound('dead');
         else if (e.type === 'bossDown') {
+            // Past this boss: the next district, or after the dragon, dawn.
+            reach(2 * B.order.indexOf(e.kind) + 2);
             view.explode(e.kind, e.at, run.speed);
             e.debris.slice(0, 40).forEach(p => burst(p, '#ffe7b0', 6));
             whiteout = 0.6;
@@ -800,10 +802,11 @@
     }
     // Where the night starts: any point already reached, in the order they come: each
     // district, then its boss (POINTS). The REACHED record (kept and synced beside the
-    // bests) counts them: reaching a boss unlocks starting at it, beating it the next
-    // district. A night started anywhere but the very beginning (`runFrom` > 0) is not
-    // recorded as a best. The choice is offered on the start, results and pause screens;
-    // while paused it applies to the next restart.
+    // bests) counts them up to the furthest reached, and 11 once the dragon falls (dawn),
+    // so it also tells how far the night has been cleared: reaching a boss unlocks
+    // starting at it, beating it the next district. A night started anywhere but the
+    // very beginning (`runFrom` > 0) is not recorded as a best. The choice is offered on
+    // the start, results and pause screens; while paused it applies to the next restart.
     const REACHED = 'reached';
     const POINTS = S.stages.flatMap((s, i) => [{ stage: i, boss: false }, { stage: i, boss: true }]);
     let startFrom = Number(AC.prefs.get(GAME_ID).start) || 0, runFrom = 0, overlayState = 'idle';

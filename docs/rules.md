@@ -1086,7 +1086,8 @@ pause screens let you step through them in the order you meet them (‹ / ›, o
 on a keyboard) and start there with full health; a boss start goes straight into its
 fight. From the pause screen the choice applies when you restart. A night that starts
 anywhere but the very beginning scores as usual but is **not counted as your Best**.
-The points you have reached sync across devices when you are signed in.
+The points you have reached sync across devices when you are signed in, and **My
+records** shows how far you have got (the last district passed or boss beaten).
 
 ### Tuning
 

@@ -212,7 +212,10 @@
             recSolvedUnit: 'solved', recFastest: 'Best', recPieces: '{n} pieces',
             recSandbag: 'Sandbag', recVersus: 'Versus CPU', recFastestWin: 'Fastest win', recRounds: '{n} rounds',
             recordScore: 'High score',
-            sleighRecReached: 'Starting points reached (of 10)',
+            sleighRecProgress: 'Furthest',
+            sleighRecPassed: 'Passed {name}',
+            sleighRecBeat: 'Beat {name}',
+            sleighPoints: ['Countryside', 'Giant Snowman', 'Forest village', 'Nutcracker Regiment', 'Town', 'Wind-up Teddy', 'City', 'The Black Sleigh', 'Downtown at dawn', 'Ice Dragon'],
             recordPlace: 'Best place',
             recTotal: 'Best total',
             recSpin: 'Best spin',
@@ -389,7 +392,10 @@
             recSolvedUnit: '題', recFastest: '最快', recPieces: '{n} 件',
             recSandbag: '沙包', recVersus: '對戰電腦', recFastestWin: '最快獲勝', recRounds: '{n} 回合',
             recordScore: '最高分',
-            sleighRecReached: '已解鎖出發點（共 10 個）',
+            sleighRecProgress: '最遠進度',
+            sleighRecPassed: '通過{name}',
+            sleighRecBeat: '打倒{name}',
+            sleighPoints: ['鄉間', '巨型雪人', '森林小村', '胡桃鉗士兵隊', '小鎮', '發條泰迪熊', '城市', '黑色雪橇', '黎明市中心', '冰龍'],
             recordPlace: '最佳名次',
             recTotal: '最高總傷害',
             recSpin: '最佳單轉',
@@ -1149,13 +1155,17 @@
     function tFb(k) { var s = t(k); return s === k ? k.replace(/^pzrec_/, '') : s; }   // t() with a raw-id fallback for any schema key that has no string yet
 
     // Per-game record schema: ordered groups, each { title (i18n key), match(key)→bool,
-    // label(key)→text, compact? }. The ONE place that describes a game's record layout.
+    // label(key)→text, value(number)→text?, compact? }. The ONE place that describes a
+    // game's record layout.
     var REC_SCHEMA = {
-        // Sleigh Express: its high score, and how many starting points it has reached
-        // (each district and its boss, in order; where a night may start).
+        // Sleigh Express: its high score, and how far it has got. `reached` counts the
+        // points met in order (each district, then its boss) up to the furthest reached,
+        // 11 being dawn after the Ice Dragon: so 2 reached the snowman, having passed the
+        // countryside, and 11 beat the dragon.
         'sleigh': [
             { title: null, match: function (k) { return k === 'default'; }, label: function () { return t('recordScore'); } },
-            { title: null, match: function (k) { return k === 'reached'; }, label: function () { return t('sleighRecReached'); } },
+            { title: null, match: function (k) { return k === 'reached'; }, label: function () { return t('sleighRecProgress'); },
+                value: function (v) { var i = Math.min(v, 11) - 2, names = t('sleighPoints'); return i < 0 ? '—' : t(i % 2 ? 'sleighRecBeat' : 'sleighRecPassed').replace('{name}', names[i]); } },
         ],
         'trash-toss': [
             { title: 'ttRecCpu', match: function (k) { return k.indexOf('cpu-') === 0; }, label: function (k) { var p = k.split('-'); return t(p[1] === 'arena' ? 'ttRecArena' : p[1] === 'living' ? 'ttRecLiving' : p[1] === 'construction' ? 'ttRecConstruction' : p[1] === 'park' ? 'ttRecPark' : 'ttRecOffice') + ' · ' + diffLabel(p[2]); } },
@@ -1181,7 +1191,7 @@
         schema.forEach(function (grp) {
             var mk = keys.filter(function (m) { return !used[m] && grp.match(m); }).sort(byKey);
             mk.forEach(function (m) { used[m] = 1; });
-            if (mk.length) groups.push({ title: grp.title, compact: !!grp.compact, lines: mk.map(function (m) { return { k: grp.label(m), v: best[m].toLocaleString() }; }) });
+            if (mk.length) groups.push({ title: grp.title, compact: !!grp.compact, lines: mk.map(function (m) { return { k: grp.label(m), v: grp.value ? grp.value(best[m]) : best[m].toLocaleString() }; }) });
         });
         var rest = keys.filter(function (m) { return !used[m]; });   // keys matching no group → trailing generic group (never hide anything)
         if (rest.length) groups.push(genericGroup(best, rest, g.id));

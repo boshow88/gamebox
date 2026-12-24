@@ -209,8 +209,11 @@ The player's rules are in [docs/rules.md](../rules.md#sleigh-express).
 A night can start at any of ten points, in the order they are met: each district, then
 its boss (`POINTS` in `js/games/sleigh/game.js`). Reaching a point (a boss arriving,
 or a district starting after its predecessor's boss falls) raises the `reached` record
-to it (`AC.scores.raise`, kept in `best.reached` beside the high score, so it syncs
-across devices and merges by the higher). The start, results and pause screens offer
+to it, and beating the dragon raises it to 11, dawn (`AC.scores.raise`, kept in
+`best.reached` beside the high score, so it syncs across devices and merges by the
+higher). The launcher's records show it as how far the night has been cleared:
+"Passed Downtown at dawn" (the dragon reached) or "Beat Ice Dragon". The start,
+results and pause screens offer
 every point reached so far as a stepper (‹ name ›, or ←/→ on a keyboard) over a row
 of dots, round for districts and diamonds for bosses, the reached ones brighter; the
 choice is remembered in the game's prefs as `start`. While paused it applies to the
