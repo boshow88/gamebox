@@ -759,12 +759,19 @@ mobile scroll cue and brief finished-cake pause; detailed mechanics live in
 
 ## Seasonal decoration
 
-`season()` in `js/shell-core.js` names the holiday for a date (device local
-calendar) from its `SEASONS` table; today only Christmas, December 24 and 25.
+`season()` in `js/shell-core.js` names the holiday on at a moment (device local
+clock) from its `SEASONS` table, where each season runs every year from `from` up to
+(not including) `to`, given as `[month, day, hour, minute]`; a window may cross the
+new year. Today only Christmas, from 04:00 on December 23 to 04:00 on December 26.
 Every game page and the launcher load `shell-core.js`, so one check decides for the
-whole site. On a season's days it adds `season-<id>` to `<html>`, loads
-`css/seasonal.css` and hangs a light string across the top of the page; on other
-days nothing is loaded. Midnight, tab return and `pageshow` re-check the date.
+whole site. While a season is on it adds `season-<id>` to `<html>`, loads
+`css/seasonal.css` and hangs a light string across the top of the page; otherwise
+nothing is loaded. The page checks again just past the next start or end of any
+season (`seasonDelay`, at least daily), on tab return and on `pageshow`.
+
+A page may wear a season of its own whenever no holiday is on, by naming it on its
+root element: `<html data-default-season="christmas">` (Sleigh Express does). A
+holiday that is on always wins over the page's default.
 
 Game pages are decorated only in their chrome: the light string and a Santa hat on
 the topbar game icon. Falling snow and colour changes stay off game pages, where
@@ -778,10 +785,10 @@ background, snow on the card edges) and `js/christmas.js` (falling snow and the
 `#christmas-entry` greeting banner). The whole banner is one link to Sleigh Express.
 Christmas needs no account and never navigates automatically.
 
-To add a holiday, add a row to `SEASONS` (`lights: true` for the light string) and
-its rules to `css/seasonal.css`, keyed on `.season-<id>`. Setting localStorage
-`gamebox:season-preview` to a season id shows it on any date, for testing only
-(see [DEBUG.md](DEBUG.md#seasonal-checks)).
+To add a holiday, add a row to `SEASONS` (its `from` and `to`, `lights: true` for
+the light string) and its rules to `css/seasonal.css`, keyed on `.season-<id>`.
+Setting localStorage `gamebox:season-preview` to a season id shows it at any time,
+for testing only (see [DEBUG.md](DEBUG.md#seasonal-checks)).
 
 ## Sleigh Express
 

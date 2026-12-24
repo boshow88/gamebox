@@ -710,7 +710,8 @@ site, different browsers and different devices have independent marker storage.
 node tools/season-check.js
 ```
 
-The season check covers the Dec 24-25 window, the preview flag and that every game
+The season check covers the Christmas window (04:00 Dec 23 to 04:00 Dec 26), the
+next re-check time, a page's default season, the preview flag and that every game
 page and the launcher load the shared shell.
 
 To preview the decoration on another date, run this in the browser console on any

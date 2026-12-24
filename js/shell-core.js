@@ -348,23 +348,52 @@
     function clamp(value, min, max) { return Math.min(max, Math.max(min, value)); }
 
     // -----------------------------------------------------------------
-    // Seasons — date-based decoration shared by the launcher and every game page.
-    // On a listed day (device local calendar) <html> gets `season-<id>`,
-    // css/seasonal.css is loaded and, if the season has lights, a light string hangs
-    // across the top of the page. Nothing is loaded on other days. A new holiday is
-    // one more row in SEASONS plus its rules in css/seasonal.css.
-    // localStorage 'gamebox:season-preview' = '<id>' shows that season on any date.
+    // Seasons — time-window decoration shared by the launcher and every game page.
+    // Each season runs from `from` up to (not including) `to`, as [month, day, hour,
+    // minute] on the device's local clock, every year; a window may cross the new year.
+    // While one runs <html> gets `season-<id>`, css/seasonal.css is loaded and, if the
+    // season has lights, a light string hangs across the top of the page. Nothing is
+    // loaded otherwise. A new holiday is one more row in SEASONS plus its rules in
+    // css/seasonal.css. A page may name a season to wear when no holiday is on:
+    // <html data-default-season="<id>">.
+    // localStorage 'gamebox:season-preview' = '<id>' shows that season at any time.
     // -----------------------------------------------------------------
-    const SEASONS = [{ id: 'christmas', month: 12, days: [24, 25], lights: true }];
+    const SEASONS = [{ id: 'christmas', from: [12, 23, 4, 0], to: [12, 26, 4, 0], lights: true }];
     const SEASON_PREVIEW_KEY = 'gamebox:season-preview';
+    // The season's window that starts in `year`: [start, end).
+    function seasonWindow(s, year) {
+        const at = (y, p) => new Date(y, p[0] - 1, p[1], p[2] || 0, p[3] || 0);
+        const start = at(year, s.from), end = at(year, s.to);
+        return [start, end > start ? end : at(year + 1, s.to)];
+    }
     function season(date) {
         const d = date || new Date();
-        const today = SEASONS.find(s => d.getMonth() + 1 === s.month && s.days.includes(d.getDate()));
-        if (today) return today.id;
+        const now = SEASONS.find(s => [d.getFullYear() - 1, d.getFullYear()].some(y => { const w = seasonWindow(s, y); return d >= w[0] && d < w[1]; }));
+        if (now) return now.id;
         try {
             const preview = localStorage.getItem(SEASON_PREVIEW_KEY);
             return SEASONS.some(s => s.id === preview) ? preview : null;
         } catch (e) { return null; }
+    }
+    // The season a page wears: the holiday on now, else the page's own default if it
+    // names a known season.
+    function seasonFor(date, fallback) {
+        return season(date) || (SEASONS.some(s => s.id === fallback) ? fallback : null);
+    }
+    // The next moment any season starts or ends after `date`.
+    function nextSeasonChange(date) {
+        const d = date || new Date();
+        let next = null;
+        SEASONS.forEach(s => [d.getFullYear() - 1, d.getFullYear(), d.getFullYear() + 1].forEach(y => {
+            seasonWindow(s, y).forEach(t => { if (t > d && (!next || t < next)) next = t; });
+        }));
+        return next;
+    }
+    // How long to wait before checking the season again: just past its next change,
+    // and at least once a day.
+    function seasonDelay(date) {
+        const d = date || new Date(), next = nextSeasonChange(d);
+        return Math.max(50, Math.min(next ? next - d + 50 : Infinity, 86400000));
     }
     function seasonLights() {
         const garland = document.createElement('div');
@@ -394,7 +423,7 @@
         }
         function apply() {
             clearTimeout(timer);
-            const next = season();
+            const next = seasonFor(new Date(), document.documentElement.dataset.defaultSeason);
             if (next !== current) {
                 if (current) document.documentElement.classList.remove('season-' + current);
                 if (garland) { garland.remove(); garland = null; }
@@ -409,8 +438,7 @@
                     } else hang();
                 }
             }
-            const now = new Date();
-            timer = setTimeout(apply, new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now + 50);
+            timer = setTimeout(apply, seasonDelay());
         }
         whenParsed(apply);
         document.addEventListener('visibilitychange', () => { if (!document.hidden) apply(); });
@@ -418,5 +446,5 @@
     }
     if (typeof document !== 'undefined') decorateSeason();
 
-    global.GameBoxCore = { storage, whenParsed, createAudio, createIcons, createI18n, toast, rng, clamp, season };
+    global.GameBoxCore = { storage, whenParsed, createAudio, createIcons, createI18n, toast, rng, clamp, season, seasonFor, nextSeasonChange, seasonDelay };
 })(window);

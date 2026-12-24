@@ -12,7 +12,6 @@
         + '<rect x="27" y="72" width="10" height="8" rx="2" fill="#7a5236"/><path d="m32 0 2.4 5 5.4.6-4 3.7 1.1 5.4L32 12l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6Z" fill="#ffd45c"/>'
         + '<g class="christmas-tree-lights"><circle cx="28" cy="26" r="2.4" fill="#ff5f5f"/><circle cx="38" cy="38" r="2.4" fill="#6cb6ff"/><circle cx="22" cy="46" r="2.4" fill="#ffd45c"/>'
         + '<circle cx="42" cy="56" r="2.4" fill="#ff5f5f"/><circle cx="26" cy="62" r="2.4" fill="#62d98f"/><circle cx="34" cy="50" r="2.4" fill="#ffd45c"/></g></svg>';
-    function midnightDelay(date) { return Math.max(50, new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getTime() - date.getTime() + 50); }
     function snow(root) {
         var layer = document.createElement('div'); layer.className = 'christmas-snow'; layer.setAttribute('aria-hidden', 'true');
         if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) for (var i = 0; i < 42; i++) {
@@ -30,7 +29,7 @@
     function create(options) {
         var root = document.getElementById('christmas-entry');
         var now = options.now || function () { return new Date(); };
-        var midnight = null, undoSnow = null;
+        var change = null, undoSnow = null;
         function render() {
             var on = window.GameBoxCore.season(now()) === 'christmas';
             if (on && !undoSnow) undoSnow = snow(document.body);
@@ -50,7 +49,8 @@
             link.append(text, art);
             root.append(link);
         }
-        function refresh() { clearTimeout(midnight); render(); midnight = setTimeout(refresh, midnightDelay(now())); }
+        // Checked again just past the season's next start or end.
+        function refresh() { clearTimeout(change); render(); change = setTimeout(refresh, window.GameBoxCore.seasonDelay(now())); }
         function visible() { if (document.visibilityState !== 'hidden') refresh(); }
         function stored(event) { if (!event.key || event.key === 'gamebox:season-preview') render(); }
         document.addEventListener('visibilitychange', visible);
@@ -58,7 +58,7 @@
         window.addEventListener('storage', stored);
         refresh();
         return { refreshLocale: render,
-            destroy: function () { clearTimeout(midnight); if (undoSnow) undoSnow(); undoSnow = null; document.removeEventListener('visibilitychange', visible); window.removeEventListener('pageshow', visible); window.removeEventListener('storage', stored); if (root) { root.hidden = true; root.replaceChildren(); } },
+            destroy: function () { clearTimeout(change); if (undoSnow) undoSnow(); undoSnow = null; document.removeEventListener('visibilitychange', visible); window.removeEventListener('pageshow', visible); window.removeEventListener('storage', stored); if (root) { root.hidden = true; root.replaceChildren(); } },
         };
     }
     window.GameBoxChristmas = { create: create };
