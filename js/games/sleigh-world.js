@@ -68,16 +68,16 @@
     // seconds), hearts and smoking chimneys.
     // The village has nothing tall to weave around, so it has the most birds of all.
     var STAGES = [
-        { id: 'country', speed: 16, lift: 0, houses: 4, mix: [['cottage', 1]], trees: 7, smoke: 0, hearts: 1,
-            hazards: { sparrows: [0.35, 0.55], owl: [0.75, 1.15], geese: [1.1, 1.6] } },
-        { id: 'forest', speed: 18, lift: 1, houses: 3, mix: [['cottage', 0.8], ['townhouse', 0.2]], trees: 14, smoke: 0.06, hearts: 1,
-            pillars: { kinds: ['tree'], every: [55, 80], count: [1, 2] }, hazards: { sparrows: [0.5, 0.75], owl: [1, 1.5], geese: [1.25, 1.85] } },
-        { id: 'town', speed: 20, lift: 3, houses: 6, mix: [['townhouse', 0.45], ['apartment', 0.3], ['cottage', 0.25]], trees: 6, smoke: 0.07, hearts: 2, eave: [7, 9],
-            pillars: { kinds: ['spire', 'spire', 'tree'], every: [55, 80], count: [1, 2] }, hazards: { sparrows: [0.6, 0.9], owl: [1.55, 2.3], geese: [1.1, 1.7], plane: [1.25, 1.85], balloon: [2.15, 3] } },
-        { id: 'city', speed: 22, lift: 13, houses: 7, mix: [['apartment', 0.75], ['townhouse', 0.25]], trees: 2, smoke: 0.07, hearts: 2, eave: [14.5, 19.5],
-            pillars: { kinds: ['tower', 'tower', 'mast'], every: [50, 75], count: [1, 2] }, hazards: { sparrows: [0.6, 0.9], owl: [1.55, 2.3], geese: [1, 1.45], plane: [0.95, 1.4], jet: [1.7, 2.4], blimp: [2.15, 3] } },
-        { id: 'downtown', speed: 24, lift: 19, houses: 7, mix: [['apartment', 0.85], ['townhouse', 0.15]], trees: 1, smoke: 0.07, hearts: 1, eave: [20.5, 25.5],
-            pillars: { kinds: ['tower', 'tower', 'mast'], every: [45, 70], count: [1, 2] }, hazards: { crows: [0.5, 0.78], geese: [0.88, 1.28], plane: [0.8, 1.15], jet: [1.4, 2], blimp: [1.85, 2.55], balloon: [2.15, 2.75] } },
+        { id: 'country', speed: 18, lift: 0, houses: 4, mix: [['cottage', 1]], trees: 7, smoke: 0, hearts: 1,
+            hazards: { sparrows: [0.35, 0.55], owl: [0.75, 1.15], geese: [1.1, 1.6], murmuration: [3.5, 5], skein: [4.5, 6.5] } },
+        { id: 'forest', speed: 20, lift: 1, houses: 3, mix: [['cottage', 0.8], ['townhouse', 0.2]], trees: 14, smoke: 0.06, hearts: 1,
+            pillars: { kinds: ['tree'], every: [55, 80], count: [1, 2] }, hazards: { sparrows: [0.5, 0.75], owl: [1, 1.5], geese: [1.25, 1.85], murmuration: [4.5, 6.5], skein: [5, 7] } },
+        { id: 'town', speed: 22.5, lift: 3, houses: 6, mix: [['townhouse', 0.45], ['apartment', 0.3], ['cottage', 0.25]], trees: 6, smoke: 0.07, hearts: 2, eave: [7, 9],
+            pillars: { kinds: ['spire', 'spire', 'tree'], every: [55, 80], count: [1, 2] }, hazards: { sparrows: [0.6, 0.9], owl: [1.55, 2.3], geese: [1.1, 1.7], plane: [1.25, 1.85], balloon: [2.15, 3], murmuration: [5, 7], skein: [5.5, 7.5] } },
+        { id: 'city', speed: 24.5, lift: 13, houses: 7, mix: [['apartment', 0.75], ['townhouse', 0.25]], trees: 2, smoke: 0.07, hearts: 2, eave: [14.5, 19.5],
+            pillars: { kinds: ['tower', 'tower', 'mast'], every: [50, 75], count: [1, 2] }, hazards: { sparrows: [0.6, 0.9], owl: [1.55, 2.3], geese: [1, 1.45], plane: [0.95, 1.4], jet: [1.7, 2.4], blimp: [2.15, 3], murmuration: [5, 7] } },
+        { id: 'downtown', speed: 27, lift: 19, houses: 7, mix: [['apartment', 0.85], ['townhouse', 0.15]], trees: 1, smoke: 0.07, hearts: 1, eave: [20.5, 25.5],
+            pillars: { kinds: ['tower', 'tower', 'mast'], every: [45, 70], count: [1, 2] }, hazards: { crows: [0.5, 0.78], geese: [0.88, 1.28], plane: [0.8, 1.15], jet: [1.4, 2], blimp: [1.85, 2.55], balloon: [2.15, 2.75], murmuration: [4.5, 6.5] } },
     ];
     function band(run) { return [Y_MIN + run.lift, Y_MAX + run.lift]; }
 
@@ -219,6 +219,20 @@
         else if (kind === 'geese') {
             var gx = airX(run, r, 5), gy = airY(run, r, 3, 0.6);
             for (var g = 0; g < 7; g++) { var row = Math.ceil(g / 2), s = g % 2 ? 1 : -1; list.push({ kind: 'goose', shape: 'sphere', x: gx + s * row * 1.5, y: gy, z: z + row * 1.4, vz: -14, r: 0.6, phase: r() * 6 }); }
+        }
+        // A great cloud of starlings (crows downtown) flying at the sleigh: too thick to
+        // slip through, so it has to be flown around.
+        else if (kind === 'murmuration') {
+            var bird = run.stage === 4 ? 'crow' : 'sparrow', mx = airX(run, r, 6.5), my = airY(run, r, 3, 2.6), m = 24 + Math.floor(r() * 9), drift = -range(r, 4, 8);
+            for (var j = 0; j < m; j++) {
+                var a = range(r, 0, Math.PI * 2), d = Math.sqrt(r());
+                list.push({ kind: bird, shape: 'sphere', x: mx + Math.cos(a) * d * 6.5, y: my + Math.sin(a) * d * 2.6, z: z + range(r, -3, 3), vz: drift, r: bird === 'crow' ? 0.55 : 0.45, phase: r() * 6 });
+            }
+        }
+        // A long skein of geese, nearly level: over or under it, or round the end.
+        else if (kind === 'skein') {
+            var kx = airX(run, r, 9), ky = airY(run, r, 3, 0.6);
+            for (var q = 0; q < 13; q++) { var rank = Math.ceil(q / 2), side = q % 2 ? 1 : -1; list.push({ kind: 'goose', shape: 'sphere', x: kx + side * rank * 1.5, y: ky + rank * 0.15, z: z + rank * 1.4, vz: -14, r: 0.6, phase: r() * 6 }); }
         }
         else if (kind === 'plane') list.push({ kind: 'plane', shape: 'box', x: airX(run, r, 2.4), y: airY(run, r, 3, 0.6), z: z, vz: -36, hx: 2.4, hy: 0.6, hz: 3.2 });
         else if (kind === 'jet') list.push({ kind: 'jet', shape: 'box', x: airX(run, r, 5), y: range(r, top - 7, top + 1), z: z, vz: -24, hx: 5, hy: 1, hz: 4.5 });
@@ -452,10 +466,10 @@
                 run.score += points;
                 events.push({ type: 'deliver', at: [c.x, c.top, c.z], phase: g.phase, perfect: g.phase !== 'window', points: points, stage: run.stage });
             } else if (run.boss === lock.ref) {
-                var boss = lock.ref, down = Bosses.hit(boss, g.phase);
+                var boss = lock.ref, was = boss.hp, down = Bosses.hit(boss, g.phase);
                 if (g.phase !== 'window') run.perfect++;
                 if (g.phase === 'rainbow') run.rainbow++;
-                events.push({ type: 'bossHit', at: g.to, phase: g.phase, perfect: g.phase !== 'window', hp: boss.hp, max: boss.max });
+                events.push({ type: 'bossHit', at: g.to, phase: g.phase, perfect: g.phase !== 'window', hp: boss.hp, max: boss.max, damage: was - boss.hp });
                 if (down) {
                     var won = bossPoints(run.stage, run.bossTime);
                     run.score += won; run.bossesDown++; run.shownUntil = run.time + SHOWN;

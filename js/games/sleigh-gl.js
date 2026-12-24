@@ -62,8 +62,8 @@ void main() {
 }`;
     // Fog per fragment: the ground is a few huge triangles, so per-vertex fog would smear.
     const FS = `precision highp float; varying vec3 vCol; varying vec3 vWorld;
-uniform vec3 uFog; uniform vec3 uCam; uniform float uFogNear; uniform float uFogFar; uniform float uAlpha;
-void main() { gl_FragColor = vec4(mix(vCol, uFog, smoothstep(uFogNear, uFogFar, distance(vWorld, uCam))), uAlpha); }`;
+uniform vec3 uFog; uniform vec3 uCam; uniform float uFogNear; uniform float uFogFar; uniform float uAlpha; uniform float uFlash;
+void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogFar, distance(vWorld, uCam))), vec3(1.0), uFlash), uAlpha); }`;
 
     function create(canvas) {
         const gl = canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true });
@@ -79,7 +79,7 @@ void main() { gl_FragColor = vec4(mix(vCol, uFog, smoothstep(uFogNear, uFogFar, 
         gl.useProgram(prog);
         const attr = ['aPos', 'aNrm', 'aCol', 'aExt'].map(n => gl.getAttribLocation(prog, n));
         const uni = {};
-        ['uVP', 'uModel', 'uLit', 'uGlow', 'uCam', 'uAmb', 'uFogNear', 'uFogFar', 'uFog', 'uAlpha'].forEach(n => { uni[n] = gl.getUniformLocation(prog, n); });
+        ['uVP', 'uModel', 'uLit', 'uGlow', 'uCam', 'uAmb', 'uFogNear', 'uFogFar', 'uFog', 'uAlpha', 'uFlash'].forEach(n => { uni[n] = gl.getUniformLocation(prog, n); });
         attr.forEach(a => gl.enableVertexAttribArray(a));
         gl.enable(gl.DEPTH_TEST);
 
@@ -190,19 +190,24 @@ void main() { gl_FragColor = vec4(mix(vCol, uFog, smoothstep(uFogNear, uFogFar, 
             else if (h.kind === 'present') draw(rivalGift, model([h.x, h.y, h.z], h.spin + time * 7, time * 5, 0, h.hx));
         }
         let stackOf = null;
-        function drawBoss(b, time) {
-            const shake = b.charge === 'warn' || (b.volley && b.time < b.volley.fire) ? Math.sin(time * 60) * 0.2 : 0;
-            draw(bosses[b.kind], model([b.x + shake, b.y, b.z], 0, 0, b.kind === 'dragon' ? Math.sin(b.time * 0.45) * -0.12 : 0, b.kind === 'rival' ? B.constants.RIVAL_SCALE : 1));
+        // `hit` (1 → 0 just after a present lands): the boss flashes white, is knocked
+        // back and shudders.
+        function drawBoss(b, time, hit) {
+            const shake = (b.charge === 'warn' || (b.volley && b.time < b.volley.fire) ? Math.sin(time * 60) * 0.2 : 0) + Math.sin(time * 90) * 0.35 * hit;
+            const x = b.x + shake, y = b.y + Math.cos(time * 77) * 0.2 * hit, z = b.z + 1.6 * hit * hit;
+            gl.uniform1f(uni.uFlash, 0.7 * hit * hit);
+            draw(bosses[b.kind], model([x, y, z], 0, 0, (b.kind === 'dragon' ? Math.sin(b.time * 0.45) * -0.12 : 0) + Math.sin(time * 70) * 0.04 * hit, b.kind === 'rival' ? B.constants.RIVAL_SCALE : 1));
             if (b.kind === 'dragon') {
                 const flap = Math.sin(time * 3) * 0.45;
-                draw(up.wing, model([b.x + 2, b.y + 1, b.z], 0, 0, flap));
-                draw(up.wing, model([b.x - 2, b.y + 1, b.z], 0, 0, -flap, [-1, 1, 1]));
+                draw(up.wing, model([x + 2, y + 1, z], 0, 0, flap));
+                draw(up.wing, model([x - 2, y + 1, z], 0, 0, -flap, [-1, 1, 1]));
             }
+            gl.uniform1f(uni.uFlash, 0);
             // The bear's eyes burn red while it takes aim.
-            if (b.kind === 'bear' && b.aim) [-1, 1].forEach(s => draw(up.eye, model([b.x + s * 1.8, b.y + 20, b.z - 4.2], 0, 0, 0, 0.8 + Math.sin(time * 30) * 0.15)));
+            if (b.kind === 'bear' && b.aim) [-1, 1].forEach(s => draw(up.eye, model([x + s * 1.8, y + 20, z - 4.2], 0, 0, 0, 0.8 + Math.sin(time * 30) * 0.15)));
             b.weak.forEach((w, i) => {
                 const p = B.weakPos(b, i), lit = i === b.lit;
-                draw(lit ? up.weakOn : up.weakOff, model(p, time * 2, 0, 0, lit ? 1.15 + Math.sin(time * 10) * 0.2 : 0.7));
+                draw(lit ? up.weakOn : up.weakOff, model([p[0] + x - b.x, p[1] + y - b.y, p[2] + z - b.z], time * 2, 0, 0, lit ? 1.15 + Math.sin(time * 10) * 0.2 : 0.7));
             });
         }
 
@@ -218,6 +223,7 @@ void main() { gl_FragColor = vec4(mix(vCol, uFog, smoothstep(uFogNear, uFogFar, 
             gl.uniform1f(uni.uFogNear, 30); gl.uniform1f(uni.uFogFar, K.AHEAD - 15);
             gl.uniform1f(uni.uAlpha, 1);
             gl.uniform1f(uni.uGlow, 0);
+            gl.uniform1f(uni.uFlash, 0);
             bound = null;
 
             draw(up.ground, model([0, 0, eye[2] - 40]));
@@ -234,7 +240,7 @@ void main() { gl_FragColor = vec4(mix(vCol, uFog, smoothstep(uFogNear, uFogFar, 
             // While the camera shows Santa, whatever sits right on the sleigh (what hit it)
             // is left out so it does not hide him.
             run.hazards.forEach(h => { if (!(scene.spotlight && Math.hypot(h.x - run.x, h.y - run.y, h.z - run.z) < 4.5)) drawHazard(h, time); });
-            if (run.boss) drawBoss(run.boss, time);
+            if (run.boss) drawBoss(run.boss, time, scene.bossHit || 0);
             run.gifts.forEach(g => {
                 const k = Math.min(1, g.t / g.dur);
                 const pos = [g.from[0] + (g.to[0] - g.from[0]) * k, g.from[1] + (g.to[1] - g.from[1]) * k + Math.sin(k * Math.PI) * 0.6, g.from[2] + (g.to[2] - g.from[2]) * k];

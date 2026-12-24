@@ -809,7 +809,9 @@ On touch screens the first finger down steers and a quick tap with it throws as 
 lifts; any other finger throws the moment it touches, anywhere, so a second thumb
 times throws exactly while the first steers. The HUD shrinks on narrow stages, and
 popups are kept inside the view. A knock flashes red, shakes the view and bursts the
-lost heart; a heart won back glows pink and swells into place. Phones play full screen: from a run's start the stage covers the page in the
+lost heart; a heart won back glows pink and swells into place. A present landing on a
+boss makes it flash white, recoil and shudder (`BOSS_HIT`), shows the damage, and its
+bar keeps the lost piece pale for a moment before it drains. Phones play full screen: from a run's start the stage covers the page in the
 phone's own orientation (the browser's bars hidden where it allows), with a pause
 button in the top right and the district and clock under the score. The pause menu
 offers restart, sound and leaving full screen; Back leaves it too, pausing, and
@@ -832,8 +834,9 @@ dodging, the sleigh is hit about as often at any height above the roofs (the flo
 skimming them, is the worst) and at the band's sides as in its middle; the check
 prints both profiles. Full-height
 blockers are few; birds and aircraft carry most of the dodging (flocks fly at the
-sleigh rather than hang still), and the village, with nothing tall to weave around,
-has the most birds.
+sleigh rather than hang still; murmurations, great clouds of starlings, have to be
+flown around and skeins, long lines of geese, over or under), and the village, with
+nothing tall to weave around, has the most birds.
 
 Aiming is automatic and needs no steering, so the pointer is only for dodging: a
 present flies straight to the ring's target unless something hard is in the way
@@ -874,12 +877,12 @@ each is thrown), a scatter of blocks, block columns followed by two rails of blo
 right across the band (`RAILS_AFTER`), and a wall of separate blocks with three 2×2
 openings that never touch and never sit at the band's edge; the black sleigh, drawn and hitting
 at `RIVAL_SCALE`, races over the city, its towers and smoke still standing
-(`field: 'city'`), throws coal (closing at `COAL_CLOSING`, slower than other volleys
-since it flies closer, at `RIVAL_DIST`), releases crows, and every few seconds lines up with a
+(`field: 'city'`), throws coal in small handfuls several times a second (closing at
+`COAL_CLOSING`, slower than other volleys since it flies closer, at `RIVAL_DIST`), releases crows, and every few seconds lines up with a
 warning and either fires a stream of presents, each at where the sleigh is as
 it leaves, or, less often, charges back along the route at an unhurried
-`CHARGE_SPEED`; the ice dragon at dawn, the hardest, spits glowing icicles, sends
-wisps, and now and then takes aim for `BEAM_AIM` (cyan brackets; frost gathers in its
+`CHARGE_SPEED`; the ice dragon at dawn, the hardest, spits a steady stream of glowing
+icicles (`ICICLE_RATE` a second), sends wisps one at a time, and now and then takes aim for `BEAM_AIM` (cyan brackets; frost gathers in its
 mouth and rings run down the line, quicker and tighter as it nears) and breathes a
 turning cyan beam of ice for a few seconds that swings after the sleigh, while `SHAFTS` thinner lilac
 shafts burn where they were fixed at the warning (lilac brackets) and never move.

@@ -116,7 +116,9 @@
     // the sleigh while it takes aim and while it burns. With
     // it come SHAFTS thinner shafts of ice (SHAFT_R) whose places are fixed when the
     // warning starts; they never move.
-    var MOUTH = [0, 3.6, -9.8], BEAM_AIM = 1.8, BEAM_BURN = 2, BEAM_AIM_SPEED = 4.5, BEAM_BURN_SPEED = 3.5, ICICLE_HALF = 0.8, SHAFTS = 3, SHAFT_R = 0.9;
+    var MOUTH = [0, 3.6, -9.8], BEAM_AIM = 1.8, BEAM_BURN = 2, BEAM_AIM_SPEED = 3.2, BEAM_BURN_SPEED = 2.5, ICICLE_HALF = 0.8, SHAFTS = 3, SHAFT_R = 0.9;
+    // Icicles a second, unhurt to nearly beaten.
+    var ICICLE_RATE = [66, 110];
     function shaftSpots(run, b) {
         var spots = [];
         for (var tries = 0; spots.length < SHAFTS && tries < 60; tries++) {
@@ -287,10 +289,11 @@
                     }
                     return;
                 }
+                // Coal in small handfuls, three times as often as a big volley would come.
                 if (b.time >= b.attackAt) {
-                    scatter(run, b, 'coal', Math.round(30 + 6 * (1 - b.hp / b.max)), 1.6, COAL_CLOSING, 4.5, 7);
+                    scatter(run, b, 'coal', Math.round((30 + 6 * (1 - b.hp / b.max)) / 3), 1.6, COAL_CLOSING, 4.5, 7);
                     events.push({ type: 'throw', what: 'coal' });
-                    b.attackAt = b.time + ramp(b, 1, 0.75);
+                    b.attackAt = b.time + ramp(b, 1, 0.75) / 3;
                 }
                 if (b.time >= b.crowAt) {
                     var cx = range(b.rng, -X_MAX + 3, X_MAX - 3), cy = range(b.rng, lo(run) + 2, hi(run) - 1);
@@ -304,12 +307,12 @@
                     && box.z1 > b.z - 4 * RIVAL_SCALE && box.z0 < b.z + 3 * RIVAL_SCALE;
             },
         },
-        // Stage 5: an ice dragon over the open snowfield at dawn. Volleys of glowing
+        // Stage 5: an ice dragon over the open snowfield at dawn. A steady stream of glowing
         // icicles; now and then it hovers, takes aim at the sleigh and breathes a beam of
         // ice down the route for a few seconds, swinging after the sleigh, but slower than
         // it can fly, while thinner shafts of ice stand where it fixed them at the warning;
-        // and it sends wisps of ice that steer after the sleigh until they are close, then
-        // fly straight on.
+        // and it sends wisps of ice, one at a time, that steer after the sleigh until they
+        // are close, then fly straight on.
         dragon: {
             hp: 30, dist: 50,
             weak: [[0, -1.5, -2.2], [-7, 1.5, 0], [7, 1.5, 0], [0, 4, -6.5]],
@@ -333,19 +336,20 @@
                     events.push({ type: 'beam' });
                     return;
                 }
+                // Icicles in a steady stream, more as it tires, each anywhere across the band
+                // and a little past its edges.
                 if (b.time >= b.attackAt) {
-                    scatter(run, b, 'icicle', Math.round(50 + 10 * (1 - b.hp / b.max)), 0, 32, 4.5, 7);
-                    events.push({ type: 'throw', what: 'icicles' });
-                    b.attackAt = b.time + ramp(b, 0.9, 0.62);
+                    b.flow += dt * (ICICLE_RATE[0] + (ICICLE_RATE[1] - ICICLE_RATE[0]) * (1 - b.hp / b.max));
+                    var out = ICICLE_HALF + 0.5;
+                    for (; b.flow >= 1; b.flow--) run.hazards.push(projectile(b, 'icicle', range(b.rng, -X_MAX - out, X_MAX + out), range(b.rng, lo(run) - out, hi(run) + out), b.z - 6, run.speed - 32, 0));
+                    if (b.time >= b.tinkleAt) { events.push({ type: 'throw', what: 'icicles' }); b.tinkleAt = b.time + 0.35; }
                 }
+                // Wisps one at a time, now and then.
                 if (b.time >= b.wispAt) {
-                    var n = b.hp > b.max / 2 ? 3 : 4;
-                    for (var i = 0; i < n; i++) {
-                        run.hazards.push({ kind: 'wisp', shape: 'sphere', x: b.x + (i - (n - 1) / 2) * 5, y: b.y + 2, z: b.z - 8, vz: run.speed - 20, r: 0.9,
-                            homing: true, vx: 0, vy: 0, lat: 7.5, turn: 12, commit: 14 });
-                    }
+                    run.hazards.push({ kind: 'wisp', shape: 'sphere', x: b.x + range(b.rng, -6, 6), y: b.y + 2, z: b.z - 8, vz: run.speed - 20, r: 0.9,
+                        homing: true, vx: 0, vy: 0, lat: 7.5, turn: 12, commit: 14 });
                     events.push({ type: 'throw', what: 'wisps' });
-                    b.wispAt = b.time + ramp(b, 5, 3.5);
+                    b.wispAt = b.time + ramp(b, 1.65, 0.9) * range(b.rng, 0.6, 1.4);
                 }
             },
             // The beam along its current line, and the shafts where they stand.
@@ -363,7 +367,7 @@
         var k = KINDS[kind];
         var b = { kind: kind, hp: k.hp, max: k.hp, dist: k.dist, weak: k.weak, x: 0, y: 0, z: run.z + k.dist, rng: rng,
             time: 0, lit: -1, litAt: 0, nextLightAt: 1.2, attackAt: 2, crowAt: 4, chargeAt: 0, charge: null, target: null, lastLit: -1, aim: null, last: null,
-            row: null, rails: 0, beam: null, beamAt: 7, wispAt: 4, volley: null, specialAt: 5 };
+            row: null, rails: 0, beam: null, beamAt: 7, wispAt: 4, flow: 0, tinkleAt: 0, volley: null, specialAt: 5 };
         if (k.move) k.move(b, run, 0);
         return b;
     }

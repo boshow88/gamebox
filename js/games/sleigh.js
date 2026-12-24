@@ -116,8 +116,11 @@
     let u = 0, v = 0, drag = null, width = 900, height = 560, dpr = 1;
     // Feedback: a red flash and a shake on a knock (FLASH, QUAKE), a pink glow when a
     // heart comes back (HEAL_GLOW), and the heart itself bursting or swelling (HEART_FX).
-    const FLASH = 0.6, QUAKE = 0.45, HEAL_GLOW = 0.8, HEART_FX = 0.6, WHEEL_TIME = 0.6;
+    // A present landing on a boss: it flashes, recoils and shudders for BOSS_HIT seconds,
+    // and the lost health shows as a pale piece of its bar that drains after a moment.
+    const FLASH = 0.6, QUAKE = 0.45, HEAL_GLOW = 0.8, HEART_FX = 0.6, WHEEL_TIME = 0.6, BOSS_HIT = 0.28;
     let popups = [], sparks = [], wheels = [], banner = null, nextBanner = null, flash = 0, whiteout = 0, quake = 0, healGlow = 0, heartFx = null;
+    let bossHit = 0, barTrail = 1, barHold = 0;
     const SKY_STARS = Array.from({ length: 80 }, (_, i) => ({ x: hash(i), y: hash(i + 99) * 0.6, r: hash(i + 7) < 0.15 ? 1.5 : 0.8, ph: hash(i + 3) * 6 }));
     const FLAKES = Array.from({ length: 70 }, (_, i) => ({ x: hash(i + 500), y: hash(i + 600), r: 0.8 + hash(i + 700) * 2.2, v: 0.12 + hash(i + 800) * 0.18 }));
 
@@ -421,8 +424,10 @@
         hud.fillStyle = 'rgba(10,14,30,.7)'; rr(hud, x - 8, y - 4, w + 16, 34 * k, 9); hud.fill();
         hud.fillStyle = '#f4ead6'; hud.font = `700 ${Math.round(12 * k)}px system-ui, "Noto Sans TC", sans-serif`; hud.textAlign = 'center';
         hud.fillText(tx('sleighBosses')[b.kind], width / 2, y + 10 * k);
-        hud.fillStyle = 'rgba(255,255,255,.15)'; rr(hud, x, y + 16 * k, w, 8 * k, 4 * k); hud.fill();
-        hud.fillStyle = '#ff6b5a'; rr(hud, x, y + 16 * k, w * b.hp / b.max, 8 * k, 4 * k); hud.fill();
+        const jolt = Math.sin(run.time * 80) * 3 * bossHit / BOSS_HIT;
+        hud.fillStyle = 'rgba(255,255,255,.15)'; rr(hud, x + jolt, y + 16 * k, w, 8 * k, 4 * k); hud.fill();
+        hud.fillStyle = 'rgba(255,244,222,.9)'; rr(hud, x + jolt, y + 16 * k, w * Math.max(barTrail, b.hp / b.max), 8 * k, 4 * k); hud.fill();
+        hud.fillStyle = bossHit > 0 ? '#ffb3a8' : '#ff6b5a'; rr(hud, x + jolt, y + 16 * k, w * b.hp / b.max, 8 * k, 4 * k); hud.fill();
     }
     function drawHud() {
         hud.clearRect(0, 0, width, height);
@@ -509,7 +514,7 @@
         drawSky(pal);
         view.render({ run, time: run.time, fog: pal.horizon.map(n => n / 255), ambient: [0.4 + pal.dawn * 0.2, 0.44 + pal.dawn * 0.12, 0.58],
             blink: run.invuln > 0 && !run.over && Math.floor(run.time * 14) % 2 === 1, bob: reduced ? 0 : Math.sin(run.time * 4) * 0.08,
-            firstPerson: show < 0.3, deerDrop: DEER_DROP, spotlight: 0.4 * smooth(0.3, 1, show) });
+            firstPerson: show < 0.3, deerDrop: DEER_DROP, spotlight: 0.4 * smooth(0.3, 1, show), bossHit: reduced ? 0 : bossHit / BOSS_HIT });
         drawHud();
     }
 
@@ -551,7 +556,7 @@
         aimed() { A.tone(540, 0.09, { type: 'triangle', slideTo: 260, volume: 0.07 }); clack(0.05); },
         blocks() { for (let i = 0; i < 6; i++) later(Math.random() * 240, () => clack(0.05)); },
         present() { A.tone(1250, 0.07, { type: 'square', slideTo: 480, volume: 0.035, filter: { type: 'lowpass', freq: 3000 } }); },
-        coal() { A.noise(0.3, { volume: 0.04, filter: { type: 'highpass', freq: 2600 } }); whoosh(0.05, 200, 700, 0.3); },
+        coal() { A.noise(0.25, { volume: 0.022, filter: { type: 'highpass', freq: 2600 } }); whoosh(0.03, 200, 700, 0.25); },
         crows() { [0, 170].forEach(ms => later(ms, () => A.tone(640, 0.13, { type: 'sawtooth', slideTo: 470, volume: 0.04, filter: { type: 'lowpass', freq: 1600 } }))); },
         icicles() { for (let i = 0; i < 4; i++) later(i * 45, () => A.tone(2200 + Math.random() * 1600, 0.12, { type: 'sine', volume: 0.025 })); },
         wisps() { A.tone(900, 0.7, { type: 'sine', slideTo: 1500, detune: 25, attack: 0.25, volume: 0.04 }); },
@@ -631,7 +636,9 @@
             burst(e.at, '#eef3fa', 8);
         } else if (e.type === 'bossHit') {
             graded(e, 16, 18);
+            popup('-' + e.damage, e.at, '#ffe1d6', 15 + e.damage * 3, -6);
             burst(e.at, '#ffd77a', 22); sound('bossHit', e);
+            bossHit = BOSS_HIT; barHold = 0.35; quake = Math.max(quake, 0.12);
         } else if (e.type === 'whoosh') sound('whoosh');
         else if (e.type === 'throw') sound('throw', e);
         else if (e.type === 'dead') sound('dead');
@@ -660,6 +667,9 @@
         sparks.forEach(p => { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 240 * dt; });
         sparks = sparks.filter(p => p.life > 0);
         wheels.forEach(w => { w.t += dt; }); wheels = wheels.filter(w => w.t < WHEEL_TIME);
+        bossHit = Math.max(0, bossHit - dt);
+        const life = run.boss ? run.boss.hp / run.boss.max : 1;
+        if ((barHold -= dt) <= 0 || barTrail < life) barTrail = Math.max(life, barTrail - dt * 0.8);
         popups.forEach(p => { p.t += dt; }); popups = popups.filter(p => p.t < p.max);
         if (banner) { banner.t += dt; if (banner.t > banner.life) banner = null; }
         // The next stage is announced once the boss-defeated banner has had its moment.
@@ -714,6 +724,7 @@
         S.step(run, 0, {});
         ended = false; endedFor = 0; fireQueued = false; u = 0; v = 0; drag = null; keysHeld = false; show = 0; showUntil = -1; wasShowing = false;
         popups = []; sparks = []; wheels = []; banner = null; nextBanner = null; flash = 0; whiteout = 0; quake = 0; healGlow = 0; heartFx = null;
+        bossHit = 0; barTrail = 1; barHold = 0;
         updateHud();
     }
     function queueFire() { if (view && shell.isPlaying() && performance.now() - startedAt > 200) fireQueued = true; }
