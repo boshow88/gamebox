@@ -4,7 +4,7 @@ A 3D first-person flight over five Christmas districts, each ending in a boss.
 
 ```text
 games/sleigh.html            Page: canvases, overlay, full-screen pause menu, How to play
-js/games/sleigh/world.js     Simulation: stages, hearts, rings, obstacles, scoring (no DOM)
+js/games/sleigh/world.js     Simulation: stages, health, rings, obstacles, scoring (no DOM)
 js/games/sleigh/bosses.js    The five bosses: weak points and attacks (no DOM)
 js/games/sleigh/models.js    Low-poly models (houses, birds, aircraft, people, bosses)
 js/games/sleigh/gl.js        WebGL renderer (fog, see-through effects, boss debris)
@@ -33,8 +33,9 @@ side of the view and a small map in the lower right show the edges of the flying
 On touch screens the first finger down steers and a quick tap with it throws as it
 lifts; any other finger throws the moment it touches, anywhere, so a second thumb
 times throws exactly while the first steers. The HUD shrinks on narrow stages, and
-popups are kept inside the view. A knock flashes red, shakes the view and bursts the
-lost heart; a heart won back glows pink and swells into place. A present landing on a
+popups are kept inside the view. A knock flashes red, shakes the view and jolts the
+health bar, which keeps the lost piece pale for a moment before it drains; health won
+back glows pink and the heart beside the bar swells. A present landing on a
 boss makes it flash white, recoil and shudder (`BOSS_HIT`), harder for a harder hit,
 and its bar keeps the lost piece pale for a moment before it drains. Phones play full screen: from a run's start the stage covers the page in the
 phone's own orientation (the browser's bars hidden where it allows), with a pause
@@ -44,7 +45,10 @@ resuming or flying again returns to it. A narrow view still spans `MIN_ACROSS` f
 side to side by seeing more above and below.
 A night is five stages (countryside, forest village, town, city, downtown at dawn),
 each `TRAVEL` (60 s) of delivering followed by a boss that stays until beaten. The sleigh
-has three hearts; survival comes first and delivering well second, so most players
+has a health bar (`HP`): each knock takes `DAMAGE` by what did it, bigger things more
+and a typical one a little under a third of the bar, the same for every boss (later
+ones are harder to dodge, not harder hitting); a floating heart gives `HEAL` back.
+Survival comes first and delivering well second, so most players
 fall somewhere in the night and only a sharp pilot sees the dawn. Every second in the
 air, every delivery and every beaten boss score, all growing 2 : 3 : 4 : 5 : 6 through
 the districts (`stageScale`, `secondPoints`, `deliveryPoints`, `bossPoints`).
@@ -63,14 +67,16 @@ blockers are few; birds and aircraft carry most of the dodging (a share of them,
 the district's `aimed`, come straight at where the sleigh is as they appear, so flying
 on without dodging never lasts; flocks fly at the sleigh rather than hang still; murmurations, great clouds of starlings, have to be
 flown around and skeins, long lines of geese, over or under), and the village, with
-nothing tall to weave around, has the most birds. From the forest on, people on roofs,
-at high-rise windows and up giant pines (the district's `throwers` chance) each throw
-once as the sleigh comes within `THROW_AT`: a handful of small snowballs lobbed under
-gravity to land around a spot anywhere across the band and a little past its edges,
-paying no mind to the sleigh, usually with room between them. Each crosses the
-sleigh's path at its landing point, fixed as it leaves the hand, and the red corners
-mark it there. The throwers rock their arm back with a snowball ready, then hop and
-wave for as long as they are in sight.
+nothing tall to weave around, has the most birds. From the forest on, people on house
+roofs, at high-rise windows and on their roofs, and up decorated giant pines (never
+spires, towers or masts; the district's `throwers` chance) each throw once as the
+sleigh comes within `THROW_AT`: `THROW_BALLS` small snowballs tossed straight up,
+scattered up to `THROW_SPREAD` either side of the thrower and up the band, paying no
+mind to the sleigh, so they reach a little past the band's edges too. Each rises for
+`THROW_RISE`, hangs almost still for `THROW_HANG`, then falls, all where it was tossed
+along the route, so it is usually hanging in the band when the sleigh gets there,
+and the red corners mark it. The throwers rock their arm back with a snowball ready,
+then hop and wave for as long as they are in sight.
 
 Aiming is automatic and needs no steering, so the pointer is only for dodging: a
 present flies straight to the ring's target unless something hard is in the way
@@ -96,11 +102,13 @@ Everything that moves comes straight down the route (birds, planes, boss attacks
 or hangs still; nothing slides sideways or up and down, because judging a sideways
 mover's depth is unreliable. The exceptions: the ice dragon's wisps steer after the
 sleigh until they are close, then fly straight, and its beam swings after the sleigh,
-slower than the sleigh can fly; thrown snowballs follow a lob fixed as they leave the
-hand. Pillars and boss
+slower than the sleigh can fly; tossed snowballs rise, hang and fall in place, on a
+path fixed as they leave the hand. Pillars and boss
 volleys always leave a way through, and smoking chimneys get no ring but their smoke
-hurts. A beaten boss takes everything it threw down with it, and nothing can hurt the
-sleigh for `SHOWN` seconds while the camera looks back at Santa. Each boss has its own
+hurts. A beaten boss takes everything it threw down with it, nothing can hurt the
+sleigh for `SHOWN` seconds while the camera looks back at Santa, and the stretch it
+flies meanwhile and a little beyond is cleared of towers, masts, smoke and throwers
+(`clearAhead`), so nothing lies in wait when the view comes back. Each boss has its own
 attacks: the snowman heaves snowballs of all sizes (one at the sleigh once it is
 hurt); the nutcracker sends rows of soldiers shoulder to shoulder, taller than the
 band, at uneven intervals, each with one opening `OPENING` across anywhere along it,
@@ -115,8 +123,8 @@ at `RIVAL_SCALE`, races over the city, its towers and smoke still standing
 (`field: 'city'`), throws coal in small handfuls several times a second (closing at
 `COAL_CLOSING`, slower than other volleys since it flies closer, at `RIVAL_DIST`), releases crows, and every few seconds lines up with a
 warning and either fires a stream of presents, each at where the sleigh is as
-it leaves, or, less often, charges back along the route at an unhurried
-`CHARGE_SPEED`; the ice dragon at dawn, the hardest, spits a steady stream of glowing
+it leaves, or, less often, charges back along the route at `CHARGE_SPEED`, quick
+but warned; the ice dragon at dawn, the hardest, spits a steady stream of glowing
 icicles (`ICICLE_RATE` a second), sends wisps one at a time, and now and then takes aim for `BEAM_AIM` (cyan brackets; frost gathers in its
 mouth and rings run down the line, quicker and tighter as it nears) and breathes a
 turning cyan beam of ice for a few seconds that swings after the sleigh, while `SHAFTS` thinner lilac
@@ -147,13 +155,13 @@ building, pillar and block column, per-fragment fog that fades into the sky, and
 beaten boss bursting into blocks of its colours. See-through
 things that can stand against the empty sky (smoke, the beam, wisp trails) blend
 into the canvas alpha too, so they show as themselves over the sky canvas. Three stacked canvases make up the stage: `#sky` (2D sky, stars, moon, hills),
-`#stage` (WebGL, transparent where empty) and `#hud` (2D hearts, score, boss bar,
+`#stage` (WebGL, transparent where empty) and `#hud` (2D health bar, score, boss bar,
 flight mark, lock ring, edge glow and map, warnings, popups). Model sizes match the
 collision shapes in the simulation. The player's rules are in the page's How to play.
 
 On a local server or a `file://` page the control row also has a debug box: start
 at any stage or boss (`jumpTo`) and an invincible toggle (`run.god`: hits still
-knock, but cost no heart). A run that used either is not recorded.
+knock, but cost no health). A run that used either is not recorded.
 
 The game is in development. Its best scores (id `sleigh`) sync like any arcade
 game's, through the launcher, which syncs every local `arcadeGames:scores:*` key;
@@ -180,7 +188,9 @@ The check covers the rules
 until close, steering, rings now and then for chimneys coming into range in view and
 shootable from anywhere, presents stopped by towers and the burning beam but not by
 other attacks, longer reloads after misses, scoring by district, smoke up
-the whole band, hearts and death, the teddy's block wall with its three separate
+the whole band, health by what hit and death, snowballs tossed in place and hanging
+when the sleigh arrives, the stretch after a beaten boss cleared, the teddy's block
+wall with its three separate
 openings and its aimed blocks, the nutcracker's gaps varying across the band yet
 within reach of each other at uneven intervals, soldiers too close to slip between, the black sleigh
 over the city with no birds or aircraft and its warned streams of presents, the

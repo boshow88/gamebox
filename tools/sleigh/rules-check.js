@@ -36,8 +36,8 @@ function danger(run, x, y, from, until, margin, early = 0) {
             if (Math.hypot(Math.max(0, Math.abs(hx - x) - W), Math.max(0, Math.abs(hy - y) - H)) < h.r + m + 1.5) return true;
             continue;
         }
-        // A thrown snowball: where it will cross the sleigh's path.
-        const hx = h.land ? h.land[0] : h.x, hy = h.land ? h.land[1] : h.y;
+        // A tossed snowball: where it will hang when the sleigh gets there.
+        const toss = h.thrown ? S.tossAt(h, h.age + (h.z - run.z) / run.speed) : null, hx = toss ? toss[0] : h.x, hy = toss ? toss[1] : h.y;
         if (h.shape === 'sphere' && Math.hypot(Math.max(0, Math.abs(hx - x) - W), Math.max(0, Math.abs(hy - y) - H)) < h.r + m) return true;
         if (h.shape === 'box' && Math.abs(h.x - x) < h.hx + W + m && Math.abs(h.y - y) < h.hy + H + m) return true;
     }
@@ -175,7 +175,7 @@ function stretch(stage, boss, seed, seconds, each, bot) {
     while (run.time - t0 < seconds && run.stage === stage && (boss || run.phase === 'travel')) {
         const ev = S.step(run, DT, drive(run));
         if (!bot) run.invuln = 99;
-        run.hp = 3;
+        run.hp = C.HP;
         if (run.boss) run.boss.hp = Math.ceil(run.boss.max * (run.time - t0 < seconds / 2 ? 0.75 : 0.35));
         each(run, ev);
     }
@@ -339,7 +339,7 @@ assert(C.X_MAX === T.X_MAX && C.Y_MIN === T.Y_MIN && C.Y_MAX === T.Y_MAX, 'The b
     const run = S.create(3), seen = new Map(), bot = expert(3), log = [];
     while (!run.over) {
         log.push(...S.step(run, DT, bot(run)));
-        run.hp = 3;
+        run.hp = C.HP;
         for (const h of run.hazards) {
             if (!seen.has(h)) seen.set(h, [h.x, h.y]);
             const s = seen.get(h);
@@ -559,12 +559,12 @@ function setUp(seed, minZ = 60) {
     dragon.hazards.push({ kind: 'icicle', shape: 'box', x: lane[0], y: lane[1], z: dragon.z + 15, vz: 0, hx: 0.8, hy: 0.8, hz: 2.4 });
     assert(!S.blockedAt(dragon, [lane[0], lane[1], dragon.z], [lane[0], lane[1], dragon.z + 30], null), 'Its icicles do not');
 }
-// Snowball throwers: none in the village, a few in the forest and more later. Each
-// throws once, a handful of small snowballs lobbed to land around a spot anywhere across
-// the band and a little past its edges, not at the sleigh; each crosses the sleigh's
-// path at the landing point fixed as it was thrown.
+// Snowball throwers: none in the village, a few in the forest and more later. Each tosses
+// a few small snowballs straight up, scattered about it, paying no mind to the sleigh:
+// they stay where they were tossed along the route and are hanging in the band when
+// the sleigh gets there.
 {
-    const lands = [];
+    const tossed = [];
     const throws = S.stages.map((stage, i) => {
         const run = S.create(13);
         S.jumpTo(run, i, false);
@@ -574,17 +574,30 @@ function setUp(seed, minZ = 60) {
         stepUntil(run, { aim: { x: 0, y: S.band(run)[0] + 10 } }, () => {
             const fresh = run.hazards.filter(h => h.thrown && !seen.has(h));
             if (fresh.length) handfuls++;
-            fresh.forEach(h => { seen.add(h); h.band = S.band(run); lands.push(h); });
-            run.hazards.forEach(h => { if (h.thrown && !h.crossed && h.z <= run.z) { h.crossed = true; h.at = [h.x, h.y]; } });
+            fresh.forEach(h => { seen.add(h); h.z0 = h.z; h.band = S.band(run); tossed.push(h); });
+            run.hazards.forEach(h => { if (h.thrown && !h.met && h.z <= run.z) { h.met = h.age; h.at = [h.y, h.z]; } });
             return run.phaseTime > 45;
         }, 'forty-five seconds of a district', 60);
         return handfuls / 45 * 60;
     });
     assert(throws[0] === 0 && throws[1] > 0 && throws.slice(2).every(n => n > throws[1]), 'Throwers: none in the village, a few in the forest, more later (' + throws.map(n => n.toFixed(0)).join(', ') + ' a minute)');
-    const crossed = lands.filter(h => h.crossed);
-    assert(crossed.length > 50 && crossed.every(h => Math.hypot(h.at[0] - h.land[0], h.at[1] - h.land[1]) < 0.6), 'A thrown snowball crosses the sleigh\u2019s path where it was always going to');
-    assert(lands.some(h => h.land[0] < -C.X_MAX) && lands.some(h => h.land[0] > C.X_MAX) && lands.some(h => h.land[1] > h.band[1]), 'Snowballs land all across the band and a little past its edges');
-    assert(lands.every(h => h.r < 0.5), 'Thrown snowballs are small');
+    const met = tossed.filter(h => h.met);
+    assert(met.length > 50 && met.every(h => h.at[1] === h.z0), 'A tossed snowball stays where it was tossed along the route');
+    assert(met.every(h => h.met > C.THROW_RISE && h.met < C.THROW_RISE + C.THROW_HANG && h.at[0] >= h.band[0] - 0.5), 'It is hanging in the band when the sleigh gets there');
+    assert(tossed.every(h => Math.abs(h.apex[0] - h.from[0]) <= C.THROW_SPREAD + 1e-9 && h.r < 0.4), 'Small, and scattered about the thrower rather than aimed');
+}
+// A beaten boss clears the stretch the sleigh flies while the camera is out and a little
+// after: no tower, mast, smoke or thrower waits there when the view comes back.
+{
+    const run = S.create(7), hold = { aim: { x: 0, y: 30 } };
+    S.jumpTo(run, 3, true);
+    run.keepSafe = true;
+    stepUntil(run, hold, () => run.boss && run.boss.time > 6 && run.lock && run.lock.phase === 'perfect' && run.pillars.length > 0, 'the black sleigh over the city');
+    run.boss.hp = 1;
+    for (let i = 0; i < 30 && run.boss; i++) S.step(run, DT, Object.assign({ fire: i === 0 }, hold));
+    const reach = run.z + run.speed * (C.SHOWN + 2);
+    assert(!run.boss && !run.pillars.some(p => p.z > run.z && p.z < reach), 'No tower or mast stands in the stretch ahead');
+    assert(!chimneys(run).some(c => c.smoke && c.z > run.z && c.z < reach) && !run.throwers.some(t => !t.thrown && t.z < reach), 'and no smoke or thrower waits there');
 }
 // Smoking chimneys: never get a ring, and their smoke hurts all the way up the band.
 {
@@ -595,7 +608,7 @@ function setUp(seed, minZ = 60) {
     assert(smoky, 'Smoking chimneys appear from the forest on');
     run.buildings = run.buildings.filter(bd => bd === smoky.building || bd.z1 < smoky.z - 40 || bd.z0 > smoky.z + 6);
     const top = S.band(run)[1];
-    arrive(run, smoky.x, top); run.invuln = 0; run.hp = 3;
+    arrive(run, smoky.x, top); run.invuln = 0; run.hp = C.HP;
     let ringed = false, hurt = null;
     for (let i = 0; i < 60 * 20 && smoky.z > run.z - 2 && !hurt; i++) {
         const ev = S.step(run, DT, { aim: { x: smoky.x, y: top } });
@@ -603,25 +616,29 @@ function setUp(seed, minZ = 60) {
         hurt = ev.find(e => e.type === 'hit');
     }
     assert(!ringed, 'A smoking chimney never gets a ring');
-    assert(hurt && hurt.kind === 'smoke' && run.hp === 2, 'Its smoke costs a heart even at the top of the band');
+    assert(hurt && hurt.kind === 'smoke' && run.hp === C.HP - C.DAMAGE.smoke, 'Its smoke hurts even at the top of the band');
 }
-// Hearts, damage and death.
+// Health, damage and death: a bar that knocks take by what did it, bigger things more,
+// a typical knock a little under a third of it; a heart gives some back.
 {
     const run = S.create(5);
     S.step(run, DT, {});
     run.hazards.push({ kind: 'owl', shape: 'sphere', x: run.x, y: run.y, z: run.z + 1, vz: 0, r: 1 });
     const hit = S.step(run, DT, {}).find(e => e.type === 'hit');
-    assert(hit && run.hp === 2, 'A bird costs a heart');
+    assert(hit && hit.damage === C.DAMAGE.owl && run.hp === C.HP - C.DAMAGE.owl, 'A bird costs some health');
+    const d = C.DAMAGE, typical = Object.values(d).reduce((s, v) => s + v, 0) / Object.keys(d).length;
+    assert(d.sparrow < d.owl && d.owl < d.plane && d.plane < d.jet && Math.abs(C.HP / typical - 3.5) < 0.4, 'Bigger things hit harder, a typical knock about a third of the bar');
+    assert(d.icicle <= d.owl && d.coal <= d.owl && d.dragon < d.jet, 'Later bosses hit no harder than anything else');
     run.hazards.push({ kind: 'owl', shape: 'sphere', x: run.x, y: run.y, z: run.z + 1, vz: 0, r: 1 });
     assert(!S.step(run, DT, {}).some(e => e.type === 'hit'), 'Then a moment of safety');
     run.hearts.push({ x: run.x, y: run.y, z: run.z + 1 });
-    assert(S.step(run, DT, {}).some(e => e.type === 'heart' && e.heal) && run.hp === 3, 'A heart restores one');
+    assert(S.step(run, DT, {}).some(e => e.type === 'heart' && e.heal) && run.hp === Math.min(C.HP, C.HP - d.owl + C.HEAL), 'A heart gives some back');
     run.hearts.push({ x: run.x, y: run.y, z: run.z + 1 });
     const before = run.score;
     S.step(run, DT, {});
-    assert(run.hp === 3 && run.score - before >= 50, 'At full health a heart is worth a few points instead');
-    for (let i = 0; i < 3; i++) { run.invuln = 0; run.hazards.push({ kind: 'owl', shape: 'sphere', x: run.x, y: run.y, z: run.z + 1, vz: 0, r: 1 }); S.step(run, DT, {}); }
-    assert(run.over && run.dead && run.hp === 0, 'Out of hearts ends the night');
+    assert(run.hp === C.HP && run.score - before >= 50, 'At full health a heart is worth a few points instead');
+    for (let i = 0; i < 4; i++) { run.invuln = 0; run.hazards.push({ kind: 'owl', shape: 'sphere', x: run.x, y: run.y, z: run.z + 1, vz: 0, r: 1 }); S.step(run, DT, {}); }
+    assert(run.over && run.dead && run.hp === 0, 'Out of health ends the night');
 }
 // Rings run on time at every speed: gold LEAD seconds after the ring starts.
 {
@@ -813,20 +830,23 @@ function setUp(seed, minZ = 60) {
 // The black sleigh's presents: a warning, then a quick stream, each at where the sleigh
 // is as it leaves. Its charge is the rarer move.
 {
-    const run = S.create(4);
-    S.jumpTo(run, 3, true);
-    run.keepSafe = true;
-    let volleys = 0, charges = 0, presents = 0, aimed = 0, warned = false;
-    for (let i = 0; i < 60 * 90; i++) {
-        const before = new Set(run.hazards);
-        const ev = S.step(run, DT, { aim: { x: Math.sin(i / 40) * 12, y: S.band(run)[0] + 10 + Math.cos(i / 55) * 6 } }); run.invuln = 9;
-        if (run.boss) run.boss.hp = Math.ceil(run.boss.max * 0.6);
-        volleys += ev.filter(e => e.type === 'volley').length; charges += ev.filter(e => e.type === 'charge').length;
-        if (ev.some(e => e.type === 'volley')) warned = true;
-        for (const h of run.hazards) if (!before.has(h) && h.kind === 'present') {
-            presents++;
-            if (Math.abs(h.x - run.x) < 0.01 && Math.abs(h.y - run.y) < 0.01) aimed++;
-            assert(warned, 'Presents come only after a warning');
+    let volleys = 0, charges = 0, presents = 0, aimed = 0;
+    for (const seed of [4, 5, 6]) {
+        const run = S.create(seed);
+        S.jumpTo(run, 3, true);
+        run.keepSafe = true;
+        let warned = false;
+        for (let i = 0; i < 60 * 90; i++) {
+            const before = new Set(run.hazards);
+            const ev = S.step(run, DT, { aim: { x: Math.sin(i / 40) * 12, y: S.band(run)[0] + 10 + Math.cos(i / 55) * 6 } }); run.invuln = 9;
+            if (run.boss) run.boss.hp = Math.ceil(run.boss.max * 0.6);
+            volleys += ev.filter(e => e.type === 'volley').length; charges += ev.filter(e => e.type === 'charge').length;
+            if (ev.some(e => e.type === 'volley')) warned = true;
+            for (const h of run.hazards) if (!before.has(h) && h.kind === 'present') {
+                presents++;
+                if (Math.abs(h.x - run.x) < 0.01 && Math.abs(h.y - run.y) < 0.01) aimed++;
+                assert(warned, 'Presents come only after a warning');
+            }
         }
     }
     assert(volleys > charges && charges >= 1, 'Presents are its usual move, charges the rarer (' + volleys + ' / ' + charges + ')');
@@ -840,7 +860,7 @@ for (const kind of B.order) {
     while (!run.over && run.stage === stage && run.time < 200) {
         S.step(run, DT, bot(run));
         if (run.boss && t0 === null) t0 = run.time;
-        run.hp = 3;
+        run.hp = C.HP;
     }
     assert(run.stage > stage || run.phase === 'clear', kind + ' can be beaten');
     assert(run.time - t0 < 80, kind + ' falls in reasonable time (' + (run.time - t0).toFixed(1) + 's)');

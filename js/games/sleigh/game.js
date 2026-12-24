@@ -20,7 +20,7 @@
 
     Object.assign(AC.i18n.STRINGS.en, {
         sleighName: 'Sleigh Express',
-        sleighIntro: 'One night, five districts. Deliver presents down the chimneys, dodge everything in the sky, and reach dawn with three hearts.',
+        sleighIntro: 'One night, five districts. Deliver presents down the chimneys, dodge everything in the sky, and reach dawn in one piece.',
         sleighStartHintHtml: 'The sleigh flies where you point · click when the ring turns gold · or <kbd>WASD</kbd> and <kbd>Space</kbd>',
         sleighStartHintTouchHtml: 'Drag to steer · tap the screen when the ring turns gold',
         sleighStart: 'Take off',
@@ -40,7 +40,7 @@
         sleighRainbow: 'Bullseye!',
         sleighLate: 'Too late!',
         sleighEarly: 'Too early!',
-        sleighHeal: '+1 heart',
+        sleighHeal: 'Health back',
         sleighCharge: 'Incoming!',
         sleighBlocked: 'Blocked',
         sleighBeam: 'Ice beam!',
@@ -52,14 +52,14 @@
         sleighCanvasLabel: 'Sleigh Express play field',
         sleighHelp1Html: 'The sleigh flies toward the pointer; keep it in the middle to hold course. On a phone, drag to steer and tap anywhere to throw (with another finger while steering); on a keyboard, <kbd>WASD</kbd>. The frame in the lower right shows where you are in the sky.',
         sleighHelp2Html: 'Now and then a ring closes on a chimney ahead. Shoot while it is <strong>green</strong> to deliver, on <strong>gold</strong> for a perfect, or in the instant it flashes <strong>rainbow</strong> for a bullseye. Shoot too early and the next present takes longer. A grey ring means a building or tower is in the way.',
-        sleighHelp3Html: 'Three hearts. Anything you hit costs one; a floating heart gives one back. Anything about to hit you gets red corners.',
+        sleighHelp3Html: 'Anything you hit costs health, bigger things more; a floating heart gives some back. Anything about to hit you gets red corners.',
         sleighHelp4Html: 'At the end of each district something big stands in the way. Shoot its glowing weak spots the same way until it falls.',
         sleighHelp5Html: 'Time in the air, deliveries and beaten bosses all score, more in each later district.',
         sleighHelp6Html: '<kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>M</kbd> mute',
     });
     Object.assign(AC.i18n.STRINGS.zh, {
         sleighName: '雪橇快遞',
-        sleighIntro: '一個晚上、五個地區。把禮物送進煙囪、閃開天上的一切，帶著三顆心撐到天亮。',
+        sleighIntro: '一個晚上、五個地區。把禮物送進煙囪、閃開天上的一切，撐到天亮。',
         sleighStartHintHtml: '游標指向哪裡，雪橇就往哪裡飛 · 圈變金色時點擊 · 或用 <kbd>WASD</kbd> 和 <kbd>空白鍵</kbd>',
         sleighStartHintTouchHtml: '拖動轉向 · 圈變金色時點一下畫面',
         sleighStart: '出發',
@@ -79,7 +79,7 @@
         sleighRainbow: '神準！',
         sleighLate: '太晚了！',
         sleighEarly: '太早了！',
-        sleighHeal: '+1 顆心',
+        sleighHeal: '補血',
         sleighCharge: '小心衝撞！',
         sleighBlocked: '被擋住了',
         sleighBeam: '冰光束！',
@@ -91,7 +91,7 @@
         sleighCanvasLabel: '雪橇快遞遊戲畫面',
         sleighHelp1Html: '游標指向哪裡，雪橇就往哪裡飛；放在畫面中央就保持不動。手機用拖動轉向、點畫面射出（轉向時用另一指點），鍵盤用 <kbd>WASD</kbd>。右下角的小框顯示你在天空中的位置。',
         sleighHelp2Html: '前方的煙囪不時會出現縮小的圈：<strong>綠色</strong>時射出就能送達，<strong>金色</strong>時是正中，閃<strong>彩虹</strong>的一瞬間是神準。太早射的話，下一份禮物要等比較久。圈變灰色代表中間有建築或高塔擋著。',
-        sleighHelp3Html: '三顆心。撞到任何東西扣一顆，空中的愛心補回一顆。快撞上的東西會被紅色角框標出來。',
+        sleighHelp3Html: '撞到東西會扣血，越大的東西扣越多；空中的愛心能補回一些。快撞上的東西會被紅色角框標出來。',
         sleighHelp4Html: '每個地區的盡頭都有大傢伙擋路。用同樣的方式射它身上發光的弱點，直到打倒它。',
         sleighHelp5Html: '飛行時間、送禮和打倒大傢伙都會得分，越後面的地區越多。',
         sleighHelp6Html: '<kbd>P</kbd> 暫停 · <kbd>R</kbd> 重新開始 · <kbd>M</kbd> 靜音',
@@ -120,7 +120,7 @@
     // and the lost health shows as a pale piece of its bar that drains after a moment.
     const FLASH = 0.6, QUAKE = 0.45, HEAL_GLOW = 0.8, HEART_FX = 0.6, WHEEL_TIME = 0.6, BOSS_HIT = 0.28;
     let popups = [], sparks = [], wheels = [], banner = null, nextBanner = null, flash = 0, whiteout = 0, quake = 0, healGlow = 0, heartFx = null;
-    let bossHit = 0, bossJolt = 0, barTrail = 1, barHold = 0;
+    let bossHit = 0, bossJolt = 0, barTrail = 1, barHold = 0, hpTrail = 1, hpHold = 0;
     const SKY_STARS = Array.from({ length: 80 }, (_, i) => ({ x: hash(i), y: hash(i + 99) * 0.6, r: hash(i + 7) < 0.15 ? 1.5 : 0.8, ph: hash(i + 3) * 6 }));
     const FLAKES = Array.from({ length: 70 }, (_, i) => ({ x: hash(i + 500), y: hash(i + 600), r: 0.8 + hash(i + 700) * 2.2, v: 0.12 + hash(i + 800) * 0.18 }));
 
@@ -264,6 +264,21 @@
         ['#ff6b6b', '#ffb84d', '#ffe45c', '#6ee08a', '#5cc8ff', '#b78cff'].forEach((c, i) => g.addColorStop(i / 5, c));
         return g;
     }
+    // Health: a heart and a bar. A knock shakes it and leaves the lost piece pale for a
+    // moment before it drains; a heart won back swells the heart and glows the bar; low,
+    // the bar pulses.
+    function drawHealth(k) {
+        const fx = heartFx ? heartFx.t / HEART_FX : 1, gain = heartFx && heartFx.gain, life = run.hp / K.HP;
+        const jolt = heartFx && !gain ? Math.sin(run.time * 80) * 3 * (1 - fx) : 0;
+        const x = 40 * k + jolt, y = 20 * k, w = 130 * k, h = 12 * k;
+        heartShape(24 * k + jolt, 26 * k, 11 * k * (gain ? 1 + 0.7 * (1 - fx) * (1 - fx) : 1), '#ff4d6d');
+        hud.fillStyle = 'rgba(10,14,30,.55)'; rr(hud, x - 2, y - 2, w + 4, h + 4, h / 2 + 2); hud.fill();
+        hud.fillStyle = 'rgba(255,255,255,.14)'; rr(hud, x, y, w, h, h / 2); hud.fill();
+        if (hpTrail > life) { hud.fillStyle = 'rgba(255,236,236,.85)'; rr(hud, x, y, w * hpTrail, h, h / 2); hud.fill(); }
+        const low = life < 0.3 ? 0.5 + 0.5 * Math.sin(run.time * 8) : 0;
+        hud.fillStyle = gain && fx < 1 ? `rgb(255,${Math.round(77 + 110 * (1 - fx))},${Math.round(109 + 90 * (1 - fx))})` : `rgb(255,${Math.round(77 + 60 * low)},${Math.round(109 + 40 * low)})`;
+        if (life > 0) { rr(hud, x, y, Math.max(h, w * life), h, h / 2); hud.fill(); }
+    }
     function heartShape(x, y, s, fill) {
         hud.fillStyle = fill; hud.beginPath();
         hud.moveTo(x, y + s * 0.35);
@@ -306,8 +321,9 @@
         run.hazards.forEach(h => {
             const size = h.hz || h.r || 0, t = when(h.z - size, h.z + size, h.vz);
             if (t > THREAT_AHEAD) return;
-            // A wisp where it will be; a thrown snowball where it will cross the sleigh's path.
-            const hx = h.homing && h.z - run.z <= h.commit ? h.x + h.vx * t : h.land ? h.land[0] : h.x, hy = h.homing && h.z - run.z <= h.commit ? h.y + h.vy * t : h.land ? h.land[1] : h.y;
+            // A wisp where it will be; a tossed snowball where it will hang by then.
+            const toss = h.thrown ? S.tossAt(h, h.age + t) : null;
+            const hx = h.homing && h.z - run.z <= h.commit ? h.x + h.vx * t : toss ? toss[0] : h.x, hy = h.homing && h.z - run.z <= h.commit ? h.y + h.vy * t : toss ? toss[1] : h.y;
             const hit = h.shape === 'sphere' ? Math.hypot(Math.max(0, Math.abs(hx - x) - hw), Math.max(0, Math.abs(hy - y) - hh)) < h.r
                 : Math.abs(hx - x) < h.hx + hw && Math.abs(hy - y) < h.hy + hh;
             if (hit) mark([hx, hy, h.z], h.r || Math.max(h.hx, h.hy), t);
@@ -467,15 +483,7 @@
             hud.fillStyle = p.rainbow ? rainbowFill(x, size * 4) : p.color; hud.fillText(p.text, x, y);
         });
         hud.globalAlpha = 1;
-        // A heart lost bursts out of its place; one won back swells into it.
-        for (let i = 0; i < K.HP; i++) {
-            const hx = (24 + i * 30) * k, hy = 26 * k, fx = heartFx && heartFx.i === i ? heartFx.t / HEART_FX : 1;
-            const swell = heartFx && heartFx.i === i && heartFx.gain ? 1 + 0.9 * (1 - fx) * (1 - fx) : 1;
-            heartShape(hx, hy, 11 * k * swell, i < run.hp ? '#ff4d6d' : 'rgba(255,255,255,.18)');
-            if (fx < 1 && !heartFx.gain) {
-                hud.globalAlpha = 1 - fx; heartShape(hx, hy, 11 * k * (1 + fx * 2.2), '#ff4d6d'); hud.globalAlpha = 1;
-            }
-        }
+        drawHealth(k);
         // Full screen hides the page's readouts: the district and the night's clock go
         // under the score, which makes room for the pause button.
         const right = full ? width - 58 : width - 16 * k;
@@ -655,9 +663,9 @@
         else if (e.type === 'stage') nextBanner = { at: run.time + 2.8, index: e.index };
         else if (e.type === 'heart') {
             popup(e.heal ? t('sleighHeal') : '+' + e.points, e.at, '#ff8aa0', e.heal ? 22 : 17, 10); burst(e.at, '#ff8aa0', 22); sound('heart');
-            if (e.heal) { healGlow = HEAL_GLOW; heartFx = { i: e.hp - 1, t: 0, gain: true }; }
+            if (e.heal) { healGlow = HEAL_GLOW; heartFx = { t: 0, gain: true }; }
         }
-        else if (e.type === 'hit') { flash = FLASH; quake = QUAKE; heartFx = { i: e.hp, t: 0, gain: false }; sound('hit'); }
+        else if (e.type === 'hit') { flash = FLASH; quake = QUAKE; heartFx = { t: 0, gain: false }; hpHold = 0.35; sound('hit'); }
         else if (e.type === 'charge') { banner = { text: t('sleighCharge'), color: '#ff8a7a', t: 0, life: 1.2 }; sound('charge'); }
         else if (e.type === 'aim') sound('aim');
         else if (e.type === 'beam') { banner = { text: t('sleighBeam'), color: '#8ff3ff', t: 0, life: 1.4 }; sound('beam'); }
@@ -666,6 +674,8 @@
     function stepEffects(dt) {
         flash = Math.max(0, flash - dt); whiteout = Math.max(0, whiteout - dt); quake = Math.max(0, quake - dt); healGlow = Math.max(0, healGlow - dt);
         if (heartFx && (heartFx.t += dt) > HEART_FX) heartFx = null;
+        const health = run.hp / K.HP;
+        if ((hpHold -= dt) <= 0 || hpTrail < health) hpTrail = Math.max(health, hpTrail - dt * 0.8);
         sparks.forEach(p => { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 240 * dt; });
         sparks = sparks.filter(p => p.life > 0);
         wheels.forEach(w => { w.t += dt; }); wheels = wheels.filter(w => w.t < WHEEL_TIME);
@@ -726,7 +736,7 @@
         S.step(run, 0, {});
         ended = false; endedFor = 0; fireQueued = false; u = 0; v = 0; drag = null; keysHeld = false; show = 0; showUntil = -1; wasShowing = false;
         popups = []; sparks = []; wheels = []; banner = null; nextBanner = null; flash = 0; whiteout = 0; quake = 0; healGlow = 0; heartFx = null;
-        bossHit = 0; bossJolt = 0; barTrail = 1; barHold = 0;
+        bossHit = 0; bossJolt = 0; barTrail = 1; barHold = 0; hpTrail = 1; hpHold = 0;
         updateHud();
     }
     function queueFire() { if (view && shell.isPlaying() && performance.now() - startedAt > 200) fireQueued = true; }

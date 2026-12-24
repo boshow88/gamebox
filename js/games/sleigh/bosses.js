@@ -140,7 +140,7 @@
     // rushes back along the route at CHARGE_SPEED, its presents at PRESENT_SPEED. It flies
     // closer than the other bosses, so its coal closes more slowly (COAL_CLOSING), taking
     // about as long to arrive as the dragon's icicles.
-    var RIVAL_SCALE = 1.7, RIVAL_HALF = [1.8 * RIVAL_SCALE, 1.3 * RIVAL_SCALE], RIVAL_DIST = 48, CHARGE_SPEED = 30, PRESENT_SPEED = 55, COAL_CLOSING = 24;
+    var RIVAL_SCALE = 1.7, RIVAL_HALF = [1.8 * RIVAL_SCALE, 1.3 * RIVAL_SCALE], RIVAL_DIST = 48, CHARGE_SPEED = 40, PRESENT_SPEED = 55, COAL_CLOSING = 24;
     function toward(v, goal, step) { return v + clamp(goal - v, -step, step); }
     function scaled(points, k) { return points.map(function (p) { return p.map(function (v) { return v * k; }); }); }
 
