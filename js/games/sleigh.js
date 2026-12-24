@@ -30,6 +30,7 @@
         sleighOverHintHtml: 'Press <kbd>R</kbd> or the button to fly another night.',
         sleighAgain: 'Fly again',
         sleighShoot: 'Shoot',
+        sleighLeave: 'Exit full screen',
         sleighTime: 'Time',
         sleighStage: 'District',
         sleighStages: ['Countryside', 'Forest village', 'Town', 'City', 'Downtown at dawn'],
@@ -67,6 +68,7 @@
         sleighOverHintHtml: '按 <kbd>R</kbd> 或按鈕再飛一晚。',
         sleighAgain: '再飛一晚',
         sleighShoot: '射出',
+        sleighLeave: '離開全螢幕',
         sleighTime: '時間',
         sleighStage: '地區',
         sleighStages: ['鄉間', '森林小村', '小鎮', '城市', '黎明市中心'],
@@ -98,7 +100,8 @@
     const skyCanvas = document.getElementById('sky'), sky = skyCanvas.getContext('2d');
     const glCanvas = document.getElementById('stage');
     const hudCanvas = document.getElementById('hud'), hud = hudCanvas.getContext('2d');
-    const dom = { score: document.getElementById('score'), clock: document.getElementById('clock'), stage: document.getElementById('stage-no'), shoot: document.getElementById('shoot-btn') };
+    const dom = { score: document.getElementById('score'), clock: document.getElementById('clock'), stage: document.getElementById('stage-no'), shoot: document.getElementById('shoot-btn'),
+        pause: document.getElementById('sleigh-pause'), menu: document.getElementById('sleigh-menu') };
     const coarse = window.matchMedia('(pointer: coarse)').matches;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let view = null;
@@ -121,8 +124,36 @@
     function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); }
 
     // ---------------- Layout ----------------
+    // Phones play full screen (`full`): from a run's start until the player leaves from
+    // the pause menu or the results, the stage covers the page in the phone's own
+    // orientation. Back leaves it, pausing, instead of leaving the page; where the
+    // browser allows, its own bars are hidden too.
+    let full = false;
+    function screenCall(target, names, arg) {
+        const fn = names.map(n => target[n]).find(Boolean);
+        if (!fn) return;
+        try { const p = fn.call(target, arg); if (p && p.catch) p.catch(() => {}); } catch (e) { /* refused: the page still covers the view */ }
+    }
+    function inBrowserFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+    function enterFull() {
+        if (!coarse) return;
+        if (!inBrowserFull()) screenCall(document.documentElement, ['requestFullscreen', 'webkitRequestFullscreen'], { navigationUI: 'hide' });
+        if (full) return;
+        full = true;
+        document.body.classList.add('sleigh-full');
+        try { history.pushState({ sleighFull: true }, ''); } catch (e) { /* no history: Back leaves the page */ }
+        fit(); render();
+    }
+    function leaveFull() {
+        if (!full) return;
+        full = false;
+        document.body.classList.remove('sleigh-full');
+        if (history.state && history.state.sleighFull) history.back();
+        if (inBrowserFull()) screenCall(document, ['exitFullscreen', 'webkitExitFullscreen']);
+        fit(); render();
+    }
     function fit() {
-        width = wrap.clientWidth || 900; height = Math.round(width * 560 / 900);
+        width = wrap.clientWidth || 900; height = full && wrap.clientHeight || Math.round(width * 560 / 900);
         dpr = Math.min(window.devicePixelRatio || 1, 2);
         [skyCanvas, hudCanvas].forEach(c => { c.width = Math.round(width * dpr); c.height = Math.round(height * dpr); });
         sky.setTransform(dpr, 0, 0, dpr, 0, 0); hud.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -221,8 +252,11 @@
         hud.strokeStyle = 'rgba(255,255,255,.55)';
         hud.beginPath(); hud.moveTo(px - 7, py); hud.lineTo(px + 7, py); hud.moveTo(px, py - 7); hud.lineTo(px, py + 7); hud.stroke();
     }
-    // HUD scale: smaller on narrow (phone) stages.
-    function ui() { return clamp(width / 800, 0.62, 1); }
+    // HUD scale: smaller on narrow (phone) stages, less so when one fills the screen.
+    function ui() { return clamp(width / 800, full ? 0.75 : 0.62, 1); }
+    // Full screen on a narrow phone: the top row holds the hearts, the score and the pause
+    // button, so the boss bar and banners sit a row lower.
+    function narrowFull() { return full && width < 600; }
     // How far along the sleigh's line its own warnings (the bear's aim, the beam) sit.
     const MARK_AHEAD = 12;
     // Whatever will hit the sleigh within THREAT_AHEAD seconds if it holds its course gets
@@ -349,7 +383,7 @@
     function drawBossBar() {
         const b = run.boss;
         if (!b) return;
-        const k = ui(), w = Math.min(320, width * 0.5), x = width / 2 - w / 2, y = 16 * k;
+        const k = ui(), w = Math.min(320, width * 0.5), x = width / 2 - w / 2, y = narrowFull() ? 58 : 16 * k;
         hud.fillStyle = 'rgba(10,14,30,.7)'; rr(hud, x - 8, y - 4, w + 16, 34 * k, 9); hud.fill();
         hud.fillStyle = '#f4ead6'; hud.font = `700 ${Math.round(12 * k)}px system-ui, "Noto Sans TC", sans-serif`; hud.textAlign = 'center';
         hud.fillText(tx('sleighBosses')[b.kind], width / 2, y + 10 * k);
@@ -386,10 +420,17 @@
         });
         hud.globalAlpha = 1;
         for (let i = 0; i < K.HP; i++) heartShape((24 + i * 30) * k, 26 * k, 11 * k, i < run.hp ? '#ff4d6d' : 'rgba(255,255,255,.18)');
+        // Full screen hides the page's readouts: the district and the night's clock go
+        // under the score, which makes room for the pause button.
+        const right = full ? width - 58 : width - 16 * k;
         hud.textAlign = 'right';
-        hud.font = `700 ${Math.round(11 * k)}px system-ui, "Noto Sans TC", sans-serif`; hud.fillStyle = 'rgba(244,234,214,.75)'; hud.fillText(t('score'), width - 16 * k, 20 * k);
+        hud.font = `700 ${Math.round(11 * k)}px system-ui, "Noto Sans TC", sans-serif`; hud.fillStyle = 'rgba(244,234,214,.75)'; hud.fillText(t('score'), right, 20 * k);
         hud.font = `800 ${Math.round(24 * k)}px system-ui, sans-serif`; hud.lineWidth = 4 * k; hud.strokeStyle = 'rgba(8,10,24,.6)';
-        hud.strokeText(AC.format.score(run.score), width - 16 * k, 44 * k); hud.fillStyle = '#ffe9b0'; hud.fillText(AC.format.score(run.score), width - 16 * k, 44 * k);
+        hud.strokeText(AC.format.score(run.score), right, 44 * k); hud.fillStyle = '#ffe9b0'; hud.fillText(AC.format.score(run.score), right, 44 * k);
+        if (full) {
+            hud.font = `700 ${Math.max(10, Math.round(11 * k))}px system-ui, sans-serif`; hud.fillStyle = 'rgba(244,234,214,.75)';
+            hud.fillText((run.stage + 1) + ' / 5 · ' + clockText(), right, 44 * k + 14);
+        }
         hud.textAlign = 'center';
         drawBossBar();
         if (banner) {
@@ -399,7 +440,8 @@
             hud.font = `700 ${size}px system-ui, "Noto Sans TC", sans-serif`;
             const fits = (width - 24) / (hud.measureText(banner.text).width + 34 * k);
             if (fits < 1) { size = Math.floor(size * fits); hud.font = `700 ${size}px system-ui, "Noto Sans TC", sans-serif`; }
-            const w = hud.measureText(banner.text).width + 34 * k, h = size + 15 * k, y = (run.boss ? 66 : 46) * k;
+            const w = hud.measureText(banner.text).width + 34 * k, h = size + 15 * k;
+            const y = narrowFull() ? (run.boss ? 58 + 34 * k + 8 : 58) : (run.boss ? 66 : 46) * k;
             hud.fillStyle = 'rgba(10,14,30,.72)'; rr(hud, width / 2 - w / 2, y, w, h, h / 2); hud.fill();
             hud.fillStyle = banner.color; hud.textAlign = 'center'; hud.fillText(banner.text, width / 2, y + h / 2 + size * 0.36);
             hud.globalAlpha = 1;
@@ -500,10 +542,13 @@
             if (f.x < 0) f.x += 1; else if (f.x > 1) f.x -= 1;
         });
     }
+    function clockText() {
+        const minutes = 22 * 60 + Math.floor(S.progress(run) * 48) * 10;
+        return String(Math.floor(minutes / 60) % 24).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
+    }
     function updateHud() {
         dom.score.textContent = AC.format.score(run.score);
-        const minutes = 22 * 60 + Math.floor(S.progress(run) * 48) * 10;
-        dom.clock.textContent = String(Math.floor(minutes / 60) % 24).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
+        dom.clock.textContent = clockText();
         dom.stage.textContent = (run.stage + 1) + ' / 5';
     }
 
@@ -534,7 +579,13 @@
         updateHud();
     }
     function queueFire() { if (view && shell.isPlaying() && performance.now() - startedAt > 200) fireQueued = true; }
+    function relabelSound() {
+        const muted = AC.audio.isMuted(), btn = dom.menu.querySelector('[data-act="sound"]'), label = document.createElement('span');
+        label.textContent = t(muted ? 'soundOff' : 'soundOn');
+        btn.replaceChildren(AC.icon(muted ? 'volume-x' : 'volume-2'), label); btn.setAttribute('aria-pressed', String(!muted));
+    }
     function overlayContent(state, result) {
+        dom.menu.dataset.state = state; relabelSound();
         if (!view) return { badge: 'gift', title: t('sleighName'), message: t('sleighNoGl'), button: t('sleighStart'), hint: '' };
         if (state === 'idle') {
             return { badge: 'gift', title: t('sleighName'), message: t('sleighIntro'), button: t('sleighStart'),
@@ -572,6 +623,7 @@
         };
     }
     function startRun() {
+        enterFull();
         startedAt = performance.now();
         debug.used = !!debug.start || debug.god;
         if (debug.start) { const [kind, n] = debug.start.split(':'); S.jumpTo(run, Number(n), kind === 'boss'); }
@@ -587,6 +639,7 @@
             preventKeys: ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'],
             update, render, reset,
             onStart: startRun,
+            onResume: enterFull,
             canRecord: () => !debug.used,
             overlayContent,
         });
@@ -605,7 +658,7 @@
         });
         wrap.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { u = 0; v = 0; } });
         wrap.addEventListener('pointerdown', e => {
-            if (e.target.closest('.overlay') || e.target === dom.shoot) return;
+            if (e.target.closest('.overlay, #shoot-btn, #sleigh-pause')) return;
             if (e.pointerType === 'touch') {
                 const r = wrap.getBoundingClientRect();
                 drag = { id: e.pointerId, x0: e.clientX - r.left, y0: e.clientY - r.top, reach: Math.min(r.width, r.height) * 0.2 };
@@ -618,9 +671,23 @@
         dom.shoot.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); queueFire(); });
         shell.keyboard.onPress(k => { if (k === 'Space' || k === 'Enter' || k === 'x' || k === 'X') queueFire(); });
         window.addEventListener('resize', () => { fit(); render(); });
+        // Full screen: the pause button, the pause menu (restart, sound, leave) and Back.
+        dom.pause.addEventListener('click', () => { AC.audio.play('click'); shell.pause(); });
+        dom.menu.addEventListener('click', e => {
+            const act = e.target.closest('[data-act]')?.dataset.act;
+            if (act === 'restart') { AC.audio.play('click'); shell.start(); }
+            else if (act === 'leave') { AC.audio.play('click'); leaveFull(); }
+            else if (act === 'sound') {
+                const topbar = document.getElementById('sound-toggle');
+                if (topbar) topbar.click(); else AC.audio.toggleMuted();
+                relabelSound();
+            }
+        });
+        window.addEventListener('popstate', () => { if (!full) return; shell.pause(); leaveFull(); });
+        ['fullscreenchange', 'webkitfullscreenchange'].forEach(n => document.addEventListener(n, () => { if (full && !inBrowserFull()) shell.pause(); }));
         function relabel() {
             glCanvas.setAttribute('aria-label', t('sleighCanvasLabel')); dom.shoot.textContent = t('sleighShoot');
-            relabelDebug(); updateHud(); render();
+            relabelDebug(); relabelSound(); updateHud(); render();
         }
         AC.i18n.subscribe(relabel);
         relabel();

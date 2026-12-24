@@ -795,7 +795,12 @@ further from the middle, and keys or a touch drag do the same. A frosty glow on 
 side of the view and a small map in the corner show the edges of the flying box. On
 touch screens a round Shoot button sits in the stage's lower right (the map moves to
 the lower left), the HUD shrinks on narrow stages, and popups are kept inside the
-view.
+view. Phones play full screen: from a run's start the stage covers the page in the
+phone's own orientation (the browser's bars hidden where it allows), with a pause
+button in the top right and the district and clock under the score. The pause menu
+offers restart, sound and leaving full screen; Back leaves it too, pausing, and
+resuming or flying again returns to it. A narrow view still spans `MIN_ACROSS` from
+side to side by seeing more above and below.
 A night is five stages (countryside, forest village, town, city, downtown at dawn),
 each a minute of delivering followed by a boss that stays until beaten. The sleigh
 has three hearts; survival comes first and delivering well second, so most players

@@ -8,14 +8,17 @@
 (function () {
     'use strict';
     const S = window.SleighWorld, B = window.SleighBosses, M = window.SleighModels, K = S.constants;
-    const FOV = 58 * Math.PI / 180, NEAR = 0.3, FAR = 230;
+    // A narrow (portrait) view still spans at least MIN_ACROSS from side to side, seeing
+    // more above and below instead, up to MAX_FOV top to bottom.
+    const FOV = 58 * Math.PI / 180, MIN_ACROSS = 56 * Math.PI / 180, MAX_FOV = 88 * Math.PI / 180, NEAR = 0.3, FAR = 230;
 
     function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
     function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
     function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
     function norm(a) { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
     function perspective(aspect) {
-        const f = 1 / Math.tan(FOV / 2), nf = 1 / (NEAR - FAR);
+        const half = Math.min(Math.max(Math.tan(FOV / 2), Math.tan(MIN_ACROSS / 2) / aspect), Math.tan(MAX_FOV / 2));
+        const f = 1 / half, nf = 1 / (NEAR - FAR);
         return new Float32Array([f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (FAR + NEAR) * nf, -1, 0, 0, 2 * FAR * NEAR * nf, 0]);
     }
     function lookAt(eye, center) {

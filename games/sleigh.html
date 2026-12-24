@@ -54,13 +54,27 @@
         @media (pointer: coarse) { .sleigh-drop { display: block; } }
         .stage-wrap .overlay:not([hidden]) ~ .sleigh-drop { display: none; }
         @media (max-width: 600px) {
-            .overlay { padding: 8px; }
-            .overlay-card { padding: 12px 14px; gap: 6px; }
-            .overlay-badge, .overlay-hint { display: none; }
-            .overlay-title { font-size: 1.15rem; margin: 0; }
-            .overlay-message { font-size: .78rem; line-height: 1.45; margin: 0; }
-            .overlay-btn { padding: 8px 20px; }
+            body:not(.sleigh-full) .overlay { padding: 8px; }
+            body:not(.sleigh-full) .overlay-card { padding: 12px 14px; gap: 6px; }
+            body:not(.sleigh-full) :is(.overlay-badge, .overlay-hint) { display: none; }
+            body:not(.sleigh-full) .overlay-title { font-size: 1.15rem; margin: 0; }
+            body:not(.sleigh-full) .overlay-message { font-size: .78rem; line-height: 1.45; margin: 0; }
+            body:not(.sleigh-full) .overlay-btn { padding: 8px 20px; }
         }
+        /* Phones play full screen: the stage covers the page from a run's start until the
+           player leaves from the pause menu or the results. */
+        body.sleigh-full { overflow: hidden; }
+        body.sleigh-full .stage-wrap { position: fixed; inset: 0; z-index: 100; width: auto; max-width: none; min-width: 0; aspect-ratio: auto; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+        body.sleigh-full .overlay-hint { display: none; }
+        .sleigh-pause {
+            display: none; position: absolute; top: 10px; right: 10px; z-index: 2; width: 38px; height: 38px; padding: 0; align-items: center; justify-content: center;
+            border: 1px solid rgba(255, 255, 255, .35); border-radius: 50%; background: rgba(10, 14, 30, .5); color: #f4ead6; font-size: 18px; cursor: auto;
+        }
+        body.sleigh-full .sleigh-pause { display: inline-flex; }
+        .stage-wrap .overlay:not([hidden]) ~ .sleigh-pause { display: none; }
+        .sleigh-menu { display: none; }
+        body.sleigh-full .sleigh-menu { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+        .sleigh-menu[data-state="over"] :is([data-act="restart"], [data-act="sound"]) { display: none; }
     </style>
 </head>
 <body>
@@ -126,10 +140,16 @@
                     <h2 class="overlay-title" id="overlay-title"></h2>
                     <p class="overlay-message" id="overlay-message"></p>
                     <button class="btn btn-primary overlay-btn" id="overlay-btn" type="button"></button>
+                    <div class="sleigh-menu" id="sleigh-menu">
+                        <button class="btn" type="button" data-act="restart"><span data-icon="rotate-ccw" aria-hidden="true"></span><span data-i18n="restart">Restart</span></button>
+                        <button class="btn" type="button" data-act="sound"></button>
+                        <button class="btn" type="button" data-act="leave" data-i18n="sleighLeave">Exit full screen</button>
+                    </div>
                     <p class="overlay-hint" id="overlay-hint"></p>
                 </div>
             </div>
             <button type="button" class="sleigh-drop" id="shoot-btn">Shoot</button>
+            <button type="button" class="sleigh-pause" id="sleigh-pause" data-i18n-aria-label="pause" aria-label="Pause"><span data-icon="pause" aria-hidden="true"></span></button>
         </div>
 
         <section class="game-footer">
