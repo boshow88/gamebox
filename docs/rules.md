@@ -997,6 +997,95 @@ camera or release point. The existing physics and desktop board crop are retaine
 
 ---
 
+<a id="sleigh-express"></a>
+
+## Sleigh Express
+
+A first-person **3D night flight**. Santa's sleigh flies on by itself through five
+districts (countryside, forest village, town, city, downtown at dawn); you **dodge
+everything in the sky**, **deliver presents down chimneys** on time, and beat the
+boss at the end of each district. Survive to dawn.
+
+### Controls
+
+- **Mouse**: the sleigh flies **toward the pointer**, faster the further from the
+  middle; keep it in the middle to hold course. **Click** to throw a present.
+- **Touch**: **drag anywhere** to steer (relative, so your finger never hides the
+  view); a **quick tap** throws, and a **second finger** throws at once while the
+  first steers. Phones play **full screen**, with a pause button in the corner.
+- **Keyboard**: `WASD` or arrows to steer; `Space`, `Enter` or `X` to throw.
+- The small frame in the **lower right** shows where you are in the flying box, and
+  a frosty glow marks an edge you are close to.
+
+### Presents & rings
+
+- Aiming is **automatic**: now and then a **ring closes in** on a chimney ahead (or,
+  during a boss, on its glowing weak point). Throw while it is **green** to
+  deliver, on **gold** for a perfect, or in the instant it turns into a **colour
+  wheel** for a bullseye. Gold counts half again, rainbow double.
+- Throwing **too early** (or just too late) is a miss and the next present takes
+  longer; a hit reloads quickly. A throw with no ring costs nothing, but holding the
+  button down misses nearly every ring.
+- A **grey ring** means a building, tower, spire, mast or giant pine (or the
+  dragon's burning beam) is in the way, and a present thrown then is stopped.
+- Smoking chimneys get no ring, and their **smoke hurts**.
+
+### Health
+
+- A **health bar** of 100. Anything you hit costs health by what it is — small things
+  (a tossed snowball, a sparrow, smoke) about 20, birds and icicles in the
+  middle, big things (balloons, soldiers, towers, aircraft) up to about 40 — so a
+  typical knock takes a little under a third. Later bosses hit no harder; they
+  are only harder to dodge.
+- A knock gives a moment of safety. A **floating heart** gives 30 back (or a few
+  points at full health). At zero the night is over.
+- Anything about to hit you gets **red corners**; things flying head-on are flagged
+  early with a warning triangle.
+
+### The districts
+
+- Birds and flocks, geese in long lines, starling clouds, balloons and later planes,
+  jets and blimps fill the sky; some come straight at where you are, so flying on
+  without dodging never lasts. Nowhere is safe for long: not high, not low, not at
+  the edges.
+- From the forest on, **people on roofs, at windows and up pines, spires, towers and
+  masts** toss a few small snowballs **straight up**; they hang in the air where they
+  were thrown for a few seconds, paying no mind to you.
+- Each district lasts **60 seconds** of flight before its boss.
+
+### Bosses
+
+Each boss stays until beaten; shoot its lit weak point the same way as a chimney.
+Beaten, it takes everything it threw down with it, and the stretch ahead is
+cleared while the camera looks back at Santa.
+
+- **Giant Snowman**: heaves snowballs of all sizes, always leaving a spot to dodge to.
+- **Nutcracker Regiment**: rows of soldiers shoulder to shoulder, each with one
+  opening to fly through.
+- **Wind-up Teddy**: aimed blocks, scattered blocks, block towers followed by two
+  rails, and a see-through block wall with three openings, which always comes alone.
+- **The Black Sleigh**: races over the city throwing coal and crows, fires streams of
+  presents at you, and now and then charges back at you after a warning.
+- **Ice Dragon** (two bars of health): on the first, ice twisters that drift after
+  you, warned lunges, thin icicles, and long blades of ice flying at where you were —
+  never while twisters are on their way. On the second, a thick stream of icicles,
+  wisps that home in, blades now and then, and a tracking ice beam with fixed lilac
+  shafts.
+
+### Scoring
+
+Every second in the air, every delivery and every beaten boss score, all growing
+2 : 3 : 4 : 5 : 6 through the districts. A boss beaten quickly is worth a little
+more. **Best** syncs across devices like the other arcade games.
+
+### Tuning
+
+Stages, hazards, health and scoring live at the top of `js/games/sleigh/world.js`;
+each boss's attacks in `js/games/sleigh/bosses.js`. See
+[sleigh/README.md](sleigh/README.md) for how they fit together and the balance checks.
+
+---
+
 # Puzzle Games
 
 A central reference for the eight puzzles in this collection. Each game

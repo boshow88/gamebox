@@ -46,9 +46,7 @@
             tags: ['action'],
         },
         {
-            // In development: scores stay under the id `sleigh-dev` and the page counts no
-            // plays (docs/DEV.md, Sleigh Express).
-            id: 'sleigh', theme: 'arcade', icon: 'gift', color: '#ef5b5b', wip: true,
+            id: 'sleigh', theme: 'arcade', icon: 'gift', color: '#ef5b5b',
             href: './games/sleigh.html',
             tags: ['action'],
         },

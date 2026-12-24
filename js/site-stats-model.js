@@ -40,7 +40,8 @@
         "user": '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
         "image": '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
         "crown": '<path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/>',
-        "combine": '<path d="M14 3a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1"/><path d="M19 3a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1"/><path d="m7 15 3 3"/><path d="m7 21 3-3H5a2 2 0 0 1-2-2v-2"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="3" width="7" height="7" rx="1"/>'
+        "combine": '<path d="M14 3a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1"/><path d="M19 3a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1"/><path d="m7 15 3 3"/><path d="m7 21 3-3H5a2 2 0 0 1-2-2v-2"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="3" width="7" height="7" rx="1"/>',
+        "gift": '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>'
     };
 
     const GAMES = [
@@ -51,7 +52,8 @@
         ['colour-ladder', 'Colour Ladder', '#f472b6', 'ladder'],
         ['guards', 'Guards', '#4f46e5', 'user'], ['hashi', 'Hashi', '#8a5a2c', 'graph-star'],
         ['impressions', 'Impressions', '#d7b98e', 'blend'], ['nonogram', 'Nonogram', '#7c3aed', 'image'],
-        ['patches', 'Patches', '#e5484d', 'layout-template-ccw'], ['sumbreak', 'Sumbreak', '#0d9488', 'combine'],
+        ['patches', 'Patches', '#e5484d', 'layout-template-ccw'], ['sleigh', 'Sleigh Express', '#ef5b5b', 'gift'],
+        ['sumbreak', 'Sumbreak', '#0d9488', 'combine'],
         ['tangle', 'Tangle', '#65bcaf', 'tangle'], ['tango', 'Tango', '#f5a623', 'sun-moon-balance'],
         ['trash-toss', 'Trash Toss', '#92969e', 'trash-2'], ['unshackle', 'Unshackle', '#b5684e', 'unlink']
     ].map(([id, name, color, icon]) => ({ id, key: statsKey(id), name, color, icon }));

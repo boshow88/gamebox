@@ -22,13 +22,10 @@ const ADD_GAME = 'When adding a game, list it in js/site-stats-model.js GAMES, i
     const ruleGames = counter['.validate'].match(/\$game\.matches\(\/\^\(([a-z0-9_|]+)\)\$\/\)/)[1].split('|');
     assert.deepEqual(ruleGames, model.GAMES.map(game => game.key), 'database.rules.json plays games differ from js/site-stats-model.js. ' + ADD_GAME);
 
-    // Every launcher card can be counted and ranked, except games still in development,
-    // which count no plays until release (docs/DEV.md, Sleigh Express).
-    const IN_DEVELOPMENT = ['./games/sleigh.html'];
+    // Every launcher card can be counted and ranked.
     const launcherPages = [...read('js/launcher.js').matchAll(/href: '(\.\/games\/[a-z0-9-]+\.html)'/g)].map(match => match[1]);
     assert.ok(launcherPages.length >= model.GAMES.length - 1, 'launcher cards were not found in js/launcher.js');
     for (const href of launcherPages) {
-        if (IN_DEVELOPMENT.includes(href)) continue;
         assert.ok(ruleGames.includes(popularity.gameKey(href)), href + ' is on the launcher but has no play counter. ' + ADD_GAME);
     }
     // Every game page that counts plays names a game the rules accept.

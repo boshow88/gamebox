@@ -84,7 +84,7 @@ rather than leaving several competing explanations of the current system.
 | [ROOMS.md](ROOMS.md) | Shared room API, network policies and Firebase deployment |
 | [unshackle/](unshackle/README.md) | Isolated 3D subsystem contracts |
 | [impressions/](impressions/README.md) | Maintained Impressions implementation, tests/tools and analytics operations |
-| [sleigh/](sleigh/README.md) | Sleigh Express design, simulation, bots, checks and release steps |
+| [sleigh/](sleigh/README.md) | Sleigh Express design, simulation, bots and checks |
 | [trash-toss/](trash-toss/PERFORMANCE.md) | Trash Toss feel tuning, performance measurements and room fixes |
 
 Update the owning reference instead of creating one report per phase or feature.

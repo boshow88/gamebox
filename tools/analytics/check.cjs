@@ -35,8 +35,7 @@ const pages = readdirSync(resolve(root, 'games')).filter(name => name.endsWith('
 for (const filename of pages) {
     const page = readFileSync(resolve(root, 'games', filename), 'utf8');
     // The birthday page is a private celebration, not a game: never counted.
-    // Sleigh Express is in development and stays uncounted until it is released.
-    if (!page.includes('page-transition.css') || filename === 'birthday.html' || filename === 'sleigh.html') continue;
+    if (!page.includes('page-transition.css') || filename === 'birthday.html') continue;
     const id = filename.slice(0, -5);
     assert.equal((page.match(/js\/site-analytics\.js/g) || []).length, 1, filename);
     const named = page.match(/data-analytics-page="([^"]+)"/)?.[1];

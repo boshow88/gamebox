@@ -193,19 +193,13 @@ at any stage or boss, or straight at the dragon's second bar (`jumpTo`), and an
 invincible toggle (`run.god`: hits still
 knock, but cost no health). A run that used either is not recorded.
 
-The game is in development. Its best scores (id `sleigh`) sync like any arcade
-game's, through the launcher, which syncs every local `arcadeGames:scores:*` key;
-earlier test scores under `sleigh-dev` stay on the device (`EXCLUDE` in
-`js/cloud-sync.js`). Scores from development play may need tidying in the database
-at release. The page loads no Firebase or site analytics, so it counts no plays; its
-launcher card is marked work in progress, and `tools/analytics/check.cjs` and
-`tools/analytics/plays-check.cjs` exempt it. To release it:
-
-1. Load `firebase-config.js`, `net/net.js` and `cloud-sync.js`, and add
-   `site-analytics.js` with `data-analytics-page="sleigh"`, following the other
-   game pages; add `sleigh` to the statistics pages and the play counters, and drop
-   both exemptions.
-2. Drop `wip` from the launcher card, and add a section in `docs/rules.md`.
+The game is released. Its best scores (id `sleigh`) sync like any arcade game's;
+test scores from before they synced, under `sleigh-dev`, stay on the device
+(`EXCLUDE` in `js/cloud-sync.js`). The page loads Firebase, cloud sync and site
+analytics like the other game pages and counts plays as `sleigh` (in
+`js/site-stats-model.js`, `statsPages()` in `firestore.rules` and the `plays` rule in
+`database.rules.json`; see [analytics](../analytics/PLAN.md) for publishing those rules).
+The player's rules are in [docs/rules.md](../rules.md#sleigh-express).
 
 ## Checks
 

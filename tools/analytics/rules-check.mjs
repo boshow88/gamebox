@@ -190,7 +190,7 @@ try {
     for (let index = 0; index < 40; index++) x['v' + index] = { s: 1 };
     const busy = { writes: 10 };
     for (const page of ['home', 'queens', 'prime_zuma', 'sudoku', 'darts', 'beam', 'zip', 'rune_stones', 'bullet_storm',
-        'colour_ladder', 'guards', 'hashi', 'impressions', 'nonogram', 'patches', 'sumbreak', 'tangle', 'tango', 'trash_toss', 'unshackle']) {
+        'colour_ladder', 'guards', 'hashi', 'impressions', 'nonogram', 'patches', 'sleigh', 'sumbreak', 'tangle', 'tango', 'trash_toss', 'unshackle']) {
         busy[page] = { guest: { ...full }, signed: { ...full }, unknown: { ...full } };
     }
     busy.queens.x = x;

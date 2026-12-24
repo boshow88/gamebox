@@ -17,7 +17,7 @@
       "$day": {
         "$game": {
           ".write": "auth != null && $day === '' + (now - ((now + 28800000) % 86400000)) && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1 && newData.val() <= 2000 && !root.child('voters/' + $day + '/' + $game + '/' + auth.uid).exists() && newData.parent().parent().parent().child('voters/' + $day + '/' + $game + '/' + auth.uid).val() === true",
-          ".validate": "$game.matches(/^(queens|prime_zuma|sudoku|darts|beam|zip|rune_stones|bullet_storm|colour_ladder|guards|hashi|impressions|nonogram|patches|sumbreak|tangle|tango|trash_toss|unshackle)$/)"
+          ".validate": "$game.matches(/^(queens|prime_zuma|sudoku|darts|beam|zip|rune_stones|bullet_storm|colour_ladder|guards|hashi|impressions|nonogram|patches|sleigh|sumbreak|tangle|tango|trash_toss|unshackle)$/)"
         }
       }
     },
