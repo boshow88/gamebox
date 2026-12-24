@@ -371,6 +371,16 @@
     color: var(--text-muted);
 }
 
+/* Set by the shell when the panel would not fit its stage (fitOverlay in js/arcade.js),
+   e.g. a landscape phone's short stage; it zooms the card further if this is not enough. */
+.overlay.overlay-compact { padding: 8px; }
+.overlay-compact .overlay-card { padding: 12px 14px; gap: 6px; }
+.overlay-compact .overlay-badge,
+.overlay-compact .overlay-hint { display: none; }
+.overlay-compact .overlay-title { font-size: 1.15rem; }
+.overlay-compact .overlay-message { font-size: 0.8rem; line-height: 1.45; }
+.overlay-compact .overlay-btn { margin-top: 0; padding: 8px 20px; }
+
 .overlay-hint kbd {
     font-family: var(--font-mono);
     font-size: 0.78rem;

@@ -582,7 +582,25 @@
                 dom.overlayHint.hidden = !src.hint;
             }
             dom.overlay.hidden = false;
+            fitOverlay();
         }
+
+        // The panel must fit the stage it covers, whatever the stage's shape. A landscape
+        // phone makes a wide but short stage, which width-based CSS cannot see, and the
+        // stage clips the panel, so its button could end up out of reach. When the card
+        // would overflow, compact it; if it still does, zoom it down until it fits.
+        function fitOverlay() {
+            const ov = dom.overlay, card = ov && ov.querySelector('.overlay-card');
+            if (!card || ov.hidden) return;
+            ov.classList.remove('overlay-compact');
+            card.style.zoom = '';
+            const room = () => { const cs = getComputedStyle(ov); return ov.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom); };
+            if (card.offsetHeight <= room()) return;
+            ov.classList.add('overlay-compact');
+            const need = card.offsetHeight, have = room();
+            if (need > have) card.style.zoom = String(Math.max(0.5, Math.floor(have / need * 100) / 100));
+        }
+        if (dom.overlay && window.ResizeObserver) new ResizeObserver(fitOverlay).observe(dom.overlay);
 
         function hideOverlay() {
             if (dom.overlay) dom.overlay.hidden = true;
