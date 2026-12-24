@@ -36,8 +36,8 @@ function danger(run, x, y, from, until, margin, early = 0) {
             if (Math.hypot(Math.max(0, Math.abs(hx - x) - W), Math.max(0, Math.abs(hy - y) - H)) < h.r + m + 1.5) return true;
             continue;
         }
-        // A thrown snowball: on the line it is settling into.
-        const hx = h.lane ? h.lane[0] : h.x, hy = h.lane ? h.lane[1] : h.y;
+        // A thrown snowball: where it will cross the sleigh's path.
+        const hx = h.land ? h.land[0] : h.x, hy = h.land ? h.land[1] : h.y;
         if (h.shape === 'sphere' && Math.hypot(Math.max(0, Math.abs(hx - x) - W), Math.max(0, Math.abs(hy - y) - H)) < h.r + m) return true;
         if (h.shape === 'box' && Math.abs(h.x - x) < h.hx + W + m && Math.abs(h.y - y) < h.hy + H + m) return true;
     }
@@ -344,7 +344,7 @@ assert(C.X_MAX === T.X_MAX && C.Y_MIN === T.Y_MIN && C.Y_MAX === T.Y_MAX, 'The b
             if (!seen.has(h)) seen.set(h, [h.x, h.y]);
             const s = seen.get(h);
             if (h.homing) { if (h.z - run.z <= h.commit) { if (!h.line) h.line = [h.vx, h.vy]; assert(h.line[0] === h.vx && h.line[1] === h.vy, 'A wisp flies straight once close'); } continue; }
-            if (h.lane) { if (h.age >= C.THROW_SETTLE) { if (!h.held) h.held = [h.x, h.y]; assert(h.held[0] === h.x && h.held[1] === h.y, 'A thrown snowball flies straight once in its line'); } continue; }
+            if (h.thrown) continue;
             assert(s[0] === h.x && s[1] === h.y, h.kind + ' never moves across or up and down');
         }
     }
@@ -560,22 +560,31 @@ function setUp(seed, minZ = 60) {
     assert(!S.blockedAt(dragon, [lane[0], lane[1], dragon.z], [lane[0], lane[1], dragon.z + 30], null), 'Its icicles do not');
 }
 // Snowball throwers: none in the village, a few in the forest and more later. Each
-// throws once as the sleigh comes into view, roughly at it but well spread, and the
-// ball settles into its line early, then holds it.
+// throws once, a handful of small snowballs lobbed to land around a spot anywhere across
+// the band and a little past its edges, not at the sleigh; each crosses the sleigh's
+// path at the landing point fixed as it was thrown.
 {
-    const thrown = S.stages.map((stage, i) => {
+    const lands = [];
+    const throws = S.stages.map((stage, i) => {
         const run = S.create(13);
         S.jumpTo(run, i, false);
         run.keepSafe = true;
-        const balls = [];
+        const seen = new Set();
+        let handfuls = 0;
         stepUntil(run, { aim: { x: 0, y: S.band(run)[0] + 10 } }, () => {
-            run.hazards.forEach(h => { if (h.lane && !balls.includes(h)) { balls.push(h); h.aimedFrom = [run.x, run.y]; } });
+            const fresh = run.hazards.filter(h => h.thrown && !seen.has(h));
+            if (fresh.length) handfuls++;
+            fresh.forEach(h => { seen.add(h); h.band = S.band(run); lands.push(h); });
+            run.hazards.forEach(h => { if (h.thrown && !h.crossed && h.z <= run.z) { h.crossed = true; h.at = [h.x, h.y]; } });
             return run.phaseTime > 45;
         }, 'forty-five seconds of a district', 60);
-        balls.forEach(h => assert(Math.abs(h.lane[0] - h.aimedFrom[0]) <= 7 + 1e-9 && Math.abs(h.lane[1] - h.aimedFrom[1]) <= 5 + 1e-9, 'A snowball is thrown roughly at the sleigh'));
-        return balls.length / 45 * 60;
+        return handfuls / 45 * 60;
     });
-    assert(thrown[0] === 0 && thrown[1] > 0 && thrown.slice(2).every(n => n > thrown[1]), 'Throwers: none in the village, a few in the forest, more later (' + thrown.map(n => n.toFixed(0)).join(', ') + ' a minute)');
+    assert(throws[0] === 0 && throws[1] > 0 && throws.slice(2).every(n => n > throws[1]), 'Throwers: none in the village, a few in the forest, more later (' + throws.map(n => n.toFixed(0)).join(', ') + ' a minute)');
+    const crossed = lands.filter(h => h.crossed);
+    assert(crossed.length > 50 && crossed.every(h => Math.hypot(h.at[0] - h.land[0], h.at[1] - h.land[1]) < 0.6), 'A thrown snowball crosses the sleigh\u2019s path where it was always going to');
+    assert(lands.some(h => h.land[0] < -C.X_MAX) && lands.some(h => h.land[0] > C.X_MAX) && lands.some(h => h.land[1] > h.band[1]), 'Snowballs land all across the band and a little past its edges');
+    assert(lands.every(h => h.r < 0.5), 'Thrown snowballs are small');
 }
 // Smoking chimneys: never get a ring, and their smoke hurts all the way up the band.
 {

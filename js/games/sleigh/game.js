@@ -306,8 +306,8 @@
         run.hazards.forEach(h => {
             const size = h.hz || h.r || 0, t = when(h.z - size, h.z + size, h.vz);
             if (t > THREAT_AHEAD) return;
-            // A wisp where it will be; a thrown snowball on the line it is settling into.
-            const hx = h.homing && h.z - run.z <= h.commit ? h.x + h.vx * t : h.lane ? h.lane[0] : h.x, hy = h.homing && h.z - run.z <= h.commit ? h.y + h.vy * t : h.lane ? h.lane[1] : h.y;
+            // A wisp where it will be; a thrown snowball where it will cross the sleigh's path.
+            const hx = h.homing && h.z - run.z <= h.commit ? h.x + h.vx * t : h.land ? h.land[0] : h.x, hy = h.homing && h.z - run.z <= h.commit ? h.y + h.vy * t : h.land ? h.land[1] : h.y;
             const hit = h.shape === 'sphere' ? Math.hypot(Math.max(0, Math.abs(hx - x) - hw), Math.max(0, Math.abs(hy - y) - hh)) < h.r
                 : Math.abs(hx - x) < h.hx + hw && Math.abs(hy - y) < h.hy + hh;
             if (hit) mark([hx, hy, h.z], h.r || Math.max(h.hx, h.hy), t);

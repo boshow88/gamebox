@@ -72,13 +72,13 @@
     var STAGES = [
         { id: 'country', speed: 18, aimed: 0.08, lift: 0, houses: 4, mix: [['cottage', 1]], trees: 7, smoke: 0, hearts: 1,
             hazards: { sparrows: [0.35, 0.55], owl: [0.75, 1.15], geese: [1.1, 1.6], murmuration: [3.5, 5], skein: [4.5, 6.5] } },
-        { id: 'forest', speed: 20, aimed: 0.09, throwers: 0.08, lift: 1, houses: 3, mix: [['cottage', 0.8], ['townhouse', 0.2]], trees: 14, smoke: 0.06, hearts: 1,
+        { id: 'forest', speed: 20, aimed: 0.09, throwers: 0.12, lift: 1, houses: 3, mix: [['cottage', 0.8], ['townhouse', 0.2]], trees: 14, smoke: 0.06, hearts: 1,
             pillars: { kinds: ['tree'], every: [55, 80], count: [1, 2] }, hazards: { sparrows: [0.5, 0.75], owl: [1, 1.5], geese: [1.25, 1.85], murmuration: [4.5, 6.5], skein: [5, 7] } },
-        { id: 'town', speed: 22.5, aimed: 0.1, throwers: 0.09, lift: 3, houses: 6, mix: [['townhouse', 0.45], ['apartment', 0.3], ['cottage', 0.25]], trees: 6, smoke: 0.07, hearts: 2, eave: [7, 9],
+        { id: 'town', speed: 22.5, aimed: 0.1, throwers: 0.14, lift: 3, houses: 6, mix: [['townhouse', 0.45], ['apartment', 0.3], ['cottage', 0.25]], trees: 6, smoke: 0.07, hearts: 2, eave: [7, 9],
             pillars: { kinds: ['spire', 'spire', 'tree'], every: [55, 80], count: [1, 2] }, hazards: { sparrows: [0.6, 0.9], owl: [1.55, 2.3], geese: [1.1, 1.7], plane: [1.25, 1.85], balloon: [2.15, 3], murmuration: [5, 7], skein: [5.5, 7.5] } },
-        { id: 'city', speed: 24.5, aimed: 0.11, throwers: 0.1, lift: 13, houses: 7, mix: [['apartment', 0.75], ['townhouse', 0.25]], trees: 2, smoke: 0.07, hearts: 2, eave: [14.5, 19.5],
+        { id: 'city', speed: 24.5, aimed: 0.11, throwers: 0.16, lift: 13, houses: 7, mix: [['apartment', 0.75], ['townhouse', 0.25]], trees: 2, smoke: 0.07, hearts: 2, eave: [14.5, 19.5],
             pillars: { kinds: ['tower', 'tower', 'mast'], every: [50, 75], count: [1, 2] }, hazards: { sparrows: [0.6, 0.9], owl: [1.55, 2.3], geese: [1, 1.45], plane: [0.95, 1.4], jet: [1.7, 2.4], blimp: [2.15, 3], murmuration: [5, 7] } },
-        { id: 'downtown', speed: 27, aimed: 0.12, throwers: 0.13, lift: 19, houses: 7, mix: [['apartment', 0.85], ['townhouse', 0.15]], trees: 1, smoke: 0.07, hearts: 1, eave: [20.5, 25.5],
+        { id: 'downtown', speed: 27, aimed: 0.12, throwers: 0.2, lift: 19, houses: 7, mix: [['apartment', 0.85], ['townhouse', 0.15]], trees: 1, smoke: 0.07, hearts: 1, eave: [20.5, 25.5],
             pillars: { kinds: ['tower', 'tower', 'mast'], every: [45, 70], count: [1, 2] }, hazards: { crows: [0.5, 0.78], geese: [0.88, 1.28], plane: [0.8, 1.15], jet: [1.4, 2], blimp: [1.85, 2.55], balloon: [2.15, 2.75], murmuration: [4.5, 6.5] } },
     ];
     function band(run) { return [Y_MIN + run.lift, Y_MAX + run.lift]; }
@@ -165,10 +165,12 @@
         else { t.x = range(r, b.x0 + 0.8, b.x1 - 0.8); t.y = roofAt(b, t.x); t.z = b.z0 + 1; }
         if (Math.abs(t.x) <= X_MAX + 6) run.throwers.push(t);
     }
-    // A thrower lets fly as the sleigh comes within THROW_AT: roughly at it, anywhere within
-    // THROW_SPREAD of it, arriving in about THROW_TIME. The snowball arcs into its line in
-    // the first THROW_SETTLE seconds, then flies straight down the route like everything else.
-    var THROW_AT = 90, THROW_SPREAD = [7, 5], THROW_TIME = 2.4, THROW_SETTLE = 0.6, THROW_R = 0.8;
+    // A thrower lets fly as the sleigh comes within THROW_AT: a handful of small snowballs
+    // (THROW_BALLS, THROW_R), lobbed under gravity (THROW_G) to land around one spot
+    // anywhere across the band and a little past its edges, paying no mind to the sleigh.
+    // Each crosses the sleigh's path THROW_TIME later at its landing point (`land`), fixed
+    // as it leaves the hand, and the balls of a handful usually leave room between them.
+    var THROW_AT = 70, THROW_TIME = 1.9, THROW_G = 7, THROW_R = 0.42, THROW_BALLS = [5, 7], THROW_CLUMP = 2.8;
     function throwSnowballs(run, events) {
         var r = run.rng, b = band(run);
         run.throwers.forEach(function (t) {
@@ -176,8 +178,16 @@
             t.thrown = true; t.at = run.time;
             // One found already close (a new district, or during a fight) keeps still.
             if (run.phase !== 'travel' || t.z - run.z < THROW_AT - 20) return;
-            var from = [t.x, t.y + 2], lane = [clamp(run.x + range(r, -THROW_SPREAD[0], THROW_SPREAD[0]), -X_MAX - 1, X_MAX + 1), clamp(run.y + range(r, -THROW_SPREAD[1], THROW_SPREAD[1]), b[0], b[1] + 1)];
-            run.hazards.push({ kind: 'snowball', shape: 'sphere', x: from[0], y: from[1], z: t.z - 0.6, vz: run.speed - (t.z - run.z) / THROW_TIME, r: THROW_R, spin: r() * 6, from: from, lane: lane, age: 0 });
+            var cx = range(r, -X_MAX - 2, X_MAX + 2), cy = range(r, b[0] - 1.5, b[1] + 1.5), n = THROW_BALLS[0] + Math.floor(r() * (THROW_BALLS[1] - THROW_BALLS[0] + 1)), spots = [];
+            for (var k = 0; spots.length < n && k < 40; k++) {
+                var a = range(r, 0, Math.PI * 2), d = THROW_CLUMP * Math.sqrt(r()), p = [cx + Math.cos(a) * d, cy + Math.sin(a) * d];
+                if (!spots.some(function (q) { return Math.hypot(q[0] - p[0], q[1] - p[1]) < 1.3; })) spots.push(p);
+            }
+            var x0 = t.x, y0 = t.y + 2.4, z0 = t.z - 0.6, vz = run.speed - (z0 - run.z) / THROW_TIME;
+            spots.forEach(function (p) {
+                run.hazards.push({ kind: 'snowball', shape: 'sphere', x: x0, y: y0, z: z0, vz: vz, r: THROW_R, spin: r() * 6, thrown: true,
+                    from: [x0, y0], land: p, vx: (p[0] - x0) / THROW_TIME, vy: (p[1] - y0 + THROW_G * THROW_TIME * THROW_TIME / 2) / THROW_TIME, age: 0 });
+            });
             events.push({ type: 'throw', what: 'snowball' });
         });
     }
@@ -453,12 +463,11 @@
         run.hearts = run.hearts.filter(function (h) { return h.z > cut; });
         run.hazards.forEach(function (h) {
             h.z += h.vz * dt;
-            // A thrown snowball arcs from the thrower into its line, then holds it.
-            if (h.lane) {
+            // A thrown snowball flies on its lob, exactly as it left the hand.
+            if (h.thrown) {
                 h.age += dt;
-                var e = Math.min(1, h.age / THROW_SETTLE), ease = 1 - (1 - e) * (1 - e);
-                h.x = h.from[0] + (h.lane[0] - h.from[0]) * ease;
-                h.y = h.from[1] + (h.lane[1] - h.from[1]) * ease + 1.5 * Math.sin(Math.PI * e);
+                h.x = h.from[0] + h.vx * h.age;
+                h.y = h.from[1] + h.vy * h.age - THROW_G * h.age * h.age / 2;
             }
             // A wisp steers after the sleigh, then flies straight once it is close.
             if (h.homing) {
@@ -560,7 +569,7 @@
         roofAt: roofAt, muzzle: muzzle, hazardHits: hazardHits, blockedAt: blockedAt, deliveryPoints: deliveryPoints, secondPoints: secondPoints, bossPoints: bossPoints, stageScale: stageScale, stages: STAGES,
         constants: { TRAVEL: TRAVEL, X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, DRIFT: DRIFT, ACCEL: ACCEL, HALF_W: HALF_W, HALF_H: HALF_H, BACK: BACK, FRONT: FRONT, HP: HP,
             COOLDOWN: COOLDOWN, MISS_COOLDOWN: MISS_COOLDOWN, MISS_MAX: MISS_MAX, CHIMNEY: CHIMNEY, CHIMNEY_H: CHIMNEY_H, SMOKE_R: SMOKE_R,
-            LEAD: LEAD, THROW_SETTLE: THROW_SETTLE, PERFECT_DZ: PERFECT_DZ, RING_SIDE: RING_SIDE, RING_GAP: RING_GAP, AHEAD: AHEAD } };
+            LEAD: LEAD, THROW_TIME: THROW_TIME, THROW_AT: THROW_AT, PERFECT_DZ: PERFECT_DZ, RING_SIDE: RING_SIDE, RING_GAP: RING_GAP, AHEAD: AHEAD } };
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.SleighWorld = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -101,7 +101,8 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
         const birds = M.birds(), up = {
             ground: upload(ground), tree: upload(tree), sleigh: upload(M.sleigh()), sleighFront: upload(M.sleighFront()),
             wisp: upload(M.wisp()), beam: upload(M.beam()), shaft: upload(M.beam('#d4bdff')), ring: upload(M.ring('#bff9ff')),
-            people: [false, true].map(thrown => [0, 1, 2, 3].map(c => upload(M.person(c, thrown)))), ledge: upload(M.ledge()),
+            people: [0, 1, 2, 3].map(c => upload(M.personBody(c))), arms: [false, true].map(holding => [0, 1, 2, 3].map(c => upload(M.personArm(c, holding)))),
+            ledge: upload(M.ledge()), thrownBall: upload(new Mesh().sphere(0, 0, 0, 1, '#ffffff', 0.45, null, null, 8, 6)),
             plane: upload(M.plane()), jet: upload(M.jet()), blimp: upload(M.blimp()), balloons: [0, 1, 2].map(i => upload(M.balloon(i))),
             snowball: upload(M.snowball()), coal: upload(M.coal()), icicle: upload(M.icicle()), soldier: upload(M.soldier()), heart: upload(M.heart()),
             wing: upload(M.dragonWing()), weakOn: upload(M.weakPoint('#ffd54a', 1)), weakOff: upload(M.weakPoint('#3a3f55', 0.2)),
@@ -174,7 +175,8 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             else if (h.kind === 'jet') draw(up.jet, model([h.x, h.y, h.z]));
             else if (h.kind === 'balloon') draw(up.balloons[h.tint || 0], model([h.x, h.y, h.z], time * 0.1));
             else if (h.kind === 'blimp') draw(up.blimp, model([h.x, h.y, h.z]));
-            else if (h.kind === 'snowball') draw(up.snowball, model([h.x, h.y, h.z], h.spin + time * 3, time * 2, 0, h.r));
+            // Thrown ones are small, so they glow a little to be seen.
+            else if (h.kind === 'snowball') draw(h.thrown ? up.thrownBall : up.snowball, model([h.x, h.y, h.z], h.spin + time * 3, time * 2, 0, h.r));
             else if (h.kind === 'coal') draw(up.coal, model([h.x, h.y, h.z], h.spin + time * 4, time * 3, 0, h.r));
             else if (h.kind === 'icicle') draw(up.icicle, model([h.x, h.y, h.z], 0, 0, time * 2, [h.hx / 0.5, h.hy / 0.5, 1]));
             else if (h.kind === 'soldier') draw(up.soldier, model([h.x, 0, h.z], 0, 0, Math.sin(time * 6 + h.x) * 0.03, [1, h.h / 20, 1]));
@@ -231,10 +233,17 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                 draw(buildingOf(b), null, b.lit ? 1 : 0);
                 b.chimneys.forEach(c => { if (c.smoke) smoky.push(c); });
             });
-            // Snowball throwers: arm up until they throw, then follow through for a moment.
+            // Snowball throwers: rocking their arm back with a snowball ready, a quick throw,
+            // then hopping and waving for as long as they are in sight.
+            const shoulder = M.PERSON_SHOULDER;
             run.throwers.forEach(t => {
                 if (t.ledge) draw(up.ledge, model([t.x, t.y, t.z]));
-                draw(up.people[t.thrown && run.time - t.at < 0.7 ? 1 : 0][t.coat], model([t.x, t.y + (t.thrown && run.time - t.at < 0.25 ? 0.15 : 0), t.z]));
+                const since = t.thrown ? run.time - t.at : -1, ph = t.coat * 1.7 + t.x;
+                const hop = since >= 0 ? Math.abs(Math.sin(time * 6 + ph)) * 0.3 : Math.sin(time * 2 + ph) * 0.04;
+                const pitch = since < 0 ? 0.9 + Math.sin(time * 5 + ph) * 0.3 : since < 0.25 ? 0.9 - since / 0.25 * 2.4 : 0;
+                const roll = since >= 0.25 ? Math.sin(time * 9 + ph) * 0.7 : 0;
+                draw(up.people[t.coat], model([t.x, t.y + hop, t.z]));
+                draw(up.arms[since < 0 ? 1 : 0][t.coat], model([t.x + shoulder[0], t.y + hop + shoulder[1], t.z + shoulder[2]], 0, pitch, roll));
             });
             run.hearts.forEach(h => draw(up.heart, model([h.x, h.y + Math.sin(time * 3 + h.x) * 0.25, h.z], time * 2)));
             stackOf = cached(stacks, run.hazards.filter(h => h.kind === 'stack' || h.kind === 'rail'), h => M.stack(h.kind === 'rail' ? { seed: h.seed, hy: h.hx } : h));

@@ -65,8 +65,12 @@ on without dodging never lasts; flocks fly at the sleigh rather than hang still;
 flown around and skeins, long lines of geese, over or under), and the village, with
 nothing tall to weave around, has the most birds. From the forest on, people on roofs,
 at high-rise windows and up giant pines (the district's `throwers` chance) each throw
-one snowball as the sleigh comes into view, roughly at it but well spread
-(`THROW_SPREAD`); it arcs into its line within `THROW_SETTLE` and then flies straight.
+once as the sleigh comes within `THROW_AT`: a handful of small snowballs lobbed under
+gravity to land around a spot anywhere across the band and a little past its edges,
+paying no mind to the sleigh, usually with room between them. Each crosses the
+sleigh's path at its landing point, fixed as it leaves the hand, and the red corners
+mark it there. The throwers rock their arm back with a snowball ready, then hop and
+wave for as long as they are in sight.
 
 Aiming is automatic and needs no steering, so the pointer is only for dodging: a
 present flies straight to the ring's target unless something hard is in the way
@@ -90,9 +94,10 @@ delivers next to nothing. During a boss the ring is on its lit weak point.
 
 Everything that moves comes straight down the route (birds, planes, boss attacks)
 or hangs still; nothing slides sideways or up and down, because judging a sideways
-mover's depth is unreliable. The ice dragon is the exception: its wisps steer after
-the sleigh until they are close, then fly straight, and its beam swings after the
-sleigh, slower than the sleigh can fly. Pillars and boss
+mover's depth is unreliable. The exceptions: the ice dragon's wisps steer after the
+sleigh until they are close, then fly straight, and its beam swings after the sleigh,
+slower than the sleigh can fly; thrown snowballs follow a lob fixed as they leave the
+hand. Pillars and boss
 volleys always leave a way through, and smoking chimneys get no ring but their smoke
 hurts. A beaten boss takes everything it threw down with it, and nothing can hurt the
 sleigh for `SHOWN` seconds while the camera looks back at Santa. Each boss has its own
