@@ -328,11 +328,11 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             // opposite ways; a slash's cyan glow.
             run.hazards.forEach(h => {
                 if (h.kind === 'slash') {
-                    gl.uniform1f(uni.uAlpha, 0.35 + 0.12 * Math.sin(time * 20 + h.x));
-                    draw(up.slashGlow, model([h.x, h.y, h.z + 0.05], 0, 0, Math.atan2(h.ay, h.ax), [h.len * 1.05, h.w * 2.2, 1]));
+                    gl.uniform1f(uni.uAlpha, 0.3);
+                    draw(up.slashGlow, model([h.x, h.y, h.z + 0.05], 0, 0, Math.atan2(h.ay, h.ax), [h.len * 1.05, h.w * 1.7, 1]));
                 } else if (h.thrown) {
-                    gl.uniform1f(uni.uAlpha, 0.2 + 0.06 * Math.sin(time * 6 + h.spin));
-                    draw(up.thrownGlow, model([h.x, h.y, h.z], 0, 0, 0, h.r * 1.55));
+                    gl.uniform1f(uni.uAlpha, 0.08);
+                    draw(up.thrownGlow, model([h.x, h.y, h.z], 0, 0, 0, h.r * 1.35));
                 } else if (h.kind === 'twister') {
                     const base = [h.x, h.y - h.hy, h.z];
                     gl.uniform1f(uni.uAlpha, 0.5);

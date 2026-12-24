@@ -137,10 +137,13 @@ but warned; a few birds still come (`BOSS_BIRDS` times rarer than in flight) but
 aircraft. The ice dragon at dawn, the hardest, has two bars of health (`first`, then
 `hp`; the boss bar shows the one to come as a thin cyan line). On both it throws wing
 slashes, one now and then rather than in volleys (`SLASH_EVERY`, more often on the
-first): each a glowing blade of ice flashed from a wing that flies down the route in
-sight all the way, closing at `SLASH_CLOSING`, along a line through where the sleigh
-was as it left, never along the way it was flying, and so long (`SLASH_LEN` either
-way) that its ends are never in view. On the first bar it takes turns (never two lunges
+first): each a thin glowing blade of ice (`SLASH_W`) flashed from a wing that flies
+down the route at a steady pace in sight all the way, closing at `SLASH_CLOSING`,
+along a line through where the sleigh was as it left, never along the way it was
+flying, and so long (`SLASH_LEN` either way) that its ends are never in view. On the
+first bar slashes never share the way with twisters: they come only in the calm spells
+(`CALM`) after the last twister has passed or the lunge is back, and a twister waits
+for the last blade. On the first bar it takes turns (never two lunges
 running) between ice twisters (`TWISTER_HALF` across, from the ground to far above the
 band, `TWISTER_TOP`, so their tops stay out of view; a few in a row, each set down near
 the sleigh and drifting after it at up to `TWISTER_DRIFT` until `TWISTER_COMMIT` away)
@@ -222,7 +225,7 @@ wall with its three separate
 openings and its aimed blocks, the nutcracker's gaps varying across the band yet
 within reach of each other at uneven intervals, soldiers too close to slip between, the black sleigh
 over the city with a few birds but no aircraft and its warned streams of presents, the
-teddy's wall coming alone, the dragon's two bars, its slashes flying at where the sleigh was, one at a time and too long to see the ends of, its twisters standing on the ground, its twisters and lunge
+teddy's wall coming alone, the dragon's two bars, its slashes flying at where the sleigh was, one at a time and too long to see the ends of, never sharing the way with its twisters, its twisters standing on the ground, its twisters and lunge
 steering only a little and only until close, its beam swinging after the sleigh,
 throwers clinging to pines, spires, towers and masts,
 weak points, a beaten boss's attacks vanishing, rings timed the same at every stage

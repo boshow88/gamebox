@@ -70,7 +70,7 @@ function danger(run, x, y, from, until, margin, early = 0) {
     }
     // The dragon's next slash goes through wherever the sleigh is as it is flashed: keep
     // moving.
-    if (boss && boss.kind === 'dragon' && !boss.charge && !boss.beam) {
+    if (boss && boss.kind === 'dragon' && !boss.charge && !boss.beam && (boss.bar > 1 || !boss.doing)) {
         const on = boss.slashAt - boss.time + (boss.dist - 6) / T.SLASH_CLOSING;
         if (on <= until && Math.hypot(run.x - x, run.y - y) < T.SLASH_W + W + m + 1) return true;
     }
@@ -935,19 +935,24 @@ function setUp(seed, minZ = 60) {
 // Its wing slashes, on both bars: each a blade flashed from a wing that flies down the
 // route, in sight all the way, along a line through where the sleigh was as it left
 // (never along the way it was flying), so long its ends are never in sight, hurting
-// only along that line; one now and then rather than in volleys, more often on the
-// first bar than on the second.
+// only along that line; one now and then rather than in volleys, more often in the
+// first bar's calm spells than on the second bar. On the first bar slashes and
+// twisters never share the way: none is thrown while the other is on its way.
 {
     const flashes = bar => {
-        const run = S.create(5), seen = new Set(), flashed = [];
+        const run = S.create(5), seen = new Set(), flashed = [], spans = [];
         S.jumpTo(run, 4, true, bar);
         run.keepSafe = true;
         stepUntil(run, () => ({ aim: { x: Math.sin(run.time * 1.7) * 12, y: S.band(run)[0] + 11 + Math.cos(run.time * 1.7) * 7 } }), () => {
             if (run.boss) run.boss.hp = Math.ceil(run.boss.max * (run.boss.time < 30 ? 0.75 : 0.35));
-            run.hazards.forEach(h => { if (h.kind === 'slash' && !seen.has(h)) { seen.add(h); flashed.push({ h, x: run.x, y: run.y, ahead: h.z - run.z, vx: run.vx, vy: run.vy, t: run.boss.time, flashAt: run.boss.flashAt }); } });
+            run.hazards.forEach(h => {
+                if ((h.kind === 'slash' || h.kind === 'twister') && !seen.has(h)) { seen.add(h); spans.push({ h, from: run.time, to: Infinity }); }
+                if (h.kind === 'slash' && !flashed.some(f => f.h === h)) flashed.push({ h, x: run.x, y: run.y, ahead: h.z - run.z, vx: run.vx, vy: run.vy, t: run.boss.time, flashAt: run.boss.flashAt });
+            });
+            spans.forEach(s => { if (s.to === Infinity && s.h.z + (s.h.hz || 0) < run.z - 1) s.to = run.time; });
             return run.boss && run.boss.time > 60;
         }, 'a minute of the dragon', 80);
-        return { run, flashed };
+        return { run, flashed, spans };
     };
     const first = flashes(1), second = flashes(2), all = [...first.flashed, ...second.flashed], run = first.run;
     assert(all.every(f => f.h.x === f.x && f.h.y === f.y && f.flashAt === f.t && f.ahead > 30 && f.h.vz === run.speed - T.SLASH_CLOSING), 'Each slash leaves the dragon, flashed from a wing, flying straight at where the sleigh was');
@@ -955,9 +960,12 @@ function setUp(seed, minZ = 60) {
     // Its ends are beyond the edges of even a wide view (about 1.25 times as wide as it is
     // deep) as it leaves, wherever the sleigh has gone since.
     assert(all.every(f => T.SLASH_LEN > f.ahead * 1.3 + 2 * C.X_MAX), 'so long its ends stay out of sight');
-    const gaps = r => r.flashed.slice(1).map((f, i) => f.t - r.flashed[i].t);
-    assert(first.flashed.length > second.flashed.length * 1.3 && second.flashed.length >= 15, 'More often on the first bar than on the second (' + first.flashed.length + ' against ' + second.flashed.length + ' a minute)');
+    const gaps = r => r.flashed.slice(1).map((f, i) => f.t - r.flashed[i].t), mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+    const calmGaps = gaps(first).filter(g => g < 2.5), secondGaps = gaps(second).filter(g => g < 3);
+    assert(calmGaps.length >= 10 && secondGaps.length >= 15 && mean(calmGaps) < mean(secondGaps), 'More often in the first bar’s calm spells than on the second bar (' + mean(calmGaps).toFixed(2) + ' s apart against ' + mean(secondGaps).toFixed(2) + ' s)');
     assert([first, second].every(r => Math.min(...gaps(r)) > 0.6), 'One now and then, never in a volley');
+    const slashes = first.spans.filter(s => s.h.kind === 'slash'), twisters = first.spans.filter(s => s.h.kind === 'twister');
+    assert(twisters.length >= 3 && slashes.every(s => twisters.every(t => s.to <= t.from || t.to <= s.from)), 'Slashes and twisters never share the way');
     const { h } = all[0], box = (x, y) => ({ x0: x - C.HALF_W, x1: x + C.HALF_W, y0: y - C.HALF_H, y1: y + C.HALF_H, z0: h.z - 0.2, z1: h.z + 0.2 });
     assert(S.hazardHits(h, box(h.x + h.ax * 30, h.y + h.ay * 30)) && !S.hazardHits(h, box(h.x - h.ay * 1.2, h.y + h.ax * 1.2)), 'A slash hurts along its line and nowhere else');
 }
