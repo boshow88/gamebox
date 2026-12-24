@@ -104,8 +104,8 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             people: [0, 1, 2, 3].map(c => upload(M.personBody(c))), climbers: [0, 1, 2, 3].map(c => upload(M.personBody(c, false))),
             arms: [false, true].map(holding => [0, 1, 2, 3].map(c => upload(M.personArm(c, holding)))), twister: upload(M.twister()),
             slash: upload(M.slash()), slashGlow: upload(M.slash('#7ff6ff')),
-            ledge: upload(M.ledge()), thrownBall: upload(new Mesh().sphere(0, 0, 0, 1, '#fff3e4', 0.55, null, null, 8, 6)),
-            thrownGlow: upload(new Mesh().sphere(0, 0, 0, 1, '#ffa04a', 1, null, null, 10, 7)),
+            ledge: upload(M.ledge()), thrownBall: upload(new Mesh().sphere(0, 0, 0, 1, '#fff8f0', 0.5, null, null, 8, 6)),
+            thrownGlow: upload(new Mesh().sphere(0, 0, 0, 1, '#ffc58a', 1, null, null, 10, 7)),
             plane: upload(M.plane()), jet: upload(M.jet()), blimp: upload(M.blimp()), balloons: [0, 1, 2].map(i => upload(M.balloon(i))),
             snowball: upload(M.snowball()), coal: upload(M.coal()), icicle: upload(M.icicle()), soldier: upload(M.soldier()), heart: upload(M.heart()),
             wing: upload(M.dragonWing()), weakOn: upload(M.weakPoint('#ffd54a', 1)), weakOff: upload(M.weakPoint('#3a3f55', 0.2)),
@@ -178,13 +178,14 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             else if (h.kind === 'jet') draw(up.jet, model([h.x, h.y, h.z]));
             else if (h.kind === 'balloon') draw(up.balloons[h.tint || 0], model([h.x, h.y, h.z], time * 0.1));
             else if (h.kind === 'blimp') draw(up.blimp, model([h.x, h.y, h.z]));
-            // Thrown ones are small, so they glow a little to be seen (and wear an orange
+            // Thrown ones are small, so they glow a little to be seen (and wear a faint warm
             // halo, drawn with the see-through things).
             else if (h.kind === 'snowball') draw(h.thrown ? up.thrownBall : up.snowball, model([h.x, h.y, h.z], h.spin + time * 3, time * 2, 0, h.r));
-            // A twister (drawn see-through below) carries shards of ice round with it.
+            // A twister (drawn see-through below) carries shards of ice round with it, about
+            // the heights the sleigh flies at.
             else if (h.kind === 'twister') {
                 for (let k = 0; k < 8; k++) {
-                    const a = time * 4.5 + h.spin + k * 2.4, y = h.y - h.hy + (k + 0.5) / 8 * 2 * h.hy;
+                    const a = time * 4.5 + h.spin + k * 2.4, y = h.band[0] - 2 + (k + 0.5) / 8 * (h.band[1] - h.band[0] + 4);
                     draw(up.icicle, model([h.x + Math.cos(a) * h.hx * 1.05, y, h.z + Math.sin(a) * h.hx * 1.05], a, 0.6, 0, [0.45, 0.45, 0.25]));
                 }
             }
@@ -322,7 +323,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                     draw(puff, model([c.x + Math.sin(u * 19 + k) * 0.25, c.top + 0.4 + u * rise, c.z + Math.cos(u * 13 + k) * 0.25], u * 3, u * 2, 0, 1.8 + Math.sin(u * 11 + k) * 0.25));
                 }
             });
-            // A wisp's fading trail, back along its path; a thrown snowball's orange halo,
+            // A wisp's fading trail, back along its path; a thrown snowball's warm halo,
             // so it never passes for falling snow; a twister, two funnels turning
             // opposite ways; a slash's cyan glow.
             run.hazards.forEach(h => {
@@ -330,8 +331,8 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                     gl.uniform1f(uni.uAlpha, 0.35 + 0.12 * Math.sin(time * 20 + h.x));
                     draw(up.slashGlow, model([h.x, h.y, h.z + 0.05], 0, 0, Math.atan2(h.ay, h.ax), [h.len * 1.05, h.w * 2.2, 1]));
                 } else if (h.thrown) {
-                    gl.uniform1f(uni.uAlpha, 0.42 + 0.12 * Math.sin(time * 6 + h.spin));
-                    draw(up.thrownGlow, model([h.x, h.y, h.z], 0, 0, 0, h.r * 2.1));
+                    gl.uniform1f(uni.uAlpha, 0.2 + 0.06 * Math.sin(time * 6 + h.spin));
+                    draw(up.thrownGlow, model([h.x, h.y, h.z], 0, 0, 0, h.r * 1.55));
                 } else if (h.kind === 'twister') {
                     const base = [h.x, h.y - h.hy, h.z];
                     gl.uniform1f(uni.uAlpha, 0.5);

@@ -70,8 +70,8 @@ function danger(run, x, y, from, until, margin, early = 0) {
     }
     // The dragon's next slash goes through wherever the sleigh is as it is flashed: keep
     // moving.
-    if (boss && boss.doing === 'slash' && boss.left) {
-        const on = boss.next - boss.time + (boss.dist - 6) / T.SLASH_CLOSING;
+    if (boss && boss.kind === 'dragon' && !boss.charge && !boss.beam) {
+        const on = boss.slashAt - boss.time + (boss.dist - 6) / T.SLASH_CLOSING;
         if (on <= until && Math.hypot(run.x - x, run.y - y) < T.SLASH_W + W + m + 1) return true;
     }
     // The bear's aimed blocks go at wherever the sleigh is as each leaves: keep moving.
@@ -930,31 +930,39 @@ function setUp(seed, minZ = 60) {
     assert(ev.some(e => e.type === 'bossBar') && !ev.some(e => e.type === 'bossDown') && run.boss === boss && boss.bar === 2 && boss.hp === boss.max && boss.max !== first, 'Its first bar running out brings on a full second');
     assert(!run.hazards.some(h => h.boss), 'taking what it threw down with it, and resting a moment');
     stepUntil(run, hold, () => run.hazards.some(h => h.boss), 'its second bar’s attacks', 10);
-    assert(boss.time - boss.nextLightAt > -0.1 && run.hazards.every(h => h.kind !== 'twister' && h.kind !== 'slash'), 'then fighting the second way');
+    assert(boss.time - boss.nextLightAt > -0.1 && run.hazards.every(h => h.kind !== 'twister'), 'then fighting the second way');
 }
-// On its first bar, its wing slashes: each a blade flashed from a wing that flies down the
+// Its wing slashes, on both bars: each a blade flashed from a wing that flies down the
 // route, in sight all the way, along a line through where the sleigh was as it left
-// (never along the way it was flying), hurting only along that line; SLASHES of them
-// SLASH_EVERY apart.
+// (never along the way it was flying), so long its ends are never in sight, hurting
+// only along that line; one now and then rather than in volleys, more often on the
+// first bar than on the second.
 {
-    const run = S.create(5);
-    S.jumpTo(run, 4, true);
-    run.keepSafe = true;
-    const seen = new Set(), flashed = [];
-    stepUntil(run, () => ({ aim: { x: Math.sin(run.time * 1.7) * 12, y: S.band(run)[0] + 11 + Math.cos(run.time * 1.7) * 7 } }), () => {
-        run.hazards.forEach(h => { if (h.kind === 'slash' && !seen.has(h)) { seen.add(h); flashed.push({ h, x: run.x, y: run.y, ahead: h.z - run.z, vx: run.vx, vy: run.vy, t: run.boss.time, flashAt: run.boss.flashAt, dist: run.boss.dist }); } });
-        return flashed.length >= 2 * T.SLASHES;
-    }, 'two rounds of slashes', 150);
-    assert(flashed.every(f => f.h.x === f.x && f.h.y === f.y && f.flashAt === f.t && f.ahead > 30 && f.h.vz === run.speed - T.SLASH_CLOSING), 'Each slash leaves the dragon, flashed from a wing, flying straight at where the sleigh was');
-    assert(flashed.every(f => Math.hypot(f.vx, f.vy) <= 2 || Math.abs(Math.sin(Math.atan2(f.h.ay, f.h.ax) - Math.atan2(f.vy, f.vx))) > 0.5), 'never along the way the sleigh was flying');
-    const gaps = flashed.slice(1).map((f, i) => f.t - flashed[i].t).filter(g => g < 1);
-    assert(gaps.length >= 2 * (T.SLASHES - 1) && gaps.every(g => Math.abs(g - T.SLASH_EVERY) < DT + 1e-6), 'They come SLASH_EVERY apart');
-    const { h } = flashed[0], box = (x, y) => ({ x0: x - C.HALF_W, x1: x + C.HALF_W, y0: y - C.HALF_H, y1: y + C.HALF_H, z0: h.z - 0.2, z1: h.z + 0.2 });
-    assert(S.hazardHits(h, box(h.x + h.ax * 3, h.y + h.ay * 3)) && !S.hazardHits(h, box(h.x - h.ay * 1.2, h.y + h.ax * 1.2)) && !S.hazardHits(h, box(h.x + h.ax * (T.SLASH_LEN + 1), h.y + h.ay * (T.SLASH_LEN + 1))),
-        'A slash hurts along its line and nowhere else');
+    const flashes = bar => {
+        const run = S.create(5), seen = new Set(), flashed = [];
+        S.jumpTo(run, 4, true, bar);
+        run.keepSafe = true;
+        stepUntil(run, () => ({ aim: { x: Math.sin(run.time * 1.7) * 12, y: S.band(run)[0] + 11 + Math.cos(run.time * 1.7) * 7 } }), () => {
+            if (run.boss) run.boss.hp = Math.ceil(run.boss.max * (run.boss.time < 30 ? 0.75 : 0.35));
+            run.hazards.forEach(h => { if (h.kind === 'slash' && !seen.has(h)) { seen.add(h); flashed.push({ h, x: run.x, y: run.y, ahead: h.z - run.z, vx: run.vx, vy: run.vy, t: run.boss.time, flashAt: run.boss.flashAt }); } });
+            return run.boss && run.boss.time > 60;
+        }, 'a minute of the dragon', 80);
+        return { run, flashed };
+    };
+    const first = flashes(1), second = flashes(2), all = [...first.flashed, ...second.flashed], run = first.run;
+    assert(all.every(f => f.h.x === f.x && f.h.y === f.y && f.flashAt === f.t && f.ahead > 30 && f.h.vz === run.speed - T.SLASH_CLOSING), 'Each slash leaves the dragon, flashed from a wing, flying straight at where the sleigh was');
+    assert(all.every(f => Math.hypot(f.vx, f.vy) <= 2 || Math.abs(Math.sin(Math.atan2(f.h.ay, f.h.ax) - Math.atan2(f.vy, f.vx))) > 0.5), 'never along the way the sleigh was flying');
+    // Its ends are beyond the edges of even a wide view (about 1.25 times as wide as it is
+    // deep) as it leaves, wherever the sleigh has gone since.
+    assert(all.every(f => T.SLASH_LEN > f.ahead * 1.3 + 2 * C.X_MAX), 'so long its ends stay out of sight');
+    const gaps = r => r.flashed.slice(1).map((f, i) => f.t - r.flashed[i].t);
+    assert(first.flashed.length > second.flashed.length * 1.3 && second.flashed.length >= 15, 'More often on the first bar than on the second (' + first.flashed.length + ' against ' + second.flashed.length + ' a minute)');
+    assert([first, second].every(r => Math.min(...gaps(r)) > 0.6), 'One now and then, never in a volley');
+    const { h } = all[0], box = (x, y) => ({ x0: x - C.HALF_W, x1: x + C.HALF_W, y0: y - C.HALF_H, y1: y + C.HALF_H, z0: h.z - 0.2, z1: h.z + 0.2 });
+    assert(S.hazardHits(h, box(h.x + h.ax * 30, h.y + h.ay * 30)) && !S.hazardHits(h, box(h.x - h.ay * 1.2, h.y + h.ax * 1.2)), 'A slash hurts along its line and nowhere else');
 }
-// Its twisters: taller than the band, drifting after the sleigh across only, at up to
-// TWISTER_DRIFT and only until TWISTER_COMMIT away, then straight on.
+// Its twisters: from the ground to far above the band, drifting after the sleigh across
+// only, at up to TWISTER_DRIFT and only until TWISTER_COMMIT away, then straight on.
 {
     const run = S.create(6);
     S.jumpTo(run, 4, true);
@@ -969,7 +977,7 @@ function setUp(seed, minZ = 60) {
         return [...track.keys()].filter(h => h.z < run.z).length >= 6;
     }, 'six twisters', 200);
     const all = [...track.entries()];
-    assert(all.every(([h, t]) => h.y === t.y && h.hy * 2 > t.band[1] - t.band[0] + 4), 'A twister stands taller than the band and never moves up or down');
+    assert(all.every(([h, t]) => h.y === t.y && h.y - h.hy === 0 && h.y + h.hy >= t.band[1] + 30), 'A twister stands on the ground, reaches far above the band and never moves up or down');
     assert(all.every(([h, t]) => t.steps.every(s => Math.abs(s[1]) <= T.TWISTER_DRIFT + 1e-9)) && all.some(([h, t]) => Math.abs(h.x - t.x) > 1), 'It drifts after the sleigh, slowly');
     assert(all.every(([h, t]) => { const close = t.steps.filter(s => s[0] <= T.TWISTER_COMMIT); return close.every(s => s[1] === close[0][1]); }), 'and goes straight on once close');
 }

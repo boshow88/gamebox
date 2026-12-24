@@ -53,8 +53,8 @@
     // typical one a little under a third of the bar (as if it held three and a half);
     // later bosses hit no harder, they are only harder to dodge. A floating heart gives
     // back HEAL.
-    var HP = 100, HEAL = 30, DAMAGE = { sparrow: 24, crow: 26, tossed: 22, smoke: 24, coal: 26, present: 26, icicle: 28, wisp: 28, goose: 28, slash: 28,
-        owl: 30, block: 30, snowball: 32, stack: 32, rail: 32, soldier: 32, twister: 32, balloon: 32, roof: 32, dragon: 34, plane: 36, blimp: 38, pillar: 38, rival: 38, jet: 40 };
+    var HP = 100, HEAL = 30, DAMAGE = { tossed: 20, sparrow: 22, smoke: 22, crow: 25, coal: 25, present: 25, icicle: 27, wisp: 27, goose: 27, slash: 27,
+        owl: 30, block: 30, snowball: 33, stack: 33, rail: 33, soldier: 33, twister: 33, balloon: 33, roof: 33, dragon: 35, plane: 38, blimp: 40, pillar: 40, rival: 40, jet: 43 };
     function damageOf(kind, thing) { return thing && thing.thrown ? DAMAGE.tossed : DAMAGE[kind] || 30; }
     var CHIMNEY = 0.55, CHIMNEY_H = 1.4, SMOKE_R = 1.2;
     // A chimney's ring runs on time, the same as a boss weak point's (bosses.js):

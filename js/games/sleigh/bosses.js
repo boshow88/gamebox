@@ -132,9 +132,9 @@
     // the sleigh while it takes aim and while it burns. With
     // it come SHAFTS thinner shafts of ice (SHAFT_R) whose places are fixed when the
     // warning starts; they never move.
-    var MOUTH = [0, 3.6, -9.8], BEAM_AIM = 1.8, BEAM_BURN = 2, BEAM_AIM_SPEED = 3.2, BEAM_BURN_SPEED = 2.5, ICICLE_HALF = 0.8, SHAFTS = 3, SHAFT_R = 0.9;
+    var MOUTH = [0, 3.6, -9.8], BEAM_AIM = 1.8, BEAM_BURN = 2, BEAM_AIM_SPEED = 3.2, BEAM_BURN_SPEED = 2.5, ICICLE_HALF = 0.8, SHAFTS = 5, SHAFT_R = 0.72;
     // Icicles a second, unhurt to nearly beaten.
-    var ICICLE_RATE = [56, 94];
+    var ICICLE_RATE = [46, 78];
     function shaftSpots(run, b) {
         var spots = [];
         for (var tries = 0; spots.length < SHAFTS && tries < 60; tries++) {
@@ -157,20 +157,32 @@
     // closer than the other bosses, so its coal closes more slowly (COAL_CLOSING), taking
     // about as long to arrive as the dragon's icicles.
     var RIVAL_SCALE = 1.7, RIVAL_HALF = [1.8 * RIVAL_SCALE, 1.3 * RIVAL_SCALE], RIVAL_DIST = 48, CHARGE_SPEED = 50, PRESENT_SPEED = 55, COAL_CLOSING = 24;
-    // The dragon's first bar: big moves in turn, never the same twice running, with a
-    // thinner stream of icicles (ICICLE_FIRST a second) between and through them.
-    // Ice twisters: columns TWISTER_HALF across and taller than the band, a few in a
-    // row, each set down near the sleigh and drifting after it at up to TWISTER_DRIFT
-    // until TWISTER_COMMIT away, then straight on. Wing slashes: SLASHES of them
-    // SLASH_EVERY apart, each a flat blade of ice flashed from a wing that flies down the
-    // route (closing at SLASH_CLOSING), a line SLASH_LEN either way and SLASH_W thick
-    // through where the sleigh was as it left (never along the way it was flying). A
-    // lunge: a warning, then a rush back along the route at
-    // LUNGE_SPEED (faster than the black sleigh's charge), steering after the sleigh at
-    // up to LUNGE_TURN until LUNGE_COMMIT away, its body DRAGON_HALF across around
-    // DRAGON_MID above its origin. Between bars it rests BAR_REST.
-    var ICICLE_FIRST = [15, 24], TWISTER_HALF = 2.2, TWISTER_CLOSING = 16, TWISTER_DRIFT = 1.8, TWISTER_COMMIT = 14;
-    var SLASHES = 8, SLASH_EVERY = 0.34, SLASH_CLOSING = 38, SLASH_LEN = 4, SLASH_W = 0.4;
+    // The dragon's first bar: big moves in turn (never two lunges running), with a thinner
+    // stream of icicles (ICICLE_FIRST a second) between and through them. Ice twisters:
+    // columns TWISTER_HALF across from the ground to far above the band (TWISTER_TOP),
+    // a few in a row, each set down near the sleigh and drifting after it at up to
+    // TWISTER_DRIFT until TWISTER_COMMIT away, then straight on. A lunge: a warning, then
+    // a rush back along the route at LUNGE_SPEED (faster than the black sleigh's charge),
+    // steering after the sleigh at up to LUNGE_TURN until LUNGE_COMMIT away, its body
+    // DRAGON_HALF across around DRAGON_MID above its origin. Between bars it rests
+    // BAR_REST.
+    // Wing slashes on both bars, one now and then rather than in volleys (SLASH_EVERY
+    // seconds apart, unhurt to nearly beaten, on each bar): each a flat blade of ice
+    // flashed from a wing that flies down the route (closing at SLASH_CLOSING), a line
+    // SLASH_W thick through where the sleigh was as it left, never along the way it was
+    // flying, and SLASH_LEN either way: so long its ends are never in sight.
+    var ICICLE_FIRST = [15, 24], TWISTER_HALF = 2.2, TWISTER_CLOSING = 16, TWISTER_DRIFT = 1.8, TWISTER_COMMIT = 14, TWISTER_TOP = 40;
+    var SLASH_EVERY = [[1.9, 1.35], [2.6, 1.9]], SLASH_CLOSING = 38, SLASH_LEN = 120, SLASH_W = 0.4;
+    function slash(b, run, events) {
+        var heading = Math.atan2(run.vy, run.vx), moving = Math.hypot(run.vx, run.vy) > 2, a = 0;
+        for (var tries = 0; tries < 8; tries++) { a = range(b.rng, 0, Math.PI); if (!moving || Math.abs(Math.sin(a - heading)) > 0.5) break; }
+        b.flashSide = -b.flashSide; b.flashAt = b.time;
+        run.hazards.push({ kind: 'slash', shape: 'line', x: clamp(run.x, -X_MAX, X_MAX), y: clamp(run.y, lo(run), hi(run)), ax: Math.cos(a), ay: Math.sin(a), len: SLASH_LEN, w: SLASH_W,
+            z: b.z - 6, vz: run.speed - SLASH_CLOSING, hz: 0.3, aimed: true });
+        events.push({ type: 'throw', what: 'slash' });
+        var every = SLASH_EVERY[b.bar - 1];
+        b.slashAt = b.time + ramp(b, every[0], every[1]) * range(b.rng, 0.7, 1.3);
+    }
     var LUNGE_SPEED = 58, LUNGE_TURN = 3.2, LUNGE_COMMIT = 18, DRAGON_HALF = [3.2, 2.6], DRAGON_MID = 1, DRAGON_BODY = [-10, 7], BAR_REST = 2.4;
     function toward(v, goal, step) { return v + clamp(goal - v, -step, step); }
     function scaled(points, k) { return points.map(function (p) { return p.map(function (v) { return v * k; }); }); }
@@ -345,9 +357,10 @@
             },
         },
         // Stage 5: an ice dragon over the open snowfield at dawn, with two bars of health.
-        // On the first (firstBar): ice twisters, wing slashes and a lunge, in turn, with a
-        // thin stream of icicles. On the second, a steady stream of glowing icicles; now
-        // and then it hovers, takes aim at the sleigh and breathes a beam of ice down the
+        // On the first (firstBar): ice twisters and a lunge, in turn, with a thin stream of
+        // icicles and frequent wing slashes. On the second, a steady stream of glowing
+        // icicles and slashes now and then; now and then it hovers, takes aim at the
+        // sleigh and breathes a beam of ice down the
         // route for a few seconds, swinging after the sleigh, but slower than it can fly,
         // while thinner shafts of ice stand where it fixed them at the warning; and it
         // sends wisps of ice, one at a time, that steer after the sleigh until they are
@@ -381,6 +394,7 @@
                     events.push({ type: 'beam' });
                     return;
                 }
+                if (b.time >= b.slashAt) slash(b, run, events);
                 // Icicles in a steady stream, more as it tires, each anywhere across the band
                 // and a little past its edges.
                 if (b.time >= b.attackAt) {
@@ -411,7 +425,7 @@
             },
         },
     };
-    var BEAM_R = 1.6;
+    var BEAM_R = 1.45;
     // The ice dragon's first bar (see ICICLE_FIRST .. BAR_REST).
     function firstBar(b, run, dt, events) {
         var home = KINDS.dragon.dist, rest = ramp(b, 1.6, 1.1);
@@ -419,30 +433,20 @@
         else if (b.charge === 'rush') { b.dist -= LUNGE_SPEED * dt; if (b.dist < -22) { b.charge = 'return'; b.dist = 95; } }
         else if (b.charge === 'return') { b.dist = Math.max(home, b.dist - 30 * dt); if (b.dist === home) { b.charge = null; b.nextAt = b.time + rest; } }
         if (b.charge) return;
-        if (b.doing === 'slash' && b.left && b.time >= b.next) {
-            var heading = Math.atan2(run.vy, run.vx), moving = Math.hypot(run.vx, run.vy) > 2, a = 0;
-            for (var tries = 0; tries < 8; tries++) { a = range(b.rng, 0, Math.PI); if (!moving || Math.abs(Math.sin(a - heading)) > 0.5) break; }
-            b.flashSide = b.left % 2 ? 1 : -1; b.flashAt = b.time;
-            run.hazards.push({ kind: 'slash', shape: 'line', x: clamp(run.x, -X_MAX, X_MAX), y: clamp(run.y, lo(run), hi(run)), ax: Math.cos(a), ay: Math.sin(a), len: SLASH_LEN, w: SLASH_W,
-                z: b.z - 6, vz: run.speed - SLASH_CLOSING, hz: 0.3, aimed: true });
-            events.push({ type: 'throw', what: 'slash' });
-            b.left--; b.next = b.time + SLASH_EVERY;
-        }
+        if (b.time >= b.slashAt) slash(b, run, events);
         if (b.doing === 'twister' && b.left && b.time >= b.next) {
-            run.hazards.push({ kind: 'twister', shape: 'box', x: clamp(run.x + range(b.rng, -4, 4), -X_MAX + 2, X_MAX - 2), y: (lo(run) + hi(run)) / 2, z: b.z - 6, vz: run.speed - TWISTER_CLOSING,
-                hx: TWISTER_HALF, hy: (hi(run) - lo(run)) / 2 + 3, hz: TWISTER_HALF, homing: true, level: true, vx: 0, vy: 0, lat: TWISTER_DRIFT, turn: 6, commit: TWISTER_COMMIT, aimed: true, spin: b.rng() * 6 });
+            var top = hi(run) + TWISTER_TOP;
+            run.hazards.push({ kind: 'twister', shape: 'box', x: clamp(run.x + range(b.rng, -4, 4), -X_MAX + 2, X_MAX - 2), y: top / 2, z: b.z - 6, vz: run.speed - TWISTER_CLOSING,
+                hx: TWISTER_HALF, hy: top / 2, hz: TWISTER_HALF, homing: true, level: true, vx: 0, vy: 0, lat: TWISTER_DRIFT, turn: 6, commit: TWISTER_COMMIT, aimed: true, spin: b.rng() * 6, band: [lo(run), hi(run)] });
             events.push({ type: 'throw', what: 'twister' });
             b.left--; b.next = b.time + range(b.rng, 1.15, 1.5);
         }
-        // The next move waits for the last blade to arrive (twisters overlap: they are slow).
-        if (b.doing && !b.left) { b.nextAt = b.time + rest + (b.doing === 'slash' ? (b.dist - 6) / SLASH_CLOSING : 0); b.doing = null; }
+        if (b.doing && !b.left) { b.nextAt = b.time + rest; b.doing = null; }
         if (!b.doing && b.time >= b.nextAt) {
-            var options = [['twister', 3], ['slash', 3], ['lunge', 2]].filter(function (o) { return o[0] !== b.last; });
-            var total = options.reduce(function (s, o) { return s + o[1]; }, 0), roll = b.rng() * total, pick = options[0][0];
-            for (var i = 0, at = 0; i < options.length; i++) { at += options[i][1]; if (roll < at) { pick = options[i][0]; break; } }
+            var pick = b.last !== 'lunge' && b.rng() < 0.5 ? 'lunge' : 'twister';
             b.last = pick;
             if (pick === 'lunge') { b.charge = 'warn'; b.target = { x: run.x, y: run.y }; b.chargeAt = b.time + 1; b.lit = -1; events.push({ type: 'charge' }); return; }
-            b.doing = pick; b.left = pick === 'slash' ? SLASHES : 3; b.next = b.time + 0.3;
+            b.doing = pick; b.left = 3; b.next = b.time + 0.3;
         }
         // Icicles, a thinner stream than on its second bar.
         if (b.time >= b.attackAt) {
@@ -459,7 +463,7 @@
         var b = { kind: kind, hp: hp, max: hp, bar: now, bars: bars, dist: k.dist, weak: k.weak, x: 0, y: 0, z: run.z + k.dist, rng: rng,
             time: 0, lit: -1, litAt: 0, nextLightAt: 1.2, attackAt: 2, crowAt: 4, chargeAt: 0, charge: null, target: null, lastLit: -1, aim: null, last: null,
             row: null, rails: 0, wallAt: 0, beam: null, beamAt: 7, wispAt: 4, flow: 0, tinkleAt: 0, volley: null, specialAt: 5,
-            doing: null, left: 0, next: 0, nextAt: 2.5, flashAt: -9, flashSide: 1 };
+            doing: null, left: 0, next: 0, nextAt: 2.5, slashAt: 3, flashAt: -9, flashSide: 1 };
         if (k.move) k.move(b, run, 0);
         return b;
     }
@@ -470,7 +474,7 @@
         var k = KINDS[b.kind];
         b.bar++; b.hp = b.max = k.hp;
         b.charge = null; b.dist = k.dist; b.doing = null; b.left = 0; b.lit = -1; b.flow = 0;
-        b.nextLightAt = b.attackAt = b.time + BAR_REST; b.wispAt = b.time + BAR_REST + 1.5; b.beamAt = b.time + BAR_REST + 4.5;
+        b.nextLightAt = b.attackAt = b.time + BAR_REST; b.wispAt = b.time + BAR_REST + 1.5; b.beamAt = b.time + BAR_REST + 4.5; b.slashAt = b.time + BAR_REST + 1;
         return true;
     }
     function weakPos(b, i) { var w = b.weak[i]; return [b.x + w[0], b.y + w[1], b.z + w[2]]; }
@@ -510,7 +514,7 @@
         constants: { LIT_PERFECT: LIT_PERFECT, WIN_BEFORE: WIN_BEFORE, WIN_AFTER: WIN_AFTER, PERFECT_T: PERFECT_T, RAINBOW_T: RAINBOW_T, GAP: GAP,
             X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, SIDESTEP: SIDESTEP, SOLDIER_STEP: SOLDIER_STEP, OPENING: OPENING, BEAM_AIM: BEAM_AIM, RAIL_HALF: RAIL_HALF, AIMED_HALF: AIMED_HALF, AIMED_CLOSING: AIMED_CLOSING, BEAM_R: BEAM_R, BEAM_AIM_SPEED: BEAM_AIM_SPEED, BEAM_BURN_SPEED: BEAM_BURN_SPEED,
             SHAFTS: SHAFTS, SHAFT_R: SHAFT_R, RIVAL_SCALE: RIVAL_SCALE, RIVAL_HALF: RIVAL_HALF, RIVAL_DIST: RIVAL_DIST, CHARGE_SPEED: CHARGE_SPEED, PRESENT_SPEED: PRESENT_SPEED,
-            TWISTER_HALF: TWISTER_HALF, TWISTER_DRIFT: TWISTER_DRIFT, TWISTER_COMMIT: TWISTER_COMMIT, SLASHES: SLASHES, SLASH_EVERY: SLASH_EVERY, SLASH_CLOSING: SLASH_CLOSING, SLASH_LEN: SLASH_LEN, SLASH_W: SLASH_W, WALL_CALM: WALL_CALM,
+            TWISTER_HALF: TWISTER_HALF, TWISTER_DRIFT: TWISTER_DRIFT, TWISTER_COMMIT: TWISTER_COMMIT, TWISTER_TOP: TWISTER_TOP, SLASH_EVERY: SLASH_EVERY, SLASH_CLOSING: SLASH_CLOSING, SLASH_LEN: SLASH_LEN, SLASH_W: SLASH_W, WALL_CALM: WALL_CALM,
             LUNGE_SPEED: LUNGE_SPEED, LUNGE_TURN: LUNGE_TURN, LUNGE_COMMIT: LUNGE_COMMIT, DRAGON_HALF: DRAGON_HALF, DRAGON_MID: DRAGON_MID, DRAGON_BODY: DRAGON_BODY, BAR_REST: BAR_REST, ICICLE_RATE: ICICLE_RATE, ICICLE_FIRST: ICICLE_FIRST,
             LATTICE_X: LATTICE_X, LATTICE_Y: LATTICE_Y, LATTICE_HALF: LATTICE_HALF, LATTICE_NX: LATTICE_NX, LATTICE_NY: LATTICE_NY, OPENINGS: OPENINGS.length } };
     if (typeof module === 'object' && module.exports) module.exports = api;
