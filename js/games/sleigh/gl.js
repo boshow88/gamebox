@@ -101,8 +101,10 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
         const birds = M.birds(), up = {
             ground: upload(ground), tree: upload(tree), sleigh: upload(M.sleigh()), sleighFront: upload(M.sleighFront()),
             wisp: upload(M.wisp()), beam: upload(M.beam()), shaft: upload(M.beam('#d4bdff')), ring: upload(M.ring('#bff9ff')),
-            people: [0, 1, 2, 3].map(c => upload(M.personBody(c))), arms: [false, true].map(holding => [0, 1, 2, 3].map(c => upload(M.personArm(c, holding)))),
-            ledge: upload(M.ledge()), thrownBall: upload(new Mesh().sphere(0, 0, 0, 1, '#ffffff', 0.45, null, null, 8, 6)),
+            people: [0, 1, 2, 3].map(c => upload(M.personBody(c))), climbers: [0, 1, 2, 3].map(c => upload(M.personBody(c, false))),
+            arms: [false, true].map(holding => [0, 1, 2, 3].map(c => upload(M.personArm(c, holding)))), twister: upload(M.twister()),
+            ledge: upload(M.ledge()), thrownBall: upload(new Mesh().sphere(0, 0, 0, 1, '#fff3e4', 0.55, null, null, 8, 6)),
+            thrownGlow: upload(new Mesh().sphere(0, 0, 0, 1, '#ffa04a', 1, null, null, 10, 7)),
             plane: upload(M.plane()), jet: upload(M.jet()), blimp: upload(M.blimp()), balloons: [0, 1, 2].map(i => upload(M.balloon(i))),
             snowball: upload(M.snowball()), coal: upload(M.coal()), icicle: upload(M.icicle()), soldier: upload(M.soldier()), heart: upload(M.heart()),
             wing: upload(M.dragonWing()), weakOn: upload(M.weakPoint('#ffd54a', 1)), weakOff: upload(M.weakPoint('#3a3f55', 0.2)),
@@ -175,8 +177,16 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             else if (h.kind === 'jet') draw(up.jet, model([h.x, h.y, h.z]));
             else if (h.kind === 'balloon') draw(up.balloons[h.tint || 0], model([h.x, h.y, h.z], time * 0.1));
             else if (h.kind === 'blimp') draw(up.blimp, model([h.x, h.y, h.z]));
-            // Thrown ones are small, so they glow a little to be seen.
+            // Thrown ones are small, so they glow a little to be seen (and wear an orange
+            // halo, drawn with the see-through things).
             else if (h.kind === 'snowball') draw(h.thrown ? up.thrownBall : up.snowball, model([h.x, h.y, h.z], h.spin + time * 3, time * 2, 0, h.r));
+            // A twister (drawn see-through below) carries shards of ice round with it.
+            else if (h.kind === 'twister') {
+                for (let k = 0; k < 8; k++) {
+                    const a = time * 4.5 + h.spin + k * 2.4, y = h.y - h.hy + (k + 0.5) / 8 * 2 * h.hy;
+                    draw(up.icicle, model([h.x + Math.cos(a) * h.hx * 1.05, y, h.z + Math.sin(a) * h.hx * 1.05], a, 0.6, 0, [0.45, 0.45, 0.25]));
+                }
+            }
             else if (h.kind === 'coal') draw(up.coal, model([h.x, h.y, h.z], h.spin + time * 4, time * 3, 0, h.r));
             else if (h.kind === 'icicle') draw(up.icicle, model([h.x, h.y, h.z], 0, 0, time * 2, [h.hx / 0.5, h.hy / 0.5, 1]));
             else if (h.kind === 'soldier') draw(up.soldier, model([h.x, 0, h.z], 0, 0, Math.sin(time * 6 + h.x) * 0.03, [1, h.h / 20, 1]));
@@ -193,14 +203,24 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
         function drawBoss(b, time, hit) {
             const shake = (b.charge === 'warn' || (b.volley && b.time < b.volley.fire) ? Math.sin(time * 60) * 0.2 : 0) + Math.sin(time * 90) * 0.35 * hit;
             const x = b.x + shake, y = b.y + Math.cos(time * 77) * 0.2 * hit, z = b.z + 1.6 * hit * hit;
-            gl.uniform1f(uni.uFlash, 0.7 * hit * hit);
+            const flash = 0.7 * hit * hit;
+            gl.uniform1f(uni.uFlash, flash);
+            // The dragon glows brighter on its second bar.
+            gl.uniform1f(uni.uGlow, b.kind === 'dragon' && b.bar > 1 ? 0.25 : 0);
             draw(bosses[b.kind], model([x, y, z], 0, 0, (b.kind === 'dragon' ? Math.sin(b.time * 0.45) * -0.12 : 0) + Math.sin(time * 70) * 0.04 * hit, b.kind === 'rival' ? B.constants.RIVAL_SCALE : 1));
             if (b.kind === 'dragon') {
-                const flap = Math.sin(time * 3) * 0.45;
-                draw(up.wing, model([x + 2, y + 1, z], 0, 0, flap));
-                draw(up.wing, model([x - 2, y + 1, z], 0, 0, -flap, [-1, 1, 1]));
+                // Lunging, it folds its wings back; a slash flashes from one wing as it
+                // sweeps down.
+                const lunging = b.charge === 'warn' || b.charge === 'rush', fold = lunging ? 1.4 : 0, flap = lunging ? Math.sin(time * 12) * 0.08 : Math.sin(time * 3) * 0.45;
+                const since = b.time - b.flashAt, swing = since >= 0 && since < 0.25 ? Math.sin(since / 0.25 * Math.PI) : 0;
+                [1, -1].forEach(s => {
+                    const lit = swing > 0 && s === b.flashSide;
+                    gl.uniform1f(uni.uFlash, lit ? Math.max(flash, 0.85 * swing) : flash);
+                    draw(up.wing, model([x + s * 2, y + 1, z], -s * fold, 0, s * (flap - (lit ? 1.1 * swing : 0)), s > 0 ? 1 : [-1, 1, 1]));
+                });
             }
             gl.uniform1f(uni.uFlash, 0);
+            gl.uniform1f(uni.uGlow, 0);
             // The bear's eyes burn red while it takes aim.
             if (b.kind === 'bear' && b.aim) [-1, 1].forEach(s => draw(up.eye, model([x + s * 1.8, y + 20, z - 4.2], 0, 0, 0, 0.8 + Math.sin(time * 30) * 0.15)));
             b.weak.forEach((w, i) => {
@@ -234,16 +254,28 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                 b.chimneys.forEach(c => { if (c.smoke) smoky.push(c); });
             });
             // Snowball throwers: rocking their arm back with a snowball ready, a quick throw,
-            // then hopping and waving for as long as they are in sight.
+            // then waving for as long as they are in sight. One on a roof hops as it
+            // waves; one clinging at a window or up a post holds on with the hand on its
+            // `hold` side, reaching up toward its hold, and throws and waves with the other.
             const shoulder = M.PERSON_SHOULDER;
             run.throwers.forEach(t => {
                 if (t.ledge) draw(up.ledge, model([t.x, t.y, t.z]));
                 const since = t.thrown ? run.time - t.at : -1, ph = t.coat * 1.7 + t.x;
-                const hop = since >= 0 ? Math.abs(Math.sin(time * 6 + ph)) * 0.3 : Math.sin(time * 2 + ph) * 0.04;
                 const pitch = since < 0 ? 0.9 + Math.sin(time * 5 + ph) * 0.3 : since < 0.25 ? 0.9 - since / 0.25 * 2.4 : 0;
-                const roll = since >= 0.25 ? Math.sin(time * 9 + ph) * 0.7 : 0;
+                const roll = since >= 0.25 ? Math.sin(time * 9 + ph) * 0.7 : 0, arm = up.arms[since < 0 ? 1 : 0][t.coat];
+                if (t.cling) {
+                    // Leaning out a little from its hold; the holding arm reaches across to
+                    // it, the free one waves out to the other side.
+                    const s = t.hold, lean = s * 0.14 + Math.sin(time * 1.3 + ph) * 0.03, c = Math.cos(lean), n = Math.sin(lean);
+                    const at = dx => [t.x + dx * c - shoulder[1] * n, t.y + dx * n + shoulder[1] * c, t.z + shoulder[2]];
+                    draw(up.climbers[t.coat], model([t.x, t.y, t.z], 0, 0, lean));
+                    draw(up.arms[0][t.coat], model(at(s * shoulder[0]), 0, t.ledge ? 0.5 : 0.2, lean - s * (t.ledge ? 1 : 1.15)));
+                    draw(arm, model(at(-s * shoulder[0]), 0, pitch, lean + (since >= 0.25 ? s * (0.5 + 0.45 * Math.sin(time * 9 + ph)) : 0)));
+                    return;
+                }
+                const hop = since >= 0 ? Math.abs(Math.sin(time * 6 + ph)) * 0.3 : Math.sin(time * 2 + ph) * 0.04;
                 draw(up.people[t.coat], model([t.x, t.y + hop, t.z]));
-                draw(up.arms[since < 0 ? 1 : 0][t.coat], model([t.x + shoulder[0], t.y + hop + shoulder[1], t.z + shoulder[2]], 0, pitch, roll));
+                draw(arm, model([t.x + shoulder[0], t.y + hop + shoulder[1], t.z + shoulder[2]], 0, pitch, roll));
             });
             run.hearts.forEach(h => draw(up.heart, model([h.x, h.y + Math.sin(time * 3 + h.x) * 0.25, h.z], time * 2)));
             stackOf = cached(stacks, run.hazards.filter(h => h.kind === 'stack' || h.kind === 'rail'), h => M.stack(h.kind === 'rail' ? { seed: h.seed, hy: h.hx } : h));
@@ -287,8 +319,20 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                     draw(puff, model([c.x + Math.sin(u * 19 + k) * 0.25, c.top + 0.4 + u * rise, c.z + Math.cos(u * 13 + k) * 0.25], u * 3, u * 2, 0, 1.8 + Math.sin(u * 11 + k) * 0.25));
                 }
             });
-            // A wisp's fading trail, back along its path.
+            // A wisp's fading trail, back along its path; a thrown snowball's orange halo,
+            // so it never passes for falling snow; a twister, two funnels turning
+            // opposite ways.
             run.hazards.forEach(h => {
+                if (h.thrown) {
+                    gl.uniform1f(uni.uAlpha, 0.42 + 0.12 * Math.sin(time * 6 + h.spin));
+                    draw(up.thrownGlow, model([h.x, h.y, h.z], 0, 0, 0, h.r * 2.1));
+                } else if (h.kind === 'twister') {
+                    const base = [h.x, h.y - h.hy, h.z];
+                    gl.uniform1f(uni.uAlpha, 0.5);
+                    draw(up.twister, model(base, time * 5 + h.spin, 0, 0, [h.hx, 2 * h.hy, h.hx]));
+                    gl.uniform1f(uni.uAlpha, 0.3);
+                    draw(up.twister, model(base, -time * 7 + h.spin, 0, 0, [h.hx * 0.6, 2 * h.hy, h.hx * 0.6]));
+                }
                 if (h.kind !== 'wisp') return;
                 for (let k = 1; k <= 3; k++) {
                     gl.uniform1f(uni.uAlpha, 0.5 - k * 0.12);

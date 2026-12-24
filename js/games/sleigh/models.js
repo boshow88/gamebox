@@ -331,9 +331,10 @@
     // Someone out on a roof, at a window or up a tree with snowballs, about 2.7 tall,
     // facing −z, in a bright coat that shows up at night. The throwing arm is its own
     // mesh, hung from PERSON_SHOULDER, so the renderer can swing it (holding a snowball
-    // or not).
+    // or not). One clinging on (`arm` false) has no arm hanging at its side: the
+    // renderer gives it a second arm reaching for its hold.
     const COATS = ['#e0414a', '#38a862', '#4a82e8', '#f0a238'], PERSON = 1.4, PERSON_SHOULDER = [0.36 * PERSON, 1.3 * PERSON, 0];
-    function personBody(coat) {
+    function personBody(coat, arm) {
         const m = new Mesh(), c = COATS[coat % COATS.length], s = PERSON;
         const box = (a, b, color, glow) => m.box(a[0] * s, a[1] * s, a[2] * s, b[0] * s, b[1] * s, b[2] * s, color, glow);
         [-1, 1].forEach(k => box([k * 0.04, 0, -0.14], [k * 0.22, 0.72, 0.14], '#2a2f3d'));
@@ -341,7 +342,22 @@
         box([-0.17, 1.38, -0.17], [0.17, 1.7, 0.17], '#f2d2b6', 0.2);
         box([-0.19, 1.64, -0.19], [0.19, 1.82, 0.19], '#f4f1ea', 0.3);
         box([-0.07, 1.82, -0.07], [0.07, 1.94, 0.07], '#f4f1ea', 0.3);
-        box([-0.42, 0.86, -0.1], [-0.3, 1.32, 0.1], c, 0.3);
+        if (arm !== false) box([-0.42, 0.86, -0.1], [-0.3, 1.32, 0.1], c, 0.3);
+        return m;
+    }
+    // The dragon's ice twister: a funnel of bands spiralling up, 1 tall (stretched to its
+    // height) and about 1 across (scaled to its half-width), white and ice blue, open at
+    // both ends; drawn see-through and turning.
+    function twister() {
+        const m = new Mesh(), rings = 16, seg = 14, turn = 4.5;
+        for (let j = 0; j < rings; j++) {
+            const y0 = j / rings, y1 = (j + 1) / rings, r0 = 0.88 + 0.22 * y0, r1 = 0.88 + 0.22 * y1;
+            for (let i = 0; i < seg; i++) {
+                const a0 = i / seg * Math.PI * 2 + y0 * turn, a1 = (i + 1) / seg * Math.PI * 2 + y0 * turn, b0 = a0 + turn / rings, b1 = a1 + turn / rings;
+                const p = [[Math.cos(a0) * r0, y0, Math.sin(a0) * r0], [Math.cos(a1) * r0, y0, Math.sin(a1) * r0], [Math.cos(b1) * r1, y1, Math.sin(b1) * r1], [Math.cos(b0) * r1, y1, Math.sin(b0) * r1]];
+                m.quad(p[0], p[1], p[2], p[3], i % 4 < 2 ? '#f2fbff' : '#8fdcff', 0.7, 0, norm([Math.cos((a0 + a1) / 2), 0, Math.sin((a0 + a1) / 2)]));
+            }
+        }
         return m;
     }
     function personArm(coat, holding) {
@@ -500,7 +516,7 @@
     window.SleighModels = {
         Mesh, building, pillar, sleigh: () => sleigh(SANTA), sleighFront: () => sleigh(SANTA, false),
         birds: () => Object.fromEntries(Object.entries(BIRDS).map(([k, b]) => [k, { base: b.base, body: b.body(), wing: b.wing() }])),
-        plane, jet, balloon, blimp, snowball, coal, icicle, wisp, beam, ring, personBody, personArm, PERSON_SHOULDER, ledge, heart, stack, soldier: () => nutcracker(new Mesh(), 0, false),
+        plane, jet, balloon, blimp, snowball, coal, icicle, wisp, beam, ring, twister, personBody, personArm, PERSON_SHOULDER, ledge, heart, stack, soldier: () => nutcracker(new Mesh(), 0, false),
         blocks: () => TOYS.map(toyBlock),
         bosses: () => ({ snowman: snowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss() }),
         dragonWing, weakPoint, SNOW,

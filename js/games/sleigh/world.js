@@ -26,8 +26,9 @@
  * is on its lit weak point instead.
  *
  * Everything that moves comes straight down the route (birds, planes, boss attacks) or
- * hangs still; nothing slides sideways or up and down, except the ice dragon's wisps,
- * which steer after the sleigh until they are close (`homing`). Flying things spread over the
+ * hangs still; nothing slides sideways or up and down, except the ice dragon's wisps and
+ * twisters, which steer after the sleigh until they are close (`homing`, twisters only
+ * across), and tossed snowballs, which rise and hang in place. Flying things spread over the
  * whole band, leaning toward the top where no rooftop threatens, so no height is a
  * haven. Smoking chimneys get no ring and their smoke column hurts to fly through.
  */
@@ -52,8 +53,8 @@
     // typical one a little under a third of the bar (as if it held three and a half);
     // later bosses hit no harder, they are only harder to dodge. A floating heart gives
     // back HEAL.
-    var HP = 100, HEAL = 30, DAMAGE = { sparrow: 24, crow: 26, tossed: 22, smoke: 24, coal: 26, present: 26, icicle: 28, wisp: 28, goose: 28,
-        owl: 30, block: 30, snowball: 32, stack: 32, rail: 32, soldier: 32, balloon: 32, roof: 32, dragon: 34, plane: 36, blimp: 38, pillar: 38, rival: 38, jet: 40 };
+    var HP = 100, HEAL = 30, DAMAGE = { sparrow: 24, crow: 26, tossed: 22, smoke: 24, coal: 26, present: 26, icicle: 28, wisp: 28, goose: 28, slash: 28,
+        owl: 30, block: 30, snowball: 32, stack: 32, rail: 32, soldier: 32, twister: 32, balloon: 32, roof: 32, dragon: 34, plane: 36, blimp: 38, pillar: 38, rival: 38, jet: 40 };
     function damageOf(kind, thing) { return thing && thing.thrown ? DAMAGE.tossed : DAMAGE[kind] || 30; }
     var CHIMNEY = 0.55, CHIMNEY_H = 1.4, SMOKE_R = 1.2;
     // A chimney's ring runs on time, the same as a boss weak point's (bosses.js):
@@ -80,13 +81,13 @@
     var STAGES = [
         { id: 'country', speed: 18, aimed: 0.08, lift: 0, houses: 4, mix: [['cottage', 1]], trees: 7, smoke: 0, hearts: 1,
             hazards: { sparrows: [0.35, 0.55], owl: [0.75, 1.15], geese: [1.1, 1.6], murmuration: [3.5, 5], skein: [4.5, 6.5] } },
-        { id: 'forest', speed: 20, aimed: 0.09, throwers: 0.18, lift: 1, houses: 3, mix: [['cottage', 0.8], ['townhouse', 0.2]], trees: 14, smoke: 0.06, hearts: 1,
+        { id: 'forest', speed: 20, aimed: 0.09, throwers: 0.21, lift: 1, houses: 3, mix: [['cottage', 0.8], ['townhouse', 0.2]], trees: 14, smoke: 0.06, hearts: 1,
             pillars: { kinds: ['tree'], every: [55, 80], count: [1, 2] }, hazards: { sparrows: [0.5, 0.75], owl: [1, 1.5], geese: [1.25, 1.85], murmuration: [4.5, 6.5], skein: [5, 7] } },
-        { id: 'town', speed: 22.5, aimed: 0.1, throwers: 0.22, lift: 3, houses: 6, mix: [['townhouse', 0.45], ['apartment', 0.3], ['cottage', 0.25]], trees: 6, smoke: 0.07, hearts: 2, eave: [7, 9],
+        { id: 'town', speed: 22.5, aimed: 0.1, throwers: 0.26, lift: 3, houses: 6, mix: [['townhouse', 0.45], ['apartment', 0.3], ['cottage', 0.25]], trees: 6, smoke: 0.07, hearts: 2, eave: [7, 9],
             pillars: { kinds: ['spire', 'spire', 'tree'], every: [55, 80], count: [1, 2] }, hazards: { sparrows: [0.6, 0.9], owl: [1.55, 2.3], geese: [1.1, 1.7], plane: [1.25, 1.85], balloon: [2.15, 3], murmuration: [5, 7], skein: [5.5, 7.5] } },
-        { id: 'city', speed: 24.5, aimed: 0.11, throwers: 0.24, lift: 13, houses: 7, mix: [['apartment', 0.75], ['townhouse', 0.25]], trees: 2, smoke: 0.07, hearts: 2, eave: [14.5, 19.5],
+        { id: 'city', speed: 24.5, aimed: 0.11, throwers: 0.28, lift: 13, houses: 7, mix: [['apartment', 0.75], ['townhouse', 0.25]], trees: 2, smoke: 0.07, hearts: 2, eave: [14.5, 19.5],
             pillars: { kinds: ['tower', 'tower', 'mast'], every: [50, 75], count: [1, 2] }, hazards: { sparrows: [0.6, 0.9], owl: [1.55, 2.3], geese: [1, 1.45], plane: [0.95, 1.4], jet: [1.7, 2.4], blimp: [2.15, 3], murmuration: [5, 7] } },
-        { id: 'downtown', speed: 27, aimed: 0.12, throwers: 0.3, lift: 19, houses: 7, mix: [['apartment', 0.85], ['townhouse', 0.15]], trees: 1, smoke: 0.07, hearts: 1, eave: [20.5, 25.5],
+        { id: 'downtown', speed: 27, aimed: 0.12, throwers: 0.35, lift: 19, houses: 7, mix: [['apartment', 0.85], ['townhouse', 0.15]], trees: 1, smoke: 0.07, hearts: 1, eave: [20.5, 25.5],
             pillars: { kinds: ['tower', 'tower', 'mast'], every: [45, 70], count: [1, 2] }, hazards: { crows: [0.5, 0.78], geese: [0.88, 1.28], plane: [0.8, 1.15], jet: [1.4, 2], blimp: [1.85, 2.55], balloon: [2.15, 2.75], murmuration: [4.5, 6.5] } },
     ];
     function band(run) { return [Y_MIN + run.lift, Y_MAX + run.lift]; }
@@ -162,14 +163,21 @@
         }
     }
     // From the forest on, now and then someone waits on a roof, at a high-rise window
-    // (on a little ledge) or up a giant pine (the district's `throwers` chance each) to
-    // throw a snowball as the sleigh comes into view. Only those near the route.
-    function placeThrower(run, stage, b, tree) {
+    // (on a little ledge), up a giant pine, or partway up a spire, tower or mast (the
+    // district's `throwers` chance each) to throw a snowball as the sleigh comes into
+    // view. Only those near the route. One at a window or up a post (`post`) clings on
+    // with the hand on its `hold` side (-1 or 1 across), on the post's side toward the
+    // middle of the route.
+    function placeThrower(run, stage, b, post) {
         var r = run.rng;
         if (!stage.throwers || r() >= stage.throwers) return;
-        var t = { coat: Math.floor(r() * 4), thrown: false, at: 0, ledge: false };
-        if (tree) { var side = tree.x > 0 ? -1 : 1; t.x = tree.x + side * 1.8; t.y = tree.top * range(r, 0.3, 0.5); t.z = tree.z - 1.2; }
-        else if (b.roof === 'flat' && r() < 0.6) { t.x = range(r, b.x0 + 0.8, b.x1 - 0.8); t.y = b.eave * range(r, 0.45, 0.9); t.z = b.z0 - 0.4; t.ledge = true; }
+        var t = { coat: Math.floor(r() * 4), thrown: false, at: 0, ledge: false, cling: false, hold: 1, post: post || null };
+        if (post) {
+            var side = post.x > 0 ? -1 : 1, low = band(run)[0];
+            t.cling = true; t.hold = -side;
+            if (post.kind === 'tree') { t.x = post.x + side * 1.8; t.y = post.top * range(r, 0.3, 0.5); t.z = post.z - 1.2; }
+            else { t.x = post.x + side * (post.half + 0.3); t.y = range(r, Math.max(9, low - 6), Math.min(low + 4, (post.kind === 'spire' ? post.top - 7 : post.top) - 3)); t.z = post.z - post.half * 0.4; }
+        } else if (b.roof === 'flat' && r() < 0.6) { t.x = range(r, b.x0 + 0.8, b.x1 - 0.8); t.y = b.eave * range(r, 0.45, 0.9); t.z = b.z0 - 0.4; t.ledge = true; t.cling = true; t.hold = r() < 0.5 ? -1 : 1; }
         else { t.x = range(r, b.x0 + 0.8, b.x1 - 0.8); t.y = roofAt(b, t.x); t.z = b.z0 + 1; }
         if (Math.abs(t.x) <= X_MAX + 6) run.throwers.push(t);
     }
@@ -215,7 +223,7 @@
                 var house = placeBuilding(run, pick(r, stage.mix), stage, range(r, -FIELD, FIELD), z0 + range(r, 0, CHUNK - 2));
                 if (house) { placed++; placeThrower(run, stage, house); }
             }
-            run.pillars.forEach(function (p) { if (p.kind === 'tree' && p.z >= z0 && p.z < z0 + CHUNK) placeThrower(run, stage, null, p); });
+            run.pillars.forEach(function (p) { if (p.z >= z0 && p.z < z0 + CHUNK) placeThrower(run, stage, null, p); });
         }
         var trees = open ? 4 : stage.trees;
         for (var t = 0; t < trees; t++) {
@@ -304,8 +312,15 @@
         }
         return null;
     }
+    // A `line` (the dragon's slash) is `w` thick and `len` either way from (x, y) along
+    // (ax, ay); it hits what its middle line passes within w of.
     function hazardHits(h, box) {
         if (h.shape === 'sphere') return boxSphere(box, h.x, h.y, h.z, h.r);
+        if (h.shape === 'line') {
+            if (!overlap(box.z0, box.z1, h.z - h.hz, h.z + h.hz)) return false;
+            var cx = (box.x0 + box.x1) / 2 - h.x, cy = (box.y0 + box.y1) / 2 - h.y, along = cx * h.ax + cy * h.ay;
+            return Math.abs(along) <= h.len && Math.abs(cx * h.ay - cy * h.ax) <= h.w + (box.x1 - box.x0) / 2;
+        }
         return overlap(box.x0, box.x1, h.x - h.hx, h.x + h.hx) && overlap(box.y0, box.y1, h.y - h.hy, h.y + h.hy) && overlap(box.z0, box.z1, h.z - h.hz, h.z + h.hz);
     }
 
@@ -371,13 +386,16 @@
     }
     // When a boss falls, the stretch the sleigh flies while the camera is out and for a
     // moment after (`d` ahead) is cleared of what stands in the way: towers and masts
-    // come down, smoke stops, throwers there keep their snowballs. So nothing is waiting
+    // come down (with anyone on them), smoke stops, throwers there keep their snowballs,
+    // and birds about (the black sleigh's fight has some) fly off. So nothing is waiting
     // right in front when the view comes back (the black sleigh fights over the city).
     function clearAhead(run, d) {
-        var z1 = run.z + d;
-        run.pillars = run.pillars.filter(function (p) { return p.z + p.half < run.z || p.z - p.half > z1; });
+        var z1 = run.z + d, gone = run.pillars.filter(function (p) { return p.z + p.half >= run.z && p.z - p.half <= z1; });
+        run.pillars = run.pillars.filter(function (p) { return gone.indexOf(p) < 0; });
+        run.throwers = run.throwers.filter(function (t) { return gone.indexOf(t.post) < 0; });
         run.buildings.forEach(function (b) { b.chimneys.forEach(function (c) { if (c.z >= run.z && c.z <= z1) c.smoke = false; }); });
         run.throwers.forEach(function (t) { if (t.z <= z1 + 20) t.thrown = true; });
+        run.hazards = run.hazards.filter(function (h) { return h.z < run.z || h.z > z1 + 40; });
     }
     function restRings(run) { run.ringAt = run.time + range(run.rng, RING_GAP[0], RING_GAP[1]); }
     function collide(run, kind, events, thing) {
@@ -391,9 +409,20 @@
         events.push({ type: 'hit', kind: kind, aimed: !!(thing && thing.aimed), damage: damage, hp: run.hp });
         if (run.hp <= 0) { run.over = true; run.dead = true; run.lock = null; events.push({ type: 'dead' }); }
     }
+    // A boss fighting over its district (the black sleigh over the city) still sees its
+    // birds, BOSS_BIRDS times rarer than in flight; no aircraft.
+    var BIRDS = ['sparrows', 'owl', 'geese'], BOSS_BIRDS = 3;
     function spawn(run) {
         var r = run.rng, stage = STAGES[run.stage];
         while (run.built < run.z + AHEAD) { fillChunk(run, run.built); run.built += CHUNK; }
+        if (run.phase === 'boss' && run.boss && Bosses.field(run.boss.kind) === 'city') {
+            BIRDS.forEach(function (k) {
+                var every = stage.hazards[k];
+                if (!every || run.phaseTime < run.spawnAt[k]) return;
+                spawnHazard(run, k);
+                run.spawnAt[k] = run.phaseTime + BOSS_BIRDS * range(r, every[0], every[1]);
+            });
+        }
         if (run.phase !== 'travel') return;
         Object.keys(stage.hazards).forEach(function (k) {
             if (run.phaseTime < run.spawnAt[k] || run.phaseTime > TRAVEL - 3) return;
@@ -463,7 +492,10 @@
 
         if (run.phase === 'travel' && run.phaseTime >= TRAVEL) {
             run.phase = 'boss'; run.phaseTime = 0; run.bossTime = 0; run.lock = null;
-            run.boss = Bosses.create(Bosses.order[run.stage], run, mulberry32(run.seed * 31 + run.stage));
+            run.boss = Bosses.create(Bosses.order[run.stage], run, mulberry32(run.seed * 31 + run.stage), run.bar);
+            if (Bosses.field(run.boss.kind) === 'city') {
+                BIRDS.forEach(function (k) { var every = stage.hazards[k]; if (every) run.spawnAt[k] = range(run.rng, 2, BOSS_BIRDS * every[1]); });
+            }
             events.push({ type: 'boss', kind: run.boss.kind });
         }
         if (run.phase === 'boss' && run.boss) {
@@ -484,11 +516,13 @@
         run.hazards.forEach(function (h) {
             h.z += h.vz * dt;
             if (h.thrown) { h.age += dt; var at = tossAt(h, h.age); h.x = at[0]; h.y = at[1]; }
-            // A wisp steers after the sleigh, then flies straight once it is close.
+            if (h.life !== undefined) h.life -= dt;
+            // A wisp steers after the sleigh, then flies straight once it is close; a
+            // twister (`level`) the same, only across.
             if (h.homing) {
                 if (h.z - run.z > h.commit) {
                     h.vx += clamp(clamp((run.x - h.x) * 2, -h.lat, h.lat) - h.vx, -h.turn * dt, h.turn * dt);
-                    h.vy += clamp(clamp((run.y - h.y) * 2, -h.lat, h.lat) - h.vy, -h.turn * dt, h.turn * dt);
+                    if (!h.level) h.vy += clamp(clamp((run.y - h.y) * 2, -h.lat, h.lat) - h.vy, -h.turn * dt, h.turn * dt);
                 }
                 h.x += h.vx * dt; h.y += h.vy * dt;
             }
@@ -499,7 +533,7 @@
             h.passed = true;
             if (Math.max(Math.abs(h.x - run.x) - (h.hx || h.r || 0), Math.abs(h.y - run.y) - (h.hy || h.r || 0)) < 1.2) events.push({ type: 'whoosh', kind: h.kind });
         });
-        run.hazards = run.hazards.filter(function (h) { return h.z + (h.hz || h.r || 0) > cut; });
+        run.hazards = run.hazards.filter(function (h) { return h.z + (h.hz || h.r || 0) > cut && !(h.life <= 0); });
         var before = run.lock;
         run.lock = findLock(run);
         if (before && !run.lock) run.late = { pos: before.pos, until: run.time + LATE };
@@ -528,15 +562,15 @@
                 if (g.phase !== 'window') run.perfect++;
                 if (g.phase === 'rainbow') run.rainbow++;
                 events.push({ type: 'bossHit', at: g.to, phase: g.phase, perfect: g.phase !== 'window', hp: boss.hp, max: boss.max, damage: was - boss.hp });
-                if (down) {
-                    var won = bossPoints(run.stage, run.bossTime);
+                // Everything it threw goes down with it, at the end of a bar as when it falls.
+                var gone = down ? run.hazards.filter(function (h) { return h.boss; }) : [], debris = gone.map(function (h) { return [h.x, h.y, h.z]; });
+                if (down) run.hazards = run.hazards.filter(function (h) { return !h.boss; });
+                if (down && Bosses.nextBar(boss)) events.push({ type: 'bossBar', kind: boss.kind, bar: boss.bar, at: [boss.x, boss.y, boss.z], debris: debris });
+                else if (down) {
+                    var won = bossPoints(run.stage, run.bossTime / boss.bars);
                     run.score += won; run.bossesDown++; run.shownUntil = run.time + SHOWN;
                     clearAhead(run, run.speed * (SHOWN + 2.5));
-                    // Everything it threw goes down with it.
-                    var gone = run.hazards.filter(function (h) { return h.boss; });
-                    run.hazards = run.hazards.filter(function (h) { return !h.boss; });
-                    events.push({ type: 'bossDown', kind: boss.kind, at: [boss.x, boss.y, boss.z], points: won,
-                        debris: gone.map(function (h) { return [h.x, h.y, h.z]; }) });
+                    events.push({ type: 'bossDown', kind: boss.kind, at: [boss.x, boss.y, boss.z], points: won, debris: debris });
                     run.boss = null; run.lock = null;
                     if (run.stage === STAGES.length - 1) { run.phase = 'clear'; run.endAt = run.time + 3; }
                     else { run.stage++; startStage(run); events.push({ type: 'stage', index: run.stage, id: STAGES[run.stage].id }); }
@@ -565,10 +599,11 @@
         if (run.boss && Bosses.hitsSleigh(run.boss, box)) collide(run, run.boss.kind, events);
         return events;
     }
-    // Start a fresh run at another stage, or at its boss (a debugging aid). The ground
-    // ahead is cleared so the new district builds from here.
-    function jumpTo(run, stage, boss) {
-        run.stage = stage; run.speed = STAGES[stage].speed; run.lift = STAGES[stage].lift;
+    // Start a fresh run at another stage, or at its boss, on a later bar of its health
+    // if it has more than one (a debugging aid). The ground ahead is cleared so the new
+    // district builds from here.
+    function jumpTo(run, stage, boss, bar) {
+        run.stage = stage; run.speed = STAGES[stage].speed; run.lift = STAGES[stage].lift; run.bar = bar || 1;
         run.y = run.ty = 14 + run.lift;
         startStage(run);
         if (boss) run.phaseTime = TRAVEL - 0.5;

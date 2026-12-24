@@ -29,6 +29,20 @@ function danger(run, x, y, from, until, margin, early = 0) {
         const size = h.hz || h.r || 0, blocking = isBlocking(h);
         if (blocking && Math.abs(h.z - nextBlock) > 0.5) continue;
         if (!meets(h.z - size, h.z + size, h.vz, blocking && early ? 0 : from, until + (blocking ? early : 0))) continue;
+        // A slash striking now, along its line.
+        if (h.shape === 'line') {
+            const cx = x - h.x, cy = y - h.y;
+            if (Math.abs(cx * h.ax + cy * h.ay) <= h.len + m && Math.abs(cx * h.ay - cy * h.ax) <= h.w + W + m) return true;
+            continue;
+        }
+        // A twister drifts after the sleigh (here, after this spot) until it commits, then
+        // goes straight on.
+        if (h.homing && h.level) {
+            const v = run.speed - h.vz, t = Math.max(0, (h.z - run.z) / v), far = Math.max(0, (h.z - run.z - h.commit) / v);
+            const hx = h.x + Math.max(-h.lat * far, Math.min(h.lat * far, x - h.x)) + h.vx * (t - far);
+            if (Math.abs(hx - x) < h.hx + W + m + 0.5) return true;
+            continue;
+        }
         // A wisp still steering will come at wherever the sleigh is: keep well clear of
         // its line once it commits, and of the sleigh's own spot until then.
         if (h.homing) {
@@ -41,14 +55,30 @@ function danger(run, x, y, from, until, margin, early = 0) {
         if (h.shape === 'sphere' && Math.hypot(Math.max(0, Math.abs(hx - x) - W), Math.max(0, Math.abs(hy - y) - H)) < h.r + m) return true;
         if (h.shape === 'box' && Math.abs(h.x - x) < h.hx + W + m && Math.abs(h.y - y) < h.hy + H + m) return true;
     }
-    // A charge rushes back along the route once the warning ends; judged by when it gets
-    // here, so the bot can still leave the target zone in time.
+    // A charge (the dragon's lunge) rushes back along the route once the warning ends;
+    // judged by when it gets here, so the bot can still leave the target zone in time.
+    // The lunge may steer after this spot a little until it commits.
     const boss = run.boss;
     if (boss && boss.charge && boss.charge !== 'return') {
-        const tx = boss.charge === 'warn' ? boss.target.x : boss.x, ty = boss.charge === 'warn' ? boss.target.y : boss.y;
-        const wait = boss.charge === 'warn' ? Math.max(0, boss.chargeAt - boss.time) : 0, k = T.RIVAL_SCALE;
-        const enter = wait + (boss.dist - C.FRONT - 4 * k) / T.CHARGE_SPEED, leave = wait + (boss.dist + C.BACK + 3 * k) / T.CHARGE_SPEED;
-        if (enter <= until && leave >= from && Math.abs(tx - x) < T.RIVAL_HALF[0] + W + m + 1 && Math.abs(ty - y) < T.RIVAL_HALF[1] + H + m + 1) return true;
+        const dragon = boss.kind === 'dragon', k = T.RIVAL_SCALE, speed = dragon ? T.LUNGE_SPEED : T.CHARGE_SPEED, half = dragon ? T.DRAGON_HALF : T.RIVAL_HALF;
+        const front = dragon ? -T.DRAGON_BODY[0] : 4 * k, back = dragon ? T.DRAGON_BODY[1] : 3 * k, mid = dragon ? T.DRAGON_MID : 0;
+        const tx = boss.charge === 'warn' ? boss.target.x : boss.x, ty = boss.charge === 'warn' ? boss.target.y : boss.y + mid;
+        const wait = boss.charge === 'warn' ? Math.max(0, boss.chargeAt - boss.time) : 0;
+        const enter = wait + (boss.dist - C.FRONT - front) / speed, leave = wait + (boss.dist + C.BACK + back) / speed;
+        const steer = dragon ? T.LUNGE_TURN * Math.max(0, (boss.dist - T.LUNGE_COMMIT) / speed) : 0;
+        if (enter <= until && leave >= from && Math.abs(tx - x) < half[0] + W + m + 1 + steer && Math.abs(ty - y) < half[1] + H + m + 1 + steer) return true;
+    }
+    // The dragon's slashes strike along their lines; the next one goes through wherever
+    // the sleigh is as it is flashed: keep moving.
+    if (boss && boss.slashes && boss.slashes.length) {
+        for (const s of boss.slashes) {
+            const on = s.at - boss.time, cx = x - s.x, cy = y - s.y, ax = Math.cos(s.a), ay = Math.sin(s.a);
+            if (on <= until && on + 0.15 >= from && Math.abs(cx * ax + cy * ay) <= T.SLASH_LEN + m && Math.abs(cx * ay - cy * ax) <= T.SLASH_W + W + m) return true;
+        }
+    }
+    if (boss && boss.doing === 'slash' && boss.left) {
+        const on = boss.next - boss.time + T.SLASH_DELAY;
+        if (on <= until && Math.hypot(run.x - x, run.y - y) < T.SLASH_W + W + m + 1) return true;
     }
     // The bear's aimed blocks go at wherever the sleigh is as each leaves: keep moving.
     if (boss && boss.aim) {
@@ -90,7 +120,7 @@ function safeRoute(run, x, y, skill) {
 // against what follows the sleigh (the beam, a stream of presents, a charge's aim).
 function brace(run, skill) {
     const b = run.boss;
-    if (b && (b.beam || b.volley || b.charge || b.aim)) return false;
+    if (b && (b.beam || b.volley || b.charge || b.aim || b.doing || b.slashes.length)) return false;
     return !danger(run, run.x, run.y, 0, 0.5, skill.margin) && danger(run, run.x, run.y, 0, 0.5, skill.margin + 4);
 }
 // The run as one plan sees it: only what can reach the sleigh within the plan's horizon
@@ -162,11 +192,12 @@ function stepUntil(run, input, done, label, seconds = 60) {
 }
 const near = (a, b) => Math.abs(a - b) < 1e-6;
 const parked = run => ({ aim: { x: 0, y: (S.band(run)[0] + S.band(run)[1]) / 2 } });
-// Run a stretch of a stage (or its boss, held at 75% then 35% health so both halves of
-// the fight show), parked and unhurt, calling `each(run)` every frame.
-function stretch(stage, boss, seed, seconds, each, bot) {
+// Run a stretch of a stage (or its boss, on a given bar of its health, held at 75% then
+// 35% so both halves of the fight show), parked and unhurt, calling `each(run)` every
+// frame.
+function stretch(stage, boss, seed, seconds, each, bot, bar) {
     const run = S.create(seed);
-    S.jumpTo(run, stage, boss);
+    S.jumpTo(run, stage, boss, bar);
     run.god = true;
     const drive = bot ? bot(seed) : parked;
     for (let i = 0; i < 120; i++) { S.step(run, DT, drive(run)); run.invuln = 99; }
@@ -190,6 +221,8 @@ function hitNow(run, box, near) {
         if (S.heightUnder(b, box.x0, box.x1, box.z0, box.z1) > box.y0) return true;
         if (b.chimneys.some(c => c.smoke && box.y1 > c.top && box.y0 < c.smokeTop && box.x0 <= c.x + C.SMOKE_R && c.x - C.SMOKE_R <= box.x1 && box.z0 <= c.z + C.SMOKE_R && c.z - C.SMOKE_R <= box.z1)) return true;
     }
+    // A charge or lunge goes at wherever the sleigh is: left out of parked profiles.
+    if (run.boss && list.noCharge && run.boss.charge) return false;
     return !!(run.boss && B.hitsSleigh(run.boss, box));
 }
 // What lies in the sleigh's slab of the route right now (everything else cannot hit it).
@@ -200,16 +233,21 @@ function slab(run) {
 }
 
 // ---------------- Tuning reports ----------------
-// How hard each boss presses over both halves of a fight, hits per minute over ten
-// seeds, against a given dodger.
-const PRESSURE_SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-// What did the hitting, per boss, for the last bossPressure run.
+// Every boss fight, the ice dragon's two bars apart: name, stage, bar.
+const FIGHTS = [['snowman', 0, 1], ['nutcracker', 1, 1], ['bear', 2, 1], ['rival', 3, 1], ['dragon 1', 4, 1], ['dragon 2', 4, 2]];
+const fight = name => FIGHTS.findIndex(f => f[0] === name);
+// How hard each fight presses over both halves of it, hits per minute over ten seeds
+// (--seeds=N for more while tuning, --only=a,b for some fights), against a given dodger.
+const option = name => (process.argv.find(a => a.startsWith('--' + name + '=')) || '').split('=')[1];
+const PRESSURE_SEEDS = Array.from({ length: Number(option('seeds')) || 10 }, (_, i) => i + 1), ONLY = option('only') ? option('only').split(',') : null;
+// What did the hitting, per fight, for the last bossPressure run.
 const hitKinds = {};
 function bossPressure(who) {
-    return B.order.map((kind, stage) => {
+    return FIGHTS.map(([name, stage, bar]) => {
         let hits = 0, time = 0;
-        const by = hitKinds[kind] = {};
-        for (const seed of PRESSURE_SEEDS) time += stretch(stage, true, seed, 40, (run, ev) => ev.filter(e => e.type === 'hit').forEach(e => { const k = e.aimed ? 'aimed ' + e.kind : e.kind; hits++; by[k] = (by[k] || 0) + 1; }), who);
+        if (ONLY && !ONLY.includes(name)) return NaN;
+        const by = hitKinds[name] = {};
+        for (const seed of PRESSURE_SEEDS) time += stretch(stage, true, seed, 40, (run, ev) => ev.filter(e => e.type === 'hit').forEach(e => { const k = e.aimed ? 'aimed ' + e.kind : e.kind; hits++; by[k] = (by[k] || 0) + 1; }), who, bar);
         return hits / time * 60;
     });
 }
@@ -234,7 +272,7 @@ function stagePressure(who) {
 }
 function printPressure(casualHits, sloppyHits) {
     console.log('Boss pressure, hits/min over a fight (casual / sloppy dodger):');
-    B.order.forEach((k, i) => console.log('  ' + k.padEnd(11) + casualHits[i].toFixed(2).padStart(5) + ' / ' + sloppyHits[i].toFixed(2)));
+    FIGHTS.forEach(([k], i) => console.log('  ' + k.padEnd(11) + casualHits[i].toFixed(2).padStart(5) + ' / ' + sloppyHits[i].toFixed(2)));
 }
 // Can a pilot always get out of the way? Every ESC_STEP, record which spots of the band
 // (a 1-unit grid) would be hit, the sleigh parked meanwhile. Then, for each moment, find
@@ -242,7 +280,7 @@ function printPressure(casualHits, sloppyHits) {
 // HUMAN speed (well under the sleigh's top speed, for reaction time). That share of the
 // band is the room to escape; near zero means wherever you are, you will be hit.
 const ESC_STEP = 0.1, HORIZON = 3, HUMAN = 0.55 * C.DRIFT;
-function escapeRoom(stage, boss, seed, seconds) {
+function escapeRoom(stage, boss, seed, seconds, bar) {
     const nx = 2 * C.X_MAX + 1, ny = C.Y_MAX - C.Y_MIN + 1, masks = [];
     let acc = 0;
     stretch(stage, boss, seed, seconds, run => {
@@ -252,7 +290,7 @@ function escapeRoom(stage, boss, seed, seconds) {
         const lo = S.band(run)[0], mask = new Uint8Array(nx * ny), near = slab(run);
         for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) mask[i * ny + j] = hitNow(run, at(run, -C.X_MAX + i, lo + j), near) ? 1 : 0;
         masks.push(mask);
-    });
+    }, null, bar);
     const steps = Math.round(HORIZON / ESC_STEP), reach = Math.max(1, Math.round(HUMAN * ESC_STEP)), room = [];
     for (let t = 0; t + steps < masks.length; t += 2) {
         let ok = masks[t + steps].map(v => 1 - v);
@@ -273,11 +311,12 @@ function escapeRoom(stage, boss, seed, seconds) {
 }
 const ESCAPE_SEEDS = [1, 2];
 function escapeReport() {
-    return S.stages.flatMap((stage, i) => [false, true].map(boss => {
-        const room = ESCAPE_SEEDS.flatMap(seed => escapeRoom(i, boss, seed, boss ? 40 : 55));
-        return { at: boss ? B.order[i] : stage.id, min: Math.min(...room), squeezed: room.filter(v => v < 0.03).length / room.length,
+    const cases = S.stages.flatMap((stage, i) => [[stage.id, i, false, 1], ...FIGHTS.filter(f => f[1] === i).map(f => [f[0], i, true, f[2]])]);
+    return cases.map(([name, i, boss, bar]) => {
+        const room = ESCAPE_SEEDS.flatMap(seed => escapeRoom(i, boss, seed, boss ? 40 : 55, bar));
+        return { at: name, min: Math.min(...room), squeezed: room.filter(v => v < 0.03).length / room.length,
             median: room.slice().sort((a, b) => a - b)[Math.floor(room.length / 2)] };
-    }));
+    });
 }
 function printEscape(rows) {
     console.log('Room to escape (share of the band with a clear path for 3 s at human speed):');
@@ -297,7 +336,7 @@ if (process.argv.includes('--bosses')) {
     const c = bossPressure(casual), kinds = JSON.parse(JSON.stringify(hitKinds));
     printPressure(c, bossPressure(sloppy));
     console.log('What hit the casual dodger:');
-    B.order.forEach(k => console.log('  ' + k.padEnd(11) + Object.entries(kinds[k]).map(([w, n]) => w + ' ' + n).join(', ')));
+    FIGHTS.forEach(([k]) => { if (kinds[k]) console.log('  ' + k.padEnd(11) + Object.entries(kinds[k]).map(([w, n]) => w + ' ' + n).join(', ')); });
     process.exit(0);
 }
 if (process.argv.includes('--stages')) {
@@ -349,11 +388,11 @@ assert(C.X_MAX === T.X_MAX && C.Y_MIN === T.Y_MIN && C.Y_MAX === T.Y_MAX, 'The b
         }
     }
     const kinds = new Set([...seen.keys()].map(h => h.kind));
-    for (const k of ['sparrow', 'owl', 'goose', 'crow', 'plane', 'balloon', 'jet', 'blimp', 'snowball', 'soldier', 'block', 'stack', 'rail', 'icicle', 'coal', 'present', 'wisp']) assert(kinds.has(k), k + ' appears');
+    for (const k of ['sparrow', 'owl', 'goose', 'crow', 'plane', 'balloon', 'jet', 'blimp', 'snowball', 'soldier', 'block', 'stack', 'rail', 'icicle', 'coal', 'present', 'wisp', 'twister', 'slash']) assert(kinds.has(k), k + ' appears');
     assert(run.cleared, 'The night can be flown to dawn');
     assert.deepEqual(log.filter(e => e.type === 'stage').map(e => e.id), ['forest', 'town', 'city', 'downtown'], 'Stages come in order');
     assert.deepEqual(log.filter(e => e.type === 'boss').map(e => e.kind), B.order, 'Each stage ends with its own boss, in order');
-    assert(log.some(e => e.type === 'beam'), 'The ice dragon breathes its beam');
+    assert(log.filter(e => e.type === 'bossBar').length === 1 && log.some(e => e.type === 'beam'), 'The ice dragon goes on to its second bar and breathes its beam');
 }
 // Steering: the player's stick sets a velocity the sleigh eases into, up to top speed,
 // and stops at the edges of the box.
@@ -384,7 +423,7 @@ assert(C.X_MAX === T.X_MAX && C.Y_MIN === T.Y_MIN && C.Y_MAX === T.Y_MAX, 'The b
 // No height is a haven: parked without dodging, the sleigh is hit about as often near
 // the top of the band as lower down (the floor, skimming the roofs, is the worst). What
 // is aimed at the sleigh is left out of these profiles: it comes wherever the sleigh is.
-function steady(run) { const near = slab(run); near.hazards = near.hazards.filter(h => !h.aimed); return near; }
+function steady(run) { const near = slab(run); near.hazards = near.hazards.filter(h => !h.aimed); near.noCharge = true; return near; }
 function threatProfile(stage, seeds) {
     const xs = [-18, -12, -6, 0, 6, 12, 18], levels = 6, hits = new Array(levels).fill(0), last = new Map();
     let time = 0;
@@ -403,7 +442,7 @@ function threatProfile(stage, seeds) {
 }
 // No column is a haven either: parked, the sleigh is hit at the band's edges about as
 // often as in the middle, in every district and under every boss that scatters things.
-function columnProfile(stage, boss, seeds) {
+function columnProfile(stage, boss, seeds, bar) {
     const xs = [-21.5, -14, -7, 0, 7, 14, 21.5], heights = [0.3, 0.6, 0.9], hits = new Array(xs.length).fill(0), last = new Map();
     let time = 0;
     for (const seed of seeds) {
@@ -415,14 +454,14 @@ function columnProfile(stage, boss, seeds) {
                 if (run.time - (last.has(key) ? last.get(key) : -9) < 1.5) return;
                 if (hitNow(run, at(run, x, lo + (hi - lo) * f), near)) { hits[i]++; last.set(key, run.time); }
             }));
-        });
+        }, null, bar);
     }
     return hits.map(h => h / heights.length / (time / 60));
 }
-const COLUMN_CASES = [...S.stages.map((s, i) => [s.id, i, false]), ['snowman', 0, true], ['bear', 2, true], ['rival', 3, true], ['dragon', 4, true]];
+const COLUMN_CASES = [...S.stages.map((s, i) => [s.id, i, false]), ['snowman', 0, true], ['bear', 2, true], ['rival', 3, true], ['dragon 1', 4, true, 1], ['dragon 2', 4, true, 2]];
 function columnReport() {
-    return COLUMN_CASES.map(([at, stage, boss]) => {
-        const p = columnProfile(stage, boss, [1, 2, 3, 4, 5, 6]), edge = (p[0] + p[p.length - 1]) / 2, inner = p.slice(1, -1).reduce((s, v) => s + v, 0) / (p.length - 2);
+    return COLUMN_CASES.map(([at, stage, boss, bar]) => {
+        const p = columnProfile(stage, boss, [1, 2, 3, 4, 5, 6], bar), edge = (p[0] + p[p.length - 1]) / 2, inner = p.slice(1, -1).reduce((s, v) => s + v, 0) / (p.length - 2);
         return { at, p, edge, inner };
     });
 }
@@ -548,7 +587,7 @@ function setUp(seed, minZ = 60) {
     assert(ev.some(e => e.type === 'shoot' && e.miss) && ev.some(e => e.type === 'miss' && e.reason === 'blocked') && !c.done, 'A present thrown into it is stopped');
     assert(run.misses === 1, 'and counts as a miss');
     const dragon = S.create(8);
-    S.jumpTo(dragon, 4, true);
+    S.jumpTo(dragon, 4, true, 2);
     dragon.keepSafe = true;
     stepUntil(dragon, { aim: { x: 5, y: S.band(dragon)[0] + 14 } }, () => dragon.boss && dragon.boss.beam && dragon.boss.time >= dragon.boss.beam.fire + 0.05, 'the beam to fire', 60);
     const beam = dragon.boss.beam;
@@ -564,7 +603,7 @@ function setUp(seed, minZ = 60) {
 // they stay where they were tossed along the route and are hanging in the band when
 // the sleigh gets there.
 {
-    const tossed = [];
+    const tossed = [], people = new Set();
     const throws = S.stages.map((stage, i) => {
         const run = S.create(13);
         S.jumpTo(run, i, false);
@@ -572,6 +611,7 @@ function setUp(seed, minZ = 60) {
         const seen = new Set();
         let handfuls = 0;
         stepUntil(run, { aim: { x: 0, y: S.band(run)[0] + 10 } }, () => {
+            run.throwers.forEach(t => people.add(t));
             const fresh = run.hazards.filter(h => h.thrown && !seen.has(h));
             if (fresh.length) handfuls++;
             fresh.forEach(h => { seen.add(h); h.z0 = h.z; h.band = S.band(run); tossed.push(h); });
@@ -585,6 +625,18 @@ function setUp(seed, minZ = 60) {
     assert(met.length > 50 && met.every(h => h.at[1] === h.z0), 'A tossed snowball stays where it was tossed along the route');
     assert(met.every(h => h.met > C.THROW_RISE && h.met < C.THROW_RISE + C.THROW_HANG && h.at[0] >= h.band[0] - 0.5), 'It is hanging in the band when the sleigh gets there');
     assert(tossed.every(h => Math.abs(h.apex[0] - h.from[0]) <= C.THROW_SPREAD + 1e-9 && h.r < 0.4), 'Small, and scattered about the thrower rather than aimed');
+    // Who throws: on a roof, standing; at a window or up a pine, spire, tower or mast,
+    // clinging on with the hand toward what it holds.
+    for (const seed of [1, 2]) for (const stage of [1, 2, 3]) {
+        const run = S.create(seed);
+        S.jumpTo(run, stage, false);
+        run.keepSafe = true;
+        stepUntil(run, { aim: { x: 0, y: S.band(run)[0] + 10 } }, () => { run.throwers.forEach(t => people.add(t)); return run.phaseTime > 45; }, 'a district’s throwers', 60);
+    }
+    const all = [...people], posts = new Set(all.filter(t => t.post).map(t => t.post.kind));
+    assert(['tree', 'spire', 'tower', 'mast'].every(k => posts.has(k)), 'Throwers turn up on pines, spires, towers and masts (' + [...posts].join(', ') + ')');
+    assert(all.filter(t => t.post).every(t => t.cling && Math.sign(t.post.x - t.x) === t.hold), 'One up a post clings on with the hand toward it');
+    assert(all.some(t => t.ledge) && all.filter(t => t.ledge).every(t => t.cling) && all.some(t => !t.ledge && !t.post) && all.filter(t => !t.ledge && !t.post).every(t => !t.cling), 'One at a window clings on too; one on a roof stands');
 }
 // A beaten boss clears the stretch the sleigh flies while the camera is out and a little
 // after: no tower, mast, smoke or thrower waits there when the view comes back.
@@ -664,20 +716,27 @@ function setUp(seed, minZ = 60) {
     assert(ev.some(e => e.type === 'boss' && e.kind === 'rival') && run.stage === 3, 'Jumping to the fourth boss starts the black sleigh');
     assert(near(run.lift, S.stages[3].lift), 'The band rises to the new district');
 }
-// The black sleigh fights over the city: buildings and towers stay, but no birds or
-// aircraft come and no chimney gets a ring. The other bosses fight over open snow.
+// The black sleigh fights over the city: buildings and towers stay, and a few birds
+// come, far fewer than in flight, but no aircraft, and no chimney gets a ring. The
+// other bosses fight over open snow.
 {
-    const run = S.create(7), flyers = ['sparrow', 'owl', 'goose', 'crow', 'plane', 'jet', 'balloon', 'blimp'];
-    S.jumpTo(run, 3, true);
-    run.keepSafe = true;
-    let rings = 0, flying = 0;
-    stepUntil(run, { aim: { x: 0, y: 20 } }, () => {
-        if (run.lock && run.lock.type === 'chimney') rings++;
-        flying += run.hazards.filter(h => !h.boss && flyers.includes(h.kind)).length;
-        return run.boss && run.boss.time > 20;
-    }, 'twenty seconds of the fight');
-    assert(run.buildings.length > 10 && run.buildings.every(b => b.stage === 'city'), 'The city stays under the black sleigh');
-    assert(rings === 0 && flying === 0, 'No rings, birds or aircraft during the fight');
+    const birds = ['sparrow', 'owl', 'goose'], aircraft = ['plane', 'jet', 'balloon', 'blimp'];
+    const count = (boss) => {
+        const run = S.create(7), seen = new Set();
+        S.jumpTo(run, 3, boss);
+        run.keepSafe = true;
+        let rings = 0, planes = 0;
+        stepUntil(run, { aim: { x: 0, y: 20 } }, () => {
+            if (run.lock && run.lock.type === 'chimney') rings++;
+            run.hazards.forEach(h => { if (!h.boss && birds.includes(h.kind)) seen.add(h); if (aircraft.includes(h.kind)) planes++; });
+            return boss ? run.boss && run.boss.time > 40 : run.phaseTime > 40;
+        }, 'forty seconds of the city', 60);
+        return { run, birds: seen.size, rings, planes };
+    };
+    const during = count(true), before = count(false);
+    assert(during.run.buildings.length > 10 && during.run.buildings.every(b => b.stage === 'city'), 'The city stays under the black sleigh');
+    assert(during.rings === 0 && during.planes === 0, 'No rings or aircraft during the fight');
+    assert(during.birds > 0 && during.birds < before.birds * 0.5, 'A few birds, far fewer than in flight (' + during.birds + ' against ' + before.birds + ')');
     const open = S.create(7);
     S.jumpTo(open, 4, true);
     for (let i = 0; i < 60 * 8; i++) { S.step(open, DT, { aim: { x: 0, y: 24 } }); open.invuln = 9; }
@@ -808,7 +867,7 @@ function setUp(seed, minZ = 60) {
 // shafts stand where they were fixed at the warning, clear of the sleigh, and never move.
 {
     const run = S.create(8);
-    S.jumpTo(run, 4, true);
+    S.jumpTo(run, 4, true, 2);
     run.keepSafe = true;
     const [lo] = S.band(run);
     stepUntil(run, { aim: { x: 5, y: lo + 14 } }, () => run.boss && run.boss.beam, 'the beam', 60);
@@ -826,6 +885,89 @@ function setUp(seed, minZ = 60) {
     assert(beam.x < x0 - 1 && x0 - beam.x <= T.BEAM_BURN_SPEED * 1.02 + 1e-6, 'It swings after the sleigh at its own pace');
     assert(Math.abs(run.x - beam.x) > T.BEAM_R + 1, 'and the sleigh can outfly it');
     assert.equal(JSON.stringify(beam.shafts), fixed, 'The shafts never move');
+}
+// The ice dragon has two bars of health: the first running out takes what it threw down
+// with it and brings on a full second after a rest; only the second's end beats it.
+{
+    const run = S.create(12), hold = { aim: { x: 0, y: 30 } };
+    S.jumpTo(run, 4, true);
+    run.keepSafe = true;
+    stepUntil(run, hold, () => run.boss && run.boss.time > 4 && run.lock && run.lock.phase === 'perfect' && run.hazards.some(h => h.boss), 'the dragon’s first bar under way');
+    const boss = run.boss, first = boss.max;
+    assert(boss.bar === 1 && boss.bars === 2, 'It starts on the first of two bars');
+    boss.hp = 1;
+    const ev = [];
+    for (let i = 0; i < 30; i++) ev.push(...S.step(run, DT, Object.assign({ fire: i === 0 }, hold)));
+    assert(ev.some(e => e.type === 'bossBar') && !ev.some(e => e.type === 'bossDown') && run.boss === boss && boss.bar === 2 && boss.hp === boss.max && boss.max !== first, 'Its first bar running out brings on a full second');
+    assert(!run.hazards.some(h => h.boss), 'taking what it threw down with it, and resting a moment');
+    stepUntil(run, hold, () => run.hazards.some(h => h.boss), 'its second bar’s attacks', 10);
+    assert(boss.time - boss.nextLightAt > -0.1 && run.hazards.every(h => h.kind !== 'twister' && h.kind !== 'slash'), 'then fighting the second way');
+}
+// On its first bar, its wing slashes: each flashed from a wing, then SLASH_DELAY later a
+// line for an instant through where the sleigh was as it flashed, never along the way
+// it was flying, hurting only along that line; SLASHES of them SLASH_EVERY apart.
+{
+    const run = S.create(5);
+    S.jumpTo(run, 4, true);
+    run.keepSafe = true;
+    const seen = new Set(), flashed = [], struck = [];
+    stepUntil(run, () => ({ aim: { x: Math.sin(run.time * 1.7) * 12, y: S.band(run)[0] + 11 + Math.cos(run.time * 1.7) * 7 } }), () => {
+        const b = run.boss;
+        if (b) b.slashes.forEach(s => { if (!seen.has(s)) { seen.add(s); flashed.push({ s, x: run.x, y: run.y, vx: run.vx, vy: run.vy, t: b.time }); } });
+        run.hazards.forEach(h => { if (h.kind === 'slash' && !seen.has(h)) { seen.add(h); struck.push({ h, t: b.time }); } });
+        return struck.length >= 2 * T.SLASHES;
+    }, 'two rounds of slashes', 150);
+    assert(struck.every(({ h, t }) => flashed.some(f => f.x === h.x && f.y === h.y && Math.abs(t - f.t - T.SLASH_DELAY) < DT + 1e-6)), 'Each slash strikes, after its delay, through where the sleigh was as it flashed');
+    assert(flashed.every(f => Math.hypot(f.vx, f.vy) <= 2 || Math.abs(Math.sin(f.s.a - Math.atan2(f.vy, f.vx))) > 0.5), 'never along the way the sleigh was flying');
+    const gaps = flashed.slice(1).map((f, i) => f.t - flashed[i].t).filter(g => g < 1);
+    assert(gaps.length >= 2 * (T.SLASHES - 1) && gaps.every(g => Math.abs(g - T.SLASH_EVERY) < DT + 1e-6), 'They come SLASH_EVERY apart');
+    const { h } = struck[0], box = (x, y) => ({ x0: x - C.HALF_W, x1: x + C.HALF_W, y0: y - C.HALF_H, y1: y + C.HALF_H, z0: h.z - 0.2, z1: h.z + 0.2 });
+    assert(S.hazardHits(h, box(h.x + h.ax * 3, h.y + h.ay * 3)) && !S.hazardHits(h, box(h.x - h.ay * 1.2, h.y + h.ax * 1.2)) && !S.hazardHits(h, box(h.x + h.ax * (T.SLASH_LEN + 1), h.y + h.ay * (T.SLASH_LEN + 1))),
+        'A slash hurts along its line and nowhere else');
+}
+// Its twisters: taller than the band, drifting after the sleigh across only, at up to
+// TWISTER_DRIFT and only until TWISTER_COMMIT away, then straight on.
+{
+    const run = S.create(6);
+    S.jumpTo(run, 4, true);
+    run.keepSafe = true;
+    const track = new Map();
+    stepUntil(run, () => ({ aim: { x: Math.sin(run.time * 0.8) * 14, y: S.band(run)[0] + 11 } }), () => {
+        run.hazards.forEach(h => {
+            if (h.kind !== 'twister') return;
+            if (!track.has(h)) track.set(h, { y: h.y, x: h.x, band: S.band(run), steps: [] });
+            track.get(h).steps.push([h.z - run.z, h.vx]);
+        });
+        return [...track.keys()].filter(h => h.z < run.z).length >= 6;
+    }, 'six twisters', 200);
+    const all = [...track.entries()];
+    assert(all.every(([h, t]) => h.y === t.y && h.hy * 2 > t.band[1] - t.band[0] + 4), 'A twister stands taller than the band and never moves up or down');
+    assert(all.every(([h, t]) => t.steps.every(s => Math.abs(s[1]) <= T.TWISTER_DRIFT + 1e-9)) && all.some(([h, t]) => Math.abs(h.x - t.x) > 1), 'It drifts after the sleigh, slowly');
+    assert(all.every(([h, t]) => { const close = t.steps.filter(s => s[0] <= T.TWISTER_COMMIT); return close.every(s => s[1] === close[0][1]); }), 'and goes straight on once close');
+}
+// Its lunge: a warning, then a rush back along the route faster than the black sleigh's
+// charge, steering after the sleigh at up to LUNGE_TURN until LUNGE_COMMIT away.
+{
+    const run = S.create(9);
+    S.jumpTo(run, 4, true);
+    run.keepSafe = true;
+    let warned = 0, lunges = 0, last = null, turn = 0, straight = true, speed = 0;
+    stepUntil(run, () => ({ aim: { x: Math.sin(run.time * 1.3) * 12, y: S.band(run)[0] + 11 + Math.cos(run.time) * 5 } }), () => {
+        const b = run.boss;
+        if (!b) return false;
+        if (b.charge === 'warn') warned++;
+        if (b.charge === 'rush') {
+            if (last) {
+                const step = Math.max(Math.abs(b.x - last.x), Math.abs(b.y - last.y)) / DT;
+                if (last.dist > T.LUNGE_COMMIT) turn = Math.max(turn, step); else if (step > 1e-9) straight = false;
+                speed = (last.dist - b.dist) / DT;
+            }
+            last = { x: b.x, y: b.y, dist: b.dist };
+        } else if (last) { lunges++; last = null; }
+        return lunges >= 2;
+    }, 'two lunges', 240);
+    assert(warned > 50 && Math.abs(speed - T.LUNGE_SPEED) < 0.01 && T.LUNGE_SPEED > T.CHARGE_SPEED, 'The lunge comes after a warning, faster than the black sleigh’s charge');
+    assert(turn > 0.5 && turn <= T.LUNGE_TURN + 1e-6 && straight, 'It steers after the sleigh a little, then flies straight once close');
 }
 // The black sleigh's presents: a warning, then a quick stream, each at where the sleigh
 // is as it leaves. Its charge is the rarer move.
@@ -857,19 +999,23 @@ for (const kind of B.order) {
     S.jumpTo(run, stage, true);
     const bot = expert(stage + 1);
     let t0 = null;
-    while (!run.over && run.stage === stage && run.time < 200) {
+    while (!run.over && run.stage === stage && run.time < 320) {
         S.step(run, DT, bot(run));
         if (run.boss && t0 === null) t0 = run.time;
         run.hp = C.HP;
     }
     assert(run.stage > stage || run.phase === 'clear', kind + ' can be beaten');
-    assert(run.time - t0 < 80, kind + ' falls in reasonable time (' + (run.time - t0).toFixed(1) + 's)');
+    assert(run.time - t0 < 80 * (kind === 'dragon' ? 2 : 1), kind + ' falls in reasonable time (' + (run.time - t0).toFixed(1) + 's)');
 }
 
 // ---------------- Balance ----------------
-// The ice dragon at dawn presses hardest of all the bosses, for any dodger.
+// The ice dragon at dawn presses hardest of all the bosses on its second bar, for any
+// dodger; its first bar a little harder than the black sleigh, but less than its second.
 const casualPressure = bossPressure(casual), sloppyPressure = bossPressure(sloppy);
-assert(casualPressure[4] === Math.max(...casualPressure) && sloppyPressure[4] === Math.max(...sloppyPressure), 'The dragon presses hardest');
+const dragon1 = fight('dragon 1'), dragon2 = fight('dragon 2'), rival = fight('rival');
+assert(casualPressure[dragon2] === Math.max(...casualPressure) && sloppyPressure[dragon2] === Math.max(...sloppyPressure), 'The dragon presses hardest on its second bar');
+assert([casualPressure, sloppyPressure].every(p => p[dragon1] > p[rival] && p[dragon1] < p[dragon2]),
+    'Its first bar presses harder than the black sleigh but less than its second (' + [casualPressure, sloppyPressure].map(p => [rival, dragon1, dragon2].map(i => p[i].toFixed(2)).join(' < ')).join('; ') + ')');
 
 const rows = balanceRows();
 const cleared = rows.filter(r => r.cleared).length, casualDied = rows.filter(r => r['casual dead']).length;

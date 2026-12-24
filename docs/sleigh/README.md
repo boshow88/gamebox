@@ -68,15 +68,19 @@ the district's `aimed`, come straight at where the sleigh is as they appear, so 
 on without dodging never lasts; flocks fly at the sleigh rather than hang still; murmurations, great clouds of starlings, have to be
 flown around and skeins, long lines of geese, over or under), and the village, with
 nothing tall to weave around, has the most birds. From the forest on, people on house
-roofs, at high-rise windows and on their roofs, and up decorated giant pines (never
-spires, towers or masts; the district's `throwers` chance) each throw once as the
+roofs, at high-rise windows and on their roofs, up decorated giant pines, and partway
+up spires, towers and masts (the district's `throwers` chance) each throw once as the
 sleigh comes within `THROW_AT`: `THROW_BALLS` small snowballs tossed straight up,
 scattered up to `THROW_SPREAD` either side of the thrower and up the band, paying no
 mind to the sleigh, so they reach a little past the band's edges too. Each rises for
 `THROW_RISE`, hangs almost still for `THROW_HANG`, then falls, all where it was tossed
 along the route, so it is usually hanging in the band when the sleigh gets there,
-and the red corners mark it. The throwers rock their arm back with a snowball ready,
-then hop and wave for as long as they are in sight.
+and the red corners mark it. Thrown snowballs wear an orange halo and the falling
+snow is small and faint, so the two never get mixed up. The throwers rock their arm
+back with a snowball ready, throw, then wave for as long as they are in sight: one
+on a roof hops as it waves; one at a window or up a post (`cling`) holds on like a
+workman, one hand reaching across to its hold (`hold`), leaning out a little and
+waving with the other.
 
 Aiming is automatic and needs no steering, so the pointer is only for dodging: a
 present flies straight to the ring's target unless something hard is in the way
@@ -89,7 +93,8 @@ speed), one at a time and only `RING_GAP` after the last, so rings come now and 
 and firing never conjures a new target; one out of view is marked by an arrow at the
 edge. Green delivers, gold (`PERFECT_T`) is worth half again, on a chimney and on a
 boss alike, and rainbow (`RAINBOW_T`, about four times tighter, at the very moment) is
-worth double; in that instant the ring turns into a whole colour wheel,
+worth double; each hit says which ("Hit", "Perfect", "Bullseye"); in the rainbow
+instant the ring turns into a whole colour wheel,
 and a rainbow hit bursts one outward from the target. A present lands right on target on gold or rainbow, a touch
 off on green, and well off when early, or late (`LATE`, just after the ring ran out),
 which are misses. A miss leaves the ring running but reloads for
@@ -100,10 +105,11 @@ delivers next to nothing. During a boss the ring is on its lit weak point.
 
 Everything that moves comes straight down the route (birds, planes, boss attacks)
 or hangs still; nothing slides sideways or up and down, because judging a sideways
-mover's depth is unreliable. The exceptions: the ice dragon's wisps steer after the
-sleigh until they are close, then fly straight, and its beam swings after the sleigh,
-slower than the sleigh can fly; tossed snowballs rise, hang and fall in place, on a
-path fixed as they leave the hand. Pillars and boss
+mover's depth is unreliable. The exceptions: the ice dragon's twisters (across only)
+and its lunge drift a little after the sleigh, and its wisps steer after it, all only
+until close, then go straight on; its beam swings after the sleigh, slower than the
+sleigh can fly; tossed snowballs rise, hang and fall in place, on a path fixed as
+they leave the hand. Pillars and boss
 volleys always leave a way through, and smoking chimneys get no ring but their smoke
 hurts. A beaten boss takes everything it threw down with it, nothing can hurt the
 sleigh for `SHOWN` seconds while the camera looks back at Santa, and the stretch it
@@ -124,13 +130,27 @@ at `RIVAL_SCALE`, races over the city, its towers and smoke still standing
 `COAL_CLOSING`, slower than other volleys since it flies closer, at `RIVAL_DIST`), releases crows, and every few seconds lines up with a
 warning and either fires a stream of presents, each at where the sleigh is as
 it leaves, or, less often, charges back along the route at `CHARGE_SPEED`, quick
-but warned; the ice dragon at dawn, the hardest, spits a steady stream of glowing
+but warned; a few birds still come (`BOSS_BIRDS` times rarer than in flight) but no
+aircraft. The ice dragon at dawn, the hardest, has two bars of health (`first`, then
+`hp`; the boss bar shows the one to come as a thin cyan line). On the first it takes
+turns, never the same twice running, between ice twisters (`TWISTER_HALF` across and
+taller than the band, a few in a row, each set down near the sleigh and drifting after
+it at up to `TWISTER_DRIFT` until `TWISTER_COMMIT` away), wing slashes (`SLASHES` of
+them `SLASH_EVERY` apart, each flashed from a wing and striking `SLASH_DELAY` later,
+for an instant, as a line through where the sleigh was, never along the way it was
+flying; a faint line marks where each will strike) and a lunge (a warning with its
+wings folded, then a rush at `LUNGE_SPEED`, faster than the black sleigh's charge,
+steering after the sleigh at up to `LUNGE_TURN` until `LUNGE_COMMIT` away), with a
+thin stream of icicles (`ICICLE_FIRST` a second) between and through them; a little
+harder than the black sleigh. When that bar runs out, what it threw goes down, it
+rests `BAR_REST` and glows brighter, and its second bar fills. On the second it spits a
+steady stream of glowing
 icicles (`ICICLE_RATE` a second), sends wisps one at a time, and now and then takes aim for `BEAM_AIM` (cyan brackets; frost gathers in its
 mouth and rings run down the line, quicker and tighter as it nears) and breathes a
 turning cyan beam of ice for a few seconds that swings after the sleigh, while `SHAFTS` thinner lilac
 shafts burn where they were fixed at the warning (lilac brackets) and never move.
-The other bosses fight over open snow. No birds or aircraft come during
-any boss fight.
+The other bosses fight over open snow, and no birds or aircraft come during their
+fights.
 
 Sounds are all synthesised from the shell's tones and noise. Each boss arrives with
 its own call and each attack sounds like what it is (`BOSS_CALLS`, `THROWS`); a boss
@@ -160,7 +180,8 @@ flight mark, lock ring, edge glow and map, warnings, popups). Model sizes match 
 collision shapes in the simulation. The player's rules are in the page's How to play.
 
 On a local server or a `file://` page the control row also has a debug box: start
-at any stage or boss (`jumpTo`) and an invincible toggle (`run.god`: hits still
+at any stage or boss, or straight at the dragon's second bar (`jumpTo`), and an
+invincible toggle (`run.god`: hits still
 knock, but cost no health). A run that used either is not recorded.
 
 The game is in development. Its best scores (id `sleigh`) sync like any arcade
@@ -181,6 +202,7 @@ launcher card is marked work in progress, and `tools/analytics/check.cjs` and
 
 ```text
 node tools/sleigh/rules-check.js [--table | --bosses | --stages | --escape | --balance | --columns]
+node tools/sleigh/rules-check.js --bosses --seeds=30 "--only=rival,dragon 1"
 ```
 
 The check covers the rules
@@ -193,20 +215,25 @@ when the sleigh arrives, the stretch after a beaten boss cleared, the teddy's bl
 wall with its three separate
 openings and its aimed blocks, the nutcracker's gaps varying across the band yet
 within reach of each other at uneven intervals, soldiers too close to slip between, the black sleigh
-over the city with no birds or aircraft and its warned streams of presents, the
-dragon's beam swinging after the sleigh,
+over the city with a few birds but no aircraft and its warned streams of presents, the
+dragon's two bars, its slashes striking where the sleigh was, its twisters and lunge
+steering only a little and only until close, its beam swinging after the sleigh,
+throwers clinging to pines, spires, towers and masts,
 weak points, a beaten boss's attacks vanishing, rings timed the same at every stage
 speed, the debug start and invincibility), that the band rises with the rooftops, no
 height above them is much safer (threat measured with the sleigh parked) and there is
 always a way out at human speed, that every boss can be beaten and the ice dragon
-presses hardest, and balance on six seeds: an expert bot clears the night on most, a
+presses hardest on its second bar (its first harder than the black sleigh but less
+than its second), and balance on six seeds: an expert bot clears the night on most, a
 casual one usually falls, sitting still never survives, and holding the button while
-dodging well delivers well under half of what timing does. It takes under a
-minute. `--table` prints each seed's results, boss pressure, the room to
+dodging well delivers well under half of what timing does. It takes a minute or
+two. `--table` prints each seed's results, boss pressure, the room to
 escape and the threat-by-height profile for tuning; `--bosses` (with what did the
 hitting), `--stages` (the same for each district's flight), `--escape` and
 `--balance` (whole nights) and `--columns` (threat at the band's sides against its
-middle) print only those.
+middle) print only those. Boss pressure swings a fair bit between seeds: tune it with
+more (`--seeds=N`), on just the fights in question (`--only=`, the dragon's bars as
+`dragon 1` and `dragon 2`).
 
 To try a later stage or boss in the browser, open `games/sleigh.html` from a local
 server (or as a file): the debug box in the control row picks where the night starts

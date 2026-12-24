@@ -36,8 +36,9 @@
         sleighStages: ['Countryside', 'Forest village', 'Town', 'City', 'Downtown at dawn'],
         sleighBosses: { snowman: 'Giant Snowman', nutcracker: 'Nutcracker Regiment', bear: 'Wind-up Teddy', dragon: 'Ice Dragon', rival: 'The Black Sleigh' },
         sleighBossDown: name => `${name} defeated!`,
+        sleighHit: 'Hit',
         sleighPerfect: 'Perfect',
-        sleighRainbow: 'Bullseye!',
+        sleighRainbow: 'Bullseye',
         sleighLate: 'Too late!',
         sleighEarly: 'Too early!',
         sleighHeal: 'Health back',
@@ -47,6 +48,7 @@
         sleighVolley: 'Presents incoming!',
         sleighDebug: 'Debug',
         sleighDebugNormal: 'From the start',
+        sleighDebugBar: name => `${name} (second bar)`,
         sleighDebugGod: 'Invincible',
         sleighNoGl: 'This browser cannot show 3D graphics, so Sleigh Express cannot run here.',
         sleighCanvasLabel: 'Sleigh Express play field',
@@ -75,8 +77,9 @@
         sleighStages: ['鄉間', '森林小村', '小鎮', '城市', '黎明市中心'],
         sleighBosses: { snowman: '巨型雪人', nutcracker: '胡桃鉗士兵隊', bear: '發條泰迪熊', dragon: '冰龍', rival: '黑色雪橇' },
         sleighBossDown: name => `擊倒${name}！`,
-        sleighPerfect: '正中！',
-        sleighRainbow: '神準！',
+        sleighHit: '命中',
+        sleighPerfect: '正中',
+        sleighRainbow: '神準',
         sleighLate: '太晚了！',
         sleighEarly: '太早了！',
         sleighHeal: '補血',
@@ -86,6 +89,7 @@
         sleighVolley: '小心禮物！',
         sleighDebug: '除錯',
         sleighDebugNormal: '從頭開始',
+        sleighDebugBar: name => `${name}（第二條血）`,
         sleighDebugGod: '無敵',
         sleighNoGl: '這個瀏覽器無法顯示 3D 畫面，所以沒辦法玩雪橇快遞。',
         sleighCanvasLabel: '雪橇快遞遊戲畫面',
@@ -118,11 +122,15 @@
     // heart comes back (HEAL_GLOW), and the heart itself bursting or swelling (HEART_FX).
     // A present landing on a boss: it flashes, recoils and shudders for BOSS_HIT seconds,
     // and the lost health shows as a pale piece of its bar that drains after a moment.
-    const FLASH = 0.6, QUAKE = 0.45, HEAL_GLOW = 0.8, HEART_FX = 0.6, WHEEL_TIME = 0.6, BOSS_HIT = 0.28;
-    let popups = [], sparks = [], wheels = [], banner = null, nextBanner = null, flash = 0, whiteout = 0, quake = 0, healGlow = 0, heartFx = null;
-    let bossHit = 0, bossJolt = 0, barTrail = 1, barHold = 0, hpTrail = 1, hpHold = 0;
+    // A boss going on to its next bar: the bar refills over BAR_FILL seconds. The dragon's
+    // slashes leave a cut that fades over CUT_TIME.
+    const FLASH = 0.6, QUAKE = 0.45, HEAL_GLOW = 0.8, HEART_FX = 0.6, WHEEL_TIME = 0.6, BOSS_HIT = 0.28, BAR_FILL = 1.1, CUT_TIME = 0.35;
+    let popups = [], sparks = [], wheels = [], cuts = [], banner = null, nextBanner = null, flash = 0, whiteout = 0, quake = 0, healGlow = 0, heartFx = null;
+    let bossHit = 0, bossJolt = 0, barTrail = 1, barHold = 0, barFill = 1, hpTrail = 1, hpHold = 0;
     const SKY_STARS = Array.from({ length: 80 }, (_, i) => ({ x: hash(i), y: hash(i + 99) * 0.6, r: hash(i + 7) < 0.15 ? 1.5 : 0.8, ph: hash(i + 3) * 6 }));
-    const FLAKES = Array.from({ length: 70 }, (_, i) => ({ x: hash(i + 500), y: hash(i + 600), r: 0.8 + hash(i + 700) * 2.2, v: 0.12 + hash(i + 800) * 0.18 }));
+    // Falling snow: small, soft and faint, so it never passes for a thrown snowball
+    // (those glow orange).
+    const FLAKES = Array.from({ length: 70 }, (_, i) => ({ x: hash(i + 500), y: hash(i + 600), r: 0.6 + hash(i + 700) * 1.5, v: 0.12 + hash(i + 800) * 0.18 }));
 
     function hash(n) { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
     function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
@@ -319,6 +327,8 @@
             hud.globalAlpha = 1;
         };
         run.hazards.forEach(h => {
+            // A slash has its own line (drawWarnings).
+            if (h.shape === 'line') return;
             const size = h.hz || h.r || 0, t = when(h.z - size, h.z + size, h.vz);
             if (t > THREAT_AHEAD) return;
             // A wisp where it will be; a tossed snowball where it will hang by then.
@@ -326,7 +336,10 @@
             const hx = h.homing && h.z - run.z <= h.commit ? h.x + h.vx * t : toss ? toss[0] : h.x, hy = h.homing && h.z - run.z <= h.commit ? h.y + h.vy * t : toss ? toss[1] : h.y;
             const hit = h.shape === 'sphere' ? Math.hypot(Math.max(0, Math.abs(hx - x) - hw), Math.max(0, Math.abs(hy - y) - hh)) < h.r
                 : Math.abs(hx - x) < h.hx + hw && Math.abs(hy - y) < h.hy + hh;
-            if (hit) mark([hx, hy, h.z], h.r || Math.max(h.hx, h.hy), t);
+            // Something taller than the band (a soldier, a twister) is marked where the
+            // sleigh would meet it.
+            const tall = h.hy > 6;
+            if (hit) mark([hx, tall ? y : hy, h.z], h.r || (tall ? h.hx : Math.max(h.hx, h.hy)), t);
         });
         run.pillars.forEach(p => {
             if (Math.abs(p.x - x) < S.pillarHalfAt(p, y - hh) + hw) mark([p.x, y, p.z], Math.max(p.half, 1), when(p.z - p.half, p.z + p.half, 0));
@@ -408,6 +421,15 @@
         hud.fillStyle = '#ff5a4f'; hud.beginPath(); hud.moveTo(s.x, s.y - 15); hud.lineTo(s.x - 13, s.y + 8); hud.lineTo(s.x + 13, s.y + 8); hud.closePath(); hud.fill();
         hud.fillStyle = '#fff'; hud.font = '900 13px system-ui, sans-serif'; hud.textAlign = 'center'; hud.fillText('!', s.x, s.y + 6);
     }
+    // A line across the sleigh's plane (shown MARK_AHEAD along, like its other warnings),
+    // `len` either way from (x, y) at angle `a`.
+    function slashLine(x, y, a, len, lineWidth, color, alpha) {
+        const z = run.z + MARK_AHEAD, p = view.project([x + Math.cos(a) * len, y + Math.sin(a) * len, z]), q = view.project([x - Math.cos(a) * len, y - Math.sin(a) * len, z]);
+        if (!p.visible || !q.visible) return;
+        hud.globalAlpha = alpha; hud.strokeStyle = color; hud.lineWidth = lineWidth; hud.lineCap = 'round';
+        hud.beginPath(); hud.moveTo(p.x, p.y); hud.lineTo(q.x, q.y); hud.stroke();
+        hud.globalAlpha = 1; hud.lineCap = 'butt';
+    }
     function corners(x, y, g, color) {
         hud.strokeStyle = color; hud.lineWidth = 3;
         [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(c => {
@@ -429,22 +451,30 @@
             if (s.visible) corners(s.x, s.y, 16 + left * 36, '#7ff6ff');
             b.beam.shafts.forEach(f => { const p = view.project([f.x, f.y, run.z + MARK_AHEAD]); if (p.visible) corners(p.x, p.y, 10 + left * 24, '#d4bdff'); });
         }
+        // The dragon's slashes on their way: a faint line where each will strike,
+        // brightening until it does.
+        if (b && b.slashes.length) {
+            b.slashes.forEach(s => { const k = 1 - Math.max(0, s.at - b.time) / B.constants.SLASH_DELAY; slashLine(s.x, s.y, s.a, B.constants.SLASH_LEN, 1.5 + 2.5 * k, '#c8f8ff', 0.18 + 0.5 * k); });
+        }
         if (Math.floor(run.time * 5) % 2) return;
         run.hazards.forEach(h => { if ((h.kind === 'plane' || h.kind === 'jet') && h.z - run.z > 35) warning([h.x, h.y, h.z]); });
-        // The black sleigh lining up to charge or to fire its presents.
-        if (b && (b.charge === 'warn' || (b.volley && b.time < b.volley.fire))) warning([b.x, b.y + 3.2 * B.constants.RIVAL_SCALE, b.z]);
+        // The black sleigh lining up to charge or to fire its presents; the dragon to lunge.
+        if (b && (b.charge === 'warn' || (b.volley && b.time < b.volley.fire))) warning([b.x, b.y + (b.kind === 'dragon' ? 7.5 : 3.2 * B.constants.RIVAL_SCALE), b.z]);
     }
+    // A boss with another bar still to come shows it as a thin cyan bar under the first.
+    function bossLife(b) { return Math.min(b.hp / b.max, barFill); }
     function drawBossBar() {
         const b = run.boss;
         if (!b) return;
-        const k = ui(), w = Math.min(320, width * 0.5), x = width / 2 - w / 2, y = narrowFull() ? 58 : 16 * k;
-        hud.fillStyle = 'rgba(10,14,30,.7)'; rr(hud, x - 8, y - 4, w + 16, 34 * k, 9); hud.fill();
+        const k = ui(), w = Math.min(320, width * 0.5), x = width / 2 - w / 2, y = narrowFull() ? 58 : 16 * k, more = b.bar < b.bars;
+        hud.fillStyle = 'rgba(10,14,30,.7)'; rr(hud, x - 8, y - 4, w + 16, (more ? 39 : 34) * k, 9); hud.fill();
         hud.fillStyle = '#f4ead6'; hud.font = `700 ${Math.round(12 * k)}px system-ui, "Noto Sans TC", sans-serif`; hud.textAlign = 'center';
         hud.fillText(tx('sleighBosses')[b.kind], width / 2, y + 10 * k);
-        const jolt = Math.sin(run.time * 80) * 3 * bossJolt * bossHit / BOSS_HIT;
+        const jolt = Math.sin(run.time * 80) * 3 * bossJolt * bossHit / BOSS_HIT, life = bossLife(b);
         hud.fillStyle = 'rgba(255,255,255,.15)'; rr(hud, x + jolt, y + 16 * k, w, 8 * k, 4 * k); hud.fill();
-        hud.fillStyle = 'rgba(255,244,222,.9)'; rr(hud, x + jolt, y + 16 * k, w * Math.max(barTrail, b.hp / b.max), 8 * k, 4 * k); hud.fill();
-        hud.fillStyle = bossHit > 0 ? '#ffb3a8' : '#ff6b5a'; rr(hud, x + jolt, y + 16 * k, w * b.hp / b.max, 8 * k, 4 * k); hud.fill();
+        hud.fillStyle = 'rgba(255,244,222,.9)'; rr(hud, x + jolt, y + 16 * k, w * Math.max(barTrail, life), 8 * k, 4 * k); hud.fill();
+        hud.fillStyle = bossHit > 0 ? '#ffb3a8' : '#ff6b5a'; rr(hud, x + jolt, y + 16 * k, w * life, 8 * k, 4 * k); hud.fill();
+        if (more) { hud.fillStyle = '#8ff3ff'; rr(hud, x + jolt, y + 26 * k, w, 3 * k, 1.5 * k); hud.fill(); }
     }
     function drawHud() {
         hud.clearRect(0, 0, width, height);
@@ -454,9 +484,15 @@
             g.addColorStop(0, 'rgba(255,80,80,.85)'); g.addColorStop(1, 'rgba(255,80,80,0)');
             hud.fillStyle = g; hud.fillRect(nose.x - 14, nose.y - 14, 28, 28);
         }
-        hud.fillStyle = '#fff';
-        FLAKES.forEach(f => { hud.globalAlpha = 0.6; hud.beginPath(); hud.arc(f.x * width, f.y * height, f.r, 0, Math.PI * 2); hud.fill(); });
+        hud.fillStyle = '#e8f0ff';
+        FLAKES.forEach(f => { hud.globalAlpha = 0.38; hud.beginPath(); hud.arc(f.x * width, f.y * height, f.r, 0, Math.PI * 2); hud.fill(); });
         hud.globalAlpha = 1;
+        // A slash's cut: bright, then fading, along its line.
+        cuts.forEach(c => {
+            const k = c.t / CUT_TIME, len = B.constants.SLASH_LEN * (1 + 0.15 * k);
+            slashLine(c.x, c.y, c.a, len, 16 * (1 - k) + 2, '#7ff6ff', 0.45 * (1 - k));
+            slashLine(c.x, c.y, c.a, len, 6 * (1 - k) + 1, '#ffffff', 1 - k);
+        });
         sparks.forEach(p => {
             hud.globalAlpha = Math.max(0, p.life / p.max);
             hud.fillStyle = p.color; hud.beginPath(); hud.arc(p.x, p.y, p.r, 0, Math.PI * 2); hud.fill();
@@ -571,6 +607,9 @@
         icicles() { for (let i = 0; i < 4; i++) later(i * 45, () => A.tone(2200 + Math.random() * 1600, 0.12, { type: 'sine', volume: 0.025 })); },
         wisps() { A.tone(900, 0.7, { type: 'sine', slideTo: 1500, detune: 25, attack: 0.25, volume: 0.04 }); },
         beam() { A.noise(0.5, { volume: 0.13, filter: { type: 'bandpass', freq: 1400, to: 400 } }); A.tone(220, 2, { type: 'sawtooth', slideTo: 165, detune: 15, attack: 0.05, volume: 0.05, filter: { type: 'lowpass', freq: 1300 } }); A.tone(1760, 2, { type: 'sine', detune: 30, volume: 0.015 }); },
+        twister() { A.noise(1.4, { volume: 0.09, attack: 0.4, filter: { type: 'bandpass', freq: 300, to: 1100 } }); A.tone(140, 1.2, { type: 'sawtooth', slideTo: 210, detune: 25, attack: 0.3, volume: 0.025, filter: { type: 'lowpass', freq: 600 } }); },
+        slash() { whoosh(0.06, 900, 3800, 0.16); A.tone(2400, 0.08, { type: 'sine', slideTo: 3600, volume: 0.02 }); },
+        lunge() { A.noise(0.9, { volume: 0.16, attack: 0.05, filter: { type: 'bandpass', freq: 700, to: 200 } }); A.tone(90, 0.9, { type: 'sawtooth', slideTo: 55, detune: 30, volume: 0.09, filter: { type: 'lowpass', freq: 800, to: 300 } }); },
     };
     let whooshAt = 0;
     function sound(name, e) {
@@ -603,7 +642,15 @@
             later(900, () => { [1046, 1319, 1568].forEach(f => A.tone(f, 0.7, { type: 'triangle', volume: 0.06 })); jingle(0.05); });
         }
         else if (name === 'aim') { for (let i = 0; i < 7; i++) later(i * 70, () => clack(0.05)); later(520, () => [0, 120].forEach(ms => later(ms, () => A.tone(1760, 0.08, { type: 'square', volume: 0.04 })))); }
-        else if (name === 'charge') { [880, 660, 880, 660].forEach((f, i) => later(i * 120, () => A.tone(f, 0.1, { type: 'square', volume: 0.05 }))); A.tone(60, 1, { type: 'sawtooth', slideTo: 180, volume: 0.08, filter: { type: 'lowpass', freq: 400, to: 1600 } }); }
+        else if (name === 'charge') {
+            // The dragon rears up with a growl; the black sleigh sounds its klaxon.
+            if (run.boss && run.boss.kind === 'dragon') { A.tone(70, 1, { type: 'sawtooth', slideTo: 140, detune: 35, attack: 0.2, volume: 0.09, filter: { type: 'lowpass', freq: 500, to: 1400 } }); A.noise(1, { volume: 0.08, attack: 0.4, filter: { type: 'bandpass', freq: 400, to: 900 } }); }
+            else { [880, 660, 880, 660].forEach((f, i) => later(i * 120, () => A.tone(f, 0.1, { type: 'square', volume: 0.05 }))); A.tone(60, 1, { type: 'sawtooth', slideTo: 180, volume: 0.08, filter: { type: 'lowpass', freq: 400, to: 1600 } }); }
+        }
+        // A slash striking: a bright ringing cut.
+        else if (name === 'cut') { A.noise(0.12, { volume: 0.09, filter: { type: 'highpass', freq: 5000 } }); A.tone(3200, 0.22, { type: 'sine', slideTo: 2600, volume: 0.03 }); A.tone(4800, 0.15, { type: 'sine', volume: 0.012 }); }
+        // A boss going on to its next bar: a roar and a crack of ice.
+        else if (name === 'bossBar') { BOSS_CALLS.dragon(); A.noise(0.5, { volume: 0.18, filter: { type: 'lowpass', freq: 3000, to: 200 } }); kick(70, 0.22, 0.6); }
         else if (name === 'beam') {
             const aim = B.constants.BEAM_AIM;
             A.tone(200, aim, { type: 'sine', slideTo: 900, attack: aim * 0.85, volume: 0.07 }); A.tone(400, aim, { type: 'triangle', slideTo: 1800, attack: aim * 0.85, volume: 0.03 });
@@ -621,7 +668,7 @@
         if (beat++ % 2) A.noise(0.03, { volume: 0.015, filter: { type: 'highpass', freq: 7000 } });
         else kick(62, 0.07, 0.22);
     }
-    // Gold and rainbow say so, with their own sparkle.
+    // Every hit says so: green a plain "hit", gold and rainbow louder, with their own sparkle.
     function graded(e, size, lift) {
         if (e.phase === 'rainbow') {
             popups.push({ text: t('sleighRainbow'), at: e.at, color: '#ffffff', rainbow: true, size: size + 3, lift, t: 0, max: 1.1 });
@@ -629,6 +676,7 @@
             wheels.push({ at: e.at, t: 0 });
             sound('rainbow');
         } else if (e.phase === 'perfect') { popup(t('sleighPerfect'), e.at, '#ffd45c', size, lift); sound('perfect'); }
+        else popup(t('sleighHit'), e.at, '#7cf0a0', size - 2, lift);
     }
     // Just ahead of the sleigh, in view from the first-person seat.
     function sleighPoint() { return [run.x, run.y + 0.6, run.z + 10]; }
@@ -659,7 +707,12 @@
             showUntil = run.time + 2.6;
             banner = { text: tx('sleighBossDown')(tx('sleighBosses')[e.kind]) + '  +' + e.points, color: '#ffd27a', t: 0, life: 3 };
             sound('bossDown');
-        } else if (e.type === 'boss') { banner = { text: tx('sleighBosses')[e.kind], color: '#ff9d8a', t: 0, life: 2.6 }; sound('boss', e); }
+        } else if (e.type === 'bossBar') {
+            e.debris.slice(0, 30).forEach(p => burst(p, '#bff6ff', 5));
+            burst(e.at, '#8ff3ff', 30); whiteout = 0.35; quake = 0.4; barFill = 0; barTrail = 0;
+            sound('bossBar');
+        } else if (e.type === 'slash') { cuts.push({ x: e.x, y: e.y, a: e.a, t: 0 }); sound('cut'); }
+        else if (e.type === 'boss') { banner = { text: tx('sleighBosses')[e.kind], color: '#ff9d8a', t: 0, life: 2.6 }; sound('boss', e); }
         else if (e.type === 'stage') nextBanner = { at: run.time + 2.8, index: e.index };
         else if (e.type === 'heart') {
             popup(e.heal ? t('sleighHeal') : '+' + e.points, e.at, '#ff8aa0', e.heal ? 22 : 17, 10); burst(e.at, '#ff8aa0', 22); sound('heart');
@@ -679,8 +732,10 @@
         sparks.forEach(p => { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 240 * dt; });
         sparks = sparks.filter(p => p.life > 0);
         wheels.forEach(w => { w.t += dt; }); wheels = wheels.filter(w => w.t < WHEEL_TIME);
+        cuts.forEach(c => { c.t += dt; }); cuts = cuts.filter(c => c.t < CUT_TIME);
         bossHit = Math.max(0, bossHit - dt);
-        const life = run.boss ? run.boss.hp / run.boss.max : 1;
+        barFill = Math.min(1, barFill + dt / BAR_FILL);
+        const life = run.boss ? bossLife(run.boss) : 1;
         if ((barHold -= dt) <= 0 || barTrail < life) barTrail = Math.max(life, barTrail - dt * 0.8);
         popups.forEach(p => { p.t += dt; }); popups = popups.filter(p => p.t < p.max);
         if (banner) { banner.t += dt; if (banner.t > banner.life) banner = null; }
@@ -735,8 +790,8 @@
         run = S.create(Math.floor(Math.random() * 2147483647));
         S.step(run, 0, {});
         ended = false; endedFor = 0; fireQueued = false; u = 0; v = 0; drag = null; keysHeld = false; show = 0; showUntil = -1; wasShowing = false;
-        popups = []; sparks = []; wheels = []; banner = null; nextBanner = null; flash = 0; whiteout = 0; quake = 0; healGlow = 0; heartFx = null;
-        bossHit = 0; bossJolt = 0; barTrail = 1; barHold = 0; hpTrail = 1; hpHold = 0;
+        popups = []; sparks = []; wheels = []; cuts = []; banner = null; nextBanner = null; flash = 0; whiteout = 0; quake = 0; healGlow = 0; heartFx = null;
+        bossHit = 0; bossJolt = 0; barTrail = 1; barHold = 0; barFill = 1; hpTrail = 1; hpHold = 0;
         updateHud();
     }
     function queueFire() { if (view && shell.isPlaying() && performance.now() - startedAt > 200) fireQueued = true; }
@@ -780,6 +835,7 @@
             const options = [['', t('sleighDebugNormal')]];
             for (let n = 1; n < 5; n++) options.push(['stage:' + n, stages[n]]);
             B.order.forEach((k, n) => options.push(['boss:' + n, names[k]]));
+            options.push(['boss:4:2', tx('sleighDebugBar')(names.dragon)]);
             select.replaceChildren(...options.map(([value, text]) => { const o = document.createElement('option'); o.value = value; o.textContent = text; o.selected = value === debug.start; return o; }));
         };
     }
@@ -787,7 +843,7 @@
         enterFull();
         startedAt = performance.now();
         debug.used = !!debug.start || debug.god;
-        if (debug.start) { const [kind, n] = debug.start.split(':'); S.jumpTo(run, Number(n), kind === 'boss'); }
+        if (debug.start) { const [kind, n, bar] = debug.start.split(':'); S.jumpTo(run, Number(n), kind === 'boss', Number(bar) || 1); }
         run.god = debug.god;
         if (!(debug.start && debug.start.startsWith('boss'))) { banner = { text: tx('sleighStages')[run.stage], color: '#eaf2ff', t: 0, life: 2.6 }; sound('stage'); }
     }
