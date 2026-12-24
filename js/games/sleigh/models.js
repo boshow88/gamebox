@@ -1,12 +1,12 @@
 /**
- * Sleigh Express — low-poly models for js/games/sleigh-gl.js.
+ * Sleigh Express — low-poly models for js/games/sleigh/gl.js.
  *
  * Everything is built from a handful of shapes (boxes, spheres, cylinders, cones,
  * stars) into one vertex format: position(3) normal(3) colour(3) emissive(1) kind(1),
  * where kind 1 marks a window and 2 a door wreath (both warm up once a house is
  * served). Models face −z, toward the oncoming sleigh, in their own local space; the
- * renderer places them. Sizes match the collision shapes in sleigh-world.js and
- * sleigh-bosses.js, so what looks solid is solid.
+ * renderer places them. Sizes match the collision shapes in world.js and
+ * bosses.js, so what looks solid is solid.
  */
 (function () {
     'use strict';
@@ -168,7 +168,7 @@
     function pillar(p) {
         const m = new Mesh(), x = p.x, z = p.z, rand = seeded(x * 977 + z * 131 + 7);
         if (p.kind === 'spire') {
-            // A square tower up to 7 below the tip, then a pyramid (sleigh-world.js pillarHalfAt).
+            // A square tower up to 7 below the tip, then a pyramid (world.js pillarHalfAt).
             const top = p.top, base = top - 7;
             m.box(x - 1.2, 6, z - 1.2, x + 1.2, base, z + 1.2, '#9c8f84');
             const c = [[x - 1.2, base, z - 1.2], [x + 1.2, base, z - 1.2], [x + 1.2, base, z + 1.2], [x - 1.2, base, z + 1.2]];
@@ -402,7 +402,7 @@
 
     // ---------------- Bosses ----------------
     // Built around the boss's own origin (x, y, z in the simulation), matching the weak
-    // points listed in sleigh-bosses.js.
+    // points listed in bosses.js.
     function snowmanBoss() {
         const m = new Mesh(), w = '#f2f5fb';
         m.sphere(0, 6, 0, 6, w, 0.12, null, null, 14, 9).sphere(0, 15, 0, 4.6, w, 0.12, null, null, 14, 9).sphere(0, 21.8, 0, 3.3, w, 0.12, null, null, 12, 8);
@@ -429,7 +429,7 @@
     }
     // A sitting teddy bear, rounded but squared off (blob), with stitched seams, button
     // eyes, a bow tie and a wind-up key in its head. Weak points: the key, both paw
-    // pads and the belly (sleigh-bosses.js).
+    // pads and the belly (bosses.js).
     function bearBoss() {
         const m = new Mesh(), fur = '#a8703f', cream = '#ecd3a8', pad = '#d9a27c', dark = '#2a1a12';
         [-1, 1].forEach(s => {

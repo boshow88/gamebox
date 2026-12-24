@@ -1,8 +1,8 @@
-/** node tools/sleigh-check.js [--table | --bosses | --escape]: Sleigh Express rules, bosses, survival and balance. */
+/** node tools/sleigh/rules-check.js [--table | --bosses | --stages | --escape | --balance | --columns]: Sleigh Express rules, bosses, survival and balance. */
 'use strict';
 const assert = require('node:assert/strict');
-const S = require('../js/games/sleigh-world.js');
-const B = require('../js/games/sleigh-bosses.js');
+const S = require('../../js/games/sleigh/world.js');
+const B = require('../../js/games/sleigh/bosses.js');
 const C = S.constants, T = B.constants, DT = 1 / 60;
 
 function chimneys(run) { return run.buildings.flatMap(b => b.chimneys); }

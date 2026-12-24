@@ -1,6 +1,6 @@
 /**
- * Sleigh Express — WebGL view of js/games/sleigh-world.js, using the models in
- * js/games/sleigh-models.js. One shader: moonlight + ambient, emissive parts, windows
+ * Sleigh Express — WebGL view of js/games/sleigh/world.js, using the models in
+ * js/games/sleigh/models.js. One shader: moonlight + ambient, emissive parts, windows
  * that warm up when their house is served, and per-fragment distance fog that fades
  * into the sky canvas behind (the GL canvas is transparent where nothing is drawn).
  * Buildings, pillars and walls get one buffer each, built when they appear.

@@ -1,6 +1,6 @@
 /**
- * Sleigh Express — input, HUD and arcade-shell wiring around js/games/sleigh-world.js
- * (simulation, with js/games/sleigh-bosses.js) and js/games/sleigh-gl.js (3D view).
+ * Sleigh Express — input, HUD and arcade-shell wiring around js/games/sleigh/world.js
+ * (simulation, with js/games/sleigh/bosses.js) and js/games/sleigh/gl.js (3D view).
  *
  * The pointer only steers: the sleigh drifts toward the spot the pointer marks in its
  * flying box. Aiming is automatic (the simulation rings a chimney coming into range, or

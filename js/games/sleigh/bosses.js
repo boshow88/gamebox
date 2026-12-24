@@ -1,5 +1,5 @@
 /**
- * Sleigh Express — the five bosses (simulation only, driven by js/games/sleigh-world.js).
+ * Sleigh Express — the five bosses (simulation only, driven by js/games/sleigh/world.js).
  *
  * A boss keeps a fixed distance ahead of the sleigh, over open snowfield or, for a boss
  * with `field: 'city'`, over its district (buildings and towers stay, no chimney gets a
@@ -23,7 +23,7 @@
     // gold within PERFECT_T, rainbow within RAINBOW_T (about four times tighter).
     var LIT_PERFECT = 1.55, WIN_BEFORE = 0.34, WIN_AFTER = 0.3, PERFECT_T = 0.11, RAINBOW_T = 0.025, GAP = 0.9;
     function grade(t) { return Math.abs(t) <= RAINBOW_T ? 'rainbow' : Math.abs(t) <= PERFECT_T ? 'perfect' : 'window'; }
-    // The flying box; must match sleigh-world.js (tools/sleigh-check.js checks).
+    // The flying box; must match world.js (tools/sleigh/rules-check.js checks).
     var X_MAX = 22, Y_MIN = 6, Y_MAX = 28;
     // How fast a pilot is counted on to move across when lining up with a gap: about half
     // the sleigh's top speed, leaving room for reaction and easing in.
@@ -111,7 +111,7 @@
         if (kind === 'icicle') return { kind: kind, shape: 'box', x: x, y: y, z: z, vz: vz, hx: ICICLE_HALF, hy: ICICLE_HALF, hz: 2.4 };
         return { kind: kind, shape: 'sphere', x: x, y: y, z: z, vz: vz, r: size, spin: b.rng() * 6 };
     }
-    // The dragon's mouth, relative to its origin (sleigh-models.js dragonBody), how long
+    // The dragon's mouth, relative to its origin (models.js dragonBody), how long
     // it takes aim (BEAM_AIM) and burns (BEAM_BURN), and how fast its beam swings after
     // the sleigh while it takes aim and while it burns. With
     // it come SHAFTS thinner shafts of ice (SHAFT_R) whose places are fixed when the

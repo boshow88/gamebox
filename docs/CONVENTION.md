@@ -42,7 +42,7 @@ framework or introduce dependencies solely to reorganize files.
 
 Small games keep a single `js/games/<game>.js` entry. Games with several modules
 live under `js/games/<game>/` with the page entry named `game.js`; Darts,
-Impressions, Trash Toss and Unshackle use this layout. Inside a game directory,
+Impressions, Sleigh Express, Trash Toss and Unshackle use this layout. Inside a game directory,
 filenames omit the game prefix (`js/games/impressions/color.js`,
 `tools/darts/room-check.js`). Game-owned checks, diagnostic pages, helpers and
 fixtures belong under `tools/<game>/` (with `helpers/` and `fixtures/` as needed),
@@ -84,6 +84,7 @@ rather than leaving several competing explanations of the current system.
 | [ROOMS.md](ROOMS.md) | Shared room API, network policies and Firebase deployment |
 | [unshackle/](unshackle/README.md) | Isolated 3D subsystem contracts |
 | [impressions/](impressions/README.md) | Maintained Impressions implementation, tests/tools and analytics operations |
+| [sleigh/](sleigh/README.md) | Sleigh Express design, simulation, bots, checks and release steps |
 | [trash-toss/](trash-toss/PERFORMANCE.md) | Trash Toss feel tuning, performance measurements and room fixes |
 
 Update the owning reference instead of creating one report per phase or feature.

@@ -1,0 +1,198 @@
+# Sleigh Express
+
+A 3D first-person flight over five Christmas districts, each ending in a boss.
+
+```text
+games/sleigh.html            Page: canvases, overlay, full-screen pause menu, How to play
+js/games/sleigh/world.js     Simulation: stages, hearts, rings, obstacles, scoring (no DOM)
+js/games/sleigh/bosses.js    The five bosses: weak points and attacks (no DOM)
+js/games/sleigh/models.js    Low-poly models (houses, birds, aircraft, people, bosses)
+js/games/sleigh/gl.js        WebGL renderer (fog, see-through effects, boss debris)
+js/games/sleigh/game.js      Page entry: input, HUD, sky, sound and arcade-shell wiring
+tools/sleigh/rules-check.js  Rules, bosses, survival and balance with bots (Node)
+```
+
+## How it works
+
+`games/sleigh.html` uses the arcade shell. It is 3D and first person. The sleigh hits
+as almost a point (`HALF_W`, `HALF_H`) and the camera sits right there, so whatever
+crosses the middle of the view hits and nothing else does; everything that can hurt
+has a real size of its own. Anything that will hit within `THREAT_AHEAD` seconds if the sleigh holds
+course gets red corners (birds, aircraft, boss attacks, towers, smoke, roofs), so
+the hitbox never has to be guessed; model sizes match their collision shapes, and
+where they differ the collision is the smaller. Walls meant to be flown around
+rather than through (soldiers shoulder to shoulder, the teddy's block wall) leave
+slits narrower than even that point. The reindeer is drawn lower in this view
+(`DEER_DROP`) so its antlers peek in at the bottom. At a
+district's end and when the night is over the camera swings out to show Santa, from
+the first of a few viewpoints with a clear line to him, with a little fill light on
+the sleigh, then returns (the results wait for it). The sleigh flies forward on its own; the player
+steers it like a stick (`input.steer`): it flies toward the pointer, faster the
+further from the middle, and keys or a touch drag do the same. A frosty glow on the
+side of the view and a small map in the lower right show the edges of the flying box.
+On touch screens the first finger down steers and a quick tap with it throws as it
+lifts; any other finger throws the moment it touches, anywhere, so a second thumb
+times throws exactly while the first steers. The HUD shrinks on narrow stages, and
+popups are kept inside the view. A knock flashes red, shakes the view and bursts the
+lost heart; a heart won back glows pink and swells into place. A present landing on a
+boss makes it flash white, recoil and shudder (`BOSS_HIT`), harder for a harder hit,
+and its bar keeps the lost piece pale for a moment before it drains. Phones play full screen: from a run's start the stage covers the page in the
+phone's own orientation (the browser's bars hidden where it allows), with a pause
+button in the top right and the district and clock under the score. The pause menu
+offers restart, sound and leaving full screen; Back leaves it too, pausing, and
+resuming or flying again returns to it. A narrow view still spans `MIN_ACROSS` from
+side to side by seeing more above and below.
+A night is five stages (countryside, forest village, town, city, downtown at dawn),
+each `TRAVEL` (60 s) of delivering followed by a boss that stays until beaten. The sleigh
+has three hearts; survival comes first and delivering well second, so most players
+fall somewhere in the night and only a sharp pilot sees the dawn. Every second in the
+air, every delivery and every beaten boss score, all growing 2 : 3 : 4 : 5 : 6 through
+the districts (`stageScale`, `secondPoints`, `deliveryPoints`, `bossPoints`).
+
+The flying band (`band()`) rises with each district's rooftops (`lift` per stage),
+so taller buildings do not squeeze the room to fly; in the city and downtown it is as
+if the ground fell away, under blocks tall enough to read as high-rises. Nothing makes one height a
+haven: flying things spread evenly over the whole band and a little past its edges
+(each by its own reach, `airX` / `airY`, and boss volleys likewise, with more pieces
+to match), smoke columns, giant pines, spires and towers reach its top. Parked without
+dodging, the sleigh is hit about as often at any height above the roofs (the floor,
+skimming them, is the worst) and at the band's sides as in its middle, leaving out
+what is aimed at it; the check prints both profiles, and `--stages` how often a sleigh
+that never moves is hit. Full-height
+blockers are few; birds and aircraft carry most of the dodging (a share of them,
+the district's `aimed`, come straight at where the sleigh is as they appear, so flying
+on without dodging never lasts; flocks fly at the sleigh rather than hang still; murmurations, great clouds of starlings, have to be
+flown around and skeins, long lines of geese, over or under), and the village, with
+nothing tall to weave around, has the most birds. From the forest on, people on roofs,
+at high-rise windows and up giant pines (the district's `throwers` chance) each throw
+one snowball as the sleigh comes into view, roughly at it but well spread
+(`THROW_SPREAD`); it arcs into its line within `THROW_SETTLE` and then flies straight.
+
+Aiming is automatic and needs no steering, so the pointer is only for dodging: a
+present flies straight to the ring's target unless something hard is in the way
+(`blockedAt`): a building other than the target's own, a tower, spire, mast or giant
+pine, or the dragon's burning beam (no other boss attack). The ring turns grey while
+the way is blocked, and a present thrown then stops there and counts as a miss.
+A chimney in view picks up a ring only as
+it comes into range far ahead (`LEAD`, 1.55 s before its perfect moment, at any
+speed), one at a time and only `RING_GAP` after the last, so rings come now and then
+and firing never conjures a new target; one out of view is marked by an arrow at the
+edge. Green delivers, gold (`PERFECT_T`) is worth half again, on a chimney and on a
+boss alike, and rainbow (`RAINBOW_T`, about four times tighter, at the very moment) is
+worth double; in that instant the ring turns into a whole colour wheel,
+and a rainbow hit bursts one outward from the target. A present lands right on target on gold or rainbow, a touch
+off on green, and well off when early, or late (`LATE`, just after the ring ran out),
+which are misses. A miss leaves the ring running but reloads for
+`MISS_COOLDOWN` per miss in a row (up to `MISS_MAX`), shown as a red arc; a hit
+reloads quickly and resets that, and a throw with no ring at all costs nothing (a
+stray tap). Holding the button down throws early at every ring as it appears and so
+delivers next to nothing. During a boss the ring is on its lit weak point.
+
+Everything that moves comes straight down the route (birds, planes, boss attacks)
+or hangs still; nothing slides sideways or up and down, because judging a sideways
+mover's depth is unreliable. The ice dragon is the exception: its wisps steer after
+the sleigh until they are close, then fly straight, and its beam swings after the
+sleigh, slower than the sleigh can fly. Pillars and boss
+volleys always leave a way through, and smoking chimneys get no ring but their smoke
+hurts. A beaten boss takes everything it threw down with it, and nothing can hurt the
+sleigh for `SHOWN` seconds while the camera looks back at Santa. Each boss has its own
+attacks: the snowman heaves snowballs of all sizes (one at the sleigh once it is
+hurt); the nutcracker sends rows of soldiers shoulder to shoulder, taller than the
+band, at uneven intervals, each with one opening `OPENING` across anywhere along it,
+each gap no further from the last (while that row is still coming) than `SIDESTEP`
+covers in the time between them; the wind-up teddy
+never repeats a trick twice in a row: aimed blocks (its eyes glow and red brackets
+close in on the flight mark, then block after block flies at where the sleigh is as
+each is thrown), a scatter of blocks, block columns followed by two rails of blocks
+right across the band (`RAILS_AFTER`), and a wall of separate blocks with three 2×2
+openings that never touch and never sit at the band's edge; the black sleigh, drawn and hitting
+at `RIVAL_SCALE`, races over the city, its towers and smoke still standing
+(`field: 'city'`), throws coal in small handfuls several times a second (closing at
+`COAL_CLOSING`, slower than other volleys since it flies closer, at `RIVAL_DIST`), releases crows, and every few seconds lines up with a
+warning and either fires a stream of presents, each at where the sleigh is as
+it leaves, or, less often, charges back along the route at an unhurried
+`CHARGE_SPEED`; the ice dragon at dawn, the hardest, spits a steady stream of glowing
+icicles (`ICICLE_RATE` a second), sends wisps one at a time, and now and then takes aim for `BEAM_AIM` (cyan brackets; frost gathers in its
+mouth and rings run down the line, quicker and tighter as it nears) and breathes a
+turning cyan beam of ice for a few seconds that swings after the sleigh, while `SHAFTS` thinner lilac
+shafts burn where they were fixed at the warning (lilac brackets) and never move.
+The other bosses fight over open snow. No birds or aircraft come during
+any boss fight.
+
+Sounds are all synthesised from the shell's tones and noise. Each boss arrives with
+its own call and each attack sounds like what it is (`BOSS_CALLS`, `THROWS`); a boss
+hit rises in pitch as the boss weakens, a low drum keeps time through a fight and
+quickens as the boss tires, and something flying past close by whooshes.
+
+`js/games/sleigh/world.js` and `js/games/sleigh/bosses.js` are the whole simulation
+with no DOM, so `tools/sleigh/rules-check.js` plays full nights. Its bots plan like a
+player: one wave at a time, judging every obstacle by when the sleigh will reach it,
+holding still when something is about to pass (but moving on while something aims
+at them), shooting with some timing error, and with hands that wander slowly off
+where they mean to be, as a person's do.
+An expert must clear the night on most seeds and a casual one (late reactions, shaky
+hands, looser timing) must usually fall. It also checks that there is always a way
+out: for every moment of every stage and boss fight, some share of the band must
+have a path that stays clear for the next three seconds at well under top speed.
+A shot is judged against the lock from the previous step, the one on screen.
+
+`js/games/sleigh/models.js` builds the low-poly models and `js/games/sleigh/gl.js`
+draws them with hand-written WebGL like Tangle and Unshackle: one buffer per
+building, pillar and block column, per-fragment fog that fades into the sky, and a
+beaten boss bursting into blocks of its colours. See-through
+things that can stand against the empty sky (smoke, the beam, wisp trails) blend
+into the canvas alpha too, so they show as themselves over the sky canvas. Three stacked canvases make up the stage: `#sky` (2D sky, stars, moon, hills),
+`#stage` (WebGL, transparent where empty) and `#hud` (2D hearts, score, boss bar,
+flight mark, lock ring, edge glow and map, warnings, popups). Model sizes match the
+collision shapes in the simulation. The player's rules are in the page's How to play.
+
+On a local server or a `file://` page the control row also has a debug box: start
+at any stage or boss (`jumpTo`) and an invincible toggle (`run.god`: hits still
+knock, but cost no heart). A run that used either is not recorded.
+
+The game is in development. Its best scores (id `sleigh`) sync like any arcade
+game's, through the launcher, which syncs every local `arcadeGames:scores:*` key;
+earlier test scores under `sleigh-dev` stay on the device (`EXCLUDE` in
+`js/cloud-sync.js`). Scores from development play may need tidying in the database
+at release. The page loads no Firebase or site analytics, so it counts no plays; its
+launcher card is marked work in progress, and `tools/analytics/check.cjs` and
+`tools/analytics/plays-check.cjs` exempt it. To release it:
+
+1. Load `firebase-config.js`, `net/net.js` and `cloud-sync.js`, and add
+   `site-analytics.js` with `data-analytics-page="sleigh"`, following the other
+   game pages; add `sleigh` to the statistics pages and the play counters, and drop
+   both exemptions.
+2. Drop `wip` from the launcher card, and add a section in `docs/rules.md`.
+
+## Checks
+
+```text
+node tools/sleigh/rules-check.js [--table | --bosses | --stages | --escape | --balance | --columns]
+```
+
+The check covers the rules
+(stages and bosses in order, straight-line obstacles and the wisps that steer only
+until close, steering, rings now and then for chimneys coming into range in view and
+shootable from anywhere, presents stopped by towers and the burning beam but not by
+other attacks, longer reloads after misses, scoring by district, smoke up
+the whole band, hearts and death, the teddy's block wall with its three separate
+openings and its aimed blocks, the nutcracker's gaps varying across the band yet
+within reach of each other at uneven intervals, soldiers too close to slip between, the black sleigh
+over the city with no birds or aircraft and its warned streams of presents, the
+dragon's beam swinging after the sleigh,
+weak points, a beaten boss's attacks vanishing, rings timed the same at every stage
+speed, the debug start and invincibility), that the band rises with the rooftops, no
+height above them is much safer (threat measured with the sleigh parked) and there is
+always a way out at human speed, that every boss can be beaten and the ice dragon
+presses hardest, and balance on six seeds: an expert bot clears the night on most, a
+casual one usually falls, sitting still never survives, and holding the button while
+dodging well delivers well under half of what timing does. It takes under a
+minute. `--table` prints each seed's results, boss pressure, the room to
+escape and the threat-by-height profile for tuning; `--bosses` (with what did the
+hitting), `--stages` (the same for each district's flight), `--escape` and
+`--balance` (whole nights) and `--columns` (threat at the band's sides against its
+middle) print only those.
+
+To try a later stage or boss in the browser, open `games/sleigh.html` from a local
+server (or as a file): the debug box in the control row picks where the night starts
+and can make the sleigh invincible. Such runs are never recorded.

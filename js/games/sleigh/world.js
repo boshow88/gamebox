@@ -7,7 +7,7 @@
  * rooftops stays the same as the buildings grow taller (band()).
  *
  * A night is five stages. Each flies over a district for TRAVEL seconds, delivering
- * presents, then ends with a boss (js/games/sleigh-bosses.js) that stays until it is
+ * presents, then ends with a boss (js/games/sleigh/bosses.js) that stays until it is
  * beaten. The sleigh has HP hearts; any collision costs one, a floating heart restores
  * one, and at zero the night is over. Survival is the point; delivering well is next.
  * Both score, as do beaten bosses, more in later districts (deliveryPoints, secondPoints,
@@ -32,7 +32,7 @@
  */
 (function (root) {
     'use strict';
-    var Bosses = typeof module === 'object' && module.exports ? require('./sleigh-bosses.js') : root.SleighBosses;
+    var Bosses = typeof module === 'object' && module.exports ? require('./bosses.js') : root.SleighBosses;
     var AHEAD = 170, BEHIND = 14, CHUNK = 12, FIELD = 30, TRAVEL = 60;
     // Steering: `input.steer` (-1..1 each way, the player) sets a velocity the sleigh eases
     // into at ACCEL; `input.aim` (a spot, the test bots) closes on it at FOLLOW. Both top
@@ -48,7 +48,7 @@
     var SHOWN = 3.2;
     var HP = 3, INVULN = 1.5, STUN = 0.3, COOLDOWN = 0.4, MISS_COOLDOWN = 0.7, MISS_MAX = 2.8, GIFT_TIME = 0.25, HEART_REACH = 2.6, LATE = 0.35;
     var CHIMNEY = 0.55, CHIMNEY_H = 1.4, SMOKE_R = 1.2;
-    // A chimney's ring runs on time, the same as a boss weak point's (sleigh-bosses.js):
+    // A chimney's ring runs on time, the same as a boss weak point's (bosses.js):
     // it starts LEAD seconds before the sleigh is PERFECT_DZ short of it, whatever the
     // speed, on chimneys within RING_SIDE across of the sleigh (in view), and then only
     // RING_GAP seconds after the last ring ended.
