@@ -810,8 +810,8 @@ lifts; any other finger throws the moment it touches, anywhere, so a second thum
 times throws exactly while the first steers. The HUD shrinks on narrow stages, and
 popups are kept inside the view. A knock flashes red, shakes the view and bursts the
 lost heart; a heart won back glows pink and swells into place. A present landing on a
-boss makes it flash white, recoil and shudder (`BOSS_HIT`), shows the damage, and its
-bar keeps the lost piece pale for a moment before it drains. Phones play full screen: from a run's start the stage covers the page in the
+boss makes it flash white, recoil and shudder (`BOSS_HIT`), harder for a harder hit,
+and its bar keeps the lost piece pale for a moment before it drains. Phones play full screen: from a run's start the stage covers the page in the
 phone's own orientation (the browser's bars hidden where it allows), with a pause
 button in the top right and the district and clock under the score. The pause menu
 offers restart, sound and leaving full screen; Back leaves it too, pausing, and
@@ -831,10 +831,12 @@ haven: flying things spread evenly over the whole band and a little past its edg
 (each by its own reach, `airX` / `airY`, and boss volleys likewise, with more pieces
 to match), smoke columns, giant pines, spires and towers reach its top. Parked without
 dodging, the sleigh is hit about as often at any height above the roofs (the floor,
-skimming them, is the worst) and at the band's sides as in its middle; the check
-prints both profiles. Full-height
-blockers are few; birds and aircraft carry most of the dodging (flocks fly at the
-sleigh rather than hang still; murmurations, great clouds of starlings, have to be
+skimming them, is the worst) and at the band's sides as in its middle, leaving out
+what is aimed at it; the check prints both profiles, and `--stages` how often a sleigh
+that never moves is hit. Full-height
+blockers are few; birds and aircraft carry most of the dodging (a share of them,
+the district's `aimed`, come straight at where the sleigh is as they appear, so flying
+on without dodging never lasts; flocks fly at the sleigh rather than hang still; murmurations, great clouds of starlings, have to be
 flown around and skeins, long lines of geese, over or under), and the village, with
 nothing tall to weave around, has the most birds.
 
@@ -847,9 +849,9 @@ A chimney in view picks up a ring only as
 it comes into range far ahead (`LEAD`, 1.55 s before its perfect moment, at any
 speed), one at a time and only `RING_GAP` after the last, so rings come now and then
 and firing never conjures a new target; one out of view is marked by an arrow at the
-edge. Green delivers, gold (`PERFECT_T`) is worth half again and counts double on a
-boss, and rainbow (`RAINBOW_T`, about three times tighter, at the very moment) is worth
-double and counts triple; in that instant the ring turns into a whole colour wheel,
+edge. Green delivers, gold (`PERFECT_T`) is worth half again, on a chimney and on a
+boss alike, and rainbow (`RAINBOW_T`, about four times tighter, at the very moment) is
+worth double; in that instant the ring turns into a whole colour wheel,
 and a rainbow hit bursts one outward from the target. A present lands right on target on gold or rainbow, a touch
 off on green, and well off when early, or late (`LATE`, just after the ring ran out),
 which are misses. A miss leaves the ring running but reloads for

@@ -62,21 +62,22 @@
     function bossPoints(stage, bossTime) { return stageScale(stage) * (500 + Math.round(150 * clamp(1 - (bossTime - 15) / 60, 0, 1))); }
     var COLORS = ['#8a4a42', '#4a6a7e', '#6a578a', '#3a6d5e', '#9a7a48', '#7a4a6a', '#4a5c8c', '#8a6040'];
 
-    // Per stage: speed, how far the band rises over its rooftops (the city and downtown
+    // Per stage: speed, the share of flying things aimed at the sleigh, how far the band
+    // rises over its rooftops (the city and downtown
     // fly high over tall blocks, as if the ground fell away), buildings per chunk and
     // their mix, trees, pillar groups, how often each obstacle appears ([min, max]
     // seconds), hearts and smoking chimneys.
     // The village has nothing tall to weave around, so it has the most birds of all.
     var STAGES = [
-        { id: 'country', speed: 18, lift: 0, houses: 4, mix: [['cottage', 1]], trees: 7, smoke: 0, hearts: 1,
+        { id: 'country', speed: 18, aimed: 0.08, lift: 0, houses: 4, mix: [['cottage', 1]], trees: 7, smoke: 0, hearts: 1,
             hazards: { sparrows: [0.35, 0.55], owl: [0.75, 1.15], geese: [1.1, 1.6], murmuration: [3.5, 5], skein: [4.5, 6.5] } },
-        { id: 'forest', speed: 20, lift: 1, houses: 3, mix: [['cottage', 0.8], ['townhouse', 0.2]], trees: 14, smoke: 0.06, hearts: 1,
+        { id: 'forest', speed: 20, aimed: 0.09, lift: 1, houses: 3, mix: [['cottage', 0.8], ['townhouse', 0.2]], trees: 14, smoke: 0.06, hearts: 1,
             pillars: { kinds: ['tree'], every: [55, 80], count: [1, 2] }, hazards: { sparrows: [0.5, 0.75], owl: [1, 1.5], geese: [1.25, 1.85], murmuration: [4.5, 6.5], skein: [5, 7] } },
-        { id: 'town', speed: 22.5, lift: 3, houses: 6, mix: [['townhouse', 0.45], ['apartment', 0.3], ['cottage', 0.25]], trees: 6, smoke: 0.07, hearts: 2, eave: [7, 9],
+        { id: 'town', speed: 22.5, aimed: 0.1, lift: 3, houses: 6, mix: [['townhouse', 0.45], ['apartment', 0.3], ['cottage', 0.25]], trees: 6, smoke: 0.07, hearts: 2, eave: [7, 9],
             pillars: { kinds: ['spire', 'spire', 'tree'], every: [55, 80], count: [1, 2] }, hazards: { sparrows: [0.6, 0.9], owl: [1.55, 2.3], geese: [1.1, 1.7], plane: [1.25, 1.85], balloon: [2.15, 3], murmuration: [5, 7], skein: [5.5, 7.5] } },
-        { id: 'city', speed: 24.5, lift: 13, houses: 7, mix: [['apartment', 0.75], ['townhouse', 0.25]], trees: 2, smoke: 0.07, hearts: 2, eave: [14.5, 19.5],
+        { id: 'city', speed: 24.5, aimed: 0.11, lift: 13, houses: 7, mix: [['apartment', 0.75], ['townhouse', 0.25]], trees: 2, smoke: 0.07, hearts: 2, eave: [14.5, 19.5],
             pillars: { kinds: ['tower', 'tower', 'mast'], every: [50, 75], count: [1, 2] }, hazards: { sparrows: [0.6, 0.9], owl: [1.55, 2.3], geese: [1, 1.45], plane: [0.95, 1.4], jet: [1.7, 2.4], blimp: [2.15, 3], murmuration: [5, 7] } },
-        { id: 'downtown', speed: 27, lift: 19, houses: 7, mix: [['apartment', 0.85], ['townhouse', 0.15]], trees: 1, smoke: 0.07, hearts: 1, eave: [20.5, 25.5],
+        { id: 'downtown', speed: 27, aimed: 0.12, lift: 19, houses: 7, mix: [['apartment', 0.85], ['townhouse', 0.15]], trees: 1, smoke: 0.07, hearts: 1, eave: [20.5, 25.5],
             pillars: { kinds: ['tower', 'tower', 'mast'], every: [45, 70], count: [1, 2] }, hazards: { crows: [0.5, 0.78], geese: [0.88, 1.28], plane: [0.8, 1.15], jet: [1.4, 2], blimp: [1.85, 2.55], balloon: [2.15, 2.75], murmuration: [4.5, 6.5] } },
     ];
     function band(run) { return [Y_MIN + run.lift, Y_MAX + run.lift]; }
@@ -207,10 +208,13 @@
     // as the thing's own reach (`out`), so the edges are as crowded as the middle; and
     // from `pad` above the band's floor to `out` past its ceiling, so the top of the band
     // is no safer than the middle.
-    function airX(run, r, out) { return range(r, -X_MAX - out, X_MAX + out); }
-    function airY(run, r, pad, out) { var b = band(run); return range(r, b[0] + pad, b[1] + out); }
+    // A share of them (the district's `aimed`) come instead straight at where the sleigh is
+    // as they appear, so flying on without dodging never works.
+    function airX(run, r, out) { return run.aiming ? run.x + range(r, -1.5, 1.5) : range(r, -X_MAX - out, X_MAX + out); }
+    function airY(run, r, pad, out) { var b = band(run); return run.aiming ? clamp(run.y + range(r, -1, 1), b[0] + 1, b[1]) : range(r, b[0] + pad, b[1] + out); }
     function spawnHazard(run, kind) {
         var r = run.rng, z = run.z + AHEAD - 30, list = [], top = band(run)[1];
+        run.aiming = r() < STAGES[run.stage].aimed;
         if (kind === 'sparrows' || kind === 'crows') {
             // A flock flies at the sleigh, all at one pace.
             var cx = airX(run, r, 2.9), cy = airY(run, r, 2, 1.9), n = 10 + Math.floor(r() * 5), pace = kind === 'crows' ? -range(r, 6, 11) : -range(r, 4, 10);
@@ -238,6 +242,8 @@
         else if (kind === 'jet') list.push({ kind: 'jet', shape: 'box', x: airX(run, r, 5), y: range(r, top - 7, top + 1), z: z, vz: -24, hx: 5, hy: 1, hz: 4.5 });
         else if (kind === 'balloon') list.push({ kind: 'balloon', shape: 'sphere', x: airX(run, r, 2.6), y: airY(run, r, 3, 2.6), z: z, vz: 0, r: 2.6, tint: Math.floor(r() * 3) });
         else if (kind === 'blimp') list.push({ kind: 'blimp', shape: 'box', x: airX(run, r, 2), y: range(r, top - 11, top + 2), z: z, vz: 0, hx: 2, hy: 2, hz: 6 });
+        if (run.aiming) list.forEach(function (h) { h.aimed = true; });
+        run.aiming = false;
         list = list.filter(function (h) { return h.r ? spotFree(run, h.x, h.y, h.z, h.r, h.r, h.r) : spotFree(run, h.x, h.y, h.z, h.hx, h.hy, h.hz); });
         run.hazards.push.apply(run.hazards, list);
     }

@@ -120,7 +120,7 @@
     // and the lost health shows as a pale piece of its bar that drains after a moment.
     const FLASH = 0.6, QUAKE = 0.45, HEAL_GLOW = 0.8, HEART_FX = 0.6, WHEEL_TIME = 0.6, BOSS_HIT = 0.28;
     let popups = [], sparks = [], wheels = [], banner = null, nextBanner = null, flash = 0, whiteout = 0, quake = 0, healGlow = 0, heartFx = null;
-    let bossHit = 0, barTrail = 1, barHold = 0;
+    let bossHit = 0, bossJolt = 0, barTrail = 1, barHold = 0;
     const SKY_STARS = Array.from({ length: 80 }, (_, i) => ({ x: hash(i), y: hash(i + 99) * 0.6, r: hash(i + 7) < 0.15 ? 1.5 : 0.8, ph: hash(i + 3) * 6 }));
     const FLAKES = Array.from({ length: 70 }, (_, i) => ({ x: hash(i + 500), y: hash(i + 600), r: 0.8 + hash(i + 700) * 2.2, v: 0.12 + hash(i + 800) * 0.18 }));
 
@@ -424,7 +424,7 @@
         hud.fillStyle = 'rgba(10,14,30,.7)'; rr(hud, x - 8, y - 4, w + 16, 34 * k, 9); hud.fill();
         hud.fillStyle = '#f4ead6'; hud.font = `700 ${Math.round(12 * k)}px system-ui, "Noto Sans TC", sans-serif`; hud.textAlign = 'center';
         hud.fillText(tx('sleighBosses')[b.kind], width / 2, y + 10 * k);
-        const jolt = Math.sin(run.time * 80) * 3 * bossHit / BOSS_HIT;
+        const jolt = Math.sin(run.time * 80) * 3 * bossJolt * bossHit / BOSS_HIT;
         hud.fillStyle = 'rgba(255,255,255,.15)'; rr(hud, x + jolt, y + 16 * k, w, 8 * k, 4 * k); hud.fill();
         hud.fillStyle = 'rgba(255,244,222,.9)'; rr(hud, x + jolt, y + 16 * k, w * Math.max(barTrail, b.hp / b.max), 8 * k, 4 * k); hud.fill();
         hud.fillStyle = bossHit > 0 ? '#ffb3a8' : '#ff6b5a'; rr(hud, x + jolt, y + 16 * k, w * b.hp / b.max, 8 * k, 4 * k); hud.fill();
@@ -514,7 +514,7 @@
         drawSky(pal);
         view.render({ run, time: run.time, fog: pal.horizon.map(n => n / 255), ambient: [0.4 + pal.dawn * 0.2, 0.44 + pal.dawn * 0.12, 0.58],
             blink: run.invuln > 0 && !run.over && Math.floor(run.time * 14) % 2 === 1, bob: reduced ? 0 : Math.sin(run.time * 4) * 0.08,
-            firstPerson: show < 0.3, deerDrop: DEER_DROP, spotlight: 0.4 * smooth(0.3, 1, show), bossHit: reduced ? 0 : bossHit / BOSS_HIT });
+            firstPerson: show < 0.3, deerDrop: DEER_DROP, spotlight: 0.4 * smooth(0.3, 1, show), bossHit: reduced ? 0 : bossJolt * bossHit / BOSS_HIT });
         drawHud();
     }
 
@@ -584,7 +584,7 @@
         else if (name === 'bossHit') {
             // Higher as the boss weakens.
             const f = 280 + 420 * (1 - e.hp / e.max);
-            A.noise(0.08, { volume: 0.12, filter: { type: 'bandpass', freq: 1500 } }); A.tone(f, 0.13, { type: 'square', slideTo: f / 2, volume: 0.07 }); kick(110, 0.12, 0.15);
+            A.noise(0.06 + 0.03 * e.damage, { volume: 0.06 + 0.05 * e.damage, filter: { type: 'bandpass', freq: 1500 } }); A.tone(f, 0.13, { type: 'square', slideTo: f / 2, volume: 0.07 }); kick(125 - 15 * e.damage, 0.06 + 0.05 * e.damage, 0.12 + 0.05 * e.damage);
             if (e.perfect) bell(f * 4, 0.05, 0.3);
         }
         else if (name === 'bossDown') {
@@ -636,9 +636,9 @@
             burst(e.at, '#eef3fa', 8);
         } else if (e.type === 'bossHit') {
             graded(e, 16, 18);
-            popup('-' + e.damage, e.at, '#ffe1d6', 15 + e.damage * 3, -6);
-            burst(e.at, '#ffd77a', 22); sound('bossHit', e);
-            bossHit = BOSS_HIT; barHold = 0.35; quake = Math.max(quake, 0.12);
+            burst(e.at, '#ffd77a', 14 + 8 * e.damage); sound('bossHit', e);
+            // The harder the hit, the harder the boss reels.
+            bossHit = BOSS_HIT; bossJolt = e.damage / 2; barHold = 0.35; quake = Math.max(quake, 0.08 * e.damage);
         } else if (e.type === 'whoosh') sound('whoosh');
         else if (e.type === 'throw') sound('throw', e);
         else if (e.type === 'dead') sound('dead');
@@ -724,7 +724,7 @@
         S.step(run, 0, {});
         ended = false; endedFor = 0; fireQueued = false; u = 0; v = 0; drag = null; keysHeld = false; show = 0; showUntil = -1; wasShowing = false;
         popups = []; sparks = []; wheels = []; banner = null; nextBanner = null; flash = 0; whiteout = 0; quake = 0; healGlow = 0; heartFx = null;
-        bossHit = 0; barTrail = 1; barHold = 0;
+        bossHit = 0; bossJolt = 0; barTrail = 1; barHold = 0;
         updateHud();
     }
     function queueFire() { if (view && shell.isPlaying() && performance.now() - startedAt > 200) fireQueued = true; }

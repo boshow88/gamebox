@@ -211,6 +211,17 @@ function bossPressure(who) {
         return hits / time * 60;
     });
 }
+// Hits a minute for a sleigh that never moves, in each district's flight.
+function stillPressure() {
+    return S.stages.map((stage, i) => {
+        let hits = 0, time = 0, last = -9;
+        for (const seed of PRESSURE_SEEDS.slice(0, 6)) {
+            last = -9;
+            time += stretch(i, false, seed, 55, run => { if (run.time - last >= 1.5 && hitNow(run, at(run, run.x, run.y))) { hits++; last = run.time; } });
+        }
+        return hits / time * 60;
+    });
+}
 // The same for each district's flight, before its boss.
 function stagePressure(who) {
     return S.stages.map((stage, i) => {
@@ -288,9 +299,9 @@ if (process.argv.includes('--bosses')) {
     process.exit(0);
 }
 if (process.argv.includes('--stages')) {
-    const c = stagePressure(casual), s = stagePressure(sloppy);
-    console.log('District pressure, hits/min in flight (casual / sloppy dodger):');
-    S.stages.forEach((st, i) => console.log('  ' + st.id.padEnd(11) + c[i].toFixed(2).padStart(5) + ' / ' + s[i].toFixed(2)));
+    const c = stagePressure(casual), s = stagePressure(sloppy), still = stillPressure();
+    console.log('District pressure, hits/min in flight (casual / sloppy dodger / never moving):');
+    S.stages.forEach((st, i) => console.log('  ' + st.id.padEnd(11) + c[i].toFixed(2).padStart(5) + ' / ' + s[i].toFixed(2) + ' / ' + still[i].toFixed(1)));
     process.exit(0);
 }
 if (process.argv.includes('--balance')) { console.table(balanceRows()); process.exit(0); }
@@ -368,14 +379,16 @@ assert(C.X_MAX === T.X_MAX && C.Y_MIN === T.Y_MIN && C.Y_MAX === T.Y_MAX, 'The b
     assert(Math.max(...room) - Math.min(...room) < 4, 'Room above the rooftops stays about the same (' + room.map(r => r.toFixed(1)).join(', ') + ')');
 }
 // No height is a haven: parked without dodging, the sleigh is hit about as often near
-// the top of the band as lower down (the floor, skimming the roofs, is the worst).
+// the top of the band as lower down (the floor, skimming the roofs, is the worst). What
+// is aimed at the sleigh is left out of these profiles: it comes wherever the sleigh is.
+function steady(run) { const near = slab(run); near.hazards = near.hazards.filter(h => !h.aimed); return near; }
 function threatProfile(stage, seeds) {
     const xs = [-18, -12, -6, 0, 6, 12, 18], levels = 6, hits = new Array(levels).fill(0), last = new Map();
     let time = 0;
     for (const seed of seeds) {
         last.clear();
         time += stretch(stage, false, seed, 58, run => {
-            const [lo, hi] = S.band(run), near = slab(run);
+            const [lo, hi] = S.band(run), near = steady(run);
             for (let k = 0; k < levels; k++) for (const x of xs) {
                 const key = k * 100 + x;
                 if (run.time - (last.has(key) ? last.get(key) : -9) < 1.5) continue;
@@ -393,7 +406,7 @@ function columnProfile(stage, boss, seeds) {
     for (const seed of seeds) {
         last.clear();
         time += stretch(stage, boss, seed, boss ? 40 : 48, run => {
-            const [lo, hi] = S.band(run), near = slab(run);
+            const [lo, hi] = S.band(run), near = steady(run);
             xs.forEach((x, i) => heights.forEach((f, j) => {
                 const key = i * 10 + j;
                 if (run.time - (last.has(key) ? last.get(key) : -9) < 1.5) return;
@@ -488,9 +501,9 @@ function setUp(seed, minZ = 60) {
 // present lands right on target on gold or rainbow, a touch off on green, well off when
 // early; one thrown just after a ring runs out is late, and later still at nothing.
 {
-    assert(T.PERFECT_T / T.RAINBOW_T >= 2 && T.PERFECT_T / T.RAINBOW_T <= 3, 'Rainbow is two to three times tighter than gold');
+    assert(T.PERFECT_T / T.RAINBOW_T >= 3, 'Rainbow is at least three times tighter than gold');
     assert.deepEqual([0, T.RAINBOW_T + 0.01, T.PERFECT_T + 0.01].map(B.grade), ['rainbow', 'perfect', 'window']);
-    assert.deepEqual(['window', 'perfect', 'rainbow'].map(p => { const b = { hp: 10 }; B.hit(b, p); return 10 - b.hp; }), [1, 2, 3], 'A boss takes 1, 2 or 3 by grade');
+    assert.deepEqual(['window', 'perfect', 'rainbow'].map(p => { const b = { hp: 10 }; B.hit(b, p); return 10 - b.hp; }), [1, 1.5, 2], 'A boss takes 1, 1.5 or 2 by grade');
     const land = phase => {
         const { run, c, hold } = setUp(4);
         stepUntil(run, hold, () => run.lock && run.lock.ref === c && run.lock.phase === phase, 'a ' + phase + ' moment');
@@ -694,7 +707,7 @@ function setUp(seed, minZ = 60) {
     const ev = S.step(run, DT, Object.assign({ fire: true }, hold));
     assert.equal(boss.lit, -1, 'A hit closes the weak point');
     for (let i = 0; i < 30; i++) { ev.push(...S.step(run, DT, {})); run.invuln = 9; }
-    assert(ev.some(e => e.type === 'bossHit' && e.perfect) && boss.hp === hp - 2, 'A perfect hit counts double');
+    assert(ev.some(e => e.type === 'bossHit' && e.perfect) && boss.hp === hp - 1.5, 'A gold hit counts half again');
 }
 // The nutcracker: gaps land all across the band, but while a row is still on its way,
 // the next row's gap is within reach of its gap in the time between them.

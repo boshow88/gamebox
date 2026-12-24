@@ -20,8 +20,8 @@
 (function (root) {
     'use strict';
     // A ring's timing grades: green within WIN_BEFORE / WIN_AFTER of the perfect moment,
-    // gold within PERFECT_T, rainbow within RAINBOW_T (about three times tighter).
-    var LIT_PERFECT = 1.55, WIN_BEFORE = 0.34, WIN_AFTER = 0.3, PERFECT_T = 0.11, RAINBOW_T = 0.04, GAP = 0.9;
+    // gold within PERFECT_T, rainbow within RAINBOW_T (about four times tighter).
+    var LIT_PERFECT = 1.55, WIN_BEFORE = 0.34, WIN_AFTER = 0.3, PERFECT_T = 0.11, RAINBOW_T = 0.025, GAP = 0.9;
     function grade(t) { return Math.abs(t) <= RAINBOW_T ? 'rainbow' : Math.abs(t) <= PERFECT_T ? 'perfect' : 'window'; }
     // The flying box; must match sleigh-world.js (tools/sleigh-check.js checks).
     var X_MAX = 22, Y_MIN = 6, Y_MAX = 28;
@@ -395,14 +395,15 @@
             phase: e < LIT_PERFECT - WIN_BEFORE ? 'early' : grade(e - LIT_PERFECT), off: e - LIT_PERFECT };
     }
     function consume(b) { b.lit = -1; b.nextLightAt = b.time + GAP; }
-    // Gold counts double, rainbow triple.
-    function hit(b, phase) { b.hp = Math.max(0, b.hp - (phase === 'rainbow' ? 3 : phase === 'perfect' ? 2 : 1)); return b.hp === 0; }
+    // Gold counts half again, rainbow double.
+    function damage(phase) { return phase === 'rainbow' ? 2 : phase === 'perfect' ? 1.5 : 1; }
+    function hit(b, phase) { b.hp = Math.max(0, b.hp - damage(phase)); return b.hp === 0; }
     function hitsSleigh(b, box) { var k = KINDS[b.kind]; return !!(k.hits && k.hits(b, box)); }
     // Whether the district stays built under the fight ('city') or gives way to open
     // snowfield ('none').
     function field(kind) { return KINDS[kind].field || 'none'; }
 
-    var api = { create: create, step: step, lock: lock, consume: consume, hit: hit, hitsSleigh: hitsSleigh, weakPos: weakPos, mouth: mouth, field: field, grade: grade, burning: burning,
+    var api = { create: create, step: step, lock: lock, consume: consume, hit: hit, damage: damage, hitsSleigh: hitsSleigh, weakPos: weakPos, mouth: mouth, field: field, grade: grade, burning: burning,
         order: ['snowman', 'nutcracker', 'bear', 'rival', 'dragon'],
         constants: { LIT_PERFECT: LIT_PERFECT, WIN_BEFORE: WIN_BEFORE, WIN_AFTER: WIN_AFTER, PERFECT_T: PERFECT_T, RAINBOW_T: RAINBOW_T, GAP: GAP,
             X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, SIDESTEP: SIDESTEP, SOLDIER_STEP: SOLDIER_STEP, OPENING: OPENING, BEAM_AIM: BEAM_AIM, RAIL_HALF: RAIL_HALF, AIMED_HALF: AIMED_HALF, AIMED_CLOSING: AIMED_CLOSING, BEAM_R: BEAM_R, BEAM_AIM_SPEED: BEAM_AIM_SPEED, BEAM_BURN_SPEED: BEAM_BURN_SPEED,
