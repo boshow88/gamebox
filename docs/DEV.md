@@ -771,7 +771,8 @@ season (`seasonDelay`, at least daily), on tab return and on `pageshow`.
 
 A page may wear a season of its own whenever no holiday is on, by naming it on its
 root element: `<html data-default-season="christmas">` (Sleigh Express does). A
-holiday that is on always wins over the page's default.
+holiday that is on always wins over the page's default. Give a game a default only
+when the game itself belongs to that holiday; the launcher has none.
 
 Game pages are decorated only in their chrome: the light string and a Santa hat on
 the topbar game icon. Falling snow and colour changes stay off game pages, where
@@ -785,8 +786,19 @@ background, snow on the card edges) and `js/christmas.js` (falling snow and the
 `#christmas-entry` greeting banner). The whole banner is one link to Sleigh Express.
 Christmas needs no account and never navigates automatically.
 
-To add a holiday, add a row to `SEASONS` (its `from` and `to`, `lights: true` for
-the light string) and its rules to `css/seasonal.css`, keyed on `.season-<id>`.
+To add a holiday:
+
+1. Add a row to `SEASONS`: its `id`, `from` and `to` (`[month, day, hour, minute]`,
+   local time; `to` earlier in the year than `from` crosses the new year), and
+   `lights: true` for the light string. If two windows overlap, the earlier row wins.
+2. Add its chrome to `css/seasonal.css`, keyed on `.season-<id>` (game pages: chrome
+   only, as above).
+3. For launcher extras (a banner, falling snow), follow Christmas: a
+   `css/<id>.css` and a `js/<id>.js` loaded by `index.html`, the script checking
+   `GameBoxCore.season(now) === '<id>'` and re-checking after
+   `GameBoxCore.seasonDelay(now)`, with an `#<id>-entry` section in `index.html`.
+4. Add its boundaries (just before and at `from` and `to`) to `tools/season-check.js`.
+
 Setting localStorage `gamebox:season-preview` to a season id shows it at any time,
 for testing only (see [DEBUG.md](DEBUG.md#seasonal-checks)).
 
@@ -847,6 +859,16 @@ page, scripts, generator and stylesheet. After committing a game update, run
    `STRINGS` in `js/launcher.js`; per-game gameplay strings stay in the game file.
 6. Add a rules section to `docs/rules.md`.
 7. Register the game's checks in `tools/ci/checks.mjs` so CI runs them.
+8. **Plays and statistics**: load `../js/site-analytics.js` with
+   `data-analytics-page="<id>"` in the page's `<head>`, and list the game in `GAMES` in
+   `js/site-stats-model.js` (with its launcher icon in `ICONS`), in `statsPages()` in
+   `firestore.rules` and in the `plays` rule of `database.rules.json`, all in the same
+   order (ids with `_` for `-`). `tools/analytics/check.cjs` and
+   `tools/analytics/plays-check.cjs` fail if any is missed. Both rule files only take
+   effect once published in the Firebase Console
+   ([analytics](analytics/PLAN.md)); until then the game's counts are refused.
+9. **Optional**: a game that belongs to a holiday can wear it out of season
+   (`data-default-season`, see [Seasonal decoration](#seasonal-decoration)).
 
 ## Continuous integration
 
@@ -883,6 +905,8 @@ site and real Firebase, benchmarks, tools that need a hand-started browser).
 A game with `wip: true` stays listed in the launcher. Administrators and VIPs can
 open it from the launcher. Other visitors see the WIP dialog. Removing the flag
 releases a game to everyone. Direct game files remain publicly served by GitHub Pages.
+Every `games/` page on the launcher, WIP or not, must already have its play counter
+and statistics entries (step 8 of [Adding a new game](#adding-a-new-game)); CI checks it.
 
 ### Members and roles
 
