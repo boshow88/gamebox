@@ -212,7 +212,7 @@
             recSolvedUnit: 'solved', recFastest: 'Best', recPieces: '{n} pieces',
             recSandbag: 'Sandbag', recVersus: 'Versus CPU', recFastestWin: 'Fastest win', recRounds: '{n} rounds',
             recordScore: 'High score',
-            sleighRecCleared: 'Districts cleared',
+            sleighRecReached: 'Starting points reached (of 10)',
             recordPlace: 'Best place',
             recTotal: 'Best total',
             recSpin: 'Best spin',
@@ -389,7 +389,7 @@
             recSolvedUnit: '題', recFastest: '最快', recPieces: '{n} 件',
             recSandbag: '沙包', recVersus: '對戰電腦', recFastestWin: '最快獲勝', recRounds: '{n} 回合',
             recordScore: '最高分',
-            sleighRecCleared: '已通過地區',
+            sleighRecReached: '已解鎖出發點（共 10 個）',
             recordPlace: '最佳名次',
             recTotal: '最高總傷害',
             recSpin: '最佳單轉',
@@ -1151,11 +1151,11 @@
     // Per-game record schema: ordered groups, each { title (i18n key), match(key)→bool,
     // label(key)→text, compact? }. The ONE place that describes a game's record layout.
     var REC_SCHEMA = {
-        // Sleigh Express: its high score, and how many districts it has cleared (which
-        // decides where a night may start).
+        // Sleigh Express: its high score, and how many starting points it has reached
+        // (each district and its boss, in order; where a night may start).
         'sleigh': [
             { title: null, match: function (k) { return k === 'default'; }, label: function () { return t('recordScore'); } },
-            { title: null, match: function (k) { return k === 'cleared'; }, label: function () { return t('sleighRecCleared'); } },
+            { title: null, match: function (k) { return k === 'reached'; }, label: function () { return t('sleighRecReached'); } },
         ],
         'trash-toss': [
             { title: 'ttRecCpu', match: function (k) { return k.indexOf('cpu-') === 0; }, label: function (k) { var p = k.split('-'); return t(p[1] === 'arena' ? 'ttRecArena' : p[1] === 'living' ? 'ttRecLiving' : p[1] === 'construction' ? 'ttRecConstruction' : p[1] === 'park' ? 'ttRecPark' : 'ttRecOffice') + ' · ' + diffLabel(p[2]); } },

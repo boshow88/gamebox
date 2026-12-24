@@ -65,15 +65,26 @@
         /* On the page (not full screen) the pause panel offers only Restart: sound sits in
            the top bar and there is no full screen to leave. */
         body:not(.sleigh-full) .sleigh-menu :is([data-act="sound"], [data-act="leave"]) { display: none; }
-        /* Where the night starts: district 1, or one past any district already cleared. */
-        .sleigh-from { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0 0 12px; }
+        /* Where the night starts: a stepper through every point already reached, in the
+           order they come (each district, then its boss), with a dot per point (diamonds
+           for bosses): reached ones brighter, the chosen one in the game's colour. */
+        .sleigh-from { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0 0 14px; }
         .sleigh-from[hidden] { display: none; }
         .sleigh-from-label { font-size: .85rem; color: var(--text-secondary); }
-        .sleigh-from-options { display: flex; gap: 6px; }
-        .sleigh-from-options .btn { min-width: 40px; padding: 6px 10px; font-variant-numeric: tabular-nums; }
-        .sleigh-from-options .btn.active { border-color: var(--game-color); background: color-mix(in srgb, var(--game-color) 22%, transparent); color: var(--text-primary); }
+        .sleigh-from-pick { display: flex; align-items: center; gap: 10px; }
+        .sleigh-from-step { width: 36px; height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 18px; }
+        .sleigh-from-step:disabled { opacity: .3; }
+        .sleigh-from-name { width: 11.5em; text-align: center; font-size: 1.05rem; font-weight: 700; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .sleigh-from-dots { display: flex; align-items: center; gap: 7px; height: 10px; }
+        .sleigh-from-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, .14); }
+        .sleigh-from-dots i.boss { border-radius: 1px; transform: rotate(45deg); }
+        .sleigh-from-dots i.open { background: rgba(255, 255, 255, .5); }
+        .sleigh-from-dots i.on { background: var(--game-color); box-shadow: 0 0 0 2px color-mix(in srgb, var(--game-color) 40%, transparent); }
         .sleigh-from-note { font-size: .75rem; color: var(--text-secondary); visibility: hidden; }
         .sleigh-from.later .sleigh-from-note { visibility: visible; }
+        @media (max-width: 420px) { .sleigh-from-name { width: 9.5em; font-size: 1rem; } }
+        .overlay-compact .sleigh-from { gap: 4px; margin-bottom: 8px; }
+        .overlay-compact .sleigh-from-step { width: 32px; height: 32px; }
     </style>
 </head>
 <body>
@@ -135,9 +146,14 @@
                     <h2 class="overlay-title" id="overlay-title"></h2>
                     <p class="overlay-message" id="overlay-message"></p>
                     <div class="sleigh-from" id="sleigh-from" hidden>
-                        <span class="sleigh-from-label" id="sleigh-from-label">Start from district</span>
-                        <div class="sleigh-from-options" role="radiogroup" aria-labelledby="sleigh-from-label"></div>
-                        <span class="sleigh-from-note" data-i18n="sleighNotBestNote">Starting from a later district is not counted as your best</span>
+                        <span class="sleigh-from-label" id="sleigh-from-label">Start from</span>
+                        <div class="sleigh-from-pick" role="group" aria-labelledby="sleigh-from-label">
+                            <button class="btn sleigh-from-step" type="button" data-step="-1"><span data-icon="chevron-left" aria-hidden="true"></span></button>
+                            <span class="sleigh-from-name" aria-live="polite"></span>
+                            <button class="btn sleigh-from-step" type="button" data-step="1"><span data-icon="chevron-right" aria-hidden="true"></span></button>
+                        </div>
+                        <div class="sleigh-from-dots" aria-hidden="true"></div>
+                        <span class="sleigh-from-note" data-i18n="sleighNotBestNote">Starting partway through is not counted as your best</span>
                     </div>
                     <button class="btn btn-primary overlay-btn" id="overlay-btn" type="button"></button>
                     <div class="sleigh-menu" id="sleigh-menu">

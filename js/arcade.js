@@ -125,6 +125,9 @@
         gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>',
         'arrow-left':
             '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+        // lucide: chevron-left / chevron-right (steppers)
+        'chevron-left': '<path d="m15 18-6-6 6-6"/>',
+        'chevron-right': '<path d="m9 18 6-6-6-6"/>',
         pause:
             '<rect x="14" y="4" width="4" height="16" rx="1"/>'
             + '<rect x="6" y="4" width="4" height="16" rx="1"/>',

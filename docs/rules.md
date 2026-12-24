@@ -1080,11 +1080,12 @@ more. **Best** syncs across devices like the other arcade games.
 
 ### Starting later
 
-Once you have beaten a district's boss, the start, results and pause screens let you
-**start from the next district** (or any earlier one), with full health; from the
-pause screen the choice applies when you restart. A night that starts after the first
-district scores as usual but is **not counted as your Best**. Districts you have
-cleared sync across devices when you are signed in.
+Any district or boss you have reached becomes a starting point: the start, results and
+pause screens let you step through them in the order you meet them (‹ / ›, or ← / →
+on a keyboard) and start there with full health; a boss start goes straight into its
+fight. From the pause screen the choice applies when you restart. A night that starts
+anywhere but the very beginning scores as usual but is **not counted as your Best**.
+The points you have reached sync across devices when you are signed in.
 
 ### Tuning
 

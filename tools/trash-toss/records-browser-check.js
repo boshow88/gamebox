@@ -16,7 +16,7 @@ fixtures.runner = `<!doctype html><meta charset="utf-8"><pre id="result">RUNNING
  best['cpu-living-easy-v5']=500;best['online-office-standard-v5']=999;best['local-living-standard-v5']=800;
  const saved=JSON.stringify({best,recent:[{mode:'online-office-standard-v5',score:999}]});
  localStorage.setItem(key,saved);
- localStorage.setItem('arcadeGames:migratedAt','1797206400000');localStorage.setItem('gamebox:lang',JSON.stringify('en'));
+ localStorage.setItem('arcadeGames:migratedAt','9999999999999');localStorage.setItem('gamebox:lang',JSON.stringify('en'));
  const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  async function until(test,label){for(let i=0;i<1000;i++){if(test())return;await sleep(10);}throw Error(label);}
  const frame=document.createElement('iframe');frame.width='1100';frame.height='900';frame.src='/index.html';document.body.append(frame);
@@ -61,7 +61,7 @@ fixtures.runner = `<!doctype html><meta charset="utf-8"><pre id="result">RUNNING
  localStorage.setItem('arcadeGames:migratedAt','1793577600000');
  const before2=frame.contentDocument;frame.src='/index.html';
  await until(()=>frame.contentDocument!==before2&&frame.contentDocument?.querySelector('.game-card'),'launcher did not reload');
- await until(()=>localStorage.getItem('arcadeGames:migratedAt')==='1797206400000','unified-flight migration did not run');
+ await until(()=>Number(localStorage.getItem('arcadeGames:migratedAt'))>=1797206400000,'unified-flight migration did not run');
  if(Object.keys(JSON.parse(localStorage.getItem(key)).best).length)throw Error('Old-physics Trash Toss highs survived the migration');
  if(JSON.parse(localStorage.getItem('arcadeGames:scores:sudoku')).best.easy!==42)throw Error('The Trash Toss migration touched another game');
  document.getElementById('result').textContent='PASS: '+rowsChecked+' localized CPU high-score rows, no record change once migrated, old-physics highs cleared once by the unified-flight migration (other games kept), five-mode save policy, best HUD visibility, cloud sync gating and default score recording for other games.';

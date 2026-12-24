@@ -264,6 +264,18 @@
                 return map;
             },
         },
+        {
+            at: 1798131600000,   // 2026-12-25. sleigh: districts cleared (`cleared`, 1-5) became starting points reached
+                                 // (`reached`, 1-10: each district and its boss, in the order met). Clearing c districts
+                                 // reached the start of district c + 1, point 2c + 1.
+            note: 'sleigh: cleared districts become starting points reached',
+            scores: function (map) {
+                var s = map && map.sleigh; if (!s || s.cleared == null) return map;   // every OTHER game is left untouched
+                s.reached = Math.max(s.reached || 0, Math.min(10, 2 * s.cleared + 1));
+                delete s.cleared;
+                return map;
+            },
+        },
     ];
     var MIGR_MARK = PREFIX + ':migratedAt';   // local (live-keys) watermark
     function migrationsLatestAt() { return MIGRATIONS.reduce(function (m, x) { return Math.max(m, x.at || 0); }, 0); }

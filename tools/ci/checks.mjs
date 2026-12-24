@@ -52,6 +52,7 @@ export const CHECKS = [
     { group: 'node', ms: 800, cmd: ['tools/birthday-check.js'] },
     { group: 'node', ms: 300, cmd: ['tools/season-check.js'] },
     { group: 'node', ms: 80000, cmd: ['tools/sleigh/rules-check.js'] },
+    { group: 'node', ms: 300, cmd: ['tools/sleigh/records-check.js'] },
     { group: 'node', ms: 300, cmd: ['tools/recent-games-check.js'] },
     { group: 'node', ms: 300, cmd: ['tools/puzzle-records-check.js'] },
     { group: 'node', ms: 700, cmd: ['tools/impressions/pitch-variations-check.js'] },

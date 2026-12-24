@@ -51,11 +51,13 @@
         sleighHelp2Html: 'Now and then a ring closes on a chimney ahead. Shoot while it is <strong>green</strong> to deliver, on <strong>gold</strong> for a perfect, or in the instant it flashes <strong>rainbow</strong> for a bullseye. Shoot too early and the next present takes longer. A grey ring means a building or tower is in the way.',
         sleighHelp3Html: 'Anything you hit costs health, bigger things more; a floating heart gives some back. Anything about to hit you gets red corners.',
         sleighHelp4Html: 'At the end of each district something big stands in the way. Shoot its glowing weak spots the same way until it falls.',
-        sleighHelp5Html: 'Time in the air, deliveries and beaten bosses all score, more in each later district. Once you have beaten a district’s boss you can start from the next district, but a night started there is not counted as your best.',
-        sleighFrom: 'Start from district',
-        sleighRestartFrom: 'Restart from district',
-        sleighNotBestNote: 'Starting from a later district is not counted as your best',
-        sleighNotBestHtml: n => `Started from district ${n} · not counted as your best`,
+        sleighHelp5Html: 'Time in the air, deliveries and beaten bosses all score, more in each later district. Any district or boss you have reached, you can start from next time, but a night started partway through is not counted as your best.',
+        sleighFrom: 'Start from',
+        sleighRestartFrom: 'Restart from',
+        sleighFromPrev: 'Earlier starting point',
+        sleighFromNext: 'Later starting point',
+        sleighNotBestNote: 'Starting partway through is not counted as your best',
+        sleighNotBestHtml: name => `Started from ${name} · not counted as your best`,
         sleighHelp6Html: '<kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>M</kbd> mute',
     });
     Object.assign(AC.i18n.STRINGS.zh, {
@@ -91,11 +93,13 @@
         sleighHelp2Html: '前方的煙囪不時會出現縮小的圈：<strong>綠色</strong>時射出就能送達，<strong>金色</strong>時是正中，閃<strong>彩虹</strong>的一瞬間是神準。太早射的話，下一份禮物要等比較久。圈變灰色代表中間有建築或高塔擋著。',
         sleighHelp3Html: '撞到東西會扣血，越大的東西扣越多；空中的愛心能補回一些。快撞上的東西會被紅色角框標出來。',
         sleighHelp4Html: '每個地區的盡頭都有大傢伙擋路。用同樣的方式射它身上發光的弱點，直到打倒它。',
-        sleighHelp5Html: '飛行時間、送禮和打倒大傢伙都會得分，越後面的地區越多。打倒某一區的大傢伙之後，就能直接從下一區出發，但從後面出發的成績不計入最佳。',
-        sleighFrom: '從第幾區出發',
-        sleighRestartFrom: '重新開始時從第幾區出發',
-        sleighNotBestNote: '從後面的地區出發不計入最佳',
-        sleighNotBestHtml: n => `從第 ${n} 區出發 · 不計入最佳`,
+        sleighHelp5Html: '飛行時間、送禮和打倒大傢伙都會得分，越後面的地區越多。抵達過的地區和大傢伙，下次都能直接從那裡出發，但從中途出發的成績不計入最佳。',
+        sleighFrom: '從哪裡出發',
+        sleighRestartFrom: '重新開始時從哪裡出發',
+        sleighFromPrev: '前一個出發點',
+        sleighFromNext: '下一個出發點',
+        sleighNotBestNote: '從中途出發不計入最佳',
+        sleighNotBestHtml: name => `從${name}出發 · 不計入最佳`,
         sleighHelp6Html: '<kbd>P</kbd> 暫停 · <kbd>R</kbd> 重新開始 · <kbd>M</kbd> 靜音',
     });
     const t = AC.i18n.t;
@@ -680,8 +684,6 @@
         else if (e.type === 'throw') sound('throw', e);
         else if (e.type === 'dead') sound('dead');
         else if (e.type === 'bossDown') {
-            // Its district is cleared: the next one can be a starting point from now on.
-            if (AC.scores.raise(GAME_ID, CLEARED, B.order.indexOf(e.kind) + 1) && window.CloudSync) window.CloudSync.sync();
             view.explode(e.kind, e.at, run.speed);
             e.debris.slice(0, 40).forEach(p => burst(p, '#ffe7b0', 6));
             whiteout = 0.6;
@@ -692,8 +694,11 @@
             e.debris.slice(0, 30).forEach(p => burst(p, '#bff6ff', 5));
             burst(e.at, '#8ff3ff', 30); whiteout = 0.35; quake = 0.4; barFill = 0; barTrail = 0;
             sound('bossBar');
-        } else if (e.type === 'boss') { banner = { text: tx('sleighBosses')[e.kind], color: '#ff9d8a', t: 0, life: 2.6 }; sound('boss', e); }
-        else if (e.type === 'stage') nextBanner = { at: run.time + 2.8, index: e.index };
+        } else if (e.type === 'boss') {
+            // Reaching a boss, or (beating it) the next district, makes it a starting point.
+            reach(2 * run.stage + 1);
+            banner = { text: tx('sleighBosses')[e.kind], color: '#ff9d8a', t: 0, life: 2.6 }; sound('boss', e);
+        } else if (e.type === 'stage') { reach(2 * e.index); nextBanner = { at: run.time + 2.8, index: e.index }; }
         else if (e.type === 'heart') {
             popup(e.heal ? t('sleighHeal') : '+' + e.points, e.at, '#ff8aa0', e.heal ? 22 : 17, 10); burst(e.at, '#ff8aa0', 22); sound('heart');
             if (e.heal) { healGlow = HEAL_GLOW; heartFx = { t: 0, gain: true }; }
@@ -756,7 +761,7 @@
         // The night is over: hold on Santa for a moment before the results.
         if (run.over && !ended && (endedFor += dt) > 2.2) {
             ended = true;
-            shell.gameOver({ score: run.score, win: run.cleared, meta: { stage: run.stage + 1, delivered: run.delivered, cleared: run.cleared, from: runFrom + 1 } });
+            shell.gameOver({ score: run.score, win: run.cleared, meta: { stage: run.stage + 1, delivered: run.delivered, cleared: run.cleared, from: runFrom } });
         }
     }
     let keysHeld = false;
@@ -774,24 +779,32 @@
         label.textContent = t(muted ? 'soundOff' : 'soundOn');
         btn.replaceChildren(AC.icon(muted ? 'volume-x' : 'volume-2'), label); btn.setAttribute('aria-pressed', String(!muted));
     }
-    // Where the night starts: district 1, or one past any district whose boss has been
-    // beaten (the CLEARED record, kept and synced beside the bests). A night started
-    // later (`runFrom`) is not recorded as a best. The choice is offered on the start,
-    // results and pause screens; while paused it applies to the next restart.
-    const CLEARED = 'cleared';
-    let startFrom = Number(AC.prefs.get(GAME_ID).from) || 0, runFrom = 0, overlayState = 'idle';
-    function unlocked() { return Math.min(S.stages.length - 1, AC.scores.best(GAME_ID, CLEARED)); }
+    // Where the night starts: any point already reached, in the order they come: each
+    // district, then its boss (POINTS). The REACHED record (kept and synced beside the
+    // bests) counts them: reaching a boss unlocks starting at it, beating it the next
+    // district. A night started anywhere but the very beginning (`runFrom` > 0) is not
+    // recorded as a best. The choice is offered on the start, results and pause screens;
+    // while paused it applies to the next restart.
+    const REACHED = 'reached';
+    const POINTS = S.stages.flatMap((s, i) => [{ stage: i, boss: false }, { stage: i, boss: true }]);
+    let startFrom = Number(AC.prefs.get(GAME_ID).start) || 0, runFrom = 0, overlayState = 'idle';
+    function pointName(i) { const p = POINTS[i]; return p.boss ? tx('sleighBosses')[B.order[p.stage]] : tx('sleighStages')[p.stage]; }
+    function unlocked() { return clamp(AC.scores.best(GAME_ID, REACHED), 1, POINTS.length) - 1; }
+    function reach(i) { if (AC.scores.raise(GAME_ID, REACHED, i + 1) && window.CloudSync) window.CloudSync.sync(); }
+    function chooseFrom(i) { startFrom = clamp(i, 0, unlocked()); AC.prefs.set(GAME_ID, { start: startFrom }); renderFrom(); }
     function renderFrom() {
-        const max = unlocked(), from = Math.min(startFrom, max), options = dom.from.querySelector('.sleigh-from-options');
+        const max = unlocked(), from = Math.min(startFrom, max);
         dom.from.hidden = !view || max < 1;
         dom.from.classList.toggle('later', from > 0);
         document.getElementById('sleigh-from-label').textContent = t(overlayState === 'paused' ? 'sleighRestartFrom' : 'sleighFrom');
-        options.replaceChildren(...tx('sleighStages').slice(0, max + 1).map((name, i) => {
-            const b = document.createElement('button');
-            b.type = 'button'; b.className = 'btn' + (i === from ? ' active' : ''); b.textContent = String(i + 1);
-            b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(i === from)); b.setAttribute('aria-label', name); b.title = name;
-            b.addEventListener('click', () => { startFrom = i; AC.prefs.set(GAME_ID, { from: i }); renderFrom(); });
-            return b;
+        dom.from.querySelector('.sleigh-from-name').textContent = pointName(from);
+        const [prev, next] = dom.from.querySelectorAll('.sleigh-from-step');
+        prev.disabled = from === 0; next.disabled = from === max;
+        prev.setAttribute('aria-label', t('sleighFromPrev')); next.setAttribute('aria-label', t('sleighFromNext'));
+        dom.from.querySelector('.sleigh-from-dots').replaceChildren(...POINTS.map((p, i) => {
+            const dot = document.createElement('i');
+            dot.className = (p.boss ? 'boss' : '') + (i <= max ? ' open' : '') + (i === from ? ' on' : '');
+            return dot;
         }));
     }
     function overlayContent(state, result) {
@@ -806,7 +819,7 @@
             const meta = result.meta || {};
             return { badge: meta.cleared ? 'trophy' : 'gift', title: t(meta.cleared ? 'sleighClearTitle' : 'sleighDeadTitle'),
                 message: t('sleighOverMsgHtml', AC.format.score(result.score), tx('sleighStages')[(meta.stage || 1) - 1], meta.delivered || 0)
-                    + (meta.from > 1 ? '<br>' + t('sleighNotBestHtml', meta.from) : result.isNewBest ? '<br>' + t('sleighNewBestHtml') : ''),
+                    + (meta.from > 0 ? '<br>' + t('sleighNotBestHtml', pointName(meta.from)) : result.isNewBest ? '<br>' + t('sleighNewBestHtml') : ''),
                 button: t('sleighAgain'), hint: t('sleighOverHintHtml') };
         }
         return null;
@@ -815,8 +828,10 @@
         enterFull();
         startedAt = performance.now();
         runFrom = Math.min(startFrom, unlocked());
-        if (runFrom) S.jumpTo(run, runFrom, false);
-        banner = { text: tx('sleighStages')[run.stage], color: '#eaf2ff', t: 0, life: 2.6 }; sound('stage');
+        const p = POINTS[runFrom];
+        if (runFrom) S.jumpTo(run, p.stage, p.boss);
+        // A boss start is announced by the boss itself as it arrives.
+        if (!p.boss) { banner = { text: tx('sleighStages')[run.stage], color: '#eaf2ff', t: 0, life: 2.6 }; sound('stage'); }
     }
     function init() {
         fit();
@@ -832,6 +847,12 @@
             overlayContent,
         });
         if (window.CloudSync) window.CloudSync.onApplied(renderFrom);
+        // The starting point steps with its arrows, or ←/→ while a panel is up.
+        const stepFrom = d => chooseFrom(Math.min(startFrom, unlocked()) + d);
+        dom.from.querySelectorAll('.sleigh-from-step').forEach(b => b.addEventListener('click', () => { AC.audio.play('click'); stepFrom(Number(b.dataset.step)); }));
+        shell.keyboard.onPress(k => {
+            if ((k === 'ArrowLeft' || k === 'ArrowRight') && !shell.isPlaying() && !dom.from.hidden && !document.getElementById('overlay').hidden) stepFrom(k === 'ArrowLeft' ? -1 : 1);
+        });
         if (!view) document.getElementById('overlay-btn').disabled = true;
         // Mouse: the pointer's place on the stage is the stick. Touch: the first finger down
         // steers by dragging from where it went down (full deflection at `reach`), and a

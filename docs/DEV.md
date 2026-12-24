@@ -120,8 +120,11 @@ cleared: `AC.scores.raise(gameId, key, value)` raises `best[key]` if `value` is
 higher, logs no run, and returns whether it rose; call `CloudSync.sync()` when it
 does. It syncs and merges across devices like any best (the higher wins), and the
 launcher's records list it too, so give it a label in `REC_SCHEMA` in
-`js/launcher.js`. Sleigh Express keeps `cleared` this way to decide where a night
-may start.
+`js/launcher.js`. Sleigh Express keeps `reached` this way to decide where a night
+may start. Renaming or reshaping such a record later takes a CloudSync record
+migration (`MIGRATIONS` in `js/cloud-sync.js`, as Sleigh Express's `cleared` →
+`reached`), timestamped before its deploy so stores already marked as migrated
+still run it.
 Optional `confirmRestart(restart)` makes Restart (button or `R`) during a run ask
 first: the shell pauses and calls it instead of restarting, and the game shows its own
 question, calling `restart()` if the player confirms or `shell.resume()` to carry on.

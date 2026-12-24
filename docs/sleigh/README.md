@@ -203,21 +203,31 @@ analytics like the other game pages and counts plays as `sleigh` (in
 `database.rules.json`; see [analytics](../analytics/PLAN.md) for publishing those rules).
 The player's rules are in [docs/rules.md](../rules.md#sleigh-express).
 
-Beating a district's boss raises the `cleared` record (`AC.scores.raise`, kept in
-`best.cleared` beside the high score, so it syncs across devices and merges by the
-higher). The start, results and pause screens then offer a choice of starting
-district, 1 up to one past the furthest cleared (remembered in the game's prefs as
-`from`; while paused it applies to the next restart, and the pause panel carries a
-Restart button for it). A night that starts after district 1 is never kept as the
-best (`canRecord` false; its score is still shown, with a note that it does not
-count), so starting fresh near the end cannot beat a full night's record.
+A night can start at any of ten points, in the order they are met: each district, then
+its boss (`POINTS` in `js/games/sleigh/game.js`). Reaching a point (a boss arriving,
+or a district starting after its predecessor's boss falls) raises the `reached` record
+to it (`AC.scores.raise`, kept in `best.reached` beside the high score, so it syncs
+across devices and merges by the higher). The start, results and pause screens offer
+every point reached so far as a stepper (‹ name ›, or ←/→ on a keyboard) over a row
+of dots, round for districts and diamonds for bosses, the reached ones brighter; the
+choice is remembered in the game's prefs as `start`. While paused it applies to the
+next restart, and the pause panel carries a Restart button for it. A boss start
+jumps straight to its fight. A night that starts anywhere but the very beginning is
+never kept as the best (`canRecord` false; its score is still shown, with a note that
+it does not count), so starting fresh near the end cannot beat a full night's record.
+The record was `cleared` (districts cleared) for its first day; a CloudSync record
+migration turned it into `reached` (`tools/sleigh/records-check.js`).
 
 ## Checks
 
 ```text
 node tools/sleigh/rules-check.js [--table | --bosses | --stages | --escape | --balance | --columns]
 node tools/sleigh/rules-check.js --bosses --seeds=30 "--only=rival,dragon 1"
+node tools/sleigh/records-check.js
 ```
+
+`records-check.js` covers the starting-point record's migration from `cleared`, on the
+device and in the cloud.
 
 The check covers the rules
 (stages and bosses in order, straight-line obstacles and the wisps that steer only
