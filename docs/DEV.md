@@ -780,13 +780,16 @@ its rules to `css/seasonal.css`, keyed on `.season-<id>`. Setting localStorage
 
 ## Sleigh Express
 
-`games/sleigh.html` uses the arcade shell. It is 3D and first person, from Santa's
-seat at the sleigh's own height, so whatever crosses the middle of the view is at the
-sleigh's height. Anything that will hit within `THREAT_AHEAD` seconds if the sleigh holds
+`games/sleigh.html` uses the arcade shell. It is 3D and first person. The sleigh hits
+as almost a point (`HALF_W`, `HALF_H`) and the camera sits right there, so whatever
+crosses the middle of the view hits and nothing else does; everything that can hurt
+has a real size of its own. Anything that will hit within `THREAT_AHEAD` seconds if the sleigh holds
 course gets red corners (birds, aircraft, boss attacks, towers, smoke, roofs), so
 the hitbox never has to be guessed; model sizes match their collision shapes, and
-where they differ the collision is the smaller. The reindeer is drawn a little lower
-in this view (`DEER_DROP`) so its antlers peek in at the bottom. At a
+where they differ the collision is the smaller. Walls meant to be flown around
+rather than through (soldiers shoulder to shoulder, the teddy's block wall) leave
+slits narrower than even that point. The reindeer is drawn lower in this view
+(`DEER_DROP`) so its antlers peek in at the bottom. At a
 district's end and when the night is over the camera swings out to show Santa, from
 the first of a few viewpoints with a clear line to him, with a little fill light on
 the sleigh, then returns (the results wait for it). The sleigh flies forward on its own; the player
@@ -815,10 +818,15 @@ haven: flying things spread evenly over the whole band, smoke columns, giant pin
 spires and towers reach its top, and boss volleys cover all of it. Parked without
 dodging, the sleigh is hit about as often at any height above the roofs (the floor,
 skimming them, is the worst); the check prints this profile per stage. Full-height
-blockers are few; birds and aircraft carry most of the dodging.
+blockers are few; birds and aircraft carry most of the dodging, and the village,
+with nothing tall to weave around, has the most birds.
 
 Aiming is automatic and needs no steering, so the pointer is only for dodging: a
-present always flies to the ring's target. A chimney in view picks up a ring only as
+present flies straight to the ring's target unless something hard is in the way
+(`blockedAt`): a building other than the target's own, a tower, spire, mast or giant
+pine, or the dragon's burning beam (no other boss attack). The ring turns grey while
+the way is blocked, and a present thrown then stops there and counts as a miss.
+A chimney in view picks up a ring only as
 it comes into range far ahead (`LEAD`, 1.4 s before its perfect moment, at any
 speed), one at a time and only `RING_GAP` after the last, so rings come now and then
 and firing never conjures a new target; one out of view is marked by an arrow at the
@@ -834,17 +842,19 @@ the sleigh until they are close, then fly straight, and its beam swings after th
 sleigh, slower than the sleigh can fly. Pillars and boss
 volleys always leave a way through, and smoking chimneys get no ring but their smoke
 hurts. A beaten boss takes everything it threw down with it. Each boss has its own
-attacks: the snowman heaves a few big snowballs (one at the sleigh once it is hurt);
-the nutcracker sends rows of soldiers taller than the band with one gap anywhere
-across it, each no further from the last (while that row is still coming) than
-`SIDESTEP` covers in the time between them; the wind-up teddy
+attacks: the snowman heaves snowballs of all sizes (one at the sleigh once it is
+hurt); the nutcracker sends rows of soldiers shoulder to shoulder, taller than the
+band, at uneven intervals, with one or two stepping out of line anywhere across it,
+each gap no further from the last (while that row is still coming) than `SIDESTEP`
+covers in the time between them; the wind-up teddy
 never repeats a trick twice in a row: aimed blocks (its eyes glow and red brackets
-close in on the flight mark, then a burst flies at where the sleigh was as each is
-thrown), a scatter of blocks, block columns, and a wall of separate blocks with six
-openings (two each of 2×2, 1×2 and 2×1 blocks) that never touch, whose gaps are too
-narrow to fly through but show what comes next; the black sleigh, drawn and hitting
+close in on the flight mark, then block after block flies at where the sleigh is as
+each is thrown), a scatter of blocks, block columns followed by two rails of blocks
+right across the band (`RAILS_AFTER`), and a wall of separate blocks with three 2×2
+openings that never touch; the black sleigh, drawn and hitting
 at `RIVAL_SCALE`, races over the city, its towers and smoke still standing
-(`field: 'city'`), throws coal, releases crows, and every few seconds lines up with a
+(`field: 'city'`), throws coal (closing at `COAL_CLOSING`, slower than other volleys
+since it flies closer), releases crows, and every few seconds lines up with a
 warning and either fires a quick stream of presents, each at where the sleigh is as
 it leaves, or, less often, charges back along the route at an unhurried
 `CHARGE_SPEED`; the ice dragon at dawn, the hardest, spits glowing icicles, sends
@@ -852,10 +862,17 @@ wisps, and now and then takes aim (cyan brackets) and breathes a beam of ice for
 few seconds. The other bosses fight over open snow. No birds or aircraft come during
 any boss fight.
 
+Sounds are all synthesised from the shell's tones and noise. Each boss arrives with
+its own call and each attack sounds like what it is (`BOSS_CALLS`, `THROWS`); a boss
+hit rises in pitch as the boss weakens, a low drum keeps time through a fight and
+quickens as the boss tires, and something flying past close by whooshes.
+
 `js/games/sleigh-world.js` and `js/games/sleigh-bosses.js` are the whole simulation
 with no DOM, so `tools/sleigh-check.js` plays full nights. Its bots plan like a
 player: one wave at a time, judging every obstacle by when the sleigh will reach it,
-holding still when something is about to pass, and shooting with some timing error.
+holding still when something is about to pass (but moving on while something aims
+at them), shooting with some timing error, and with hands that wander slowly off
+where they mean to be, as a person's do.
 An expert must clear the night on most seeds and a casual one (late reactions, shaky
 hands, looser timing) must usually fall. It also checks that there is always a way
 out: for every moment of every stage and boss fight, some share of the band must

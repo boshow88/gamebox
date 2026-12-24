@@ -12,17 +12,17 @@ function at(run, x, y) { return { x0: x - C.HALF_W, x1: x + C.HALF_W, y0: y - C.
 // scenery included, so a route is only blamed for what it meets on the way. Planning
 // one wave at a time, the way a player does, not one spot safe from every volley.
 function danger(run, x, y, from, until, margin, early = 0) {
-    const m = margin;
+    const m = margin, W = C.HALF_W, H = C.HALF_H;
     // When the sleigh overlaps something spanning [z0, z1] that moves at vz.
     const meets = (z0, z1, vz, a, b) => { const v = run.speed - vz; return (z1 - run.z + C.BACK) / v >= a && (z0 - run.z - C.FRONT) / v <= b; };
-    for (const b of run.buildings) if (meets(b.z0, b.z1, 0, from, until) && S.heightUnder(b, x - 1 - m, x + 1 + m, b.z0, b.z1) > y - 0.7 - m) return true;
+    for (const b of run.buildings) if (meets(b.z0, b.z1, 0, from, until) && S.heightUnder(b, x - W - m, x + W + m, b.z0, b.z1) > y - H - m) return true;
     for (const b of run.buildings) for (const c of b.chimneys) {
-        if (c.smoke && meets(c.z - C.SMOKE_R, c.z + C.SMOKE_R, 0, from, until) && Math.abs(c.x - x) < C.SMOKE_R + 1 + m && y + 0.7 + m > c.top && y - 0.7 - m < c.smokeTop) return true;
+        if (c.smoke && meets(c.z - C.SMOKE_R, c.z + C.SMOKE_R, 0, from, until) && Math.abs(c.x - x) < C.SMOKE_R + W + m && y + H + m > c.top && y - H - m < c.smokeTop) return true;
     }
-    for (const p of run.pillars) if (meets(p.z - p.half, p.z + p.half, 0, from, until) && Math.abs(p.x - x) < S.pillarHalfAt(p, y - 0.7 - m) + 1 + m) return true;
+    for (const p of run.pillars) if (meets(p.z - p.half, p.z + p.half, 0, from, until) && Math.abs(p.x - x) < S.pillarHalfAt(p, y - H - m) + W + m) return true;
     // Soldier rows and block walls cross the whole route: line up early with a gap in
     // the next one still to pass (only that one; the one after comes later).
-    const isBlocking = h => h.kind === 'soldier' || h.lattice;
+    const isBlocking = h => h.kind === 'soldier' || h.kind === 'rail' || h.lattice;
     let nextBlock = Infinity;
     for (const h of run.hazards) if (isBlocking(h) && h.z + (h.hz || 0) > run.z - C.BACK) nextBlock = Math.min(nextBlock, h.z);
     for (const h of run.hazards) {
@@ -33,11 +33,11 @@ function danger(run, x, y, from, until, margin, early = 0) {
         // its line once it commits, and of the sleigh's own spot until then.
         if (h.homing) {
             const t = Math.max(0, (h.z - run.z) / (run.speed - h.vz)), hx = h.z - run.z > h.commit ? run.x : h.x + h.vx * t, hy = h.z - run.z > h.commit ? run.y : h.y + h.vy * t;
-            if (Math.hypot(Math.max(0, Math.abs(hx - x) - 1), Math.max(0, Math.abs(hy - y) - 0.7)) < h.r + m + 1.5) return true;
+            if (Math.hypot(Math.max(0, Math.abs(hx - x) - W), Math.max(0, Math.abs(hy - y) - H)) < h.r + m + 1.5) return true;
             continue;
         }
-        if (h.shape === 'sphere' && Math.hypot(Math.max(0, Math.abs(h.x - x) - 1), Math.max(0, Math.abs(h.y - y) - 0.7)) < h.r + m) return true;
-        if (h.shape === 'box' && Math.abs(h.x - x) < h.hx + 1 + m && Math.abs(h.y - y) < h.hy + 0.7 + m) return true;
+        if (h.shape === 'sphere' && Math.hypot(Math.max(0, Math.abs(h.x - x) - W), Math.max(0, Math.abs(h.y - y) - H)) < h.r + m) return true;
+        if (h.shape === 'box' && Math.abs(h.x - x) < h.hx + W + m && Math.abs(h.y - y) < h.hy + H + m) return true;
     }
     // A charge rushes back along the route once the warning ends; judged by when it gets
     // here, so the bot can still leave the target zone in time.
@@ -46,19 +46,24 @@ function danger(run, x, y, from, until, margin, early = 0) {
         const tx = boss.charge === 'warn' ? boss.target.x : boss.x, ty = boss.charge === 'warn' ? boss.target.y : boss.y;
         const wait = boss.charge === 'warn' ? Math.max(0, boss.chargeAt - boss.time) : 0, k = T.RIVAL_SCALE;
         const enter = wait + (boss.dist - C.FRONT - 4 * k) / T.CHARGE_SPEED, leave = wait + (boss.dist + C.BACK + 3 * k) / T.CHARGE_SPEED;
-        if (enter <= until && leave >= from && Math.abs(tx - x) < T.RIVAL_HALF[0] + 1 + m + 1 && Math.abs(ty - y) < T.RIVAL_HALF[1] + 0.7 + m + 1) return true;
+        if (enter <= until && leave >= from && Math.abs(tx - x) < T.RIVAL_HALF[0] + W + m + 1 && Math.abs(ty - y) < T.RIVAL_HALF[1] + H + m + 1) return true;
+    }
+    // The bear's aimed blocks go at wherever the sleigh is as each leaves: keep moving.
+    if (boss && boss.aim) {
+        const on = boss.aim.next - boss.time + (boss.dist - 6) / T.AIMED_CLOSING;
+        if (on <= until && Math.abs(run.x - x) < T.AIMED_HALF + W + m + 0.6 && Math.abs(run.y - y) < T.AIMED_HALF + H + m + 0.6) return true;
     }
     // Its stream of presents goes at wherever the sleigh is: keep moving off its own spot.
     if (boss && boss.volley) {
         const on = boss.volley.fire - boss.time + (boss.dist - 6) / T.PRESENT_SPEED;
-        if (on <= until && Math.abs(run.x - x) < 0.55 + 1 + m + 0.6 && Math.abs(run.y - y) < 0.55 + 0.7 + m + 0.6) return true;
+        if (on <= until && Math.abs(run.x - x) < 0.55 + W + m + 0.6 && Math.abs(run.y - y) < 0.55 + H + m + 0.6) return true;
     }
     // The dragon's beam burns from `fire` to `end`, swinging after the sleigh: keep clear
     // of where it is plus how far it can swing by then.
     if (boss && boss.beam) {
         const on = boss.beam.fire - boss.time, off = boss.beam.end - boss.time;
         const swing = T.BEAM_AIM_SPEED * Math.max(0, Math.min(on, until)) + T.BEAM_BURN_SPEED * Math.max(0, Math.min(until, off) - Math.max(0, on));
-        if (on <= until && off >= from && Math.abs(boss.beam.x - x) < T.BEAM_R + 1 + m + swing && Math.abs(boss.beam.y - y) < T.BEAM_R + 0.7 + m + swing) return true;
+        if (on <= until && off >= from && Math.abs(boss.beam.x - x) < T.BEAM_R + W + m + swing && Math.abs(boss.beam.y - y) < T.BEAM_R + H + m + swing) return true;
     }
     return false;
 }
@@ -81,14 +86,28 @@ function safeRoute(run, x, y, skill) {
 // against what follows the sleigh (the beam, a stream of presents, a charge's aim).
 function brace(run, skill) {
     const b = run.boss;
-    if (b && (b.beam || b.volley || b.charge)) return false;
+    if (b && (b.beam || b.volley || b.charge || b.aim)) return false;
     return !danger(run, run.x, run.y, 0, 0.5, skill.margin) && danger(run, run.x, run.y, 0, 0.5, skill.margin + 4);
+}
+// The run as one plan sees it: only what can reach the sleigh within the plan's horizon
+// (soldier rows, rails and block walls further, being lined up with early).
+function nearby(run) {
+    const ahead = (z, vz, s) => z - run.z < (run.speed - vz) * s + 8;
+    const blocking = h => h.kind === 'soldier' || h.kind === 'rail' || h.lattice;
+    return Object.assign(Object.create(run), {
+        hazards: run.hazards.filter(h => ahead(h.z - (h.hz || h.r || 0), h.vz, blocking(h) ? 5 : 2.4)),
+        buildings: run.buildings.filter(b => ahead(b.z0, 0, 2.4)),
+        pillars: run.pillars.filter(p => ahead(p.z - p.half, 0, 2.4)),
+    });
 }
 // skill: margin, how far ahead it looks, how often it replans, how noisy its hands are,
 // and how far off its shooting is (seconds, roughly normal). Steering is only for
 // dodging and hearts: presents reach their target from anywhere.
 function player(skill) {
     let goal = null, planAt = 0, n = skill.seed || 1, ring = null, err = 0;
+    // Hands wander rather than jitter: the sleigh drifts up to shake / 2 off where the
+    // player means it to be, slowly, as a stick held by a person does.
+    const hand = { x: 0, y: 0, tx: 0, ty: 0, at: 0 };
     const noise = () => { n = (n * 16807) % 2147483647; return n / 2147483647 - 0.5; };
     const jitter = () => (noise() + noise() + noise()) * 2 * skill.timing;
     return run => {
@@ -97,22 +116,24 @@ function player(skill) {
             planAt = run.time + skill.replan;
             const heart = run.hp < C.HP && run.hearts.find(h => h.z > run.z + 6 && h.z < run.z + 60);
             const want = heart ? { x: heart.x, y: heart.y } : { x: 0, y: (lo + hi) / 2 };
-            let best = Infinity;
-            const hold = brace(run, skill);
+            // The cheapest safe spot: try them cheapest first.
+            const seen = nearby(run), hold = brace(seen, skill), spots = [];
             for (let x = -C.X_MAX + 1; x <= C.X_MAX - 1; x += 1.5) for (let y = lo + 1; y <= hi - 1; y += 1.5) {
                 if (hold && Math.hypot(x - run.x, y - run.y) > 1.5) continue;
-                if (!safeRoute(run, x, y, skill)) continue;
-                const cost = Math.hypot(x - want.x, y - want.y) * (heart ? 1 : 0.3) + Math.hypot(x - run.x, y - run.y) * 0.7;
-                if (cost < best) { best = cost; goal = { x, y }; }
+                spots.push([Math.hypot(x - want.x, y - want.y) * (heart ? 1 : 0.3) + Math.hypot(x - run.x, y - run.y) * 0.7, x, y]);
             }
-            if (best === Infinity) goal = goal || { x: run.x, y: run.y };
+            spots.sort((a, b) => a[0] - b[0]);
+            const found = spots.find(s => safeRoute(seen, s[1], s[2], skill));
+            goal = found ? { x: found[1], y: found[2] } : goal || { x: run.x, y: run.y };
         }
         // Aim for the perfect moment of each ring, off by a little on every try.
         const lock = run.lock, key = lock ? (lock.type === 'chimney' ? lock.ref : 'w' + lock.ref.litAt) : null;
         if (key !== ring) { ring = key; err = jitter(); }
         let fire = !!skill.spam;
-        if (!fire && lock && run.cooldown === 0 && run.stun === 0 && lock.k * C.LEAD <= err) { fire = true; err = jitter(); }
-        return { aim: { x: goal.x + noise() * skill.shake, y: goal.y + noise() * skill.shake }, fire };
+        if (!fire && lock && !lock.blocked && run.cooldown === 0 && run.stun === 0 && lock.k * C.LEAD <= err) { fire = true; err = jitter(); }
+        if (run.time >= hand.at) { hand.at = run.time + 0.6; hand.tx = noise() * skill.shake; hand.ty = noise() * skill.shake; }
+        hand.x += (hand.tx - hand.x) * Math.min(1, DT * 3); hand.y += (hand.ty - hand.y) * Math.min(1, DT * 3);
+        return { aim: { x: goal.x + hand.x, y: goal.y + hand.y }, fire };
     };
 }
 const expert = seed => player({ margin: 0.6, window: 0.9, early: 2.5, replan: 0.05, react: 0, shake: 0, timing: 0.03, seed });
@@ -178,10 +199,21 @@ function slab(run) {
 // How hard each boss presses over both halves of a fight, hits per minute over ten
 // seeds, against a given dodger.
 const PRESSURE_SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+// What did the hitting, per boss, for the last bossPressure run.
+const hitKinds = {};
 function bossPressure(who) {
     return B.order.map((kind, stage) => {
         let hits = 0, time = 0;
-        for (const seed of PRESSURE_SEEDS) time += stretch(stage, true, seed, 40, (run, ev) => { if (ev.some(e => e.type === 'hit')) hits++; }, who);
+        const by = hitKinds[kind] = {};
+        for (const seed of PRESSURE_SEEDS) time += stretch(stage, true, seed, 40, (run, ev) => ev.filter(e => e.type === 'hit').forEach(e => { const k = e.aimed ? 'aimed ' + e.kind : e.kind; hits++; by[k] = (by[k] || 0) + 1; }), who);
+        return hits / time * 60;
+    });
+}
+// The same for each district's flight, before its boss.
+function stagePressure(who) {
+    return S.stages.map((stage, i) => {
+        let hits = 0, time = 0;
+        for (const seed of PRESSURE_SEEDS.slice(0, 6)) time += stretch(i, false, seed, 55, (run, ev) => { if (ev.some(e => e.type === 'hit')) hits++; }, who);
         return hits / time * 60;
     });
 }
@@ -236,7 +268,30 @@ function printEscape(rows) {
     console.log('Room to escape (share of the band with a clear path for 3 s at human speed):');
     rows.forEach(r => console.log('  ' + r.at.padEnd(11) + 'min ' + (r.min * 100).toFixed(1).padStart(5) + '%   median ' + (r.median * 100).toFixed(0).padStart(3) + '%   under 3%: ' + (r.squeezed * 100).toFixed(1) + '% of the time'));
 }
-if (process.argv.includes('--bosses')) { printPressure(bossPressure(casual), bossPressure(sloppy)); process.exit(0); }
+// Whole nights on six seeds: an expert, a casual player and one who sits still holding
+// the button.
+function balanceRows() {
+    return [1, 2, 3, 4, 5, 6].map(seed => {
+        const good = play(seed, expert(seed)).run, weak = play(seed, casual(seed)).run;
+        const held = play(seed, run => ({ aim: { x: 0, y: (S.band(run)[0] + S.band(run)[1]) / 2 }, fire: true })).run;
+        return { seed, expert: good.score, 'stage': good.stage + 1, cleared: good.cleared, hits: good.hits, delivered: good.delivered,
+            casual: weak.score, 'casual stage': weak.stage + 1, 'casual dead': weak.dead, 'casual hits': weak.hits, held: held.score, 'held stage': held.stage + 1, 'held dead': held.dead };
+    });
+}
+if (process.argv.includes('--bosses')) {
+    const c = bossPressure(casual), kinds = JSON.parse(JSON.stringify(hitKinds));
+    printPressure(c, bossPressure(sloppy));
+    console.log('What hit the casual dodger:');
+    B.order.forEach(k => console.log('  ' + k.padEnd(11) + Object.entries(kinds[k]).map(([w, n]) => w + ' ' + n).join(', ')));
+    process.exit(0);
+}
+if (process.argv.includes('--stages')) {
+    const c = stagePressure(casual), s = stagePressure(sloppy);
+    console.log('District pressure, hits/min in flight (casual / sloppy dodger):');
+    S.stages.forEach((st, i) => console.log('  ' + st.id.padEnd(11) + c[i].toFixed(2).padStart(5) + ' / ' + s[i].toFixed(2)));
+    process.exit(0);
+}
+if (process.argv.includes('--balance')) { console.table(balanceRows()); process.exit(0); }
 if (process.argv.includes('--escape')) { printEscape(escapeReport()); process.exit(0); }
 
 // ---------------- Rules ----------------
@@ -273,7 +328,7 @@ assert(C.X_MAX === T.X_MAX && C.Y_MIN === T.Y_MIN && C.Y_MAX === T.Y_MAX, 'The b
         }
     }
     const kinds = new Set([...seen.keys()].map(h => h.kind));
-    for (const k of ['sparrow', 'owl', 'goose', 'crow', 'plane', 'balloon', 'jet', 'blimp', 'snowball', 'soldier', 'block', 'stack', 'icicle', 'coal', 'present', 'wisp']) assert(kinds.has(k), k + ' appears');
+    for (const k of ['sparrow', 'owl', 'goose', 'crow', 'plane', 'balloon', 'jet', 'blimp', 'snowball', 'soldier', 'block', 'stack', 'rail', 'icicle', 'coal', 'present', 'wisp']) assert(kinds.has(k), k + ' appears');
     assert(run.cleared, 'The night can be flown to dawn');
     assert.deepEqual(log.filter(e => e.type === 'stage').map(e => e.id), ['forest', 'town', 'city', 'downtown'], 'Stages come in order');
     assert.deepEqual(log.filter(e => e.type === 'boss').map(e => e.kind), B.order, 'Each stage ends with its own boss, in order');
@@ -308,7 +363,7 @@ assert(C.X_MAX === T.X_MAX && C.Y_MIN === T.Y_MIN && C.Y_MAX === T.Y_MAX, 'The b
 // No height is a haven: parked without dodging, the sleigh is hit about as often near
 // the top of the band as lower down (the floor, skimming the roofs, is the worst).
 function threatProfile(stage, seeds) {
-    const xs = [-14, -9, -4, 0, 4, 9, 14], levels = 6, hits = new Array(levels).fill(0), last = new Map();
+    const xs = [-18, -12, -6, 0, 6, 12, 18], levels = 6, hits = new Array(levels).fill(0), last = new Map();
     let time = 0;
     for (const seed of seeds) {
         last.clear();
@@ -331,7 +386,9 @@ profiles.forEach((p, i) => {
 // Nowhere to go: at human speed there is always some way out, and hardly ever only a
 // sliver of one, in every stretch and every boss fight.
 const escape = escapeReport();
-escape.forEach(r => assert(r.min > 0.05 && r.squeezed < 0.02, r.at + ': always a way out at human speed (min ' + (r.min * 100).toFixed(1) + '%, squeezed ' + (r.squeezed * 100).toFixed(1) + '% of the time)'));
+// On the 1-unit grid, the narrowest way out (one soldier stepping out of line, about 2.8
+// across for the sleigh) is two full columns of the band, 4.4%.
+escape.forEach(r => assert(r.min > 0.03 && r.squeezed < 0.02, r.at + ': always a way out at human speed (min ' + (r.min * 100).toFixed(1) + '%, squeezed ' + (r.squeezed * 100).toFixed(1) + '% of the time)'));
 // Rings: a chimney picks one up only as it comes into range in view, one at a time, full
 // size, and then only a rest after the last; chimneys already close never get one.
 {
@@ -386,6 +443,30 @@ function setUp(seed, minZ = 60) {
     let shots = 0;
     for (let i = 0; i < 60 * 10; i++) { if (S.step(again.run, DT, Object.assign({ fire: true }, again.hold)).some(e => e.type === 'shoot')) shots++; again.run.invuln = 9; }
     assert(shots >= 4, 'Presents never run out');
+}
+// Something hard in the way stops a present: the ring shows it, a shot then is a miss and
+// the ring keeps running. Of the bosses' attacks only the dragon's burning beam does.
+{
+    const { run, c, hold } = setUp(8);
+    stepUntil(run, hold, () => run.lock && run.lock.ref === c, 'the chimney’s ring');
+    const from = S.muzzle(run), zt = c.z - 8, k = (zt - from[2]) / (c.z - from[2]);
+    const tower = { kind: 'tower', x: from[0] + (c.x - from[0]) * k, z: zt, half: 3, top: 80 };
+    run.pillars.push(tower);
+    S.step(run, DT, hold);
+    assert(run.lock && run.lock.blocked, 'A tower in the way greys the ring');
+    stepUntil(run, hold, () => run.lock.phase === 'perfect', 'the perfect moment');
+    const ev = S.step(run, DT, Object.assign({ fire: true }, hold));
+    for (let i = 0; i < 30; i++) ev.push(...S.step(run, DT, hold));
+    assert(ev.some(e => e.type === 'shoot' && e.miss) && ev.some(e => e.type === 'miss' && e.reason === 'blocked') && !c.done, 'A present thrown into it is stopped');
+    assert(run.misses === 1, 'and counts as a miss');
+    const dragon = S.create(8);
+    S.jumpTo(dragon, 4, true);
+    dragon.keepSafe = true;
+    stepUntil(dragon, { aim: { x: 5, y: S.band(dragon)[0] + 14 } }, () => dragon.boss && dragon.boss.beam && dragon.boss.time >= dragon.boss.beam.fire + 0.05, 'the beam to fire', 60);
+    const beam = dragon.boss.beam;
+    assert(S.blockedAt(dragon, [beam.x + 6, beam.y, dragon.z], [beam.x - 6, beam.y, dragon.z + 30], null), 'The burning beam stops a present');
+    dragon.hazards.push({ kind: 'icicle', shape: 'box', x: beam.x + 8, y: beam.y + 6, z: dragon.z + 15, vz: 0, hx: 0.5, hy: 0.5, hz: 2.4 });
+    assert(!S.blockedAt(dragon, [beam.x + 8, beam.y + 6, dragon.z], [beam.x + 8, beam.y + 6, dragon.z + 30], null), 'Its icicles do not');
 }
 // Smoking chimneys: never get a ring, and their smoke hurts all the way up the band.
 {
@@ -513,7 +594,8 @@ function setUp(seed, minZ = 60) {
         assert.equal(ways, T.OPENINGS, 'The block wall leaves one separate way through per opening');
         stepUntil(run, { aim: { x: 0, y: 16 } }, () => !run.hazards.some(h => h.lattice === id), 'the wall to pass', 30);
     }
-    assert(T.LATTICE_X - 2 * T.LATTICE_HALF > 0.5, 'Its blocks stand apart, so the way ahead shows through');
+    const slit = T.LATTICE_X - 2 * T.LATTICE_HALF;
+    assert(slit > 0.2 && slit < 2 * C.HALF_W, 'Its blocks stand apart, so the way ahead shows through, but too close for even the sleigh');
 }
 // Bosses: the lit weak point can be shot from anywhere, its ring runs on time, a miss
 // leaves it lit, a hit closes it, perfect counts double, and every boss can be beaten.
@@ -550,10 +632,12 @@ function setUp(seed, minZ = 60) {
     }, 'twelve rows', 90);
     for (let i = 1; i < rows.length; i++) {
         const gapTime = rows[i].at - rows[i - 1].at;
-        assert(Math.abs(rows[i].gap - rows[i - 1].gap) <= Math.min(14, Math.max(4, T.SIDESTEP * (gapTime - 0.7))) + 1e-9, 'Back-to-back rows keep their gaps within reach');
+        assert(Math.abs(rows[i].gap - rows[i - 1].gap) <= Math.min(16, Math.max(4, T.SIDESTEP * (gapTime - 0.7))) + 1e-9, 'Back-to-back rows keep their gaps within reach');
     }
-    const gaps = rows.map(r => r.gap), jumps = rows.slice(1).map((r, i) => Math.abs(r.gap - rows[i].gap));
+    const gaps = rows.map(r => r.gap), jumps = rows.slice(1).map((r, i) => Math.abs(r.gap - rows[i].gap)), spacing = rows.slice(1).map((r, i) => r.at - rows[i].at);
     assert(Math.max(...gaps) - Math.min(...gaps) > 16 && Math.max(...jumps) > 8, 'Gaps range across the band and jump well apart');
+    assert(Math.max(...spacing) - Math.min(...spacing) > 0.8, 'Rows come at uneven intervals');
+    assert(T.SOLDIER_STEP - 2 * 1.3 < 2 * C.HALF_W, 'Soldiers stand too close for the sleigh to slip between');
 }
 // A beaten boss takes everything it threw down with it.
 {
@@ -626,21 +710,16 @@ for (const kind of B.order) {
 const casualPressure = bossPressure(casual), sloppyPressure = bossPressure(sloppy);
 assert(casualPressure[4] === Math.max(...casualPressure) && sloppyPressure[4] === Math.max(...sloppyPressure), 'The dragon presses hardest');
 
-const rows = [];
-let cleared = 0, casualDied = 0;
-for (const seed of [1, 2, 3, 4, 5, 6]) {
-    const good = play(seed, expert(seed)).run, weak = play(seed, casual(seed)).run;
-    const held = play(seed, run => ({ aim: { x: 0, y: (S.band(run)[0] + S.band(run)[1]) / 2 }, fire: true })).run;
-    rows.push({ seed, expert: good.score, 'stage': good.stage + 1, cleared: good.cleared, hits: good.hits, delivered: good.delivered,
-        casual: weak.score, 'casual stage': weak.stage + 1, 'casual dead': weak.dead, held: held.score, 'held stage': held.stage + 1 });
-    if (good.cleared) cleared++;
-    if (weak.dead) casualDied++;
-    assert(good.score > held.score * 3, `Seed ${seed}: playing well beats holding the button`);
-    assert(held.dead, `Seed ${seed}: sitting still and holding the button does not survive`);
+const rows = balanceRows();
+const cleared = rows.filter(r => r.cleared).length, casualDied = rows.filter(r => r['casual dead']).length;
+for (const row of rows) {
+    const seed = row.seed;
+    assert(row.expert > row.held * 3, `Seed ${seed}: playing well beats holding the button`);
+    assert(row['held dead'], `Seed ${seed}: sitting still and holding the button does not survive`);
     // Holding the button while dodging well, against timing the same over the same stretch.
     if (seed <= 3) {
         const spam = play(seed, spammer(seed), 140).run, timed = play(seed, expert(seed), 140).run;
-        rows[rows.length - 1]['spam/timed'] = spam.delivered + '/' + timed.delivered;
+        row['spam/timed'] = spam.delivered + '/' + timed.delivered;
         assert(spam.delivered < timed.delivered * 0.4, `Seed ${seed}: holding the button delivers well under half of timing (${spam.delivered} vs ${timed.delivered})`);
     }
 }

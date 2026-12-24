@@ -180,10 +180,12 @@ void main() { gl_FragColor = vec4(mix(vCol, uFog, smoothstep(uFogNear, uFogFar, 
             else if (h.kind === 'blimp') draw(up.blimp, model([h.x, h.y, h.z]));
             else if (h.kind === 'snowball') draw(up.snowball, model([h.x, h.y, h.z], h.spin + time * 3, time * 2, 0, h.r));
             else if (h.kind === 'coal') draw(up.coal, model([h.x, h.y, h.z], h.spin + time * 4, time * 3, 0, h.r));
-            else if (h.kind === 'icicle') draw(up.icicle, model([h.x, h.y, h.z], 0, 0, time * 2));
+            else if (h.kind === 'icicle') draw(up.icicle, model([h.x, h.y, h.z], 0, 0, time * 2, [h.hx / 0.5, h.hy / 0.5, 1]));
             else if (h.kind === 'soldier') draw(up.soldier, model([h.x, 0, h.z], 0, 0, Math.sin(time * 6 + h.x) * 0.03, [1, h.h / 20, 1]));
             else if (h.kind === 'block') draw(up.blocks[h.tint], h.still ? model([h.x, h.y, h.z], 0, 0, 0, h.hx) : model([h.x, h.y, h.z], h.spin + time * 2.5, h.spin + time * 1.7, 0, h.hx));
             else if (h.kind === 'stack') draw(stackOf(h), model([h.x, 0, h.z], Math.sin(time * 3 + h.x) * 0.06));
+            // A rail is a tower of blocks laid on its side, right across the band.
+            else if (h.kind === 'rail') draw(stackOf(h), model([h.x - h.hx, h.y, h.z], 0, 0, -Math.PI / 2));
             else if (h.kind === 'wisp') draw(up.wisp, model([h.x, h.y, h.z], time * 4, 0, 0, h.r * (1 + Math.sin(time * 14 + h.x) * 0.08)));
             else if (h.kind === 'present') draw(rivalGift, model([h.x, h.y, h.z], h.spin + time * 7, time * 5, 0, h.hx));
         }
@@ -228,7 +230,7 @@ void main() { gl_FragColor = vec4(mix(vCol, uFog, smoothstep(uFogNear, uFogFar, 
                 b.chimneys.forEach(c => { if (c.smoke) smoky.push(c); });
             });
             run.hearts.forEach(h => draw(up.heart, model([h.x, h.y + Math.sin(time * 3 + h.x) * 0.25, h.z], time * 2)));
-            stackOf = cached(stacks, run.hazards.filter(h => h.kind === 'stack'), M.stack);
+            stackOf = cached(stacks, run.hazards.filter(h => h.kind === 'stack' || h.kind === 'rail'), h => M.stack(h.kind === 'rail' ? { seed: h.seed, hy: h.hx } : h));
             // While the camera shows Santa, whatever sits right on the sleigh (what hit it)
             // is left out so it does not hide him.
             run.hazards.forEach(h => { if (!(scene.spotlight && Math.hypot(h.x - run.x, h.y - run.y, h.z - run.z) < 4.5)) drawHazard(h, time); });

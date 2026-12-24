@@ -21,10 +21,13 @@
     'use strict';
     var LIT_PERFECT = 1.4, WIN_BEFORE = 0.34, WIN_AFTER = 0.3, PERFECT_T = 0.09, GAP = 0.9;
     // The flying box; must match sleigh-world.js (tools/sleigh-check.js checks).
-    var X_MAX = 17, Y_MIN = 6, Y_MAX = 28;
+    var X_MAX = 22, Y_MIN = 6, Y_MAX = 28;
     // How fast a pilot is counted on to move across when lining up with a gap: about half
     // the sleigh's top speed, leaving room for reaction and easing in.
     var SIDESTEP = 10;
+    // Soldiers stand SOLDIER_STEP apart (2 × 1.3 wide, so too close to slip between) out
+    // to SOLDIER_SPAN either side.
+    var SOLDIER_STEP = 2.9, SOLDIER_SPAN = 26.1;
 
     function range(r, a, b) { return a + r() * (b - a); }
     function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -49,11 +52,11 @@
     function block(b, x, y, size, vz) {
         return { kind: 'block', shape: 'box', x: x, y: y, z: b.z - 6, vz: vz, hx: size, hy: size, hz: size, tint: Math.floor(b.rng() * 6), spin: b.rng() * 6 };
     }
-    // A wall of separate toy blocks across the whole band, with gaps too narrow to fly
-    // through but wide enough to see what follows. Six openings (two each of 2×2, 1×2
-    // and 2×1 blocks) that never touch, even at a corner, within reach of the sleigh.
-    var LATTICE_X = 3.6, LATTICE_Y = 3.4, LATTICE_HALF = 1.3, LATTICE_NX = 12, LATTICE_NY = 7;
-    var OPENINGS = [[2, 2], [2, 2], [1, 2], [1, 2], [2, 1], [2, 1]];
+    // A wall of separate toy blocks across the whole band, with slits too narrow for even
+    // the sleigh's small size but enough to glimpse what follows. Three openings of 2×2
+    // blocks that never touch, even at a corner, within reach of the sleigh.
+    var LATTICE_X = 3.6, LATTICE_Y = 3.4, LATTICE_HALF = 1.65, LATTICE_NX = 13, LATTICE_NY = 7;
+    var OPENINGS = [[2, 2], [2, 2], [2, 2]];
     function lattice(run, b, vz) {
         var nx = LATTICE_NX, ny = LATTICE_NY, x0 = -LATTICE_X * (nx - 1) / 2, y0 = lo(run) + 0.4, id = Math.floor(b.rng() * 1e9);
         // Place the openings one by one, each at a random spot (columns 1..nx-2, so the
@@ -84,108 +87,136 @@
             run.hazards.push(h);
         }
     }
+    // RAILS_AFTER seconds behind its towers, two rails of blocks right across the band (4.4
+    // thick): one about where the sleigh flies, the other well above or below it, leaving
+    // room between and around them.
+    var RAILS_AFTER = 0.9, RAIL_HALF = 2.2;
+    // The bear's aimed blocks: their size and how fast they close in.
+    var AIMED_HALF = 2.2, AIMED_CLOSING = 34;
+    function rails(run, b) {
+        var low = lo(run) + RAIL_HALF, high = hi(run) - RAIL_HALF, first = clamp(run.y + range(b.rng, -1.5, 1.5), low, high), second = first;
+        for (var k = 0; k < 20 && Math.abs(second - first) < 2 * RAIL_HALF + 4; k++) second = range(b.rng, low, high);
+        [first, second].forEach(function (y) {
+            run.hazards.push({ kind: 'rail', shape: 'box', x: 0, y: y, z: b.z - 6, vz: run.speed - 18, hx: X_MAX + 4, hy: RAIL_HALF, hz: RAIL_HALF, seed: Math.floor(b.rng() * 1e6) });
+        });
+    }
     function projectile(b, kind, x, y, z, vz, size) {
-        if (kind === 'icicle') return { kind: kind, shape: 'box', x: x, y: y, z: z, vz: vz, hx: 0.5, hy: 0.5, hz: 2.4 };
+        if (kind === 'icicle') return { kind: kind, shape: 'box', x: x, y: y, z: z, vz: vz, hx: ICICLE_HALF, hy: ICICLE_HALF, hz: 2.4 };
         return { kind: kind, shape: 'sphere', x: x, y: y, z: z, vz: vz, r: size, spin: b.rng() * 6 };
     }
     // The dragon's mouth, relative to its origin (sleigh-models.js dragonBody), and how
     // fast its beam swings after the sleigh while it takes aim and while it burns.
-    var MOUTH = [0, 3.6, -9.8], BEAM_AIM_SPEED = 6, BEAM_BURN_SPEED = 4;
+    var MOUTH = [0, 3.6, -9.8], BEAM_AIM_SPEED = 6, BEAM_BURN_SPEED = 5, ICICLE_HALF = 0.8;
     // The black sleigh is drawn and hits at RIVAL_SCALE times the sleigh model; its charge
-    // rushes back along the route at CHARGE_SPEED, its presents at PRESENT_SPEED.
-    var RIVAL_SCALE = 1.7, RIVAL_HALF = [1.8 * RIVAL_SCALE, 1.3 * RIVAL_SCALE], CHARGE_SPEED = 30, PRESENT_SPEED = 55;
+    // rushes back along the route at CHARGE_SPEED, its presents at PRESENT_SPEED. It flies
+    // closer than the other bosses, so its coal closes more slowly (COAL_CLOSING), taking
+    // about as long to arrive as the dragon's icicles.
+    var RIVAL_SCALE = 1.7, RIVAL_HALF = [1.8 * RIVAL_SCALE, 1.3 * RIVAL_SCALE], CHARGE_SPEED = 30, PRESENT_SPEED = 55, COAL_CLOSING = 24;
     function toward(v, goal, step) { return v + clamp(goal - v, -step, step); }
     function scaled(points, k) { return points.map(function (p) { return p.map(function (v) { return v * k; }); }); }
 
     var KINDS = {
-        // Stage 1: stands in the snowfield and heaves a few big snowballs at a time anywhere
-        // in the band, always leaving a spot to dodge to; once hurt, one comes at the sleigh.
+        // Stage 1: stands in the snowfield and heaves a few big snowballs of all sizes at a
+        // time anywhere in the band, always leaving a spot to dodge to; once hurt, one
+        // comes at the sleigh.
         snowman: {
             hp: 14, dist: 55,
             weak: [[-8, 17, -1.5], [8, 17, -1.5], [0, 22.5, -3.4], [0, 13, -4.6]],
-            step: function (b, run) {
+            step: function (b, run, dt, events) {
                 if (b.time < b.attackAt) return;
-                var R = 2.6, hurt = b.hp <= b.max / 2, n = hurt ? 5 : 4, safe = null;
+                var hurt = b.hp <= b.max / 2, n = hurt ? 8 : 7, safe = null, first = range(b.rng, 2.2, 3.4);
                 for (var k = 0; k < 8; k++) {
                     var a = range(b.rng, 0, Math.PI * 2);
-                    safe = { x: clamp(run.x + Math.cos(a) * 7, -X_MAX + 1, X_MAX - 1), y: clamp(run.y + Math.sin(a) * 6, lo(run) + 1, hi(run) - 1) };
-                    if (Math.hypot(safe.x - run.x, safe.y - run.y) >= R + 3.6) break;
+                    safe = { x: clamp(run.x + Math.cos(a) * 7.5, -X_MAX + 1, X_MAX - 1), y: clamp(run.y + Math.sin(a) * 6.5, lo(run) + 1, hi(run) - 1) };
+                    if (Math.hypot(safe.x - run.x, safe.y - run.y) >= first + 3.6) break;
                 }
-                var balls = hurt ? [{ x: clamp(run.x + range(b.rng, -1.2, 1.2), -X_MAX, X_MAX), y: clamp(run.y + range(b.rng, -1, 1), lo(run), hi(run)) }] : [];
-                for (var tries = 0; balls.length < n && tries < 60; tries++) {
-                    var p = { x: range(b.rng, -X_MAX, X_MAX), y: range(b.rng, lo(run), hi(run)) };
-                    if (Math.hypot(p.x - safe.x, p.y - safe.y) < R + 3 || balls.some(function (q) { return Math.hypot(q.x - p.x, q.y - p.y) < R * 2; })) continue;
+                var balls = hurt ? [{ x: clamp(run.x + range(b.rng, -1.2, 1.2), -X_MAX, X_MAX), y: clamp(run.y + range(b.rng, -1, 1), lo(run), hi(run)), r: first }] : [];
+                for (var tries = 0; balls.length < n && tries < 80; tries++) {
+                    var p = { x: range(b.rng, -X_MAX, X_MAX), y: range(b.rng, lo(run), hi(run)), r: range(b.rng, 1.8, 4.2) };
+                    if (Math.hypot(p.x - safe.x, p.y - safe.y) < p.r + 3 || balls.some(function (q) { return Math.hypot(q.x - p.x, q.y - p.y) < q.r + p.r; })) continue;
                     balls.push(p);
                 }
-                balls.forEach(function (p) { run.hazards.push(projectile(b, 'snowball', p.x, p.y, b.z - 8, run.speed - 24, R)); });
-                b.attackAt = b.time + ramp(b, 2.1, 1.5);
+                balls.forEach(function (p) { run.hazards.push(projectile(b, 'snowball', p.x, p.y, b.z - 8, run.speed - 24, p.r)); });
+                events.push({ type: 'throw', what: 'snowballs' });
+                b.attackAt = b.time + ramp(b, 1.8, 1.25);
             },
         },
         // Stage 2: the captain drums while rows of giant nutcracker soldiers march down the
-        // route, taller than the band, each row leaving one gap anywhere across it. While
-        // a row is still on its way, the next row's gap is no further from its gap than a
-        // pilot can cover at SIDESTEP in the time between the two (less a moment to react),
-        // and never more than 14 across.
+        // route shoulder to shoulder, taller than the band, each row leaving one gap
+        // anywhere across it, at uneven intervals. While a row is still on its way, the
+        // next row's gap is no further from its gap than a pilot can cover at SIDESTEP in
+        // the time between the two (less a moment to react), and never more than 16 across.
         nutcracker: {
             hp: 18, dist: 55,
             weak: [[0, 10, -1.8], [0, 21.5, -0.5], [-5.5, 14, -0.8], [5.5, 16.5, -0.8]],
-            step: function (b, run) {
+            step: function (b, run, dt, events) {
                 if (b.time < b.attackAt) return;
                 var h = hi(run) + 2, closing = 14, at = b.time + (b.z - 6 - run.z) / closing;
                 var prev = b.row && b.time < b.row.at ? b.row : null, from = prev ? prev.gap : run.x;
-                var reach = prev ? clamp(SIDESTEP * (at - prev.at - 0.7), 4, 14) : 12;
+                var reach = prev ? clamp(SIDESTEP * (at - prev.at - 0.7), 4, 16) : 12;
+                // One or two soldiers step out of line, depending on where the gap falls.
                 var gap = range(b.rng, Math.max(-X_MAX + 2, from - reach), Math.min(X_MAX - 2, from + reach));
-                for (var x = -22.5; x <= 22.5; x += 4.5) {
-                    if (Math.abs(x - gap) < 4.5) continue;
+                for (var x = -SOLDIER_SPAN; x <= SOLDIER_SPAN + 1e-9; x += SOLDIER_STEP) {
+                    if (Math.abs(x - gap) < SOLDIER_STEP * 0.75) continue;
                     run.hazards.push({ kind: 'soldier', shape: 'box', x: x, y: h / 2, z: b.z - 6, vz: run.speed - closing, hx: 1.3, hy: h / 2, hz: 1, h: h });
                 }
                 b.row = { gap: gap, at: at };
-                b.attackAt = b.time + ramp(b, 3, 2.3);
+                events.push({ type: 'throw', what: 'row' });
+                b.attackAt = b.time + ramp(b, 2.6, 2) * range(b.rng, 0.65, 1.35);
             },
         },
         // Stage 3: a wind-up teddy bear with a toy box of tricks, never the same twice
-        // running: aimed blocks (it stares at the sleigh, then throws straight at where it
-        // is), a scatter of loose blocks, towers of blocks to weave between, or a
-        // see-through wall of blocks with six openings.
+        // running: aimed blocks (its eyes glow as it stares at the sleigh, then throws
+        // straight at where it is, again and again), a scatter of loose blocks, towers of
+        // blocks to weave between followed by two rails of blocks to duck or climb past,
+        // or a see-through wall of blocks with three openings.
         bear: {
             hp: 22, dist: 58,
             weak: [[0, 27.2, -0.3], [-7.4, 9.8, -3.6], [7.4, 9.8, -3.6], [0, 8.6, -6.2]],
             step: function (b, run, dt, events) {
+                if (b.rails && b.time >= b.rails) { b.rails = 0; rails(run, b); events.push({ type: 'throw', what: 'blocks' }); }
                 if (b.aim) {
                     if (b.time < b.aim.next) return;
-                    run.hazards.push(block(b, clamp(run.x, -X_MAX, X_MAX), clamp(run.y, lo(run), hi(run)), 2.2, run.speed - 34));
+                    var thrown = block(b, clamp(run.x, -X_MAX, X_MAX), clamp(run.y, lo(run), hi(run)), AIMED_HALF, run.speed - AIMED_CLOSING);
+                    thrown.aimed = true;
+                    run.hazards.push(thrown);
+                    events.push({ type: 'throw', what: 'aimed' });
                     b.aim.left--; b.aim.next = b.time + 0.45;
-                    if (!b.aim.left) { b.aim = null; b.attackAt = b.time + ramp(b, 2.1, 1.4); }
+                    if (!b.aim.left) { b.aim = null; b.attackAt = b.time + ramp(b, 1.8, 1.2); }
                     return;
                 }
-                if (b.time < b.attackAt) return;
+                if (b.time < b.attackAt || b.rails) return;
                 var options = [['aim', 3], ['scatter', 2], ['stacks', 2], ['wall', 1.6]].filter(function (o) { return o[0] !== b.last; });
                 var total = options.reduce(function (s, o) { return s + o[1]; }, 0), roll = b.rng() * total, pick = options[0][0];
                 for (var i = 0, at = 0; i < options.length; i++) { at += options[i][1]; if (roll < at) { pick = options[i][0]; break; } }
                 b.last = pick;
-                b.attackAt = b.time + ramp(b, 2.3, 1.5);
+                b.attackAt = b.time + ramp(b, 2, 1.3);
                 if (pick === 'aim') {
-                    b.aim = { next: b.time + 0.8, left: (b.hp > b.max / 2 ? 2 : 3) + (b.rng() < 0.5 ? 1 : 0) };
+                    b.aim = { next: b.time + 1, left: (b.hp > b.max / 2 ? 4 : 5) + (b.rng() < 0.5 ? 1 : 0) };
                     events.push({ type: 'aim' });
-                } else if (pick === 'scatter') {
+                    return;
+                }
+                if (pick === 'scatter') {
                     var safe = safeSpot(run, b, 4);
-                    for (var n = 0, tries = 0; n < 13 && tries < 110; tries++) {
+                    for (var n = 0, tries = 0; n < 15 && tries < 120; tries++) {
                         var s = range(b.rng, 1.2, 2.4), x = range(b.rng, -X_MAX, X_MAX), y = range(b.rng, lo(run), hi(run));
                         if (Math.abs(x - safe.x) < s + 3 && Math.abs(y - safe.y) < s + 2.6) continue;
                         run.hazards.push(block(b, x, y, s, run.speed - 26)); n++;
                     }
                 } else if (pick === 'stacks') {
                     var gap = clamp(run.x + range(b.rng, -7, 7), -X_MAX + 3, X_MAX - 3), placed = [], half = (hi(run) + 2) / 2;
-                    for (var t = 0; t < 16 && placed.length < 4; t++) {
+                    for (var t = 0; t < 20 && placed.length < 4; t++) {
                         var tx = range(b.rng, -X_MAX - 2, X_MAX + 2);
                         if (Math.abs(tx - gap) < 6 || placed.some(function (p) { return Math.abs(p - tx) < 7.5; })) continue;
                         placed.push(tx);
                         run.hazards.push({ kind: 'stack', shape: 'box', x: tx, y: half, z: b.z - 6, vz: run.speed - 18, hx: 2.2, hy: half, hz: 2.2, seed: Math.floor(b.rng() * 1e6) });
                     }
+                    b.rails = b.time + RAILS_AFTER;
                 } else {
                     lattice(run, b, run.speed - 18);
                     b.attackAt += 0.6;
                 }
+                events.push({ type: 'throw', what: 'blocks' });
             },
         },
         // Stage 4: a big rival black sleigh racing over the city (its towers and smoke
@@ -204,7 +235,7 @@
                 b.y += (clamp(run.y, lo(run) + 3, hi(run) - 4) - b.y) * Math.min(1, 0.5 * dt);
             },
             step: function (b, run, dt, events) {
-                var rest = ramp(b, 4.5, 3);
+                var rest = ramp(b, 3.3, 2.3);
                 if (b.charge === 'warn' && b.time >= b.chargeAt) b.charge = 'rush';
                 else if (b.charge === 'rush') { b.dist -= CHARGE_SPEED * dt; if (b.dist < -16) { b.charge = 'return'; b.dist = 80; } }
                 else if (b.charge === 'return') { b.dist = Math.max(42, b.dist - 25 * dt); if (b.dist === 42) { b.charge = null; b.specialAt = b.time + rest; } }
@@ -213,6 +244,7 @@
                     if (b.time >= b.volley.fire && b.time >= b.volley.next) {
                         run.hazards.push({ kind: 'present', shape: 'box', x: clamp(run.x, -X_MAX, X_MAX), y: clamp(run.y, lo(run), hi(run)), z: b.z - 6,
                             vz: run.speed - PRESENT_SPEED, hx: 0.55, hy: 0.55, hz: 0.55, spin: b.rng() * 6 });
+                        events.push({ type: 'throw', what: 'present' });
                         b.volley.next = b.time + 0.18;
                         if (!--b.volley.left) { b.volley = null; b.specialAt = b.time + rest; b.attackAt = Math.max(b.attackAt, b.time + 0.8); }
                     }
@@ -223,19 +255,21 @@
                         b.charge = 'warn'; b.target = { x: run.x, y: run.y }; b.chargeAt = b.time + 1; b.lit = -1;
                         events.push({ type: 'charge' });
                     } else {
-                        b.volley = { fire: b.time + 0.9, next: 0, left: b.hp > b.max / 2 ? 4 : 6 };
+                        b.volley = { fire: b.time + 0.9, next: 0, left: b.hp > b.max / 2 ? 6 : 8 };
                         events.push({ type: 'volley' });
                     }
                     return;
                 }
                 if (b.time >= b.attackAt) {
-                    scatter(run, b, 'coal', Math.round(11 + 3 * (1 - b.hp / b.max)), 1.3, 34, 4.5, 7);
-                    b.attackAt = b.time + ramp(b, 1.6, 1.15);
+                    scatter(run, b, 'coal', Math.round(30 + 6 * (1 - b.hp / b.max)), 1.6, COAL_CLOSING, 4.5, 7);
+                    events.push({ type: 'throw', what: 'coal' });
+                    b.attackAt = b.time + ramp(b, 1.2, 0.9);
                 }
                 if (b.time >= b.crowAt) {
                     var cx = range(b.rng, -X_MAX + 3, X_MAX - 3), cy = range(b.rng, lo(run) + 2, hi(run) - 1);
                     for (var i = 0; i < 6; i++) run.hazards.push({ kind: 'crow', shape: 'sphere', x: cx + range(b.rng, -2.2, 2.2), y: cy + range(b.rng, -1.5, 1.5), z: b.z - 4 + range(b.rng, -2, 2), vz: 0, r: 0.55, phase: b.rng() * 6 });
-                    b.crowAt = b.time + range(b.rng, 4, 5.5);
+                    events.push({ type: 'throw', what: 'crows' });
+                    b.crowAt = b.time + range(b.rng, 3, 4.5);
                 }
             },
             hits: function (b, box) {
@@ -259,10 +293,11 @@
             },
             step: function (b, run, dt, events) {
                 if (b.beam) {
+                    if (!b.beam.burning && b.time >= b.beam.fire) { b.beam.burning = true; events.push({ type: 'throw', what: 'beam' }); }
                     var swing = (b.time < b.beam.fire ? BEAM_AIM_SPEED : BEAM_BURN_SPEED) * dt;
                     b.beam.x = toward(b.beam.x, clamp(run.x, -X_MAX, X_MAX), swing);
                     b.beam.y = toward(b.beam.y, clamp(run.y, lo(run), hi(run)), swing);
-                    if (b.time >= b.beam.end) { b.beam = null; b.beamAt = b.time + ramp(b, 8, 5.5); b.attackAt = b.time + 0.8; }
+                    if (b.time >= b.beam.end) { b.beam = null; b.beamAt = b.time + ramp(b, 7, 4.5); b.attackAt = b.time + 0.8; }
                     return;
                 }
                 if (b.time >= b.beamAt) {
@@ -271,16 +306,18 @@
                     return;
                 }
                 if (b.time >= b.attackAt) {
-                    scatter(run, b, 'icicle', Math.round(19 + 6 * (1 - b.hp / b.max)), 0, 32, 4.5, 7);
-                    b.attackAt = b.time + ramp(b, 1.3, 0.85);
+                    scatter(run, b, 'icicle', Math.round(50 + 10 * (1 - b.hp / b.max)), 0, 32, 4.5, 7);
+                    events.push({ type: 'throw', what: 'icicles' });
+                    b.attackAt = b.time + ramp(b, 0.9, 0.62);
                 }
                 if (b.time >= b.wispAt) {
-                    var n = b.hp > b.max / 2 ? 2 : 3;
+                    var n = b.hp > b.max / 2 ? 3 : 4;
                     for (var i = 0; i < n; i++) {
                         run.hazards.push({ kind: 'wisp', shape: 'sphere', x: b.x + (i - (n - 1) / 2) * 5, y: b.y + 2, z: b.z - 8, vz: run.speed - 20, r: 0.9,
-                            homing: true, vx: 0, vy: 0, lat: 6, turn: 10, commit: 14 });
+                            homing: true, vx: 0, vy: 0, lat: 7.5, turn: 12, commit: 14 });
                     }
-                    b.wispAt = b.time + ramp(b, 6, 4);
+                    events.push({ type: 'throw', what: 'wisps' });
+                    b.wispAt = b.time + ramp(b, 5, 3.5);
                 }
             },
             // The beam: from the dragon's mouth back past the sleigh, along its current line.
@@ -290,13 +327,13 @@
             },
         },
     };
-    var BEAM_R = 1.5;
+    var BEAM_R = 2;
 
     function create(kind, run, rng) {
         var k = KINDS[kind];
         var b = { kind: kind, hp: k.hp, max: k.hp, dist: k.dist, weak: k.weak, x: 0, y: 0, z: run.z + k.dist, rng: rng,
             time: 0, lit: -1, litAt: 0, nextLightAt: 1.2, attackAt: 2, crowAt: 4, chargeAt: 0, charge: null, target: null, lastLit: -1, aim: null, last: null,
-            row: null, beam: null, beamAt: 7, wispAt: 4, volley: null, specialAt: 5 };
+            row: null, rails: 0, beam: null, beamAt: 7, wispAt: 4, volley: null, specialAt: 5 };
         if (k.move) k.move(b, run, 0);
         return b;
     }
@@ -333,7 +370,7 @@
     var api = { create: create, step: step, lock: lock, consume: consume, hit: hit, hitsSleigh: hitsSleigh, weakPos: weakPos, mouth: mouth, field: field,
         order: ['snowman', 'nutcracker', 'bear', 'rival', 'dragon'],
         constants: { LIT_PERFECT: LIT_PERFECT, WIN_BEFORE: WIN_BEFORE, WIN_AFTER: WIN_AFTER, PERFECT_T: PERFECT_T, GAP: GAP,
-            X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, SIDESTEP: SIDESTEP, BEAM_R: BEAM_R, BEAM_AIM_SPEED: BEAM_AIM_SPEED, BEAM_BURN_SPEED: BEAM_BURN_SPEED,
+            X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, SIDESTEP: SIDESTEP, SOLDIER_STEP: SOLDIER_STEP, RAIL_HALF: RAIL_HALF, AIMED_HALF: AIMED_HALF, AIMED_CLOSING: AIMED_CLOSING, BEAM_R: BEAM_R, BEAM_AIM_SPEED: BEAM_AIM_SPEED, BEAM_BURN_SPEED: BEAM_BURN_SPEED,
             RIVAL_SCALE: RIVAL_SCALE, RIVAL_HALF: RIVAL_HALF, CHARGE_SPEED: CHARGE_SPEED, PRESENT_SPEED: PRESENT_SPEED,
             LATTICE_X: LATTICE_X, LATTICE_Y: LATTICE_Y, LATTICE_HALF: LATTICE_HALF, LATTICE_NX: LATTICE_NX, LATTICE_NY: LATTICE_NY, OPENINGS: OPENINGS.length } };
     if (typeof module === 'object' && module.exports) module.exports = api;

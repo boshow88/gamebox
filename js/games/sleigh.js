@@ -40,7 +40,7 @@
         sleighEarly: 'Too early!',
         sleighHeal: '+1 heart',
         sleighCharge: 'Incoming!',
-        sleighAimed: 'It is aiming at you!',
+        sleighBlocked: 'Blocked',
         sleighBeam: 'Ice beam!',
         sleighVolley: 'Presents incoming!',
         sleighDebug: 'Debug',
@@ -49,7 +49,7 @@
         sleighNoGl: 'This browser cannot show 3D graphics, so Sleigh Express cannot run here.',
         sleighCanvasLabel: 'Sleigh Express play field',
         sleighHelp1Html: 'The sleigh flies toward the pointer; keep it in the middle to hold course. On a phone, drag; on a keyboard, <kbd>WASD</kbd>. The frame in the corner shows where you are in the sky.',
-        sleighHelp2Html: 'Now and then a ring closes on a chimney ahead. Shoot while it is <strong>green</strong> to deliver, or on <strong>gold</strong> for a perfect. Shoot too early and the next present takes longer.',
+        sleighHelp2Html: 'Now and then a ring closes on a chimney ahead. Shoot while it is <strong>green</strong> to deliver, or on <strong>gold</strong> for a perfect. Shoot too early and the next present takes longer. A grey ring means a building or tower is in the way.',
         sleighHelp3Html: 'Three hearts. Anything you hit costs one; a floating heart gives one back. Anything about to hit you gets red corners.',
         sleighHelp4Html: 'At the end of each district something big stands in the way. Shoot its glowing weak spots the same way until it falls.',
         sleighHelp5Html: 'Deliveries and time in the air both score, more in later districts.',
@@ -78,7 +78,7 @@
         sleighEarly: '太早了！',
         sleighHeal: '+1 顆心',
         sleighCharge: '小心衝撞！',
-        sleighAimed: '被瞄準了！',
+        sleighBlocked: '被擋住了',
         sleighBeam: '冰光束！',
         sleighVolley: '小心禮物！',
         sleighDebug: '除錯',
@@ -87,7 +87,7 @@
         sleighNoGl: '這個瀏覽器無法顯示 3D 畫面，所以沒辦法玩雪橇快遞。',
         sleighCanvasLabel: '雪橇快遞遊戲畫面',
         sleighHelp1Html: '游標指向哪裡，雪橇就往哪裡飛；放在畫面中央就保持不動。手機用拖動，鍵盤用 <kbd>WASD</kbd>。角落的小框顯示你在天空中的位置。',
-        sleighHelp2Html: '前方的煙囪不時會出現縮小的圈：<strong>綠色</strong>時射出就能送達，<strong>金色</strong>時是正中。太早射的話，下一份禮物要等比較久。',
+        sleighHelp2Html: '前方的煙囪不時會出現縮小的圈：<strong>綠色</strong>時射出就能送達，<strong>金色</strong>時是正中。太早射的話，下一份禮物要等比較久。圈變灰色代表中間有建築或高塔擋著。',
         sleighHelp3Html: '三顆心。撞到任何東西扣一顆，空中的愛心補回一顆。快撞上的東西會被紅色角框標出來。',
         sleighHelp4Html: '每個地區的盡頭都有大傢伙擋路。用同樣的方式射它身上發光的弱點，直到打倒它。',
         sleighHelp5Html: '送禮和飛行時間都會得分，越後面的地區越多。',
@@ -165,12 +165,12 @@
     const DEAD = 0.1;
     function axis(a) { const m = Math.abs(a); return m < DEAD ? 0 : Math.sign(a) * Math.min(1, (m - DEAD) / (0.85 - DEAD)); }
     function steer() { return { x: -axis(u), y: axis(v) }; }
-    // First person from Santa's seat, at the sleigh's own height, so whatever crosses the
-    // middle of the view is at the sleigh's height. The reindeer is drawn DEER_DROP lower
-    // in this view so its head and antlers peek in at the bottom instead of filling the
-    // middle. At a district's end and when the night is over the camera swings out to
+    // First person from where the sleigh hits (almost a point), so whatever crosses the
+    // middle of the view hits it and nothing else does. The reindeer is drawn DEER_DROP
+    // lower in this view so its head and antlers peek in at the bottom instead of filling
+    // the middle. At a district's end and when the night is over the camera swings out to
     // look back at Santa (`show` 0 → 1), then returns.
-    const DEER_DROP = 2.4;
+    const DEER_DROP = 3.05;
     let eye = [0, 0, 0], show = 0, showUntil = -1, wasShowing = false;
     function mix3(a, b, k) { return a.map((n, i) => n + (b[i] - n) * k); }
     // Where the swing-out camera may sit, relative to the sleigh, best first: the first
@@ -197,8 +197,8 @@
     }
     function camera() {
         const k = smooth(0, 1, show);
-        eye = mix3([run.x, run.y + 0.75, run.z - 1.2], [run.x + showView[0], run.y + showView[1], run.z + showView[2]], k);
-        view.camera(eye, mix3([run.x, run.y + 0.3, run.z + 30], santa(), k));
+        eye = mix3([run.x, run.y + 0.1, run.z - 1.2], [run.x + showView[0], run.y + showView[1], run.z + showView[2]], k);
+        view.camera(eye, mix3([run.x, run.y, run.z + 30], santa(), k));
     }
 
     // ---------------- Drawing ----------------
@@ -310,7 +310,8 @@
     function drawLock() {
         const lock = run.lock, base = 14, reloading = run.misses > 0 && run.cooldown > 0;
         const s = lock ? view.project(lock.pos) : null;
-        const color = lock && (lock.phase === 'perfect' ? '#ffd45c' : lock.phase === 'window' ? '#7cf0a0' : 'rgba(255,255,255,.75)');
+        // Grey while something hard stands between the sleigh and the target.
+        const color = lock && (lock.blocked ? '#8a93a6' : lock.phase === 'perfect' ? '#ffd45c' : lock.phase === 'window' ? '#7cf0a0' : 'rgba(255,255,255,.75)');
         if (s && onScreen(s, 4)) {
             const r = lock.k >= 0 ? base + lock.k * 58 : base * (1 - lock.k / lock.end);
             hud.globalAlpha = reloading ? 0.4 : 1;
@@ -476,18 +477,82 @@
             sparks.push({ x: s.x, y: s.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60, life: 0.6, max: 0.6, r: 1.5 + Math.random() * 2.5, color });
         }
     }
-    function sound(name) {
-        const A = AC.audio;
-        if (name === 'shoot') A.tone(720, 0.07, { type: 'sine', slideTo: 1100, volume: 0.05 });
-        else if (name === 'deliver') { A.tone(1319, 0.12, { type: 'triangle', volume: 0.09 }); setTimeout(() => A.tone(1568, 0.16, { type: 'triangle', volume: 0.09 }), 70); }
-        else if (name === 'perfect') setTimeout(() => A.tone(2093, 0.18, { type: 'triangle', volume: 0.08 }), 140);
-        else if (name === 'heart') [660, 880, 1320].forEach((f, i) => setTimeout(() => A.tone(f, 0.1, { type: 'sine', volume: 0.08 }), i * 60));
+    // ---------------- Sound ----------------
+    // All synthesised (js/shell-core.js): tones and filtered noise, layered and sequenced.
+    const A = AC.audio;
+    function later(ms, fn) { setTimeout(fn, ms); }
+    function bell(f, vol, dur) { A.tone(f, dur || 0.45, { type: 'sine', volume: vol, detune: 6 }); A.tone(f * 2.76, (dur || 0.45) * 0.35, { type: 'sine', volume: vol * 0.3 }); }
+    function jingle(vol) { [0, 55, 120].forEach(ms => later(ms, () => A.noise(0.07, { volume: vol, filter: { type: 'highpass', freq: 6500 } }))); }
+    function kick(f, vol, dur) { A.tone(f, dur || 0.2, { type: 'sine', slideTo: f * 0.35, volume: vol }); }
+    function snare(vol) { A.noise(0.1, { volume: vol, filter: { type: 'highpass', freq: 1700 } }); A.tone(200, 0.06, { type: 'triangle', volume: vol * 0.5 }); }
+    function whoosh(vol, from, to, dur) { A.noise(dur, { volume: vol, attack: dur * 0.4, filter: { type: 'bandpass', freq: from, to } }); }
+    function clack(vol) { A.tone(500 + Math.random() * 700, 0.045, { type: 'square', volume: vol, filter: { type: 'bandpass', freq: 1500 } }); A.noise(0.03, { volume: vol * 0.8, filter: { type: 'bandpass', freq: 2200 } }); }
+    function brass(notes, vol, dur) { notes.forEach(f => A.tone(f, dur, { type: 'sawtooth', volume: vol, detune: 9, attack: 0.03, filter: { type: 'lowpass', freq: 1400, to: 500 } })); }
+    function arpeggio(notes, gap, vol, type) { notes.forEach((f, i) => later(i * gap, () => A.tone(f, 0.16, { type: type || 'triangle', volume: vol }))); }
+    // Each boss arrives with its own call.
+    const BOSS_CALLS = {
+        snowman() { brass([98, 147], 0.07, 0.8); kick(70, 0.2, 0.5); [320, 640].forEach(ms => later(ms, () => A.tone(131, 0.28, { type: 'sawtooth', slideTo: 104, volume: 0.07, filter: { type: 'lowpass', freq: 700 } }))); whoosh(0.06, 300, 1200, 1.2); },
+        nutcracker() { for (let i = 0; i < 10; i++) later(i * 45, () => snare(0.02 + i * 0.006)); later(480, () => { brass([196, 294], 0.08, 0.5); kick(80, 0.2); }); later(760, () => brass([262, 392], 0.08, 0.6)); },
+        bear() { for (let i = 0; i < 8; i++) later(i * (95 - i * 7), () => clack(0.06)); later(560, () => [1046, 784, 880, 659, 698].forEach((f, i) => later(i * 130, () => bell(f, 0.06, 0.35)))); },
+        rival() { jingle(0.05); later(150, () => jingle(0.05)); A.tone(65, 0.9, { type: 'sawtooth', slideTo: 98, detune: 20, volume: 0.09, filter: { type: 'lowpass', freq: 500, to: 1200 } }); later(350, () => brass([110, 131, 165], 0.06, 0.9)); },
+        dragon() { A.noise(1.3, { volume: 0.2, attack: 0.3, filter: { type: 'bandpass', freq: 500, to: 140 } }); A.tone(82, 1.3, { type: 'sawtooth', slideTo: 52, detune: 30, volume: 0.1, attack: 0.25, filter: { type: 'lowpass', freq: 900, to: 260 } }); later(900, () => [2637, 3136, 3951].forEach((f, i) => later(i * 70, () => A.tone(f, 0.3, { type: 'sine', volume: 0.03 })))); },
+    };
+    // What each boss throws sounds like what it is.
+    const THROWS = {
+        snowballs() { whoosh(0.09, 250, 900, 0.45); kick(90, 0.12, 0.3); },
+        row() { kick(78, 0.16); later(110, () => snare(0.07)); later(220, () => snare(0.05)); },
+        aimed() { A.tone(540, 0.09, { type: 'triangle', slideTo: 260, volume: 0.07 }); clack(0.05); },
+        blocks() { for (let i = 0; i < 6; i++) later(Math.random() * 240, () => clack(0.05)); },
+        present() { A.tone(1250, 0.07, { type: 'square', slideTo: 480, volume: 0.035, filter: { type: 'lowpass', freq: 3000 } }); },
+        coal() { A.noise(0.3, { volume: 0.04, filter: { type: 'highpass', freq: 2600 } }); whoosh(0.05, 200, 700, 0.3); },
+        crows() { [0, 170].forEach(ms => later(ms, () => A.tone(640, 0.13, { type: 'sawtooth', slideTo: 470, volume: 0.04, filter: { type: 'lowpass', freq: 1600 } }))); },
+        icicles() { for (let i = 0; i < 4; i++) later(i * 45, () => A.tone(2200 + Math.random() * 1600, 0.12, { type: 'sine', volume: 0.025 })); },
+        wisps() { A.tone(900, 0.7, { type: 'sine', slideTo: 1500, detune: 25, attack: 0.25, volume: 0.04 }); },
+        beam() { A.noise(0.5, { volume: 0.13, filter: { type: 'bandpass', freq: 1400, to: 400 } }); A.tone(220, 2, { type: 'sawtooth', slideTo: 165, detune: 15, attack: 0.05, volume: 0.05, filter: { type: 'lowpass', freq: 1300 } }); A.tone(1760, 2, { type: 'sine', detune: 30, volume: 0.015 }); },
+    };
+    let whooshAt = 0;
+    function sound(name, e) {
+        if (name === 'shoot') { whoosh(0.05, 1500, 4200, 0.13); A.tone(660, 0.08, { type: 'sine', slideTo: 990, volume: 0.04 }); }
+        else if (name === 'deliver') { bell(1319, 0.08); later(80, () => bell(1760, 0.08)); jingle(0.03); }
+        else if (name === 'perfect') later(150, () => arpeggio([2093, 2637, 3136], 55, 0.05, 'sine'));
+        else if (name === 'heart') arpeggio([660, 880, 1320, 1760], 55, 0.07, 'sine');
         else if (name === 'miss') A.tone(170, 0.12, { type: 'triangle', slideTo: 90, volume: 0.07 });
-        else if (name === 'hit') { A.noise(0.2, { volume: 0.14, filter: { type: 'lowpass', freq: 700 } }); A.tone(120, 0.25, { type: 'triangle', slideTo: 60, volume: 0.12 }); }
-        else if (name === 'bossHit') { A.tone(330, 0.12, { type: 'square', slideTo: 220, volume: 0.07 }); A.noise(0.1, { volume: 0.06, filter: { type: 'highpass', freq: 1500 } }); }
-        else if (name === 'boss') [196, 185, 175].forEach((f, i) => setTimeout(() => A.tone(f, 0.35, { type: 'sawtooth', volume: 0.06, filter: { type: 'lowpass', freq: 900 } }), i * 260));
-        else if (name === 'bossDown') { A.noise(0.7, { volume: 0.16, filter: { type: 'lowpass', freq: 1200, to: 200 } }); [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => A.tone(f, 0.16, { type: 'triangle', volume: 0.1 }), 300 + i * 100)); }
-        else if (name === 'charge') [880, 880].forEach((f, i) => setTimeout(() => A.tone(f, 0.1, { type: 'square', volume: 0.05 }), i * 180));
+        else if (name === 'blocked') { A.noise(0.14, { volume: 0.12, filter: { type: 'lowpass', freq: 600 } }); A.tone(120, 0.12, { type: 'square', slideTo: 60, volume: 0.05, filter: { type: 'lowpass', freq: 500 } }); }
+        else if (name === 'hit') { A.noise(0.42, { volume: 0.2, filter: { type: 'lowpass', freq: 2500, to: 150 } }); A.tone(110, 0.35, { type: 'sawtooth', slideTo: 40, volume: 0.12, filter: { type: 'lowpass', freq: 800 } }); later(40, () => A.tone(880, 0.12, { type: 'square', slideTo: 440, volume: 0.03 })); }
+        else if (name === 'dead') A.tone(440, 1, { type: 'sawtooth', slideTo: 90, volume: 0.07, filter: { type: 'lowpass', freq: 1500, to: 300 } });
+        else if (name === 'whoosh') {
+            // Something just flew past close by; not straight after a knock, and not a flurry.
+            if (run.time - whooshAt < 0.25 || run.invuln > 0) return;
+            whooshAt = run.time; whoosh(0.07, 450 + Math.random() * 200, 2600, 0.24);
+        }
+        else if (name === 'stage') arpeggio([659, 659, 659], 150, 0.06, 'sine');
+        else if (name === 'boss') { (BOSS_CALLS[e.kind] || BOSS_CALLS.snowman)(); }
+        else if (name === 'throw') { if (THROWS[e.what]) THROWS[e.what](); }
+        else if (name === 'bossHit') {
+            // Higher as the boss weakens.
+            const f = 280 + 420 * (1 - e.hp / e.max);
+            A.noise(0.08, { volume: 0.12, filter: { type: 'bandpass', freq: 1500 } }); A.tone(f, 0.13, { type: 'square', slideTo: f / 2, volume: 0.07 }); kick(110, 0.12, 0.15);
+            if (e.perfect) bell(f * 4, 0.05, 0.3);
+        }
+        else if (name === 'bossDown') {
+            A.noise(1.3, { volume: 0.24, filter: { type: 'lowpass', freq: 2200, to: 100 } }); kick(90, 0.28, 0.9);
+            later(450, () => { arpeggio([523, 659, 784, 1046], 110, 0.1); arpeggio([262, 330, 392, 523], 110, 0.04, 'square'); });
+            later(900, () => { [1046, 1319, 1568].forEach(f => A.tone(f, 0.7, { type: 'triangle', volume: 0.06 })); jingle(0.05); });
+        }
+        else if (name === 'aim') { for (let i = 0; i < 7; i++) later(i * 70, () => clack(0.05)); later(520, () => [0, 120].forEach(ms => later(ms, () => A.tone(1760, 0.08, { type: 'square', volume: 0.04 })))); }
+        else if (name === 'charge') { [880, 660, 880, 660].forEach((f, i) => later(i * 120, () => A.tone(f, 0.1, { type: 'square', volume: 0.05 }))); A.tone(60, 1, { type: 'sawtooth', slideTo: 180, volume: 0.08, filter: { type: 'lowpass', freq: 400, to: 1600 } }); }
+        else if (name === 'beam') { A.tone(200, 1.2, { type: 'sine', slideTo: 900, attack: 1, volume: 0.07 }); A.tone(400, 1.2, { type: 'triangle', slideTo: 1800, attack: 1, volume: 0.03 }); }
+        else if (name === 'volley') [0, 90, 180, 270].forEach(ms => later(ms, () => A.tone(1500, 0.04, { type: 'square', volume: 0.045 })));
+    }
+    // While a boss fights, a low drum keeps time, quickening as it weakens.
+    let beatIn = 0, beat = 0;
+    function bossDrum(dt) {
+        const b = run.boss;
+        if (!b || run.over) { beatIn = 0; return; }
+        if ((beatIn -= dt) > 0) return;
+        beatIn = 60 / (108 + 52 * (1 - b.hp / b.max));
+        if (beat++ % 2) A.noise(0.03, { volume: 0.015, filter: { type: 'highpass', freq: 7000 } });
+        else kick(62, 0.07, 0.22);
     }
     // Just ahead of the sleigh, in view from the first-person seat.
     function sleighPoint() { return [run.x, run.y + 0.6, run.z + 10]; }
@@ -500,25 +565,29 @@
             sound('deliver'); if (e.perfect) sound('perfect');
         } else if (e.type === 'miss') {
             if (e.reason === 'early') popup(t('sleighEarly'), e.at, '#ffb3a3', 16, 14);
+            if (e.reason === 'blocked') { popup(t('sleighBlocked'), e.at, '#c9d2e3', 16, 14); sound('blocked'); }
             burst(e.at, '#eef3fa', 8);
         } else if (e.type === 'bossHit') {
             if (e.perfect) popup(t('sleighPerfect'), e.at, '#8ff0c4', 16, 18);
-            burst(e.at, '#ffd77a', 22); sound('bossHit'); if (e.perfect) sound('perfect');
-        } else if (e.type === 'bossDown') {
+            burst(e.at, '#ffd77a', 22); sound('bossHit', e); if (e.perfect) sound('perfect');
+        } else if (e.type === 'whoosh') sound('whoosh');
+        else if (e.type === 'throw') sound('throw', e);
+        else if (e.type === 'dead') sound('dead');
+        else if (e.type === 'bossDown') {
             view.explode(e.kind, e.at, run.speed);
             e.debris.slice(0, 40).forEach(p => burst(p, '#ffe7b0', 6));
             whiteout = 0.6;
             showUntil = run.time + 2.6;
             banner = { text: tx('sleighBossDown')(tx('sleighBosses')[e.kind]) + '  +' + e.points, color: '#ffd27a', t: 0, life: 3 };
             sound('bossDown');
-        } else if (e.type === 'boss') { banner = { text: tx('sleighBosses')[e.kind], color: '#ff9d8a', t: 0, life: 2.6 }; sound('boss'); }
+        } else if (e.type === 'boss') { banner = { text: tx('sleighBosses')[e.kind], color: '#ff9d8a', t: 0, life: 2.6 }; sound('boss', e); }
         else if (e.type === 'stage') nextBanner = { at: run.time + 2.8, index: e.index };
         else if (e.type === 'heart') { popup(e.heal ? t('sleighHeal') : '+50', e.at, '#ff8aa0', 17, 10); burst(e.at, '#ff8aa0', 14); sound('heart'); }
         else if (e.type === 'hit') { flash = 0.4; sound('hit'); }
         else if (e.type === 'charge') { banner = { text: t('sleighCharge'), color: '#ff8a7a', t: 0, life: 1.2 }; sound('charge'); }
-        else if (e.type === 'aim') { popup(t('sleighAimed'), sleighPoint(), '#ff8a7a', 16, 30); sound('charge'); }
-        else if (e.type === 'beam') { banner = { text: t('sleighBeam'), color: '#8ff3ff', t: 0, life: 1.4 }; sound('charge'); }
-        else if (e.type === 'volley') { banner = { text: t('sleighVolley'), color: '#c9a7ff', t: 0, life: 1.2 }; sound('charge'); }
+        else if (e.type === 'aim') sound('aim');
+        else if (e.type === 'beam') { banner = { text: t('sleighBeam'), color: '#8ff3ff', t: 0, life: 1.4 }; sound('beam'); }
+        else if (e.type === 'volley') { banner = { text: t('sleighVolley'), color: '#c9a7ff', t: 0, life: 1.2 }; sound('volley'); }
     }
     function stepEffects(dt) {
         flash = Math.max(0, flash - dt); whiteout = Math.max(0, whiteout - dt);
@@ -530,6 +599,7 @@
         if (nextBanner && run.time >= nextBanner.at) {
             banner = { text: tx('sleighStages')[nextBanner.index], color: '#eaf2ff', t: 0, life: 2.6 };
             nextBanner = null;
+            sound('stage');
         }
         // Swing out to Santa at a district's end and once the night is over.
         const showing = run.over || run.phase === 'clear' || run.time < showUntil;
@@ -562,6 +632,7 @@
         const events = S.step(run, dt, { steer: steer(), fire: fireQueued });
         fireQueued = false;
         events.forEach(handle);
+        bossDrum(dt);
         stepEffects(dt);
         updateHud();
         // The night is over: hold on Santa for a moment before the results.
@@ -628,7 +699,7 @@
         debug.used = !!debug.start || debug.god;
         if (debug.start) { const [kind, n] = debug.start.split(':'); S.jumpTo(run, Number(n), kind === 'boss'); }
         run.god = debug.god;
-        if (!(debug.start && debug.start.startsWith('boss'))) banner = { text: tx('sleighStages')[run.stage], color: '#eaf2ff', t: 0, life: 2.6 };
+        if (!(debug.start && debug.start.startsWith('boss'))) { banner = { text: tx('sleighStages')[run.stage], color: '#eaf2ff', t: 0, life: 2.6 }; sound('stage'); }
     }
     function init() {
         fit();

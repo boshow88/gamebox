@@ -329,8 +329,9 @@
     // The dragon's beam: a unit-long tube along z, stretched between mouth and sleigh.
     function beam() { return new Mesh().tube(0, 0, -0.5, 0.5, 1, 1, 12, '#8ff3ff', 1); }
     // A nutcracker soldier 20 tall, facing −z (the renderer stretches it to its height).
+    // A soldier in the ranks stands at attention, arms at its sides, 2.6 across in all.
     function nutcracker(m, x, captain) {
-        const red = captain ? '#b8262e' : '#d83a3a', w = captain ? 1.6 : 1.3;
+        const red = captain ? '#b8262e' : '#d83a3a', w = captain ? 1.6 : 0.95;
         [-1, 1].forEach(s => {
             m.box(x + s * 0.2, 0, -0.8, x + s * (w - 0.1), 2, 0.8, '#1a1a1e');
             m.box(x + s * 0.25, 2, -0.6, x + s * (w - 0.25), 8, 0.6, '#f2ede0');
@@ -338,7 +339,7 @@
         m.box(x - w, 8, -0.9, x + w, 14, 0.9, red);
         m.box(x - w - 0.02, 8.6, -0.92, x + w + 0.02, 9.2, 0.92, '#e3be6a', 0.3);
         for (let y = 10; y < 13.6; y += 1.2) m.box(x - 0.15, y, -0.95, x + 0.15, y + 0.3, -0.9, '#e3be6a', 0.4);
-        if (!captain) [-1, 1].forEach(s => { m.box(x + s * w, 9.2, -0.5, x + s * (w + 0.55), 13.6, 0.5, red); m.box(x + s * w, 8.4, -0.45, x + s * (w + 0.55), 9.2, 0.45, '#f2d2b6'); });
+        if (!captain) [-1, 1].forEach(s => { m.box(x + s * w, 9.2, -0.5, x + s * (w + 0.35), 13.6, 0.5, red); m.box(x + s * w, 8.4, -0.45, x + s * (w + 0.35), 9.2, 0.45, '#f2d2b6'); });
         m.box(x - 1, 14, -0.9, x + 1, 16.8, 0.9, '#f2d2b6');
         m.box(x - 1.02, 13.6, -1.02, x + 1.02, 15, -0.85, '#f6f6f6');
         [-1, 1].forEach(s => m.box(x + s * 0.35 - 0.12, 15.6, -0.95, x + s * 0.35 + 0.12, 15.9, -0.9, '#111111'));
