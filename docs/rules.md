@@ -1051,7 +1051,7 @@ boss at the end of each district. Survive to dawn.
 - From the forest on, **people on roofs, at windows and up pines, spires, towers and
   masts** toss a few small snowballs **straight up**; they hang in the air where they
   were thrown for a few seconds, paying no mind to you.
-- Each district lasts **60 seconds** of flight before its boss.
+- Each district lasts **50 seconds** of flight before its boss.
 
 ### Bosses
 
@@ -1080,11 +1080,11 @@ more. **Best** syncs across devices like the other arcade games.
 
 ### Starting later
 
-Once you have beaten a district's boss, the start and results screens let you
-**start from the next district** (or any earlier one), with full health. A night
-that starts after the first district is **practice**: it scores as usual but is
-never kept as your Best. Districts you have cleared sync across devices when you
-are signed in.
+Once you have beaten a district's boss, the start, results and pause screens let you
+**start from the next district** (or any earlier one), with full health; from the
+pause screen the choice applies when you restart. A night that starts after the first
+district scores as usual but is **not counted as your Best**. Districts you have
+cleared sync across devices when you are signed in.
 
 ### Tuning
 

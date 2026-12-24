@@ -47,7 +47,7 @@ more across and less up and down, a tall one the other way round (up to `MAX_FOV
 The night has no clock on screen: the sky tells the time, darkest at dusk and
 brightening toward dawn.
 A night is five stages (countryside, forest village, town, city, downtown at dawn),
-each `TRAVEL` (60 s) of delivering followed by a boss that stays until beaten. The sleigh
+each `TRAVEL` (50 s) of delivering followed by a boss that stays until beaten. The sleigh
 has a health bar (`HP`): each knock takes `DAMAGE` by what did it, bigger things more
 and a typical one a little under a third of the bar, the same for every boss (later
 ones are harder to dodge, not harder hitting); a floating heart gives `HEAL` back.
@@ -205,11 +205,12 @@ The player's rules are in [docs/rules.md](../rules.md#sleigh-express).
 
 Beating a district's boss raises the `cleared` record (`AC.scores.raise`, kept in
 `best.cleared` beside the high score, so it syncs across devices and merges by the
-higher). The start and results screens then offer a choice of starting district, 1
-up to one past the furthest cleared (remembered in the game's prefs as `from`); a
-night that starts after district 1 is practice (`canRecord` false), with its score
-shown but never kept as the best, so starting fresh near the end cannot beat a full
-night's record.
+higher). The start, results and pause screens then offer a choice of starting
+district, 1 up to one past the furthest cleared (remembered in the game's prefs as
+`from`; while paused it applies to the next restart, and the pause panel carries a
+Restart button for it). A night that starts after district 1 is never kept as the
+best (`canRecord` false; its score is still shown, with a note that it does not
+count), so starting fresh near the end cannot beat a full night's record.
 
 ## Checks
 

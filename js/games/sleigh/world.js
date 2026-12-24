@@ -35,7 +35,7 @@
 (function (root) {
     'use strict';
     var Bosses = typeof module === 'object' && module.exports ? require('./bosses.js') : root.SleighBosses;
-    var AHEAD = 170, BEHIND = 14, CHUNK = 12, FIELD = 30, TRAVEL = 60;
+    var AHEAD = 170, BEHIND = 14, CHUNK = 12, FIELD = 30, TRAVEL = 50;
     // Steering: `input.steer` (-1..1 each way, the player) sets a velocity the sleigh eases
     // into at ACCEL; `input.aim` (a spot, the test bots) closes on it at FOLLOW. Both top
     // out at DRIFT across and 0.85 × DRIFT up and down.
