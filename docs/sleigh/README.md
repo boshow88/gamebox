@@ -203,6 +203,14 @@ analytics like the other game pages and counts plays as `sleigh` (in
 `database.rules.json`; see [analytics](../analytics/PLAN.md) for publishing those rules).
 The player's rules are in [docs/rules.md](../rules.md#sleigh-express).
 
+Beating a district's boss raises the `cleared` record (`AC.scores.raise`, kept in
+`best.cleared` beside the high score, so it syncs across devices and merges by the
+higher). The start and results screens then offer a choice of starting district, 1
+up to one past the furthest cleared (remembered in the game's prefs as `from`); a
+night that starts after district 1 is practice (`canRecord` false), with its score
+shown but never kept as the best, so starting fresh near the end cannot beat a full
+night's record.
+
 ## Checks
 
 ```text

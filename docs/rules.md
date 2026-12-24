@@ -1078,6 +1078,14 @@ Every second in the air, every delivery and every beaten boss score, all growing
 2 : 3 : 4 : 5 : 6 through the districts. A boss beaten quickly is worth a little
 more. **Best** syncs across devices like the other arcade games.
 
+### Starting later
+
+Once you have beaten a district's boss, the start and results screens let you
+**start from the next district** (or any earlier one), with full health. A night
+that starts after the first district is **practice**: it scores as usual but is
+never kept as your Best. Districts you have cleared sync across devices when you
+are signed in.
+
 ### Tuning
 
 Stages, hazards, health and scoring live at the top of `js/games/sleigh/world.js`;

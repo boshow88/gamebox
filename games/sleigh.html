@@ -62,6 +62,15 @@
         .sleigh-menu { display: none; }
         body.sleigh-full .sleigh-menu { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
         .sleigh-menu[data-state="over"] :is([data-act="restart"], [data-act="sound"]) { display: none; }
+        /* Where the night starts: district 1, or one past any district already cleared. */
+        .sleigh-from { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0 0 12px; }
+        .sleigh-from[hidden] { display: none; }
+        .sleigh-from-label { font-size: .85rem; color: var(--text-secondary); }
+        .sleigh-from-options { display: flex; gap: 6px; }
+        .sleigh-from-options .btn { min-width: 40px; padding: 6px 10px; font-variant-numeric: tabular-nums; }
+        .sleigh-from-options .btn.active { border-color: var(--game-color); background: color-mix(in srgb, var(--game-color) 22%, transparent); color: var(--text-primary); }
+        .sleigh-from-note { font-size: .75rem; color: var(--text-secondary); visibility: hidden; }
+        .sleigh-from.practice .sleigh-from-note { visibility: visible; }
     </style>
 </head>
 <body>
@@ -122,6 +131,11 @@
                     <span class="overlay-badge" id="overlay-badge" aria-hidden="true"></span>
                     <h2 class="overlay-title" id="overlay-title"></h2>
                     <p class="overlay-message" id="overlay-message"></p>
+                    <div class="sleigh-from" id="sleigh-from" hidden>
+                        <span class="sleigh-from-label" id="sleigh-from-label" data-i18n="sleighFrom">Start from district</span>
+                        <div class="sleigh-from-options" role="radiogroup" aria-labelledby="sleigh-from-label"></div>
+                        <span class="sleigh-from-note" data-i18n="sleighPracticeNote">From a later district: practice, not counted as your best</span>
+                    </div>
                     <button class="btn btn-primary overlay-btn" id="overlay-btn" type="button"></button>
                     <div class="sleigh-menu" id="sleigh-menu">
                         <button class="btn" type="button" data-act="restart"><span data-icon="rotate-ccw" aria-hidden="true"></span><span data-i18n="restart">Restart</span></button>
@@ -141,7 +155,7 @@
                 <li data-i18n="sleighHelp2Html">Now and then a ring closes on a chimney ahead. Shoot while it is <strong>green</strong> to deliver, on <strong>gold</strong> for a perfect, or in the instant it flashes <strong>rainbow</strong> for a bullseye. Shoot too early and the next present takes longer. A grey ring means a building or tower is in the way.</li>
                 <li data-i18n="sleighHelp3Html">Anything you hit costs health, bigger things more; a floating heart gives some back. Anything about to hit you gets red corners.</li>
                 <li data-i18n="sleighHelp4Html">At the end of each district something big stands in the way. Shoot its glowing weak spots the same way until it falls.</li>
-                <li data-i18n="sleighHelp5Html">Time in the air, deliveries and beaten bosses all score, more in each later district.</li>
+                <li data-i18n="sleighHelp5Html">Time in the air, deliveries and beaten bosses all score, more in each later district. Once you have beaten a district’s boss you can start from the next district; such a night is practice and is not counted as your best.</li>
                 <li data-i18n="sleighHelp6Html"><kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>M</kbd> mute</li>
             </ul>
         </section>

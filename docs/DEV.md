@@ -115,6 +115,13 @@ held both ways and a short laptop window and fails if a panel overflows its stag
 its button cannot be tapped.
 Optional `canRecord()` returns false to finish a run without saving its score or
 triggering high-score cloud sync. Games that omit it retain normal score recording.
+A game can also keep a progress record beside its bests, such as the furthest stage
+cleared: `AC.scores.raise(gameId, key, value)` raises `best[key]` if `value` is
+higher, logs no run, and returns whether it rose; call `CloudSync.sync()` when it
+does. It syncs and merges across devices like any best (the higher wins), and the
+launcher's records list it too, so give it a label in `REC_SCHEMA` in
+`js/launcher.js`. Sleigh Express keeps `cleared` this way to decide where a night
+may start.
 Optional `confirmRestart(restart)` makes Restart (button or `R`) during a run ask
 first: the shell pauses and calls it instead of restarting, and the game shows its own
 question, calling `restart()` if the player confirms or `shell.resume()` to carry on.

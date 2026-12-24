@@ -72,6 +72,18 @@
         return { best: data.best[m] || 0, isNewBest, previous: prev };
     }
 
+    // A progress record kept beside the bests (e.g. the furthest stage cleared): raise
+    // `key` to `value` if that is higher, without logging a run. It syncs and merges
+    // across devices like a best (the higher wins). Returns whether it rose.
+    function raiseRecord(game, key, value) {
+        const data = readJSON(scoreKey(game), { best: {}, recent: [] });
+        if (!data.best) data.best = {};
+        if (!(value > (data.best[key] || 0))) return false;
+        data.best[key] = value;
+        writeJSON(scoreKey(game), data);
+        return true;
+    }
+
     // (Stale-record resets now live in CloudSync's record MIGRATIONS — they clear both the
     // local copy AND the cloud profile, which the old localStorage-only `scoreEpoch` couldn't.)
 
@@ -863,7 +875,7 @@
         whenParsed: core.whenParsed,
         storage: { readJSON, writeJSON, storageKey },
         prefs: { get: getPrefs, set: setPrefs },
-        scores: { best: getBest, submit: submitScore },
+        scores: { best: getBest, submit: submitScore, raise: raiseRecord },
         rng: core.rng,
         math: { clamp },
         format: { score: formatScore },
