@@ -107,6 +107,15 @@ score reset — see below), `step`, `preventKeys`, `update`, `render`, `reset`,
 `onStart` / `onPause` / `onResume` / `onGameOver`, `restartToReady`
 (Restart → ready screen), and `overlayContent(state, result)` returning
 `{ badge, title, message, button, hint }`.
+The shell fits the panel to the stage it covers (`fitOverlay`). The stage clips the
+panel, and a landscape phone makes a wide but short stage that width-based media
+queries never see, which is how a panel's button kept ending up out of reach below
+the stage. When the card would overflow, the shell adds `overlay-compact` (no badge
+or hint, tighter type), then zooms the card down until it fits, and refits whenever
+the stage resizes. So size panel contents for the stage, not the viewport width;
+`tools/overlay-fit-browser-check.js` loads every page with `#overlay-btn` on phones
+held both ways and a short laptop window and fails if a panel overflows its stage or
+its button cannot be tapped.
 Optional `canRecord()` returns false to finish a run without saving its score or
 triggering high-score cloud sync. Games that omit it retain normal score recording.
 Optional `confirmRestart(restart)` makes Restart (button or `R`) during a run ask
@@ -795,29 +804,33 @@ the first of a few viewpoints with a clear line to him, with a little fill light
 the sleigh, then returns (the results wait for it). The sleigh flies forward on its own; the player
 steers it like a stick (`input.steer`): it flies toward the pointer, faster the
 further from the middle, and keys or a touch drag do the same. A frosty glow on the
-side of the view and a small map in the corner show the edges of the flying box. On
-touch screens a round Shoot button sits in the stage's lower right (the map moves to
-the lower left), the HUD shrinks on narrow stages, and popups are kept inside the
-view. Phones play full screen: from a run's start the stage covers the page in the
+side of the view and a small map in the lower right show the edges of the flying box.
+On touch screens the first finger down steers and a quick tap with it throws as it
+lifts; any other finger throws the moment it touches, anywhere, so a second thumb
+times throws exactly while the first steers. The HUD shrinks on narrow stages, and
+popups are kept inside the view. A knock flashes red, shakes the view and bursts the
+lost heart; a heart won back glows pink and swells into place. Phones play full screen: from a run's start the stage covers the page in the
 phone's own orientation (the browser's bars hidden where it allows), with a pause
 button in the top right and the district and clock under the score. The pause menu
 offers restart, sound and leaving full screen; Back leaves it too, pausing, and
 resuming or flying again returns to it. A narrow view still spans `MIN_ACROSS` from
 side to side by seeing more above and below.
 A night is five stages (countryside, forest village, town, city, downtown at dawn),
-each a minute of delivering followed by a boss that stays until beaten. The sleigh
+each `TRAVEL` (50 s) of delivering followed by a boss that stays until beaten. The sleigh
 has three hearts; survival comes first and delivering well second, so most players
-fall somewhere in the night and only a sharp pilot sees the dawn. Deliveries and
-every second in the air score, more in later districts (`deliveryPoints`,
-`secondPoints`).
+fall somewhere in the night and only a sharp pilot sees the dawn. Every second in the
+air, every delivery and every beaten boss score, all growing 2 : 3 : 4 : 5 : 6 through
+the districts (`stageScale`, `secondPoints`, `deliveryPoints`, `bossPoints`).
 
 The flying band (`band()`) rises with each district's rooftops (`lift` per stage),
 so taller buildings do not squeeze the room to fly; in the city and downtown it is as
 if the ground fell away, under blocks tall enough to read as high-rises. Nothing makes one height a
-haven: flying things spread evenly over the whole band, smoke columns, giant pines,
-spires and towers reach its top, and boss volleys cover all of it. Parked without
+haven: flying things spread evenly over the whole band and a little past its edges
+(each by its own reach, `airX` / `airY`, and boss volleys likewise, with more pieces
+to match), smoke columns, giant pines, spires and towers reach its top. Parked without
 dodging, the sleigh is hit about as often at any height above the roofs (the floor,
-skimming them, is the worst); the check prints this profile per stage. Full-height
+skimming them, is the worst) and at the band's sides as in its middle; the check
+prints both profiles. Full-height
 blockers are few; birds and aircraft carry most of the dodging, and the village,
 with nothing tall to weave around, has the most birds.
 
@@ -827,10 +840,14 @@ present flies straight to the ring's target unless something hard is in the way
 pine, or the dragon's burning beam (no other boss attack). The ring turns grey while
 the way is blocked, and a present thrown then stops there and counts as a miss.
 A chimney in view picks up a ring only as
-it comes into range far ahead (`LEAD`, 1.4 s before its perfect moment, at any
+it comes into range far ahead (`LEAD`, 1.55 s before its perfect moment, at any
 speed), one at a time and only `RING_GAP` after the last, so rings come now and then
 and firing never conjures a new target; one out of view is marked by an arrow at the
-edge. Green delivers, gold is perfect. A miss leaves the ring running but reloads for
+edge. Green delivers, gold (`PERFECT_T`) is worth half again and counts double on a
+boss, and rainbow (`RAINBOW_T`, about three times tighter, at the very moment) is worth
+double and counts triple. A present lands right on target on gold or rainbow, a touch
+off on green, and well off when early, or late (`LATE`, just after the ring ran out),
+which are misses. A miss leaves the ring running but reloads for
 `MISS_COOLDOWN` per miss in a row (up to `MISS_MAX`), shown as a red arc; a hit
 reloads quickly and resets that. Holding the button down therefore delivers a small
 fraction of what timing does. During a boss the ring is on its lit weak point.
@@ -854,12 +871,14 @@ right across the band (`RAILS_AFTER`), and a wall of separate blocks with three 
 openings that never touch; the black sleigh, drawn and hitting
 at `RIVAL_SCALE`, races over the city, its towers and smoke still standing
 (`field: 'city'`), throws coal (closing at `COAL_CLOSING`, slower than other volleys
-since it flies closer), releases crows, and every few seconds lines up with a
-warning and either fires a quick stream of presents, each at where the sleigh is as
+since it flies closer, at `RIVAL_DIST`), releases crows, and every few seconds lines up with a
+warning and either fires a stream of presents, each at where the sleigh is as
 it leaves, or, less often, charges back along the route at an unhurried
 `CHARGE_SPEED`; the ice dragon at dawn, the hardest, spits glowing icicles, sends
-wisps, and now and then takes aim (cyan brackets) and breathes a beam of ice for a
-few seconds. The other bosses fight over open snow. No birds or aircraft come during
+wisps, and now and then takes aim (cyan brackets) and breathes a turning cyan beam of
+ice for a few seconds that swings after the sleigh, while `SHAFTS` thinner lilac
+shafts burn where they were fixed at the warning (lilac brackets) and never move.
+The other bosses fight over open snow. No birds or aircraft come during
 any boss fight.
 
 Sounds are all synthesised from the shell's tones and noise. Each boss arrives with

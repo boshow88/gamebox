@@ -64,6 +64,8 @@ function danger(run, x, y, from, until, margin, early = 0) {
         const on = boss.beam.fire - boss.time, off = boss.beam.end - boss.time;
         const swing = T.BEAM_AIM_SPEED * Math.max(0, Math.min(on, until)) + T.BEAM_BURN_SPEED * Math.max(0, Math.min(until, off) - Math.max(0, on));
         if (on <= until && off >= from && Math.abs(boss.beam.x - x) < T.BEAM_R + W + m + swing && Math.abs(boss.beam.y - y) < T.BEAM_R + H + m + swing) return true;
+        // Its shafts stand still where they were fixed.
+        if (on <= until && off >= from && boss.beam.shafts.some(s => Math.abs(s.x - x) < T.SHAFT_R + W + m && Math.abs(s.y - y) < T.SHAFT_R + H + m)) return true;
     }
     return false;
 }
@@ -301,8 +303,14 @@ assert(C.X_MAX === T.X_MAX && C.Y_MIN === T.Y_MIN && C.Y_MAX === T.Y_MAX, 'The b
     assert.equal(a.run.score, b.run.score, 'Same seed and inputs replay identically');
     assert.equal(a.run.delivered, b.run.delivered);
     const delivered = a.log.filter(e => e.type === 'deliver');
-    assert(delivered.length > 15 && delivered.every(e => e.points === S.deliveryPoints(e.stage, e.perfect)), 'A delivery scores by its district, half as much again when perfect');
-    assert(S.deliveryPoints(4, false) > S.deliveryPoints(0, false) && S.secondPoints(4) > S.secondPoints(0), 'Later districts score more');
+    assert(delivered.length > 15 && delivered.every(e => e.points === S.deliveryPoints(e.stage, e.phase)), 'A delivery scores by its district and its grade');
+    assert(a.log.some(e => e.phase === 'rainbow') && a.log.some(e => e.phase === 'perfect'), 'Both gold and rainbow come up');
+    // Flight, deliveries and bosses all grow 2 : 3 : 4 : 5 : 6 with the district.
+    for (const points of [S.secondPoints, s => S.deliveryPoints(s, 'window'), s => S.bossPoints(s, 999)]) {
+        assert.deepEqual([0, 1, 2, 3, 4].map(s => points(s) / points(0)), [1, 1.5, 2, 2.5, 3], 'Points grow 2 : 3 : 4 : 5 : 6 by district');
+    }
+    assert(S.deliveryPoints(0, 'rainbow') === 2 * S.deliveryPoints(0, 'window') && S.deliveryPoints(0, 'perfect') === 1.5 * S.deliveryPoints(0, 'window'), 'Gold is worth half again, rainbow double');
+    assert(Number.isInteger(a.run.score), 'Scores stay whole numbers');
 }
 // Staying in the air scores every second, by district.
 {
@@ -311,8 +319,7 @@ assert(C.X_MAX === T.X_MAX && C.Y_MIN === T.Y_MIN && C.Y_MAX === T.Y_MAX, 'The b
     run.god = true;
     const before = run.score;
     for (let i = 0; i < 600; i++) { S.step(run, DT, {}); run.invuln = 99; run.lock = null; }
-    assert.equal(run.score - before, 10 * S.secondPoints(2), 'Ten seconds aloft in the town score ten times its rate');
-}
+    assert.equal(run.score - before, 10 * S.secondPoints(2), 'Ten seconds aloft in the town score ten times its rate');}
 // A whole night: stages and bosses in order, hazards moving only along the route (bar
 // the dragon's wisps, which only steer until they close in), and every kind turning up.
 {
@@ -378,6 +385,38 @@ function threatProfile(stage, seeds) {
     }
     return hits.map(h => h / xs.length / (time / 60));
 }
+// No column is a haven either: parked, the sleigh is hit at the band's edges about as
+// often as in the middle, in every district and under every boss that scatters things.
+function columnProfile(stage, boss, seeds) {
+    const xs = [-21.5, -14, -7, 0, 7, 14, 21.5], heights = [0.3, 0.6, 0.9], hits = new Array(xs.length).fill(0), last = new Map();
+    let time = 0;
+    for (const seed of seeds) {
+        last.clear();
+        time += stretch(stage, boss, seed, boss ? 40 : 48, run => {
+            const [lo, hi] = S.band(run), near = slab(run);
+            xs.forEach((x, i) => heights.forEach((f, j) => {
+                const key = i * 10 + j;
+                if (run.time - (last.has(key) ? last.get(key) : -9) < 1.5) return;
+                if (hitNow(run, at(run, x, lo + (hi - lo) * f), near)) { hits[i]++; last.set(key, run.time); }
+            }));
+        });
+    }
+    return hits.map(h => h / heights.length / (time / 60));
+}
+const COLUMN_CASES = [...S.stages.map((s, i) => [s.id, i, false]), ['snowman', 0, true], ['bear', 2, true], ['rival', 3, true], ['dragon', 4, true]];
+function columnReport() {
+    return COLUMN_CASES.map(([at, stage, boss]) => {
+        const p = columnProfile(stage, boss, [1, 2, 3, 4, 5, 6]), edge = (p[0] + p[p.length - 1]) / 2, inner = p.slice(1, -1).reduce((s, v) => s + v, 0) / (p.length - 2);
+        return { at, p, edge, inner };
+    });
+}
+if (process.argv.includes('--columns')) {
+    console.log('Threat by column, edge to edge (hits/min parked):');
+    columnReport().forEach(r => console.log('  ' + r.at.padEnd(11) + r.p.map(v => v.toFixed(1).padStart(5)).join('') + '   edges ' + (r.edge / r.inner * 100).toFixed(0) + '% of the middle'));
+    process.exit(0);
+}
+const columns = columnReport();
+columns.forEach(r => assert(r.edge > 0.7 * r.inner, r.at + ': the edges of the band are no haven (' + r.p.map(v => v.toFixed(1)).join(', ') + ' hits/min)'));
 const profiles = S.stages.map((stage, i) => threatProfile(i, [1, 2, 3, 4, 5, 6]));
 profiles.forEach((p, i) => {
     const upper = p.slice(1), mean = upper.reduce((s, v) => s + v, 0) / upper.length;
@@ -444,6 +483,38 @@ function setUp(seed, minZ = 60) {
     for (let i = 0; i < 60 * 10; i++) { if (S.step(again.run, DT, Object.assign({ fire: true }, again.hold)).some(e => e.type === 'shoot')) shots++; again.run.invuln = 9; }
     assert(shots >= 4, 'Presents never run out');
 }
+// Grades: rainbow right at the perfect moment, two to three times tighter than gold, gold
+// around it, green around both; gold counts double on a boss and rainbow triple. A
+// present lands right on target on gold or rainbow, a touch off on green, well off when
+// early; one thrown just after a ring runs out is late, and later still at nothing.
+{
+    assert(T.PERFECT_T / T.RAINBOW_T >= 2 && T.PERFECT_T / T.RAINBOW_T <= 3, 'Rainbow is two to three times tighter than gold');
+    assert.deepEqual([0, T.RAINBOW_T + 0.01, T.PERFECT_T + 0.01].map(B.grade), ['rainbow', 'perfect', 'window']);
+    assert.deepEqual(['window', 'perfect', 'rainbow'].map(p => { const b = { hp: 10 }; B.hit(b, p); return 10 - b.hp; }), [1, 2, 3], 'A boss takes 1, 2 or 3 by grade');
+    const land = phase => {
+        const { run, c, hold } = setUp(4);
+        stepUntil(run, hold, () => run.lock && run.lock.ref === c && run.lock.phase === phase, 'a ' + phase + ' moment');
+        const pos = run.lock.pos.slice();
+        S.step(run, DT, Object.assign({ fire: true }, hold));
+        const g = run.gifts[run.gifts.length - 1];
+        return Math.hypot(g.to[0] - pos[0], g.to[1] - pos[1]);
+    };
+    assert(land('rainbow') < 1e-9 && land('perfect') < 1e-9, 'Gold and rainbow land right on target');
+    const green = land('window'), early = land('early');
+    assert(green >= 0.2 && green <= 0.8, 'Green lands a touch off (' + green.toFixed(2) + ')');
+    assert(early >= 2.5, 'Early lands well off (' + early.toFixed(2) + ')');
+    const { run, c, hold } = setUp(4);
+    stepUntil(run, hold, () => run.lock && run.lock.ref === c, 'the chimney’s ring');
+    stepUntil(run, hold, () => !run.lock, 'the ring to run out');
+    const ev = S.step(run, DT, Object.assign({ fire: true }, hold));
+    for (let i = 0; i < 30; i++) ev.push(...S.step(run, DT, hold));
+    assert(ev.some(e => e.type === 'miss' && e.reason === 'late') && !c.done, 'Just after a ring runs out, a shot is late');
+    stepUntil(run, hold, () => run.cooldown === 0, 'the reload');
+    for (let i = 0; i < 30; i++) S.step(run, DT, hold);
+    const after = S.step(run, DT, Object.assign({ fire: true }, hold));
+    for (let i = 0; i < 30; i++) after.push(...S.step(run, DT, hold));
+    assert(after.some(e => e.type === 'miss' && e.reason === 'none'), 'Later still, it is thrown at nothing');
+}
 // Something hard in the way stops a present: the ring shows it, a shot then is a miss and
 // the ring keeps running. Of the bosses' attacks only the dragon's burning beam does.
 {
@@ -465,8 +536,11 @@ function setUp(seed, minZ = 60) {
     stepUntil(dragon, { aim: { x: 5, y: S.band(dragon)[0] + 14 } }, () => dragon.boss && dragon.boss.beam && dragon.boss.time >= dragon.boss.beam.fire + 0.05, 'the beam to fire', 60);
     const beam = dragon.boss.beam;
     assert(S.blockedAt(dragon, [beam.x + 6, beam.y, dragon.z], [beam.x - 6, beam.y, dragon.z + 30], null), 'The burning beam stops a present');
-    dragon.hazards.push({ kind: 'icicle', shape: 'box', x: beam.x + 8, y: beam.y + 6, z: dragon.z + 15, vz: 0, hx: 0.5, hy: 0.5, hz: 2.4 });
-    assert(!S.blockedAt(dragon, [beam.x + 8, beam.y + 6, dragon.z], [beam.x + 8, beam.y + 6, dragon.z + 30], null), 'Its icicles do not');
+    const shaft = beam.shafts[0];
+    assert(S.blockedAt(dragon, [shaft.x, shaft.y + 5, dragon.z], [shaft.x, shaft.y - 5, dragon.z + 30], null), 'So does a shaft');
+    const lane = [-18, -12, -6, 0, 6, 12, 18].map(x => [x, S.band(dragon)[0] + 4]).find(([x, y]) => !S.blockedAt(dragon, [x, y, dragon.z], [x, y, dragon.z + 30], null));
+    dragon.hazards.push({ kind: 'icicle', shape: 'box', x: lane[0], y: lane[1], z: dragon.z + 15, vz: 0, hx: 0.8, hy: 0.8, hz: 2.4 });
+    assert(!S.blockedAt(dragon, [lane[0], lane[1], dragon.z], [lane[0], lane[1], dragon.z + 30], null), 'Its icicles do not');
 }
 // Smoking chimneys: never get a ring, and their smoke hurts all the way up the band.
 {
@@ -652,22 +726,27 @@ function setUp(seed, minZ = 60) {
     assert(down && down.debris.length > 0 && !run.hazards.some(h => h.boss || h.kind === 'soldier'), 'The soldiers still marching fall with their captain');
 }
 // The ice dragon's beam: aimed at the sleigh, harmless until it fires, then burning along
-// its line as it swings after the sleigh, slower than the sleigh can fly.
+// its line as it swings after the sleigh, slower than the sleigh can fly. Its thinner
+// shafts stand where they were fixed at the warning, clear of the sleigh, and never move.
 {
     const run = S.create(8);
     S.jumpTo(run, 4, true);
     run.keepSafe = true;
     const [lo] = S.band(run);
     stepUntil(run, { aim: { x: 5, y: lo + 14 } }, () => run.boss && run.boss.beam, 'the beam', 60);
-    const beam = run.boss.beam;
+    const beam = run.boss.beam, fixed = JSON.stringify(beam.shafts);
     assert(Math.abs(beam.x - run.x) < 0.5 && Math.abs(beam.y - run.y) < 0.5, 'The beam is aimed at the sleigh');
-    assert(!B.hitsSleigh(run.boss, at(run, beam.x, beam.y)), 'Harmless while it takes aim');
+    assert(beam.shafts.length === T.SHAFTS && beam.shafts.every(s => Math.hypot(s.x - run.x, s.y - run.y) >= 5) && T.SHAFT_R < T.BEAM_R, 'Its shafts, thinner, are fixed clear of the sleigh');
+    assert(!B.hitsSleigh(run.boss, at(run, beam.x, beam.y)) && !beam.shafts.some(s => B.hitsSleigh(run.boss, at(run, s.x, s.y))), 'Harmless while it takes aim');
     stepUntil(run, { aim: { x: 5, y: lo + 14 } }, () => run.boss.time >= beam.fire + 0.05, 'the beam to fire');
-    assert(B.hitsSleigh(run.boss, at(run, beam.x, beam.y)) && !B.hitsSleigh(run.boss, at(run, beam.x + 5, beam.y)), 'Then it burns along its line, and only there');
+    const aside = [[5, 0], [-5, 0], [0, 5], [0, -5]].find(([dx, dy]) => !beam.shafts.some(s => Math.abs(s.x - beam.x - dx) < T.SHAFT_R + 1 && Math.abs(s.y - beam.y - dy) < T.SHAFT_R + 1));
+    assert(B.hitsSleigh(run.boss, at(run, beam.x, beam.y)) && !B.hitsSleigh(run.boss, at(run, beam.x + aside[0], beam.y + aside[1])), 'Then it burns along its line, and only there');
+    assert(beam.shafts.every(s => B.hitsSleigh(run.boss, at(run, s.x, s.y))), 'and its shafts where they stand');
     const x0 = beam.x, t0 = run.boss.time;
     stepUntil(run, { aim: { x: -15, y: lo + 14 } }, () => run.boss.time >= t0 + 1, 'a second of burning');
     assert(beam.x < x0 - 1 && x0 - beam.x <= T.BEAM_BURN_SPEED * 1.02 + 1e-6, 'It swings after the sleigh at its own pace');
     assert(Math.abs(run.x - beam.x) > T.BEAM_R + 1, 'and the sleigh can outfly it');
+    assert.equal(JSON.stringify(beam.shafts), fixed, 'The shafts never move');
 }
 // The black sleigh's presents: a warning, then a quick stream, each at where the sleigh
 // is as it leaves. Its charge is the rarer move.

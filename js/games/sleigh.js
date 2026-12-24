@@ -6,7 +6,8 @@
  * flying box. Aiming is automatic (the simulation rings a chimney coming into range, or
  * a boss's lit weak point); the player chooses when to shoot, guided by the ring as it
  * shrinks onto the target. Mouse: move to steer, click to shoot. Touch: drag anywhere to
- * steer (relative, so the finger never covers the view), Shoot button to shoot.
+ * steer (relative, so the finger never covers the view), tap to shoot (a second finger
+ * throws at once while the first steers).
  * Keyboard: WASD or arrows to steer, Space, Enter or X to shoot.
  *
  * Three stacked canvases: #sky (2D sky, stars, moon, hills), #stage (WebGL world,
@@ -21,7 +22,7 @@
         sleighName: 'Sleigh Express',
         sleighIntro: 'One night, five districts. Deliver presents down the chimneys, dodge everything in the sky, and reach dawn with three hearts.',
         sleighStartHintHtml: 'The sleigh flies where you point · click when the ring turns gold · or <kbd>WASD</kbd> and <kbd>Space</kbd>',
-        sleighStartHintTouchHtml: 'Drag to steer · tap <strong>Shoot</strong> when the ring turns gold',
+        sleighStartHintTouchHtml: 'Drag to steer · tap the screen when the ring turns gold',
         sleighStart: 'Take off',
         sleighClearTitle: 'Dawn: every district delivered!',
         sleighDeadTitle: 'The sleigh went down',
@@ -29,7 +30,6 @@
         sleighNewBestHtml: '<strong>New best!</strong>',
         sleighOverHintHtml: 'Press <kbd>R</kbd> or the button to fly another night.',
         sleighAgain: 'Fly again',
-        sleighShoot: 'Shoot',
         sleighLeave: 'Exit full screen',
         sleighTime: 'Time',
         sleighStage: 'District',
@@ -37,6 +37,8 @@
         sleighBosses: { snowman: 'Giant Snowman', nutcracker: 'Nutcracker Regiment', bear: 'Wind-up Teddy', dragon: 'Ice Dragon', rival: 'The Black Sleigh' },
         sleighBossDown: name => `${name} defeated!`,
         sleighPerfect: 'Perfect',
+        sleighRainbow: 'Bullseye!',
+        sleighLate: 'Too late!',
         sleighEarly: 'Too early!',
         sleighHeal: '+1 heart',
         sleighCharge: 'Incoming!',
@@ -48,18 +50,18 @@
         sleighDebugGod: 'Invincible',
         sleighNoGl: 'This browser cannot show 3D graphics, so Sleigh Express cannot run here.',
         sleighCanvasLabel: 'Sleigh Express play field',
-        sleighHelp1Html: 'The sleigh flies toward the pointer; keep it in the middle to hold course. On a phone, drag; on a keyboard, <kbd>WASD</kbd>. The frame in the corner shows where you are in the sky.',
-        sleighHelp2Html: 'Now and then a ring closes on a chimney ahead. Shoot while it is <strong>green</strong> to deliver, or on <strong>gold</strong> for a perfect. Shoot too early and the next present takes longer. A grey ring means a building or tower is in the way.',
+        sleighHelp1Html: 'The sleigh flies toward the pointer; keep it in the middle to hold course. On a phone, drag to steer and tap anywhere to throw (with another finger while steering); on a keyboard, <kbd>WASD</kbd>. The frame in the lower right shows where you are in the sky.',
+        sleighHelp2Html: 'Now and then a ring closes on a chimney ahead. Shoot while it is <strong>green</strong> to deliver, on <strong>gold</strong> for a perfect, or in the instant it flashes <strong>rainbow</strong> for a bullseye. Shoot too early and the next present takes longer. A grey ring means a building or tower is in the way.',
         sleighHelp3Html: 'Three hearts. Anything you hit costs one; a floating heart gives one back. Anything about to hit you gets red corners.',
         sleighHelp4Html: 'At the end of each district something big stands in the way. Shoot its glowing weak spots the same way until it falls.',
-        sleighHelp5Html: 'Deliveries and time in the air both score, more in later districts.',
+        sleighHelp5Html: 'Time in the air, deliveries and beaten bosses all score, more in each later district.',
         sleighHelp6Html: '<kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>M</kbd> mute',
     });
     Object.assign(AC.i18n.STRINGS.zh, {
         sleighName: '雪橇快遞',
         sleighIntro: '一個晚上、五個地區。把禮物送進煙囪、閃開天上的一切，帶著三顆心撐到天亮。',
         sleighStartHintHtml: '游標指向哪裡，雪橇就往哪裡飛 · 圈變金色時點擊 · 或用 <kbd>WASD</kbd> 和 <kbd>空白鍵</kbd>',
-        sleighStartHintTouchHtml: '拖動轉向 · 圈變金色時按<strong>射出</strong>',
+        sleighStartHintTouchHtml: '拖動轉向 · 圈變金色時點一下畫面',
         sleighStart: '出發',
         sleighClearTitle: '天亮了：全部地區送達！',
         sleighDeadTitle: '雪橇墜落了',
@@ -67,7 +69,6 @@
         sleighNewBestHtml: '<strong>新紀錄！</strong>',
         sleighOverHintHtml: '按 <kbd>R</kbd> 或按鈕再飛一晚。',
         sleighAgain: '再飛一晚',
-        sleighShoot: '射出',
         sleighLeave: '離開全螢幕',
         sleighTime: '時間',
         sleighStage: '地區',
@@ -75,6 +76,8 @@
         sleighBosses: { snowman: '巨型雪人', nutcracker: '胡桃鉗士兵隊', bear: '發條泰迪熊', dragon: '冰龍', rival: '黑色雪橇' },
         sleighBossDown: name => `擊倒${name}！`,
         sleighPerfect: '正中！',
+        sleighRainbow: '神準！',
+        sleighLate: '太晚了！',
         sleighEarly: '太早了！',
         sleighHeal: '+1 顆心',
         sleighCharge: '小心衝撞！',
@@ -86,11 +89,11 @@
         sleighDebugGod: '無敵',
         sleighNoGl: '這個瀏覽器無法顯示 3D 畫面，所以沒辦法玩雪橇快遞。',
         sleighCanvasLabel: '雪橇快遞遊戲畫面',
-        sleighHelp1Html: '游標指向哪裡，雪橇就往哪裡飛；放在畫面中央就保持不動。手機用拖動，鍵盤用 <kbd>WASD</kbd>。角落的小框顯示你在天空中的位置。',
-        sleighHelp2Html: '前方的煙囪不時會出現縮小的圈：<strong>綠色</strong>時射出就能送達，<strong>金色</strong>時是正中。太早射的話，下一份禮物要等比較久。圈變灰色代表中間有建築或高塔擋著。',
+        sleighHelp1Html: '游標指向哪裡，雪橇就往哪裡飛；放在畫面中央就保持不動。手機用拖動轉向、點畫面射出（轉向時用另一指點），鍵盤用 <kbd>WASD</kbd>。右下角的小框顯示你在天空中的位置。',
+        sleighHelp2Html: '前方的煙囪不時會出現縮小的圈：<strong>綠色</strong>時射出就能送達，<strong>金色</strong>時是正中，閃<strong>彩虹</strong>的一瞬間是神準。太早射的話，下一份禮物要等比較久。圈變灰色代表中間有建築或高塔擋著。',
         sleighHelp3Html: '三顆心。撞到任何東西扣一顆，空中的愛心補回一顆。快撞上的東西會被紅色角框標出來。',
         sleighHelp4Html: '每個地區的盡頭都有大傢伙擋路。用同樣的方式射它身上發光的弱點，直到打倒它。',
-        sleighHelp5Html: '送禮和飛行時間都會得分，越後面的地區越多。',
+        sleighHelp5Html: '飛行時間、送禮和打倒大傢伙都會得分，越後面的地區越多。',
         sleighHelp6Html: '<kbd>P</kbd> 暫停 · <kbd>R</kbd> 重新開始 · <kbd>M</kbd> 靜音',
     });
     const t = AC.i18n.t;
@@ -100,7 +103,7 @@
     const skyCanvas = document.getElementById('sky'), sky = skyCanvas.getContext('2d');
     const glCanvas = document.getElementById('stage');
     const hudCanvas = document.getElementById('hud'), hud = hudCanvas.getContext('2d');
-    const dom = { score: document.getElementById('score'), clock: document.getElementById('clock'), stage: document.getElementById('stage-no'), shoot: document.getElementById('shoot-btn'),
+    const dom = { score: document.getElementById('score'), clock: document.getElementById('clock'), stage: document.getElementById('stage-no'),
         pause: document.getElementById('sleigh-pause'), menu: document.getElementById('sleigh-menu') };
     const coarse = window.matchMedia('(pointer: coarse)').matches;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -111,7 +114,10 @@
     // The stick: (u, v) in -1..1 each way, from the pointer's place on the stage (mouse),
     // a drag from where the finger went down (touch, `drag`) or the keys.
     let u = 0, v = 0, drag = null, width = 900, height = 560, dpr = 1;
-    let popups = [], sparks = [], banner = null, nextBanner = null, flash = 0, whiteout = 0;
+    // Feedback: a red flash and a shake on a knock (FLASH, QUAKE), a pink glow when a
+    // heart comes back (HEAL_GLOW), and the heart itself bursting or swelling (HEART_FX).
+    const FLASH = 0.6, QUAKE = 0.45, HEAL_GLOW = 0.8, HEART_FX = 0.6;
+    let popups = [], sparks = [], banner = null, nextBanner = null, flash = 0, whiteout = 0, quake = 0, healGlow = 0, heartFx = null;
     const SKY_STARS = Array.from({ length: 80 }, (_, i) => ({ x: hash(i), y: hash(i + 99) * 0.6, r: hash(i + 7) < 0.15 ? 1.5 : 0.8, ph: hash(i + 3) * 6 }));
     const FLAKES = Array.from({ length: 70 }, (_, i) => ({ x: hash(i + 500), y: hash(i + 600), r: 0.8 + hash(i + 700) * 2.2, v: 0.12 + hash(i + 800) * 0.18 }));
 
@@ -197,7 +203,9 @@
     }
     function camera() {
         const k = smooth(0, 1, show);
-        eye = mix3([run.x, run.y + 0.1, run.z - 1.2], [run.x + showView[0], run.y + showView[1], run.z + showView[2]], k);
+        // A knock shakes the view for a moment.
+        const s = reduced ? 0 : 0.35 * quake / QUAKE, jolt = [Math.sin(run.time * 91) * s, Math.cos(run.time * 77) * s, 0];
+        eye = mix3([run.x, run.y + 0.1, run.z - 1.2], [run.x + showView[0], run.y + showView[1], run.z + showView[2]], k).map((n, i) => n + jolt[i]);
         view.camera(eye, mix3([run.x, run.y, run.z + 30], santa(), k));
     }
 
@@ -233,6 +241,16 @@
             sky.lineTo(x, horizon - height * (0.05 + 0.03 * Math.sin(w) + 0.02 * Math.sin(w * 2.7 + 1)));
         }
         sky.lineTo(width, horizon); sky.fill();
+    }
+    function edgeGlow(rgb, alpha, inner) {
+        const g = hud.createRadialGradient(width / 2, height / 2, Math.min(width, height) * inner, width / 2, height / 2, Math.hypot(width, height) / 2);
+        g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(1, `rgba(${rgb},${alpha.toFixed(3)})`);
+        hud.fillStyle = g; hud.fillRect(0, 0, width, height);
+    }
+    function rainbowFill(x, span) {
+        const g = hud.createLinearGradient(x - span / 2, 0, x + span / 2, 0);
+        ['#ff6b6b', '#ffb84d', '#ffe45c', '#6ee08a', '#5cc8ff', '#b78cff'].forEach((c, i) => g.addColorStop(i / 5, c));
+        return g;
     }
     function heartShape(x, y, s, fill) {
         hud.fillStyle = fill; hud.beginPath();
@@ -311,14 +329,14 @@
         const lock = run.lock, base = 14, reloading = run.misses > 0 && run.cooldown > 0;
         const s = lock ? view.project(lock.pos) : null;
         // Grey while something hard stands between the sleigh and the target.
-        const color = lock && (lock.blocked ? '#8a93a6' : lock.phase === 'perfect' ? '#ffd45c' : lock.phase === 'window' ? '#7cf0a0' : 'rgba(255,255,255,.75)');
+        const color = lock && (lock.blocked ? '#8a93a6' : lock.phase === 'rainbow' ? `hsl(${Math.round(run.time * 900) % 360},95%,68%)` : lock.phase === 'perfect' ? '#ffd45c' : lock.phase === 'window' ? '#7cf0a0' : 'rgba(255,255,255,.75)');
         if (s && onScreen(s, 4)) {
             const r = lock.k >= 0 ? base + lock.k * 58 : base * (1 - lock.k / lock.end);
             hud.globalAlpha = reloading ? 0.4 : 1;
             hud.setLineDash([4, 4]); hud.strokeStyle = 'rgba(255,255,255,.55)'; hud.lineWidth = 1.5;
             hud.beginPath(); hud.arc(s.x, s.y, base, 0, Math.PI * 2); hud.stroke();
             hud.setLineDash([]);
-            hud.strokeStyle = color; hud.lineWidth = lock.phase === 'perfect' ? 4 : 3;
+            hud.strokeStyle = color; hud.lineWidth = lock.phase === 'rainbow' ? 5 : lock.phase === 'perfect' ? 4 : 3;
             hud.beginPath(); hud.arc(s.x, s.y, Math.max(1, r), 0, Math.PI * 2); hud.stroke();
             hud.globalAlpha = 1;
         } else if (lock) edgeArrow(lock.pos, color);
@@ -344,8 +362,8 @@
             hud.fillStyle = g;
             if (horizontal) hud.fillRect(side === 'left' ? 0 : width - depth, 0, depth, height); else hud.fillRect(0, side === 'top' ? 0 : height - depth, width, depth);
         });
-        // Bottom right, or bottom left on touch screens, where the Shoot button sits right.
-        const w = clamp(width * 0.1, 40, 66), h = w * (hi - lo) / (2 * K.X_MAX), x = coarse ? 14 : width - w - 14, y = height - h - 14;
+        // Bottom right.
+        const w = clamp(width * 0.13, 56, 88), h = w * (hi - lo) / (2 * K.X_MAX), x = width - w - 14, y = height - h - 14;
         hud.fillStyle = 'rgba(10,14,30,.45)'; rr(hud, x - 4, y - 4, w + 8, h + 8, 6); hud.fill();
         hud.strokeStyle = 'rgba(255,255,255,.45)'; hud.lineWidth = 1.2; hud.strokeRect(x, y, w, h);
         hud.fillStyle = '#ffd27a'; hud.beginPath();
@@ -371,10 +389,12 @@
             const s = view.project([run.x, run.y, run.z + MARK_AHEAD]);
             if (s.visible) corners(s.x, s.y, 18 + Math.max(0, b.aim.next - b.time) * 40, '#ff4a3d');
         }
-        // The dragon's beam: where it will burn, closing in until it fires.
+        // The dragon's beam (cyan, following) and its shafts (lilac, fixed): where they
+        // will burn, closing in until they fire.
         if (b && b.beam && b.time < b.beam.fire) {
-            const s = view.project([b.beam.x, b.beam.y, run.z + MARK_AHEAD]);
-            if (s.visible) corners(s.x, s.y, 16 + (b.beam.fire - b.time) * 36, '#7ff6ff');
+            const left = b.beam.fire - b.time, s = view.project([b.beam.x, b.beam.y, run.z + MARK_AHEAD]);
+            if (s.visible) corners(s.x, s.y, 16 + left * 36, '#7ff6ff');
+            b.beam.shafts.forEach(f => { const p = view.project([f.x, f.y, run.z + MARK_AHEAD]); if (p.visible) corners(p.x, p.y, 10 + left * 24, '#d4bdff'); });
         }
         if (Math.floor(run.time * 5) % 2) return;
         run.hazards.forEach(h => { if ((h.kind === 'plane' || h.kind === 'jet') && h.z - run.z > 35) warning([h.x, h.y, h.z]); });
@@ -417,10 +437,19 @@
             hud.lineWidth = 4; hud.strokeStyle = 'rgba(8,10,24,.75)';
             const half = hud.measureText(p.text).width / 2 + 8;
             const x = clamp(s.visible ? s.x : width / 2, half, width - half), y = clamp((s.visible ? s.y : height * 0.38) - (p.lift + p.t * 30) * k, size + 6, height - 8);
-            hud.strokeText(p.text, x, y); hud.fillStyle = p.color; hud.fillText(p.text, x, y);
+            hud.strokeText(p.text, x, y);
+            hud.fillStyle = p.rainbow ? rainbowFill(x, size * 4) : p.color; hud.fillText(p.text, x, y);
         });
         hud.globalAlpha = 1;
-        for (let i = 0; i < K.HP; i++) heartShape((24 + i * 30) * k, 26 * k, 11 * k, i < run.hp ? '#ff4d6d' : 'rgba(255,255,255,.18)');
+        // A heart lost bursts out of its place; one won back swells into it.
+        for (let i = 0; i < K.HP; i++) {
+            const hx = (24 + i * 30) * k, hy = 26 * k, fx = heartFx && heartFx.i === i ? heartFx.t / HEART_FX : 1;
+            const swell = heartFx && heartFx.i === i && heartFx.gain ? 1 + 0.9 * (1 - fx) * (1 - fx) : 1;
+            heartShape(hx, hy, 11 * k * swell, i < run.hp ? '#ff4d6d' : 'rgba(255,255,255,.18)');
+            if (fx < 1 && !heartFx.gain) {
+                hud.globalAlpha = 1 - fx; heartShape(hx, hy, 11 * k * (1 + fx * 2.2), '#ff4d6d'); hud.globalAlpha = 1;
+            }
+        }
         // Full screen hides the page's readouts: the district and the night's clock go
         // under the score, which makes room for the pause button.
         const right = full ? width - 58 : width - 16 * k;
@@ -447,11 +476,9 @@
             hud.fillStyle = banner.color; hud.textAlign = 'center'; hud.fillText(banner.text, width / 2, y + h / 2 + size * 0.36);
             hud.globalAlpha = 1;
         }
-        if (flash > 0) {
-            const g = hud.createRadialGradient(width / 2, height / 2, height * 0.3, width / 2, height / 2, height * 0.8);
-            g.addColorStop(0, 'rgba(255,60,60,0)'); g.addColorStop(1, `rgba(255,60,60,${(flash / 0.4 * 0.5).toFixed(3)})`);
-            hud.fillStyle = g; hud.fillRect(0, 0, width, height);
-        }
+        // A knock: red closing in from the edges. A heart won back: a warm pink glow.
+        if (flash > 0) edgeGlow('255,45,45', 0.7 * flash / FLASH, 0.22);
+        if (healGlow > 0) edgeGlow('255,140,190', 0.5 * healGlow / HEAL_GLOW, 0.3);
         if (whiteout > 0) { hud.fillStyle = `rgba(255,250,235,${(whiteout * 0.7).toFixed(3)})`; hud.fillRect(0, 0, width, height); }
         if (shell && shell.isPlaying() && show < 0.3) { drawEdges(); drawWarnings(); drawThreats(); drawLock(); drawStick(); }
     }
@@ -515,6 +542,7 @@
         if (name === 'shoot') { whoosh(0.05, 1500, 4200, 0.13); A.tone(660, 0.08, { type: 'sine', slideTo: 990, volume: 0.04 }); }
         else if (name === 'deliver') { bell(1319, 0.08); later(80, () => bell(1760, 0.08)); jingle(0.03); }
         else if (name === 'perfect') later(150, () => arpeggio([2093, 2637, 3136], 55, 0.05, 'sine'));
+        else if (name === 'rainbow') later(120, () => { arpeggio([2093, 2637, 3136, 4186, 5274], 45, 0.05, 'sine'); jingle(0.05); later(240, () => bell(2093, 0.06, 0.6)); });
         else if (name === 'heart') arpeggio([660, 880, 1320, 1760], 55, 0.07, 'sine');
         else if (name === 'miss') A.tone(170, 0.12, { type: 'triangle', slideTo: 90, volume: 0.07 });
         else if (name === 'blocked') { A.noise(0.14, { volume: 0.12, filter: { type: 'lowpass', freq: 600 } }); A.tone(120, 0.12, { type: 'square', slideTo: 60, volume: 0.05, filter: { type: 'lowpass', freq: 500 } }); }
@@ -554,22 +582,31 @@
         if (beat++ % 2) A.noise(0.03, { volume: 0.015, filter: { type: 'highpass', freq: 7000 } });
         else kick(62, 0.07, 0.22);
     }
+    // Gold and rainbow say so, with their own sparkle.
+    function graded(e, size, lift) {
+        if (e.phase === 'rainbow') {
+            popups.push({ text: t('sleighRainbow'), at: e.at, color: '#ffffff', rainbow: true, size: size + 3, lift, t: 0, max: 1.1 });
+            ['#ff6b6b', '#ffe45c', '#6ee08a', '#5cc8ff', '#b78cff'].forEach(c => burst(e.at, c, 6));
+            sound('rainbow');
+        } else if (e.phase === 'perfect') { popup(t('sleighPerfect'), e.at, '#ffd45c', size, lift); sound('perfect'); }
+    }
     // Just ahead of the sleigh, in view from the first-person seat.
     function sleighPoint() { return [run.x, run.y + 0.6, run.z + 10]; }
     function handle(e) {
         if (e.type === 'shoot') sound(e.miss ? 'miss' : 'shoot');
         else if (e.type === 'deliver') {
             popup('+' + e.points, e.at, '#ffffff', 20, 12);
-            if (e.perfect) popup(t('sleighPerfect'), e.at, '#8ff0c4', 15, 36);
+            graded(e, 15, 36);
             burst(e.at, '#ffd77a', 18); burst(e.at, '#ffffff', 8);
-            sound('deliver'); if (e.perfect) sound('perfect');
+            sound('deliver');
         } else if (e.type === 'miss') {
             if (e.reason === 'early') popup(t('sleighEarly'), e.at, '#ffb3a3', 16, 14);
+            if (e.reason === 'late') popup(t('sleighLate'), e.at, '#ffb3a3', 16, 14);
             if (e.reason === 'blocked') { popup(t('sleighBlocked'), e.at, '#c9d2e3', 16, 14); sound('blocked'); }
             burst(e.at, '#eef3fa', 8);
         } else if (e.type === 'bossHit') {
-            if (e.perfect) popup(t('sleighPerfect'), e.at, '#8ff0c4', 16, 18);
-            burst(e.at, '#ffd77a', 22); sound('bossHit', e); if (e.perfect) sound('perfect');
+            graded(e, 16, 18);
+            burst(e.at, '#ffd77a', 22); sound('bossHit', e);
         } else if (e.type === 'whoosh') sound('whoosh');
         else if (e.type === 'throw') sound('throw', e);
         else if (e.type === 'dead') sound('dead');
@@ -582,15 +619,19 @@
             sound('bossDown');
         } else if (e.type === 'boss') { banner = { text: tx('sleighBosses')[e.kind], color: '#ff9d8a', t: 0, life: 2.6 }; sound('boss', e); }
         else if (e.type === 'stage') nextBanner = { at: run.time + 2.8, index: e.index };
-        else if (e.type === 'heart') { popup(e.heal ? t('sleighHeal') : '+50', e.at, '#ff8aa0', 17, 10); burst(e.at, '#ff8aa0', 14); sound('heart'); }
-        else if (e.type === 'hit') { flash = 0.4; sound('hit'); }
+        else if (e.type === 'heart') {
+            popup(e.heal ? t('sleighHeal') : '+' + e.points, e.at, '#ff8aa0', e.heal ? 22 : 17, 10); burst(e.at, '#ff8aa0', 22); sound('heart');
+            if (e.heal) { healGlow = HEAL_GLOW; heartFx = { i: e.hp - 1, t: 0, gain: true }; }
+        }
+        else if (e.type === 'hit') { flash = FLASH; quake = QUAKE; heartFx = { i: e.hp, t: 0, gain: false }; sound('hit'); }
         else if (e.type === 'charge') { banner = { text: t('sleighCharge'), color: '#ff8a7a', t: 0, life: 1.2 }; sound('charge'); }
         else if (e.type === 'aim') sound('aim');
         else if (e.type === 'beam') { banner = { text: t('sleighBeam'), color: '#8ff3ff', t: 0, life: 1.4 }; sound('beam'); }
         else if (e.type === 'volley') { banner = { text: t('sleighVolley'), color: '#c9a7ff', t: 0, life: 1.2 }; sound('volley'); }
     }
     function stepEffects(dt) {
-        flash = Math.max(0, flash - dt); whiteout = Math.max(0, whiteout - dt);
+        flash = Math.max(0, flash - dt); whiteout = Math.max(0, whiteout - dt); quake = Math.max(0, quake - dt); healGlow = Math.max(0, healGlow - dt);
+        if (heartFx && (heartFx.t += dt) > HEART_FX) heartFx = null;
         sparks.forEach(p => { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 240 * dt; });
         sparks = sparks.filter(p => p.life > 0);
         popups.forEach(p => { p.t += dt; }); popups = popups.filter(p => p.t < p.max);
@@ -646,7 +687,7 @@
         run = S.create(Math.floor(Math.random() * 2147483647));
         S.step(run, 0, {});
         ended = false; endedFor = 0; fireQueued = false; u = 0; v = 0; drag = null; keysHeld = false; show = 0; showUntil = -1; wasShowing = false;
-        popups = []; sparks = []; banner = null; nextBanner = null; flash = 0; whiteout = 0;
+        popups = []; sparks = []; banner = null; nextBanner = null; flash = 0; whiteout = 0; quake = 0; healGlow = 0; heartFx = null;
         updateHud();
     }
     function queueFire() { if (view && shell.isPlaying() && performance.now() - startedAt > 200) fireQueued = true; }
@@ -716,12 +757,16 @@
         });
         const relabelDebug = devHost ? buildDebug() : () => {};
         if (!view) document.getElementById('overlay-btn').disabled = true;
-        // Mouse: the pointer's place on the stage is the stick. Touch: a drag from where the
-        // finger went down, full deflection at `reach`.
+        // Mouse: the pointer's place on the stage is the stick. Touch: the first finger down
+        // steers by dragging from where it went down (full deflection at `reach`), and a
+        // quick tap with it that barely moves throws as it lifts; any other finger throws
+        // the moment it touches, anywhere, while the first keeps steering.
+        const TAP_MS = 250, TAP_MOVE = 12;
         wrap.addEventListener('pointermove', e => {
             const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
             if (e.pointerType === 'touch') {
                 if (!drag || drag.id !== e.pointerId) return;
+                drag.moved = Math.max(drag.moved, Math.hypot(x - drag.x0, y - drag.y0));
                 u = clamp((x - drag.x0) / drag.reach, -1, 1); v = clamp((drag.y0 - y) / drag.reach, -1, 1);
                 return;
             }
@@ -729,17 +774,21 @@
         });
         wrap.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { u = 0; v = 0; } });
         wrap.addEventListener('pointerdown', e => {
-            if (e.target.closest('.overlay, #shoot-btn, #sleigh-pause')) return;
+            if (e.target.closest('.overlay, #sleigh-pause')) return;
             if (e.pointerType === 'touch') {
+                if (drag) { e.preventDefault(); queueFire(); return; }
                 const r = wrap.getBoundingClientRect();
-                drag = { id: e.pointerId, x0: e.clientX - r.left, y0: e.clientY - r.top, reach: Math.min(r.width, r.height) * 0.2 };
+                drag = { id: e.pointerId, x0: e.clientX - r.left, y0: e.clientY - r.top, reach: Math.min(r.width, r.height) * 0.2, at: performance.now(), moved: 0 };
                 wrap.setPointerCapture?.(e.pointerId);
                 return;
             }
             if (e.button === 0) { e.preventDefault(); queueFire(); }
         });
-        ['pointerup', 'pointercancel'].forEach(n => wrap.addEventListener(n, e => { if (drag && drag.id === e.pointerId) { drag = null; u = 0; v = 0; } }));
-        dom.shoot.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); queueFire(); });
+        ['pointerup', 'pointercancel'].forEach(n => wrap.addEventListener(n, e => {
+            if (!drag || drag.id !== e.pointerId) return;
+            if (n === 'pointerup' && performance.now() - drag.at < TAP_MS && drag.moved < TAP_MOVE) queueFire();
+            drag = null; u = 0; v = 0;
+        }));
         shell.keyboard.onPress(k => { if (k === 'Space' || k === 'Enter' || k === 'x' || k === 'X') queueFire(); });
         window.addEventListener('resize', () => { fit(); render(); });
         // Full screen: the pause button, the pause menu (restart, sound, leave) and Back.
@@ -757,7 +806,7 @@
         window.addEventListener('popstate', () => { if (!full) return; shell.pause(); leaveFull(); });
         ['fullscreenchange', 'webkitfullscreenchange'].forEach(n => document.addEventListener(n, () => { if (full && !inBrowserFull()) shell.pause(); }));
         function relabel() {
-            glCanvas.setAttribute('aria-label', t('sleighCanvasLabel')); dom.shoot.textContent = t('sleighShoot');
+            glCanvas.setAttribute('aria-label', t('sleighCanvasLabel'));
             relabelDebug(); relabelSound(); updateHud(); render();
         }
         AC.i18n.subscribe(relabel);

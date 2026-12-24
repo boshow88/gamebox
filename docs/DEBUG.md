@@ -29,6 +29,20 @@ loaded manually by opening the file. Safe to ship, but they are dev surface:
 | `tools/hashi-view.html` | Visual check for Hashi rendering: draws a generated board solved (single/double bridges), won (green), with a hint band + ghost, and a conflict (crossing bridges + over-filled island) — reuses the real CSS classes to eyeball the board vocabulary. |
 | `tools/hashi-hintview.html` | Visual check for Hashi hints: finds a board state that surfaces a grounded deduce hint (e.g. "one short of full") and a Hard assume→contradiction walk-through, then renders each with its anchor rings, ghosts and numbered chain so the hint vocabulary can be eyeballed. |
 
+## Arcade panel checks
+
+```
+node tools/overlay-fit-browser-check.js
+```
+
+Loads every game page with the arcade overlay (`#overlay-btn`) in English and Chinese
+at 844×390, 667×375, 390×844, 360×640 and 1280×600 and checks that the start panel
+lies wholly inside its stage and that its button is what a tap at its centre reaches.
+Games that open on a lobby have the panel shown by hand behind it (fit only, since
+the lobby sits on top). Darts is skipped on landscape phones: its board is laid out
+for portrait phones only. A failure names what covers the button, or the card's size
+against the stage with any compaction and zoom the shell applied.
+
 ## Impressions checks
 
 The [maintained test reference](impressions/TESTING.md) lists core and browser modes,
@@ -718,7 +732,8 @@ dodging well delivers well under half of what timing does. It takes about half a
 minute. `--table` prints each seed's results, boss pressure, the room to
 escape and the threat-by-height profile for tuning; `--bosses` (with what did the
 hitting), `--stages` (the same for each district's flight), `--escape` and
-`--balance` (whole nights) print only those.
+`--balance` (whole nights) and `--columns` (threat at the band's sides against its
+middle) print only those.
 
 To try a later stage or boss in the browser, open `games/sleigh.html` from a local
 server (or as a file): the debug box in the control row picks where the night starts

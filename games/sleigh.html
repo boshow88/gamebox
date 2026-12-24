@@ -43,24 +43,6 @@
         .sleigh-debug .btn { padding: 6px 10px; }
         @media (max-width: 480px) { .control-actions .btn { padding-inline: 10px; white-space: nowrap; } }
         .stage-wrap .overlay { cursor: auto; }
-        /* Touch screens: a round button in the stage's lower right, hidden behind the overlay. */
-        .sleigh-drop {
-            display: none; position: absolute; right: 12px; bottom: 12px; z-index: 2; width: 68px; height: 68px; padding: 0;
-            border: 2px solid #ffe1a3; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #ff8a7a, #c8333b 70%); color: #fff7e6;
-            font: 800 14px var(--font-body, system-ui); box-shadow: 0 3px 0 #7d1f27, 0 0 0 4px rgba(10, 14, 30, .35); opacity: .9;
-            touch-action: none; user-select: none; -webkit-user-select: none; cursor: auto;
-        }
-        .sleigh-drop:active { transform: translateY(2px); box-shadow: 0 1px 0 #7d1f27; }
-        @media (pointer: coarse) { .sleigh-drop { display: block; } }
-        .stage-wrap .overlay:not([hidden]) ~ .sleigh-drop { display: none; }
-        @media (max-width: 600px) {
-            body:not(.sleigh-full) .overlay { padding: 8px; }
-            body:not(.sleigh-full) .overlay-card { padding: 12px 14px; gap: 6px; }
-            body:not(.sleigh-full) :is(.overlay-badge, .overlay-hint) { display: none; }
-            body:not(.sleigh-full) .overlay-title { font-size: 1.15rem; margin: 0; }
-            body:not(.sleigh-full) .overlay-message { font-size: .78rem; line-height: 1.45; margin: 0; }
-            body:not(.sleigh-full) .overlay-btn { padding: 8px 20px; }
-        }
         /* Phones play full screen: the stage covers the page from a run's start until the
            player leaves from the pause menu or the results. */
         body.sleigh-full { overflow: hidden; }
@@ -148,18 +130,17 @@
                     <p class="overlay-hint" id="overlay-hint"></p>
                 </div>
             </div>
-            <button type="button" class="sleigh-drop" id="shoot-btn">Shoot</button>
             <button type="button" class="sleigh-pause" id="sleigh-pause" data-i18n-aria-label="pause" aria-label="Pause"><span data-icon="pause" aria-hidden="true"></span></button>
         </div>
 
         <section class="game-footer">
             <h4 data-i18n="howToPlay">How to play</h4>
             <ul>
-                <li data-i18n="sleighHelp1Html">The sleigh flies toward the pointer; keep it in the middle to hold course. On a phone, drag; on a keyboard, <kbd>WASD</kbd>. The frame in the corner shows where you are in the sky.</li>
-                <li data-i18n="sleighHelp2Html">Now and then a ring closes on a chimney ahead. Shoot while it is <strong>green</strong> to deliver, or on <strong>gold</strong> for a perfect. Shoot too early and the next present takes longer. A grey ring means a building or tower is in the way.</li>
+                <li data-i18n="sleighHelp1Html">The sleigh flies toward the pointer; keep it in the middle to hold course. On a phone, drag to steer and tap anywhere to throw (with another finger while steering); on a keyboard, <kbd>WASD</kbd>. The frame in the lower right shows where you are in the sky.</li>
+                <li data-i18n="sleighHelp2Html">Now and then a ring closes on a chimney ahead. Shoot while it is <strong>green</strong> to deliver, on <strong>gold</strong> for a perfect, or in the instant it flashes <strong>rainbow</strong> for a bullseye. Shoot too early and the next present takes longer. A grey ring means a building or tower is in the way.</li>
                 <li data-i18n="sleighHelp3Html">Three hearts. Anything you hit costs one; a floating heart gives one back. Anything about to hit you gets red corners.</li>
                 <li data-i18n="sleighHelp4Html">At the end of each district something big stands in the way. Shoot its glowing weak spots the same way until it falls.</li>
-                <li data-i18n="sleighHelp5Html">Deliveries and time in the air both score, more in later districts.</li>
+                <li data-i18n="sleighHelp5Html">Time in the air, deliveries and beaten bosses all score, more in each later district.</li>
                 <li data-i18n="sleighHelp6Html"><kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>M</kbd> mute</li>
             </ul>
         </section>

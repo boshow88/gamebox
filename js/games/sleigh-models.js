@@ -327,7 +327,7 @@
     // The dragon's wisp: a bright core in a paler glow (drawn with a fading trail).
     function wisp() { return new Mesh().sphere(0, 0, 0, 1, '#7ff6ff', 1, null, null, 10, 7).sphere(0, 0, -0.35, 0.55, '#ffffff', 1, null, null, 8, 5); }
     // The dragon's beam: a unit-long tube along z, stretched between mouth and sleigh.
-    function beam() { return new Mesh().tube(0, 0, -0.5, 0.5, 1, 1, 12, '#8ff3ff', 1); }
+    function beam(color) { return new Mesh().tube(0, 0, -0.5, 0.5, 1, 1, 12, color || '#8ff3ff', 1); }
     // A nutcracker soldier 20 tall, facing −z (the renderer stretches it to its height).
     // A soldier in the ranks stands at attention, arms at its sides, 2.6 across in all.
     function nutcracker(m, x, captain) {
