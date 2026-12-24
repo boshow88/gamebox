@@ -116,8 +116,8 @@
     let u = 0, v = 0, drag = null, width = 900, height = 560, dpr = 1;
     // Feedback: a red flash and a shake on a knock (FLASH, QUAKE), a pink glow when a
     // heart comes back (HEAL_GLOW), and the heart itself bursting or swelling (HEART_FX).
-    const FLASH = 0.6, QUAKE = 0.45, HEAL_GLOW = 0.8, HEART_FX = 0.6;
-    let popups = [], sparks = [], banner = null, nextBanner = null, flash = 0, whiteout = 0, quake = 0, healGlow = 0, heartFx = null;
+    const FLASH = 0.6, QUAKE = 0.45, HEAL_GLOW = 0.8, HEART_FX = 0.6, WHEEL_TIME = 0.6;
+    let popups = [], sparks = [], wheels = [], banner = null, nextBanner = null, flash = 0, whiteout = 0, quake = 0, healGlow = 0, heartFx = null;
     const SKY_STARS = Array.from({ length: 80 }, (_, i) => ({ x: hash(i), y: hash(i + 99) * 0.6, r: hash(i + 7) < 0.15 ? 1.5 : 0.8, ph: hash(i + 3) * 6 }));
     const FLAKES = Array.from({ length: 70 }, (_, i) => ({ x: hash(i + 500), y: hash(i + 600), r: 0.8 + hash(i + 700) * 2.2, v: 0.12 + hash(i + 800) * 0.18 }));
 
@@ -247,6 +247,15 @@
         g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(1, `rgba(${rgb},${alpha.toFixed(3)})`);
         hud.fillStyle = g; hud.fillRect(0, 0, width, height);
     }
+    // A ring painted all the way round the colour wheel, turned by `spin`.
+    function wheel(x, y, r, lineWidth, spin) {
+        const n = 24;
+        hud.lineWidth = lineWidth;
+        for (let i = 0; i < n; i++) {
+            hud.strokeStyle = `hsl(${Math.round(i * 360 / n)},95%,64%)`;
+            hud.beginPath(); hud.arc(x, y, r, spin + i / n * Math.PI * 2, spin + (i + 1.08) / n * Math.PI * 2); hud.stroke();
+        }
+    }
     function rainbowFill(x, span) {
         const g = hud.createLinearGradient(x - span / 2, 0, x + span / 2, 0);
         ['#ff6b6b', '#ffb84d', '#ffe45c', '#6ee08a', '#5cc8ff', '#b78cff'].forEach((c, i) => g.addColorStop(i / 5, c));
@@ -328,16 +337,20 @@
     function drawLock() {
         const lock = run.lock, base = 14, reloading = run.misses > 0 && run.cooldown > 0;
         const s = lock ? view.project(lock.pos) : null;
-        // Grey while something hard stands between the sleigh and the target.
-        const color = lock && (lock.blocked ? '#8a93a6' : lock.phase === 'rainbow' ? `hsl(${Math.round(run.time * 900) % 360},95%,68%)` : lock.phase === 'perfect' ? '#ffd45c' : lock.phase === 'window' ? '#7cf0a0' : 'rgba(255,255,255,.75)');
+        // Grey while something hard stands between the sleigh and the target; a whole
+        // colour wheel at once in the rainbow instant.
+        const color = lock && (lock.blocked ? '#8a93a6' : lock.phase === 'perfect' || lock.phase === 'rainbow' ? '#ffd45c' : lock.phase === 'window' ? '#7cf0a0' : 'rgba(255,255,255,.75)');
         if (s && onScreen(s, 4)) {
             const r = lock.k >= 0 ? base + lock.k * 58 : base * (1 - lock.k / lock.end);
             hud.globalAlpha = reloading ? 0.4 : 1;
             hud.setLineDash([4, 4]); hud.strokeStyle = 'rgba(255,255,255,.55)'; hud.lineWidth = 1.5;
             hud.beginPath(); hud.arc(s.x, s.y, base, 0, Math.PI * 2); hud.stroke();
             hud.setLineDash([]);
-            hud.strokeStyle = color; hud.lineWidth = lock.phase === 'rainbow' ? 5 : lock.phase === 'perfect' ? 4 : 3;
-            hud.beginPath(); hud.arc(s.x, s.y, Math.max(1, r), 0, Math.PI * 2); hud.stroke();
+            if (lock.phase === 'rainbow' && !lock.blocked) wheel(s.x, s.y, Math.max(1, r), 6, run.time * 4);
+            else {
+                hud.strokeStyle = color; hud.lineWidth = lock.phase === 'perfect' ? 4 : 3;
+                hud.beginPath(); hud.arc(s.x, s.y, Math.max(1, r), 0, Math.PI * 2); hud.stroke();
+            }
             hud.globalAlpha = 1;
         } else if (lock) edgeArrow(lock.pos, color);
         if (!reloading) return;
@@ -426,6 +439,13 @@
             hud.globalAlpha = Math.max(0, p.life / p.max);
             hud.fillStyle = p.color; hud.beginPath(); hud.arc(p.x, p.y, p.r, 0, Math.PI * 2); hud.fill();
         });
+        // A rainbow hit: a colour wheel bursting outward from the target.
+        wheels.forEach(w => {
+            const s = view.project(w.at), k = w.t / WHEEL_TIME;
+            if (!s.visible) return;
+            hud.globalAlpha = 1 - k; wheel(s.x, s.y, 14 + 70 * k, 6 * (1 - k) + 1, w.t * 3);
+        });
+        hud.globalAlpha = 1;
         hud.textAlign = 'center';
         // Popups float up from where things happened, kept inside the view; one whose spot
         // is behind the camera shows in the upper middle instead.
@@ -591,6 +611,7 @@
         if (e.phase === 'rainbow') {
             popups.push({ text: t('sleighRainbow'), at: e.at, color: '#ffffff', rainbow: true, size: size + 3, lift, t: 0, max: 1.1 });
             ['#ff6b6b', '#ffe45c', '#6ee08a', '#5cc8ff', '#b78cff'].forEach(c => burst(e.at, c, 6));
+            wheels.push({ at: e.at, t: 0 });
             sound('rainbow');
         } else if (e.phase === 'perfect') { popup(t('sleighPerfect'), e.at, '#ffd45c', size, lift); sound('perfect'); }
     }
@@ -638,6 +659,7 @@
         if (heartFx && (heartFx.t += dt) > HEART_FX) heartFx = null;
         sparks.forEach(p => { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 240 * dt; });
         sparks = sparks.filter(p => p.life > 0);
+        wheels.forEach(w => { w.t += dt; }); wheels = wheels.filter(w => w.t < WHEEL_TIME);
         popups.forEach(p => { p.t += dt; }); popups = popups.filter(p => p.t < p.max);
         if (banner) { banner.t += dt; if (banner.t > banner.life) banner = null; }
         // The next stage is announced once the boss-defeated banner has had its moment.
@@ -691,7 +713,7 @@
         run = S.create(Math.floor(Math.random() * 2147483647));
         S.step(run, 0, {});
         ended = false; endedFor = 0; fireQueued = false; u = 0; v = 0; drag = null; keysHeld = false; show = 0; showUntil = -1; wasShowing = false;
-        popups = []; sparks = []; banner = null; nextBanner = null; flash = 0; whiteout = 0; quake = 0; healGlow = 0; heartFx = null;
+        popups = []; sparks = []; wheels = []; banner = null; nextBanner = null; flash = 0; whiteout = 0; quake = 0; healGlow = 0; heartFx = null;
         updateHud();
     }
     function queueFire() { if (view && shell.isPlaying() && performance.now() - startedAt > 200) fireQueued = true; }

@@ -846,7 +846,8 @@ speed), one at a time and only `RING_GAP` after the last, so rings come now and 
 and firing never conjures a new target; one out of view is marked by an arrow at the
 edge. Green delivers, gold (`PERFECT_T`) is worth half again and counts double on a
 boss, and rainbow (`RAINBOW_T`, about three times tighter, at the very moment) is worth
-double and counts triple. A present lands right on target on gold or rainbow, a touch
+double and counts triple; in that instant the ring turns into a whole colour wheel,
+and a rainbow hit bursts one outward from the target. A present lands right on target on gold or rainbow, a touch
 off on green, and well off when early, or late (`LATE`, just after the ring ran out),
 which are misses. A miss leaves the ring running but reloads for
 `MISS_COOLDOWN` per miss in a row (up to `MISS_MAX`), shown as a red arc; a hit
