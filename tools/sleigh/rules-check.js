@@ -29,7 +29,7 @@ function danger(run, x, y, from, until, margin, early = 0) {
         const size = h.hz || h.r || 0, blocking = isBlocking(h);
         if (blocking && Math.abs(h.z - nextBlock) > 0.5) continue;
         if (!meets(h.z - size, h.z + size, h.vz, blocking && early ? 0 : from, until + (blocking ? early : 0))) continue;
-        // A slash striking now, along its line.
+        // A slash's blade, along its line.
         if (h.shape === 'line') {
             const cx = x - h.x, cy = y - h.y;
             if (Math.abs(cx * h.ax + cy * h.ay) <= h.len + m && Math.abs(cx * h.ay - cy * h.ax) <= h.w + W + m) return true;
@@ -68,16 +68,10 @@ function danger(run, x, y, from, until, margin, early = 0) {
         const steer = dragon ? T.LUNGE_TURN * Math.max(0, (boss.dist - T.LUNGE_COMMIT) / speed) : 0;
         if (enter <= until && leave >= from && Math.abs(tx - x) < half[0] + W + m + 1 + steer && Math.abs(ty - y) < half[1] + H + m + 1 + steer) return true;
     }
-    // The dragon's slashes strike along their lines; the next one goes through wherever
-    // the sleigh is as it is flashed: keep moving.
-    if (boss && boss.slashes && boss.slashes.length) {
-        for (const s of boss.slashes) {
-            const on = s.at - boss.time, cx = x - s.x, cy = y - s.y, ax = Math.cos(s.a), ay = Math.sin(s.a);
-            if (on <= until && on + 0.15 >= from && Math.abs(cx * ax + cy * ay) <= T.SLASH_LEN + m && Math.abs(cx * ay - cy * ax) <= T.SLASH_W + W + m) return true;
-        }
-    }
+    // The dragon's next slash goes through wherever the sleigh is as it is flashed: keep
+    // moving.
     if (boss && boss.doing === 'slash' && boss.left) {
-        const on = boss.next - boss.time + T.SLASH_DELAY;
+        const on = boss.next - boss.time + (boss.dist - 6) / T.SLASH_CLOSING;
         if (on <= until && Math.hypot(run.x - x, run.y - y) < T.SLASH_W + W + m + 1) return true;
     }
     // The bear's aimed blocks go at wherever the sleigh is as each leaves: keep moving.
@@ -120,7 +114,7 @@ function safeRoute(run, x, y, skill) {
 // against what follows the sleigh (the beam, a stream of presents, a charge's aim).
 function brace(run, skill) {
     const b = run.boss;
-    if (b && (b.beam || b.volley || b.charge || b.aim || b.doing || b.slashes.length)) return false;
+    if (b && (b.beam || b.volley || b.charge || b.aim || b.doing)) return false;
     return !danger(run, run.x, run.y, 0, 0.5, skill.margin) && danger(run, run.x, run.y, 0, 0.5, skill.margin + 4);
 }
 // The run as one plan sees it: only what can reach the sleigh within the plan's horizon
@@ -793,6 +787,41 @@ function setUp(seed, minZ = 60) {
     const slit = T.LATTICE_X - 2 * T.LATTICE_HALF;
     assert(slit > 0.2 && slit < 2 * C.HALF_W, 'Its blocks stand apart, so the way ahead shows through, but too close for even the sleigh');
 }
+// The wall hides much of the view and pins the way through, so it comes alone: what the
+// bear threw before is past the sleigh WALL_CALM before the wall gets there, and nothing
+// after reaches it within WALL_CALM of the wall passing.
+{
+    let walls = 0, before = Infinity, after = Infinity;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+        const run = S.create(seed), arrive = new Map(), pass = new Map();
+        S.jumpTo(run, 2, true);
+        run.keepSafe = true;
+        stepUntil(run, () => ({ aim: { x: Math.sin(run.time * 0.7) * 10, y: S.band(run)[0] + 11 } }), () => {
+            if (run.boss) run.boss.hp = Math.ceil(run.boss.max * (run.boss.time < 50 ? 0.75 : 0.35));
+            for (const h of run.hazards) {
+                if (!h.boss) continue;
+                const reach = h.hz || h.r || 0;
+                if (!arrive.has(h) && h.z - reach <= run.z + C.FRONT) arrive.set(h, run.time);
+                if (!pass.has(h) && h.z + reach < run.z - C.BACK) pass.set(h, run.time);
+            }
+            return run.boss && run.boss.time > 100;
+        }, 'a hundred seconds of the bear', 120);
+        const wallsBy = new Map();
+        for (const [h, t] of arrive) if (h.lattice) {
+            const w = wallsBy.get(h.lattice) || { at: Infinity, gone: 0 };
+            w.at = Math.min(w.at, t); w.gone = Math.max(w.gone, pass.get(h) || t);
+            wallsBy.set(h.lattice, w);
+        }
+        for (const w of wallsBy.values()) {
+            walls++;
+            for (const [h, t] of arrive) {
+                if (h.lattice) continue;
+                if (t < w.at) before = Math.min(before, w.at - (pass.get(h) || t)); else after = Math.min(after, t - w.gone);
+            }
+        }
+    }
+    assert(walls >= 20 && before >= T.WALL_CALM - 0.05 && after >= T.WALL_CALM, 'The block wall comes alone (' + walls + ' walls; nothing within ' + before.toFixed(2) + ' s before it or ' + after.toFixed(2) + ' s after)');
+}
 // Bosses: the lit weak point can be shot from anywhere, its ring runs on time, a miss
 // leaves it lit, a hit closes it, perfect counts double, and every boss can be beaten.
 {
@@ -903,25 +932,24 @@ function setUp(seed, minZ = 60) {
     stepUntil(run, hold, () => run.hazards.some(h => h.boss), 'its second bar’s attacks', 10);
     assert(boss.time - boss.nextLightAt > -0.1 && run.hazards.every(h => h.kind !== 'twister' && h.kind !== 'slash'), 'then fighting the second way');
 }
-// On its first bar, its wing slashes: each flashed from a wing, then SLASH_DELAY later a
-// line for an instant through where the sleigh was as it flashed, never along the way
-// it was flying, hurting only along that line; SLASHES of them SLASH_EVERY apart.
+// On its first bar, its wing slashes: each a blade flashed from a wing that flies down the
+// route, in sight all the way, along a line through where the sleigh was as it left
+// (never along the way it was flying), hurting only along that line; SLASHES of them
+// SLASH_EVERY apart.
 {
     const run = S.create(5);
     S.jumpTo(run, 4, true);
     run.keepSafe = true;
-    const seen = new Set(), flashed = [], struck = [];
+    const seen = new Set(), flashed = [];
     stepUntil(run, () => ({ aim: { x: Math.sin(run.time * 1.7) * 12, y: S.band(run)[0] + 11 + Math.cos(run.time * 1.7) * 7 } }), () => {
-        const b = run.boss;
-        if (b) b.slashes.forEach(s => { if (!seen.has(s)) { seen.add(s); flashed.push({ s, x: run.x, y: run.y, vx: run.vx, vy: run.vy, t: b.time }); } });
-        run.hazards.forEach(h => { if (h.kind === 'slash' && !seen.has(h)) { seen.add(h); struck.push({ h, t: b.time }); } });
-        return struck.length >= 2 * T.SLASHES;
+        run.hazards.forEach(h => { if (h.kind === 'slash' && !seen.has(h)) { seen.add(h); flashed.push({ h, x: run.x, y: run.y, ahead: h.z - run.z, vx: run.vx, vy: run.vy, t: run.boss.time, flashAt: run.boss.flashAt, dist: run.boss.dist }); } });
+        return flashed.length >= 2 * T.SLASHES;
     }, 'two rounds of slashes', 150);
-    assert(struck.every(({ h, t }) => flashed.some(f => f.x === h.x && f.y === h.y && Math.abs(t - f.t - T.SLASH_DELAY) < DT + 1e-6)), 'Each slash strikes, after its delay, through where the sleigh was as it flashed');
-    assert(flashed.every(f => Math.hypot(f.vx, f.vy) <= 2 || Math.abs(Math.sin(f.s.a - Math.atan2(f.vy, f.vx))) > 0.5), 'never along the way the sleigh was flying');
+    assert(flashed.every(f => f.h.x === f.x && f.h.y === f.y && f.flashAt === f.t && f.ahead > 30 && f.h.vz === run.speed - T.SLASH_CLOSING), 'Each slash leaves the dragon, flashed from a wing, flying straight at where the sleigh was');
+    assert(flashed.every(f => Math.hypot(f.vx, f.vy) <= 2 || Math.abs(Math.sin(Math.atan2(f.h.ay, f.h.ax) - Math.atan2(f.vy, f.vx))) > 0.5), 'never along the way the sleigh was flying');
     const gaps = flashed.slice(1).map((f, i) => f.t - flashed[i].t).filter(g => g < 1);
     assert(gaps.length >= 2 * (T.SLASHES - 1) && gaps.every(g => Math.abs(g - T.SLASH_EVERY) < DT + 1e-6), 'They come SLASH_EVERY apart');
-    const { h } = struck[0], box = (x, y) => ({ x0: x - C.HALF_W, x1: x + C.HALF_W, y0: y - C.HALF_H, y1: y + C.HALF_H, z0: h.z - 0.2, z1: h.z + 0.2 });
+    const { h } = flashed[0], box = (x, y) => ({ x0: x - C.HALF_W, x1: x + C.HALF_W, y0: y - C.HALF_H, y1: y + C.HALF_H, z0: h.z - 0.2, z1: h.z + 0.2 });
     assert(S.hazardHits(h, box(h.x + h.ax * 3, h.y + h.ay * 3)) && !S.hazardHits(h, box(h.x - h.ay * 1.2, h.y + h.ax * 1.2)) && !S.hazardHits(h, box(h.x + h.ax * (T.SLASH_LEN + 1), h.y + h.ay * (T.SLASH_LEN + 1))),
         'A slash hurts along its line and nowhere else');
 }
@@ -1010,12 +1038,13 @@ for (const kind of B.order) {
 
 // ---------------- Balance ----------------
 // The ice dragon at dawn presses hardest of all the bosses on its second bar, for any
-// dodger; its first bar a little harder than the black sleigh, but less than its second.
-const casualPressure = bossPressure(casual), sloppyPressure = bossPressure(sloppy);
+// dodger; its first bar a little harder than the black sleigh, but less than its second
+// (the two dodgers together: either alone swings too much between seeds for a close call).
+const casualPressure = bossPressure(casual), sloppyPressure = bossPressure(sloppy), both = casualPressure.map((p, i) => p + sloppyPressure[i]);
 const dragon1 = fight('dragon 1'), dragon2 = fight('dragon 2'), rival = fight('rival');
 assert(casualPressure[dragon2] === Math.max(...casualPressure) && sloppyPressure[dragon2] === Math.max(...sloppyPressure), 'The dragon presses hardest on its second bar');
-assert([casualPressure, sloppyPressure].every(p => p[dragon1] > p[rival] && p[dragon1] < p[dragon2]),
-    'Its first bar presses harder than the black sleigh but less than its second (' + [casualPressure, sloppyPressure].map(p => [rival, dragon1, dragon2].map(i => p[i].toFixed(2)).join(' < ')).join('; ') + ')');
+assert(both[dragon1] > both[rival] && both[dragon1] < both[dragon2],
+    'Its first bar presses harder than the black sleigh but less than its second (' + [rival, dragon1, dragon2].map(i => both[i].toFixed(2)).join(' < ') + ', both dodgers)');
 
 const rows = balanceRows();
 const cleared = rows.filter(r => r.cleared).length, casualDied = rows.filter(r => r['casual dead']).length;

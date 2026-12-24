@@ -124,7 +124,10 @@ never repeats a trick twice in a row: aimed blocks (its eyes glow and red bracke
 close in on the flight mark, then block after block flies at where the sleigh is as
 each is thrown), a scatter of blocks, block columns followed by two rails of blocks
 right across the band (`RAILS_AFTER`), and a wall of separate blocks with three 2×2
-openings that never touch and never sit at the band's edge; the black sleigh, drawn and hitting
+openings that never touch and never sit at the band's edge; since the wall hides much
+of the view and pins the way through, it comes alone: it waits until what came before
+will be past the sleigh `WALL_CALM` before it gets there, and nothing more is thrown
+until it has; the black sleigh, drawn and hitting
 at `RIVAL_SCALE`, races over the city, its towers and smoke still standing
 (`field: 'city'`), throws coal in small handfuls several times a second (closing at
 `COAL_CLOSING`, slower than other volleys since it flies closer, at `RIVAL_DIST`), releases crows, and every few seconds lines up with a
@@ -136,9 +139,10 @@ aircraft. The ice dragon at dawn, the hardest, has two bars of health (`first`, 
 turns, never the same twice running, between ice twisters (`TWISTER_HALF` across and
 taller than the band, a few in a row, each set down near the sleigh and drifting after
 it at up to `TWISTER_DRIFT` until `TWISTER_COMMIT` away), wing slashes (`SLASHES` of
-them `SLASH_EVERY` apart, each flashed from a wing and striking `SLASH_DELAY` later,
-for an instant, as a line through where the sleigh was, never along the way it was
-flying; a faint line marks where each will strike) and a lunge (a warning with its
+them `SLASH_EVERY` apart, each a glowing blade of ice flashed from a wing that flies
+down the route in sight all the way, closing at `SLASH_CLOSING`, along a line through
+where the sleigh was as it left, never along the way it was flying; the next move
+waits for the last blade) and a lunge (a warning with its
 wings folded, then a rush at `LUNGE_SPEED`, faster than the black sleigh's charge,
 steering after the sleigh at up to `LUNGE_TURN` until `LUNGE_COMMIT` away), with a
 thin stream of icicles (`ICICLE_FIRST` a second) between and through them; a little
@@ -216,7 +220,7 @@ wall with its three separate
 openings and its aimed blocks, the nutcracker's gaps varying across the band yet
 within reach of each other at uneven intervals, soldiers too close to slip between, the black sleigh
 over the city with a few birds but no aircraft and its warned streams of presents, the
-dragon's two bars, its slashes striking where the sleigh was, its twisters and lunge
+teddy's wall coming alone, the dragon's two bars, its slashes flying at where the sleigh was, its twisters and lunge
 steering only a little and only until close, its beam swinging after the sleigh,
 throwers clinging to pines, spires, towers and masts,
 weak points, a beaten boss's attacks vanishing, rings timed the same at every stage
@@ -224,7 +228,7 @@ speed, the debug start and invincibility), that the band rises with the rooftops
 height above them is much safer (threat measured with the sleigh parked) and there is
 always a way out at human speed, that every boss can be beaten and the ice dragon
 presses hardest on its second bar (its first harder than the black sleigh but less
-than its second), and balance on six seeds: an expert bot clears the night on most, a
+than its second, the casual and sloppy dodgers taken together), and balance on six seeds: an expert bot clears the night on most, a
 casual one usually falls, sitting still never survives, and holding the button while
 dodging well delivers well under half of what timing does. It takes a minute or
 two. `--table` prints each seed's results, boss pressure, the room to

@@ -103,6 +103,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             wisp: upload(M.wisp()), beam: upload(M.beam()), shaft: upload(M.beam('#d4bdff')), ring: upload(M.ring('#bff9ff')),
             people: [0, 1, 2, 3].map(c => upload(M.personBody(c))), climbers: [0, 1, 2, 3].map(c => upload(M.personBody(c, false))),
             arms: [false, true].map(holding => [0, 1, 2, 3].map(c => upload(M.personArm(c, holding)))), twister: upload(M.twister()),
+            slash: upload(M.slash()), slashGlow: upload(M.slash('#7ff6ff')),
             ledge: upload(M.ledge()), thrownBall: upload(new Mesh().sphere(0, 0, 0, 1, '#fff3e4', 0.55, null, null, 8, 6)),
             thrownGlow: upload(new Mesh().sphere(0, 0, 0, 1, '#ffa04a', 1, null, null, 10, 7)),
             plane: upload(M.plane()), jet: upload(M.jet()), blimp: upload(M.blimp()), balloons: [0, 1, 2].map(i => upload(M.balloon(i))),
@@ -196,6 +197,8 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             else if (h.kind === 'rail') draw(stackOf(h), model([h.x - h.hx, h.y, h.z], 0, 0, -Math.PI / 2));
             else if (h.kind === 'wisp') draw(up.wisp, model([h.x, h.y, h.z], time * 4, 0, 0, h.r * (1 + Math.sin(time * 14 + h.x) * 0.08)));
             else if (h.kind === 'present') draw(rivalGift, model([h.x, h.y, h.z], h.spin + time * 7, time * 5, 0, h.hx));
+            // A slash's blade, along its line (with a glow among the see-through things).
+            else if (h.kind === 'slash') draw(up.slash, model([h.x, h.y, h.z], 0, 0, Math.atan2(h.ay, h.ax), [h.len, h.w, 1]));
         }
         let stackOf = null;
         // `hit` (1 → 0 just after a present lands): the boss flashes white, is knocked
@@ -321,9 +324,12 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             });
             // A wisp's fading trail, back along its path; a thrown snowball's orange halo,
             // so it never passes for falling snow; a twister, two funnels turning
-            // opposite ways.
+            // opposite ways; a slash's cyan glow.
             run.hazards.forEach(h => {
-                if (h.thrown) {
+                if (h.kind === 'slash') {
+                    gl.uniform1f(uni.uAlpha, 0.35 + 0.12 * Math.sin(time * 20 + h.x));
+                    draw(up.slashGlow, model([h.x, h.y, h.z + 0.05], 0, 0, Math.atan2(h.ay, h.ax), [h.len * 1.05, h.w * 2.2, 1]));
+                } else if (h.thrown) {
                     gl.uniform1f(uni.uAlpha, 0.42 + 0.12 * Math.sin(time * 6 + h.spin));
                     draw(up.thrownGlow, model([h.x, h.y, h.z], 0, 0, 0, h.r * 2.1));
                 } else if (h.kind === 'twister') {

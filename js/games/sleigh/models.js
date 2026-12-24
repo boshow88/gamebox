@@ -345,6 +345,13 @@
         if (arm !== false) box([-0.42, 0.86, -0.1], [-0.3, 1.32, 0.1], c, 0.3);
         return m;
     }
+    // The dragon's slash: a flat blade of ice facing along z, 1 either way along x and 1
+    // across (stretched to its length and thickness), pointed at the ends.
+    function slash(color) {
+        const m = new Mesh(), p = [[-1.1, 0], [-0.9, 1], [0.9, 1], [1.1, 0], [0.9, -1], [-0.9, -1]];
+        for (let i = 1; i < 5; i++) m.tri([p[0][0], p[0][1], 0], [p[i][0], p[i][1], 0], [p[i + 1][0], p[i + 1][1], 0], color || '#effdff', 1, 0, [0, 0, -1]);
+        return m;
+    }
     // The dragon's ice twister: a funnel of bands spiralling up, 1 tall (stretched to its
     // height) and about 1 across (scaled to its half-width), white and ice blue, open at
     // both ends; drawn see-through and turning.
@@ -516,7 +523,7 @@
     window.SleighModels = {
         Mesh, building, pillar, sleigh: () => sleigh(SANTA), sleighFront: () => sleigh(SANTA, false),
         birds: () => Object.fromEntries(Object.entries(BIRDS).map(([k, b]) => [k, { base: b.base, body: b.body(), wing: b.wing() }])),
-        plane, jet, balloon, blimp, snowball, coal, icicle, wisp, beam, ring, twister, personBody, personArm, PERSON_SHOULDER, ledge, heart, stack, soldier: () => nutcracker(new Mesh(), 0, false),
+        plane, jet, balloon, blimp, snowball, coal, icicle, wisp, beam, ring, twister, slash, personBody, personArm, PERSON_SHOULDER, ledge, heart, stack, soldier: () => nutcracker(new Mesh(), 0, false),
         blocks: () => TOYS.map(toyBlock),
         bosses: () => ({ snowman: snowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss() }),
         dragonWing, weakPoint, SNOW,

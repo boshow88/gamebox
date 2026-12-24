@@ -312,8 +312,8 @@
         }
         return null;
     }
-    // A `line` (the dragon's slash) is `w` thick and `len` either way from (x, y) along
-    // (ax, ay); it hits what its middle line passes within w of.
+    // A `line` (the dragon's slash, a flat blade) is `w` thick and `len` either way from
+    // (x, y) along (ax, ay); it hits what its middle line passes within w of.
     function hazardHits(h, box) {
         if (h.shape === 'sphere') return boxSphere(box, h.x, h.y, h.z, h.r);
         if (h.shape === 'line') {
@@ -516,7 +516,6 @@
         run.hazards.forEach(function (h) {
             h.z += h.vz * dt;
             if (h.thrown) { h.age += dt; var at = tossAt(h, h.age); h.x = at[0]; h.y = at[1]; }
-            if (h.life !== undefined) h.life -= dt;
             // A wisp steers after the sleigh, then flies straight once it is close; a
             // twister (`level`) the same, only across.
             if (h.homing) {
@@ -533,7 +532,7 @@
             h.passed = true;
             if (Math.max(Math.abs(h.x - run.x) - (h.hx || h.r || 0), Math.abs(h.y - run.y) - (h.hy || h.r || 0)) < 1.2) events.push({ type: 'whoosh', kind: h.kind });
         });
-        run.hazards = run.hazards.filter(function (h) { return h.z + (h.hz || h.r || 0) > cut && !(h.life <= 0); });
+        run.hazards = run.hazards.filter(function (h) { return h.z + (h.hz || h.r || 0) > cut; });
         var before = run.lock;
         run.lock = findLock(run);
         if (before && !run.lock) run.late = { pos: before.pos, until: run.time + LATE };
