@@ -132,7 +132,7 @@
     // the sleigh while it takes aim and while it burns. With
     // it come SHAFTS thinner shafts of ice (SHAFT_R) whose places are fixed when the
     // warning starts; they never move.
-    var MOUTH = [0, 3.6, -9.8], BEAM_AIM = 1.8, BEAM_BURN = 2, BEAM_AIM_SPEED = 3.2, BEAM_BURN_SPEED = 2.5, ICICLE_HALF = 0.8, SHAFTS = 5, SHAFT_R = 0.72;
+    var MOUTH = [0, 3.6, -9.8], BEAM_AIM = 1.8, BEAM_BURN = 2, BEAM_AIM_SPEED = 3.6, BEAM_BURN_SPEED = 2.9, ICICLE_HALF = 0.8, SHAFTS = 5, SHAFT_R = 0.72;
     // Icicles a second, unhurt to nearly beaten.
     var ICICLE_RATE = [54, 88];
     function shaftSpots(run, b) {
@@ -174,7 +174,7 @@
     // flying, and SLASH_LEN either way: so long its ends are never in sight. Its cut
     // lingers SLASH_LINGER where it passed (`trail` behind the blade), so crossing the
     // line just after the blade goes by hurts too.
-    var ICICLE_FIRST = [15, 24], TWISTER_HALF = 2.2, TWISTER_CLOSING = 16, TWISTER_DRIFT = 1.8, TWISTER_COMMIT = 14, TWISTER_TOP = 40;
+    var ICICLE_FIRST = [15, 24], TWISTER_HALF = 2.2, TWISTER_CLOSING = 16, TWISTER_DRIFT = 1.2, TWISTER_COMMIT = 14, TWISTER_TOP = 40;
     var SLASH_EVERY = [[1.27, 0.9], [1.73, 1.27]], SLASH_CLOSING = 38, SLASH_LEN = 120, SLASH_W = 0.28, SLASH_LINGER = 0.18;
     function slash(b, run, events) {
         var heading = Math.atan2(run.vy, run.vx), moving = Math.hypot(run.vx, run.vy) > 2, a = 0;
@@ -186,7 +186,7 @@
         var every = SLASH_EVERY[b.bar - 1];
         b.slashAt = b.time + ramp(b, every[0], every[1]) * range(b.rng, 0.7, 1.3);
     }
-    var LUNGE_SPEED = 58, LUNGE_TURN = 3.2, LUNGE_COMMIT = 18, DRAGON_HALF = [3.2, 2.6], DRAGON_MID = 1, DRAGON_BODY = [-10, 7], BAR_REST = 2.4;
+    var LUNGE_SPEED = 58, LUNGE_TURN = 4, LUNGE_COMMIT = 18, DRAGON_HALF = [3.2, 2.6], DRAGON_MID = 1, DRAGON_BODY = [-10, 7], BAR_REST = 2.4;
     function toward(v, goal, step) { return v + clamp(goal - v, -step, step); }
     function scaled(points, k) { return points.map(function (p) { return p.map(function (v) { return v * k; }); }); }
 

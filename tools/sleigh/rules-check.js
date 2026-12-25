@@ -16,9 +16,6 @@ function danger(run, x, y, from, until, margin, early = 0) {
     // When the sleigh overlaps something spanning [z0, z1] that moves at vz.
     const meets = (z0, z1, vz, a, b) => { const v = run.speed - vz; return (z1 - run.z + C.BACK) / v >= a && (z0 - run.z - C.FRONT) / v <= b; };
     for (const b of run.buildings) if (meets(b.z0, b.z1, 0, from, until) && S.heightUnder(b, x - W - m, x + W + m, b.z0, b.z1) > y - H - m) return true;
-    for (const b of run.buildings) for (const c of b.chimneys) {
-        if (c.smoke && meets(c.z - C.SMOKE_R, c.z + C.SMOKE_R, 0, from, until) && Math.abs(c.x - x) < C.SMOKE_R + W + m && y + H + m > c.top && y - H - m < c.smokeTop) return true;
-    }
     for (const p of run.pillars) if (meets(p.z - p.half, p.z + p.half, 0, from, until) && Math.abs(p.x - x) < S.pillarHalfAt(p, y - H - m) + W + m) return true;
     // Soldier rows and block walls cross the whole route: line up early with a gap in
     // the next one still to pass (only that one; the one after comes later).
@@ -213,7 +210,6 @@ function hitNow(run, box, near) {
     if (list.pillars.some(p => { const h = S.pillarHalfAt(p, box.y0); return h > 0 && box.x0 <= p.x + h && p.x - h <= box.x1 && box.z0 <= p.z + p.half && p.z - p.half <= box.z1; })) return true;
     for (const b of list.buildings) {
         if (S.heightUnder(b, box.x0, box.x1, box.z0, box.z1) > box.y0) return true;
-        if (b.chimneys.some(c => c.smoke && box.y1 > c.top && box.y0 < c.smokeTop && box.x0 <= c.x + C.SMOKE_R && c.x - C.SMOKE_R <= box.x1 && box.z0 <= c.z + C.SMOKE_R && c.z - C.SMOKE_R <= box.z1)) return true;
     }
     // A charge or lunge goes at wherever the sleigh is: left out of parked profiles.
     if (run.boss && list.noCharge && run.boss.charge) return false;
@@ -645,7 +641,8 @@ function setUp(seed, minZ = 60) {
     assert(!run.boss && !run.pillars.some(p => p.z > run.z && p.z < reach), 'No tower or mast stands in the stretch ahead');
     assert(!chimneys(run).some(c => c.smoke && c.z > run.z && c.z < reach) && !run.throwers.some(t => !t.thrown && t.z < reach), 'and no smoke or thrower waits there');
 }
-// Smoking chimneys: never get a ring, and their smoke hurts all the way up the band.
+// Smoking chimneys: never get a ring, and their smoke, all the way up the band, clouds
+// the view for a moment but never costs health.
 {
     const run = S.create(12);
     run.stage = 1;
@@ -655,14 +652,20 @@ function setUp(seed, minZ = 60) {
     run.buildings = run.buildings.filter(bd => bd === smoky.building || bd.z1 < smoky.z - 40 || bd.z0 > smoky.z + 6);
     const top = S.band(run)[1];
     arrive(run, smoky.x, top); run.invuln = 0; run.hp = C.HP;
-    let ringed = false, hurt = null;
-    for (let i = 0; i < 60 * 20 && smoky.z > run.z - 2 && !hurt; i++) {
+    let ringed = false, hurt = null, smoked = 0, hazy = 0;
+    for (let i = 0; i < 60 * 20 && smoky.z > run.z - 2; i++) {
+        run.hazards = [];
         const ev = S.step(run, DT, { aim: { x: smoky.x, y: top } });
         if (run.lock && run.lock.ref === smoky) ringed = true;
-        hurt = ev.find(e => e.type === 'hit');
+        hurt = hurt || ev.find(e => e.type === 'hit');
+        smoked += ev.filter(e => e.type === 'smoke').length;
+        hazy = Math.max(hazy, run.haze);
     }
     assert(!ringed, 'A smoking chimney never gets a ring');
-    assert(hurt && hurt.kind === 'smoke' && run.hp === C.HP - C.DAMAGE.smoke, 'Its smoke hurts even at the top of the band');
+    assert(!hurt && run.hp === C.HP, 'Its smoke costs no health, even at the top of the band');
+    assert(smoked === 1 && hazy === C.SMOKE_HAZE, 'but clouds the view as the sleigh flies in');
+    for (let i = 0; i < 60 * C.SMOKE_HAZE + 5; i++) { run.hazards = []; S.step(run, DT, { aim: { x: smoky.x - 6, y: top } }); }
+    assert.equal(run.haze, 0, 'for a moment after it leaves');
 }
 // Health, damage and death: a bar that knocks take by what did it, bigger things more,
 // a typical knock a little under a third of it; a heart gives some back.

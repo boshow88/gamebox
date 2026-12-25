@@ -1028,12 +1028,13 @@ boss at the end of each district. Survive to dawn.
   button down misses nearly every ring.
 - A **grey ring** means a building, tower, spire, mast or giant pine (or the
   dragon's burning beam) is in the way, and a present thrown then is stopped.
-- Smoking chimneys get no ring, and their **smoke hurts**.
+- Smoking chimneys get no ring. Their smoke does no harm, but flying through it
+  **clouds your view** for a moment.
 
 ### Health
 
 - A **health bar** of 100. Anything you hit costs health by what it is — small things
-  (a tossed snowball, a sparrow, smoke) about 20, birds and icicles in the
+  (a tossed snowball, a sparrow) about 20, birds and icicles in the
   middle, big things (balloons, soldiers, towers, aircraft) up to about 40 — so a
   typical knock takes a little under a third. Later bosses hit no harder; they
   are only harder to dodge.

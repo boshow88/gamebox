@@ -30,7 +30,8 @@
  * twisters, which steer after the sleigh until they are close (`homing`, twisters only
  * across), and tossed snowballs, which rise and hang in place. Flying things spread over the
  * whole band, leaning toward the top where no rooftop threatens, so no height is a
- * haven. Smoking chimneys get no ring and their smoke column hurts to fly through.
+ * haven. Smoking chimneys get no ring, and flying through their smoke column clouds the
+ * view for a moment (`haze`) without costing health.
  */
 (function (root) {
     'use strict';
@@ -53,10 +54,11 @@
     // typical one a little under a third of the bar (as if it held three and a half);
     // later bosses hit no harder, they are only harder to dodge. A floating heart gives
     // back HEAL.
-    var HP = 100, HEAL = 30, DAMAGE = { tossed: 20, sparrow: 22, smoke: 22, crow: 25, coal: 25, present: 25, icicle: 27, wisp: 27, goose: 27, slash: 27,
+    var HP = 100, HEAL = 30, DAMAGE = { tossed: 20, sparrow: 22, crow: 25, coal: 25, present: 25, icicle: 27, wisp: 27, goose: 27, slash: 27,
         owl: 30, block: 30, snowball: 33, stack: 33, rail: 33, soldier: 33, twister: 33, balloon: 33, roof: 33, dragon: 35, plane: 38, blimp: 40, pillar: 40, rival: 40, jet: 43 };
     function damageOf(kind, thing) { return thing && thing.thrown ? DAMAGE.tossed : DAMAGE[kind] || 30; }
-    var CHIMNEY = 0.55, CHIMNEY_H = 1.4, SMOKE_R = 1.2;
+    // Smoke clouds the view for SMOKE_HAZE seconds after the sleigh leaves it.
+    var CHIMNEY = 0.55, CHIMNEY_H = 1.4, SMOKE_R = 1.2, SMOKE_HAZE = 1.1;
     // A chimney's ring runs on time, the same as a boss weak point's (bosses.js):
     // it starts LEAD seconds before the sleigh is PERFECT_DZ short of it, whatever the
     // speed, on chimneys within RING_SIDE across of the sleigh (in view), and then only
@@ -329,7 +331,7 @@
     function create(seed) {
         var run = { seed: seed >>> 0, rng: mulberry32(seed), time: 0, z: 0, speed: STAGES[0].speed, over: false, dead: false, cleared: false,
             stage: 0, phase: 'travel', phaseTime: 0, endAt: 0, boss: null, bossTime: 0, lift: STAGES[0].lift,
-            x: 0, y: 14, vx: 0, vy: 0, tx: 0, ty: 14, bounce: 0, stun: 0, invuln: 0, cooldown: 0, reload: 0, misses: 0, hp: HP,
+            x: 0, y: 14, vx: 0, vy: 0, tx: 0, ty: 14, bounce: 0, stun: 0, invuln: 0, haze: 0, cooldown: 0, reload: 0, misses: 0, hp: HP,
             score: 0, delivered: 0, perfect: 0, rainbow: 0, bossesDown: 0, hits: 0, shots: 0, flown: 0,
             built: 20, nextGate: 0, lock: null, late: null, shownUntil: 0, ringAt: 3, nextGift: 0, aimRng: mulberry32((seed ^ 0x5bd1e995) >>> 0),
             buildings: [], pillars: [], decor: [], throwers: [], gifts: [], hearts: [], hazards: [], spawnAt: {}, heartAt: [] };
@@ -591,22 +593,30 @@
         run.buildings.forEach(function (b) { under = Math.max(under, heightUnder(b, box.x0, box.x1, box.z0, box.z1)); });
         if (under > box.y0) collide(run, 'roof', events);
         if (run.pillars.some(function (p) { var h = pillarHalfAt(p, box.y0); return h > 0 && overlap(box.x0, box.x1, p.x - h, p.x + h) && overlap(box.z0, box.z1, p.z - h, p.z + h); })) collide(run, 'pillar', events);
+        // Smoke only clouds the view: entering it says so, and the haze lasts SMOKE_HAZE
+        // after leaving.
+        run.haze = Math.max(0, run.haze - dt);
         if (run.buildings.some(function (b) {
             return b.chimneys.some(function (c) { return c.smoke && box.y1 > c.top && box.y0 < c.smokeTop && overlap(box.x0, box.x1, c.x - SMOKE_R, c.x + SMOKE_R) && overlap(box.z0, box.z1, c.z - SMOKE_R, c.z + SMOKE_R); });
-        })) collide(run, 'smoke', events);
+        })) {
+            if (!run.haze) events.push({ type: 'smoke' });
+            run.haze = SMOKE_HAZE;
+        }
         var struck = run.hazards.find(function (h) { return hazardHits(h, box); });
         if (struck) collide(run, struck.kind, events, struck);
         if (run.boss && Bosses.hitsSleigh(run.boss, box)) collide(run, run.boss.kind, events);
         return events;
     }
-    // Start a fresh run at another stage, or at its boss, on a later bar of its health
-    // if it has more than one (a debugging aid). The ground ahead is cleared so the new
-    // district builds from here.
+    // Start a fresh run at another stage, or at its boss (a starting point the player has
+    // reached), on a later bar of its health if it has more than one (a debugging aid).
+    // The ground ahead is cleared so the new district builds from here. A boss start
+    // skips the district's flight, and with it the hearts it would have brought (they
+    // would otherwise all come at once).
     function jumpTo(run, stage, boss, bar) {
         run.stage = stage; run.speed = STAGES[stage].speed; run.lift = STAGES[stage].lift; run.bar = bar || 1;
         run.y = run.ty = 14 + run.lift;
         startStage(run);
-        if (boss) run.phaseTime = TRAVEL - 0.5;
+        if (boss) { run.phaseTime = TRAVEL - 0.5; run.heartAt = []; }
         run.buildings = []; run.pillars = []; run.decor = []; run.throwers = []; run.hazards = []; run.hearts = []; run.lock = null;
         run.built = run.z + 20; run.nextGate = run.built; run.ringAt = run.time + 3;
     }
@@ -619,7 +629,7 @@
     var api = { create: create, step: step, progress: progress, jumpTo: jumpTo, band: band, untilPerfect: untilPerfect, heightUnder: heightUnder, pillarHalfAt: pillarHalfAt, surfaceBelow: surfaceBelow,
         roofAt: roofAt, muzzle: muzzle, hazardHits: hazardHits, blockedAt: blockedAt, tossAt: tossAt, deliveryPoints: deliveryPoints, secondPoints: secondPoints, bossPoints: bossPoints, stageScale: stageScale, stages: STAGES,
         constants: { TRAVEL: TRAVEL, X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, DRIFT: DRIFT, ACCEL: ACCEL, HALF_W: HALF_W, HALF_H: HALF_H, BACK: BACK, FRONT: FRONT, HP: HP, HEAL: HEAL, DAMAGE: DAMAGE,
-            COOLDOWN: COOLDOWN, MISS_COOLDOWN: MISS_COOLDOWN, MISS_MAX: MISS_MAX, CHIMNEY: CHIMNEY, CHIMNEY_H: CHIMNEY_H, SMOKE_R: SMOKE_R,
+            COOLDOWN: COOLDOWN, MISS_COOLDOWN: MISS_COOLDOWN, MISS_MAX: MISS_MAX, CHIMNEY: CHIMNEY, CHIMNEY_H: CHIMNEY_H, SMOKE_R: SMOKE_R, SMOKE_HAZE: SMOKE_HAZE,
             LEAD: LEAD, THROW_AT: THROW_AT, THROW_RISE: THROW_RISE, THROW_HANG: THROW_HANG, THROW_SPREAD: THROW_SPREAD, SHOWN: SHOWN, PERFECT_DZ: PERFECT_DZ, RING_SIDE: RING_SIDE, RING_GAP: RING_GAP, AHEAD: AHEAD } };
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.SleighWorld = api;

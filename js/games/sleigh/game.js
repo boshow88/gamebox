@@ -352,9 +352,6 @@
         run.buildings.forEach(b => {
             const roof = S.heightUnder(b, x - hw, x + hw, b.z0, b.z1);
             if (roof > y - hh) mark([x, roof, Math.max(b.z0, run.z + K.FRONT)], 2, when(b.z0, b.z1, 0));
-            b.chimneys.forEach(c => {
-                if (c.smoke && Math.abs(c.x - x) < K.SMOKE_R + hw && y + hh > c.top && y - hh < c.smokeTop) mark([c.x, y, c.z], K.SMOKE_R, when(c.z - K.SMOKE_R, c.z + K.SMOKE_R, 0));
-            });
         });
     }
     function onScreen(s, pad) { return s.visible && s.x > pad && s.x < width - pad && s.y > pad && s.y < height - pad; }
@@ -486,9 +483,33 @@
         hud.fillStyle = bossHit > 0 ? '#ffb3a8' : '#ff6b5a'; rr(hud, x + jolt, y + 16 * k, w * life, 8 * k, 4 * k); hud.fill();
         if (more) { hud.fillStyle = '#8ff3ff'; rr(hud, x + jolt, y + 26 * k, w, 3 * k, 1.5 * k); hud.fill(); }
     }
+    // The sleigh and its reindeer as gl.js draws them: bobbing, dropped DEER_DROP in first
+    // person, pitched as they climb or dive and rolled as they turn. Returns where a
+    // point of the model (relative to the sleigh) is in the world.
+    function bob() { return reduced ? 0 : Math.sin(run.time * 4) * 0.08; }
+    function onSleigh(p) {
+        const pitch = -run.vy * 0.025, roll = -run.vx * 0.035, cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr = Math.sin(roll);
+        const x = p[0] * cr - p[1] * sr, y = p[0] * sr + p[1] * cr;
+        return [run.x + x, run.y + bob() - (show < 0.3 ? DEER_DROP : 0) + y * cp - p[2] * sp, run.z + y * sp + p[2] * cp];
+    }
+    // Flying through smoke clouds the view for a moment: grey puffs drifting over the
+    // world, thinning as the haze clears. The marks drawn after them stay readable.
+    function drawHaze() {
+        const k = run.haze / K.SMOKE_HAZE;
+        if (!(k > 0)) return;
+        const r = Math.max(width, height) * 0.42;
+        for (let i = 0; i < 6; i++) {
+            const a = i / 6 * Math.PI * 2 + run.time * 0.4, x = width / 2 + Math.cos(a) * width * 0.22, y = height / 2 + Math.sin(a) * height * 0.2;
+            const g = hud.createRadialGradient(x, y, 0, x, y, r);
+            g.addColorStop(0, `rgba(138,134,148,${(0.28 * k).toFixed(3)})`); g.addColorStop(1, 'rgba(138,134,148,0)');
+            hud.fillStyle = g; hud.fillRect(0, 0, width, height);
+        }
+    }
     function drawHud() {
         hud.clearRect(0, 0, width, height);
-        const nose = view.project([run.x, run.y + 0.85 - (show < 0.3 ? DEER_DROP : 0), run.z + 3.7]);
+        if (show < 0.3) drawHaze();
+        // The reindeer's red nose glows where the nose is.
+        const nose = view.project(onSleigh([0, 0.85, 3.7]));
         if (nose.visible) {
             const g = hud.createRadialGradient(nose.x, nose.y, 1, nose.x, nose.y, 14);
             g.addColorStop(0, 'rgba(255,80,80,.85)'); g.addColorStop(1, 'rgba(255,80,80,0)');
@@ -562,7 +583,7 @@
         const pal = palette();
         drawSky(pal);
         view.render({ run, time: run.time, fog: pal.horizon.map(n => n / 255), ambient: [0.4 + pal.dawn * 0.2, 0.44 + pal.dawn * 0.12, 0.58],
-            blink: run.invuln > 0 && !run.over && Math.floor(run.time * 14) % 2 === 1, bob: reduced ? 0 : Math.sin(run.time * 4) * 0.08,
+            blink: run.invuln > 0 && !run.over && Math.floor(run.time * 14) % 2 === 1, bob: bob(),
             firstPerson: show < 0.3, deerDrop: DEER_DROP, spotlight: 0.4 * smooth(0.3, 1, show), bossHit: reduced ? 0 : bossJolt * bossHit / BOSS_HIT });
         drawHud();
     }
@@ -626,6 +647,8 @@
         else if (name === 'blocked') { A.noise(0.14, { volume: 0.12, filter: { type: 'lowpass', freq: 600 } }); A.tone(120, 0.12, { type: 'square', slideTo: 60, volume: 0.05, filter: { type: 'lowpass', freq: 500 } }); }
         else if (name === 'hit') { A.noise(0.42, { volume: 0.2, filter: { type: 'lowpass', freq: 2500, to: 150 } }); A.tone(110, 0.35, { type: 'sawtooth', slideTo: 40, volume: 0.12, filter: { type: 'lowpass', freq: 800 } }); later(40, () => A.tone(880, 0.12, { type: 'square', slideTo: 440, volume: 0.03 })); }
         else if (name === 'dead') A.tone(440, 1, { type: 'sawtooth', slideTo: 90, volume: 0.07, filter: { type: 'lowpass', freq: 1500, to: 300 } });
+        // Into smoke: a soft, muffled rush.
+        else if (name === 'smoke') A.noise(0.6, { volume: 0.07, attack: 0.1, filter: { type: 'lowpass', freq: 700, to: 250 } });
         else if (name === 'whoosh') {
             // Something just flew past close by; not straight after a knock, and not a flurry.
             if (run.time - whooshAt < 0.25 || run.invuln > 0) return;
@@ -725,6 +748,7 @@
             if (e.heal) { healGlow = HEAL_GLOW; heartFx = { t: 0, gain: true }; }
         }
         else if (e.type === 'hit') { flash = FLASH; quake = QUAKE; heartFx = { t: 0, gain: false }; hpHold = 0.35; sound('hit'); }
+        else if (e.type === 'smoke') sound('smoke');
         else if (e.type === 'charge') { banner = { text: t('sleighCharge'), color: '#ff8a7a', t: 0, life: 1.2 }; sound('charge'); }
         else if (e.type === 'aim') sound('aim');
         else if (e.type === 'beam') { banner = { text: t('sleighBeam'), color: '#8ff3ff', t: 0, life: 1.4 }; sound('beam'); }

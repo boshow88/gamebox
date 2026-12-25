@@ -18,7 +18,7 @@ tools/sleigh/rules-check.js  Rules, bosses, survival and balance with bots (Node
 as almost a point (`HALF_W`, `HALF_H`) and the camera sits right there, so whatever
 crosses the middle of the view hits and nothing else does; everything that can hurt
 has a real size of its own. Anything that will hit within `THREAT_AHEAD` seconds if the sleigh holds
-course gets red corners (birds, aircraft, boss attacks, towers, smoke, roofs), so
+course gets red corners (birds, aircraft, boss attacks, towers, roofs), so
 the hitbox never has to be guessed; model sizes match their collision shapes, and
 where they differ the collision is the smaller. Walls meant to be flown around
 rather than through (soldiers shoulder to shoulder, the teddy's block wall) leave
@@ -61,7 +61,7 @@ so taller buildings do not squeeze the room to fly; in the city and downtown it 
 if the ground fell away, under blocks tall enough to read as high-rises. Nothing makes one height a
 haven: flying things spread evenly over the whole band and a little past its edges
 (each by its own reach, `airX` / `airY`, and boss volleys likewise, with more pieces
-to match), smoke columns, giant pines, spires and towers reach its top. Parked without
+to match), giant pines, spires and towers reach its top. Parked without
 dodging, the sleigh is hit about as often at any height above the roofs (the floor,
 skimming them, is the worst) and at the band's sides as in its middle, leaving out
 what is aimed at it; the check prints both profiles, and `--stages` how often a sleigh
@@ -113,8 +113,9 @@ and its lunge drift a little after the sleigh, and its wisps steer after it, all
 until close, then go straight on; its beam swings after the sleigh, slower than the
 sleigh can fly; tossed snowballs rise, hang and fall in place, on a path fixed as
 they leave the hand. Pillars and boss
-volleys always leave a way through, and smoking chimneys get no ring but their smoke
-hurts. A beaten boss takes everything it threw down with it, nothing can hurt the
+volleys always leave a way through, and smoking chimneys get no ring; their smoke,
+right up the band, costs no health but clouds the view (grey puffs over the world,
+under the marks) while the sleigh is in it and for `SMOKE_HAZE` after. A beaten boss takes everything it threw down with it, nothing can hurt the
 sleigh for `SHOWN` seconds while the camera looks back at Santa, and the stretch it
 flies meanwhile and a little beyond is cleared of towers, masts, smoke and throwers
 (`clearAhead`), so nothing lies in wait when the view comes back. Each boss has its own
@@ -240,7 +241,7 @@ The check covers the rules
 until close, steering, rings now and then for chimneys coming into range in view and
 shootable from anywhere, presents stopped by towers and the burning beam but not by
 other attacks, longer reloads after misses, scoring by district, smoke up
-the whole band, health by what hit and death, snowballs tossed in place and hanging
+the whole band clouding the view without harm, health by what hit and death, snowballs tossed in place and hanging
 when the sleigh arrives, the stretch after a beaten boss cleared, the teddy's block
 wall with its three separate
 openings and its aimed blocks, the nutcracker's gaps varying across the band yet
