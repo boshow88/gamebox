@@ -1007,7 +1007,8 @@ everything in the sky**, **deliver presents down chimneys** on time, and beat th
 boss at the end of each district. Survive to dawn.
 
 Each night opens with a look at Santa's sleigh and reindeer before the view swings
-into his seat; nothing can hurt you meanwhile, and a click, tap or Space skips it.
+into his seat; the sleigh sets off only then (it cannot be steered before), and a
+click, tap or Space skips the look.
 
 ### Controls
 

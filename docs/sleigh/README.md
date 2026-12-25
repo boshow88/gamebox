@@ -37,10 +37,12 @@ sure hand has it gone in seconds. At a
 district's end and when the night is over the camera swings out to show Santa, from
 the first of a few viewpoints with a clear line to him, with a little fill light on
 the sleigh, then returns (the results wait for it). Every night opens out there too:
-the start screen shows Santa, and from take-off the camera holds on him, then swings
-into his seat (`intro` in the simulation, `INTRO` seconds in all, the sleigh unhurt
-and the district's clock waiting, so a boss start's boss arrives after it); a click,
-tap or throw key skips to the swing (`skipIntro`). The sleigh flies forward on its own; the player
+the start screen shows Santa, and from take-off the camera drifts in on him for
+`OPEN_HOLD`, then swings into his seat. The opening is a pure animation (`opening` in
+`game.js`): the simulation does not step and the sleigh cannot be steered, so
+nobody can sneak it somewhere unseen; it flies only once the view is in his seat
+(the picture's own clock, `clock()`, keeps the bob and the stars going meanwhile). A
+click, tap or throw key skips to the swing. The sleigh flies forward on its own; the player
 steers it like a stick (`input.steer`): it flies toward the pointer, faster the
 further from the middle, and keys or a touch drag do the same. The mouse counts
 anywhere on the page, measured against the stage (past its edge is full

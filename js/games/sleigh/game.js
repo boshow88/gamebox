@@ -195,10 +195,14 @@
     // lower in this view so its head and antlers peek in at the bottom instead of filling
     // the middle. At a district's end and when the night is over the camera swings out to
     // look back at Santa (`show` 0 → 1, over SWING seconds), then returns. A night opens
-    // out there too (the start screen shows it) and swings into his seat (`opening`,
-    // world INTRO); a click, tap or key that would throw skips to the swing.
-    const DEER_DROP = 3.05, SWING = 0.625;
-    let eye = [0, 0, 0], show = 0, showUntil = -1, wasShowing = false, opening = false;
+    // out there too (the start screen shows it): a pure animation (`opening`), drifting
+    // in on Santa for OPEN_HOLD then swinging into his seat, while the world waits and
+    // the sleigh cannot be steered; only then does it fly. A click, tap or key that would
+    // throw skips to the swing. `lead` keeps the picture's clock (`clock`) running
+    // through it.
+    const DEER_DROP = 3.05, SWING = 0.625, OPEN_HOLD = 2.4;
+    let eye = [0, 0, 0], show = 0, showUntil = -1, wasShowing = false, opening = false, openT = 0, lead = 0;
+    function clock() { return run.time + lead; }
     function mix3(a, b, k) { return a.map((n, i) => n + (b[i] - n) * k); }
     // Where the swing-out camera may sit, relative to the sleigh, best first: the first
     // with a clear line to Santa (no roof, tower, smoke or flying thing in between) wins.
@@ -223,10 +227,10 @@
         });
     }
     function camera() {
-        const k = smooth(0, 1, show);
+        const k = smooth(0, 1, show), far = opening ? 1 + 0.3 * smooth(0, 1, 1 - openT / OPEN_HOLD) : 1;
         // A knock shakes the view for a moment.
         const s = reduced ? 0 : 0.35 * quake / QUAKE, jolt = [Math.sin(run.time * 91) * s, Math.cos(run.time * 77) * s, 0];
-        eye = mix3([run.x, run.y + 0.1, run.z - 1.2], [run.x + showView[0], run.y + showView[1], run.z + showView[2]], k).map((n, i) => n + jolt[i]);
+        eye = mix3([run.x, run.y + 0.1, run.z - 1.2], [run.x + showView[0] * far, run.y + showView[1] * far, run.z + showView[2] * far], k).map((n, i) => n + jolt[i]);
         view.camera(eye, mix3([run.x, run.y, run.z + 30], santa(), k));
     }
 
@@ -244,7 +248,7 @@
         sky.fillStyle = css(pal.horizon); sky.fillRect(0, horizon, width, height - horizon);
         sky.fillStyle = '#fdf6df';
         SKY_STARS.forEach(s => {
-            sky.globalAlpha = (1 - pal.dawn) * (reduced ? 0.8 : 0.55 + 0.45 * Math.sin(run.time * 2 + s.ph));
+            sky.globalAlpha = (1 - pal.dawn) * (reduced ? 0.8 : 0.55 + 0.45 * Math.sin(clock() * 2 + s.ph));
             const x = ((s.x * width - run.x * 3) % width + width) % width;
             sky.fillRect(x, s.y * horizon, s.r * 1.6, s.r * 1.6);
         });
@@ -530,7 +534,7 @@
     // The sleigh and its reindeer as gl.js draws them: bobbing, dropped DEER_DROP in first
     // person, pitched as they climb or dive and rolled as they turn. Returns where a
     // point of the model (relative to the sleigh) is in the world.
-    function bob() { return reduced ? 0 : Math.sin(run.time * 4) * 0.08; }
+    function bob() { return reduced ? 0 : Math.sin(clock() * 4) * 0.08; }
     function onSleigh(p) {
         const pitch = -run.vy * 0.025, roll = -run.vx * 0.035, cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr = Math.sin(roll);
         const x = p[0] * cr - p[1] * sr, y = p[0] * sr + p[1] * cr;
@@ -627,7 +631,7 @@
         camera();
         const pal = palette();
         drawSky(pal);
-        view.render({ run, time: run.time, fog: pal.horizon.map(n => n / 255), ambient: [0.4 + pal.dawn * 0.2, 0.44 + pal.dawn * 0.12, 0.58],
+        view.render({ run, time: clock(), fog: pal.horizon.map(n => n / 255), ambient: [0.4 + pal.dawn * 0.2, 0.44 + pal.dawn * 0.12, 0.58],
             blink: run.invuln > 0 && !run.over && Math.floor(run.time * 14) % 2 === 1, bob: bob(),
             firstPerson: show < 0.3, deerDrop: DEER_DROP, spotlight: 0.4 * smooth(0.3, 1, show), bossHit: reduced ? 0 : bossJolt * bossHit / BOSS_HIT });
         drawHud();
@@ -820,12 +824,14 @@
             nextBanner = null;
             sound('stage');
         }
-        // Swing out to Santa at a district's end and once the night is over.
-        if (opening && run.time >= showUntil) opening = false;
-        const showing = run.over || run.phase === 'clear' || run.time < showUntil;
-        if (showing && !wasShowing) pickShowView();
-        wasShowing = showing;
-        show = clamp(show + (showing ? 1 : -1) * dt / SWING, 0, 1);
+        // Swing out to Santa at a district's end and once the night is over (the opening
+        // runs its own).
+        if (!opening) {
+            const showing = run.over || run.phase === 'clear' || run.time < showUntil;
+            if (showing && !wasShowing) pickShowView();
+            wasShowing = showing;
+            show = clamp(show + (showing ? 1 : -1) * dt / SWING, 0, 1);
+        }
         FLAKES.forEach(f => {
             f.y += f.v * dt; f.x -= (0.03 + run.vx * 0.004) * dt;
             if (f.y > 1) { f.y = -0.02; f.x = Math.random(); }
@@ -839,6 +845,13 @@
 
     // ---------------- Loop + input ----------------
     function update(dt) {
+        if (opening) {
+            openT += dt; lead += dt;
+            stepEffects(dt);
+            show = openT < OPEN_HOLD ? 1 : Math.max(0, 1 - (openT - OPEN_HOLD) / SWING);
+            if (!show) { opening = false; wasShowing = false; }
+            return;
+        }
         const kb = shell.keyboard;
         const dx = (kb.isDown('ArrowRight', 'd', 'D') ? 1 : 0) - (kb.isDown('ArrowLeft', 'a', 'A') ? 1 : 0);
         const dy = (kb.isDown('ArrowUp', 'w', 'W') ? 1 : 0) - (kb.isDown('ArrowDown', 's', 'S') ? 1 : 0);
@@ -861,14 +874,14 @@
         run = S.create(Math.floor(Math.random() * 2147483647));
         S.step(run, 0, {});
         ended = false; endedFor = 0; fireQueued = false; u = 0; v = 0; drag = null; keysHeld = false;
-        show = 1; showUntil = Infinity; wasShowing = true; opening = false; pickShowView();
+        show = 1; showUntil = -1; wasShowing = true; opening = false; openT = 0; lead = 0; pickShowView();
         popups = []; sparks = []; wheels = []; banner = null; nextBanner = null; flash = 0; whiteout = 0; quake = 0; healGlow = 0; heartFx = null;
         bossHit = 0; bossJolt = 0; barTrail = 1; barHold = 0; barFill = 1; hpTrail = 1; hpHold = 0; selfHit = 0; selfGlint = 0; taught = 0;
         updateHud();
     }
     function queueFire() {
         if (!view || !shell.isPlaying() || performance.now() - startedAt <= 200) return;
-        if (opening && run.time < showUntil) { showUntil = run.time; S.skipIntro(run, SWING); opening = false; return; }
+        if (opening) { openT = Math.max(openT, OPEN_HOLD); return; }
         fireQueued = true;
     }
     function relabelSound() {
@@ -933,9 +946,9 @@
         startedAt = performance.now();
         runFrom = Math.min(startFrom, unlocked());
         const p = POINTS[runFrom];
-        if (runFrom) S.jumpTo(run, p.stage, p.boss);
-        S.intro(run); pickShowView();
-        show = 1; wasShowing = true; opening = true; showUntil = run.time + K.INTRO - SWING;
+        if (runFrom) { S.jumpTo(run, p.stage, p.boss); S.step(run, 0, {}); updateHud(); }
+        pickShowView();
+        show = 1; showUntil = -1; wasShowing = true; opening = true; openT = 0;
         // A boss start is announced by the boss itself as it arrives.
         if (!p.boss) { banner = { text: tx('sleighStages')[run.stage], color: '#eaf2ff', t: 0, life: 2.6 }; sound('stage'); }
     }
