@@ -1016,8 +1016,8 @@ boss at the end of each district. Survive to dawn.
   diamond**; the reindeer below it is only scenery. The diamond turns red while
   something is about to hit, bursts when something does and glints when something
   just misses.
-- You never aim at a ring: a click or tap **anywhere** throws. Your first few rings
-  say so underneath until you have thrown a few presents well.
+- You never aim at a ring: a click or tap **anywhere** throws. Each night's rings say
+  so underneath until you have thrown three presents well.
 - **Touch**: **drag anywhere** to steer (relative, so your finger never hides the
   view); a **quick tap** throws, and a **second finger** throws at once while the
   first steers. Phones play **full screen**, with a pause button in the corner.

@@ -859,7 +859,7 @@
         S.step(run, 0, {});
         ended = false; endedFor = 0; fireQueued = false; u = 0; v = 0; drag = null; keysHeld = false; show = 0; showUntil = -1; wasShowing = false;
         popups = []; sparks = []; wheels = []; banner = null; nextBanner = null; flash = 0; whiteout = 0; quake = 0; healGlow = 0; heartFx = null;
-        bossHit = 0; bossJolt = 0; barTrail = 1; barHold = 0; barFill = 1; hpTrail = 1; hpHold = 0; selfHit = 0; selfGlint = 0;
+        bossHit = 0; bossJolt = 0; barTrail = 1; barHold = 0; barFill = 1; hpTrail = 1; hpHold = 0; selfHit = 0; selfGlint = 0; taught = 0;
         updateHud();
     }
     function queueFire() { if (view && shell.isPlaying() && performance.now() - startedAt > 200) fireQueued = true; }
@@ -868,11 +868,12 @@
         label.textContent = t(muted ? 'soundOff' : 'soundOn');
         btn.replaceChildren(AC.icon(muted ? 'volume-x' : 'volume-2'), label); btn.setAttribute('aria-pressed', String(!muted));
     }
-    // Presents this device has thrown well, kept with the prefs up to TAUGHT: until then
-    // the rings say that a click or tap anywhere throws.
+    // Presents thrown well this night, up to TAUGHT: until then the rings say that a click
+    // or tap anywhere throws. Every night, so a returning player who has forgotten is
+    // reminded too; a sure hand has it gone in seconds.
     const TAUGHT = 3;
-    let taught = Number(AC.prefs.get(GAME_ID).taught) || 0;
-    function learn() { if (taught < TAUGHT) AC.prefs.set(GAME_ID, { taught: ++taught }); }
+    let taught = 0;
+    function learn() { if (taught < TAUGHT) taught++; }
     // Where the night starts: any point already reached, in the order they come: each
     // district, then its boss (POINTS). The REACHED record (kept and synced beside the
     // bests) counts them up to the furthest reached, and 11 once the dragon falls (dawn),

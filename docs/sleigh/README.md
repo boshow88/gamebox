@@ -29,9 +29,10 @@ size of the hit box marks the sleigh's place at the middle of the view
 (`drawSelf`). The diamond answers what happens to the sleigh, so players learn that
 it alone is what gets hit: red and beating while something is about to hit (whatever
 has red corners), a red burst when something does, a white glint when something just
-misses. Players also took the rings for things to click on, so until a device has
-thrown `TAUGHT` presents well, each ring says under it that a click (or tap) anywhere
-throws (kept with the game's prefs as `taught`). At a
+misses. Players also took the rings for things to click on, so every night, until
+`TAUGHT` presents have been thrown well, each ring says under it that a click (or
+tap) anywhere throws: a returning player who has forgotten is reminded too, and a
+sure hand has it gone in seconds. At a
 district's end and when the night is over the camera swings out to show Santa, from
 the first of a few viewpoints with a clear line to him, with a little fill light on
 the sleigh, then returns (the results wait for it). The sleigh flies forward on its own; the player
