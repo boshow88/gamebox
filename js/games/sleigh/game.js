@@ -47,18 +47,19 @@
         sleighVolley: 'Presents incoming!',
         sleighNoGl: 'This browser cannot show 3D graphics, so Sleigh Express cannot run here.',
         sleighCanvasLabel: 'Sleigh Express play field',
-        sleighHelp1Html: 'The sleigh flies toward the pointer; keep it in the middle to hold course. On a phone, drag to steer and tap anywhere to throw (with another finger while steering); on a keyboard, <kbd>WASD</kbd>. The coral diamond in the middle is you: only what crosses it hits (the reindeer is scenery). The frame in the lower right shows where you are in the sky.',
-        sleighHelp2Html: 'Now and then a ring closes on a chimney ahead. Shoot while it is <strong>green</strong> to deliver, on <strong>gold</strong> for a perfect, or in the instant it flashes <strong>rainbow</strong> for a bullseye. Shoot too early and the next present takes longer. A grey ring means a building or tower is in the way.',
-        sleighHelp3Html: 'Anything you hit costs health, bigger things more; a floating heart gives some back. Anything about to hit you gets red corners.',
-        sleighHelp4Html: 'At the end of each district something big stands in the way. Shoot its glowing weak spots the same way until it falls.',
-        sleighHelp5Html: 'Time in the air, deliveries and beaten bosses all score, more in each later district. Any district or boss you have reached, you can start from next time, but a night started partway through is not counted as your best.',
+        sleighHelp1Html: 'The sleigh flies where you point (drag on a phone, <kbd>WASD</kbd> on a keyboard). <strong>The diamond in the middle is you</strong>: only what touches it hits.',
+        sleighHelp2Html: 'When a ring closes in, <strong>no need to aim: click or tap anywhere</strong>. Green delivers, gold is perfect, rainbow a bullseye; too early and the next present is slow. Grey means something is in the way.',
+        sleighHelp3Html: 'Bumps cost health; hearts give some back. At the end of each district, hit the boss’s glowing weak spots the same way.',
+        sleighHelp4Html: 'Any district or boss you have reached becomes a starting point (a night started there is not counted as your best).',
+        sleighHelp5Html: '<kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>M</kbd> mute',
+        sleighClickAnywhere: 'Click anywhere',
+        sleighTapAnywhere: 'Tap anywhere',
         sleighFrom: 'Start from',
         sleighRestartFrom: 'Restart from',
         sleighFromPrev: 'Earlier starting point',
         sleighFromNext: 'Later starting point',
         sleighNotBestNote: 'Starting partway through is not counted as your best',
         sleighNotBestHtml: name => `Started from ${name} · not counted as your best`,
-        sleighHelp6Html: '<kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>M</kbd> mute',
     });
     Object.assign(AC.i18n.STRINGS.zh, {
         sleighName: '雪橇快遞',
@@ -89,18 +90,19 @@
         sleighVolley: '小心禮物！',
         sleighNoGl: '這個瀏覽器無法顯示 3D 畫面，所以沒辦法玩雪橇快遞。',
         sleighCanvasLabel: '雪橇快遞遊戲畫面',
-        sleighHelp1Html: '游標指向哪裡，雪橇就往哪裡飛；放在畫面中央就保持不動。手機用拖動轉向、點畫面射出（轉向時用另一指點），鍵盤用 <kbd>WASD</kbd>。畫面中央的珊瑚色菱形就是你，只有碰到它的東西才會撞到你（麋鹿只是裝飾）。右下角的小框顯示你在天空中的位置。',
-        sleighHelp2Html: '前方的煙囪不時會出現縮小的圈：<strong>綠色</strong>時射出就能送達，<strong>金色</strong>時是正中，閃<strong>彩虹</strong>的一瞬間是神準。太早射的話，下一份禮物要等比較久。圈變灰色代表中間有建築或高塔擋著。',
-        sleighHelp3Html: '撞到東西會扣血，越大的東西扣越多；空中的愛心能補回一些。快撞上的東西會被紅色角框標出來。',
-        sleighHelp4Html: '每個地區的盡頭都有大傢伙擋路。用同樣的方式射它身上發光的弱點，直到打倒它。',
-        sleighHelp5Html: '飛行時間、送禮和打倒大傢伙都會得分，越後面的地區越多。抵達過的地區和大傢伙，下次都能直接從那裡出發，但從中途出發的成績不計入最佳。',
+        sleighHelp1Html: '游標指向哪，雪橇就往哪飛（手機用拖的，鍵盤用 <kbd>WASD</kbd>）。<strong>中央的菱形就是你</strong>，只有碰到它才算撞到。',
+        sleighHelp2Html: '圈出現時<strong>不用瞄準，點畫面任何地方</strong>就會丟出禮物：綠色送達、金色正中、彩虹神準；太早丟要等比較久，灰色代表被擋住。',
+        sleighHelp3Html: '撞到東西會扣血，愛心能補回來。每區盡頭的大傢伙，一樣丟它發光的弱點。',
+        sleighHelp4Html: '到過的地區和大傢伙會變成出發點（從中途出發不計入最佳）。',
+        sleighHelp5Html: '<kbd>P</kbd> 暫停 · <kbd>R</kbd> 重新開始 · <kbd>M</kbd> 靜音',
+        sleighClickAnywhere: '點任何地方',
+        sleighTapAnywhere: '點畫面任何地方',
         sleighFrom: '從哪裡出發',
         sleighRestartFrom: '重新開始時從哪裡出發',
         sleighFromPrev: '前一個出發點',
         sleighFromNext: '下一個出發點',
         sleighNotBestNote: '從中途出發不計入最佳',
         sleighNotBestHtml: name => `從${name}出發 · 不計入最佳`,
-        sleighHelp6Html: '<kbd>P</kbd> 暫停 · <kbd>R</kbd> 重新開始 · <kbd>M</kbd> 靜音',
     });
     const t = AC.i18n.t;
     const tx = key => AC.i18n.STRINGS[AC.i18n.locale === 'zh' ? 'zh' : 'en'][key];
@@ -128,6 +130,11 @@
     const FLASH = 0.6, QUAKE = 0.45, HEAL_GLOW = 0.8, HEART_FX = 0.6, WHEEL_TIME = 0.6, BOSS_HIT = 0.28, BAR_FILL = 1.1;
     let popups = [], sparks = [], wheels = [], banner = null, nextBanner = null, flash = 0, whiteout = 0, quake = 0, healGlow = 0, heartFx = null;
     let bossHit = 0, bossJolt = 0, barTrail = 1, barHold = 0, barFill = 1, hpTrail = 1, hpHold = 0;
+    // The sleigh's mark answers what happens to it, so players learn that it alone is
+    // what gets hit: red while something is about to hit (`threatened`), a red burst for
+    // SELF_HIT when something does, a white glint for SELF_GLINT when something just misses.
+    const SELF_HIT = 0.5, SELF_GLINT = 0.3;
+    let selfHit = 0, selfGlint = 0, threatened = false;
     const SKY_STARS = Array.from({ length: 80 }, (_, i) => ({ x: hash(i), y: hash(i + 99) * 0.6, r: hash(i + 7) < 0.15 ? 1.5 : 0.8, ph: hash(i + 3) * 6 }));
     // Falling snow: small, soft and faint, so it never passes for a thrown snowball
     // (those wear a warm halo).
@@ -319,9 +326,11 @@
     function drawThreats() {
         const x = run.x, y = run.y, hw = K.HALF_W, hh = K.HALF_H;
         const when = (z0, z1, vz) => { const v = run.speed - vz; return (z1 - run.z + K.BACK) / v < 0 ? Infinity : Math.max(0, (z0 - run.z - K.FRONT) / v); };
+        threatened = false;
         const mark = (p, size, t) => {
             const s = view.project(p);
             if (!s.visible || t > THREAT_AHEAD) return;
+            threatened = true;
             const edge = view.project([p[0] + size, p[1], p[2]]), r = clamp(Math.abs(edge.x - s.x), 9, 140) + 5;
             hud.globalAlpha = clamp(1.15 - t / THREAT_AHEAD, 0.3, 1);
             corners(s.x, s.y, r, '#ff4a3d');
@@ -387,6 +396,15 @@
                 hud.beginPath(); hud.arc(s.x, s.y, Math.max(1, r), 0, Math.PI * 2); hud.stroke();
             }
             hud.globalAlpha = 1;
+            // Until a few presents have gone (TAUGHT), new players are told under the ring
+            // that a click or tap anywhere throws: there is no need to aim at it.
+            if (taught < TAUGHT && !lock.blocked) {
+                const size = Math.round(13 * ui()), text = t(coarse ? 'sleighTapAnywhere' : 'sleighClickAnywhere');
+                hud.font = `800 ${size}px system-ui, "Noto Sans TC", sans-serif`; hud.textAlign = 'center';
+                const half = hud.measureText(text).width / 2 + 6, x = clamp(s.x, half, width - half), y = Math.min(s.y + base + size + 8, height - 8);
+                hud.lineWidth = 4; hud.strokeStyle = 'rgba(8,10,24,.75)'; hud.strokeText(text, x, y);
+                hud.fillStyle = lock.phase === 'early' ? '#eaf2ff' : color; hud.fillText(text, x, y);
+            }
         } else if (lock) edgeArrow(lock.pos, color);
         if (!reloading) return;
         const at = s && onScreen(s, 4) ? s : view.project(sleighPoint());
@@ -444,15 +462,27 @@
     }
     // Where the sleigh is, and so where things hit it: a small coral diamond the size of
     // its hit box, on its line MARK_AHEAD along like the other marks (the middle of the
-    // view). The reindeer below it is only scenery.
+    // view). The reindeer below it is only scenery. It answers what happens to the sleigh:
+    // red and beating while something is about to hit, a red burst when something does,
+    // a white glint when something just misses.
     function drawSelf() {
         const s = view.project([run.x, run.y, run.z + MARK_AHEAD]), e = view.project([run.x + K.HALF_W, run.y, run.z + MARK_AHEAD]);
         if (!s.visible) return;
-        const r = clamp(Math.abs(e.x - s.x) * 1.6, 6, 14);
-        const diamond = () => { hud.beginPath(); hud.moveTo(s.x, s.y - r); hud.lineTo(s.x + r, s.y); hud.lineTo(s.x, s.y + r); hud.lineTo(s.x - r, s.y); hud.closePath(); };
-        hud.lineWidth = 4; hud.strokeStyle = 'rgba(8,10,24,.55)'; diamond(); hud.stroke();
-        hud.lineWidth = 2; hud.strokeStyle = 'rgba(255,120,110,.95)'; diamond(); hud.stroke();
-        hud.fillStyle = '#ffe0da'; hud.beginPath(); hud.arc(s.x, s.y, 1.8, 0, Math.PI * 2); hud.fill();
+        const base = clamp(Math.abs(e.x - s.x) * 1.6, 6, 14), hit = selfHit / SELF_HIT, glint = selfGlint / SELF_GLINT;
+        const r = base * (threatened ? 1.12 + 0.12 * Math.sin(run.time * 18) : 1) * (1 + 0.3 * glint);
+        const diamond = d => { hud.beginPath(); hud.moveTo(s.x, s.y - d); hud.lineTo(s.x + d, s.y); hud.lineTo(s.x, s.y + d); hud.lineTo(s.x - d, s.y); hud.closePath(); };
+        if (hit) {
+            hud.globalAlpha = hit;
+            hud.fillStyle = 'rgba(255,60,50,.55)'; diamond(base * 1.15); hud.fill();
+            hud.lineWidth = 2.5; hud.strokeStyle = '#ff5a4a'; diamond(base * (1.2 + 2.4 * (1 - hit))); hud.stroke();
+            hud.globalAlpha = 1;
+        }
+        if (threatened && !hit && !glint) { hud.fillStyle = 'rgba(255,59,48,.35)'; diamond(r); hud.fill(); }
+        hud.lineWidth = 4; hud.strokeStyle = 'rgba(8,10,24,.55)'; diamond(r); hud.stroke();
+        hud.lineWidth = threatened || hit ? 2.6 : 2;
+        hud.strokeStyle = glint ? '#ffffff' : threatened || hit ? '#ff3b30' : 'rgba(255,120,110,.95)';
+        diamond(r); hud.stroke();
+        hud.fillStyle = glint ? '#ffffff' : '#ffe0da'; hud.beginPath(); hud.arc(s.x, s.y, 1.8, 0, Math.PI * 2); hud.fill();
     }
     function corners(x, y, g, color) {
         hud.strokeStyle = color; hud.lineWidth = 3;
@@ -719,7 +749,7 @@
     // Just ahead of the sleigh, in view from the first-person seat.
     function sleighPoint() { return [run.x, run.y + 0.6, run.z + 10]; }
     function handle(e) {
-        if (e.type === 'shoot') sound(e.miss ? 'miss' : 'shoot');
+        if (e.type === 'shoot') { sound(e.miss ? 'miss' : 'shoot'); if (!e.miss) learn(); }
         else if (e.type === 'deliver') {
             popup('+' + e.points, e.at, '#ffffff', 20, 12);
             graded(e, 15, 36);
@@ -735,7 +765,7 @@
             burst(e.at, '#ffd77a', 14 + 8 * e.damage); sound('bossHit', e);
             // The harder the hit, the harder the boss reels.
             bossHit = BOSS_HIT; bossJolt = e.damage / 2; barHold = 0.35; quake = Math.max(quake, 0.08 * e.damage);
-        } else if (e.type === 'whoosh') sound('whoosh');
+        } else if (e.type === 'whoosh') { sound('whoosh'); if (!selfHit) selfGlint = SELF_GLINT; }
         else if (e.type === 'throw') sound('throw', e);
         else if (e.type === 'dead') sound('dead');
         else if (e.type === 'bossDown') {
@@ -760,7 +790,7 @@
             popup(e.heal ? t('sleighHeal') : '+' + e.points, e.at, '#ff8aa0', e.heal ? 22 : 17, 10); burst(e.at, '#ff8aa0', 22); sound('heart');
             if (e.heal) { healGlow = HEAL_GLOW; heartFx = { t: 0, gain: true }; }
         }
-        else if (e.type === 'hit') { flash = FLASH; quake = QUAKE; heartFx = { t: 0, gain: false }; hpHold = 0.35; sound('hit'); }
+        else if (e.type === 'hit') { flash = FLASH; quake = QUAKE; heartFx = { t: 0, gain: false }; hpHold = 0.35; selfHit = SELF_HIT; selfGlint = 0; sound('hit'); }
         else if (e.type === 'smoke') sound('smoke');
         else if (e.type === 'charge') { banner = { text: t('sleighCharge'), color: '#ff8a7a', t: 0, life: 1.2 }; sound('charge'); }
         else if (e.type === 'aim') sound('aim');
@@ -769,6 +799,7 @@
     }
     function stepEffects(dt) {
         flash = Math.max(0, flash - dt); whiteout = Math.max(0, whiteout - dt); quake = Math.max(0, quake - dt); healGlow = Math.max(0, healGlow - dt);
+        selfHit = Math.max(0, selfHit - dt); selfGlint = Math.max(0, selfGlint - dt);
         if (heartFx && (heartFx.t += dt) > HEART_FX) heartFx = null;
         const health = run.hp / K.HP;
         if ((hpHold -= dt) <= 0 || hpTrail < health) hpTrail = Math.max(health, hpTrail - dt * 0.8);
@@ -828,7 +859,7 @@
         S.step(run, 0, {});
         ended = false; endedFor = 0; fireQueued = false; u = 0; v = 0; drag = null; keysHeld = false; show = 0; showUntil = -1; wasShowing = false;
         popups = []; sparks = []; wheels = []; banner = null; nextBanner = null; flash = 0; whiteout = 0; quake = 0; healGlow = 0; heartFx = null;
-        bossHit = 0; bossJolt = 0; barTrail = 1; barHold = 0; barFill = 1; hpTrail = 1; hpHold = 0;
+        bossHit = 0; bossJolt = 0; barTrail = 1; barHold = 0; barFill = 1; hpTrail = 1; hpHold = 0; selfHit = 0; selfGlint = 0;
         updateHud();
     }
     function queueFire() { if (view && shell.isPlaying() && performance.now() - startedAt > 200) fireQueued = true; }
@@ -837,6 +868,11 @@
         label.textContent = t(muted ? 'soundOff' : 'soundOn');
         btn.replaceChildren(AC.icon(muted ? 'volume-x' : 'volume-2'), label); btn.setAttribute('aria-pressed', String(!muted));
     }
+    // Presents this device has thrown well, kept with the prefs up to TAUGHT: until then
+    // the rings say that a click or tap anywhere throws.
+    const TAUGHT = 3;
+    let taught = Number(AC.prefs.get(GAME_ID).taught) || 0;
+    function learn() { if (taught < TAUGHT) AC.prefs.set(GAME_ID, { taught: ++taught }); }
     // Where the night starts: any point already reached, in the order they come: each
     // district, then its boss (POINTS). The REACHED record (kept and synced beside the
     // bests) counts them up to the furthest reached, and 11 once the dragon falls (dawn),
