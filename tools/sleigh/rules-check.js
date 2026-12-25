@@ -760,6 +760,22 @@ function setUp(seed, minZ = 60) {
     assert(ev.some(e => e.type === 'boss' && e.kind === 'rival') && run.stage === 3, 'Jumping to the fourth boss starts the black sleigh');
     assert(near(run.lift, S.stages[3].lift), 'The band rises to the new district');
 }
+// A later start (a district, or the black sleigh over the city) has nothing tall in the
+// first START_CLEAR seconds of the route, so the player has a moment to take hold; the
+// district's pines, spires, towers and masts come soon after.
+{
+    let soon = 0, runs = 0;
+    for (const [stage, boss] of [[1, false], [2, false], [3, false], [4, false], [3, true]]) for (let seed = 1; seed <= 40; seed++) {
+        const run = S.create(seed);
+        S.step(run, DT, {});
+        S.jumpTo(run, stage, boss);
+        S.step(run, DT, parked(run));
+        const ahead = run.pillars.map(p => (p.z - p.half - run.z) / run.speed);
+        assert(ahead.every(t => t > C.START_CLEAR), S.stages[stage].id + (boss ? '’s boss' : '') + ', seed ' + seed + ': nothing tall in the first ' + C.START_CLEAR + ' s of a later start');
+        runs++; if (ahead.some(t => t < C.START_CLEAR + 1.5)) soon++;
+    }
+    assert(soon > runs * 0.8, 'and the district’s tall things come soon after (' + soon + ' of ' + runs + ')');
+}
 // The black sleigh fights over the city: buildings and towers stay, and a few birds
 // come, far fewer than in flight, but no aircraft, and no chimney gets a ring. The
 // other bosses fight over open snow.

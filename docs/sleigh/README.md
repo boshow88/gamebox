@@ -207,9 +207,13 @@ into the canvas alpha too, so they show as themselves over the sky canvas. Three
 flight mark, lock ring, edge glow and map, warnings, popups). Model sizes match the
 collision shapes in the simulation. The player's rules are in the page's How to play.
 
-The simulation keeps two debugging aids for the checks (the page has none): `jumpTo`
-starts a run at any stage or boss, or straight at the dragon's second bar, and
-`run.god` makes the sleigh invincible (hits still knock, but cost no health).
+`jumpTo` starts a run at any stage or boss: the page uses it for the starting points,
+the checks also straight at the dragon's second bar. A later start builds its district
+afresh with nothing tall (pines, spires, towers, masts) in the first `START_CLEAR`
+seconds of the route, as after a beaten boss, so a pillar never stands right in front
+of a player who has only just taken hold. The simulation also keeps `run.god` for the
+checks (the page has none), which makes the sleigh invincible (hits still knock, but
+cost no health).
 
 The game is released. Its best scores (id `sleigh`) sync like any arcade game's;
 test scores from before they synced, under `sleigh-dev`, stay on the device
@@ -283,6 +287,3 @@ more (`--seeds=N`), on just the fights in question (`--only=`, the dragon's bars
 night that follows): compare them over `--nights=48` or so, and look at `--falls`
 rather than at the average alone, since health won back in the early districts weighs
 most.
-
-In the browser every night starts from the beginning; later stages and bosses are
-reached through `jumpTo` in the checks.
