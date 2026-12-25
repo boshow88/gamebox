@@ -1113,12 +1113,18 @@ records** shows how far you have got (the last district passed or boss beaten).
 Reaching dawn opens a **second, harder night**, chosen beside the starting point (while
 paused, the choice applies when you restart). It is **all bosses**, one after another
 until dawn, each over one of the districts: no chimneys, so every present goes at a
-boss. Each beaten boss drops a **heart** ahead, and you get a few calm seconds before
-the next arrives. Every boss reached becomes a starting point.
+boss. After each beaten boss a **heart** flies along ahead of you with a ring of its
+own: throw at it like a present, and it heals by the ring (green 20, gold 30, rainbow
+45; points instead at full health). Too early misses and the ring starts again; the
+heart waits for you, and the next boss only arrives a moment after you take it. Every
+boss reached becomes a starting point.
 
 First comes the **Frost Bird** over the countryside: it flings fans of ice feathers
 along a line through where you are (flat, standing or slanted), now and then dives at
 you after a screech, and keeps a light rain of ice crystals falling across the sky.
+Over the forest village a winged **gingerbread man** hops about, sending little
+gingerbread men weaving towards you, gumdrops that burst into a ring of candies (the
+middle stays clear), or candy canes that swing out to both sides and back in at you.
 The second night keeps its own Best, progress and starting points. Watch the sky over
 the countryside on the first night.
 

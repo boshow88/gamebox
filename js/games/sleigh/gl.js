@@ -114,7 +114,8 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             thrownGlow: upload(new Mesh().sphere(0, 0, 0, 1, '#ffc58a', 1, null, null, 10, 7)),
             plane: upload(M.plane()), jet: upload(M.jet()), blimp: upload(M.blimp()), balloons: [0, 1, 2].map(i => upload(M.balloon(i))),
             snowball: upload(M.snowball()), coal: upload(M.coal()), icicle: upload(M.icicle()), soldier: upload(M.soldier()), heart: upload(M.heart()),
-            wing: upload(M.dragonWing()), birdWing: upload(M.birdWing()), feather: upload(M.iceFeather()), crystal: upload(M.iceCrystal()), weakOn: upload(M.weakPoint('#ffd54a', 1)), weakOff: upload(M.weakPoint('#3a3f55', 0.2)),
+            wing: upload(M.dragonWing()), birdWing: upload(M.birdWing()), feather: upload(M.iceFeather()), crystal: upload(M.iceCrystal()),
+            cuteWing: upload(M.cuteWing()), gingerling: upload(M.gingerling()), cane: upload(M.candyCane()), gumdrops: M.gumdrops().map(upload), candies: M.candies().map(upload), weakOn: upload(M.weakPoint('#ffd54a', 1)), weakOff: upload(M.weakPoint('#3a3f55', 0.2)),
             eye: upload(M.weakPoint('#ff2a2a', 1)), blocks: M.blocks().map(upload),
         };
         Object.keys(birds).forEach(k => { up[k] = { base: birds[k].base, body: upload(birds[k].body), wing: upload(birds[k].wing) }; });
@@ -196,6 +197,10 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                 }
             }
             else if (h.kind === 'feather') draw(up.feather, model([h.x, h.y, h.z], 0, 0, h.spin, 1));
+            else if (h.kind === 'gingerling') draw(up.gingerling, model([h.x, h.y - 0.4, h.z], Math.sin(time * 3 + h.ph) * 0.4, 0, Math.sin(time * 9 + h.ph) * 0.25, 1));
+            else if (h.kind === 'gumdrop') draw(up.gumdrops[h.tint || 0], model([h.x, h.y, h.z], time * 2, Math.sin(time * 3) * 0.3, 0, h.r));
+            else if (h.kind === 'candy') draw(up.candies[h.tint || 0], model([h.x, h.y, h.z], h.spin + time * 6, 0, time * 4, h.r / 0.5));
+            else if (h.kind === 'cane') draw(up.cane, model([h.x, h.y, h.z], 0, 0, h.spin * time * 9, 0.75));
             else if (h.kind === 'crystal') draw(up.crystal, model([h.x, h.y, h.z], h.spin + time * 3, time * 2, 0, 1.1));
             else if (h.kind === 'coal') draw(up.coal, model([h.x, h.y, h.z], h.spin + time * 4, time * 3, 0, h.r));
             else if (h.kind === 'icicle') draw(up.icicle, model([h.x, h.y, h.z], 0, 0, time * 2, [h.hx / 0.5, h.hy / 0.5, 1]));
@@ -230,6 +235,11 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                     gl.uniform1f(uni.uFlash, lit ? Math.max(flash, 0.85 * swing) : flash);
                     draw(up.wing, model([x + s * 2, y + 1, z], -s * fold, 0, s * (flap - (lit ? 1.1 * swing : 0)), s > 0 ? 1 : [-1, 1, 1]));
                 });
+            }
+            if (b.kind === 'gingerbread') {
+                // Little wings, fluttering fast.
+                const flap = Math.sin(time * 16) * 0.35;
+                [1, -1].forEach(s => draw(up.cuteWing, model([x + s * 2.0, y + 3.4, z + 1.0], 0, 0, s * (0.45 + flap), s > 0 ? 1.6 : [-1.6, 1.6, 1.6])));
             }
             if (b.kind === 'icebird') {
                 // Diving, it folds its wings back; otherwise slow, strong beats.
@@ -296,6 +306,12 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                 draw(arm, model([t.x + shoulder[0], t.y + hop + shoulder[1], t.z + shoulder[2]], 0, pitch, roll));
             });
             run.hearts.forEach(h => draw(up.heart, model([h.x, h.y + Math.sin(time * 3 + h.x) * 0.25, h.z], time * 2)));
+            // The heart a beaten boss leaves, keeping pace ahead, a little larger and brighter.
+            if (run.mend) {
+                gl.uniform1f(uni.uGlow, 0.35);
+                draw(up.heart, model([run.mend.x, run.mend.y + Math.sin(time * 3) * 0.2, run.mend.z], time * 1.5, 0, 0, 1.3));
+                gl.uniform1f(uni.uGlow, 0);
+            }
             stackOf = cached(stacks, run.hazards.filter(h => h.kind === 'stack' || h.kind === 'rail'), h => M.stack(h.kind === 'rail' ? { seed: h.seed, hy: h.hx } : h));
             // While the camera shows Santa, whatever sits right on the sleigh (what hit it)
             // is left out so it does not hide him.

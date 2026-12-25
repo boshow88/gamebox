@@ -219,6 +219,43 @@
         }
         events.push({ type: 'throw', what: 'feathers' });
     }
+    // The second night's gingerbread man, over the forest village, fluttering about on
+    // little wings with a hop. In turn, with calm spells between (GINGER_CALM): MINIS
+    // little gingerbread men on little wings, each swaying across and up and down about a
+    // line near where the sleigh is (MINI_SWAY), closing at MINI_CLOSING; GUMDROPS gumdrops
+    // one after another, each flung at where the sleigh is and bursting GUMDROP_POP short
+    // of it into a ring of GUMDROP_CANDIES candies flying out (GUMDROP_SPREAD), so the spot
+    // it was flung at is the one the ring leaves clear; or CANES pairs of candy canes,
+    // thrown out wide from both hands and curving back like boomerangs to cross by where
+    // the sleigh was.
+    var GINGER_DIST = 44, GINGER_CALM = [1.8, 1.2];
+    var MINIS = 5, MINI_R = 0.8, MINI_CLOSING = 20, MINI_SWAY = [4.5, 2.4, 2.8];
+    var GUMDROPS = 4, GUMDROP_R = 1.3, GUMDROP_CLOSING = 26, GUMDROP_POP = 14, GUMDROP_CANDIES = 10, GUMDROP_SPREAD = 10, CANDY_R = 0.5;
+    var CANES = 3, CANE_R = 0.7, CANE_CLOSING = 24, CANE_OUT = 14;
+    function gingerlings(b, run, events) {
+        for (var i = 0; i < MINIS; i++) {
+            var cx = clamp(run.x + range(b.rng, -6, 6), -X_MAX, X_MAX), cy = clamp(run.y + range(b.rng, -4, 4), lo(run), hi(run)), ph = b.rng() * 6.28;
+            run.hazards.push({ kind: 'gingerling', shape: 'sphere', x: cx + MINI_SWAY[0] * Math.sin(ph), y: cy + MINI_SWAY[1] * Math.cos(ph), z: b.z - 4 - i * 3, vz: run.speed - MINI_CLOSING, r: MINI_R,
+                weave: true, cx: cx, cy: cy, wx: MINI_SWAY[0], wy: MINI_SWAY[1], freq: MINI_SWAY[2], ph: ph, age: 0, aimed: true, spin: ph });
+        }
+        events.push({ type: 'throw', what: 'gingerlings' });
+    }
+    function gumdrop(b, run, events) {
+        var from = [b.x, b.y, b.z - 3], t = (from[2] - run.z) / GUMDROP_CLOSING, tx = clamp(run.x, -X_MAX, X_MAX), ty = clamp(run.y, lo(run), hi(run));
+        run.hazards.push({ kind: 'gumdrop', shape: 'sphere', x: from[0], y: from[1], z: from[2], vz: run.speed - GUMDROP_CLOSING, r: GUMDROP_R, glide: true, vx: (tx - from[0]) / t, vy: (ty - from[1]) / t,
+            aimed: true, tint: Math.floor(b.rng() * 4), pop: { at: GUMDROP_POP, n: GUMDROP_CANDIES, speed: GUMDROP_SPREAD, r: CANDY_R, turn: b.rng() * 6.28 } });
+        events.push({ type: 'throw', what: 'gumdrop' });
+    }
+    function canes(b, run, events) {
+        [-1, 1].forEach(function (s) {
+            var from = [b.x + s * 5, b.y + 1, b.z - 3], t = (from[2] - run.z) / CANE_CLOSING;
+            var tx = clamp(run.x, -X_MAX, X_MAX) - s * range(b.rng, 0.5, 2.5), ty = clamp(run.y + range(b.rng, -2, 2), lo(run), hi(run));
+            var vx = s * CANE_OUT, vy = range(b.rng, 2, 5);
+            run.hazards.push({ kind: 'cane', shape: 'sphere', x: from[0], y: from[1], z: from[2], vz: run.speed - CANE_CLOSING, r: CANE_R, glide: true,
+                vx: vx, vy: vy, ax: 2 * (tx - from[0] - vx * t) / (t * t), ay: 2 * (ty - from[1] - vy * t) / (t * t), aimed: true, spin: s });
+        });
+        events.push({ type: 'throw', what: 'canes' });
+    }
     function iceCrystal(b, run) {
         var out = CRYSTAL_R + 0.5, tx = range(b.rng, -X_MAX - out, X_MAX + out), ty = range(b.rng, lo(run) - out, hi(run) + out);
         var x = tx + range(b.rng, -4, 4), y = hi(run) + 5, z = b.z - 6, t = (z - run.z) / RAIN_CLOSING;
@@ -227,6 +264,29 @@
     function scaled(points, k) { return points.map(function (p) { return p.map(function (v) { return v * k; }); }); }
 
     var KINDS = {
+        // The second night's gingerbread man (see GINGER_DIST .. CANE_OUT).
+        gingerbread: {
+            hp: 22, dist: GINGER_DIST,
+            weak: [[0, 5.6, -1.2], [-6.4, 1.2, -0.9], [6.4, 1.2, -0.9], [0, -0.6, -1.1]],
+            move: function (b, run, dt) {
+                var k = Math.min(1, 3 * dt);
+                b.x += (10 * Math.sin(b.time * 0.6) - b.x) * (dt ? k : 1);
+                b.y += (lo(run) + 10 + 2.5 * Math.abs(Math.sin(b.time * 1.7)) - b.y) * (dt ? k : 1);
+            },
+            step: function (b, run, dt, events) {
+                var calm = ramp(b, GINGER_CALM[0], GINGER_CALM[1]);
+                if (b.doing && b.time >= b.next) {
+                    if (b.doing === 'gumdrops') gumdrop(b, run, events); else canes(b, run, events);
+                    if (--b.left) b.next = b.time + (b.doing === 'gumdrops' ? 0.5 : 0.75); else { b.doing = null; b.nextAt = b.time + calm; }
+                }
+                if (!b.doing && b.time >= b.nextAt) {
+                    var moves = ['minis', 'gumdrops', 'canes'].filter(function (m) { return m !== b.last; }), pick = moves[Math.floor(b.rng() * moves.length)];
+                    b.last = pick;
+                    if (pick === 'minis') { gingerlings(b, run, events); b.nextAt = b.time + calm + 1; }
+                    else { b.doing = pick; b.left = pick === 'gumdrops' ? GUMDROPS : CANES; b.next = b.time + 0.3; }
+                }
+            },
+        },
         // The second night's first boss (see BIRD_DIST .. RAIN_RATE).
         icebird: {
             hp: 20, dist: BIRD_DIST, field: 'city',
@@ -600,6 +660,9 @@
             SHAFTS: SHAFTS, SHAFT_R: SHAFT_R, RIVAL_SCALE: RIVAL_SCALE, RIVAL_HALF: RIVAL_HALF, RIVAL_DIST: RIVAL_DIST, CHARGE_SPEED: CHARGE_SPEED, PRESENT_SPEED: PRESENT_SPEED,
             TWISTER_HALF: TWISTER_HALF, TWISTER_DRIFT: TWISTER_DRIFT, TWISTER_COMMIT: TWISTER_COMMIT, TWISTER_TOP: TWISTER_TOP, CALM: CALM, SLASH_EVERY: SLASH_EVERY, SLASH_CLOSING: SLASH_CLOSING, SLASH_LEN: SLASH_LEN, SLASH_W: SLASH_W, SLASH_NEAR: SLASH_NEAR, SLASH_LINGER: SLASH_LINGER, WALL_CALM: WALL_CALM,
             LUNGE_SPEED: LUNGE_SPEED, LUNGE_TURN: LUNGE_TURN, LUNGE_COMMIT: LUNGE_COMMIT, DRAGON_HALF: DRAGON_HALF, DRAGON_MID: DRAGON_MID, DRAGON_BODY: DRAGON_BODY, BAR_REST: BAR_REST, ICICLE_RATE: ICICLE_RATE, ICICLE_FIRST: ICICLE_FIRST,
+            GINGER_DIST: GINGER_DIST, GINGER_CALM: GINGER_CALM, MINIS: MINIS, MINI_R: MINI_R, MINI_CLOSING: MINI_CLOSING, MINI_SWAY: MINI_SWAY,
+            GUMDROPS: GUMDROPS, GUMDROP_R: GUMDROP_R, GUMDROP_CLOSING: GUMDROP_CLOSING, GUMDROP_POP: GUMDROP_POP, GUMDROP_CANDIES: GUMDROP_CANDIES, GUMDROP_SPREAD: GUMDROP_SPREAD, CANDY_R: CANDY_R,
+            CANES: CANES, CANE_R: CANE_R, CANE_CLOSING: CANE_CLOSING, CANE_OUT: CANE_OUT,
             BIRD_SCALE: BIRD_SCALE, BIRD_DIST: BIRD_DIST, BIRD_CALM: BIRD_CALM, FANS: FANS, FAN_EVERY: FAN_EVERY, FAN_FEATHERS: FAN_FEATHERS, FAN_GAP: FAN_GAP, FAN_CLOSING: FAN_CLOSING, FEATHER_R: FEATHER_R,
             DIVE_SPEED: DIVE_SPEED, DIVE_TURN: DIVE_TURN, DIVE_COMMIT: DIVE_COMMIT, BIRD_HALF: BIRD_HALF, BIRD_MID: BIRD_MID, BIRD_BODY: BIRD_BODY, RAIN_RATE: RAIN_RATE, RAIN_CLOSING: RAIN_CLOSING, CRYSTAL_R: CRYSTAL_R,
             LATTICE_X: LATTICE_X, LATTICE_Y: LATTICE_Y, LATTICE_HALF: LATTICE_HALF, LATTICE_NX: LATTICE_NX, LATTICE_NY: LATTICE_NY, OPENINGS: OPENINGS.length } };

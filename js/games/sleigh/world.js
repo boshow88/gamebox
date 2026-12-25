@@ -54,7 +54,7 @@
     // typical one a little under a third of the bar (as if it held three and a half);
     // later bosses hit no harder, they are only harder to dodge. A floating heart gives
     // back HEAL.
-    var HP = 100, HEAL = 30, DAMAGE = { tossed: 20, sparrow: 22, crystal: 22, crow: 25, coal: 25, present: 25, feather: 25, icicle: 27, wisp: 27, goose: 27, slash: 27, icebird: 35,
+    var HP = 100, HEAL = 30, DAMAGE = { tossed: 20, sparrow: 22, crystal: 22, candy: 22, crow: 25, coal: 25, present: 25, feather: 25, gingerling: 25, icicle: 27, wisp: 27, goose: 27, slash: 27, cane: 27, gumdrop: 30, icebird: 35,
         owl: 30, block: 30, snowball: 33, stack: 33, rail: 33, soldier: 33, twister: 33, balloon: 33, roof: 33, dragon: 35, plane: 38, blimp: 40, pillar: 40, rival: 40, jet: 43 };
     function damageOf(kind, thing) { return thing && thing.thrown ? DAMAGE.tossed : DAMAGE[kind] || 30; }
     // Smoke clouds the view for SMOKE_HAZE seconds after the sleigh leaves it.
@@ -102,12 +102,16 @@
     // houses and trees, but towers and pines only under a boss that fights over its
     // district, `field: 'city'`) or, marked `open`, over open snowfield at that
     // district's height, as most bosses of the first night; with no chimney rings and no
-    // throwers. A beaten boss drops a heart ahead and the sleigh flies on calmly for
-    // BREATH seconds once the camera is back before the next arrives. Bosses still to be
-    // built are not on it yet.
-    var ROUTE2 = [{ kind: 'icebird', field: 0 }, { kind: 'snowman', field: 0, open: true }, { kind: 'nutcracker', field: 1, open: true },
+    // throwers. Bosses still to be built are not on it yet.
+    // A beaten boss leaves a heart (`run.mend`) that keeps pace MEND_AHEAD in front of the
+    // sleigh, a little above it, with a ring of its own timed like a weak point's (lit
+    // MEND_LIGHT after the camera is back, again GAP after each ring runs out): shot on
+    // green it gives back MEND.window, gold MEND.perfect, rainbow MEND.rainbow (points at
+    // full health); shot too early, the ring runs on. The next boss waits until it is
+    // taken, then comes MEND_AFTER later.
+    var ROUTE2 = [{ kind: 'icebird', field: 0 }, { kind: 'snowman', field: 0, open: true }, { kind: 'gingerbread', field: 1 }, { kind: 'nutcracker', field: 1, open: true },
         { kind: 'bear', field: 3 }, { kind: 'rival', field: 4 }, { kind: 'dragon', field: 4, open: true }];
-    var BREATH = 6;
+    var MEND = { window: 20, perfect: 30, rainbow: 45 }, MEND_AHEAD = 26, MEND_LIGHT = 0.4, MEND_AFTER = 2.5;
     function bossOf(run) { return run.night === 2 ? ROUTE2[Math.min(run.route, ROUTE2.length - 1)].kind : Bosses.order[run.stage]; }
     function band(run) { return [Y_MIN + run.lift, Y_MAX + run.lift]; }
 
@@ -153,7 +157,7 @@
         function chimney(cx, cz) {
             var base = roofAt(b, cx);
             // Smoke rises past the top of the band, so it is no safer to fly high over it.
-            b.chimneys.push({ x: cx, z: cz, base: base, top: base + CHIMNEY_H, smokeTop: Y_MAX + stage.lift + 2, building: b, done: false, seen: false, smoke: r() < stage.smoke });
+            b.chimneys.push({ x: cx, z: cz, base: base, top: base + CHIMNEY_H, smokeTop: Y_MAX + stage.lift + 2, building: b, done: false, seen: false, smoke: r() < stage.smoke && run.night !== 2 });
         }
         if (kind === 'cottage' || kind === 'townhouse') chimney(r() < 0.5 ? b.x0 + w * 0.28 : b.x1 - w * 0.28, z + len * (r() < 0.5 ? 0.3 : 0.7));
         else if (kind === 'apartment') {
@@ -352,7 +356,7 @@
             x: 0, y: 14, vx: 0, vy: 0, tx: 0, ty: 14, bounce: 0, stun: 0, invuln: 0, haze: 0, cooldown: 0, reload: 0, misses: 0, hp: HP,
             score: 0, delivered: 0, perfect: 0, rainbow: 0, bossesDown: 0, hits: 0, shots: 0, flown: 0,
             built: 20, nextGate: 0, lock: null, late: null, shownUntil: 0, ringAt: 3, nextGift: 0, aimRng: mulberry32((seed ^ 0x5bd1e995) >>> 0),
-            buildings: [], pillars: [], decor: [], throwers: [], gifts: [], hearts: [], hazards: [], spawnAt: {}, heartNext: 0 };
+            buildings: [], pillars: [], decor: [], throwers: [], gifts: [], hearts: [], hazards: [], spawnAt: {}, heartNext: 0, mend: null };
         startStage(run);
         // The second night's first boss comes at once, as at a boss start.
         if (run.night === 2) run.phaseTime = TRAVEL - 0.5;
@@ -393,7 +397,10 @@
     // only if none is running then and the last one ended RING_GAP ago. Ones already
     // inside the line (a fresh district, or passed during a boss) are marked without one.
     function findLock(run) {
-        if (run.night === 2) return run.phase === 'boss' && run.boss ? Bosses.lock(run.boss) : null;
+        if (run.night === 2) {
+            if (run.phase === 'boss') return run.boss ? Bosses.lock(run.boss) : null;
+            return run.mend && !run.mend.flying && run.time >= run.mend.litAt && run.time >= run.shownUntil ? mendLock(run) : null;
+        }
         var lock = run.lock, cur = run.phase === 'travel' && lock && lock.type === 'chimney' && !lock.ref.done && untilPerfect(run, lock.ref) >= -T.WIN_AFTER ? lock.ref : null;
         if (lock && lock.type === 'chimney' && !cur) restRings(run);
         run.buildings.forEach(function (b) {
@@ -480,7 +487,7 @@
             if (!idle) run.misses = good ? 0 : run.misses + 1;
             run.cooldown = run.reload = good || idle ? COOLDOWN : Math.min(MISS_MAX, MISS_COOLDOWN * run.misses);
             if (good) {
-                if (lock.type === 'weak') Bosses.consume(lock.ref); else restRings(run);
+                if (lock.type === 'weak') Bosses.consume(lock.ref); else if (lock.type === 'mend') lock.ref.flying = true; else restRings(run);
                 run.gifts.push({ id: run.nextGift++, from: from, to: landing(run, lock.pos, lock), t: 0, dur: GIFT_TIME, target: lock, phase: lock.phase });
                 run.lock = null;
             } else if (stop) run.gifts.push({ id: run.nextGift++, from: from, to: stop, t: 0, dur: GIFT_TIME, target: null, blocked: true });
@@ -512,6 +519,14 @@
         if (ny !== run.y + run.vy * dt) run.vy = 0;
         run.x = nx; run.y = ny;
 
+        // The heart left by a beaten boss keeps pace and holds the next boss back until taken;
+        // a ring that runs out starts again after GAP.
+        if (run.mend) {
+            var m = run.mend, ease = Math.min(1, 1.5 * dt);
+            m.x += (clamp(run.x * 0.6, -X_MAX + 2, X_MAX - 2) - m.x) * ease; m.y += (clamp(run.y + 2.5, lo + 2, hi - 1) - m.y) * ease; m.z = run.z + MEND_AHEAD;
+            if (!m.flying && run.time - m.litAt > T.LIT_PERFECT + T.WIN_AFTER) m.litAt = run.time + T.GAP;
+            run.phaseTime = Math.min(run.phaseTime, TRAVEL - MEND_AFTER);
+        }
         if (run.phase === 'travel' && run.phaseTime >= TRAVEL) {
             run.phase = 'boss'; run.phaseTime = 0; run.bossTime = 0; run.lock = null;
             run.boss = Bosses.create(bossOf(run), run, mulberry32(run.seed * 31 + run.stage + (run.night === 2 ? 977 + run.route * 97 : 0)), run.bar);
@@ -547,9 +562,29 @@
                 }
                 h.x += h.vx * dt; h.y += h.vy * dt;
             }
-            // A `glide` (the ice bird's feathers and crystals) keeps a straight slant.
-            else if (h.glide) { h.x += h.vx * dt; h.y += h.vy * dt; }
+            // A `glide` (the ice bird's feathers and crystals) keeps a straight slant, or with
+            // `ax`/`ay` bends steadily (the gingerbread man's boomerang canes); a `weave` (his
+            // little gingerbread men) sways across and up and down about its line.
+            else if (h.glide) {
+                h.vx += (h.ax || 0) * dt; h.vy += (h.ay || 0) * dt;
+                h.x += h.vx * dt; h.y += h.vy * dt;
+            }
+            else if (h.weave) { h.age += dt; h.x = h.cx + h.wx * Math.sin(h.freq * h.age + h.ph); h.y = h.cy + h.wy * Math.cos(h.freq * h.age + h.ph); }
         });
+        // A `pop` (the gingerbread man's gumdrops) bursts `pop.at` short of the sleigh into a
+        // ring of `pop.n` candies flying out from it as it went on.
+        var burst = [];
+        run.hazards = run.hazards.filter(function (h) {
+            if (!h.pop || h.z - run.z > h.pop.at) return true;
+            for (var i = 0; i < h.pop.n; i++) {
+                var a = h.pop.turn + i / h.pop.n * Math.PI * 2;
+                burst.push({ kind: 'candy', shape: 'sphere', x: h.x, y: h.y, z: h.z, vz: h.vz, r: h.pop.r, glide: true, vx: h.vx + Math.cos(a) * h.pop.speed, vy: h.vy + Math.sin(a) * h.pop.speed,
+                    boss: h.boss, aimed: h.aimed, spin: a, tint: i % 4 });
+            }
+            events.push({ type: 'pop', at: [h.x, h.y, h.z] });
+            return false;
+        });
+        run.hazards.push.apply(run.hazards, burst);
         // Something that just flew past close by (for a whoosh).
         run.hazards.forEach(function (h) {
             if (h.passed || h.z + (h.hz || h.r || 0) > run.z - BACK) return;
@@ -572,6 +607,14 @@
             if (g.t < g.dur) return true;
             var lock = g.target;
             if (!lock) events.push({ type: 'miss', at: g.to, reason: g.blocked ? 'blocked' : g.early ? 'early' : g.late ? 'late' : 'none' });
+            else if (lock.type === 'mend') {
+                var m = run.mend, gain = MEND[g.phase], heal = run.hp < HP, got = heal ? 0 : 25 * stageScale(run.stage);
+                if (heal) run.hp = Math.min(HP, run.hp + gain); else run.score += got;
+                if (g.phase !== 'window') run.perfect++;
+                if (g.phase === 'rainbow') run.rainbow++;
+                events.push({ type: 'heart', at: [m.x, m.y, m.z], heal: heal, hp: run.hp, points: got, phase: g.phase, gain: gain, mend: true });
+                run.mend = null; run.phaseTime = TRAVEL - MEND_AFTER;
+            }
             else if (lock.type === 'chimney') {
                 var c = lock.ref, points = deliveryPoints(run.stage, g.phase);
                 c.done = true; c.building.lit = true;
@@ -597,7 +640,7 @@
                     run.boss = null; run.lock = null;
                     if (run.night === 2) {
                         if (++run.route >= ROUTE2.length) { run.phase = 'clear'; run.endAt = run.time + 3; }
-                        else breather(run, boss, events);
+                        else breather(run, events);
                     }
                     else if (run.stage === STAGES.length - 1) { run.phase = 'clear'; run.endAt = run.time + 3; }
                     else { run.stage++; startStage(run); events.push({ type: 'stage', index: run.stage, id: STAGES[run.stage].id }); }
@@ -646,22 +689,26 @@
         run.y = run.ty = 14 + run.lift;
         startStage(run);
         if (boss) run.phaseTime = TRAVEL - 0.5;
-        run.buildings = []; run.pillars = []; run.decor = []; run.throwers = []; run.hazards = []; run.hearts = []; run.lock = null;
+        run.buildings = []; run.pillars = []; run.decor = []; run.throwers = []; run.hazards = []; run.hearts = []; run.lock = null; run.mend = null;
         run.built = run.z + 20; run.nextGate = run.z + run.speed * START_CLEAR + 2; run.ringAt = run.time + 3;
     }
     // Start the second night at its fight `i` (a starting point reached).
     function jumpToFight(run, i) { run.route = i; jumpTo(run, ROUTE2[i].field, true); }
-    // After a boss falls on the second night: over to the next fight's field, a heart
-    // dropped ahead (reached about two seconds after the camera is back, somewhere in the
-    // band near where the boss was), and BREATH calm seconds before the next boss.
-    function breather(run, boss, events) {
+    // After a boss falls on the second night: over to the next fight's field, calm (no
+    // flying things, no hearts but the one it leaves) until that heart is taken.
+    function breather(run, events) {
         var next = ROUTE2[run.route], moved = next.field !== run.stage;
         run.stage = next.field; startStage(run);
-        run.phaseTime = TRAVEL - SHOWN - BREATH; run.heartNext = Infinity;
+        run.phaseTime = TRAVEL - MEND_AFTER; run.heartNext = Infinity;
         Object.keys(run.spawnAt).forEach(function (k) { run.spawnAt[k] = Infinity; });
-        var lift = STAGES[run.stage].lift;
-        run.hearts.push({ x: clamp(boss.x, -X_MAX + 3, X_MAX - 3), y: clamp(boss.y, Y_MIN + lift + 3, Y_MAX + lift - 3), z: run.z + run.speed * (SHOWN + 2) });
+        run.mend = { x: run.x, y: run.y + 2.5, z: run.z + MEND_AHEAD, litAt: run.time + SHOWN + MEND_LIGHT, flying: false };
         if (moved) events.push({ type: 'stage', index: run.stage, id: STAGES[run.stage].id });
+    }
+    // The heart's ring, as a lock: timed like a weak point's.
+    function mendLock(run) {
+        var m = run.mend, e = run.time - m.litAt;
+        return { type: 'mend', ref: m, pos: [m.x, m.y, m.z], k: (T.LIT_PERFECT - e) / T.LIT_PERFECT, end: -T.WIN_AFTER / T.LIT_PERFECT,
+            phase: e < T.LIT_PERFECT - T.WIN_BEFORE ? 'early' : Bosses.grade(e - T.LIT_PERFECT), off: e - T.LIT_PERFECT };
     }
     // How far through the night, 0 at dusk to 1 at dawn (for the sky).
     function progress(run) {
@@ -673,7 +720,7 @@
     var api = { create: create, step: step, progress: progress, jumpTo: jumpTo, jumpToFight: jumpToFight, route2: ROUTE2, band: band, untilPerfect: untilPerfect, heightUnder: heightUnder, pillarHalfAt: pillarHalfAt, surfaceBelow: surfaceBelow,
         roofAt: roofAt, muzzle: muzzle, hazardHits: hazardHits, blockedAt: blockedAt, tossAt: tossAt, deliveryPoints: deliveryPoints, secondPoints: secondPoints, bossPoints: bossPoints, stageScale: stageScale, stages: STAGES,
         constants: { TRAVEL: TRAVEL, X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, DRIFT: DRIFT, ACCEL: ACCEL, HALF_W: HALF_W, HALF_H: HALF_H, BACK: BACK, FRONT: FRONT, HP: HP, HEAL: HEAL, HEART_EVERY: HEART_EVERY, HEART_NEED: HEART_NEED, DAMAGE: DAMAGE,
-            COOLDOWN: COOLDOWN, MISS_COOLDOWN: MISS_COOLDOWN, MISS_MAX: MISS_MAX, CHIMNEY: CHIMNEY, CHIMNEY_H: CHIMNEY_H, SMOKE_R: SMOKE_R, SMOKE_HAZE: SMOKE_HAZE, START_CLEAR: START_CLEAR, BREATH: BREATH,
+            COOLDOWN: COOLDOWN, MISS_COOLDOWN: MISS_COOLDOWN, MISS_MAX: MISS_MAX, CHIMNEY: CHIMNEY, CHIMNEY_H: CHIMNEY_H, SMOKE_R: SMOKE_R, SMOKE_HAZE: SMOKE_HAZE, START_CLEAR: START_CLEAR, MEND: MEND, MEND_AHEAD: MEND_AHEAD, MEND_LIGHT: MEND_LIGHT, MEND_AFTER: MEND_AFTER,
             LEAD: LEAD, THROW_AT: THROW_AT, THROW_RISE: THROW_RISE, THROW_HANG: THROW_HANG, THROW_SPREAD: THROW_SPREAD, SHOWN: SHOWN, PERFECT_DZ: PERFECT_DZ, RING_SIDE: RING_SIDE, RING_GAP: RING_GAP, AHEAD: AHEAD } };
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.SleighWorld = api;

@@ -35,7 +35,7 @@
         sleighLeave: 'Exit full screen',
         sleighStage: 'District',
         sleighStages: ['Countryside', 'Forest village', 'Town', 'City', 'Downtown at dawn'],
-        sleighBosses: { snowman: 'Giant Snowman', nutcracker: 'Nutcracker Regiment', bear: 'Wind-up Teddy', dragon: 'Ice Dragon', rival: 'The Black Sleigh', icebird: 'Frost Bird' },
+        sleighBosses: { snowman: 'Giant Snowman', nutcracker: 'Nutcracker Regiment', bear: 'Wind-up Teddy', dragon: 'Ice Dragon', rival: 'The Black Sleigh', icebird: 'Frost Bird', gingerbread: 'Gingerbread Man' },
         sleighNights: 'Which night',
         sleighNight1: 'Night one',
         sleighNight2: 'Night two',
@@ -85,7 +85,7 @@
         sleighLeave: '離開全螢幕',
         sleighStage: '地區',
         sleighStages: ['鄉間', '森林小村', '小鎮', '城市', '黎明市中心'],
-        sleighBosses: { snowman: '巨型雪人', nutcracker: '胡桃鉗士兵隊', bear: '發條泰迪熊', dragon: '冰龍', rival: '黑色雪橇', icebird: '冰鳥' },
+        sleighBosses: { snowman: '巨型雪人', nutcracker: '胡桃鉗士兵隊', bear: '發條泰迪熊', dragon: '冰龍', rival: '黑色雪橇', icebird: '冰鳥', gingerbread: '薑餅人' },
         sleighNights: '哪一夜',
         sleighNight1: '第一夜',
         sleighNight2: '第二夜',
@@ -365,9 +365,14 @@
                 if (Math.abs(cx * h.ax + cy * h.ay) <= h.len && Math.abs(cx * h.ay - cy * h.ax) <= h.w + hw) mark([x, y, h.z], 1.2, t);
                 return;
             }
-            // A wisp where it will be; a tossed snowball where it will hang by then.
+            // A wisp where it will be; a tossed snowball where it will hang by then; a glide
+            // or a weave where its slant, bend or sway has taken it. A gumdrop bursts first
+            // (its candies are marked).
+            if (h.pop) return;
             const toss = h.thrown ? S.tossAt(h, h.age + t) : null;
-            const hx = h.homing && h.z - run.z <= h.commit ? h.x + h.vx * t : toss ? toss[0] : h.x, hy = h.homing && h.z - run.z <= h.commit ? h.y + h.vy * t : toss ? toss[1] : h.y;
+            const path = h.glide ? [h.x + h.vx * t + (h.ax || 0) * t * t / 2, h.y + h.vy * t + (h.ay || 0) * t * t / 2]
+                : h.weave ? [h.cx + h.wx * Math.sin(h.freq * (h.age + t) + h.ph), h.cy + h.wy * Math.cos(h.freq * (h.age + t) + h.ph)] : null;
+            const hx = h.homing && h.z - run.z <= h.commit ? h.x + h.vx * t : path ? path[0] : toss ? toss[0] : h.x, hy = h.homing && h.z - run.z <= h.commit ? h.y + h.vy * t : path ? path[1] : toss ? toss[1] : h.y;
             const hit = h.shape === 'sphere' ? Math.hypot(Math.max(0, Math.abs(hx - x) - hw), Math.max(0, Math.abs(hy - y) - hh)) < h.r
                 : Math.abs(hx - x) < h.hx + hw && Math.abs(hy - y) < h.hy + hh;
             // Something taller than the band (a soldier, a twister) is marked where the
@@ -689,6 +694,7 @@
         bear() { for (let i = 0; i < 8; i++) later(i * (95 - i * 7), () => clack(0.06)); later(560, () => [1046, 784, 880, 659, 698].forEach((f, i) => later(i * 130, () => bell(f, 0.06, 0.35)))); },
         rival() { jingle(0.05); later(150, () => jingle(0.05)); A.tone(65, 0.9, { type: 'sawtooth', slideTo: 98, detune: 20, volume: 0.09, filter: { type: 'lowpass', freq: 500, to: 1200 } }); later(350, () => brass([110, 131, 165], 0.06, 0.9)); },
         dragon() { A.noise(1.3, { volume: 0.2, attack: 0.3, filter: { type: 'bandpass', freq: 500, to: 140 } }); A.tone(82, 1.3, { type: 'sawtooth', slideTo: 52, detune: 30, volume: 0.1, attack: 0.25, filter: { type: 'lowpass', freq: 900, to: 260 } }); later(900, () => [2637, 3136, 3951].forEach((f, i) => later(i * 70, () => A.tone(f, 0.3, { type: 'sine', volume: 0.03 })))); },
+        gingerbread() { [1568, 1319, 1568, 2093, 1760, 1568].forEach((f, i) => later(i * 110, () => bell(f, 0.06, 0.25))); later(700, () => jingle(0.05)); },
         icebird() { [0, 260].forEach(ms => later(ms, () => A.tone(1400, 0.5, { type: 'sawtooth', slideTo: 2300, detune: 30, attack: 0.04, volume: 0.05, filter: { type: 'bandpass', freq: 2200 } }))); whoosh(0.1, 300, 1400, 0.9); later(700, () => [2093, 2637, 3136].forEach((f, i) => later(i * 80, () => A.tone(f, 0.35, { type: 'sine', volume: 0.03 })))); },
     };
     // What each boss throws sounds like what it is.
@@ -706,6 +712,10 @@
         beam() { A.noise(0.5, { volume: 0.13, filter: { type: 'bandpass', freq: 1400, to: 400 } }); A.tone(220, 2, { type: 'sawtooth', slideTo: 165, detune: 15, attack: 0.05, volume: 0.05, filter: { type: 'lowpass', freq: 1300 } }); A.tone(1760, 2, { type: 'sine', detune: 30, volume: 0.015 }); },
         twister() { A.noise(1.4, { volume: 0.09, attack: 0.4, filter: { type: 'bandpass', freq: 300, to: 1100 } }); A.tone(140, 1.2, { type: 'sawtooth', slideTo: 210, detune: 25, attack: 0.3, volume: 0.025, filter: { type: 'lowpass', freq: 600 } }); },
         slash() { whoosh(0.06, 900, 3800, 0.16); A.tone(2400, 0.08, { type: 'sine', slideTo: 3600, volume: 0.02 }); },
+        gingerlings() { [0, 90, 180, 270].forEach((ms, i) => later(ms, () => A.tone(1300 + i * 220, 0.09, { type: 'square', slideTo: 1900 + i * 220, volume: 0.03 }))); },
+        gumdrop() { A.tone(320, 0.22, { type: 'sine', slideTo: 620, volume: 0.07 }); },
+        pop() { A.noise(0.12, { volume: 0.08, filter: { type: 'bandpass', freq: 2600 } }); A.tone(900, 0.08, { type: 'sine', slideTo: 1500, volume: 0.05 }); },
+        canes() { whoosh(0.08, 700, 2600, 0.5); A.tone(1500, 0.4, { type: 'triangle', slideTo: 1100, volume: 0.025 }); },
         feathers() { whoosh(0.07, 1200, 4200, 0.3); for (let i = 0; i < 3; i++) later(i * 40, () => A.tone(2600 + i * 400, 0.1, { type: 'sine', volume: 0.02 })); },
         dive() { whoosh(0.16, 400, 2400, 0.8); A.tone(1800, 0.7, { type: 'sawtooth', slideTo: 900, volume: 0.05, filter: { type: 'bandpass', freq: 1800 } }); },
         lunge() { A.noise(0.9, { volume: 0.16, attack: 0.05, filter: { type: 'bandpass', freq: 700, to: 200 } }); A.tone(90, 0.9, { type: 'sawtooth', slideTo: 55, detune: 30, volume: 0.09, filter: { type: 'lowpass', freq: 800, to: 300 } }); },
@@ -819,11 +829,14 @@
             banner = { text: tx('sleighBosses')[e.kind], color: '#ff9d8a', t: 0, life: 2.6 }; sound('boss', e);
         } else if (e.type === 'stage') { if (run.night === 1) reach(pointOf(e.index, false)); nextBanner = { at: run.time + 2.8, index: e.index }; }
         else if (e.type === 'heart') {
-            popup(e.heal ? t('sleighHeal') : '+' + e.points, e.at, '#ff8aa0', e.heal ? 22 : 17, 10); burst(e.at, '#ff8aa0', 22); sound('heart');
+            // A beaten boss's heart, shot on its ring: graded, and how much it gave back.
+            if (e.mend) graded(e, 15, 36);
+            popup(e.heal ? t('sleighHeal') + (e.mend ? ' +' + e.gain : '') : '+' + e.points, e.at, '#ff8aa0', e.heal ? 22 : 17, 10); burst(e.at, '#ff8aa0', 22); sound('heart');
             if (e.heal) { healGlow = HEAL_GLOW; heartFx = { t: 0, gain: true }; }
         }
         else if (e.type === 'hit') { flash = FLASH; quake = QUAKE; heartFx = { t: 0, gain: false }; hpHold = 0.35; selfHit = SELF_HIT; selfGlint = 0; sound('hit'); }
         else if (e.type === 'smoke') sound('smoke');
+        else if (e.type === 'pop') { burst(e.at, '#ffd1dc', 14); sound('throw', { what: 'pop' }); }
         else if (e.type === 'charge') { banner = { text: t('sleighCharge'), color: '#ff8a7a', t: 0, life: 1.2 }; sound('charge'); }
         else if (e.type === 'aim') sound('aim');
         else if (e.type === 'beam') { banner = { text: t('sleighBeam'), color: '#8ff3ff', t: 0, life: 1.4 }; sound('beam'); }

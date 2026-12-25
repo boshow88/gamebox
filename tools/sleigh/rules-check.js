@@ -48,9 +48,19 @@ function danger(run, x, y, from, until, margin, early = 0) {
             continue;
         }
         // A tossed snowball: where it will hang when the sleigh gets there; a glide (the
-        // ice bird's feathers and crystals): where its slant has taken it by then.
-        const toss = h.thrown ? S.tossAt(h, h.age + (h.z - run.z) / run.speed) : null, reach = h.glide ? Math.max(0, (h.z - run.z) / (run.speed - h.vz)) : 0;
-        const hx = toss ? toss[0] : h.x + (h.glide ? h.vx * reach : 0), hy = toss ? toss[1] : h.y + (h.glide ? h.vy * reach : 0);
+        // ice bird's feathers and crystals, the gingerbread man's bending canes): where its
+        // slant has taken it by then; a weave (his little men): where its sway has.
+        const toss = h.thrown ? S.tossAt(h, h.age + (h.z - run.z) / run.speed) : null, reach = h.glide || h.weave ? Math.max(0, (h.z - run.z) / (run.speed - h.vz)) : 0;
+        let hx = h.x, hy = h.y;
+        if (toss) { hx = toss[0]; hy = toss[1]; }
+        else if (h.weave) { hx = h.cx + h.wx * Math.sin(h.freq * (h.age + reach) + h.ph); hy = h.cy + h.wy * Math.cos(h.freq * (h.age + reach) + h.ph); }
+        else if (h.glide) { hx = h.x + h.vx * reach + (h.ax || 0) * reach * reach / 2; hy = h.y + h.vy * reach + (h.ay || 0) * reach * reach / 2; }
+        // A gumdrop bursts first: its ring, that far out by then, about where it was going.
+        if (h.pop) {
+            const out = h.pop.speed * Math.min(reach, h.pop.at / (run.speed - h.vz));
+            if (Math.abs(Math.hypot(hx - x, hy - y) - out) < h.pop.r + W + m + 0.3) return true;
+            continue;
+        }
         if (h.shape === 'sphere' && Math.hypot(Math.max(0, Math.abs(hx - x) - W), Math.max(0, Math.abs(hy - y) - H)) < h.r + m) return true;
         if (h.shape === 'box' && Math.abs(h.x - x) < h.hx + W + m && Math.abs(h.y - y) < h.hy + H + m) return true;
     }
@@ -228,7 +238,7 @@ function slab(run) {
 // ---------------- Tuning reports ----------------
 // Every boss fight, the ice dragon's two bars apart: name, stage, bar, and whether it is
 // the second night's fight it is (its place on that night's route; the ice bird's alone).
-const FIGHTS = [['snowman', 0, 1], ['nutcracker', 1, 1], ['bear', 2, 1], ['rival', 3, 1], ['dragon 1', 4, 1], ['dragon 2', 4, 2], ['ice bird', 0, 1, 0]];
+const FIGHTS = [['snowman', 0, 1], ['nutcracker', 1, 1], ['bear', 2, 1], ['rival', 3, 1], ['dragon 1', 4, 1], ['dragon 2', 4, 2], ['ice bird', 0, 1, 0], ['gingerbread', 1, 1, 2]];
 const fight = name => FIGHTS.findIndex(f => f[0] === name);
 // How hard each fight presses over both halves of it, hits per minute over thirty seeds
 // (fewer swing too much to tell close fights apart; --seeds=N for more while tuning,
@@ -1177,30 +1187,88 @@ function setUp(seed, minZ = 60) {
     stepUntil(run, () => bot(run), () => { run.hp = C.HP; return run.route > 0; }, 'the ice bird falling', 120);
 }
 // The whole second night, its bosses kept weak and a sure hand on the button: its fights
-// in order, each over its district or open snowfield; never a chimney ring; after each boss a heart dropped
-// ahead and a calm breather (nothing flying, nothing thrown) of about SHOWN + BREATH
-// before the next; dawn after the last.
+// in order, each over its district or open snowfield; never a chimney ring; after each
+// boss its heart keeps pace ahead with a ring of its own, nothing flying meanwhile, and
+// shot on gold it gives back MEND.perfect (or on rainbow MEND.rainbow); the next boss
+// comes MEND_AFTER after it is taken; dawn after the last.
 {
-    const run = S.create(4, 2), seen = [], gaps = [], scenes = [];
-    let rings = 0, calmBroken = false, downAt = null, dropped = 0;
+    const run = S.create(4, 2), seen = [], gaps = [], scenes = [], gains = [];
+    let rings = 0, calmBroken = false, takenAt = null, mends = 0;
     while (!run.over && run.time < 900) {
         if (run.boss && run.boss.time > 3 && run.boss.time <= 3 + DT) scenes.push(run.buildings.some(b => b.z0 > run.z && b.z0 < run.z + 100));
         if (run.boss && run.boss.time > 3) run.boss.hp = Math.min(run.boss.hp, 0.5);
         const ev = S.step(run, DT, { aim: { x: 0, y: (S.band(run)[0] + S.band(run)[1]) / 2 }, fire: !!(run.lock && run.lock.phase === 'perfect' && run.cooldown === 0) });
-        run.hp = C.HP;
+        run.hp = 50;
         if (run.lock && run.lock.type === 'chimney') rings++;
+        if (run.mend && run.hazards.length) calmBroken = true;
         for (const e of ev) {
-            if (e.type === 'boss') { seen.push([e.kind, run.stage]); if (downAt !== null) gaps.push(run.time - downAt); downAt = null; }
-            if (e.type === 'bossDown' && run.route < S.route2.length) { downAt = run.time; dropped += run.hearts.some(h => h.z > run.z + run.speed * C.SHOWN) ? 1 : 0; }
+            if (e.type === 'boss') { seen.push([e.kind, run.stage]); if (takenAt !== null) gaps.push(run.time - takenAt); takenAt = null; }
+            if (e.type === 'bossDown' && run.route < S.route2.length) { if (run.mend && Math.abs(run.mend.z - run.z - C.MEND_AHEAD) < 1e-6) mends++; }
+            if (e.type === 'heart' && e.mend) { takenAt = run.time; gains.push([e.phase, e.gain]); }
         }
-        if (downAt !== null && run.hazards.length) calmBroken = true;
     }
     assert.deepEqual(seen, S.route2.map(f => [f.kind, f.field]), 'Its fights in order, each over its field (' + seen.map(s => s.join('@')).join(', ') + ')');
     assert.deepEqual(scenes, S.route2.map(f => !f.open), 'Each over its district’s houses, or over open snowfield');
     assert(rings === 0, 'No chimney rings on the second night');
-    assert(dropped === S.route2.length - 1 && !calmBroken, 'Each beaten boss drops a heart ahead, and the breather is calm');
-    assert(gaps.every(g => Math.abs(g - (C.SHOWN + C.BREATH)) < 0.6), 'About ' + (C.SHOWN + C.BREATH) + ' s from one boss down to the next (' + gaps.map(g => g.toFixed(1)).join(', ') + ')');
+    assert(mends === S.route2.length - 1 && !calmBroken, 'Each beaten boss leaves a heart keeping pace ahead, and all is calm till it is taken');
+    assert(gains.length === mends && gains.every(([phase, gain]) => gain === C.MEND[phase] && (phase === 'perfect' || phase === 'rainbow')), 'Shot on gold or rainbow it gives back that much (' + gains.map(g => g.join(' ')).join(', ') + ')');
+    assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The truer the shot, the more it gives back');
+    assert(gaps.every(g => Math.abs(g - C.MEND_AFTER) < 0.1), 'The next boss comes ' + C.MEND_AFTER + ' s after the heart is taken (' + gaps.map(g => g.toFixed(2)).join(', ') + ')');
     assert(run.cleared, 'Dawn after the last');
+}
+// Left alone, the heart waits: its ring runs out and lights again, and no boss comes;
+// shot too early, the ring runs on.
+{
+    const run = S.create(6, 2);
+    let lit = 0, wasLit = false, early = false;
+    while (run.route === 0 || run.time < 1) {
+        if (run.boss && run.boss.time > 3) run.boss.hp = Math.min(run.boss.hp, 0.5);
+        S.step(run, DT, { aim: { x: 0, y: 14 }, fire: !!(run.lock && run.lock.phase === 'perfect' && run.cooldown === 0) });
+        run.hp = 50;
+    }
+    const t0 = run.time;
+    while (run.time - t0 < 20) {
+        const fire = !early && !!(run.lock && run.lock.phase === 'early' && run.lock.k < 0.6 && run.cooldown === 0);
+        const ev = S.step(run, DT, { aim: { x: 0, y: 14 }, fire });
+        if (fire) { early = true; assert(ev.some(e => e.type === 'shoot' && e.miss) && run.mend && !run.mend.flying, 'Too early: a miss, and the heart stays'); }
+        run.hp = 50;
+        const on = !!(run.lock && run.lock.type === 'mend');
+        if (on && !wasLit) lit++;
+        wasLit = on;
+        assert(!run.boss && run.mend, 'No boss while the heart waits');
+    }
+    assert(early && lit >= 6, 'Its ring lights again and again (' + lit + ' times in 20 s)');
+}
+// The gingerbread man (third on the second night, over the forest village): his little
+// men sway about their lines as they come; his gumdrops, flung at where the sleigh is,
+// burst GUMDROP_POP short of it into a ring of candies that leaves that spot clear; his
+// canes go out wide first, then curve back to cross by where the sleigh was.
+{
+    const run = S.create(8, 2);
+    S.jumpToFight(run, S.route2.findIndex(f => f.kind === 'gingerbread'));
+    const sways = new Map(), canes = [], rings = [];
+    stepUntil(run, () => ({ aim: { x: Math.sin(run.time * 1.1) * 10, y: S.band(run)[0] + 10 + Math.cos(run.time) * 4 } }), () => {
+        const b = run.boss;
+        if (!b) return false;
+        run.hp = C.HP;
+        b.hp = Math.min(b.hp, b.max * 0.9);
+        for (const h of run.hazards) {
+            if (h.kind === 'gingerling') { const s = sways.get(h) || { xs: [], cx: h.cx }; s.xs.push(h.x); sways.set(h, s); }
+            if (h.kind === 'cane' && !h.seen) { h.seen = true; const t = (h.z - run.z) / (run.speed - h.vz); canes.push({ out: Math.sign(h.vx) === Math.sign(h.x - b.x), land: h.x + h.vx * t + h.ax * t * t / 2, at: Math.max(-C.X_MAX, Math.min(C.X_MAX, run.x)) }); }
+            if (h.kind === 'gumdrop' && !h.seen) { h.seen = true; const t = (h.z - run.z) / (run.speed - h.vz); rings.push({ h, aim: [h.x + h.vx * t, h.y + h.vy * t] }); }
+        }
+        return b.time > 60;
+    }, 'a minute of the gingerbread man', 80);
+    const swayed = [...sways.values()].filter(s => s.xs.length > 30);
+    assert(swayed.length >= 8 && swayed.every(s => Math.max(...s.xs) - Math.min(...s.xs) > T.MINI_SWAY[0] && Math.max(...s.xs.map(x => Math.abs(x - s.cx))) <= T.MINI_SWAY[0] + 1e-6), 'His little men sway about their lines');
+    assert(canes.length >= 6 && canes.every(c => c.out && Math.abs(c.land - c.at) < 3), 'His canes go out wide, then curve back to cross by where the sleigh was');
+    // A gumdrop's ring: where its candies are by the time they reach the sleigh.
+    const g = rings[0].h, after = T.GUMDROP_POP / (run.speed - g.vz), out = T.GUMDROP_SPREAD * after;
+    assert(rings.length >= 4 && out - T.CANDY_R > C.HALF_W * 2 + 1 && T.GUMDROP_POP > 6, 'His gumdrops burst short of the sleigh into a ring that leaves the spot they were flung at clear (' + out.toFixed(1) + ' out)');
+    const gaps = 2 * Math.PI * out / T.GUMDROP_CANDIES - 2 * T.CANDY_R;
+    assert(gaps > 2, 'with room to slip between its candies (' + gaps.toFixed(1) + ')');
+    const bot = expert(8);
+    stepUntil(run, () => bot(run), () => { run.hp = C.HP; return !run.boss || run.boss.kind !== 'gingerbread'; }, 'the gingerbread man falling', 120);
 }
 for (const kind of B.order) {
     const run = S.create(21), stage = B.order.indexOf(kind);
@@ -1251,4 +1319,4 @@ if (process.argv.includes('--table')) {
 }
 assert(cleared >= 4, 'An expert clears the night on most seeds (' + cleared + '/6)');
 assert(casualDied >= 4, 'A casual player usually falls before dawn (' + casualDied + '/6 died)');
-console.log('PASS: sleigh stages and bosses in order, straight-line hazards, steering, the band rising with the rooftops, no safe height, always a way out, rings now and then from afar and from anywhere, misses reload longer, scoring by district, smoke, hearts and death, block walls, weak points, the beam, beaten bosses take their attacks down, the second night all bosses in order (its ice bird’s fans, dive and crystal rain; a heart and a calm breather after each), every boss beatable, the dragon hardest, expert survives, casual falls, holding the button does not pay.');
+console.log('PASS: sleigh stages and bosses in order, straight-line hazards, steering, the band rising with the rooftops, no safe height, always a way out, rings now and then from afar and from anywhere, misses reload longer, scoring by district, smoke, hearts and death, block walls, weak points, the beam, beaten bosses take their attacks down, the second night all bosses in order (its ice bird’s fans, dive and crystal rain; its gingerbread man’s little men, gumdrops and canes; after each a heart with a ring, the next boss waiting till it is taken), every boss beatable, the dragon hardest, expert survives, casual falls, holding the button does not pay.');

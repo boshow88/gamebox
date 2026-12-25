@@ -750,6 +750,67 @@
         }
         return m;
     }
+    // The second night's gingerbread man, facing −z, about 14 tall around his middle: a
+    // thick, rounded cookie with white icing zigzags on his arms and legs, icing eyes and a
+    // smile, rosy cheeks, three gumdrop buttons and a red bow tie. His little wings are
+    // their own mesh (cuteWing), fluttered by the renderer. Weak points: his face, both
+    // hands, his middle button (bosses.js).
+    const GINGER = { cookie: '#b8743c', edge: '#9a5d2c', icing: '#fffaf2', pink: '#ffb3c1' };
+    function gingerMan(m, k, wings) {
+        const c = GINGER, s = v => v * k;
+        const part = (x, y, hx, hy) => m.blob(s(x), s(y), 0, s(hx), s(hy), s(0.75), c.cookie, 0.15, 0.6, 14, 8);
+        part(0, 5.6, 2.6, 2.5); part(0, 0.2, 2.5, 3.1);
+        [-1, 1].forEach(sd => {
+            part(sd * 4.4, 1.3, 2.3, 1.15); part(sd * 1.5, -5, 1.25, 2.6);
+            // Icing zigzags across the ends of the arms and legs.
+            for (let i = 0; i < 4; i++) {
+                const ax = sd * (5.6 - i * 0.02), ay = 0.45 + i * 0.55, lx = sd * (1.5 - 1 + i * 0.66), ly = -6.6;
+                m.bar([s(ax), s(ay), s(-0.8)], [s(ax + sd * 0.4), s(ay + 0.55), s(-0.8)], s(0.16), c.icing, 0.4);
+                if (i < 3) m.bar([s(lx), s(ly), s(-0.8)], [s(lx + 0.33), s(ly + 0.4), s(-0.8)], s(0.16), c.icing, 0.4).bar([s(lx + 0.33), s(ly + 0.4), s(-0.8)], [s(lx + 0.66), s(ly), s(-0.8)], s(0.16), c.icing, 0.4);
+            }
+            m.sphere(s(sd * 0.95), s(6.2), s(-0.7), s(0.42), c.icing, 0.5, [1, 1, 0.4], null, 8, 5).sphere(s(sd * 0.95), s(6.2), s(-0.86), s(0.2), '#2a1a12', 0.1, [1, 1, 0.4], null, 6, 4);
+            m.sphere(s(sd * 1.7), s(5.0), s(-0.72), s(0.45), c.pink, 0.25, [1, 0.8, 0.3], null, 8, 5);
+            m.blob(s(sd * 0.55), s(2.9), s(-0.85), s(0.55), s(0.4), s(0.2), '#d8343c', 0.3, 0.7);
+        });
+        for (let i = -2; i <= 2; i++) m.sphere(s(i * 0.42), s(4.55 - 0.07 * (4 - i * i)), s(-0.78), s(0.13), c.icing, 0.5, null, null, 5, 4);
+        m.blob(0, s(2.9), s(-0.9), s(0.22), s(0.25), s(0.2), '#a8242c', 0.3, 0.7);
+        [['#4cb86a', 1.0], ['#e0473f', -0.6], ['#f2c14e', -2.2]].forEach(([col, y]) => m.sphere(0, s(y), s(-0.82), s(0.42), col, 0.35, [1, 0.85, 0.6], null, 8, 5));
+        if (wings) [-1, 1].forEach(sd => m.sphere(s(sd * 1.2), s(1.8), s(0.9), s(0.9), c.icing, 0.4, [1.4, 0.8, 0.3], null, 8, 5));
+        return m;
+    }
+    function gingerBoss() { return gingerMan(new Mesh(), 1, false); }
+    // A little wing from the shoulder out along +x, about 4 across: three rounded white
+    // feathers tipped with pink, both faces.
+    function cuteWing() {
+        const m = new Mesh();
+        [[1.0, 0.4, 0.55], [2.2, 0.7, 0.5], [3.2, 1.1, 0.42]].forEach(([x, y, r], i) => {
+            m.sphere(x, y - i * 0.35, 0, 1, '#fffaf2', 0.45, [r * 2.2, r * 1.2, 0.18], null, 10, 6);
+            m.sphere(x + r * 1.3, y - i * 0.35 - 0.1, 0, 1, '#ffb3c1', 0.45, [r * 0.8, r * 0.7, 0.2], null, 8, 5);
+        });
+        return m;
+    }
+    // A little gingerbread man about 2 tall with tiny wings; a gumdrop (sugared dome) of
+    // radius 1; a wrapped candy of radius 0.5; a candy cane along x, about 2.6 long.
+    function gingerling() { return gingerMan(new Mesh(), 0.13, true); }
+    const SWEETS = ['#e0473f', '#4cb86a', '#f2c14e', '#a462d8'];
+    function gumdrop(color) {
+        const m = new Mesh().sphere(0, -0.15, 0, 1, color, 0.4, [1, 0.9, 1], null, 12, 8), rand = seeded(color.length * 7 + color.charCodeAt(1));
+        for (let i = 0; i < 14; i++) { const a = rand() * 6.28, b = rand() * 1.5; m.box(Math.sin(b) * Math.cos(a) * 0.98 - 0.05, Math.cos(b) * 0.88 - 0.2, Math.sin(b) * Math.sin(a) * 0.98 - 0.05, Math.sin(b) * Math.cos(a) * 0.98 + 0.05, Math.cos(b) * 0.88 - 0.1, Math.sin(b) * Math.sin(a) * 0.98 + 0.05, '#ffffff', 0.7); }
+        return m;
+    }
+    function candy(color) {
+        const m = new Mesh().sphere(0, 0, 0, 0.42, color, 0.45, [1.2, 1, 1], null, 10, 6);
+        [-1, 1].forEach(s => { m.tri([s * 0.45, 0, 0], [s * 0.85, 0.32, 0], [s * 0.85, -0.32, 0], color, 0.5, 0, [0, 0, -1]).tri([s * 0.45, 0, 0], [s * 0.85, 0, 0.32], [s * 0.85, 0, -0.32], color, 0.5, 0, [0, 1, 0]); });
+        return m.box(-0.12, -0.43, -0.43, 0.12, 0.43, 0.43, '#ffffff', 0.5);
+    }
+    function candyCane() {
+        const m = new Mesh(), pts = [[-1.3, 0, 0], [-0.5, 0, 0], [0.3, 0, 0], [0.9, 0.15, 0], [1.25, 0.55, 0], [1.25, 1.0, 0], [0.95, 1.25, 0]];
+        for (let i = 0; i + 1 < pts.length; i++) {
+            const a = pts[i], b = pts[i + 1];
+            for (let k = 0; k < 3; k++) m.limb(a.map((v, j) => v + (b[j] - v) * k / 3), a.map((v, j) => v + (b[j] - v) * (k + 1) / 3), 0.2, 0.2, 8, (i * 3 + k) % 2 ? '#ffffff' : '#e0303c', 0.45);
+        }
+        return m;
+    }
     // The ice bird's feather: a long blade of ice along z (its flight) with a spine,
     // about 1.6 long; and its crystal: a small glowing octahedron with spikes.
     function iceFeather() {
@@ -798,9 +859,9 @@
         birds: () => Object.fromEntries(Object.entries(BIRDS).map(([k, b]) => [k, { base: b.base, body: b.body(), wing: b.wing() }])),
         plane, jet, balloon, blimp, snowball, coal, icicle, wisp, beam, ring, twister, slash, personBody, personArm, PERSON_SHOULDER, ledge, heart, stack, soldier: () => nutcracker(new Mesh(), 0, false),
         blocks: () => TOYS.map(toyBlock),
-        bosses: () => ({ snowman: snowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss(), icebird: iceBird() }),
-        dragonWing, birdWing, iceFeather, iceCrystal, weakPoint, SNOW,
+        bosses: () => ({ snowman: snowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss(), icebird: iceBird(), gingerbread: gingerBoss() }),
+        dragonWing, birdWing, iceFeather, iceCrystal, cuteWing, gingerling, candyCane, gumdrops: () => SWEETS.map(gumdrop), candies: () => SWEETS.map(candy), weakPoint, SNOW,
         debris: { snowman: ['#f4f7fc', '#e1e8f2', '#1d1d1d', '#ff8a2f', '#d8343c'], nutcracker: ['#d83a3a', '#f2ede0', '#e3be6a', '#1a1a1e'],
-            bear: ['#a8703f', '#ecd3a8', '#e3be6a', '#d8343c'], dragon: ['#bfe1f0', '#9fcbe2', '#6ee7ff', '#e6f6fc', '#8fe8ff'], rival: ['#24222e', '#8a63ff', '#2b2420', '#ff3030'], icebird: ['#a9d8f0', '#f4fbff', '#8fe8ff', '#ffd36e'] },
+            bear: ['#a8703f', '#ecd3a8', '#e3be6a', '#d8343c'], dragon: ['#bfe1f0', '#9fcbe2', '#6ee7ff', '#e6f6fc', '#8fe8ff'], rival: ['#24222e', '#8a63ff', '#2b2420', '#ff3030'], icebird: ['#a9d8f0', '#f4fbff', '#8fe8ff', '#ffd36e'], gingerbread: ['#b8743c', '#fffaf2', '#e0473f', '#4cb86a'] },
     };
 })();
