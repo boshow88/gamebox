@@ -73,6 +73,26 @@
         }
         return this;
     };
+    // Packed snow (or a lump of coal): a ball whose surface rises and dips gently, by up
+    // to `amp` of r (the same at shared corners and still at the poles, so it stays
+    // whole), its facets in a few close `colors` picked at random by `seed`. `inward`
+    // keeps it within r (for things whose collision is that sphere).
+    Mesh.prototype.snow = function (x, y, z, r, o) {
+        const S = o.seg || 16, R = o.rings || 10, s = o.scale || [1, 1, 1], amp = o.amp == null ? 0.04 : o.amp, k = o.seed || 1;
+        const colors = o.colors || ['#f4f7fc', '#eaf0f8', '#fbfdff', '#e3ebf5'];
+        const lift = (t, p) => 1 + amp * Math.sin(t) * (Math.sin(3 * t + k) * Math.cos(2 * p + 1.7 * k) + 0.6 * Math.sin(5 * p + 2 * t + 2.3 * k)) / 1.6 - (o.inward ? amp : 0);
+        const at = (t, p) => { const l = r * lift(t, p); return [x + Math.sin(t) * Math.cos(p) * l * s[0], y + Math.cos(t) * l * s[1], z + Math.sin(t) * Math.sin(p) * l * s[2]]; };
+        const pick = (i, j) => { const v = Math.sin(i * 12.9898 + j * 78.233 + k * 37.719) * 43758.5453; return colors[Math.floor((v - Math.floor(v)) * colors.length)]; };
+        for (let j = 0; j < R; j++) for (let i = 0; i < S; i++) {
+            const t0 = Math.PI * j / R, t1 = Math.PI * (j + 1) / R, p0 = Math.PI * 2 * i / S, p1 = Math.PI * 2 * (i + 1) / S;
+            const a = at(t0, p0), b = at(t0, p1), c = at(t1, p1), d = at(t1, p0);
+            let n = norm(cross(sub(c, a), sub(d, b)));
+            const mid = [(a[0] + c[0]) / 2 - x, (a[1] + c[1]) / 2 - y, (a[2] + c[2]) / 2 - z];
+            if (n[0] * mid[0] + n[1] * mid[1] + n[2] * mid[2] < 0) n = [-n[0], -n[1], -n[2]];
+            this.quad(a, b, c, d, pick(i, j), o.emi || 0, 0, n);
+        }
+        return this;
+    };
     // A rounded box (superellipsoid) of half-size (hx, hy, hz): `eps` 1 is an ellipsoid,
     // smaller squares it off into flat faces with soft edges. Faceted, normals per facet.
     Mesh.prototype.blob = function (x, y, z, hx, hy, hz, color, emi, eps, seg, rings) {
@@ -311,7 +331,16 @@
     }
 
     // ---------------- Boss attacks ----------------
-    function snowball() { return new Mesh().sphere(0, 0, 0, 1, '#f4f7fc', 0.15, null, null, 9, 6); }
+    // The snowman's snowballs: packed snow, a little lumpy (never past their collision
+    // radius), with a few glints of ice.
+    function snowball() {
+        const m = new Mesh().snow(0, 0, 0, 1, { seed: 4, amp: 0.05, inward: true, seg: 16, rings: 11, emi: 0.18 }), rand = seeded(5);
+        for (let i = 0; i < 9; i++) {
+            const a = rand() * 6.28, b = 0.3 + rand() * 2.5;
+            m.sphere(Math.sin(b) * Math.cos(a) * 0.93, Math.cos(b) * 0.93, Math.sin(b) * Math.sin(a) * 0.93, 0.07, '#bfefff', 0.9, null, null, 4, 3);
+        }
+        return m;
+    }
     function coal() {
         const m = new Mesh().sphere(0, 0, 0, 1, '#262223', 0.05, [1, 0.85, 0.95], null, 8, 5), rand = seeded(11);
         for (let i = 0; i < 7; i++) { const a = rand() * 6.28, b = rand() * 3.14, p = [Math.sin(b) * Math.cos(a) * 0.9, Math.cos(b) * 0.8, Math.sin(b) * Math.sin(a) * 0.9]; m.box(p[0] - 0.13, p[1] - 0.13, p[2] - 0.13, p[0] + 0.13, p[1] + 0.13, p[2] + 0.13, '#ff7a2f', 1); }
@@ -432,18 +461,55 @@
     // ---------------- Bosses ----------------
     // Built around the boss's own origin (x, y, z in the simulation), matching the weak
     // points listed in bosses.js.
+    // The giant snowman: three balls of packed snow standing in a drift, coal eyes with a
+    // glint, rosy cheeks, a coal smile and a ridged carrot, a top hat with a holly sprig,
+    // a striped knitted scarf with a knot and a fringed tail, coal buttons, forked twig
+    // arms and mittens with cuffs. Its weak points: the mittens, the nose, the belly.
     function snowmanBoss() {
-        const m = new Mesh(), w = '#f2f5fb';
-        m.sphere(0, 6, 0, 6, w, 0.12, null, null, 14, 9).sphere(0, 15, 0, 4.6, w, 0.12, null, null, 14, 9).sphere(0, 21.8, 0, 3.3, w, 0.12, null, null, 12, 8);
-        [[0, 17, -4.4], [0, 15, -4.62]].forEach(p => m.sphere(p[0], p[1], p[2], 0.5, '#1d1d1d'));
-        [-1, 1].forEach(s => m.sphere(s * 1.15, 22.9, -2.95, 0.42, '#1d1d1d'));
-        for (let i = -2; i <= 2; i++) m.sphere(i * 0.55, 20.6 - Math.abs(i) * -0.15, -3.05, 0.2, '#1d1d1d');
-        m.tube(0, 22.2, -5.6, -3.1, 0.02, 0.55, 8, '#ff8a2f', 0.25);
-        m.cone(0, 24.4, 0, 3.2, 24.8, 14, '#1a1a1e', 0, 3.2).cone(0, 24.8, 0, 2.2, 28.4, 14, '#1a1a1e', 0, 2.2).cone(0, 25.1, 0, 2.26, 25.7, 14, '#d8343c', 0.2, 2.26);
-        m.cone(0, 18.6, 0, 3.75, 19.7, 14, '#d8343c', 0.15, 3.75).box(0.6, 15.5, -4.1, 1.6, 19, -3.6, '#d8343c', 0.15);
+        const m = new Mesh(), red = '#d8343c', cream = '#f4f1ea', green = '#2f8f4e';
+        const coals = ['#1d1d1d', '#2a2628', '#141414'];
+        // A point on the front of a ball (centre height cy, radius r), `out` above it.
+        const front = (cy, r, x, y, out) => [x, y, -Math.sqrt(Math.max(0, r * r - x * x - (y - cy) * (y - cy))) - out];
+        const nugget = (p, r, seed) => m.snow(p[0], p[1], p[2], r, { seed, amp: 0.25, seg: 6, rings: 4, colors: coals, emi: 0.04 });
+        m.snow(0, 0.4, 0, 7.6, { scale: [1, 0.2, 1], seed: 2, amp: 0.08, seg: 22, rings: 8, emi: 0.1 });
+        m.snow(0, 6, 0, 6, { seed: 3, seg: 24, rings: 14, emi: 0.12 });
+        m.snow(0, 15, 0, 4.6, { seed: 5, seg: 22, rings: 13, emi: 0.12 });
+        m.snow(0, 21.8, 0, 3.3, { seed: 7, seg: 20, rings: 12, emi: 0.12, amp: 0.03 });
+        // Face.
         [-1, 1].forEach(s => {
-            m.bar([s * 4.1, 16.4, 0], [s * 7.6, 17.1, -1.2], 0.35, '#6a4a30').bar([s * 6.2, 16.8, -0.7], [s * 6.9, 18.2, -0.9], 0.22, '#6a4a30');
-            m.sphere(s * 8, 17, -1.4, 1.0, '#c8333b', 0.2);
+            const eye = front(21.8, 3.3, s * 1.15, 22.9, 0.15);
+            nugget(eye, 0.46, 11 + s);
+            m.sphere(eye[0] - 0.15, eye[1] + 0.17, eye[2] - 0.36, 0.11, '#ffffff', 1, null, null, 5, 4);
+            const cheek = front(21.8, 3.3, s * 1.95, 21.55, -0.05);
+            m.sphere(cheek[0], cheek[1], cheek[2], 0.6, '#ff9aa6', 0.2, [1, 0.75, 0.3], null, 10, 6);
+        });
+        for (let i = -3; i <= 3; i++) nugget(front(21.8, 3.3, i * 0.48, 20.45 + 0.09 * i * i, 0.05), 0.24, 20 + i);
+        m.tube(0, 22.2, -5.6, -3.0, 0.03, 0.56, 10, '#ff8a2f', 0.25);
+        [-3.55, -4.15, -4.75].forEach(z => { const r = 0.03 + 0.53 * (z + 5.6) / 2.6 + 0.03; m.tube(0, 22.2, z - 0.06, z + 0.06, r, r, 10, '#e0661a', 0.2); });
+        // Top hat with a holly sprig on its band.
+        m.cone(0, 24.35, 0, 3.3, 24.75, 18, '#1a1a1e', 0.05, 3.3).cone(0, 24.75, 0, 2.15, 28.2, 18, '#1a1a1e', 0.05, 2.3).cone(0, 28.2, 0, 2.3, 28.45, 18, '#25252b', 0.05, 2.3);
+        m.cone(0, 25, 0, 2.22, 25.75, 18, red, 0.2, 2.22);
+        m.sphere(-1.05, 25.8, -2.05, 0.75, green, 0.15, [1, 0.38, 0.16], null, 8, 5).sphere(-0.3, 26.0, -2.15, 0.7, green, 0.15, [1, 0.36, 0.16], null, 8, 5);
+        [[-0.75, 25.55, -2.32], [-0.48, 25.3, -2.3], [-1.0, 25.28, -2.28]].forEach(p => m.sphere(p[0], p[1], p[2], 0.26, '#e02f3a', 0.4, null, null, 7, 5));
+        // Knitted scarf: stripes round the neck, a knot, a tail down the front.
+        m.cone(0, 18.5, 0, 3.6, 18.9, 20, red, 0.15, 3.85).cone(0, 18.9, 0, 3.85, 19.3, 20, cream, 0.2, 3.85).cone(0, 19.3, 0, 3.85, 19.75, 20, red, 0.15, 3.55);
+        m.sphere(1.25, 18.95, -3.6, 0.75, red, 0.15, [1, 0.8, 0.6], null, 10, 6);
+        for (let k = 0; k < 4; k++) {
+            const y0 = 18.3 - 0.8 * (k + 1), y1 = y0 + 0.82, z = front(15, 4.6, 1.3, (y0 + y1) / 2, 0.15)[2];
+            m.box(0.75, y0, z - 0.3, 1.85, y1, z, red, 0.15).box(0.74, y0, z - 0.32, 1.86, y0 + 0.18, z - 0.02, cream, 0.2);
+        }
+        for (let f = 0; f < 5; f++) { const x = 0.85 + f * 0.25, z = front(15, 4.6, 1.3, 15.4, 0.3)[2]; m.bar([x, 15.1, z], [x, 14.4, z - 0.1], 0.12, red, 0.15); }
+        // Coal buttons down the front.
+        [[15, 4.6, 16.2], [15, 4.6, 17.7], [6, 6, 8.6], [6, 6, 6.2]].forEach((b, i) => nugget(front(b[0], b[1], 0, b[2], 0.1), 0.5, 30 + i));
+        // Forked twig arms, and mittens with a cuff and a thumb.
+        [-1, 1].forEach(s => {
+            const brown = '#6a4a30', dark = '#54391f';
+            m.bar([s * 4.0, 16.3, 0], [s * 5.7, 16.7, -0.5], 0.36, brown).bar([s * 5.6, 16.7, -0.5], [s * 7.4, 17.0, -1.15], 0.3, brown);
+            m.bar([s * 5.4, 16.65, -0.45], [s * 6.1, 18.1, -0.5], 0.2, dark).bar([s * 6.05, 18.05, -0.5], [s * 6.5, 18.6, -0.45], 0.12, dark);
+            m.bar([s * 6.4, 16.85, -0.85], [s * 6.9, 15.9, -0.7], 0.16, dark);
+            m.sphere(s * 8, 17, -1.4, 1.0, '#c8333b', 0.2, [1, 1.1, 0.85], null, 12, 8);
+            m.sphere(s * 7.15, 17, -1.25, 0.72, cream, 0.25, [0.45, 1, 1], null, 10, 6);
+            m.sphere(s * 8.35, 17.85, -1.55, 0.42, '#c8333b', 0.2, null, null, 8, 6);
         });
         return m;
     }
@@ -527,7 +593,7 @@
         blocks: () => TOYS.map(toyBlock),
         bosses: () => ({ snowman: snowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss() }),
         dragonWing, weakPoint, SNOW,
-        debris: { snowman: ['#f4f7fc', '#e1e8f2', '#1d1d1d', '#ff8a2f'], nutcracker: ['#d83a3a', '#f2ede0', '#e3be6a', '#1a1a1e'],
+        debris: { snowman: ['#f4f7fc', '#e1e8f2', '#1d1d1d', '#ff8a2f', '#d8343c'], nutcracker: ['#d83a3a', '#f2ede0', '#e3be6a', '#1a1a1e'],
             bear: ['#a8703f', '#ecd3a8', '#e3be6a', '#d8343c'], dragon: ['#bfe1f0', '#9fcbe2', '#6ee7ff', '#e6f6fc'], rival: ['#24222e', '#8a63ff', '#2b2420', '#ff3030'] },
     };
 })();

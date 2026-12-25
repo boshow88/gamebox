@@ -210,7 +210,9 @@ out: for every moment of every stage and boss fight, some share of the band must
 have a path that stays clear for the next three seconds at well under top speed.
 A shot is judged against the lock from the previous step, the one on screen.
 
-`js/games/sleigh/models.js` builds the low-poly models and `js/games/sleigh/gl.js`
+`js/games/sleigh/models.js` builds the low-poly models (packed snow, the snowman's
+balls and snowballs and his coal, from `snow`: gently lumpy, facets in a few close
+whites) and `js/games/sleigh/gl.js`
 draws them with hand-written WebGL like Tangle and Unshackle: one buffer per
 building, pillar and block column, per-fragment fog that fades into the sky, and a
 beaten boss bursting into blocks of its colours. See-through
