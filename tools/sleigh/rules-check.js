@@ -330,6 +330,27 @@ if (process.argv.includes('--stages')) {
     process.exit(0);
 }
 if (process.argv.includes('--balance')) { console.table(balanceRows()); process.exit(0); }
+// Where whole nights of the casual player end, over --nights=N (24): per district (its
+// flight, then its boss), the hits taken, health lost, hearts picked up while hurt, how
+// many nights fell there, and what did the hitting.
+if (process.argv.includes('--falls')) {
+    const rows = S.stages.map(s => ({ at: s.id, hits: 0, lost: 0, hearts: 0, falls: 0, kinds: {} })), nights = Number(option('nights')) || 24;
+    for (let seed = 1; seed <= nights; seed++) {
+        const run = S.create(seed), bot = casual(seed);
+        while (!run.over && run.time < 900) {
+            const row = rows[run.stage], boss = run.phase === 'boss';
+            for (const e of S.step(run, DT, bot(run))) {
+                if (e.type === 'hit') { const k = (boss ? 'boss ' : '') + e.kind; row.hits++; row.lost += e.damage || 0; row.kinds[k] = (row.kinds[k] || 0) + 1; }
+                if (e.type === 'heart' && e.heal) row.hearts++;
+            }
+        }
+        if (run.dead) rows[run.stage].falls++;
+    }
+    console.log('Whole nights of the casual player (' + nights + '), per night, by district:');
+    rows.forEach(r => console.log('  ' + r.at.padEnd(9) + ' falls ' + String(r.falls).padStart(3) + '   hits ' + (r.hits / nights).toFixed(2) + '   health lost ' + (r.lost / nights).toFixed(0).padStart(3) + '   hearts ' + (r.hearts / nights).toFixed(2)
+        + '   ' + Object.entries(r.kinds).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + ' ' + (n / nights).toFixed(2)).join(', ')));
+    process.exit(0);
+}
 if (process.argv.includes('--escape')) { printEscape(escapeReport()); process.exit(0); }
 
 // ---------------- Rules ----------------

@@ -83,19 +83,19 @@
     // Hearts come evenly through every district's flight, about every HEART_EVERY seconds
     // (give or take 15%), a little sooner the less health is left (down to HEART_NEED of
     // that at none), never in the last seconds before its boss nor during the fight.
-    var HEART_EVERY = 24, HEART_NEED = 0.85;
+    var HEART_EVERY = 34, HEART_NEED = 0.85;
     function nextHeart(run) { return run.phaseTime + HEART_EVERY * (HEART_NEED + (1 - HEART_NEED) * run.hp / HP) * range(run.rng, 0.85, 1.15); }
     var STAGES = [
         { id: 'country', speed: 18, aimed: 0.08, lift: 0, houses: 4, mix: [['cottage', 1]], trees: 7, smoke: 0,
             hazards: { sparrows: [0.35, 0.55], owl: [0.75, 1.15], geese: [1.1, 1.6], murmuration: [3.5, 5], skein: [4.5, 6.5] } },
         { id: 'forest', speed: 20, aimed: 0.09, throwers: 0.21, lift: 1, houses: 3, mix: [['cottage', 0.8], ['townhouse', 0.2]], trees: 14, smoke: 0.06,
-            pillars: { kinds: ['tree'], every: [55, 80], count: [1, 2] }, hazards: { sparrows: [0.5, 0.75], owl: [1, 1.5], geese: [1.25, 1.85], murmuration: [4.5, 6.5], skein: [5, 7] } },
+            pillars: { kinds: ['tree'], every: [55, 80], count: [1, 2] }, hazards: { sparrows: [0.43, 0.64], owl: [0.85, 1.28], geese: [1.06, 1.57], murmuration: [3.8, 5.5], skein: [4.25, 5.95] } },
         { id: 'town', speed: 22.5, aimed: 0.1, throwers: 0.26, lift: 3, houses: 6, mix: [['townhouse', 0.45], ['apartment', 0.3], ['cottage', 0.25]], trees: 6, smoke: 0.07, eave: [7, 9],
-            pillars: { kinds: ['spire', 'spire', 'tree'], every: [55, 80], count: [1, 2] }, hazards: { sparrows: [0.6, 0.9], owl: [1.55, 2.3], geese: [1.1, 1.7], plane: [1.25, 1.85], balloon: [2.15, 3], murmuration: [5, 7], skein: [5.5, 7.5] } },
+            pillars: { kinds: ['spire', 'spire', 'tree'], every: [55, 80], count: [1, 2] }, hazards: { sparrows: [0.53, 0.79], owl: [1.36, 2.02], geese: [0.97, 1.5], plane: [1.1, 1.63], balloon: [1.89, 2.64], murmuration: [4.4, 6.16], skein: [4.84, 6.6] } },
         { id: 'city', speed: 24.5, aimed: 0.11, throwers: 0.28, lift: 13, houses: 7, mix: [['apartment', 0.75], ['townhouse', 0.25]], trees: 2, smoke: 0.07, eave: [14.5, 19.5],
-            pillars: { kinds: ['tower', 'tower', 'mast'], every: [50, 75], count: [1, 2] }, hazards: { sparrows: [0.6, 0.9], owl: [1.55, 2.3], geese: [1, 1.45], plane: [0.95, 1.4], jet: [1.7, 2.4], blimp: [2.15, 3], murmuration: [5, 7] } },
+            pillars: { kinds: ['tower', 'tower', 'mast'], every: [50, 75], count: [1, 2] }, hazards: { sparrows: [0.53, 0.79], owl: [1.36, 2.02], geese: [0.88, 1.28], plane: [0.84, 1.23], jet: [1.5, 2.11], blimp: [1.89, 2.64], murmuration: [4.4, 6.16] } },
         { id: 'downtown', speed: 27, aimed: 0.12, throwers: 0.35, lift: 19, houses: 7, mix: [['apartment', 0.85], ['townhouse', 0.15]], trees: 1, smoke: 0.07, eave: [20.5, 25.5],
-            pillars: { kinds: ['tower', 'tower', 'mast'], every: [45, 70], count: [1, 2] }, hazards: { crows: [0.5, 0.78], geese: [0.88, 1.28], plane: [0.8, 1.15], jet: [1.4, 2], blimp: [1.85, 2.55], balloon: [2.15, 2.75], murmuration: [4.5, 6.5] } },
+            pillars: { kinds: ['tower', 'tower', 'mast'], every: [45, 70], count: [1, 2] }, hazards: { crows: [0.44, 0.69], geese: [0.77, 1.13], plane: [0.7, 1.01], jet: [1.23, 1.76], blimp: [1.63, 2.24], balloon: [1.89, 2.42], murmuration: [3.96, 5.72] } },
     ];
     function band(run) { return [Y_MIN + run.lift, Y_MAX + run.lift]; }
 

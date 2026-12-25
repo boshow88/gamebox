@@ -1043,7 +1043,7 @@ boss at the end of each district. Survive to dawn.
   typical knock takes a little under a third. Later bosses hit no harder; they
   are only harder to dodge.
 - A knock gives a moment of safety. A **floating heart** gives 30 back (or a few
-  points at full health). Hearts come **evenly**, about every 24 seconds of a
+  points at full health). Hearts come **evenly**, about every 34 seconds of a
   district's flight (a little sooner when you are low), never during a boss fight.
   At zero the night is over.
 - Anything about to hit you gets **red corners**; things flying head-on are flagged

@@ -240,8 +240,9 @@ migration turned it into `reached` (`tools/sleigh/records-check.js`).
 ## Checks
 
 ```text
-node tools/sleigh/rules-check.js [--table | --bosses | --stages | --escape | --balance | --columns]
+node tools/sleigh/rules-check.js [--table | --bosses | --stages | --escape | --balance | --falls | --columns]
 node tools/sleigh/rules-check.js --bosses --seeds=30 "--only=rival,dragon 1"
+node tools/sleigh/rules-check.js --falls --nights=48
 node tools/sleigh/records-check.js
 ```
 
@@ -274,9 +275,14 @@ two. `--table` prints each seed's results, boss pressure, the room to
 escape and the threat-by-height profile for tuning; `--bosses` (with what did the
 hitting), `--stages` (the same for each district's flight), `--escape` and
 `--balance` (whole nights) and `--columns` (threat at the band's sides against its
-middle) print only those. Boss pressure swings a fair bit between seeds: tune it with
+middle) print only those; `--falls` shows where the casual player's nights end, per
+district, with the hits, health lost, hearts picked up and what did the hitting. Boss
+pressure swings a fair bit between seeds: tune it with
 more (`--seeds=N`), on just the fights in question (`--only=`, the dragon's bars as
-`dragon 1` and `dragon 2`).
+`dragon 1` and `dragon 2`). Whole nights swing even more (any change reshuffles every
+night that follows): compare them over `--nights=48` or so, and look at `--falls`
+rather than at the average alone, since health won back in the early districts weighs
+most.
 
 In the browser every night starts from the beginning; later stages and bosses are
 reached through `jumpTo` in the checks.
