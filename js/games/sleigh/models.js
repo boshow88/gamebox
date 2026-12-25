@@ -93,6 +93,43 @@
         }
         return this;
     };
+    // A body lofted through cross-sections along its length: each an ellipse ({ x, y, z,
+    // rx, ry }) square to z, joined facet by facet; `paint(k, i, a)` colours the facet
+    // between sections k and k + 1 at angle a round it (0 on top, π underneath).
+    Mesh.prototype.loft = function (secs, sides, paint, emi) {
+        const n = sides || 12, at = (s, i) => { const a = i / n * Math.PI * 2; return [s.x + Math.sin(a) * s.rx, s.y + Math.cos(a) * s.ry, s.z]; };
+        for (let k = 0; k + 1 < secs.length; k++) for (let i = 0; i < n; i++) {
+            const a = at(secs[k], i), b = at(secs[k], i + 1), c = at(secs[k + 1], i + 1), d = at(secs[k + 1], i), mid = (i + 0.5) / n * Math.PI * 2;
+            let nn = norm(cross(sub(c, a), sub(d, b)));
+            if (nn[0] * Math.sin(mid) + nn[1] * Math.cos(mid) < 0) nn = [-nn[0], -nn[1], -nn[2]];
+            this.quad(a, b, c, d, paint(k, i, mid), emi || 0, 0, nn);
+        }
+        return this;
+    };
+    // A tapered round limb from a (radius r0) to b (r1), at any angle.
+    Mesh.prototype.limb = function (a, b, r0, r1, sides, color, emi) {
+        const d = sub(b, a), len = Math.hypot(d[0], d[1], d[2]) || 1, dn = norm(d), up = Math.abs(dn[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+        const u = norm(cross(dn, up)), v = cross(u, dn), n = sides || 8, slope = (r0 - r1) / len;
+        const dir = t => [u[0] * Math.cos(t) + v[0] * Math.sin(t), u[1] * Math.cos(t) + v[1] * Math.sin(t), u[2] * Math.cos(t) + v[2] * Math.sin(t)];
+        const at = (p, r, t) => { const q = dir(t); return [p[0] + q[0] * r, p[1] + q[1] * r, p[2] + q[2] * r]; };
+        for (let i = 0; i < n; i++) {
+            const t0 = i / n * Math.PI * 2, t1 = (i + 1) / n * Math.PI * 2, q = dir((t0 + t1) / 2);
+            this.quad(at(a, r0, t0), at(a, r0, t1), at(b, r1, t1), at(b, r1, t0), color, emi, 0, norm([q[0] + dn[0] * slope, q[1] + dn[1] * slope, q[2] + dn[2] * slope]));
+        }
+        return this;
+    };
+    // An ice crystal: a four-sided spike on a diamond base of half-width w at p, its tip h
+    // up and `lean` back along z.
+    Mesh.prototype.shard = function (p, h, w, lean, color, emi) {
+        const tip = [p[0], p[1] + h, p[2] + lean], base = [[-w, 0, 0], [0, 0, -w * 1.4], [w, 0, 0], [0, 0, w * 1.4]].map(o => [p[0] + o[0], p[1] + o[1], p[2] + o[2]]);
+        for (let i = 0; i < 4; i++) {
+            const a = base[i], b = base[(i + 1) % 4], out = [(a[0] + b[0]) / 2 - p[0], 0.3, (a[2] + b[2]) / 2 - p[2]];
+            let n = norm(cross(sub(b, a), sub(tip, a)));
+            if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0) n = [-n[0], -n[1], -n[2]];
+            this.tri(a, b, tip, color, emi, 0, n);
+        }
+        return this;
+    };
     // A rounded box (superellipsoid) of half-size (hx, hy, hz): `eps` 1 is an ellipsoid,
     // smaller squares it off into flat faces with soft edges. Faceted, normals per facet.
     Mesh.prototype.blob = function (x, y, z, hx, hy, hz, color, emi, eps, seg, rings) {
@@ -430,6 +467,21 @@
         m.box(x - 1.05, 16.8, -0.95, x + 1.05, 20, 0.95, '#1a1a1e');
         m.box(x - 1.07, 17.2, -0.97, x + 1.07, 17.6, 0.97, '#e3be6a', 0.4);
         m.cone(x, 20, 0, 0.5, captain ? 22.6 : 21.4, 6, captain ? '#ff3a3a' : '#e8e8e8', captain ? 0.3 : 0.1);
+        // White hair at the sides and back, a moustache over the beard, a nose and rosy
+        // cheeks; a gold star on the hat; gold braid across the chest, a buckled belt, a
+        // red stripe down each trouser leg and glossy boot tops.
+        const gold = '#e3be6a';
+        [-1, 1].forEach(s => {
+            m.box(x + s * 0.98, 14.6, -0.6, x + s * 1.08, 16.8, 0.95, '#f6f6f6');
+            m.box(x + s * 0.55 - 0.15, 15.1, -0.94, x + s * 0.55 + 0.15, 15.4, -0.9, '#ff8f8f', 0.2);
+            m.box(x + s * (w - 0.27), 2, -0.2, x + s * (w - 0.22), 8, 0.2, red, 0.2);
+            m.box(x + s * 0.18, 1.85, -0.84, x + s * (w - 0.08), 2.05, 0.84, '#34343e', 0.1);
+        });
+        m.box(x - 1.0, 14.6, 0.9, x + 1.0, 16.8, 0.98, '#f6f6f6');
+        m.box(x - 0.6, 15.0, -1.06, x + 0.6, 15.28, -0.98, '#f6f6f6').box(x - 0.14, 15.25, -1.15, x + 0.14, 15.65, -0.9, '#f2c4a4');
+        m.star(x, 18.6, -1.0, 0.5, gold, 0.6);
+        for (let y = 10.1; y < 13.4; y += 1.2) m.box(x - 0.75, y, -0.96, x + 0.75, y + 0.12, -0.91, gold, 0.3);
+        m.box(x - w - 0.02, 7.95, -0.93, x + w + 0.02, 8.55, 0.93, '#1a1a1e').box(x - 0.35, 7.85, -0.99, x + 0.35, 8.65, -0.92, gold, 0.5);
         return m;
     }
     const TOYS = ['#e0473f', '#f2c14e', '#3f8fd8', '#4cb86a', '#a462d8', '#ff8a3d'];
@@ -520,6 +572,14 @@
         m.bar([-1.7, 13, 0], [-5.4, 14, -0.8], 0.75, '#b8262e').sphere(-5.5, 14, -0.8, 0.5, '#f2d2b6').bar([-5.5, 14, -0.8], [-3, 11.2, -2.6], 0.18, '#e3be6a');
         m.bar([1.7, 13, 0], [4.8, 15.6, -0.6], 0.75, '#b8262e').sphere(5.2, 16, -0.6, 0.5, '#f2d2b6').bar([5.3, 16.4, -0.6], [6.2, 21.5, -0.6], 0.3, '#dfe6f0', 0.5);
         m.box(4.6, 15.9, -0.9, 6.0, 16.2, -0.3, '#e3be6a', 0.4);
+        // A blue sash and a medal; a gold star on the drum's face and gold cords zigzagging
+        // round its side.
+        m.bar([-1.35, 13.7, -0.97], [1.35, 8.9, -0.97], 0.5, '#3a5fc8', 0.2).star(-0.85, 12.6, -1.02, 0.34, '#ffd45c', 0.7);
+        m.star(0, 10, -2.95, 1.1, '#e3be6a', 0.6);
+        for (let k = 0; k < 12; k++) {
+            const a = k / 12 * Math.PI * 2, b = a + Math.PI / 12, r = 2.03;
+            m.bar([Math.cos(a) * r, 10 + Math.sin(a) * r, -2.55], [Math.cos(b) * r, 10 + Math.sin(b) * r, -1.25], 0.09, '#e3be6a', 0.4);
+        }
         return m;
     }
     // A sitting teddy bear, rounded but squared off (blob), with stitched seams, button
@@ -541,6 +601,16 @@
         [-1, 1].forEach(s => m.bar([0, 16.95, -5.3], [s * 0.7, 17.2, -5.2], 0.13, dark));
         // Stitches down the belly patch.
         for (let y = 5.2; y < 12.4; y += 1.1) m.box(-0.07, y, -5.56, 0.07, y + 0.6, -5.48, dark);
+        // Toe beans on the foot pads, brows, polka dots on the bow tie, a patched arm and a
+        // seam over the top of the head.
+        [-1, 1].forEach(s => {
+            [-0.75, 0, 0.75].forEach(d => m.blob(s * 3.9 + d, 3.75, -6.72, 0.36, 0.32, 0.16, '#c98a64', 0.15, 0.7));
+            m.bar([s * 1.3, 21.15, -3.95], [s * 2.3, 21.4, -3.75], 0.18, dark);
+            [[0.75, 14.6], [1.35, 14.15]].forEach(p => m.sphere(s * p[0], p[1], -4.85, 0.13, '#fff4d6', 0.4, null, null, 5, 4));
+        });
+        m.blob(6.45, 12.1, -3.45, 0.95, 0.95, 0.22, '#6a8fc8', 0.15, 0.5);
+        [[5.6, 12.1], [7.3, 12.1], [6.45, 11.25], [6.45, 12.95]].forEach(p => m.box(p[0] - 0.08, p[1] - 0.2, -3.72, p[0] + 0.08, p[1] + 0.2, -3.62, '#f4f1ea', 0.2));
+        for (let a = -1.0; a <= 0.75; a += 0.25) m.box(-0.07, 18.6 + 4.25 * Math.cos(a) - 0.07, -0.3 + 4.05 * Math.sin(a) - 0.2, 0.07, 18.6 + 4.25 * Math.cos(a) + 0.07, -0.3 + 4.05 * Math.sin(a) + 0.2, dark);
         m.cone(0, 22.8, 0, 0.36, 25.6, 8, '#e3be6a', 0.35, 0.36);
         [-1, 1].forEach(s => {
             m.bar([s * 0.3, 25.6, -0.4], [s * 1.8, 25.8, -0.4], 0.38, '#e3be6a', 0.35).bar([s * 1.8, 25.8, -0.4], [s * 1.9, 28, -0.4], 0.38, '#e3be6a', 0.35);
@@ -548,23 +618,83 @@
         });
         return m;
     }
+    // The ice dragon, facing −z: one long body lofted from the top of its neck to a
+    // tapering tail (pale plates underneath, darker scales along the back) ending in a
+    // crystal blade, ice crystals down its spine; a horned head with glowing eyes, brow
+    // ridges, cheek fins and a frosty glow between half-open jaws (where the beam leaves,
+    // MOUTH); four short legs tucked back with claws. The lunge's box (DRAGON_HALF,
+    // DRAGON_BODY) is its torso. Its wings are their own mesh (dragonWing), flapped by
+    // the renderer. Weak points: the belly, both wings, the back of the head.
+    const DRAGON = { ice: '#bfe1f0', ice2: '#afd5e8', back: '#90bcd5', pale: '#e6f6fc', pale2: '#d0e9f4', crystal: '#8fe8ff', horn: '#eef9ff' };
     function dragonBody() {
-        const m = new Mesh(), ice = '#bfe1f0', pale = '#e6f6fc';
-        m.sphere(0, 0, 0, 1, ice, 0.2, [2.4, 2.1, 6]).sphere(0, -0.9, -0.5, 1, pale, 0.25, [1.8, 1.3, 4.6]);
-        [[0, 1.2, -5], [0, 2.2, -5.9], [0, 3.1, -6.6]].forEach((p, i) => m.sphere(p[0], p[1], p[2], 1.3 - i * 0.15, ice, 0.2));
-        m.sphere(0, 4, -8, 1, ice, 0.2, [1.3, 1.1, 2]).box(-0.9, 3.0, -9.6, 0.9, 3.5, -7.4, pale, 0.25);
+        const m = new Mesh(), c = DRAGON;
+        const spine = [[-7.3, 3.45, 0, 0.9, 1.0], [-6.6, 2.75, 0, 1.0, 1.15], [-5.8, 1.95, 0, 1.15, 1.25], [-4.8, 1.15, 0, 1.5, 1.5], [-3.6, 0.6, 0, 2.05, 1.85],
+            [-2, 0.35, 0, 2.3, 1.9], [0, 0.25, 0, 2.4, 1.95], [2, 0.15, 0, 2.35, 1.95], [4, 0.05, 0.1, 2.05, 1.75], [6, -0.1, 0.3, 1.6, 1.45],
+            [8, -0.35, 0.55, 1.15, 1.05], [10, -0.6, 0.6, 0.8, 0.72], [12, -0.85, 0.35, 0.52, 0.46], [14, -1.1, -0.1, 0.3, 0.27], [15.6, -1.3, -0.45, 0.1, 0.09]]
+            .map(([z, y, x, rx, ry]) => ({ x, y, z, rx, ry }));
+        const skin = (k, i, a) => Math.abs(a - Math.PI) < 1 ? (k % 2 ? c.pale2 : c.pale) : a < 0.55 || a > Math.PI * 2 - 0.55 ? c.back : (i + k) % 2 ? c.ice2 : c.ice;
+        m.loft(spine, 14, skin, 0.2);
+        // Crystals down the spine, biggest over the shoulders, smaller ones between.
+        for (let k = 1; k < spine.length - 2; k++) {
+            const a = spine[k], b = spine[k + 1], size = Math.min(1, a.ry / 1.6);
+            m.shard([a.x, a.y + a.ry * 0.92, a.z], 0.5 + 1.1 * size, 0.18 + 0.22 * size, 0.55, c.crystal, 0.6);
+            m.shard([(a.x + b.x) / 2, (a.y + b.y) / 2 + (a.ry + b.ry) / 2 * 0.9, (a.z + b.z) / 2], 0.3 + 0.45 * size, 0.12 + 0.12 * size, 0.4, c.crystal, 0.6);
+        }
+        // The tail's crystal blade, upright.
+        const t = spine[spine.length - 1], blade = [[t.x, t.y, t.z - 0.4], [t.x, t.y + 1.4, t.z + 1.1], [t.x, t.y, t.z + 2.8], [t.x, t.y - 1.3, t.z + 1.1]];
+        [1, -1].forEach(s => { m.tri(blade[0], blade[1], blade[2], c.crystal, 0.6, 0, [s, 0, 0]).tri(blade[0], blade[2], blade[3], c.crystal, 0.6, 0, [s, 0, 0]); });
+        // Head: skull, a long upper jaw, a dropped lower jaw with teeth, the glow between.
+        m.sphere(0, 4.15, -8.1, 1, c.ice, 0.2, [1.15, 0.95, 1.45], null, 12, 8);
+        m.loft([[-8.5, 4.05, 0.95, 0.68], [-9.4, 4.0, 0.78, 0.52], [-10.15, 3.95, 0.56, 0.38], [-10.55, 3.9, 0.28, 0.2], [-10.7, 3.88, 0.02, 0.02]]
+            .map(([z, y, rx, ry]) => ({ x: 0, y, z, rx, ry })), 10, (k, i, a) => Math.abs(a - Math.PI) < 1.1 ? c.pale : k % 2 ? c.ice2 : c.ice, 0.2);
+        m.loft([[-8.3, 3.05, 0.85, 0.36], [-9.5, 2.88, 0.62, 0.27], [-10.15, 2.8, 0.38, 0.18], [-10.35, 2.78, 0.02, 0.02]]
+            .map(([z, y, rx, ry]) => ({ x: 0, y, z, rx, ry })), 10, (k, i, a) => Math.abs(a - Math.PI) < 1.3 ? c.pale2 : c.ice2, 0.2);
+        m.sphere(0, 3.28, -9.3, 1, '#7ff6ff', 1, [0.5, 0.16, 0.95], null, 10, 6);
         [-1, 1].forEach(s => {
-            m.sphere(s * 0.6, 4.5, -9.1, 0.26, '#6ee7ff', 1);
-            m.bar([s * 0.6, 4.8, -7.3], [s * 1.4, 6.4, -6.3], 0.3, pale, 0.3);
+            [-9.0, -9.5, -10.0].forEach((z, i) => {
+                const w = 0.62 - i * 0.12;
+                m.cone(s * w, 3.5, z, 0.09, 3.18, 4, '#ffffff', 0.5);
+                m.cone(s * (w - 0.08), 3.05, z + 0.2, 0.08, 3.32, 4, '#ffffff', 0.5);
+            });
+            m.sphere(s * 0.66, 4.45, -8.9, 0.22, '#6ee7ff', 1, [0.9, 0.7, 1.4], null, 8, 6);
+            m.bar([s * 0.35, 4.72, -9.25], [s * 0.98, 4.95, -8.45], 0.26, c.pale, 0.3);
+            m.sphere(s * 0.22, 4.18, -10.5, 0.08, '#3a6a85', 0.2, null, null, 5, 4);
+            // Swept-back horns, a big pair and a small one, and a crystal fin on each cheek.
+            const big = [[s * 0.55, 4.85, -7.8], [s * 0.85, 5.55, -6.7], [s * 1.0, 6.05, -5.4], [s * 0.95, 6.2, -4.5]], bigR = [0.3, 0.22, 0.13, 0.02];
+            for (let i = 0; i < 3; i++) m.limb(big[i], big[i + 1], bigR[i], bigR[i + 1], 7, c.horn, 0.35).sphere(big[i + 1][0], big[i + 1][1], big[i + 1][2], bigR[i + 1], c.horn, 0.35, null, null, 6, 4);
+            m.limb([s * 0.95, 4.3, -7.6], [s * 1.5, 4.6, -6.8], 0.16, 0.09, 6, c.horn, 0.35).limb([s * 1.5, 4.6, -6.8], [s * 1.75, 4.7, -6.2], 0.09, 0.01, 6, c.horn, 0.35);
+            m.tri([s * 1.0, 3.95, -8.2], [s * 1.85, 4.75, -6.9], [s * 1.15, 3.35, -7.3], c.crystal, 0.5, 0, [s, 0, 0]);
+            // Legs tucked back, three claws each.
+            [-2.6, 3.0].forEach(z => {
+                const hip = [s * 1.7, -0.4, z], knee = [s * 2.25, -1.6, z + 0.5], foot = [s * 2.05, -2.15, z + 1.5];
+                m.limb(hip, knee, 0.62, 0.42, 8, c.ice2, 0.2).sphere(knee[0], knee[1], knee[2], 0.42, c.ice2, 0.2, null, null, 8, 5);
+                m.limb(knee, foot, 0.42, 0.28, 8, c.ice2, 0.2).sphere(foot[0], foot[1], foot[2], 0.34, c.pale, 0.2, null, null, 8, 5);
+                for (let k = -1; k <= 1; k++) m.limb(foot, [foot[0] + k * 0.24, foot[1] - 0.32, foot[2] + 0.6], 0.09, 0.01, 5, c.horn, 0.4);
+            });
         });
-        for (let k = 0; k < 6; k++) m.sphere(0, -0.2 - k * 0.12, 5 + k * 1.3, 1.1 - k * 0.15, ice, 0.2);
-        for (let k = -4; k <= 6; k += 2) m.cone(0, 1.8, k, 0.45, 3, 5, '#e6f6fc', 0.3);
         return m;
     }
+    // A wing, from the shoulder (origin) out along +x: an arm along its leading edge to the
+    // wrist, four long fingers fanning back from there, and the membrane between them
+    // with scalloped edges, in two blues, both faces; a claw at the wrist and crystals on
+    // the forearm. About 10 out and 6 front to back.
     function dragonWing() {
-        const m = new Mesh(), c = '#9fcbe2';
-        m.tri([0, 0, -1.6], [10, 1.5, 0.6], [0, 0, 2.6], c, 0.3, 0, [0, 1, 0]).tri([0, -0.05, -1.6], [10, 1.45, 0.6], [0, -0.05, 2.6], c, 0.3, 0, [0, -1, 0]);
-        m.tri([4, 0.6, 1.6], [10, 1.5, 0.6], [7, 1, 4.2], c, 0.3, 0, [0, 1, 0]).bar([0, 0, -1.6], [10, 1.5, 0.6], 0.3, '#e6f6fc', 0.35);
+        const m = new Mesh(), c = DRAGON, mem = ['#9fcbe2', '#8cbcd6'];
+        const root = [0, 0, -0.5], elbow = [3.6, 0.75, -1.5], wrist = [6.6, 1.25, -0.7], back = [0.4, 0, 3.4];
+        const tips = [[10.3, 1.65, 0.9], [9.1, 1.25, 3.3], [7.0, 0.85, 4.5], [4.5, 0.45, 4.4]];
+        const toward = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), mid = (a, b) => a.map((v, i) => (v + b[i]) / 2);
+        const sheet = (a, b, d, color) => [1, -1].forEach(s => m.tri(a, b, d, color, 0.3, 0, [0, s, 0]));
+        for (let i = 0; i < 3; i++) {
+            const dip = toward(mid(tips[i], tips[i + 1]), wrist, 0.22);
+            sheet(wrist, tips[i], dip, mem[i % 2]); sheet(wrist, dip, tips[i + 1], mem[i % 2]);
+        }
+        const dip = toward(mid(tips[3], back), elbow, 0.2);
+        sheet(root, elbow, back, mem[1]); sheet(elbow, wrist, tips[3], mem[1]); sheet(elbow, tips[3], dip, mem[0]); sheet(elbow, dip, back, mem[0]);
+        m.limb(root, elbow, 0.34, 0.26, 8, '#d6eef8', 0.3).sphere(elbow[0], elbow[1], elbow[2], 0.3, '#d6eef8', 0.3, null, null, 8, 5);
+        m.limb(elbow, wrist, 0.26, 0.2, 8, '#d6eef8', 0.3).sphere(wrist[0], wrist[1], wrist[2], 0.26, '#d6eef8', 0.3, null, null, 8, 5);
+        tips.forEach(p => m.limb(wrist, p, 0.14, 0.04, 6, '#d6eef8', 0.3));
+        m.limb(wrist, [wrist[0] + 0.3, wrist[1] + 0.35, wrist[2] - 0.7], 0.11, 0.01, 5, c.horn, 0.4);
+        [[3.6, 1.0, -1.5], [5.1, 1.25, -1.1]].forEach((p, i) => m.shard(p, 0.7 - i * 0.2, 0.14, 0.35, c.crystal, 0.6));
         return m;
     }
     function rivalBoss() {
@@ -581,7 +711,19 @@
             m.box(s * 0.5 - 0.22, 0.3, -6.1, s * 0.5 + 0.22, 0.8, -5.5, '#2f2626').sphere(s * 0.5 - 0.1, 0.65, -6.15, 0.08, '#ff3030', 1).sphere(s * 0.5 + 0.1, 0.65, -6.15, 0.08, '#ff3030', 1);
             m.bar([s * 0.5, 0.8, -5.8], [s * 0.9, 1.6, -5.6], 0.1, '#5a4a4a');
             m.bar([s * 1, 0.2, -2], [s * 0.5, 0.1, -3.8], 0.06, trim, 0.4);
+            // Galloping legs on the dark reindeer, curled runner tips and glowing runes
+            // down the sides.
+            [-0.22, 0.22].forEach(dx => [-5.3, -4.1].forEach((z, i) => {
+                const hip = [s * 0.5 + dx, -0.3, z], knee = [s * 0.5 + dx, -0.85, z + (i ? 0.3 : -0.3)];
+                m.bar(hip, knee, 0.12, '#2f2626').bar(knee, [s * 0.5 + dx, -1.25, z + (i ? 0.05 : -0.5)], 0.1, '#2f2626');
+            }));
+            m.bar([s * 1.29, -0.1, -2.25], [s * 1.29, 0.35, -1.95], 0.16, trim, 0.5).bar([s * 1.29, 0.35, -1.95], [s * 1.29, 0.2, -1.7], 0.14, trim, 0.5);
+            m.bar([s * 1.29, -0.9, 2.2], [s * 1.29, -0.55, 2.45], 0.16, trim, 0.5);
+            for (let z = -1.5; z <= 1.5; z += 0.75) m.box(s * 1.4, -0.05, z - 0.12, s * 1.44, 0.2, z + 0.12, trim, 1);
         });
+        // The rider's tattered cape streaming back.
+        const cape = [[-1.05, 0.55], [-0.75, 0.95], [-0.45, 0.45], [-0.1, 0.9], [0.25, 0.5], [0.6, 0.95], [0.95, 0.5]];
+        for (let i = 0; i + 1 < cape.length; i++) [1, -1].forEach(n => m.tri([0, 2.75, 0.95], [cape[i][0], cape[i][1], 2.0], [cape[i + 1][0], cape[i + 1][1], 2.0], '#4a2f66', 0.12, 0, [0, 0.4 * n, n]));
         return m;
     }
     function weakPoint(color, emi) { return new Mesh().sphere(0, 0, 0, 0.6, color, emi, null, null, 8, 6); }
@@ -594,6 +736,6 @@
         bosses: () => ({ snowman: snowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss() }),
         dragonWing, weakPoint, SNOW,
         debris: { snowman: ['#f4f7fc', '#e1e8f2', '#1d1d1d', '#ff8a2f', '#d8343c'], nutcracker: ['#d83a3a', '#f2ede0', '#e3be6a', '#1a1a1e'],
-            bear: ['#a8703f', '#ecd3a8', '#e3be6a', '#d8343c'], dragon: ['#bfe1f0', '#9fcbe2', '#6ee7ff', '#e6f6fc'], rival: ['#24222e', '#8a63ff', '#2b2420', '#ff3030'] },
+            bear: ['#a8703f', '#ecd3a8', '#e3be6a', '#d8343c'], dragon: ['#bfe1f0', '#9fcbe2', '#6ee7ff', '#e6f6fc', '#8fe8ff'], rival: ['#24222e', '#8a63ff', '#2b2420', '#ff3030'] },
     };
 })();
