@@ -194,10 +194,11 @@ The other bosses fight over open snow, and no birds or aircraft come during thei
 fights.
 
 The first dawn opens a second night (`create(seed, 2)`, `run.night`): all bosses, one
-after another along `ROUTE2` (`run.route`, the fight under way), each over its field,
-a district's scenery (its houses and trees, but towers and pines only under a boss
-that fights over its district, `field: 'city'`), with no chimney rings and no
-throwers, so presents only go at bosses. A beaten boss drops a heart ahead, and the
+after another along `ROUTE2` (`run.route`, the fight under way), each over a
+district's scenery (its houses and trees, but towers and pines only under a boss that
+fights over its district, `field: 'city'`) or, marked `open`, over open snowfield as
+most of the first night's bosses, with no chimney rings and no throwers, so presents
+only go at bosses. A beaten boss drops a heart ahead, and the
 sleigh flies on calmly for `BREATH` seconds once the camera is back before the next
 arrives (`breather`); `jumpToFight` starts at a later one. The planned route is the
 Frost Bird and a stronger snowman over the countryside; a gingerbread man (with little
@@ -205,8 +206,9 @@ wings) and a stronger nutcracker regiment over the forest village; the Yule Cat
 (bounding about, knocking things over) and a Christmas tree monster over the town; a
 stronger teddy (with a rocket pack) and Krampus over the city; a stronger black sleigh
 and ice dragon at dawn downtown; and a snow queen over a field of its own (a mirror
-ice lake, an aurora). Bosses still to be built are not on the route yet, and the
-stronger ones are the first night's for now.
+ice lake, an aurora). The second of each pair fights over open snowfield. Bosses still
+to be built are not on the route yet, and the stronger ones are the first night's for
+now.
 
 The Frost Bird, a great ice bird over the countryside (`field: 'city'`, so the
 village and a few of its birds stay), is drawn and hits at `BIRD_SCALE`. In turn, with

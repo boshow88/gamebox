@@ -98,12 +98,15 @@
             pillars: { kinds: ['tower', 'tower', 'mast'], every: [45, 70], count: [1, 2] }, hazards: { crows: [0.44, 0.69], geese: [0.77, 1.13], plane: [0.7, 1.01], jet: [1.23, 1.76], blimp: [1.63, 2.24], balloon: [1.89, 2.42], murmuration: [3.96, 5.72] } },
     ];
     // The second night (run.night 2) is all bosses, one after another along ROUTE2
-    // (`run.route`, the fight under way): each over its field, a district's scenery (its
+    // (`run.route`, the fight under way): each over a district's scenery (`field`: its
     // houses and trees, but towers and pines only under a boss that fights over its
-    // district, `field: 'city'`), with no chimney rings and no throwers. A beaten boss
-    // drops a heart ahead and the sleigh flies on calmly for BREATH seconds once the
-    // camera is back before the next arrives. Bosses still to be built are not on it yet.
-    var ROUTE2 = [{ kind: 'icebird', field: 0 }, { kind: 'snowman', field: 0 }, { kind: 'nutcracker', field: 1 }, { kind: 'bear', field: 3 }, { kind: 'rival', field: 4 }, { kind: 'dragon', field: 4 }];
+    // district, `field: 'city'`) or, marked `open`, over open snowfield at that
+    // district's height, as most bosses of the first night; with no chimney rings and no
+    // throwers. A beaten boss drops a heart ahead and the sleigh flies on calmly for
+    // BREATH seconds once the camera is back before the next arrives. Bosses still to be
+    // built are not on it yet.
+    var ROUTE2 = [{ kind: 'icebird', field: 0 }, { kind: 'snowman', field: 0, open: true }, { kind: 'nutcracker', field: 1, open: true },
+        { kind: 'bear', field: 3 }, { kind: 'rival', field: 4 }, { kind: 'dragon', field: 4, open: true }];
     var BREATH = 6;
     function bossOf(run) { return run.night === 2 ? ROUTE2[Math.min(run.route, ROUTE2.length - 1)].kind : Bosses.order[run.stage]; }
     function band(run) { return [Y_MIN + run.lift, Y_MAX + run.lift]; }
@@ -230,7 +233,7 @@
     function fillChunk(run, z0) {
         var stage = STAGES[run.stage], r = run.rng;
         var city = Bosses.field(bossOf(run)) === 'city', night2 = run.night === 2;
-        var open = !night2 && (run.phase !== 'travel' || run.phaseTime + Math.max(0, z0 - run.z) / run.speed > TRAVEL) && !city;
+        var open = night2 ? !!ROUTE2[Math.min(run.route, ROUTE2.length - 1)].open : (run.phase !== 'travel' || run.phaseTime + Math.max(0, z0 - run.z) / run.speed > TRAVEL) && !city;
         if (!open) {
             if (stage.pillars && z0 >= run.nextGate && (!night2 || city)) {
                 placePillars(run, stage, z0);

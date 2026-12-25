@@ -1177,13 +1177,14 @@ function setUp(seed, minZ = 60) {
     stepUntil(run, () => bot(run), () => { run.hp = C.HP; return run.route > 0; }, 'the ice bird falling', 120);
 }
 // The whole second night, its bosses kept weak and a sure hand on the button: its fights
-// in order, each over its field; never a chimney ring; after each boss a heart dropped
+// in order, each over its district or open snowfield; never a chimney ring; after each boss a heart dropped
 // ahead and a calm breather (nothing flying, nothing thrown) of about SHOWN + BREATH
 // before the next; dawn after the last.
 {
-    const run = S.create(4, 2), seen = [], gaps = [];
+    const run = S.create(4, 2), seen = [], gaps = [], scenes = [];
     let rings = 0, calmBroken = false, downAt = null, dropped = 0;
     while (!run.over && run.time < 900) {
+        if (run.boss && run.boss.time > 3 && run.boss.time <= 3 + DT) scenes.push(run.buildings.some(b => b.z0 > run.z && b.z0 < run.z + 100));
         if (run.boss && run.boss.time > 3) run.boss.hp = Math.min(run.boss.hp, 0.5);
         const ev = S.step(run, DT, { aim: { x: 0, y: (S.band(run)[0] + S.band(run)[1]) / 2 }, fire: !!(run.lock && run.lock.phase === 'perfect' && run.cooldown === 0) });
         run.hp = C.HP;
@@ -1195,6 +1196,7 @@ function setUp(seed, minZ = 60) {
         if (downAt !== null && run.hazards.length) calmBroken = true;
     }
     assert.deepEqual(seen, S.route2.map(f => [f.kind, f.field]), 'Its fights in order, each over its field (' + seen.map(s => s.join('@')).join(', ') + ')');
+    assert.deepEqual(scenes, S.route2.map(f => !f.open), 'Each over its district’s houses, or over open snowfield');
     assert(rings === 0, 'No chimney rings on the second night');
     assert(dropped === S.route2.length - 1 && !calmBroken, 'Each beaten boss drops a heart ahead, and the breather is calm');
     assert(gaps.every(g => Math.abs(g - (C.SHOWN + C.BREATH)) < 0.6), 'About ' + (C.SHOWN + C.BREATH) + ' s from one boss down to the next (' + gaps.map(g => g.toFixed(1)).join(', ') + ')');
