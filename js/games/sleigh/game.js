@@ -194,9 +194,11 @@
     // middle of the view hits it and nothing else does. The reindeer is drawn DEER_DROP
     // lower in this view so its head and antlers peek in at the bottom instead of filling
     // the middle. At a district's end and when the night is over the camera swings out to
-    // look back at Santa (`show` 0 → 1), then returns.
-    const DEER_DROP = 3.05;
-    let eye = [0, 0, 0], show = 0, showUntil = -1, wasShowing = false;
+    // look back at Santa (`show` 0 → 1, over SWING seconds), then returns. A night opens
+    // out there too (the start screen shows it) and swings into his seat (`opening`,
+    // world INTRO); a click, tap or key that would throw skips to the swing.
+    const DEER_DROP = 3.05, SWING = 0.625;
+    let eye = [0, 0, 0], show = 0, showUntil = -1, wasShowing = false, opening = false;
     function mix3(a, b, k) { return a.map((n, i) => n + (b[i] - n) * k); }
     // Where the swing-out camera may sit, relative to the sleigh, best first: the first
     // with a clear line to Santa (no roof, tower, smoke or flying thing in between) wins.
@@ -819,10 +821,11 @@
             sound('stage');
         }
         // Swing out to Santa at a district's end and once the night is over.
+        if (opening && run.time >= showUntil) opening = false;
         const showing = run.over || run.phase === 'clear' || run.time < showUntil;
         if (showing && !wasShowing) pickShowView();
         wasShowing = showing;
-        show = clamp(show + (showing ? 1 : -1) * dt * 1.6, 0, 1);
+        show = clamp(show + (showing ? 1 : -1) * dt / SWING, 0, 1);
         FLAKES.forEach(f => {
             f.y += f.v * dt; f.x -= (0.03 + run.vx * 0.004) * dt;
             if (f.y > 1) { f.y = -0.02; f.x = Math.random(); }
@@ -857,12 +860,17 @@
     function reset() {
         run = S.create(Math.floor(Math.random() * 2147483647));
         S.step(run, 0, {});
-        ended = false; endedFor = 0; fireQueued = false; u = 0; v = 0; drag = null; keysHeld = false; show = 0; showUntil = -1; wasShowing = false;
+        ended = false; endedFor = 0; fireQueued = false; u = 0; v = 0; drag = null; keysHeld = false;
+        show = 1; showUntil = Infinity; wasShowing = true; opening = false; pickShowView();
         popups = []; sparks = []; wheels = []; banner = null; nextBanner = null; flash = 0; whiteout = 0; quake = 0; healGlow = 0; heartFx = null;
         bossHit = 0; bossJolt = 0; barTrail = 1; barHold = 0; barFill = 1; hpTrail = 1; hpHold = 0; selfHit = 0; selfGlint = 0; taught = 0;
         updateHud();
     }
-    function queueFire() { if (view && shell.isPlaying() && performance.now() - startedAt > 200) fireQueued = true; }
+    function queueFire() {
+        if (!view || !shell.isPlaying() || performance.now() - startedAt <= 200) return;
+        if (opening && run.time < showUntil) { showUntil = run.time; S.skipIntro(run, SWING); opening = false; return; }
+        fireQueued = true;
+    }
     function relabelSound() {
         const muted = AC.audio.isMuted(), btn = dom.menu.querySelector('[data-act="sound"]'), label = document.createElement('span');
         label.textContent = t(muted ? 'soundOff' : 'soundOn');
@@ -926,6 +934,8 @@
         runFrom = Math.min(startFrom, unlocked());
         const p = POINTS[runFrom];
         if (runFrom) S.jumpTo(run, p.stage, p.boss);
+        S.intro(run); pickShowView();
+        show = 1; wasShowing = true; opening = true; showUntil = run.time + K.INTRO - SWING;
         // A boss start is announced by the boss itself as it arrives.
         if (!p.boss) { banner = { text: tx('sleighStages')[run.stage], color: '#eaf2ff', t: 0, life: 2.6 }; sound('stage'); }
     }

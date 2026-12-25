@@ -1006,6 +1006,9 @@ districts (countryside, forest village, town, city, downtown at dawn); you **dod
 everything in the sky**, **deliver presents down chimneys** on time, and beat the
 boss at the end of each district. Survive to dawn.
 
+Each night opens with a look at Santa's sleigh and reindeer before the view swings
+into his seat; nothing can hurt you meanwhile, and a click, tap or Space skips it.
+
 ### Controls
 
 - **Mouse**: the sleigh flies **toward the pointer**, faster the further from the

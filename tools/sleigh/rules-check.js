@@ -760,6 +760,37 @@ function setUp(seed, minZ = 60) {
     assert(ev.some(e => e.type === 'boss' && e.kind === 'rival') && run.stage === 3, 'Jumping to the fourth boss starts the black sleigh');
     assert(near(run.lift, S.stages[3].lift), 'The band rises to the new district');
 }
+// The opening shot: INTRO seconds with the camera out on Santa, the sleigh unhurt, no
+// ring and no thrower tossing meanwhile, and the district's clock starting after it; a
+// boss start's boss comes after it, with no flying things or hearts first. Skipping
+// it keeps the swing back safe.
+{
+    const run = S.create(4);
+    S.step(run, DT, {});
+    S.intro(run);
+    run.hazards.push({ kind: 'owl', shape: 'sphere', x: run.x, y: run.y, z: run.z + 1, vz: 0, r: 1 });
+    assert(!S.step(run, DT, {}).some(e => e.type === 'hit'), 'Nothing hurts during the opening');
+    let ring = false, tossed = false;
+    const town = S.create(8);
+    S.step(town, DT, {});
+    S.jumpTo(town, 2, false);
+    S.intro(town);
+    const t1 = town.time;
+    stepUntil(town, parked(town), () => { ring = ring || !!town.lock; tossed = tossed || town.hazards.some(h => h.thrown); return town.time - t1 >= C.INTRO; }, 'the opening');
+    assert(!ring && !tossed && Math.abs(town.phaseTime) < 0.05, 'No ring and no tossed snowball during it, and the district’s clock starts after it');
+    for (const stage of [0, 2, 4]) {
+        const boss = S.create(9 + stage), from = (S.step(boss, DT, {}), S.jumpTo(boss, stage, true), S.intro(boss), boss.time);
+        let early = false;
+        stepUntil(boss, parked(boss), () => { if (boss.time - from < C.INTRO && (boss.boss || boss.hazards.length || boss.hearts.length || boss.lock)) early = true; return !!boss.boss; }, 'a boss start’s boss', 10);
+        assert(!early && boss.time - from >= C.INTRO, S.stages[stage].id + '’s boss start: the boss comes after the opening, and nothing before it');
+    }
+    const skip = S.create(6);
+    S.step(skip, DT, {});
+    S.intro(skip);
+    S.step(skip, DT, {});
+    S.skipIntro(skip, 0.6);
+    assert(near(skip.shownUntil, skip.time + 0.6), 'Skipping the opening keeps the swing back safe');
+}
 // A later start (a district, or the black sleigh over the city) has nothing tall in the
 // first START_CLEAR seconds of the route, so the player has a moment to take hold; the
 // district's pines, spires, towers and masts come soon after.

@@ -205,8 +205,9 @@
         run.throwers.forEach(function (t) {
             if (t.thrown || t.z - run.z > THROW_AT) return;
             t.thrown = true; t.at = run.time;
-            // One found already close (a new district, or during a fight) keeps still.
-            if (run.phase !== 'travel' || t.z - run.z < THROW_AT - 20) return;
+            // One found already close (a new district, or during a fight), or while the
+            // camera is out on Santa, keeps still.
+            if (run.phase !== 'travel' || t.z - run.z < THROW_AT - 20 || run.time < run.shownUntil) return;
             var n = THROW_BALLS[0] + Math.floor(r() * (THROW_BALLS[1] - THROW_BALLS[0] + 1)), from = [t.x, t.y + 2.4];
             for (var k = 0; k < n; k++) {
                 run.hazards.push({ kind: 'snowball', shape: 'sphere', x: from[0], y: from[1], z: t.z - range(r, 0.5, 4), vz: 0, r: THROW_R, spin: r() * 6, thrown: true,
@@ -623,20 +624,36 @@
         run.stage = stage; run.speed = STAGES[stage].speed; run.lift = STAGES[stage].lift; run.bar = bar || 1;
         run.y = run.ty = 14 + run.lift;
         startStage(run);
-        if (boss) run.phaseTime = TRAVEL - 0.5;
+        if (boss) {
+            run.phaseTime = TRAVEL - 0.5; run.heartNext = Infinity;
+            Object.keys(run.spawnAt).forEach(function (k) { run.spawnAt[k] = Infinity; });
+        }
         run.buildings = []; run.pillars = []; run.decor = []; run.throwers = []; run.hazards = []; run.hearts = []; run.lock = null;
         run.built = run.z + 20; run.nextGate = run.z + run.speed * START_CLEAR + 2; run.ringAt = run.time + 3;
     }
+    // The page opens every night (from the start or a later point) with the camera out
+    // on Santa, as after a beaten boss, then swinging into his seat: INTRO seconds in
+    // all, the sleigh unhurt meanwhile. The district's clock starts after it, so neither
+    // its flight nor the wait for a boss is cut short; rings wait for it; nothing tall
+    // stands in the first START_CLEAR seconds after it; and throwers that come into
+    // range meanwhile keep still. `skipIntro` ends it early, keeping the swing back.
+    var INTRO = 3;
+    function intro(run) {
+        run.phaseTime -= INTRO; run.shownUntil = run.time + INTRO;
+        run.ringAt = Math.max(run.ringAt, run.time + INTRO + 1);
+        run.nextGate = Math.max(run.nextGate, run.z + run.speed * (INTRO + START_CLEAR) + 2);
+    }
+    function skipIntro(run, swing) { run.shownUntil = Math.min(run.shownUntil, run.time + swing); }
     // How far through the night, 0 at dusk to 1 at dawn (for the sky).
     function progress(run) {
-        var within = run.phase === 'travel' ? 0.65 * Math.min(1, run.phaseTime / TRAVEL) : run.phase === 'boss' ? 0.65 + 0.35 * Math.min(1, run.bossTime / 30) : 1;
+        var within = run.phase === 'travel' ? 0.65 * Math.min(1, Math.max(0, run.phaseTime) / TRAVEL) : run.phase === 'boss' ? 0.65 + 0.35 * Math.min(1, run.bossTime / 30) : 1;
         return Math.min(1, (run.stage + within) / STAGES.length);
     }
 
-    var api = { create: create, step: step, progress: progress, jumpTo: jumpTo, band: band, untilPerfect: untilPerfect, heightUnder: heightUnder, pillarHalfAt: pillarHalfAt, surfaceBelow: surfaceBelow,
+    var api = { create: create, step: step, progress: progress, jumpTo: jumpTo, intro: intro, skipIntro: skipIntro, band: band, untilPerfect: untilPerfect, heightUnder: heightUnder, pillarHalfAt: pillarHalfAt, surfaceBelow: surfaceBelow,
         roofAt: roofAt, muzzle: muzzle, hazardHits: hazardHits, blockedAt: blockedAt, tossAt: tossAt, deliveryPoints: deliveryPoints, secondPoints: secondPoints, bossPoints: bossPoints, stageScale: stageScale, stages: STAGES,
         constants: { TRAVEL: TRAVEL, X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, DRIFT: DRIFT, ACCEL: ACCEL, HALF_W: HALF_W, HALF_H: HALF_H, BACK: BACK, FRONT: FRONT, HP: HP, HEAL: HEAL, HEART_EVERY: HEART_EVERY, HEART_NEED: HEART_NEED, DAMAGE: DAMAGE,
-            COOLDOWN: COOLDOWN, MISS_COOLDOWN: MISS_COOLDOWN, MISS_MAX: MISS_MAX, CHIMNEY: CHIMNEY, CHIMNEY_H: CHIMNEY_H, SMOKE_R: SMOKE_R, SMOKE_HAZE: SMOKE_HAZE, START_CLEAR: START_CLEAR,
+            COOLDOWN: COOLDOWN, MISS_COOLDOWN: MISS_COOLDOWN, MISS_MAX: MISS_MAX, CHIMNEY: CHIMNEY, CHIMNEY_H: CHIMNEY_H, SMOKE_R: SMOKE_R, SMOKE_HAZE: SMOKE_HAZE, START_CLEAR: START_CLEAR, INTRO: INTRO,
             LEAD: LEAD, THROW_AT: THROW_AT, THROW_RISE: THROW_RISE, THROW_HANG: THROW_HANG, THROW_SPREAD: THROW_SPREAD, SHOWN: SHOWN, PERFECT_DZ: PERFECT_DZ, RING_SIDE: RING_SIDE, RING_GAP: RING_GAP, AHEAD: AHEAD } };
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.SleighWorld = api;

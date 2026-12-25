@@ -23,8 +23,9 @@ the hitbox never has to be guessed; model sizes match their collision shapes, an
 where they differ the collision is the smaller. Walls meant to be flown around
 rather than through (soldiers shoulder to shoulder, the teddy's block wall) leave
 slits narrower than even that point. The reindeer is drawn lower in this view
-(`DEER_DROP`) so its antlers peek in at the bottom, and dimmed (`uDim` in `gl.js`,
-with its nose's glow): players took it for what gets hit, so a coral diamond the
+(`DEER_DROP`) so its antlers peek in at the bottom, dimmed and a little see-through
+(`DEER_DIM`, `DEER_ALPHA` in `gl.js`, drawn last with its depth first so only its
+nearest surface shows; its nose's glow dims too): players took it for what gets hit, so a coral diamond the
 size of the hit box marks the sleigh's place at the middle of the view
 (`drawSelf`). The diamond answers what happens to the sleigh, so players learn that
 it alone is what gets hit: red and beating while something is about to hit (whatever
@@ -35,7 +36,11 @@ tap) anywhere throws: a returning player who has forgotten is reminded too, and 
 sure hand has it gone in seconds. At a
 district's end and when the night is over the camera swings out to show Santa, from
 the first of a few viewpoints with a clear line to him, with a little fill light on
-the sleigh, then returns (the results wait for it). The sleigh flies forward on its own; the player
+the sleigh, then returns (the results wait for it). Every night opens out there too:
+the start screen shows Santa, and from take-off the camera holds on him, then swings
+into his seat (`intro` in the simulation, `INTRO` seconds in all, the sleigh unhurt
+and the district's clock waiting, so a boss start's boss arrives after it); a click,
+tap or throw key skips to the swing (`skipIntro`). The sleigh flies forward on its own; the player
 steers it like a stick (`input.steer`): it flies toward the pointer, faster the
 further from the middle, and keys or a touch drag do the same. The mouse counts
 anywhere on the page, measured against the stage (past its edge is full

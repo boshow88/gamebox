@@ -13,6 +13,10 @@
     // up and down, a tall one the other way round, up to MAX_FOV top to bottom.
     const FOV = 58 * Math.PI / 180, REF_ASPECT = 900 / 560, MAX_FOV = 96 * Math.PI / 180, NEAR = 0.3, FAR = 230;
     const AREA = Math.tan(FOV / 2) * Math.tan(FOV / 2) * REF_ASPECT;
+    // In first person the reindeer is scenery (what can hit the sleigh is at the middle
+    // of the view, marked on the HUD): dimmed by DEER_DIM and see-through to DEER_ALPHA,
+    // so it hides less of the way ahead.
+    const DEER_DIM = 0.2, DEER_ALPHA = 0.7;
 
     function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
     function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
@@ -299,13 +303,10 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             // the reindeer are drawn, `deerDrop` lower so they stay at the bottom of the view.
             const sleighAt = model([run.x, run.y + scene.bob - (scene.firstPerson ? scene.deerDrop : 0), run.z], 0, -run.vy * 0.025, -run.vx * 0.035);
             // `spotlight` lifts the sleigh out of the night when the camera swings out to it.
-            // In first person the reindeer is dimmed a little: it is scenery, and what can
-            // hit the sleigh is at the middle of the view (marked on the HUD).
+            // (In first person its front is drawn last, see-through.)
             gl.uniform1f(uni.uGlow, scene.spotlight || 0);
-            gl.uniform1f(uni.uDim, scene.firstPerson ? 0.3 : 0);
-            if (!scene.blink) draw(scene.firstPerson ? up.sleighFront : up.sleigh, sleighAt);
+            if (!scene.blink && !scene.firstPerson) draw(up.sleigh, sleighAt);
             gl.uniform1f(uni.uGlow, 0);
-            gl.uniform1f(uni.uDim, 0);
             debris = debris.filter(d => {
                 d.life -= dt;
                 d.v[1] -= 18 * dt;
@@ -388,6 +389,17 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                     draw(up.beam, model([b.beam.x, b.beam.y, near + thread / 2], 0, 0, 0, [0.08 + 0.12 * k, 0.08 + 0.12 * k, thread]));
                     b.beam.shafts.forEach(s => draw(up.shaft, model([s.x, s.y, z0 + shaftLen / 2], 0, 0, 0, [0.1, 0.1, shaftLen])));
                 }
+            }
+            // The first-person reindeer, nearest of all: its depth first, so only its
+            // front-most surface shows through (not its far side behind it).
+            if (scene.firstPerson && !scene.blink) {
+                gl.uniform1f(uni.uDim, DEER_DIM);
+                gl.depthMask(true); gl.colorMask(false, false, false, false);
+                draw(up.sleighFront, sleighAt);
+                gl.colorMask(true, true, true, true); gl.depthFunc(gl.LEQUAL);
+                gl.uniform1f(uni.uAlpha, DEER_ALPHA);
+                draw(up.sleighFront, sleighAt);
+                gl.depthFunc(gl.LESS); gl.uniform1f(uni.uDim, 0);
             }
             gl.uniform1f(uni.uAlpha, 1);
             gl.depthMask(true);
