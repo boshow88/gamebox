@@ -208,7 +208,12 @@ aimed). On the first night the Frost Bird crosses the far sky partway through th
 countryside (`CAMEO` in `game.js`), a glimpse of what is to come. Its bosses are the
 first night's for now; stronger versions of each are to come before it is released.
 The page offers which night to fly once the second is open; each keeps its own best
-(the shell `mode`, `night2`), record (`reached2`) and starting points.
+(the shell `mode`, `night2`), record (`reached2`) and starting points. Chosen while
+paused, the night (like the starting point) applies to the next restart: the run in
+progress keeps recording to its own (`runNight`). While it is being built the second
+night is open only to administrators and VIPs (`insider`, checked like the WIP gate
+through `ArcadeNet.isAdmin` / `isVip`); to anyone else nothing of it shows (the switch,
+the unlock note, the glimpse of the bird).
 
 Sounds are all synthesised from the shell's tones and noise. Each boss arrives with
 its own call and each attack sounds like what it is (`BOSS_CALLS`, `THROWS`); a boss

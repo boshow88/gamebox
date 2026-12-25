@@ -1108,7 +1108,10 @@ records** shows how far you have got (the last district passed or boss beaten).
 
 ### The second night
 
-Reaching dawn opens a **second, harder night**, chosen beside the starting point. It
+*Still being built: for now only administrators and VIPs see it.*
+
+Reaching dawn opens a **second, harder night**, chosen beside the starting point (while
+paused, the choice applies when you restart). It
 opens with the **Frost Bird** over the countryside before its flight: it flings fans of
 ice feathers along a line through where you are (flat, standing or slanted), now and
 then dives at you after a screech, and keeps a light rain of ice crystals falling

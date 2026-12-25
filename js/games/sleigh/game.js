@@ -55,7 +55,7 @@
         sleighHelp1Html: 'The sleigh flies where you point (drag on a phone, <kbd>WASD</kbd> on a keyboard). <strong>The diamond in the middle is you</strong>: only what touches it hits.',
         sleighHelp2Html: 'When a ring closes in, <strong>no need to aim: click or tap anywhere</strong>. Green delivers, gold is perfect, rainbow a bullseye; too early and the next present is slow. Grey means something is in the way.',
         sleighHelp3Html: 'Bumps cost health; hearts give some back. At the end of each district, hit the boss’s glowing weak spots the same way.',
-        sleighHelp4Html: 'Any district or boss you have reached becomes a starting point (a night started there is not counted as your best). Reach dawn to open a second, harder night.',
+        sleighHelp4Html: 'Any district or boss you have reached becomes a starting point (a night started there is not counted as your best).',
         sleighHelp5Html: '<kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>M</kbd> mute',
         sleighClickAnywhere: 'Click anywhere',
         sleighTapAnywhere: 'Tap anywhere',
@@ -103,7 +103,7 @@
         sleighHelp1Html: '游標指向哪，雪橇就往哪飛（手機用拖的，鍵盤用 <kbd>WASD</kbd>）。<strong>中央的菱形就是你</strong>，只有碰到它才算撞到。',
         sleighHelp2Html: '圈出現時<strong>不用瞄準，點畫面任何地方</strong>就會丟出禮物：綠色送達、金色正中、彩虹神準；太早丟要等比較久，灰色代表被擋住。',
         sleighHelp3Html: '撞到東西會扣血，愛心能補回來。每區盡頭的大傢伙，一樣丟它發光的弱點。',
-        sleighHelp4Html: '到過的地區和大傢伙會變成出發點（從中途出發不計入最佳）。撐到天亮會解鎖更難的第二夜。',
+        sleighHelp4Html: '到過的地區和大傢伙會變成出發點（從中途出發不計入最佳）。',
         sleighHelp5Html: '<kbd>P</kbd> 暫停 · <kbd>R</kbd> 重新開始 · <kbd>M</kbd> 靜音',
         sleighClickAnywhere: '點任何地方',
         sleighTapAnywhere: '點畫面任何地方',
@@ -640,7 +640,7 @@
     // countryside's flight (CAMEO, seconds) it crosses the far sky, high over the band.
     const CAMEO = [24, 33];
     function cameo() {
-        if (run.night !== 1 || run.stage !== 0 || run.phase !== 'travel' || run.phaseTime < CAMEO[0] || run.phaseTime > CAMEO[1]) return null;
+        if (!insider || run.night !== 1 || run.stage !== 0 || run.phase !== 'travel' || run.phaseTime < CAMEO[0] || run.phaseTime > CAMEO[1]) return null;
         const k = (run.phaseTime - CAMEO[0]) / (CAMEO[1] - CAMEO[0]);
         return { at: [150 - 300 * k, S.band(run)[1] + 14 + 3 * Math.sin(k * 6), run.z + 70], dir: -1, scale: 1.4 };
     }
@@ -888,12 +888,13 @@
         // The night is over: hold on Santa for a moment before the results.
         if (run.over && !ended && (endedFor += dt) > 2.2) {
             ended = true;
-            shell.gameOver({ score: run.score, win: run.cleared, meta: { stage: run.stage + 1, delivered: run.delivered, cleared: run.cleared, from: runFrom, night } });
+            shell.gameOver({ score: run.score, win: run.cleared, meta: { stage: run.stage + 1, delivered: run.delivered, cleared: run.cleared, from: runFrom, night: runNight } });
         }
     }
     let keysHeld = false;
     function reset() {
-        run = S.create(Math.floor(Math.random() * 2147483647), night);
+        runNight = night;
+        run = S.create(Math.floor(Math.random() * 2147483647), runNight);
         S.step(run, 0, {});
         ended = false; endedFor = 0; fireQueued = false; u = 0; v = 0; drag = null; keysHeld = false;
         show = 1; showUntil = -1; wasShowing = true; opening = false; openT = 0; lead = 0; pickShowView();
@@ -926,30 +927,54 @@
     // (`runFrom` > 0) is not recorded as a best. The choice is offered on the start,
     // results and pause screens; while paused it applies to the next restart. The first
     // dawn opens the second night (its own best, `mode`, and record); which night to fly
-    // is offered beside the starting point once it is open.
+    // (`night`) is offered beside the starting point once it is open, and like it, chosen
+    // while paused, applies to the next restart: the night being flown (`runNight`, set
+    // with each fresh run) keeps its own records and best.
+    // The second night is still being built: it is open only to administrators and VIPs
+    // (`insider`, the WIP rule), and until then nothing of it shows to anyone else.
     const POINTS1 = S.stages.flatMap((s, i) => [{ stage: i, boss: false }, { stage: i, boss: true }]);
     const NIGHTS = { 1: { reached: 'reached', mode: 'default', start: 'start', points: POINTS1 },
         2: { reached: 'reached2', mode: 'night2', start: 'start2', points: [{ stage: 0, boss: true, prologue: true }, ...POINTS1] } };
-    function nightOpen() { return AC.scores.best(GAME_ID, NIGHTS[1].reached) > POINTS1.length; }
-    let night = Number(AC.prefs.get(GAME_ID).night) === 2 && nightOpen() ? 2 : 1, openedBefore = false;
+    let insider = false, insiderAsk = 0;
+    function nightOpen() { return insider && AC.scores.best(GAME_ID, NIGHTS[1].reached) > POINTS1.length; }
+    let night = 1, runNight = 1, openedBefore = false;
     let startFrom = Number(AC.prefs.get(GAME_ID)[NIGHTS[night].start]) || 0, runFrom = 0, overlayState = 'idle';
-    const points = () => NIGHTS[night].points;
-    function pointName(i) { const p = points()[i]; return p.prologue ? tx('sleighBosses')[B.prologue] : p.boss ? tx('sleighBosses')[B.order[p.stage]] : tx('sleighStages')[p.stage]; }
+    const points = n => NIGHTS[n || night].points;
+    function pointName(i, n) { const p = points(n)[i]; return p.prologue ? tx('sleighBosses')[B.prologue] : p.boss ? tx('sleighBosses')[B.order[p.stage]] : tx('sleighStages')[p.stage]; }
     // The point index of a district (or its boss) in the night being flown.
-    function pointOf(stage, boss) { return (night === 2 ? 1 : 0) + 2 * stage + (boss ? 1 : 0); }
+    function pointOf(stage, boss) { return (runNight === 2 ? 1 : 0) + 2 * stage + (boss ? 1 : 0); }
     function unlocked() { return clamp(AC.scores.best(GAME_ID, NIGHTS[night].reached), 1, points().length) - 1; }
-    function reach(i) { if (AC.scores.raise(GAME_ID, NIGHTS[night].reached, i + 1) && window.CloudSync) window.CloudSync.sync(); }
+    function reach(i) { if (AC.scores.raise(GAME_ID, NIGHTS[runNight].reached, i + 1) && window.CloudSync) window.CloudSync.sync(); }
     function chooseFrom(i) { startFrom = clamp(i, 0, unlocked()); AC.prefs.set(GAME_ID, { [NIGHTS[night].start]: startFrom }); renderFrom(); }
-    function chooseNight(n) {
+    function runActive() { return !!shell && (shell.state === 'playing' || shell.state === 'paused'); }
+    function chooseNight(n, keep) {
         if (n === night || (n === 2 && !nightOpen())) return;
         night = n; startFrom = Number(AC.prefs.get(GAME_ID)[NIGHTS[night].start]) || 0;
-        AC.prefs.set(GAME_ID, { night });
-        if (shell) { shell.refreshBest(); if (!shell.isPlaying() && overlayState === 'idle') document.getElementById('overlay-message').textContent = t(night === 2 ? 'sleighIntro2' : 'sleighIntro'); }
+        if (!keep) AC.prefs.set(GAME_ID, { night });
+        if (!runActive()) runNight = night;
+        if (shell) { shell.refreshBest(); if (overlayState === 'idle') document.getElementById('overlay-message').textContent = t(night === 2 ? 'sleighIntro2' : 'sleighIntro'); }
         renderFrom();
     }
     function renderNight() {
-        dom.night.hidden = !view || !nightOpen() || overlayState === 'paused';
+        dom.night.hidden = !view || !nightOpen();
         dom.night.querySelectorAll('[data-night]').forEach(b => b.setAttribute('aria-checked', String(Number(b.dataset.night) === night)));
+    }
+    // Whether the signed-in account is an administrator or VIP, kept up as it changes; a
+    // second night chosen before stays chosen once confirmed.
+    function watchInsider() {
+        const N = window.ArcadeNet;
+        if (!N || !N.ok || !N.onAuth) return;
+        N.onAuth(user => {
+            const ask = ++insiderAsk, settle = ok => {
+                if (ask !== insiderAsk) return;
+                insider = ok;
+                if (!ok && night === 2) chooseNight(1, true);
+                else if (ok && Number(AC.prefs.get(GAME_ID).night) === 2) chooseNight(2, true);
+                renderFrom();
+            };
+            if (!user || user.anon) { settle(false); return; }
+            Promise.all([N.isAdmin ? N.isAdmin() : false, N.isVip ? N.isVip() : false]).then(([admin, vip]) => settle(!!(admin || vip)), () => settle(false));
+        });
     }
     function renderFrom() {
         renderNight();
@@ -979,7 +1004,7 @@
             const meta = result.meta || {}, opened = meta.cleared && meta.night === 1 && !openedBefore && nightOpen();
             return { badge: meta.cleared ? 'trophy' : 'gift', title: t(meta.cleared ? 'sleighClearTitle' : 'sleighDeadTitle'),
                 message: t('sleighOverMsgHtml', AC.format.score(result.score), tx('sleighStages')[(meta.stage || 1) - 1], meta.delivered || 0)
-                    + (meta.from > 0 ? '<br>' + t('sleighNotBestHtml', pointName(meta.from)) : result.isNewBest ? '<br>' + t('sleighNewBestHtml') : '')
+                    + (meta.from > 0 ? '<br>' + t('sleighNotBestHtml', pointName(meta.from, meta.night)) : result.isNewBest ? '<br>' + t('sleighNewBestHtml') : '')
                     + (opened ? '<br>' + t('sleighNight2OpenHtml') : ''),
                 button: t('sleighAgain'), hint: t('sleighOverHintHtml') };
         }
@@ -989,6 +1014,7 @@
         enterFull();
         startedAt = performance.now();
         runFrom = Math.min(startFrom, unlocked()); openedBefore = nightOpen();
+        shell.refreshBest();
         const p = points()[runFrom];
         if (runFrom) { S.jumpTo(run, p.stage, p.boss); S.step(run, 0, {}); updateHud(); }
         pickShowView();
@@ -1002,7 +1028,7 @@
         reset();
         shell = AC.shell.create({
             gameId: GAME_ID,
-            mode: () => NIGHTS[night].mode,
+            mode: () => NIGHTS[runNight].mode,
             step: 1 / 60,
             preventKeys: ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'],
             update, render, reset,
@@ -1012,6 +1038,7 @@
             overlayContent,
         });
         if (window.CloudSync) window.CloudSync.onApplied(renderFrom);
+        if (window.ArcadeNet) watchInsider(); else window.addEventListener('arcade-net-ready', watchInsider, { once: true });
         // The starting point steps with its arrows, or ←/→ while a panel is up.
         const stepFrom = d => chooseFrom(Math.min(startFrom, unlocked()) + d);
         dom.from.querySelectorAll('.sleigh-from-step').forEach(b => b.addEventListener('click', () => { AC.audio.play('click'); stepFrom(Number(b.dataset.step)); }));
