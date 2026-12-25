@@ -122,8 +122,9 @@ does. It syncs and merges across devices like any best (the higher wins), and th
 launcher's records list it too, so give it a label in `REC_SCHEMA` in
 `js/launcher.js`, and a `value(number, key)` formatter if the bare number would mean
 nothing to a player. Sleigh Express keeps `reached` (and `reached2` for its second
-night, whose best is the shell `mode` `night2`) this way to decide where a night may
-start, and shows it as how far the night has been cleared ("Beat the Ice Dragon"). Renaming or reshaping such a record later takes a CloudSync record
+night) this way to decide where a night may start, and shows it as how far the night
+has been cleared ("Beat the Ice Dragon"); it is that game's only record (it keeps no
+score, `canRecord` false, and the launcher hides its old bests). Renaming or reshaping such a record later takes a CloudSync record
 migration (`MIGRATIONS` in `js/cloud-sync.js`, as Sleigh Express's `cleared` →
 `reached`), timestamped before its deploy so stores already marked as migrated
 still run it.

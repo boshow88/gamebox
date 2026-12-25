@@ -140,7 +140,7 @@ function nearby(run) {
 }
 // skill: margin, how far ahead it looks, how often it replans, how noisy its hands are,
 // and how far off its shooting is (seconds, roughly normal). Steering is only for
-// dodging and hearts: presents reach their target from anywhere.
+// dodging: presents (and the hearts' rings) reach their target from anywhere.
 function player(skill) {
     let goal = null, planAt = 0, n = skill.seed || 1, ring = null, err = 0;
     // Hands wander rather than jitter: the sleigh drifts up to shake / 2 off where the
@@ -152,13 +152,12 @@ function player(skill) {
         const [lo, hi] = S.band(run);
         if (!goal || run.time >= planAt) {
             planAt = run.time + skill.replan;
-            const heart = run.hp < C.HP && run.hearts.find(h => h.z > run.z + 6 && h.z < run.z + 60);
-            const want = heart ? { x: heart.x, y: heart.y } : { x: 0, y: (lo + hi) / 2 };
+            const want = { x: 0, y: (lo + hi) / 2 };
             // The cheapest safe spot: try them cheapest first.
             const seen = nearby(run), hold = brace(seen, skill), spots = [];
             for (let x = -C.X_MAX + 1; x <= C.X_MAX - 1; x += 1.5) for (let y = lo + 1; y <= hi - 1; y += 1.5) {
                 if (hold && Math.hypot(x - run.x, y - run.y) > 1.5) continue;
-                spots.push([Math.hypot(x - want.x, y - want.y) * (heart ? 1 : 0.3) + Math.hypot(x - run.x, y - run.y) * 0.7, x, y]);
+                spots.push([Math.hypot(x - want.x, y - want.y) * 0.3 + Math.hypot(x - run.x, y - run.y) * 0.7, x, y]);
             }
             spots.sort((a, b) => a[0] - b[0]);
             const found = spots.find(s => safeRoute(seen, s[1], s[2], skill));
@@ -328,13 +327,15 @@ function printEscape(rows) {
     rows.forEach(r => console.log('  ' + r.at.padEnd(11) + 'min ' + (r.min * 100).toFixed(1).padStart(5) + '%   median ' + (r.median * 100).toFixed(0).padStart(3) + '%   under 3%: ' + (r.squeezed * 100).toFixed(1) + '% of the time'));
 }
 // Whole nights on six seeds (--nights=N for more while tuning): an expert, a casual
-// player and one who sits still holding the button.
+// player and one who sits still holding the button, each by how far through the night
+// it got (0 at dusk, 1 at dawn).
 function balanceRows() {
+    const far = run => +S.progress(run).toFixed(2);
     return Array.from({ length: Number(option('nights')) || 6 }, (_, i) => i + 1).map(seed => {
         const good = play(seed, expert(seed)).run, weak = play(seed, casual(seed)).run;
         const held = play(seed, run => ({ aim: { x: 0, y: (S.band(run)[0] + S.band(run)[1]) / 2 }, fire: true })).run;
-        return { seed, expert: good.score, 'stage': good.stage + 1, cleared: good.cleared, hits: good.hits, delivered: good.delivered,
-            casual: weak.score, 'casual stage': weak.stage + 1, 'casual dead': weak.dead, 'casual hits': weak.hits, held: held.score, 'held stage': held.stage + 1, 'held dead': held.dead };
+        return { seed, expert: far(good), 'stage': good.stage + 1, cleared: good.cleared, hits: good.hits, delivered: good.delivered, minutes: +(good.time / 60).toFixed(1),
+            casual: far(weak), 'casual stage': weak.stage + 1, 'casual dead': weak.dead, 'casual hits': weak.hits, held: far(held), 'held stage': held.stage + 1, 'held dead': held.dead };
     });
 }
 if (process.argv.includes('--bosses')) {
@@ -376,28 +377,27 @@ if (process.argv.includes('--escape')) { printEscape(escapeReport()); process.ex
 
 // ---------------- Rules ----------------
 assert(C.X_MAX === T.X_MAX && C.Y_MIN === T.Y_MIN && C.Y_MAX === T.Y_MAX, 'The bosses use the same flying box as the world');
+// A district is flown until its bar of presents is full: each delivery fills it by its
+// grade, green 1, gold 1.5, rainbow 2 (the last only as far as full), and the district
+// ends as it fills, not before.
 {
     const a = play(7, expert(7), 150), b = play(7, expert(7), 150);
-    assert.equal(a.run.score, b.run.score, 'Same seed and inputs replay identically');
-    assert.equal(a.run.delivered, b.run.delivered);
-    const delivered = a.log.filter(e => e.type === 'deliver');
-    assert(delivered.length > 15 && delivered.every(e => e.points === S.deliveryPoints(e.stage, e.phase)), 'A delivery scores by its district and its grade');
-    assert(a.log.some(e => e.phase === 'rainbow') && a.log.some(e => e.phase === 'perfect'), 'Both gold and rainbow come up');
-    // Flight, deliveries and bosses all grow 2 : 3 : 4 : 5 : 6 with the district.
-    for (const points of [S.secondPoints, s => S.deliveryPoints(s, 'window'), s => S.bossPoints(s, 999)]) {
-        assert.deepEqual([0, 1, 2, 3, 4].map(s => points(s) / points(0)), [1, 1.5, 2, 2.5, 3], 'Points grow 2 : 3 : 4 : 5 : 6 by district');
+    assert(a.run.delivered === b.run.delivered && a.run.hp === b.run.hp && a.run.z === b.run.z, 'Same seed and inputs replay identically');
+    assert.deepEqual([C.FILL.window, C.FILL.perfect, C.FILL.rainbow], [1, 1.5, 2], 'Green fills 1, gold 1.5, rainbow 2');
+    let fill = 0, filled = 0, early = false;
+    for (const e of a.log) {
+        if (e.type === 'deliver' && e.stage === 0 && !filled) { assert.equal(e.fill, Math.min(C.FILL[e.phase], C.QUOTA - fill), 'A delivery fills the bar by its grade'); fill += e.fill; }
+        if (e.type === 'filled' && e.stage === 0) { filled++; assert.equal(fill, C.QUOTA, 'The district ends as its bar fills'); }
+        if (e.type === 'boss' && !filled) early = true;
     }
-    assert(S.deliveryPoints(0, 'rainbow') === 2 * S.deliveryPoints(0, 'window') && S.deliveryPoints(0, 'perfect') === 1.5 * S.deliveryPoints(0, 'window'), 'Gold is worth half again, rainbow double');
-    assert(Number.isInteger(a.run.score), 'Scores stay whole numbers');
-}
-// Staying in the air scores every second, by district.
-{
+    assert(filled >= 1 && !early, 'Its boss comes only once the bar is full');
+    assert(a.log.some(e => e.phase === 'rainbow') && a.log.some(e => e.phase === 'perfect'), 'Both gold and rainbow come up');
+    // Parked and never throwing, the district never ends.
     const run = S.create(4);
-    S.jumpTo(run, 2, false);
     run.god = true;
-    const before = run.score;
-    for (let i = 0; i < 600; i++) { S.step(run, DT, {}); run.invuln = 99; run.lock = null; }
-    assert.equal(run.score - before, 10 * S.secondPoints(2), 'Ten seconds aloft in the town score ten times its rate');}
+    for (let i = 0; i < 60 * 120; i++) { S.step(run, DT, parked(run)); run.invuln = 99; }
+    assert(run.phase === 'travel' && run.stage === 0 && run.fill === 0, 'Without deliveries the district goes on and on');
+}
 // A whole night: stages and bosses in order, hazards moving only along the route (bar
 // the dragon's wisps, which only steer until they close in), and every kind turning up.
 {
@@ -419,6 +419,11 @@ assert(C.X_MAX === T.X_MAX && C.Y_MIN === T.Y_MIN && C.Y_MAX === T.Y_MAX, 'The b
     assert.deepEqual(log.filter(e => e.type === 'stage').map(e => e.id), ['forest', 'town', 'city', 'downtown'], 'Stages come in order');
     assert.deepEqual(log.filter(e => e.type === 'boss').map(e => e.kind), B.order, 'Each stage ends with its own boss, in order');
     assert(log.filter(e => e.type === 'bossBar').length === 1 && log.some(e => e.type === 'beam'), 'The ice dragon goes on to its second bar and breathes its beam');
+    // Each district's presents, then a heart, its boss, a heart, the next district; dawn
+    // after the dragon without one.
+    const flow = log.filter(e => ['filled', 'heart', 'boss', 'bossDown', 'stage'].includes(e.type)).map(e => e.type === 'heart' ? 'heart' : e.type).join(' ');
+    const leg = 'filled heart boss bossDown', want = [0, 1, 2, 3].map(() => leg + ' heart stage').concat(leg).join(' ');
+    assert.equal(flow, want, 'A heart after each district and each boss but the last, and none else');
 }
 // Steering: the player's stick sets a velocity the sleigh eases into, up to top speed,
 // and stops at the edges of the box.
@@ -704,7 +709,7 @@ function setUp(seed, minZ = 60) {
     assert.equal(run.haze, 0, 'for a moment after it leaves');
 }
 // Health, damage and death: a bar that knocks take by what did it, bigger things more,
-// a typical knock a little under a third of it; a heart gives some back.
+// a typical knock a little under a third of it.
 {
     const run = S.create(5);
     S.step(run, DT, {});
@@ -716,51 +721,57 @@ function setUp(seed, minZ = 60) {
     assert(d.icicle <= d.owl && d.coal <= d.owl && d.dragon < d.jet, 'Later bosses hit no harder than anything else');
     run.hazards.push({ kind: 'owl', shape: 'sphere', x: run.x, y: run.y, z: run.z + 1, vz: 0, r: 1 });
     assert(!S.step(run, DT, {}).some(e => e.type === 'hit'), 'Then a moment of safety');
-    run.hearts.push({ x: run.x, y: run.y, z: run.z + 1 });
-    assert(S.step(run, DT, {}).some(e => e.type === 'heart' && e.heal) && run.hp === Math.min(C.HP, C.HP - d.owl + C.HEAL), 'A heart gives some back');
-    run.hearts.push({ x: run.x, y: run.y, z: run.z + 1 });
-    const before = run.score;
-    S.step(run, DT, {});
-    assert(run.hp === C.HP && run.score - before >= 50, 'At full health a heart is worth a few points instead');
     for (let i = 0; i < 4; i++) { run.invuln = 0; run.hazards.push({ kind: 'owl', shape: 'sphere', x: run.x, y: run.y, z: run.z + 1, vz: 0, r: 1 }); S.step(run, DT, {}); }
     assert(run.over && run.dead && run.hp === 0, 'Out of health ends the night');
 }
-// Hearts come evenly through every district's flight, about every HEART_EVERY seconds,
-// a little sooner with less health left but only a little (a player low on health still
-// has to survive), never in the last seconds before the boss nor during the fight, and
-// starting at a boss brings none of its district's hearts at once.
+// Once a district's presents are all delivered the sky goes calm (nothing new flying, no
+// more rings) and a heart waits ahead with its ring; the ground ahead turns to open
+// snowfield, but the city carries on under the black sleigh. Shot on gold it gives back
+// MEND.perfect. The boss comes MEND_AFTER after it is taken, or over open snow later if
+// need be, once the sleigh is over it and no house is still ahead. Beaten, a boss leaves
+// another heart, and left alone that waits: no next district, nothing flying. A boss
+// start brings no heart.
 {
-    const flight = (seed, hp) => {
-        const run = S.create(seed), seen = new Set(), at = [];
+    const sure = run => ({ aim: { x: 0, y: (S.band(run)[0] + S.band(run)[1]) / 2 }, fire: !!(run.lock && run.lock.phase === 'perfect' && run.cooldown === 0) });
+    const leg = (stage, seed) => {
+        const run = S.create(seed), log = [];
+        S.jumpTo(run, stage, false);
         run.god = true;
-        S.jumpTo(run, 2, false);
-        stepUntil(run, parked(run), () => {
-            run.hp = hp;
-            run.hearts.forEach(h => { if (!seen.has(h)) { seen.add(h); at.push(run.phaseTime); } });
-            return run.phase !== 'travel';
-        }, 'the town’s flight');
-        return at;
-    };
-    const gaps = at => at.slice(1).map((t, i) => t - at[i]), mean = a => a.reduce((s, v) => s + v, 0) / a.length;
-    const full = [], low = [];
-    for (let seed = 1; seed <= 16; seed++) {
-        for (const [hp, list] of [[C.HP, full], [1, low]]) {
-            const at = flight(seed, hp);
-            assert(at.length >= 1 && at.length <= 3 && at[0] >= 8 - 0.1 && at[at.length - 1] < C.TRAVEL - 4, 'Seed ' + seed + ': one to three hearts through the flight, none at its start or just before the boss (' + at.map(t => t.toFixed(1)) + ')');
-            list.push(...gaps(at));
+        let calmBroken = false, rings = 0, takenAt = null, ahead = null;
+        for (let i = 0; i < 60 * 240 && !(run.boss && run.boss.time > 1); i++) {
+            const before = new Set(run.hazards), resting = run.phase === 'rest', ev = S.step(run, DT, sure(run));
+            run.invuln = 99; run.hp = 50;
+            if (resting && run.hazards.some(h => !before.has(h) && !h.boss)) calmBroken = true;
+            if (run.phase === 'rest' && run.lock && run.lock.type === 'chimney') rings++;
+            for (const e of ev) {
+                if (e.type === 'filled') ahead = run.built;
+                if (e.type === 'heart') { takenAt = run.time; log.push(e); }
+                if (e.type === 'boss') log.push({ type: 'boss', after: run.time - takenAt, houses: run.buildings.filter(b => b.z0 > run.z).length, later: run.buildings.some(b => b.z0 >= ahead) });
+            }
         }
+        return { run, log, calmBroken, rings };
+    };
+    for (const [stage, seed] of [[0, 3], [1, 4], [3, 5]]) {
+        const { run, log, calmBroken, rings } = leg(stage, seed), id = S.stages[stage].id, city = stage === 3;
+        assert(log.length === 2 && log[0].type === 'heart' && log[1].type === 'boss', id + ': delivered, then a heart, then the boss');
+        assert(log[0].heal && log[0].gain === C.MEND.perfect, id + ': shot on gold the heart gives back ' + C.MEND.perfect);
+        assert(!calmBroken && rings === 0, id + ': calm while it waits, no rings');
+        assert(city ? log[1].later : !log[1].later, id + (city ? ': the city carries on under the black sleigh' : ': open snowfield ahead once delivered'));
+        assert(log[1].after >= C.MEND_AFTER - 0.05 && (city ? log[1].after < C.MEND_AFTER + 0.1 : log[1].houses === 0), id + ': the boss ' + C.MEND_AFTER + ' s after the heart at the soonest (' + log[1].after.toFixed(2) + ' s), ' + (city ? 'over the city' : 'with no house ahead'));
     }
-    assert(full.every(g => g > C.HEART_EVERY * 0.85 - 0.1 && g < C.HEART_EVERY * 1.15 * 2 + 0.1) && Math.abs(mean(full) / C.HEART_EVERY - 1) < 0.12, 'At full health hearts come about every ' + C.HEART_EVERY + ' s, evenly');
-    assert(C.HEART_NEED >= 0.8 && low.every(g => g > C.HEART_EVERY * C.HEART_NEED * 0.85 - 0.1) && mean(low) < mean(full), 'Low on health they come a little sooner, but only a little');
-    const run = S.create(3);
+    const run = S.create(6);
+    S.jumpTo(run, 1, true);
     run.god = true;
-    S.jumpTo(run, 2, true);
-    stepUntil(run, parked(run), () => { assert.equal(run.hearts.length, 0, 'No hearts at a boss start or during the fight'); return run.boss && run.boss.time > 30; }, 'thirty seconds of the bear');
+    stepUntil(run, () => sure(run), () => { assert(!run.mend || run.bossesDown, 'No heart at a boss start'); if (run.boss && run.boss.time > 3) run.boss.hp = Math.min(run.boss.hp, 0.5); return run.bossesDown > 0; }, 'the nutcracker falling', 120);
+    const t0 = run.time;
+    let spawned = false;
+    while (run.time - t0 < 15) { const before = new Set(run.hazards); S.step(run, DT, parked(run)); run.invuln = 99; if (run.hazards.some(h => !before.has(h))) spawned = true; }
+    assert(run.mend && run.phase === 'rest' && run.stage === 1 && !spawned, 'Left alone, a beaten boss’s heart waits: no next district, nothing flying');
 }
 // Rings run on time at every speed: gold LEAD seconds after the ring starts.
 {
     for (const stage of [0, 4]) {
-        const { run, c, hold } = setUp(4);
+        const { run, c, hold } = setUp(4, C.PERFECT_DZ + C.LEAD * S.stages[stage].speed + 20);
         run.speed = S.stages[stage].speed; run.stage = stage;
         stepUntil(run, hold, () => run.lock && run.lock.ref === c, 'the chimney’s ring');
         const started = run.time;
@@ -913,11 +924,10 @@ function setUp(seed, minZ = 60) {
 // leaves it lit, a hit closes it, perfect counts double, and every boss can be beaten.
 {
     const run = S.create(9);
-    run.phaseTime = C.TRAVEL;
-    S.step(run, DT, {});
-    assert.equal(run.phase, 'boss');
-    const boss = run.boss, hold = { aim: { x: -C.X_MAX, y: S.band(run)[0] } };
+    S.jumpTo(run, 0, true);
     run.keepSafe = true;
+    stepUntil(run, {}, () => run.phase === 'boss', 'the snowman to come');
+    const boss = run.boss, hold = { aim: { x: -C.X_MAX, y: S.band(run)[0] } };
     stepUntil(run, hold, () => run.lock && run.lock.k > 0.97, 'a weak point to light');
     assert.equal(run.lock.type, 'weak', 'A lit weak point is shot from anywhere');
     const lit = boss.lit;
@@ -1147,7 +1157,7 @@ function setUp(seed, minZ = 60) {
     assert(run.night === 2 && run.route === 0 && S.route2[0].kind === 'icebird' && S.route2[0].field === 0, 'The second night opens on the ice bird over the countryside');
     stepUntil(run, () => ({ aim: { x: Math.sin(run.time * 1.3) * 12, y: S.band(run)[0] + 9 + Math.cos(run.time) * 5 } }), () => {
         const b = run.boss;
-        if (!b) { if (run.hazards.length || run.hearts.length) early = true; return false; }
+        if (!b) { if (run.hazards.length || run.mend) early = true; return false; }
         run.hp = C.HP;
         b.hp = Math.min(b.hp, b.max * 0.84);
         for (const h of run.hazards) {
@@ -1190,7 +1200,8 @@ function setUp(seed, minZ = 60) {
 // in order, each over its district or open snowfield; never a chimney ring; after each
 // boss its heart keeps pace ahead with a ring of its own, nothing flying meanwhile, and
 // shot on gold it gives back MEND.perfect (or on rainbow MEND.rainbow); only then on to
-// the next district, and the next boss MEND_AFTER after; dawn after the last.
+// the next district, and the next boss MEND_AFTER after (over open snow, once no house
+// is left ahead); dawn after the last.
 {
     const run = S.create(4, 2), seen = [], gaps = [], scenes = [], gains = [], moves = [];
     let rings = 0, calmBroken = false, takenAt = null, mends = 0;
@@ -1202,10 +1213,10 @@ function setUp(seed, minZ = 60) {
         if (run.lock && run.lock.type === 'chimney') rings++;
         if (run.mend && run.hazards.length) calmBroken = true;
         for (const e of ev) {
-            if (e.type === 'boss') { seen.push([e.kind, run.stage]); if (takenAt !== null) gaps.push(run.time - takenAt); takenAt = null; }
+            if (e.type === 'boss') { seen.push([e.kind, run.stage]); if (takenAt !== null) gaps.push([run.time - takenAt, !!S.route2[run.route].open, run.buildings.filter(b => b.z0 > run.z).length]); takenAt = null; }
             if (e.type === 'bossDown' && run.route < S.route2.length) { if (run.mend && Math.abs(run.mend.z - run.z - C.MEND_AHEAD) < 1e-6) mends++; }
-            if (e.type === 'heart' && e.mend) { takenAt = run.time; gains.push([e.phase, e.gain]); }
-            if (e.type === 'stage') moves.push(ev.some(x => x.type === 'heart' && x.mend));
+            if (e.type === 'heart') { takenAt = run.time; gains.push([e.phase, e.gain]); }
+            if (e.type === 'stage') moves.push(ev.some(x => x.type === 'heart'));
         }
     }
     assert.deepEqual(seen, S.route2.map(f => [f.kind, f.field]), 'Its fights in order, each over its field (' + seen.map(s => s.join('@')).join(', ') + ')');
@@ -1215,7 +1226,7 @@ function setUp(seed, minZ = 60) {
     assert(mends === S.route2.length - 1 && !calmBroken, 'Each beaten boss leaves a heart keeping pace ahead, and all is calm till it is taken');
     assert(gains.length === mends && gains.every(([phase, gain]) => gain === C.MEND[phase] && (phase === 'perfect' || phase === 'rainbow')), 'Shot on gold or rainbow it gives back that much (' + gains.map(g => g.join(' ')).join(', ') + ')');
     assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The truer the shot, the more it gives back');
-    assert(gaps.every(g => Math.abs(g - C.MEND_AFTER) < 0.1), 'The next boss comes ' + C.MEND_AFTER + ' s after the heart is taken (' + gaps.map(g => g.toFixed(2)).join(', ') + ')');
+    assert(gaps.every(([g, open, houses]) => g >= C.MEND_AFTER - 0.05 && (open ? houses === 0 : g < C.MEND_AFTER + 0.1)), 'The next boss comes ' + C.MEND_AFTER + ' s after the heart is taken, over open snow once no house is ahead (' + gaps.map(g => g[0].toFixed(2)).join(', ') + ')');
     assert(run.cleared, 'Dawn after the last');
 }
 // Left alone, the heart waits: its ring runs out and lights again, and no boss comes;
@@ -1278,14 +1289,14 @@ for (const kind of B.order) {
     const run = S.create(21), stage = B.order.indexOf(kind);
     S.jumpTo(run, stage, true);
     const bot = expert(stage + 1);
-    let t0 = null;
-    while (!run.over && run.stage === stage && run.time < 320) {
-        S.step(run, DT, bot(run));
+    let t0 = null, down = null;
+    while (!run.over && down === null && run.time < 320) {
+        if (S.step(run, DT, bot(run)).some(e => e.type === 'bossDown')) down = run.time;
         if (run.boss && t0 === null) t0 = run.time;
         run.hp = C.HP;
     }
-    assert(run.stage > stage || run.phase === 'clear', kind + ' can be beaten');
-    assert(run.time - t0 < 80 * (kind === 'dragon' ? 2 : 1), kind + ' falls in reasonable time (' + (run.time - t0).toFixed(1) + 's)');
+    assert(down !== null, kind + ' can be beaten');
+    assert(down - t0 < 80 * (kind === 'dragon' ? 2 : 1), kind + ' falls in reasonable time (' + (down - t0).toFixed(1) + 's)');
 }
 
 // ---------------- Balance ----------------
@@ -1305,7 +1316,7 @@ const rows = balanceRows();
 const cleared = rows.filter(r => r.cleared).length, casualDied = rows.filter(r => r['casual dead']).length;
 for (const row of rows) {
     const seed = row.seed;
-    assert(row.expert > row.held * 3, `Seed ${seed}: playing well beats holding the button`);
+    assert(row.expert >= row.held + 0.5, `Seed ${seed}: playing well goes far further than holding the button (${row.expert} vs ${row.held})`);
     assert(row['held dead'], `Seed ${seed}: sitting still and holding the button does not survive`);
     // Holding the button while dodging well, against timing the same over the same stretch.
     if (seed <= 3) {
@@ -1323,4 +1334,4 @@ if (process.argv.includes('--table')) {
 }
 assert(cleared >= 4, 'An expert clears the night on most seeds (' + cleared + '/6)');
 assert(casualDied >= 4, 'A casual player usually falls before dawn (' + casualDied + '/6 died)');
-console.log('PASS: sleigh stages and bosses in order, straight-line hazards, steering, the band rising with the rooftops, no safe height, always a way out, rings now and then from afar and from anywhere, misses reload longer, scoring by district, smoke, hearts and death, block walls, weak points, the beam, beaten bosses take their attacks down, the second night all bosses in order (its ice bird’s fans, dive and crystal rain; its gingerbread man’s little men, gumdrops and canes; after each a heart with a ring, the next boss waiting till it is taken), every boss beatable, the dragon hardest, expert survives, casual falls, holding the button does not pay.');
+console.log('PASS: sleigh stages and bosses in order, each district flown till its presents bar fills (by grade), a heart after each district and boss, straight-line hazards, steering, the band rising with the rooftops, no safe height, always a way out, rings now and then from afar and from anywhere, misses reload longer, smoke, health and death, block walls, weak points, the beam, beaten bosses take their attacks down, the second night all bosses in order (its ice bird’s fans, dive and crystal rain; its gingerbread man’s little men, gumdrops and canes; after each a heart with a ring, the next boss waiting till it is taken), every boss beatable, the dragon hardest, expert survives, casual falls, holding the button does not pay.');

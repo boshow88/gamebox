@@ -1003,8 +1003,8 @@ camera or release point. The existing physics and desktop board crop are retaine
 
 A first-person **3D night flight**. Santa's sleigh flies on by itself through five
 districts (countryside, forest village, town, city, downtown at dawn); you **dodge
-everything in the sky**, **deliver presents down chimneys** on time, and beat the
-boss at the end of each district. Survive to dawn.
+everything in the sky**, **deliver each district's presents down its chimneys** on
+time, and beat the boss at the end of each district. Survive to dawn.
 
 Each night opens with a look at Santa's sleigh and reindeer before the view swings
 into his seat; the sleigh sets off only then (it cannot be steered before), and a
@@ -1034,7 +1034,9 @@ click, tap or Space skips the look.
 - Aiming is **automatic**: now and then a **ring closes in** on a chimney ahead (or,
   during a boss, on its glowing weak point). Throw while it is **green** to
   deliver, on **gold** for a perfect, or in the instant it turns into a **colour
-  wheel** for a bullseye. Gold counts half again, rainbow double.
+  wheel** for a bullseye. Each delivery fills the district's **presents bar** (top
+  right): green 1, gold 1.5, rainbow 2 of its 12. On a boss, gold counts half again
+  and rainbow double.
 - Throwing **too early** (or just too late) is a miss and the next present takes
   longer; a hit reloads quickly. A throw with no ring costs nothing, but holding the
   button down misses nearly every ring.
@@ -1050,10 +1052,13 @@ click, tap or Space skips the look.
   middle, big things (balloons, soldiers, towers, aircraft) up to about 40 — so a
   typical knock takes a little under a third. Later bosses hit no harder; they
   are only harder to dodge.
-- A knock gives a moment of safety. A **floating heart** gives 30 back (or a few
-  points at full health). Hearts come **evenly**, about every 34 seconds of a
-  district's flight (a little sooner when you are low), never during a boss fight.
-  At zero the night is over.
+- A knock gives a moment of safety. At zero the night is over.
+- Health comes back only from **hearts**: one after each district's presents are all
+  delivered and after each boss but the last. It flies along ahead of you, big, with a
+  ring of its own: throw at it like a present, and it heals by the ring (green 20,
+  gold 30, rainbow 45). Too early misses and the ring starts again. The heart waits
+  for you, with the sky calm, and you only fly on (to the boss, or after a boss to the
+  next district) once you have taken it.
 - Anything about to hit you gets **red corners**; things flying head-on are flagged
   early with a warning triangle.
 
@@ -1066,7 +1071,8 @@ click, tap or Space skips the look.
 - From the forest on, **people on roofs, at windows and up pines, spires, towers and
   masts** toss a few small snowballs **straight up**; they hang in the air where they
   were thrown for a few seconds, paying no mind to you.
-- Each district lasts **50 seconds** of flight before its boss.
+- A district lasts until its **presents bar is full**: the truer your throws, the
+  sooner you are through (about 35 to 50 seconds); without deliveries it never ends.
 
 ### Bosses
 
@@ -1089,11 +1095,12 @@ cleared while the camera looks back at Santa.
   wisps that home in, blades now and then, and a tracking ice beam with fixed lilac
   shafts.
 
-### Scoring
+### Records
 
-Every second in the air, every delivery and every beaten boss score, all growing
-2 : 3 : 4 : 5 : 6 through the districts. A boss beaten quickly is worth a little
-more. **Best** syncs across devices like the other arcade games.
+There is no score: how far you get is the record. **Furthest** shows the last
+district or boss you have reached (or Dawn), and a night that goes further than ever
+says so at the end. It syncs across devices when you are signed in, and **My
+records** shows it too (the last district passed or boss beaten).
 
 ### Starting later
 
@@ -1101,10 +1108,7 @@ Any district or boss you have reached becomes a starting point: the start, resul
 pause screens let you step through them in the order you meet them (‹ / ›, or ← / →
 on a keyboard) and start there with full health; a boss start goes straight into its
 fight. The first few seconds of a district started this way have no pines or towers in
-the way. From the pause screen the choice applies when you restart. A night that starts
-anywhere but the very beginning scores as usual but is **not counted as your Best**.
-The points you have reached sync across devices when you are signed in, and **My
-records** shows how far you have got (the last district passed or boss beaten).
+the way. From the pause screen the choice applies when you restart.
 
 ### The second night
 
@@ -1113,12 +1117,9 @@ records** shows how far you have got (the last district passed or boss beaten).
 Reaching dawn opens a **second, harder night**, chosen beside the starting point (while
 paused, the choice applies when you restart). It is **all bosses**, one after another
 until dawn, each over one of the districts: no chimneys, so every present goes at a
-boss. After each beaten boss a **heart** flies along ahead of you with a ring of its
-own: throw at it like a present, and it heals by the ring (green 20, gold 30, rainbow
-45; points instead at full health). Too early misses and the ring starts again; the
-heart waits for you over open snow, and only once you take it do you fly on into the
-next district, its boss a moment later. Every
-boss reached becomes a starting point.
+boss. After each beaten boss its **heart** waits for you over open snow as on the
+first night, and only once you take it do you fly on into the next district, its boss
+a moment later. Every boss reached becomes a starting point.
 
 First comes the **Frost Bird** over the countryside: it flings fans of ice feathers
 along a line through where you are (flat, standing or slanted), now and then dives at
@@ -1126,12 +1127,12 @@ you after a screech, and keeps a light rain of ice crystals falling across the s
 Over the forest village a winged **gingerbread man** hops about, sending little
 gingerbread men weaving towards you, gumdrops that burst into a ring of candies (the
 middle stays clear), or candy canes that swing out to both sides and back in at you.
-The second night keeps its own Best, progress and starting points. Watch the sky over
-the countryside on the first night.
+The second night keeps its own record and starting points. Watch the sky over the
+countryside on the first night.
 
 ### Tuning
 
-Stages, hazards, health and scoring live at the top of `js/games/sleigh/world.js`;
+Stages, hazards, health and the presents bar live at the top of `js/games/sleigh/world.js`;
 each boss's attacks in `js/games/sleigh/bosses.js`. See
 [sleigh/README.md](sleigh/README.md) for how they fit together and the balance checks.
 

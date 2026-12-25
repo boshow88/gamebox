@@ -305,11 +305,11 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                 draw(up.people[t.coat], model([t.x, t.y + hop, t.z]));
                 draw(arm, model([t.x + shoulder[0], t.y + hop + shoulder[1], t.z + shoulder[2]], 0, pitch, roll));
             });
-            run.hearts.forEach(h => draw(up.heart, model([h.x, h.y + Math.sin(time * 3 + h.x) * 0.25, h.z], time * 2)));
-            // The heart a beaten boss leaves, keeping pace ahead, a little larger and brighter.
+            // The heart after a district or a boss, keeping pace ahead: big and glowing, the
+            // only way back to health.
             if (run.mend) {
-                gl.uniform1f(uni.uGlow, 0.35);
-                draw(up.heart, model([run.mend.x, run.mend.y + Math.sin(time * 3) * 0.2, run.mend.z], time * 1.5, 0, 0, 1.3));
+                gl.uniform1f(uni.uGlow, 0.45);
+                draw(up.heart, model([run.mend.x, run.mend.y + Math.sin(time * 3) * 0.25, run.mend.z], time * 1.5, 0, 0, 2.2));
                 gl.uniform1f(uni.uGlow, 0);
             }
             stackOf = cached(stacks, run.hazards.filter(h => h.kind === 'stack' || h.kind === 'rail'), h => M.stack(h.kind === 'rail' ? { seed: h.seed, hy: h.hx } : h));

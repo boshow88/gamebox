@@ -80,8 +80,7 @@
         .sleigh-from-dots i.boss { border-radius: 1px; transform: rotate(45deg); }
         .sleigh-from-dots i.open { background: rgba(255, 255, 255, .5); }
         .sleigh-from-dots i.on { background: var(--game-color); box-shadow: 0 0 0 2px color-mix(in srgb, var(--game-color) 40%, transparent); }
-        .sleigh-from-note { font-size: .75rem; color: var(--text-secondary); visibility: hidden; }
-        .sleigh-from.later .sleigh-from-note { visibility: visible; }
+        #sleigh-far { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         @media (max-width: 420px) { .sleigh-from-name { width: 9.5em; font-size: 1rem; } }
         .overlay-compact .sleigh-from { gap: 4px; margin-bottom: 8px; }
         .sleigh-night { display: flex; width: max-content; gap: 4px; padding: 3px; margin: 0 auto 12px; border-radius: 999px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .12); }
@@ -112,16 +111,16 @@
 
         <div class="hud">
             <div class="hud-stat accent">
-                <span class="hud-label"><span data-icon="coins" aria-hidden="true"></span><span data-i18n="score">Score</span></span>
-                <span class="hud-value" id="score">0</span>
+                <span class="hud-label"><span data-icon="gift" aria-hidden="true"></span><span data-i18n="sleighGifts">Presents</span></span>
+                <span class="hud-value" id="sleigh-gifts">0%</span>
             </div>
             <div class="hud-stat">
                 <span class="hud-label"><span data-icon="target" aria-hidden="true"></span><span data-i18n="sleighStage">District</span></span>
                 <span class="hud-value" id="stage-no">1 / 5</span>
             </div>
             <div class="hud-stat">
-                <span class="hud-label"><span data-icon="trophy" aria-hidden="true"></span><span data-i18n="best">Best</span></span>
-                <span class="hud-value" id="best">0</span>
+                <span class="hud-label"><span data-icon="trophy" aria-hidden="true"></span><span data-i18n="sleighFar">Furthest</span></span>
+                <span class="hud-value" id="sleigh-far">—</span>
             </div>
         </div>
 
@@ -163,7 +162,6 @@
                             <button class="btn sleigh-from-step" type="button" data-step="1"><span data-icon="chevron-right" aria-hidden="true"></span></button>
                         </div>
                         <div class="sleigh-from-dots" aria-hidden="true"></div>
-                        <span class="sleigh-from-note" data-i18n="sleighNotBestNote">Starting partway through is not counted as your best</span>
                     </div>
                     <button class="btn btn-primary overlay-btn" id="overlay-btn" type="button"></button>
                     <div class="sleigh-menu" id="sleigh-menu">
@@ -181,9 +179,9 @@
             <h4 data-i18n="howToPlay">How to play</h4>
             <ul>
                 <li data-i18n="sleighHelp1Html">The sleigh flies where you point (drag on a phone, <kbd>WASD</kbd> on a keyboard). <strong>The diamond in the middle is you</strong>: only what touches it hits.</li>
-                <li data-i18n="sleighHelp2Html">When a ring closes in, <strong>no need to aim: click or tap anywhere</strong>. Green delivers, gold is perfect, rainbow a bullseye; too early and the next present is slow. Grey means something is in the way.</li>
-                <li data-i18n="sleighHelp3Html">Bumps cost health; hearts give some back. At the end of each district, hit the boss’s glowing weak spots the same way.</li>
-                <li data-i18n="sleighHelp4Html">Any district or boss you have reached becomes a starting point (a night started there is not counted as your best).</li>
+                <li data-i18n="sleighHelp2Html">When a ring closes in, <strong>no need to aim: click or tap anywhere</strong>. Green, gold, rainbow: the truer, the more the presents bar fills. Too early and the next present is slow; grey means something is in the way.</li>
+                <li data-i18n="sleighHelp3Html">Fill the bar to reach the district’s boss and hit its glowing weak spots the same way. Bumps cost health; after each district and boss a heart flies ahead: hit it to fly on, the truer the more it heals.</li>
+                <li data-i18n="sleighHelp4Html">Any district or boss you have reached becomes a starting point.</li>
                 <li data-i18n="sleighHelp5Html"><kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>M</kbd> mute</li>
             </ul>
         </section>

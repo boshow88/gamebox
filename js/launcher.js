@@ -1162,17 +1162,15 @@
     // label(key)→text, value(number, key)→text?, compact? }. The ONE place that describes a
     // game's record layout.
     var REC_SCHEMA = {
-        // Sleigh Express: its high score, and how far it has got, for each night. `reached`
+        // Sleigh Express: how far it has got, for each night (it has no score). `reached`
         // counts the points met in order (each district, then its boss) up to the furthest
         // reached, one past the last being dawn after the Ice Dragon: so 2 reached the
         // snowman, having passed the countryside, and 11 beat the dragon. The second night
-        // (`night2`, `reached2`) is all bosses, its points its fights (`sleighFights`, kept
-        // in step with ROUTE2 in js/games/sleigh/world.js).
+        // (`reached2`) is all bosses, its points its fights (`sleighFights`, kept in step
+        // with ROUTE2 in js/games/sleigh/world.js).
         'sleigh': [
-            { title: null, match: function (k) { return k === 'default'; }, label: function () { return t('recordScore'); } },
             { title: null, match: function (k) { return k === 'reached'; }, label: function () { return t('sleighRecProgress'); }, value: function (v) { return sleighProgress(v, t('sleighPoints')); } },
-            { title: 'sleighRecNight2', match: function (k) { return k === 'night2' || k === 'reached2'; }, label: function (k) { return t(k === 'night2' ? 'recordScore' : 'sleighRecProgress'); },
-                value: function (v, k) { return k === 'night2' ? v.toLocaleString() : sleighProgress(v, t('sleighFights'), true); } },
+            { title: 'sleighRecNight2', match: function (k) { return k === 'reached2'; }, label: function () { return t('sleighRecProgress'); }, value: function (v) { return sleighProgress(v, t('sleighFights'), true); } },
         ],
         'trash-toss': [
             { title: 'ttRecCpu', match: function (k) { return k.indexOf('cpu-') === 0; }, label: function (k) { var p = k.split('-'); return t(p[1] === 'arena' ? 'ttRecArena' : p[1] === 'living' ? 'ttRecLiving' : p[1] === 'construction' ? 'ttRecConstruction' : p[1] === 'park' ? 'ttRecPark' : 'ttRecOffice') + ' · ' + diffLabel(p[2]); } },
@@ -1199,6 +1197,8 @@
         if (!best) return [];
         var keys = Object.keys(best).filter(function (m) { return typeof best[m] === 'number'; }), schema = REC_SCHEMA[g.id];
         if (g.id === 'trash-toss') keys = keys.filter(function (key) { return /^cpu-(office|living|park|arena|construction)-(easy|normal|hard)$/.test(key); });
+        // Sleigh Express dropped its scores: the old bests stay stored, but only progress shows.
+        if (g.id === 'sleigh') keys = keys.filter(function (key) { return key === 'reached' || key === 'reached2'; });
         if (!schema) return keys.length ? [genericGroup(best, keys, g.id)] : [];
         var used = {}, groups = [];
         schema.forEach(function (grp) {
