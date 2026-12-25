@@ -1074,7 +1074,8 @@ cleared while the camera looks back at Santa.
 - **The Black Sleigh**: races over the city throwing coal and crows, fires streams of
   presents at you, and now and then charges back at you after a warning.
 - **Ice Dragon** (two bars of health): on the first, ice twisters that drift after
-  you, warned lunges, thin icicles, and long blades of ice flying at where you were —
+  you, fast warned lunges that swerve after you until close, thin icicles, and long
+  blades of ice flying around where you were (not always right through it) —
   never while twisters are on their way. A blade's cut lingers for a moment as a bright
   line where it passed; crossing it then still hurts. On the second, a thick stream of icicles,
   wisps that home in, blades now and then, and a tracking ice beam with fixed lilac

@@ -170,23 +170,27 @@
     // seconds apart, unhurt to nearly beaten, on each bar; on the first only in its calm
     // spells, CALM): each a flat blade of ice
     // flashed from a wing that flies down the route (closing at SLASH_CLOSING), a line
-    // SLASH_W thick through where the sleigh was as it left, never along the way it was
-    // flying, and SLASH_LEN either way: so long its ends are never in sight. Its cut
-    // lingers SLASH_LINGER where it passed (`trail` behind the blade), so crossing the
-    // line just after the blade goes by hurts too.
+    // SLASH_W either side of its middle and SLASH_LEN either way: so long its ends are
+    // never in sight. They are not aimed at the sleigh but fall around it: each passes
+    // anywhere up to SLASH_NEAR from where the sleigh was as it left, evenly (so only
+    // now and then right through it, and the band's edges are no safer than its
+    // middle), at any angle but along the way it was flying. Its cut lingers
+    // SLASH_LINGER where it passed (`trail` behind the blade), so crossing the line just
+    // after the blade goes by hurts too.
     var ICICLE_FIRST = [15, 24], TWISTER_HALF = 2.2, TWISTER_CLOSING = 16, TWISTER_DRIFT = 1.2, TWISTER_COMMIT = 14, TWISTER_TOP = 40;
-    var SLASH_EVERY = [[1.27, 0.9], [1.73, 1.27]], SLASH_CLOSING = 38, SLASH_LEN = 120, SLASH_W = 0.28, SLASH_LINGER = 0.18;
+    var SLASH_EVERY = [[0.8, 0.56], [1.08, 0.8]], SLASH_CLOSING = 38, SLASH_LEN = 120, SLASH_W = 0.42, SLASH_NEAR = 5, SLASH_LINGER = 0.18;
     function slash(b, run, events) {
         var heading = Math.atan2(run.vy, run.vx), moving = Math.hypot(run.vx, run.vy) > 2, a = 0;
         for (var tries = 0; tries < 8; tries++) { a = range(b.rng, 0, Math.PI); if (!moving || Math.abs(Math.sin(a - heading)) > 0.5) break; }
+        var d = range(b.rng, -SLASH_NEAR, SLASH_NEAR), x = clamp(run.x, -X_MAX, X_MAX), y = clamp(run.y, lo(run), hi(run));
         b.flashSide = -b.flashSide; b.flashAt = b.time;
-        run.hazards.push({ kind: 'slash', shape: 'line', x: clamp(run.x, -X_MAX, X_MAX), y: clamp(run.y, lo(run), hi(run)), ax: Math.cos(a), ay: Math.sin(a), len: SLASH_LEN, w: SLASH_W,
+        run.hazards.push({ kind: 'slash', shape: 'line', x: x - Math.sin(a) * d, y: y + Math.cos(a) * d, ax: Math.cos(a), ay: Math.sin(a), len: SLASH_LEN, w: SLASH_W,
             z: b.z - 6, vz: run.speed - SLASH_CLOSING, hz: 0.3, trail: SLASH_LINGER * SLASH_CLOSING, aimed: true });
         events.push({ type: 'throw', what: 'slash' });
         var every = SLASH_EVERY[b.bar - 1];
         b.slashAt = b.time + ramp(b, every[0], every[1]) * range(b.rng, 0.7, 1.3);
     }
-    var LUNGE_SPEED = 58, LUNGE_TURN = 4, LUNGE_COMMIT = 18, DRAGON_HALF = [3.2, 2.6], DRAGON_MID = 1, DRAGON_BODY = [-10, 7], BAR_REST = 2.4;
+    var LUNGE_SPEED = 70, LUNGE_TURN = 6.4, LUNGE_COMMIT = 18, DRAGON_HALF = [3.2, 2.6], DRAGON_MID = 1, DRAGON_BODY = [-10, 7], BAR_REST = 2.4;
     function toward(v, goal, step) { return v + clamp(goal - v, -step, step); }
     function scaled(points, k) { return points.map(function (p) { return p.map(function (v) { return v * k; }); }); }
 
@@ -523,7 +527,7 @@
         constants: { LIT_PERFECT: LIT_PERFECT, WIN_BEFORE: WIN_BEFORE, WIN_AFTER: WIN_AFTER, PERFECT_T: PERFECT_T, RAINBOW_T: RAINBOW_T, GAP: GAP,
             X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, SIDESTEP: SIDESTEP, SOLDIER_STEP: SOLDIER_STEP, OPENING: OPENING, BEAM_AIM: BEAM_AIM, RAIL_HALF: RAIL_HALF, AIMED_HALF: AIMED_HALF, AIMED_CLOSING: AIMED_CLOSING, BEAM_R: BEAM_R, BEAM_AIM_SPEED: BEAM_AIM_SPEED, BEAM_BURN_SPEED: BEAM_BURN_SPEED,
             SHAFTS: SHAFTS, SHAFT_R: SHAFT_R, RIVAL_SCALE: RIVAL_SCALE, RIVAL_HALF: RIVAL_HALF, RIVAL_DIST: RIVAL_DIST, CHARGE_SPEED: CHARGE_SPEED, PRESENT_SPEED: PRESENT_SPEED,
-            TWISTER_HALF: TWISTER_HALF, TWISTER_DRIFT: TWISTER_DRIFT, TWISTER_COMMIT: TWISTER_COMMIT, TWISTER_TOP: TWISTER_TOP, CALM: CALM, SLASH_EVERY: SLASH_EVERY, SLASH_CLOSING: SLASH_CLOSING, SLASH_LEN: SLASH_LEN, SLASH_W: SLASH_W, SLASH_LINGER: SLASH_LINGER, WALL_CALM: WALL_CALM,
+            TWISTER_HALF: TWISTER_HALF, TWISTER_DRIFT: TWISTER_DRIFT, TWISTER_COMMIT: TWISTER_COMMIT, TWISTER_TOP: TWISTER_TOP, CALM: CALM, SLASH_EVERY: SLASH_EVERY, SLASH_CLOSING: SLASH_CLOSING, SLASH_LEN: SLASH_LEN, SLASH_W: SLASH_W, SLASH_NEAR: SLASH_NEAR, SLASH_LINGER: SLASH_LINGER, WALL_CALM: WALL_CALM,
             LUNGE_SPEED: LUNGE_SPEED, LUNGE_TURN: LUNGE_TURN, LUNGE_COMMIT: LUNGE_COMMIT, DRAGON_HALF: DRAGON_HALF, DRAGON_MID: DRAGON_MID, DRAGON_BODY: DRAGON_BODY, BAR_REST: BAR_REST, ICICLE_RATE: ICICLE_RATE, ICICLE_FIRST: ICICLE_FIRST,
             LATTICE_X: LATTICE_X, LATTICE_Y: LATTICE_Y, LATTICE_HALF: LATTICE_HALF, LATTICE_NX: LATTICE_NX, LATTICE_NY: LATTICE_NY, OPENINGS: OPENINGS.length } };
     if (typeof module === 'object' && module.exports) module.exports = api;
