@@ -188,16 +188,16 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
 const parked = run => ({ aim: { x: 0, y: (S.band(run)[0] + S.band(run)[1]) / 2 } });
 // Run a stretch of a stage (or its boss, on a given bar of its health, held at 75% then
 // 35% so both halves of the fight show), parked and unhurt, calling `each(run)` every
-// frame. `prologue`: the second night's opening fight instead.
-function stretch(stage, boss, seed, seconds, each, bot, bar, prologue) {
-    const run = S.create(seed, prologue ? 2 : 1);
-    if (!prologue) S.jumpTo(run, stage, boss, bar);
+// frame. `fight`: the second night's fight at that place on its route instead.
+function stretch(stage, boss, seed, seconds, each, bot, bar, fight) {
+    const run = S.create(seed, fight != null ? 2 : 1);
+    if (fight) S.jumpToFight(run, fight); else if (fight == null) S.jumpTo(run, stage, boss, bar);
     run.god = true;
     const drive = bot ? bot(seed) : parked;
     for (let i = 0; i < 120; i++) { S.step(run, DT, drive(run)); run.invuln = 99; }
     if (bot) run.invuln = 0;
     const t0 = run.time;
-    while (run.time - t0 < seconds && run.stage === stage && (boss || run.phase === 'travel') && (!prologue || run.prologue)) {
+    while (run.time - t0 < seconds && run.stage === stage && (boss || run.phase === 'travel') && (fight == null || run.route === fight)) {
         const ev = S.step(run, DT, drive(run));
         if (!bot) run.invuln = 99;
         run.hp = C.HP;
@@ -227,8 +227,8 @@ function slab(run) {
 
 // ---------------- Tuning reports ----------------
 // Every boss fight, the ice dragon's two bars apart: name, stage, bar, and whether it is
-// the second night's prologue (the ice bird).
-const FIGHTS = [['snowman', 0, 1], ['nutcracker', 1, 1], ['bear', 2, 1], ['rival', 3, 1], ['dragon 1', 4, 1], ['dragon 2', 4, 2], ['ice bird', 0, 1, true]];
+// the second night's fight it is (its place on that night's route; the ice bird's alone).
+const FIGHTS = [['snowman', 0, 1], ['nutcracker', 1, 1], ['bear', 2, 1], ['rival', 3, 1], ['dragon 1', 4, 1], ['dragon 2', 4, 2], ['ice bird', 0, 1, 0]];
 const fight = name => FIGHTS.findIndex(f => f[0] === name);
 // How hard each fight presses over both halves of it, hits per minute over thirty seeds
 // (fewer swing too much to tell close fights apart; --seeds=N for more while tuning,
@@ -238,11 +238,11 @@ const PRESSURE_SEEDS = Array.from({ length: Number(option('seeds')) || 30 }, (_,
 // What did the hitting, per fight, for the last bossPressure run.
 const hitKinds = {};
 function bossPressure(who) {
-    return FIGHTS.map(([name, stage, bar, prologue]) => {
+    return FIGHTS.map(([name, stage, bar, fight]) => {
         let hits = 0, time = 0;
         if (ONLY && !ONLY.includes(name)) return NaN;
         const by = hitKinds[name] = {};
-        for (const seed of PRESSURE_SEEDS) time += stretch(stage, true, seed, 40, (run, ev) => ev.filter(e => e.type === 'hit').forEach(e => { const k = e.aimed ? 'aimed ' + e.kind : e.kind; hits++; by[k] = (by[k] || 0) + 1; }), who, bar, prologue);
+        for (const seed of PRESSURE_SEEDS) time += stretch(stage, true, seed, 40, (run, ev) => ev.filter(e => e.type === 'hit').forEach(e => { const k = e.aimed ? 'aimed ' + e.kind : e.kind; hits++; by[k] = (by[k] || 0) + 1; }), who, bar, fight);
         return hits / time * 60;
     });
 }
@@ -275,7 +275,7 @@ function printPressure(casualHits, sloppyHits) {
 // HUMAN speed (well under the sleigh's top speed, for reaction time). That share of the
 // band is the room to escape; near zero means wherever you are, you will be hit.
 const ESC_STEP = 0.1, HORIZON = 3, HUMAN = 0.55 * C.DRIFT;
-function escapeRoom(stage, boss, seed, seconds, bar, prologue) {
+function escapeRoom(stage, boss, seed, seconds, bar, fight) {
     const nx = 2 * C.X_MAX + 1, ny = C.Y_MAX - C.Y_MIN + 1, masks = [];
     let acc = 0;
     stretch(stage, boss, seed, seconds, run => {
@@ -285,7 +285,7 @@ function escapeRoom(stage, boss, seed, seconds, bar, prologue) {
         const lo = S.band(run)[0], mask = new Uint8Array(nx * ny), near = slab(run);
         for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) mask[i * ny + j] = hitNow(run, at(run, -C.X_MAX + i, lo + j), near) ? 1 : 0;
         masks.push(mask);
-    }, null, bar, prologue);
+    }, null, bar, fight);
     const steps = Math.round(HORIZON / ESC_STEP), reach = Math.max(1, Math.round(HUMAN * ESC_STEP)), room = [];
     for (let t = 0; t + steps < masks.length; t += 2) {
         let ok = masks[t + steps].map(v => 1 - v);
@@ -307,8 +307,8 @@ function escapeRoom(stage, boss, seed, seconds, bar, prologue) {
 const ESCAPE_SEEDS = [1, 2];
 function escapeReport() {
     const cases = S.stages.flatMap((stage, i) => [[stage.id, i, false, 1], ...FIGHTS.filter(f => f[1] === i).map(f => [f[0], i, true, f[2], f[3]])]);
-    return cases.map(([name, i, boss, bar, prologue]) => {
-        const room = ESCAPE_SEEDS.flatMap(seed => escapeRoom(i, boss, seed, boss ? 40 : 55, bar, prologue));
+    return cases.map(([name, i, boss, bar, fight]) => {
+        const room = ESCAPE_SEEDS.flatMap(seed => escapeRoom(i, boss, seed, boss ? 40 : 55, bar, fight));
         return { at: name, min: Math.min(...room), squeezed: room.filter(v => v < 0.03).length / room.length,
             median: room.slice().sort((a, b) => a - b)[Math.floor(room.length / 2)] };
     });
@@ -458,7 +458,7 @@ function threatProfile(stage, seeds) {
 }
 // No column is a haven either: parked, the sleigh is hit at the band's edges about as
 // often as in the middle, in every district and under every boss that scatters things.
-function columnProfile(stage, boss, seeds, bar, prologue) {
+function columnProfile(stage, boss, seeds, bar, fight) {
     const xs = [-21.5, -14, -7, 0, 7, 14, 21.5], heights = [0.3, 0.6, 0.9], hits = new Array(xs.length).fill(0), last = new Map();
     let time = 0;
     for (const seed of seeds) {
@@ -470,14 +470,14 @@ function columnProfile(stage, boss, seeds, bar, prologue) {
                 if (run.time - (last.has(key) ? last.get(key) : -9) < 1.5) return;
                 if (hitNow(run, at(run, x, lo + (hi - lo) * f), near)) { hits[i]++; last.set(key, run.time); }
             }));
-        }, null, bar, prologue);
+        }, null, bar, fight);
     }
     return hits.map(h => h / heights.length / (time / 60));
 }
-const COLUMN_CASES = [...S.stages.map((s, i) => [s.id, i, false]), ['snowman', 0, true], ['bear', 2, true], ['rival', 3, true], ['dragon 1', 4, true, 1], ['dragon 2', 4, true, 2], ['ice bird', 0, true, 1, true]];
+const COLUMN_CASES = [...S.stages.map((s, i) => [s.id, i, false]), ['snowman', 0, true], ['bear', 2, true], ['rival', 3, true], ['dragon 1', 4, true, 1], ['dragon 2', 4, true, 2], ['ice bird', 0, true, 1, 0]];
 function columnReport() {
-    return COLUMN_CASES.map(([at, stage, boss, bar, prologue]) => {
-        const p = columnProfile(stage, boss, [1, 2, 3, 4, 5, 6], bar, prologue), edge = (p[0] + p[p.length - 1]) / 2, inner = p.slice(1, -1).reduce((s, v) => s + v, 0) / (p.length - 2);
+    return COLUMN_CASES.map(([at, stage, boss, bar, fight]) => {
+        const p = columnProfile(stage, boss, [1, 2, 3, 4, 5, 6], bar, fight), edge = (p[0] + p[p.length - 1]) / 2, inner = p.slice(1, -1).reduce((s, v) => s + v, 0) / (p.length - 2);
         return { at, p, edge, inner };
     });
 }
@@ -1125,16 +1125,16 @@ function setUp(seed, minZ = 60) {
     assert(volleys > charges && charges >= 1, 'Presents are its usual move, charges the rarer (' + volleys + ' / ' + charges + ')');
     assert(presents >= volleys * 4 && aimed === presents, 'Each present flies at where the sleigh is as it leaves');
 }
-// The second night: it opens with the ice bird over the countryside, before its flight
-// (no flying things or hearts until it comes), flying a little faster than the first.
-// The ice bird's fans: each lands its feathers FAN_GAP apart along a line through where
-// the sleigh was, gliding straight, flat, standing or slanted but never the same way
-// twice running; its dive comes after a warning, at DIVE_SPEED, steering a little only
-// until close; its crystals slant straight down. Beaten, the countryside's flight begins.
+// The second night is all bosses, along its route: the ice bird first, over the
+// countryside, at once (nothing flying before it). The ice bird's fans: each lands its
+// feathers FAN_GAP apart along a line through where the sleigh was, gliding straight,
+// flat, standing or slanted but never the same way twice running; its dive comes after
+// a warning, at DIVE_SPEED, steering a little only until close; its crystals slant
+// straight down. An expert beats it.
 {
     const run = S.create(12, 2), fans = new Map(), ways = [];
     let early = false, bent = false, dives = 0, warned = 0, steer = 0, straight = true, last = null, speed = 0;
-    assert(run.night === 2 && run.prologue && run.speed > S.stages[0].speed, 'The second night flies faster and opens on its prologue');
+    assert(run.night === 2 && run.route === 0 && S.route2[0].kind === 'icebird' && S.route2[0].field === 0, 'The second night opens on the ice bird over the countryside');
     stepUntil(run, () => ({ aim: { x: Math.sin(run.time * 1.3) * 12, y: S.band(run)[0] + 9 + Math.cos(run.time) * 5 } }), () => {
         const b = run.boss;
         if (!b) { if (run.hazards.length || run.hearts.length) early = true; return false; }
@@ -1161,7 +1161,7 @@ function setUp(seed, minZ = 60) {
         } else if (last) { dives++; last = null; }
         return b.time > 70;
     }, 'seventy seconds of the ice bird', 90);
-    assert(!early && run.boss.kind === B.prologue, 'Its boss is the ice bird, with nothing flying before it');
+    assert(!early && run.boss.kind === 'icebird', 'Its boss is the ice bird, with nothing flying before it');
     assert(!bent, 'Feathers and crystals glide in straight lines');
     const vols = [...fans.values()];
     assert(vols.length >= 6 && vols.every(v => v.land.length === T.FAN_FEATHERS), 'Fans of ' + T.FAN_FEATHERS + ' feathers (' + vols.length + ' fans)');
@@ -1173,11 +1173,32 @@ function setUp(seed, minZ = 60) {
     }
     assert(ways.every((w, i) => i === 0 || w !== ways[i - 1]) && new Set(ways).size >= 3, 'Flat, standing and slanted, never the same way twice running (' + ways.join(' ') + ')');
     assert(dives >= 1 && warned > 50 && Math.abs(speed - T.DIVE_SPEED) < 0.01 && steer > 0.5 && steer <= T.DIVE_TURN + 1e-6 && straight, 'Its dive comes after a warning, steering a little only until close (' + dives + ' dives)');
-    // An expert beats it, and the countryside's flight begins.
-    const bot = expert(12), ev = [];
-    stepUntil(run, () => bot(run), () => { run.hp = C.HP; return !run.prologue; }, 'the ice bird falling', 120);
-    ev.push(...S.step(run, DT, bot(run)));
-    assert(run.stage === 0 && run.phase === 'travel' && run.phaseTime < 1 && !run.boss, 'Beaten, the countryside’s flight begins');
+    const bot = expert(12);
+    stepUntil(run, () => bot(run), () => { run.hp = C.HP; return run.route > 0; }, 'the ice bird falling', 120);
+}
+// The whole second night, its bosses kept weak and a sure hand on the button: its fights
+// in order, each over its field; never a chimney ring; after each boss a heart dropped
+// ahead and a calm breather (nothing flying, nothing thrown) of about SHOWN + BREATH
+// before the next; dawn after the last.
+{
+    const run = S.create(4, 2), seen = [], gaps = [];
+    let rings = 0, calmBroken = false, downAt = null, dropped = 0;
+    while (!run.over && run.time < 900) {
+        if (run.boss && run.boss.time > 3) run.boss.hp = Math.min(run.boss.hp, 0.5);
+        const ev = S.step(run, DT, { aim: { x: 0, y: (S.band(run)[0] + S.band(run)[1]) / 2 }, fire: !!(run.lock && run.lock.phase === 'perfect' && run.cooldown === 0) });
+        run.hp = C.HP;
+        if (run.lock && run.lock.type === 'chimney') rings++;
+        for (const e of ev) {
+            if (e.type === 'boss') { seen.push([e.kind, run.stage]); if (downAt !== null) gaps.push(run.time - downAt); downAt = null; }
+            if (e.type === 'bossDown' && run.route < S.route2.length) { downAt = run.time; dropped += run.hearts.some(h => h.z > run.z + run.speed * C.SHOWN) ? 1 : 0; }
+        }
+        if (downAt !== null && run.hazards.length) calmBroken = true;
+    }
+    assert.deepEqual(seen, S.route2.map(f => [f.kind, f.field]), 'Its fights in order, each over its field (' + seen.map(s => s.join('@')).join(', ') + ')');
+    assert(rings === 0, 'No chimney rings on the second night');
+    assert(dropped === S.route2.length - 1 && !calmBroken, 'Each beaten boss drops a heart ahead, and the breather is calm');
+    assert(gaps.every(g => Math.abs(g - (C.SHOWN + C.BREATH)) < 0.6), 'About ' + (C.SHOWN + C.BREATH) + ' s from one boss down to the next (' + gaps.map(g => g.toFixed(1)).join(', ') + ')');
+    assert(run.cleared, 'Dawn after the last');
 }
 for (const kind of B.order) {
     const run = S.create(21), stage = B.order.indexOf(kind);
@@ -1228,4 +1249,4 @@ if (process.argv.includes('--table')) {
 }
 assert(cleared >= 4, 'An expert clears the night on most seeds (' + cleared + '/6)');
 assert(casualDied >= 4, 'A casual player usually falls before dawn (' + casualDied + '/6 died)');
-console.log('PASS: sleigh stages and bosses in order, straight-line hazards, steering, the band rising with the rooftops, no safe height, always a way out, rings now and then from afar and from anywhere, misses reload longer, scoring by district, smoke, hearts and death, block walls, weak points, the beam, beaten bosses take their attacks down, the second night opening on its ice bird (fans, dive, crystal rain), every boss beatable, the dragon hardest, expert survives, casual falls, holding the button does not pay.');
+console.log('PASS: sleigh stages and bosses in order, straight-line hazards, steering, the band rising with the rooftops, no safe height, always a way out, rings now and then from afar and from anywhere, misses reload longer, scoring by district, smoke, hearts and death, block walls, weak points, the beam, beaten bosses take their attacks down, the second night all bosses in order (its ice bird’s fans, dive and crystal rain; a heart and a calm breather after each), every boss beatable, the dragon hardest, expert survives, casual falls, holding the button does not pay.');

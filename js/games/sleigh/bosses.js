@@ -192,7 +192,7 @@
     }
     var LUNGE_SPEED = 70, LUNGE_TURN = 6.4, LUNGE_COMMIT = 18, DRAGON_HALF = [3.2, 2.6], DRAGON_MID = 1, DRAGON_BODY = [-10, 7], BAR_REST = 2.4;
     function toward(v, goal, step) { return v + clamp(goal - v, -step, step); }
-    // The second night's prologue: a great ice bird over the countryside (its village and
+    // The second night's first boss: a great ice bird over the countryside (its village and
     // a few of its birds stay), hovering high and swaying. In turn, with calm spells
     // between (BIRD_CALM, unhurt to nearly beaten): FANS fans of ice feathers FAN_EVERY
     // apart, each FAN_FEATHERS feathers fanning out from its breast to land FAN_GAP apart
@@ -227,7 +227,7 @@
     function scaled(points, k) { return points.map(function (p) { return p.map(function (v) { return v * k; }); }); }
 
     var KINDS = {
-        // The second night's prologue (see BIRD_DIST .. RAIN_RATE).
+        // The second night's first boss (see BIRD_DIST .. RAIN_RATE).
         icebird: {
             hp: 20, dist: BIRD_DIST, field: 'city',
             weak: scaled([[0, -0.6, -2.2], [-6.2, 1.0, 0.6], [6.2, 1.0, 0.6], [0, 3.1, -4.7]], BIRD_SCALE),
@@ -594,7 +594,7 @@
     function field(kind) { return KINDS[kind].field || 'none'; }
 
     var api = { create: create, step: step, lock: lock, consume: consume, hit: hit, nextBar: nextBar, damage: damage, hitsSleigh: hitsSleigh, weakPos: weakPos, mouth: mouth, field: field, grade: grade, burning: burning,
-        order: ['snowman', 'nutcracker', 'bear', 'rival', 'dragon'], prologue: 'icebird',
+        order: ['snowman', 'nutcracker', 'bear', 'rival', 'dragon'],
         constants: { LIT_PERFECT: LIT_PERFECT, WIN_BEFORE: WIN_BEFORE, WIN_AFTER: WIN_AFTER, PERFECT_T: PERFECT_T, RAINBOW_T: RAINBOW_T, GAP: GAP,
             X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, SIDESTEP: SIDESTEP, SOLDIER_STEP: SOLDIER_STEP, OPENING: OPENING, BEAM_AIM: BEAM_AIM, RAIL_HALF: RAIL_HALF, AIMED_HALF: AIMED_HALF, AIMED_CLOSING: AIMED_CLOSING, BEAM_R: BEAM_R, BEAM_AIM_SPEED: BEAM_AIM_SPEED, BEAM_BURN_SPEED: BEAM_BURN_SPEED,
             SHAFTS: SHAFTS, SHAFT_R: SHAFT_R, RIVAL_SCALE: RIVAL_SCALE, RIVAL_HALF: RIVAL_HALF, RIVAL_DIST: RIVAL_DIST, CHARGE_SPEED: CHARGE_SPEED, PRESENT_SPEED: PRESENT_SPEED,

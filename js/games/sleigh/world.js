@@ -97,14 +97,15 @@
         { id: 'downtown', speed: 27, aimed: 0.12, throwers: 0.35, lift: 19, houses: 7, mix: [['apartment', 0.85], ['townhouse', 0.15]], trees: 1, smoke: 0.07, eave: [20.5, 25.5],
             pillars: { kinds: ['tower', 'tower', 'mast'], every: [45, 70], count: [1, 2] }, hazards: { crows: [0.44, 0.69], geese: [0.77, 1.13], plane: [0.7, 1.01], jet: [1.23, 1.76], blimp: [1.63, 2.24], balloon: [1.89, 2.42], murmuration: [3.96, 5.72] } },
     ];
-    // The second night (run.night 2) opens with a prologue boss (Bosses.prologue) over
-    // the countryside before its flight (`run.prologue` until it falls), and its districts
-    // are a little harder: NIGHT2.pace times as fast, flying things NIGHT2.busy as far
-    // apart and NIGHT2.aimed more of them aimed.
-    var NIGHT2 = { pace: 1.05, busy: 0.88, aimed: 0.02 };
-    function pace(run) { return run.night === 2 ? NIGHT2.pace : 1; }
-    function busy(run) { return run.night === 2 ? NIGHT2.busy : 1; }
-    function bossOf(run) { return run.prologue ? Bosses.prologue : Bosses.order[run.stage]; }
+    // The second night (run.night 2) is all bosses, one after another along ROUTE2
+    // (`run.route`, the fight under way): each over its field, a district's scenery (its
+    // houses and trees, but towers and pines only under a boss that fights over its
+    // district, `field: 'city'`), with no chimney rings and no throwers. A beaten boss
+    // drops a heart ahead and the sleigh flies on calmly for BREATH seconds once the
+    // camera is back before the next arrives. Bosses still to be built are not on it yet.
+    var ROUTE2 = [{ kind: 'icebird', field: 0 }, { kind: 'snowman', field: 0 }, { kind: 'nutcracker', field: 1 }, { kind: 'bear', field: 3 }, { kind: 'rival', field: 4 }, { kind: 'dragon', field: 4 }];
+    var BREATH = 6;
+    function bossOf(run) { return run.night === 2 ? ROUTE2[Math.min(run.route, ROUTE2.length - 1)].kind : Bosses.order[run.stage]; }
     function band(run) { return [Y_MIN + run.lift, Y_MAX + run.lift]; }
 
     function mulberry32(seed) {
@@ -185,7 +186,7 @@
     // middle of the route.
     function placeThrower(run, stage, b, post) {
         var r = run.rng;
-        if (!stage.throwers || r() >= stage.throwers) return;
+        if (!stage.throwers || run.night === 2 || r() >= stage.throwers) return;
         var t = { coat: Math.floor(r() * 4), thrown: false, at: 0, ledge: false, cling: false, hold: 1, post: post || null };
         if (post) {
             var side = post.x > 0 ? -1 : 1, low = band(run)[0];
@@ -228,9 +229,10 @@
     // the district again for a boss that fights over it.
     function fillChunk(run, z0) {
         var stage = STAGES[run.stage], r = run.rng;
-        var open = (run.phase !== 'travel' || run.phaseTime + Math.max(0, z0 - run.z) / run.speed > TRAVEL) && Bosses.field(bossOf(run)) !== 'city';
+        var city = Bosses.field(bossOf(run)) === 'city', night2 = run.night === 2;
+        var open = !night2 && (run.phase !== 'travel' || run.phaseTime + Math.max(0, z0 - run.z) / run.speed > TRAVEL) && !city;
         if (!open) {
-            if (stage.pillars && z0 >= run.nextGate) {
+            if (stage.pillars && z0 >= run.nextGate && (!night2 || city)) {
                 placePillars(run, stage, z0);
                 run.nextGate = z0 + range(r, stage.pillars.every[0], stage.pillars.every[1]);
             }
@@ -275,7 +277,7 @@
     function airY(run, r, pad, out) { var b = band(run); return run.aiming ? clamp(run.y + range(r, -1, 1), b[0] + 1, b[1]) : range(r, b[0] + pad, b[1] + out); }
     function spawnHazard(run, kind) {
         var r = run.rng, z = run.z + AHEAD - 30, list = [], top = band(run)[1];
-        run.aiming = r() < STAGES[run.stage].aimed + (run.night === 2 ? NIGHT2.aimed : 0);
+        run.aiming = r() < STAGES[run.stage].aimed;
         if (kind === 'sparrows' || kind === 'crows') {
             // A flock flies at the sleigh, all at one pace.
             var cx = airX(run, r, 2.9), cy = airY(run, r, 2, 1.9), n = 10 + Math.floor(r() * 5), pace = kind === 'crows' ? -range(r, 6, 11) : -range(r, 4, 10);
@@ -342,22 +344,22 @@
 
     // ---------------- Run ----------------
     function create(seed, night) {
-        var run = { seed: seed >>> 0, rng: mulberry32(seed), night: night === 2 ? 2 : 1, prologue: night === 2, time: 0, z: 0, speed: STAGES[0].speed * (night === 2 ? NIGHT2.pace : 1), over: false, dead: false, cleared: false,
+        var run = { seed: seed >>> 0, rng: mulberry32(seed), night: night === 2 ? 2 : 1, route: 0, time: 0, z: 0, speed: STAGES[0].speed, over: false, dead: false, cleared: false,
             stage: 0, phase: 'travel', phaseTime: 0, endAt: 0, boss: null, bossTime: 0, lift: STAGES[0].lift,
             x: 0, y: 14, vx: 0, vy: 0, tx: 0, ty: 14, bounce: 0, stun: 0, invuln: 0, haze: 0, cooldown: 0, reload: 0, misses: 0, hp: HP,
             score: 0, delivered: 0, perfect: 0, rainbow: 0, bossesDown: 0, hits: 0, shots: 0, flown: 0,
             built: 20, nextGate: 0, lock: null, late: null, shownUntil: 0, ringAt: 3, nextGift: 0, aimRng: mulberry32((seed ^ 0x5bd1e995) >>> 0),
             buildings: [], pillars: [], decor: [], throwers: [], gifts: [], hearts: [], hazards: [], spawnAt: {}, heartNext: 0 };
         startStage(run);
-        // The prologue boss comes at once, as at a boss start.
-        if (run.prologue) run.phaseTime = TRAVEL - 0.5;
+        // The second night's first boss comes at once, as at a boss start.
+        if (run.night === 2) run.phaseTime = TRAVEL - 0.5;
         return run;
     }
     function startStage(run) {
         var stage = STAGES[run.stage], r = run.rng;
         run.phase = 'travel'; run.phaseTime = 0;
         run.spawnAt = {};
-        Object.keys(stage.hazards).forEach(function (k) { run.spawnAt[k] = range(r, 2, stage.hazards[k][1] * busy(run)); });
+        Object.keys(stage.hazards).forEach(function (k) { run.spawnAt[k] = range(r, 2, stage.hazards[k][1]); });
         run.heartNext = range(r, 8, HEART_EVERY);
     }
     function muzzle(run) { return [run.x, run.y + 0.4, run.z + 0.8]; }
@@ -388,6 +390,7 @@
     // only if none is running then and the last one ended RING_GAP ago. Ones already
     // inside the line (a fresh district, or passed during a boss) are marked without one.
     function findLock(run) {
+        if (run.night === 2) return run.phase === 'boss' && run.boss ? Bosses.lock(run.boss) : null;
         var lock = run.lock, cur = run.phase === 'travel' && lock && lock.type === 'chimney' && !lock.ref.done && untilPerfect(run, lock.ref) >= -T.WIN_AFTER ? lock.ref : null;
         if (lock && lock.type === 'chimney' && !cur) restRings(run);
         run.buildings.forEach(function (b) {
@@ -437,14 +440,14 @@
                 var every = stage.hazards[k];
                 if (!every || run.phaseTime < run.spawnAt[k]) return;
                 spawnHazard(run, k);
-                run.spawnAt[k] = run.phaseTime + BOSS_BIRDS * busy(run) * range(r, every[0], every[1]);
+                run.spawnAt[k] = run.phaseTime + BOSS_BIRDS * range(r, every[0], every[1]);
             });
         }
         if (run.phase !== 'travel') return;
         Object.keys(stage.hazards).forEach(function (k) {
             if (run.phaseTime < run.spawnAt[k] || run.phaseTime > TRAVEL - 3) return;
             spawnHazard(run, k);
-            run.spawnAt[k] = run.phaseTime + busy(run) * range(r, stage.hazards[k][0], stage.hazards[k][1]);
+            run.spawnAt[k] = run.phaseTime + range(r, stage.hazards[k][0], stage.hazards[k][1]);
         });
         if (run.phaseTime >= run.heartNext && run.phaseTime < TRAVEL - 4) {
             for (var i = 0; i < 10; i++) {
@@ -486,7 +489,7 @@
         }
 
         var stage = STAGES[run.stage];
-        run.speed += clamp(stage.speed * pace(run) - run.speed, -2 * dt, 2 * dt);
+        run.speed += clamp(stage.speed - run.speed, -2 * dt, 2 * dt);
         run.z += run.speed * dt;
         run.lift += clamp(stage.lift - run.lift, -LIFT_RATE * dt, LIFT_RATE * dt);
         var lo = Y_MIN + run.lift, hi = Y_MAX + run.lift, easeIn = Math.min(1, ACCEL * dt), wantY;
@@ -508,7 +511,7 @@
 
         if (run.phase === 'travel' && run.phaseTime >= TRAVEL) {
             run.phase = 'boss'; run.phaseTime = 0; run.bossTime = 0; run.lock = null;
-            run.boss = Bosses.create(bossOf(run), run, mulberry32(run.seed * 31 + run.stage + (run.prologue ? 977 : 0)), run.bar);
+            run.boss = Bosses.create(bossOf(run), run, mulberry32(run.seed * 31 + run.stage + (run.night === 2 ? 977 + run.route * 97 : 0)), run.bar);
             if (Bosses.field(run.boss.kind) === 'city') {
                 BIRDS.forEach(function (k) { var every = stage.hazards[k]; if (every) run.spawnAt[k] = range(run.rng, 2, BOSS_BIRDS * every[1]); });
             }
@@ -587,13 +590,14 @@
                     var won = bossPoints(run.stage, run.bossTime / boss.bars);
                     run.score += won; run.bossesDown++; run.shownUntil = run.time + SHOWN;
                     clearAhead(run, run.speed * (SHOWN + 2.5));
-                    events.push({ type: 'bossDown', kind: boss.kind, at: [boss.x, boss.y, boss.z], points: won, debris: debris });
+                    events.push({ type: 'bossDown', kind: boss.kind, at: [boss.x, boss.y, boss.z], points: won, debris: debris, fight: run.route });
                     run.boss = null; run.lock = null;
-                    if (run.stage === STAGES.length - 1) { run.phase = 'clear'; run.endAt = run.time + 3; }
-                    else {
-                        if (run.prologue) run.prologue = false; else run.stage++;
-                        startStage(run); events.push({ type: 'stage', index: run.stage, id: STAGES[run.stage].id });
+                    if (run.night === 2) {
+                        if (++run.route >= ROUTE2.length) { run.phase = 'clear'; run.endAt = run.time + 3; }
+                        else breather(run, boss, events);
                     }
+                    else if (run.stage === STAGES.length - 1) { run.phase = 'clear'; run.endAt = run.time + 3; }
+                    else { run.stage++; startStage(run); events.push({ type: 'stage', index: run.stage, id: STAGES[run.stage].id }); }
                 }
             }
             return false;
@@ -635,24 +639,38 @@
     // brought.
     var START_CLEAR = 3;
     function jumpTo(run, stage, boss, bar) {
-        run.stage = stage; run.speed = STAGES[stage].speed * pace(run); run.lift = STAGES[stage].lift; run.bar = bar || 1; run.prologue = false;
+        run.stage = stage; run.speed = STAGES[stage].speed; run.lift = STAGES[stage].lift; run.bar = bar || 1;
         run.y = run.ty = 14 + run.lift;
         startStage(run);
         if (boss) run.phaseTime = TRAVEL - 0.5;
         run.buildings = []; run.pillars = []; run.decor = []; run.throwers = []; run.hazards = []; run.hearts = []; run.lock = null;
         run.built = run.z + 20; run.nextGate = run.z + run.speed * START_CLEAR + 2; run.ringAt = run.time + 3;
     }
+    // Start the second night at its fight `i` (a starting point reached).
+    function jumpToFight(run, i) { run.route = i; jumpTo(run, ROUTE2[i].field, true); }
+    // After a boss falls on the second night: over to the next fight's field, a heart
+    // dropped ahead (reached about two seconds after the camera is back, somewhere in the
+    // band near where the boss was), and BREATH calm seconds before the next boss.
+    function breather(run, boss, events) {
+        var next = ROUTE2[run.route], moved = next.field !== run.stage;
+        run.stage = next.field; startStage(run);
+        run.phaseTime = TRAVEL - SHOWN - BREATH; run.heartNext = Infinity;
+        Object.keys(run.spawnAt).forEach(function (k) { run.spawnAt[k] = Infinity; });
+        var lift = STAGES[run.stage].lift;
+        run.hearts.push({ x: clamp(boss.x, -X_MAX + 3, X_MAX - 3), y: clamp(boss.y, Y_MIN + lift + 3, Y_MAX + lift - 3), z: run.z + run.speed * (SHOWN + 2) });
+        if (moved) events.push({ type: 'stage', index: run.stage, id: STAGES[run.stage].id });
+    }
     // How far through the night, 0 at dusk to 1 at dawn (for the sky).
     function progress(run) {
-        if (run.prologue) return 0;
+        if (run.night === 2) return run.phase === 'clear' ? 1 : Math.min(1, (run.route + (run.phase === 'boss' ? 0.85 * Math.min(1, run.bossTime / 45) : 0)) / ROUTE2.length);
         var within = run.phase === 'travel' ? 0.65 * Math.min(1, run.phaseTime / TRAVEL) : run.phase === 'boss' ? 0.65 + 0.35 * Math.min(1, run.bossTime / 30) : 1;
         return Math.min(1, (run.stage + within) / STAGES.length);
     }
 
-    var api = { create: create, step: step, progress: progress, jumpTo: jumpTo, band: band, untilPerfect: untilPerfect, heightUnder: heightUnder, pillarHalfAt: pillarHalfAt, surfaceBelow: surfaceBelow,
+    var api = { create: create, step: step, progress: progress, jumpTo: jumpTo, jumpToFight: jumpToFight, route2: ROUTE2, band: band, untilPerfect: untilPerfect, heightUnder: heightUnder, pillarHalfAt: pillarHalfAt, surfaceBelow: surfaceBelow,
         roofAt: roofAt, muzzle: muzzle, hazardHits: hazardHits, blockedAt: blockedAt, tossAt: tossAt, deliveryPoints: deliveryPoints, secondPoints: secondPoints, bossPoints: bossPoints, stageScale: stageScale, stages: STAGES,
         constants: { TRAVEL: TRAVEL, X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, DRIFT: DRIFT, ACCEL: ACCEL, HALF_W: HALF_W, HALF_H: HALF_H, BACK: BACK, FRONT: FRONT, HP: HP, HEAL: HEAL, HEART_EVERY: HEART_EVERY, HEART_NEED: HEART_NEED, DAMAGE: DAMAGE,
-            COOLDOWN: COOLDOWN, MISS_COOLDOWN: MISS_COOLDOWN, MISS_MAX: MISS_MAX, CHIMNEY: CHIMNEY, CHIMNEY_H: CHIMNEY_H, SMOKE_R: SMOKE_R, SMOKE_HAZE: SMOKE_HAZE, START_CLEAR: START_CLEAR,
+            COOLDOWN: COOLDOWN, MISS_COOLDOWN: MISS_COOLDOWN, MISS_MAX: MISS_MAX, CHIMNEY: CHIMNEY, CHIMNEY_H: CHIMNEY_H, SMOKE_R: SMOKE_R, SMOKE_HAZE: SMOKE_HAZE, START_CLEAR: START_CLEAR, BREATH: BREATH,
             LEAD: LEAD, THROW_AT: THROW_AT, THROW_RISE: THROW_RISE, THROW_HANG: THROW_HANG, THROW_SPREAD: THROW_SPREAD, SHOWN: SHOWN, PERFECT_DZ: PERFECT_DZ, RING_SIDE: RING_SIDE, RING_GAP: RING_GAP, AHEAD: AHEAD } };
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.SleighWorld = api;

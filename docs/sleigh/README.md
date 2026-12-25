@@ -193,22 +193,35 @@ shafts burn where they were fixed at the warning (lilac brackets) and never move
 The other bosses fight over open snow, and no birds or aircraft come during their
 fights.
 
-The first dawn opens a second night (`create(seed, 2)`, `run.night`). It opens with
-a prologue boss before the countryside's flight (`Bosses.prologue`, `run.prologue`
-until it falls): the Frost Bird, a great ice bird over the countryside (`field:
-'city'`, so the village and a few of its birds stay), drawn and hitting at
-`BIRD_SCALE`. In turn, with calm spells between (`BIRD_CALM`), it flings `FANS` fans
-of ice feathers, each landing `FAN_GAP` apart along a line through where the sleigh
-was (flat, standing or slanted, never the same way twice running), or, once a little
-worn and never twice running, dives after a screech, steering a little until close
-like the dragon's lunge; throughout, bar the dive, ice crystals slant down to cross
-the band anywhere (`RAIN_RATE`). Feathers and crystals are `glide` hazards, flying a
-straight slant. Its districts are a little harder (`NIGHT2`: faster, busier, more
-aimed). On the first night the Frost Bird crosses the far sky partway through the
-countryside (`CAMEO` in `game.js`), a glimpse of what is to come. Its bosses are the
-first night's for now; stronger versions of each are to come before it is released.
+The first dawn opens a second night (`create(seed, 2)`, `run.night`): all bosses, one
+after another along `ROUTE2` (`run.route`, the fight under way), each over its field,
+a district's scenery (its houses and trees, but towers and pines only under a boss
+that fights over its district, `field: 'city'`), with no chimney rings and no
+throwers, so presents only go at bosses. A beaten boss drops a heart ahead, and the
+sleigh flies on calmly for `BREATH` seconds once the camera is back before the next
+arrives (`breather`); `jumpToFight` starts at a later one. The planned route is the
+Frost Bird and a stronger snowman over the countryside; a gingerbread man (with little
+wings) and a stronger nutcracker regiment over the forest village; the Yule Cat
+(bounding about, knocking things over) and a Christmas tree monster over the town; a
+stronger teddy (with a rocket pack) and Krampus over the city; a stronger black sleigh
+and ice dragon at dawn downtown; and a snow queen over a field of its own (a mirror
+ice lake, an aurora). Bosses still to be built are not on the route yet, and the
+stronger ones are the first night's for now.
+
+The Frost Bird, a great ice bird over the countryside (`field: 'city'`, so the
+village and a few of its birds stay), is drawn and hits at `BIRD_SCALE`. In turn, with
+calm spells between (`BIRD_CALM`), it flings `FANS` fans of ice feathers, each landing
+`FAN_GAP` apart along a line through where the sleigh was (flat, standing or slanted,
+never the same way twice running), or, once a little worn and never twice running,
+dives after a screech, steering a little until close like the dragon's lunge;
+throughout, bar the dive, ice crystals slant down to cross the band anywhere
+(`RAIN_RATE`). Feathers and crystals are `glide` hazards, flying a straight slant. On
+the first night it crosses the far sky partway through the countryside (`CAMEO` in
+`game.js`), a glimpse of what is to come.
+
 The page offers which night to fly once the second is open; each keeps its own best
-(the shell `mode`, `night2`), record (`reached2`) and starting points. Chosen while
+(the shell `mode`, `night2`), record (`reached2`, counting fights) and starting
+points (each fight). Chosen while
 paused, the night (like the starting point) applies to the next restart: the run in
 progress keeps recording to its own (`runNight`). While it is being built the second
 night is open only to administrators and VIPs (`insider`, checked like the WIP gate

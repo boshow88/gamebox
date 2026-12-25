@@ -27,6 +27,8 @@
         sleighClearTitle: 'Dawn: every district delivered!',
         sleighDeadTitle: 'The sleigh went down',
         sleighOverMsgHtml: (score, place, homes) => `<strong>${score}</strong> points<br>${place} · ${homes} homes`,
+        sleighOverMsg2Html: (score, name) => `<strong>${score}</strong> points<br>Reached ${name}`,
+        sleighFight: 'Boss',
         sleighNewBestHtml: '<strong>New best!</strong>',
         sleighOverHintHtml: 'Press <kbd>R</kbd> or the button to fly another night.',
         sleighAgain: 'Fly again',
@@ -37,7 +39,7 @@
         sleighNights: 'Which night',
         sleighNight1: 'Night one',
         sleighNight2: 'Night two',
-        sleighIntro2: 'The second night: the Frost Bird comes first, and every boss returns stronger. Reach dawn again.',
+        sleighIntro2: 'The second night: no chimneys, only bosses, one after another until dawn. The Frost Bird comes first.',
         sleighNight2OpenHtml: '<strong>Night two unlocked!</strong>',
         sleighBossDown: name => `${name} defeated!`,
         sleighHit: 'Hit',
@@ -75,6 +77,8 @@
         sleighClearTitle: '天亮了：全部地區送達！',
         sleighDeadTitle: '雪橇墜落了',
         sleighOverMsgHtml: (score, place, homes) => `<strong>${score}</strong> 分<br>${place} · 送達 ${homes} 戶`,
+        sleighOverMsg2Html: (score, name) => `<strong>${score}</strong> 分<br>打到${name}`,
+        sleighFight: '王',
         sleighNewBestHtml: '<strong>新紀錄！</strong>',
         sleighOverHintHtml: '按 <kbd>R</kbd> 或按鈕再飛一晚。',
         sleighAgain: '再飛一晚',
@@ -85,7 +89,7 @@
         sleighNights: '哪一夜',
         sleighNight1: '第一夜',
         sleighNight2: '第二夜',
-        sleighIntro2: '第二夜：冰鳥打頭陣，每個大傢伙都變得更強。再撐到天亮一次。',
+        sleighIntro2: '第二夜：不用送禮，一路打王到天亮。冰鳥打頭陣。',
         sleighNight2OpenHtml: '<strong>第二夜解鎖！</strong>',
         sleighBossDown: name => `擊倒${name}！`,
         sleighHit: '命中',
@@ -613,7 +617,7 @@
         hud.strokeText(AC.format.score(run.score), right, 44 * k); hud.fillStyle = '#ffe9b0'; hud.fillText(AC.format.score(run.score), right, 44 * k);
         if (full) {
             hud.font = `700 ${Math.max(10, Math.round(11 * k))}px system-ui, sans-serif`; hud.fillStyle = 'rgba(244,234,214,.75)';
-            hud.fillText(t('sleighStage') + ' ' + (run.stage + 1) + ' / 5', right, 44 * k + 14);
+            hud.fillText(run.night === 2 ? t('sleighFight') + ' ' + fightNo() : t('sleighStage') + ' ' + (run.stage + 1) + ' / 5', right, 44 * k + 14);
         }
         hud.textAlign = 'center';
         drawBossBar();
@@ -798,7 +802,7 @@
         else if (e.type === 'dead') sound('dead');
         else if (e.type === 'bossDown') {
             // Past this boss: the next district, or after the dragon, dawn.
-            reach(e.kind === B.prologue ? pointOf(0, false) : pointOf(B.order.indexOf(e.kind), true) + 1);
+            reach(run.night === 2 ? e.fight + 1 : pointOf(B.order.indexOf(e.kind), true) + 1);
             view.explode(e.kind, e.at, run.speed);
             e.debris.slice(0, 40).forEach(p => burst(p, '#ffe7b0', 6));
             whiteout = 0.6;
@@ -811,9 +815,9 @@
             sound('bossBar');
         } else if (e.type === 'boss') {
             // Reaching a boss, or (beating it) the next district, makes it a starting point.
-            if (!run.prologue) reach(pointOf(run.stage, true));
+            reach(run.night === 2 ? run.route : pointOf(run.stage, true));
             banner = { text: tx('sleighBosses')[e.kind], color: '#ff9d8a', t: 0, life: 2.6 }; sound('boss', e);
-        } else if (e.type === 'stage') { reach(pointOf(e.index, false)); nextBanner = { at: run.time + 2.8, index: e.index }; }
+        } else if (e.type === 'stage') { if (run.night === 1) reach(pointOf(e.index, false)); nextBanner = { at: run.time + 2.8, index: e.index }; }
         else if (e.type === 'heart') {
             popup(e.heal ? t('sleighHeal') : '+' + e.points, e.at, '#ff8aa0', e.heal ? 22 : 17, 10); burst(e.at, '#ff8aa0', 22); sound('heart');
             if (e.heal) { healGlow = HEAL_GLOW; heartFx = { t: 0, gain: true }; }
@@ -860,9 +864,13 @@
             if (f.x < 0) f.x += 1; else if (f.x > 1) f.x -= 1;
         });
     }
+    // On the second night the stage readout counts bosses instead of districts.
+    function fightNo() { return (Math.min(run.route, S.route2.length - 1) + 1) + ' / ' + S.route2.length; }
     function updateHud() {
         dom.score.textContent = AC.format.score(run.score);
-        dom.stage.textContent = (run.stage + 1) + ' / 5';
+        dom.stage.textContent = run.night === 2 ? fightNo() : (run.stage + 1) + ' / 5';
+        const label = dom.stage.parentElement.querySelector('.hud-label [data-i18n]'), key = run.night === 2 ? 'sleighFight' : 'sleighStage';
+        if (label && label.dataset.i18n !== key) { label.dataset.i18n = key; label.textContent = t(key); }
     }
 
     // ---------------- Loop + input ----------------
@@ -888,7 +896,7 @@
         // The night is over: hold on Santa for a moment before the results.
         if (run.over && !ended && (endedFor += dt) > 2.2) {
             ended = true;
-            shell.gameOver({ score: run.score, win: run.cleared, meta: { stage: run.stage + 1, delivered: run.delivered, cleared: run.cleared, from: runFrom, night: runNight } });
+            shell.gameOver({ score: run.score, win: run.cleared, meta: { stage: run.stage + 1, delivered: run.delivered, cleared: run.cleared, from: runFrom, night: runNight, fight: run.route } });
         }
     }
     let keysHeld = false;
@@ -919,8 +927,8 @@
     let taught = 0;
     function learn() { if (taught < TAUGHT) taught++; }
     // Where the night starts: any point already reached, in the order they come: each
-    // district, then its boss (`points()`); the second night opens with its prologue boss
-    // first. Each night's `reached` record (kept and synced beside the bests) counts them
+    // district, then its boss (`points()`); the second night's are its fights in order.
+    // Each night's `reached` record (kept and synced beside the bests) counts them
     // up to the furthest reached, and one more once the dragon falls (dawn), so it also
     // tells how far the night has been cleared: reaching a boss unlocks starting at it,
     // beating it the next district. A night started anywhere but the very beginning
@@ -934,15 +942,16 @@
     // (`insider`, the WIP rule), and until then nothing of it shows to anyone else.
     const POINTS1 = S.stages.flatMap((s, i) => [{ stage: i, boss: false }, { stage: i, boss: true }]);
     const NIGHTS = { 1: { reached: 'reached', mode: 'default', start: 'start', points: POINTS1 },
-        2: { reached: 'reached2', mode: 'night2', start: 'start2', points: [{ stage: 0, boss: true, prologue: true }, ...POINTS1] } };
+        2: { reached: 'reached2', mode: 'night2', start: 'start2', points: S.route2.map((f, i) => ({ fight: i, boss: true })) } };
     let insider = false, insiderAsk = 0;
     function nightOpen() { return insider && AC.scores.best(GAME_ID, NIGHTS[1].reached) > POINTS1.length; }
     let night = 1, runNight = 1, openedBefore = false;
     let startFrom = Number(AC.prefs.get(GAME_ID)[NIGHTS[night].start]) || 0, runFrom = 0, overlayState = 'idle';
     const points = n => NIGHTS[n || night].points;
-    function pointName(i, n) { const p = points(n)[i]; return p.prologue ? tx('sleighBosses')[B.prologue] : p.boss ? tx('sleighBosses')[B.order[p.stage]] : tx('sleighStages')[p.stage]; }
-    // The point index of a district (or its boss) in the night being flown.
-    function pointOf(stage, boss) { return (runNight === 2 ? 1 : 0) + 2 * stage + (boss ? 1 : 0); }
+    function pointName(i, n) { const p = points(n)[i]; return p.fight != null ? tx('sleighBosses')[S.route2[p.fight].kind] : p.boss ? tx('sleighBosses')[B.order[p.stage]] : tx('sleighStages')[p.stage]; }
+    // The first night's point index of a district (or its boss); the second night's
+    // points are its fights in order.
+    function pointOf(stage, boss) { return 2 * stage + (boss ? 1 : 0); }
     function unlocked() { return clamp(AC.scores.best(GAME_ID, NIGHTS[night].reached), 1, points().length) - 1; }
     function reach(i) { if (AC.scores.raise(GAME_ID, NIGHTS[runNight].reached, i + 1) && window.CloudSync) window.CloudSync.sync(); }
     function chooseFrom(i) { startFrom = clamp(i, 0, unlocked()); AC.prefs.set(GAME_ID, { [NIGHTS[night].start]: startFrom }); renderFrom(); }
@@ -1003,7 +1012,8 @@
         if (state === 'over' && result) {
             const meta = result.meta || {}, opened = meta.cleared && meta.night === 1 && !openedBefore && nightOpen();
             return { badge: meta.cleared ? 'trophy' : 'gift', title: t(meta.cleared ? 'sleighClearTitle' : 'sleighDeadTitle'),
-                message: t('sleighOverMsgHtml', AC.format.score(result.score), tx('sleighStages')[(meta.stage || 1) - 1], meta.delivered || 0)
+                message: (meta.night === 2 ? t('sleighOverMsg2Html', AC.format.score(result.score), tx('sleighBosses')[S.route2[Math.min(meta.fight || 0, S.route2.length - 1)].kind])
+                    : t('sleighOverMsgHtml', AC.format.score(result.score), tx('sleighStages')[(meta.stage || 1) - 1], meta.delivered || 0))
                     + (meta.from > 0 ? '<br>' + t('sleighNotBestHtml', pointName(meta.from, meta.night)) : result.isNewBest ? '<br>' + t('sleighNewBestHtml') : '')
                     + (opened ? '<br>' + t('sleighNight2OpenHtml') : ''),
                 button: t('sleighAgain'), hint: t('sleighOverHintHtml') };
@@ -1016,7 +1026,8 @@
         runFrom = Math.min(startFrom, unlocked()); openedBefore = nightOpen();
         shell.refreshBest();
         const p = points()[runFrom];
-        if (runFrom) { S.jumpTo(run, p.stage, p.boss); S.step(run, 0, {}); updateHud(); }
+        if (runFrom) { if (p.fight != null) S.jumpToFight(run, p.fight); else S.jumpTo(run, p.stage, p.boss); S.step(run, 0, {}); }
+        updateHud();
         pickShowView();
         show = 1; showUntil = -1; wasShowing = true; opening = true; openT = 0;
         // A boss start (the second night's own start included) is announced by the boss

@@ -216,7 +216,7 @@
             sleighRecPassed: 'Passed {name}',
             sleighRecBeat: 'Beat {name}',
             sleighPoints: ['Countryside', 'Giant Snowman', 'Forest village', 'Nutcracker Regiment', 'Town', 'Wind-up Teddy', 'City', 'The Black Sleigh', 'Downtown at dawn', 'Ice Dragon'],
-            sleighPointsLead: 'Frost Bird',
+            sleighFights: ['Frost Bird', 'Giant Snowman', 'Nutcracker Regiment', 'Wind-up Teddy', 'The Black Sleigh', 'Ice Dragon'],
             sleighRecNight2: 'Night two',
             recordPlace: 'Best place',
             recTotal: 'Best total',
@@ -398,7 +398,7 @@
             sleighRecPassed: '通過{name}',
             sleighRecBeat: '打倒{name}',
             sleighPoints: ['鄉間', '巨型雪人', '森林小村', '胡桃鉗士兵隊', '小鎮', '發條泰迪熊', '城市', '黑色雪橇', '黎明市中心', '冰龍'],
-            sleighPointsLead: '冰鳥',
+            sleighFights: ['冰鳥', '巨型雪人', '胡桃鉗士兵隊', '發條泰迪熊', '黑色雪橇', '冰龍'],
             sleighRecNight2: '第二夜',
             recordPlace: '最佳名次',
             recTotal: '最高總傷害',
@@ -1166,12 +1166,13 @@
         // counts the points met in order (each district, then its boss) up to the furthest
         // reached, one past the last being dawn after the Ice Dragon: so 2 reached the
         // snowman, having passed the countryside, and 11 beat the dragon. The second night
-        // (`night2`, `reached2`) opens with the Frost Bird, one point more.
+        // (`night2`, `reached2`) is all bosses, its points its fights (`sleighFights`, kept
+        // in step with ROUTE2 in js/games/sleigh/world.js).
         'sleigh': [
             { title: null, match: function (k) { return k === 'default'; }, label: function () { return t('recordScore'); } },
             { title: null, match: function (k) { return k === 'reached'; }, label: function () { return t('sleighRecProgress'); }, value: function (v) { return sleighProgress(v, t('sleighPoints')); } },
             { title: 'sleighRecNight2', match: function (k) { return k === 'night2' || k === 'reached2'; }, label: function (k) { return t(k === 'night2' ? 'recordScore' : 'sleighRecProgress'); },
-                value: function (v, k) { return k === 'night2' ? v.toLocaleString() : sleighProgress(v, [t('sleighPointsLead')].concat(t('sleighPoints'))); } },
+                value: function (v, k) { return k === 'night2' ? v.toLocaleString() : sleighProgress(v, t('sleighFights'), true); } },
         ],
         'trash-toss': [
             { title: 'ttRecCpu', match: function (k) { return k.indexOf('cpu-') === 0; }, label: function (k) { var p = k.split('-'); return t(p[1] === 'arena' ? 'ttRecArena' : p[1] === 'living' ? 'ttRecLiving' : p[1] === 'construction' ? 'ttRecConstruction' : p[1] === 'park' ? 'ttRecPark' : 'ttRecOffice') + ' · ' + diffLabel(p[2]); } },
@@ -1181,11 +1182,11 @@
             { title: 'pzrec_endless', match: function (k) { return k.indexOf('E-') === 0; }, label: function (k) { var p = k.split('-'); return tFb('pzrec_' + p[1]) + ' \u00b7 ' + tFb('pzrec_' + p[2]); } },
         ],
     };
-    // A sleigh night's furthest point (`names` in order, bosses after their districts but
-    // the second night's lead boss first): the last one passed or beaten.
-    function sleighProgress(v, names) {
-        var i = Math.min(v, names.length + 1) - 2, boss = names.length % 2 ? i % 2 === 0 : i % 2 === 1;
-        return i < 0 ? '—' : t(boss ? 'sleighRecBeat' : 'sleighRecPassed').replace('{name}', names[i]);
+    // A sleigh night's furthest point (`names` in order: each district then its boss, or,
+    // on the all-boss second night, its bosses): the last one passed or beaten.
+    function sleighProgress(v, names, bosses) {
+        var i = Math.min(v, names.length + 1) - 2;
+        return i < 0 ? '—' : t(bosses || i % 2 ? 'sleighRecBeat' : 'sleighRecPassed').replace('{name}', names[i]);
     }
     // Bullet Storm records seconds survived, not points: show them as a time.
     function recValue(gameId, value) { return gameId === 'bullet-storm' ? fmtTime(value * 1000) : value.toLocaleString(); }
