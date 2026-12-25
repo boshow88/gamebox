@@ -1189,10 +1189,10 @@ function setUp(seed, minZ = 60) {
 // The whole second night, its bosses kept weak and a sure hand on the button: its fights
 // in order, each over its district or open snowfield; never a chimney ring; after each
 // boss its heart keeps pace ahead with a ring of its own, nothing flying meanwhile, and
-// shot on gold it gives back MEND.perfect (or on rainbow MEND.rainbow); the next boss
-// comes MEND_AFTER after it is taken; dawn after the last.
+// shot on gold it gives back MEND.perfect (or on rainbow MEND.rainbow); only then on to
+// the next district, and the next boss MEND_AFTER after; dawn after the last.
 {
-    const run = S.create(4, 2), seen = [], gaps = [], scenes = [], gains = [];
+    const run = S.create(4, 2), seen = [], gaps = [], scenes = [], gains = [], moves = [];
     let rings = 0, calmBroken = false, takenAt = null, mends = 0;
     while (!run.over && run.time < 900) {
         if (run.boss && run.boss.time > 3 && run.boss.time <= 3 + DT) scenes.push(run.buildings.some(b => b.z0 > run.z && b.z0 < run.z + 100));
@@ -1205,10 +1205,12 @@ function setUp(seed, minZ = 60) {
             if (e.type === 'boss') { seen.push([e.kind, run.stage]); if (takenAt !== null) gaps.push(run.time - takenAt); takenAt = null; }
             if (e.type === 'bossDown' && run.route < S.route2.length) { if (run.mend && Math.abs(run.mend.z - run.z - C.MEND_AHEAD) < 1e-6) mends++; }
             if (e.type === 'heart' && e.mend) { takenAt = run.time; gains.push([e.phase, e.gain]); }
+            if (e.type === 'stage') moves.push(ev.some(x => x.type === 'heart' && x.mend));
         }
     }
     assert.deepEqual(seen, S.route2.map(f => [f.kind, f.field]), 'Its fights in order, each over its field (' + seen.map(s => s.join('@')).join(', ') + ')');
     assert.deepEqual(scenes, S.route2.map(f => !f.open), 'Each over its district’s houses, or over open snowfield');
+    assert(moves.length === 3 && moves.every(Boolean), 'On to the next district only as the heart is taken (' + moves.join(', ') + ')');
     assert(rings === 0, 'No chimney rings on the second night');
     assert(mends === S.route2.length - 1 && !calmBroken, 'Each beaten boss leaves a heart keeping pace ahead, and all is calm till it is taken');
     assert(gains.length === mends && gains.every(([phase, gain]) => gain === C.MEND[phase] && (phase === 'perfect' || phase === 'rainbow')), 'Shot on gold or rainbow it gives back that much (' + gains.map(g => g.join(' ')).join(', ') + ')');
@@ -1217,7 +1219,8 @@ function setUp(seed, minZ = 60) {
     assert(run.cleared, 'Dawn after the last');
 }
 // Left alone, the heart waits: its ring runs out and lights again, and no boss comes;
-// shot too early, the ring runs on.
+// shot too early, the ring runs on. The district's houses run out behind, open
+// snowfield ahead.
 {
     const run = S.create(6, 2);
     let lit = 0, wasLit = false, early = false;
@@ -1238,6 +1241,7 @@ function setUp(seed, minZ = 60) {
         assert(!run.boss && run.mend, 'No boss while the heart waits');
     }
     assert(early && lit >= 6, 'Its ring lights again and again (' + lit + ' times in 20 s)');
+    assert(!run.buildings.some(b => b.z1 > run.z), 'Waiting, it flies on over open snowfield');
 }
 // The gingerbread man (third on the second night, over the forest village): his little
 // men sway about their lines as they come; his gumdrops, flung at where the sleigh is,

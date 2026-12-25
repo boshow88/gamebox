@@ -202,8 +202,9 @@ only go at bosses, and no chimney smokes. Once the camera is back from a beaten 
 heart flies along ahead of the sleigh (`run.mend`, set by `breather`) with a ring of
 its own (`mendLock`): what it heals goes by the ring's grade (`MEND`; points at full
 health), a throw too early misses and the ring starts over, and left alone it simply
-keeps pace and relights, holding the sky calm. The next boss arrives `MEND_AFTER`
-seconds after it is taken. `jumpToFight` starts at a later fight. The planned route is the
+keeps pace and relights, holding the sky calm over open snowfield (the beaten boss's
+district runs out behind). Only once it is taken does the next fight's district begin
+(`onward`, with its banner), its boss `MEND_AFTER` seconds later. `jumpToFight` starts at a later fight. The planned route is the
 Frost Bird and a stronger snowman over the countryside; a gingerbread man (with little
 wings) and a stronger nutcracker regiment over the forest village; the Yule Cat
 (bounding about, knocking things over) and a Christmas tree monster over the town; a
@@ -344,7 +345,8 @@ opening on its Frost Bird (its fans, dive and crystals, and falling to the
 countryside's flight), harder than the first night's snowman, then its gingerbread man
 (the little men swaying, the canes out and back to the sleigh, a gumdrop's ring leaving
 its aim clear, an expert beating him), and after each boss a heart that heals by its
-ring and holds back the next boss, waiting with its ring relit if left. Boss pressure is
+ring and holds back the next boss and its district, waiting over open snowfield with
+its ring relit if left. Boss pressure is
 compared over thirty seeds (fewer swing too much to tell close fights apart), so the
 check takes three or four minutes. `--table` prints each seed's results, boss pressure, the room to
 escape and the threat-by-height profile for tuning; `--bosses` (with what did the

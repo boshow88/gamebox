@@ -107,8 +107,9 @@
     // sleigh, a little above it, with a ring of its own timed like a weak point's (lit
     // MEND_LIGHT after the camera is back, again GAP after each ring runs out): shot on
     // green it gives back MEND.window, gold MEND.perfect, rainbow MEND.rainbow (points at
-    // full health); shot too early, the ring runs on. The next boss waits until it is
-    // taken, then comes MEND_AFTER later.
+    // full health); shot too early, the ring runs on. Meanwhile the ground ahead is open
+    // snowfield, and the next fight's district only begins once it is taken, its boss
+    // MEND_AFTER later.
     var ROUTE2 = [{ kind: 'icebird', field: 0 }, { kind: 'snowman', field: 0, open: true }, { kind: 'gingerbread', field: 1 }, { kind: 'nutcracker', field: 1, open: true },
         { kind: 'bear', field: 3 }, { kind: 'rival', field: 4 }, { kind: 'dragon', field: 4, open: true }];
     var MEND = { window: 20, perfect: 30, rainbow: 45 }, MEND_AHEAD = 26, MEND_LIGHT = 0.4, MEND_AFTER = 2.5;
@@ -233,11 +234,12 @@
     }
     // Which layout a chunk gets: the current stage's district, or, where the sleigh will
     // reach it after the stage's travel time is up, the boss's field: open snowfield, or
-    // the district again for a boss that fights over it.
+    // the district again for a boss that fights over it. On the second night, the fight's
+    // field, and open snowfield while a beaten boss's heart waits.
     function fillChunk(run, z0) {
         var stage = STAGES[run.stage], r = run.rng;
         var city = Bosses.field(bossOf(run)) === 'city', night2 = run.night === 2;
-        var open = night2 ? !!ROUTE2[Math.min(run.route, ROUTE2.length - 1)].open : (run.phase !== 'travel' || run.phaseTime + Math.max(0, z0 - run.z) / run.speed > TRAVEL) && !city;
+        var open = night2 ? !!run.mend || !!ROUTE2[Math.min(run.route, ROUTE2.length - 1)].open : (run.phase !== 'travel' || run.phaseTime + Math.max(0, z0 - run.z) / run.speed > TRAVEL) && !city;
         if (!open) {
             if (stage.pillars && z0 >= run.nextGate && (!night2 || city)) {
                 placePillars(run, stage, z0);
@@ -613,7 +615,7 @@
                 if (g.phase !== 'window') run.perfect++;
                 if (g.phase === 'rainbow') run.rainbow++;
                 events.push({ type: 'heart', at: [m.x, m.y, m.z], heal: heal, hp: run.hp, points: got, phase: g.phase, gain: gain, mend: true });
-                run.mend = null; run.phaseTime = TRAVEL - MEND_AFTER;
+                run.mend = null; onward(run, events);
             }
             else if (lock.type === 'chimney') {
                 var c = lock.ref, points = deliveryPoints(run.stage, g.phase);
@@ -640,7 +642,7 @@
                     run.boss = null; run.lock = null;
                     if (run.night === 2) {
                         if (++run.route >= ROUTE2.length) { run.phase = 'clear'; run.endAt = run.time + 3; }
-                        else breather(run, events);
+                        else breather(run);
                     }
                     else if (run.stage === STAGES.length - 1) { run.phase = 'clear'; run.endAt = run.time + 3; }
                     else { run.stage++; startStage(run); events.push({ type: 'stage', index: run.stage, id: STAGES[run.stage].id }); }
@@ -694,14 +696,20 @@
     }
     // Start the second night at its fight `i` (a starting point reached).
     function jumpToFight(run, i) { run.route = i; jumpTo(run, ROUTE2[i].field, true); }
-    // After a boss falls on the second night: over to the next fight's field, calm (no
-    // flying things, no hearts but the one it leaves) until that heart is taken.
-    function breather(run, events) {
-        var next = ROUTE2[run.route], moved = next.field !== run.stage;
-        run.stage = next.field; startStage(run);
-        run.phaseTime = TRAVEL - MEND_AFTER; run.heartNext = Infinity;
+    // After a boss falls on the second night: calm (no flying things, no hearts but the one
+    // it leaves) over open snowfield until that heart is taken; only then on to the next
+    // fight's field (`onward`), its boss MEND_AFTER later.
+    function calm(run) {
+        run.phase = 'travel'; run.phaseTime = TRAVEL - MEND_AFTER; run.heartNext = Infinity;
         Object.keys(run.spawnAt).forEach(function (k) { run.spawnAt[k] = Infinity; });
+    }
+    function breather(run) {
+        calm(run);
         run.mend = { x: run.x, y: run.y + 2.5, z: run.z + MEND_AHEAD, litAt: run.time + SHOWN + MEND_LIGHT, flying: false };
+    }
+    function onward(run, events) {
+        var next = ROUTE2[run.route], moved = next.field !== run.stage;
+        run.stage = next.field; startStage(run); calm(run);
         if (moved) events.push({ type: 'stage', index: run.stage, id: STAGES[run.stage].id });
     }
     // The heart's ring, as a lock: timed like a weak point's.

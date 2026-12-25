@@ -1116,7 +1116,8 @@ until dawn, each over one of the districts: no chimneys, so every present goes a
 boss. After each beaten boss a **heart** flies along ahead of you with a ring of its
 own: throw at it like a present, and it heals by the ring (green 20, gold 30, rainbow
 45; points instead at full health). Too early misses and the ring starts again; the
-heart waits for you, and the next boss only arrives a moment after you take it. Every
+heart waits for you over open snow, and only once you take it do you fly on into the
+next district, its boss a moment later. Every
 boss reached becomes a starting point.
 
 First comes the **Frost Bird** over the countryside: it flings fans of ice feathers

@@ -827,7 +827,7 @@
             // Reaching a boss, or (beating it) the next district, makes it a starting point.
             reach(run.night === 2 ? run.route : pointOf(run.stage, true));
             banner = { text: tx('sleighBosses')[e.kind], color: '#ff9d8a', t: 0, life: 2.6 }; sound('boss', e);
-        } else if (e.type === 'stage') { if (run.night === 1) reach(pointOf(e.index, false)); nextBanner = { at: run.time + 2.8, index: e.index }; }
+        } else if (e.type === 'stage') { if (run.night === 1) reach(pointOf(e.index, false)); nextBanner = { at: Math.max(run.time, run.shownUntil - 0.4), index: e.index }; }
         else if (e.type === 'heart') {
             // A beaten boss's heart, shot on its ring: graded, and how much it gave back.
             if (e.mend) graded(e, 15, 36);
