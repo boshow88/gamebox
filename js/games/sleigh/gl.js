@@ -64,8 +64,8 @@ void main() {
 }`;
     // Fog per fragment: the ground is a few huge triangles, so per-vertex fog would smear.
     const FS = `precision highp float; varying vec3 vCol; varying vec3 vWorld;
-uniform vec3 uFog; uniform vec3 uCam; uniform float uFogNear; uniform float uFogFar; uniform float uAlpha; uniform float uFlash;
-void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogFar, distance(vWorld, uCam))), vec3(1.0), uFlash), uAlpha); }`;
+uniform vec3 uFog; uniform vec3 uCam; uniform float uFogNear; uniform float uFogFar; uniform float uAlpha; uniform float uFlash; uniform float uDim;
+void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogFar, distance(vWorld, uCam))), vec3(1.0), uFlash) * (1.0 - uDim), uAlpha); }`;
 
     function create(canvas) {
         const gl = canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true });
@@ -81,7 +81,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
         gl.useProgram(prog);
         const attr = ['aPos', 'aNrm', 'aCol', 'aExt'].map(n => gl.getAttribLocation(prog, n));
         const uni = {};
-        ['uVP', 'uModel', 'uLit', 'uGlow', 'uCam', 'uAmb', 'uFogNear', 'uFogFar', 'uFog', 'uAlpha', 'uFlash'].forEach(n => { uni[n] = gl.getUniformLocation(prog, n); });
+        ['uVP', 'uModel', 'uLit', 'uGlow', 'uCam', 'uAmb', 'uFogNear', 'uFogFar', 'uFog', 'uAlpha', 'uFlash', 'uDim'].forEach(n => { uni[n] = gl.getUniformLocation(prog, n); });
         attr.forEach(a => gl.enableVertexAttribArray(a));
         gl.enable(gl.DEPTH_TEST);
 
@@ -248,6 +248,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             gl.uniform1f(uni.uAlpha, 1);
             gl.uniform1f(uni.uGlow, 0);
             gl.uniform1f(uni.uFlash, 0);
+            gl.uniform1f(uni.uDim, 0);
             bound = null;
 
             draw(up.ground, model([0, 0, eye[2] - 40]));
@@ -298,9 +299,13 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             // the reindeer are drawn, `deerDrop` lower so they stay at the bottom of the view.
             const sleighAt = model([run.x, run.y + scene.bob - (scene.firstPerson ? scene.deerDrop : 0), run.z], 0, -run.vy * 0.025, -run.vx * 0.035);
             // `spotlight` lifts the sleigh out of the night when the camera swings out to it.
+            // In first person the reindeer is dimmed a little: it is scenery, and what can
+            // hit the sleigh is at the middle of the view (marked on the HUD).
             gl.uniform1f(uni.uGlow, scene.spotlight || 0);
+            gl.uniform1f(uni.uDim, scene.firstPerson ? 0.3 : 0);
             if (!scene.blink) draw(scene.firstPerson ? up.sleighFront : up.sleigh, sleighAt);
             gl.uniform1f(uni.uGlow, 0);
+            gl.uniform1f(uni.uDim, 0);
             debris = debris.filter(d => {
                 d.life -= dt;
                 d.v[1] -= 18 * dt;

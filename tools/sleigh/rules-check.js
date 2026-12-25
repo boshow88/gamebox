@@ -689,6 +689,38 @@ function setUp(seed, minZ = 60) {
     for (let i = 0; i < 4; i++) { run.invuln = 0; run.hazards.push({ kind: 'owl', shape: 'sphere', x: run.x, y: run.y, z: run.z + 1, vz: 0, r: 1 }); S.step(run, DT, {}); }
     assert(run.over && run.dead && run.hp === 0, 'Out of health ends the night');
 }
+// Hearts come evenly through every district's flight, about every HEART_EVERY seconds,
+// a little sooner with less health left but only a little (a player low on health still
+// has to survive), never in the last seconds before the boss nor during the fight, and
+// starting at a boss brings none of its district's hearts at once.
+{
+    const flight = (seed, hp) => {
+        const run = S.create(seed), seen = new Set(), at = [];
+        run.god = true;
+        S.jumpTo(run, 2, false);
+        stepUntil(run, parked(run), () => {
+            run.hp = hp;
+            run.hearts.forEach(h => { if (!seen.has(h)) { seen.add(h); at.push(run.phaseTime); } });
+            return run.phase !== 'travel';
+        }, 'the town’s flight');
+        return at;
+    };
+    const gaps = at => at.slice(1).map((t, i) => t - at[i]), mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+    const full = [], low = [];
+    for (let seed = 1; seed <= 16; seed++) {
+        for (const [hp, list] of [[C.HP, full], [1, low]]) {
+            const at = flight(seed, hp);
+            assert(at.length >= 1 && at.length <= 3 && at[0] >= 8 - 0.1 && at[at.length - 1] < C.TRAVEL - 4, 'Seed ' + seed + ': one to three hearts through the flight, none at its start or just before the boss (' + at.map(t => t.toFixed(1)) + ')');
+            list.push(...gaps(at));
+        }
+    }
+    assert(full.every(g => g > C.HEART_EVERY * 0.85 - 0.1 && g < C.HEART_EVERY * 1.15 * 2 + 0.1) && Math.abs(mean(full) / C.HEART_EVERY - 1) < 0.12, 'At full health hearts come about every ' + C.HEART_EVERY + ' s, evenly');
+    assert(C.HEART_NEED >= 0.8 && low.every(g => g > C.HEART_EVERY * C.HEART_NEED * 0.85 - 0.1) && mean(low) < mean(full), 'Low on health they come a little sooner, but only a little');
+    const run = S.create(3);
+    run.god = true;
+    S.jumpTo(run, 2, true);
+    stepUntil(run, parked(run), () => { assert.equal(run.hearts.length, 0, 'No hearts at a boss start or during the fight'); return run.boss && run.boss.time > 30; }, 'thirty seconds of the bear');
+}
 // Rings run on time at every speed: gold LEAD seconds after the ring starts.
 {
     for (const stage of [0, 4]) {

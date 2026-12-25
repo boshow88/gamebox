@@ -47,7 +47,7 @@
         sleighVolley: 'Presents incoming!',
         sleighNoGl: 'This browser cannot show 3D graphics, so Sleigh Express cannot run here.',
         sleighCanvasLabel: 'Sleigh Express play field',
-        sleighHelp1Html: 'The sleigh flies toward the pointer; keep it in the middle to hold course. On a phone, drag to steer and tap anywhere to throw (with another finger while steering); on a keyboard, <kbd>WASD</kbd>. The frame in the lower right shows where you are in the sky.',
+        sleighHelp1Html: 'The sleigh flies toward the pointer; keep it in the middle to hold course. On a phone, drag to steer and tap anywhere to throw (with another finger while steering); on a keyboard, <kbd>WASD</kbd>. The coral diamond in the middle is you: only what crosses it hits (the reindeer is scenery). The frame in the lower right shows where you are in the sky.',
         sleighHelp2Html: 'Now and then a ring closes on a chimney ahead. Shoot while it is <strong>green</strong> to deliver, on <strong>gold</strong> for a perfect, or in the instant it flashes <strong>rainbow</strong> for a bullseye. Shoot too early and the next present takes longer. A grey ring means a building or tower is in the way.',
         sleighHelp3Html: 'Anything you hit costs health, bigger things more; a floating heart gives some back. Anything about to hit you gets red corners.',
         sleighHelp4Html: 'At the end of each district something big stands in the way. Shoot its glowing weak spots the same way until it falls.',
@@ -89,7 +89,7 @@
         sleighVolley: '小心禮物！',
         sleighNoGl: '這個瀏覽器無法顯示 3D 畫面，所以沒辦法玩雪橇快遞。',
         sleighCanvasLabel: '雪橇快遞遊戲畫面',
-        sleighHelp1Html: '游標指向哪裡，雪橇就往哪裡飛；放在畫面中央就保持不動。手機用拖動轉向、點畫面射出（轉向時用另一指點），鍵盤用 <kbd>WASD</kbd>。右下角的小框顯示你在天空中的位置。',
+        sleighHelp1Html: '游標指向哪裡，雪橇就往哪裡飛；放在畫面中央就保持不動。手機用拖動轉向、點畫面射出（轉向時用另一指點），鍵盤用 <kbd>WASD</kbd>。畫面中央的珊瑚色菱形就是你，只有碰到它的東西才會撞到你（麋鹿只是裝飾）。右下角的小框顯示你在天空中的位置。',
         sleighHelp2Html: '前方的煙囪不時會出現縮小的圈：<strong>綠色</strong>時射出就能送達，<strong>金色</strong>時是正中，閃<strong>彩虹</strong>的一瞬間是神準。太早射的話，下一份禮物要等比較久。圈變灰色代表中間有建築或高塔擋著。',
         sleighHelp3Html: '撞到東西會扣血，越大的東西扣越多；空中的愛心能補回一些。快撞上的東西會被紅色角框標出來。',
         sleighHelp4Html: '每個地區的盡頭都有大傢伙擋路。用同樣的方式射它身上發光的弱點，直到打倒它。',
@@ -117,7 +117,7 @@
     try { view = window.SleighGL.create(glCanvas); } catch (e) { console.warn('[sleigh] WebGL setup failed', e); }
 
     let shell, run, ended = false, endedFor = 0, startedAt = 0, fireQueued = false;
-    // The stick: (u, v) in -1..1 each way, from the pointer's place on the stage (mouse),
+    // The stick: (u, v) in -1..1 each way, from the pointer's place against the stage (mouse),
     // a drag from where the finger went down (touch, `drag`) or the keys.
     let u = 0, v = 0, drag = null, width = 900, height = 560, dpr = 1;
     // Feedback: a red flash and a shake on a knock (FLASH, QUAKE), a pink glow when a
@@ -442,6 +442,18 @@
             hud.globalAlpha = 1; hud.lineCap = 'butt';
         });
     }
+    // Where the sleigh is, and so where things hit it: a small coral diamond the size of
+    // its hit box, on its line MARK_AHEAD along like the other marks (the middle of the
+    // view). The reindeer below it is only scenery.
+    function drawSelf() {
+        const s = view.project([run.x, run.y, run.z + MARK_AHEAD]), e = view.project([run.x + K.HALF_W, run.y, run.z + MARK_AHEAD]);
+        if (!s.visible) return;
+        const r = clamp(Math.abs(e.x - s.x) * 1.6, 6, 14);
+        const diamond = () => { hud.beginPath(); hud.moveTo(s.x, s.y - r); hud.lineTo(s.x + r, s.y); hud.lineTo(s.x, s.y + r); hud.lineTo(s.x - r, s.y); hud.closePath(); };
+        hud.lineWidth = 4; hud.strokeStyle = 'rgba(8,10,24,.55)'; diamond(); hud.stroke();
+        hud.lineWidth = 2; hud.strokeStyle = 'rgba(255,120,110,.95)'; diamond(); hud.stroke();
+        hud.fillStyle = '#ffe0da'; hud.beginPath(); hud.arc(s.x, s.y, 1.8, 0, Math.PI * 2); hud.fill();
+    }
     function corners(x, y, g, color) {
         hud.strokeStyle = color; hud.lineWidth = 3;
         [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(c => {
@@ -508,11 +520,12 @@
     function drawHud() {
         hud.clearRect(0, 0, width, height);
         if (show < 0.3) drawHaze();
-        // The reindeer's red nose glows where the nose is.
+        // The reindeer's red nose glows where the nose is (dimmed with the reindeer in first
+        // person, where it is only scenery).
         const nose = view.project(onSleigh([0, 0.85, 3.7]));
         if (nose.visible) {
             const g = hud.createRadialGradient(nose.x, nose.y, 1, nose.x, nose.y, 14);
-            g.addColorStop(0, 'rgba(255,80,80,.85)'); g.addColorStop(1, 'rgba(255,80,80,0)');
+            g.addColorStop(0, `rgba(255,80,80,${show < 0.3 ? 0.55 : 0.85})`); g.addColorStop(1, 'rgba(255,80,80,0)');
             hud.fillStyle = g; hud.fillRect(nose.x - 14, nose.y - 14, 28, 28);
         }
         hud.fillStyle = '#e8f0ff';
@@ -575,7 +588,7 @@
         if (flash > 0) edgeGlow('255,45,45', 0.7 * flash / FLASH, 0.22);
         if (healGlow > 0) edgeGlow('255,140,190', 0.5 * healGlow / HEAL_GLOW, 0.3);
         if (whiteout > 0) { hud.fillStyle = `rgba(255,250,235,${(whiteout * 0.7).toFixed(3)})`; hud.fillRect(0, 0, width, height); }
-        if (shell && shell.isPlaying() && show < 0.3) { drawEdges(); drawWarnings(); drawCuts(); drawThreats(); drawLock(); drawStick(); }
+        if (shell && shell.isPlaying() && show < 0.3) { drawEdges(); drawWarnings(); drawCuts(); drawThreats(); drawSelf(); drawLock(); drawStick(); }
     }
     function render() {
         if (!view) return;
@@ -900,32 +913,36 @@
             if ((k === 'ArrowLeft' || k === 'ArrowRight') && !shell.isPlaying() && !dom.from.hidden && !document.getElementById('overlay').hidden) stepFrom(k === 'ArrowLeft' ? -1 : 1);
         });
         if (!view) document.getElementById('overlay-btn').disabled = true;
-        // Mouse: the pointer's place on the stage is the stick. Touch: the first finger down
-        // steers by dragging from where it went down (full deflection at `reach`), and a
-        // quick tap with it that barely moves throws as it lifts; any other finger throws
-        // the moment it touches, anywhere, while the first keeps steering.
+        // Mouse: the pointer's place relative to the stage is the stick, wherever it is on
+        // the page (past the stage's edge is full deflection), and while flying a click
+        // anywhere but on a control throws: an excited hand that strays off the stage
+        // neither stops steering nor loses its throw. Touch: the first finger down steers
+        // by dragging from where it went down (full deflection at `reach`), and a quick tap
+        // with it that barely moves throws as it lifts; any other finger throws the moment
+        // it touches, anywhere, while the first keeps steering.
         const TAP_MS = 250, TAP_MOVE = 12;
-        wrap.addEventListener('pointermove', e => {
-            const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-            if (e.pointerType === 'touch') {
-                if (!drag || drag.id !== e.pointerId) return;
-                drag.moved = Math.max(drag.moved, Math.hypot(x - drag.x0, y - drag.y0));
-                u = clamp((x - drag.x0) / drag.reach, -1, 1); v = clamp((drag.y0 - y) / drag.reach, -1, 1);
-                return;
-            }
-            u = clamp(x / r.width * 2 - 1, -1, 1); v = clamp(1 - y / r.height * 2, -1, 1);
+        window.addEventListener('pointermove', e => {
+            if (e.pointerType === 'touch') return;
+            const r = wrap.getBoundingClientRect();
+            u = clamp((e.clientX - r.left) / r.width * 2 - 1, -1, 1); v = clamp(1 - (e.clientY - r.top) / r.height * 2, -1, 1);
         });
-        wrap.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { u = 0; v = 0; } });
+        window.addEventListener('pointerdown', e => {
+            if (e.pointerType === 'touch' || e.button !== 0 || !shell.isPlaying()) return;
+            if (e.target.closest('a, button, input, select, textarea, label, [role="button"], .overlay, #sleigh-pause')) return;
+            e.preventDefault(); queueFire();
+        });
+        wrap.addEventListener('pointermove', e => {
+            if (e.pointerType !== 'touch' || !drag || drag.id !== e.pointerId) return;
+            const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+            drag.moved = Math.max(drag.moved, Math.hypot(x - drag.x0, y - drag.y0));
+            u = clamp((x - drag.x0) / drag.reach, -1, 1); v = clamp((drag.y0 - y) / drag.reach, -1, 1);
+        });
         wrap.addEventListener('pointerdown', e => {
-            if (e.target.closest('.overlay, #sleigh-pause')) return;
-            if (e.pointerType === 'touch') {
-                if (drag) { e.preventDefault(); queueFire(); return; }
-                const r = wrap.getBoundingClientRect();
-                drag = { id: e.pointerId, x0: e.clientX - r.left, y0: e.clientY - r.top, reach: Math.min(r.width, r.height) * 0.2, at: performance.now(), moved: 0 };
-                wrap.setPointerCapture?.(e.pointerId);
-                return;
-            }
-            if (e.button === 0) { e.preventDefault(); queueFire(); }
+            if (e.pointerType !== 'touch' || e.target.closest('.overlay, #sleigh-pause')) return;
+            if (drag) { e.preventDefault(); queueFire(); return; }
+            const r = wrap.getBoundingClientRect();
+            drag = { id: e.pointerId, x0: e.clientX - r.left, y0: e.clientY - r.top, reach: Math.min(r.width, r.height) * 0.2, at: performance.now(), moved: 0 };
+            wrap.setPointerCapture?.(e.pointerId);
         });
         ['pointerup', 'pointercancel'].forEach(n => wrap.addEventListener(n, e => {
             if (!drag || drag.id !== e.pointerId) return;

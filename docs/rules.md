@@ -1009,7 +1009,11 @@ boss at the end of each district. Survive to dawn.
 ### Controls
 
 - **Mouse**: the sleigh flies **toward the pointer**, faster the further from the
-  middle; keep it in the middle to hold course. **Click** to throw a present.
+  middle; keep it in the middle to hold course. **Click** to throw a present. While
+  flying the mouse counts **anywhere on the page** (past the stage's edge is full
+  turn), and a click anywhere but on a button throws.
+- What can hit you is the **middle of the view**, marked with a small **coral
+  diamond**; the reindeer below it is only scenery.
 - **Touch**: **drag anywhere** to steer (relative, so your finger never hides the
   view); a **quick tap** throws, and a **second finger** throws at once while the
   first steers. Phones play **full screen**, with a pause button in the corner.
@@ -1039,7 +1043,9 @@ boss at the end of each district. Survive to dawn.
   typical knock takes a little under a third. Later bosses hit no harder; they
   are only harder to dodge.
 - A knock gives a moment of safety. A **floating heart** gives 30 back (or a few
-  points at full health). At zero the night is over.
+  points at full health). Hearts come **evenly**, about every 24 seconds of a
+  district's flight (a little sooner when you are low), never during a boss fight.
+  At zero the night is over.
 - Anything about to hit you gets **red corners**; things flying head-on are flagged
   early with a warning triangle.
 

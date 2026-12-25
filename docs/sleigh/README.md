@@ -23,12 +23,18 @@ the hitbox never has to be guessed; model sizes match their collision shapes, an
 where they differ the collision is the smaller. Walls meant to be flown around
 rather than through (soldiers shoulder to shoulder, the teddy's block wall) leave
 slits narrower than even that point. The reindeer is drawn lower in this view
-(`DEER_DROP`) so its antlers peek in at the bottom. At a
+(`DEER_DROP`) so its antlers peek in at the bottom, and dimmed (`uDim` in `gl.js`,
+with its nose's glow): players took it for what gets hit, so a coral diamond the
+size of the hit box marks the sleigh's place at the middle of the view
+(`drawSelf`). At a
 district's end and when the night is over the camera swings out to show Santa, from
 the first of a few viewpoints with a clear line to him, with a little fill light on
 the sleigh, then returns (the results wait for it). The sleigh flies forward on its own; the player
 steers it like a stick (`input.steer`): it flies toward the pointer, faster the
-further from the middle, and keys or a touch drag do the same. A frosty glow on the
+further from the middle, and keys or a touch drag do the same. The mouse counts
+anywhere on the page, measured against the stage (past its edge is full
+deflection), and while flying a click anywhere but on a control throws, so a hand
+that strays off the stage in a tight spot keeps steering and throwing. A frosty glow on the
 side of the view and a small map in the lower right show the edges of the flying box.
 On touch screens the first finger down steers and a quick tap with it throws as it
 lifts; any other finger throws the moment it touches, anywhere, so a second thumb
@@ -51,6 +57,10 @@ each `TRAVEL` (50 s) of delivering followed by a boss that stays until beaten. T
 has a health bar (`HP`): each knock takes `DAMAGE` by what did it, bigger things more
 and a typical one a little under a third of the bar, the same for every boss (later
 ones are harder to dodge, not harder hitting); a floating heart gives `HEAL` back.
+Hearts come evenly through each district's flight, about every `HEART_EVERY` seconds,
+only a little sooner when health is low (down to `HEART_NEED` of that, so a player
+in trouble still has to dodge their way out), none in the last seconds before the
+boss or during the fight; starting at a boss skips its district's hearts.
 Survival comes first and delivering well second, so most players
 fall somewhere in the night and only a sharp pilot sees the dawn. Every second in the
 air, every delivery and every beaten boss score, all growing 2 : 3 : 4 : 5 : 6 through

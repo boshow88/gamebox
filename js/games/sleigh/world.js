@@ -78,18 +78,23 @@
     // rises over its rooftops (the city and downtown
     // fly high over tall blocks, as if the ground fell away), buildings per chunk and
     // their mix, trees, pillar groups, how often each obstacle appears ([min, max]
-    // seconds), hearts and smoking chimneys.
+    // seconds) and smoking chimneys.
     // The village has nothing tall to weave around, so it has the most birds of all.
+    // Hearts come evenly through every district's flight, about every HEART_EVERY seconds
+    // (give or take 15%), a little sooner the less health is left (down to HEART_NEED of
+    // that at none), never in the last seconds before its boss nor during the fight.
+    var HEART_EVERY = 24, HEART_NEED = 0.85;
+    function nextHeart(run) { return run.phaseTime + HEART_EVERY * (HEART_NEED + (1 - HEART_NEED) * run.hp / HP) * range(run.rng, 0.85, 1.15); }
     var STAGES = [
-        { id: 'country', speed: 18, aimed: 0.08, lift: 0, houses: 4, mix: [['cottage', 1]], trees: 7, smoke: 0, hearts: 1,
+        { id: 'country', speed: 18, aimed: 0.08, lift: 0, houses: 4, mix: [['cottage', 1]], trees: 7, smoke: 0,
             hazards: { sparrows: [0.35, 0.55], owl: [0.75, 1.15], geese: [1.1, 1.6], murmuration: [3.5, 5], skein: [4.5, 6.5] } },
-        { id: 'forest', speed: 20, aimed: 0.09, throwers: 0.21, lift: 1, houses: 3, mix: [['cottage', 0.8], ['townhouse', 0.2]], trees: 14, smoke: 0.06, hearts: 1,
+        { id: 'forest', speed: 20, aimed: 0.09, throwers: 0.21, lift: 1, houses: 3, mix: [['cottage', 0.8], ['townhouse', 0.2]], trees: 14, smoke: 0.06,
             pillars: { kinds: ['tree'], every: [55, 80], count: [1, 2] }, hazards: { sparrows: [0.5, 0.75], owl: [1, 1.5], geese: [1.25, 1.85], murmuration: [4.5, 6.5], skein: [5, 7] } },
-        { id: 'town', speed: 22.5, aimed: 0.1, throwers: 0.26, lift: 3, houses: 6, mix: [['townhouse', 0.45], ['apartment', 0.3], ['cottage', 0.25]], trees: 6, smoke: 0.07, hearts: 2, eave: [7, 9],
+        { id: 'town', speed: 22.5, aimed: 0.1, throwers: 0.26, lift: 3, houses: 6, mix: [['townhouse', 0.45], ['apartment', 0.3], ['cottage', 0.25]], trees: 6, smoke: 0.07, eave: [7, 9],
             pillars: { kinds: ['spire', 'spire', 'tree'], every: [55, 80], count: [1, 2] }, hazards: { sparrows: [0.6, 0.9], owl: [1.55, 2.3], geese: [1.1, 1.7], plane: [1.25, 1.85], balloon: [2.15, 3], murmuration: [5, 7], skein: [5.5, 7.5] } },
-        { id: 'city', speed: 24.5, aimed: 0.11, throwers: 0.28, lift: 13, houses: 7, mix: [['apartment', 0.75], ['townhouse', 0.25]], trees: 2, smoke: 0.07, hearts: 2, eave: [14.5, 19.5],
+        { id: 'city', speed: 24.5, aimed: 0.11, throwers: 0.28, lift: 13, houses: 7, mix: [['apartment', 0.75], ['townhouse', 0.25]], trees: 2, smoke: 0.07, eave: [14.5, 19.5],
             pillars: { kinds: ['tower', 'tower', 'mast'], every: [50, 75], count: [1, 2] }, hazards: { sparrows: [0.6, 0.9], owl: [1.55, 2.3], geese: [1, 1.45], plane: [0.95, 1.4], jet: [1.7, 2.4], blimp: [2.15, 3], murmuration: [5, 7] } },
-        { id: 'downtown', speed: 27, aimed: 0.12, throwers: 0.35, lift: 19, houses: 7, mix: [['apartment', 0.85], ['townhouse', 0.15]], trees: 1, smoke: 0.07, hearts: 1, eave: [20.5, 25.5],
+        { id: 'downtown', speed: 27, aimed: 0.12, throwers: 0.35, lift: 19, houses: 7, mix: [['apartment', 0.85], ['townhouse', 0.15]], trees: 1, smoke: 0.07, eave: [20.5, 25.5],
             pillars: { kinds: ['tower', 'tower', 'mast'], every: [45, 70], count: [1, 2] }, hazards: { crows: [0.5, 0.78], geese: [0.88, 1.28], plane: [0.8, 1.15], jet: [1.4, 2], blimp: [1.85, 2.55], balloon: [2.15, 2.75], murmuration: [4.5, 6.5] } },
     ];
     function band(run) { return [Y_MIN + run.lift, Y_MAX + run.lift]; }
@@ -334,7 +339,7 @@
             x: 0, y: 14, vx: 0, vy: 0, tx: 0, ty: 14, bounce: 0, stun: 0, invuln: 0, haze: 0, cooldown: 0, reload: 0, misses: 0, hp: HP,
             score: 0, delivered: 0, perfect: 0, rainbow: 0, bossesDown: 0, hits: 0, shots: 0, flown: 0,
             built: 20, nextGate: 0, lock: null, late: null, shownUntil: 0, ringAt: 3, nextGift: 0, aimRng: mulberry32((seed ^ 0x5bd1e995) >>> 0),
-            buildings: [], pillars: [], decor: [], throwers: [], gifts: [], hearts: [], hazards: [], spawnAt: {}, heartAt: [] };
+            buildings: [], pillars: [], decor: [], throwers: [], gifts: [], hearts: [], hazards: [], spawnAt: {}, heartNext: 0 };
         startStage(run);
         return run;
     }
@@ -343,8 +348,7 @@
         run.phase = 'travel'; run.phaseTime = 0;
         run.spawnAt = {};
         Object.keys(stage.hazards).forEach(function (k) { run.spawnAt[k] = range(r, 2, stage.hazards[k][1]); });
-        run.heartAt = [];
-        for (var i = 0; i < stage.hearts; i++) run.heartAt.push(range(r, 6, TRAVEL - 4));
+        run.heartNext = range(r, 8, HEART_EVERY);
     }
     function muzzle(run) { return [run.x, run.y + 0.4, run.z + 0.8]; }
     function ownBuilding(lock) { return lock.type === 'chimney' ? lock.ref.building : null; }
@@ -432,14 +436,13 @@
             spawnHazard(run, k);
             run.spawnAt[k] = run.phaseTime + range(r, stage.hazards[k][0], stage.hazards[k][1]);
         });
-        run.heartAt = run.heartAt.filter(function (t) {
-            if (run.phaseTime < t) return true;
+        if (run.phaseTime >= run.heartNext && run.phaseTime < TRAVEL - 4) {
             for (var i = 0; i < 10; i++) {
                 var h = { x: range(r, -X_MAX + 3, X_MAX - 3), y: range(r, band(run)[0] + 4, band(run)[1] - 4), z: run.z + AHEAD - 40 };
                 if (spotFree(run, h.x, h.y, h.z, 1.5, 1.5, 1.5)) { run.hearts.push(h); break; }
             }
-            return false;
-        });
+            run.heartNext = nextHeart(run);
+        }
     }
     function step(run, dt, input) {
         var events = [];
@@ -610,13 +613,12 @@
     // Start a fresh run at another stage, or at its boss (a starting point the player has
     // reached), on a later bar of its health if it has more than one (a debugging aid).
     // The ground ahead is cleared so the new district builds from here. A boss start
-    // skips the district's flight, and with it the hearts it would have brought (they
-    // would otherwise all come at once).
+    // skips the district's flight, and with it the hearts it would have brought.
     function jumpTo(run, stage, boss, bar) {
         run.stage = stage; run.speed = STAGES[stage].speed; run.lift = STAGES[stage].lift; run.bar = bar || 1;
         run.y = run.ty = 14 + run.lift;
         startStage(run);
-        if (boss) { run.phaseTime = TRAVEL - 0.5; run.heartAt = []; }
+        if (boss) run.phaseTime = TRAVEL - 0.5;
         run.buildings = []; run.pillars = []; run.decor = []; run.throwers = []; run.hazards = []; run.hearts = []; run.lock = null;
         run.built = run.z + 20; run.nextGate = run.built; run.ringAt = run.time + 3;
     }
@@ -628,7 +630,7 @@
 
     var api = { create: create, step: step, progress: progress, jumpTo: jumpTo, band: band, untilPerfect: untilPerfect, heightUnder: heightUnder, pillarHalfAt: pillarHalfAt, surfaceBelow: surfaceBelow,
         roofAt: roofAt, muzzle: muzzle, hazardHits: hazardHits, blockedAt: blockedAt, tossAt: tossAt, deliveryPoints: deliveryPoints, secondPoints: secondPoints, bossPoints: bossPoints, stageScale: stageScale, stages: STAGES,
-        constants: { TRAVEL: TRAVEL, X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, DRIFT: DRIFT, ACCEL: ACCEL, HALF_W: HALF_W, HALF_H: HALF_H, BACK: BACK, FRONT: FRONT, HP: HP, HEAL: HEAL, DAMAGE: DAMAGE,
+        constants: { TRAVEL: TRAVEL, X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, DRIFT: DRIFT, ACCEL: ACCEL, HALF_W: HALF_W, HALF_H: HALF_H, BACK: BACK, FRONT: FRONT, HP: HP, HEAL: HEAL, HEART_EVERY: HEART_EVERY, HEART_NEED: HEART_NEED, DAMAGE: DAMAGE,
             COOLDOWN: COOLDOWN, MISS_COOLDOWN: MISS_COOLDOWN, MISS_MAX: MISS_MAX, CHIMNEY: CHIMNEY, CHIMNEY_H: CHIMNEY_H, SMOKE_R: SMOKE_R, SMOKE_HAZE: SMOKE_HAZE,
             LEAD: LEAD, THROW_AT: THROW_AT, THROW_RISE: THROW_RISE, THROW_HANG: THROW_HANG, THROW_SPREAD: THROW_SPREAD, SHOWN: SHOWN, PERFECT_DZ: PERFECT_DZ, RING_SIDE: RING_SIDE, RING_GAP: RING_GAP, AHEAD: AHEAD } };
     if (typeof module === 'object' && module.exports) module.exports = api;
