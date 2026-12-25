@@ -697,6 +697,71 @@
         [[3.6, 1.0, -1.5], [5.1, 1.25, -1.1]].forEach((p, i) => m.shard(p, 0.7 - i * 0.2, 0.14, 0.35, c.crystal, 0.6));
         return m;
     }
+    // The second night's ice bird, facing −z: a sleek body (white breast, pale blue back),
+    // a gold beak, glowing eyes and a crest of ice crystals, a long fanned tail of
+    // crystal-tipped feathers and talons tucked under. Its wings are their own mesh
+    // (birdWing), flapped by the renderer. Weak points: the breast, both wings, the
+    // forehead (bosses.js).
+    const BIRD = { back: '#a9d8f0', side: '#cfeaf8', breast: '#f4fbff', tip: '#8fe8ff', gold: '#ffd36e' };
+    function iceBird() {
+        const m = new Mesh(), c = BIRD;
+        m.loft([[-3.6, 1.6, 0.85, 0.95], [-2.6, 0.55, 1.4, 1.3], [-1, 0.45, 1.6, 1.35], [1, 0.45, 1.45, 1.25], [2.8, 0.5, 0.9, 0.8], [4, 0.6, 0.35, 0.3]]
+            .map(([z, y, rx, ry]) => ({ x: 0, y, z, rx, ry })), 14, (k, i, a) => Math.abs(a - Math.PI) < 1.2 ? c.breast : a < 0.6 || a > Math.PI * 2 - 0.6 ? c.back : c.side, 0.25);
+        m.sphere(0, 2.3, -4.2, 0.95, c.side, 0.25, [0.9, 0.9, 1.1], null, 12, 8);
+        m.tube(0, 2.15, -5.75, -4.95, 0.02, 0.32, 8, c.gold, 0.4);
+        [-1, 1].forEach(s => {
+            m.sphere(s * 0.45, 2.55, -4.85, 0.16, '#6ee7ff', 1, null, null, 6, 4);
+            // Talons tucked under, three claws each.
+            const knee = [s * 0.7, -0.6, 0.8], foot = [s * 0.75, -1.05, 1.6];
+            m.limb(knee, foot, 0.2, 0.14, 6, c.gold, 0.3);
+            for (let k = -1; k <= 1; k++) m.limb(foot, [foot[0] + k * 0.18, foot[1] - 0.2, foot[2] + 0.45], 0.07, 0.01, 4, '#e8f6ff', 0.4);
+        });
+        [[0, 3.05, -4.4, 1.4, 0.9], [0, 2.95, -3.9, 1.1, 0.8], [0, 2.75, -3.45, 0.8, 0.6]].forEach(([x, y, z, h, lean]) => m.shard([x, y, z], h, 0.16, lean, c.tip, 0.6));
+        // The tail: five long feathers fanning back, each with a crystal tip.
+        for (let k = -2; k <= 2; k++) {
+            const root = [k * 0.2, 0.6, 3.6], end = [k * 1.15, 0.2 - Math.abs(k) * 0.15, 9.6 - Math.abs(k) * 0.8], w = 0.42;
+            const side = [end[2] - root[2], 0, -(end[0] - root[0])], l = Math.hypot(side[0], side[2]), sx = side[0] / l * w, sz = side[2] / l * w;
+            const mid = [(root[0] + end[0]) / 2, (root[1] + end[1]) / 2, (root[2] + end[2]) / 2];
+            [1, -1].forEach(n => {
+                m.tri(root, [mid[0] + sx, mid[1], mid[2] + sz], end, k % 2 ? c.side : c.breast, 0.3, 0, [0, n, 0]).tri(root, end, [mid[0] - sx, mid[1], mid[2] - sz], k % 2 ? c.side : c.breast, 0.3, 0, [0, n, 0]);
+            });
+            m.sphere(end[0], end[1], end[2], 0.22, c.tip, 0.8, [1, 0.6, 1.6], null, 6, 4);
+        }
+        return m;
+    }
+    // A wing, from the shoulder (origin) out along +x about 8.6: pale coverts near the
+    // body, a row of secondaries along the trailing edge, and long primaries fanning from
+    // the wrist, their tips glinting with ice; both faces.
+    function birdWing() {
+        const m = new Mesh(), c = BIRD;
+        const feather = (root, tip, w, color, emi) => {
+            const d = sub(tip, root), l = Math.hypot(d[0], d[2]) || 1, sx = d[2] / l * w, sz = -d[0] / l * w, mid = root.map((v, i) => v + d[i] * 0.45);
+            [1, -1].forEach(n => m.tri(root, [mid[0] + sx, mid[1], mid[2] + sz], tip, color, emi, 0, [0, n, 0]).tri(root, tip, [mid[0] - sx, mid[1], mid[2] - sz], color, emi, 0, [0, n, 0]));
+        };
+        // Coverts: the inner wing, a broad sheet from the shoulder to the wrist.
+        [[[0, 0, -1], [4.2, 0.45, -1.5], [4.4, 0.35, 1.0]], [[0, 0, -1], [4.4, 0.35, 1.0], [0.3, 0, 1.8]]].forEach(t => [1, -1].forEach(n => m.tri(t[0], t[1], t[2], c.side, 0.3, 0, [0, n, 0])));
+        m.limb([0, 0, -1], [4.2, 0.45, -1.5], 0.24, 0.16, 6, '#e6f5fd', 0.3);
+        // Secondaries back from the inner wing, primaries fanning from the wrist.
+        for (let k = 0; k < 5; k++) feather([0.5 + k * 0.85, 0.1 + k * 0.06, 0.6], [0.7 + k * 0.95, 0.05 + k * 0.06, 3.3 - k * 0.1], 0.38, k % 2 ? c.back : c.side, 0.3);
+        for (let k = 0; k < 5; k++) {
+            const a = -0.35 + k * 0.28, tip = [4.2 + Math.cos(a) * (4.4 - k * 0.35), 0.5 + 0.12 * (4 - k), -1.2 + Math.sin(a) * (4.4 - k * 0.35) + 1.4];
+            feather([4.0, 0.42, -1.2 + k * 0.45], tip, 0.34, k % 2 ? c.back : '#bfe3f6', 0.3);
+            m.sphere(tip[0], tip[1], tip[2], 0.14, c.tip, 0.8, null, null, 5, 3);
+        }
+        return m;
+    }
+    // The ice bird's feather: a long blade of ice along z (its flight) with a spine,
+    // about 1.6 long; and its crystal: a small glowing octahedron with spikes.
+    function iceFeather() {
+        const m = new Mesh();
+        [1, -1].forEach(n => m.tri([0, 0, -0.9], [0.32, 0, 0.1], [0, 0, 0.8], '#bfefff', 0.8, 0, [0, n, 0]).tri([0, 0, -0.9], [0, 0, 0.8], [-0.32, 0, 0.1], '#9fe3ff', 0.8, 0, [0, n, 0]));
+        return m.bar([0, 0, -0.9], [0, 0, 0.9], 0.07, '#ffffff', 1);
+    }
+    function iceCrystal() {
+        const m = new Mesh(), r = 0.5, p = [[r, 0, 0], [0, 0, r], [-r, 0, 0], [0, 0, -r]];
+        for (let i = 0; i < 4; i++) [[0, r * 1.3, 0], [0, -r * 1.3, 0]].forEach(t => m.tri(p[i], p[(i + 1) % 4], t, i % 2 ? '#9fefff' : '#dffaff', 0.9));
+        return m;
+    }
     function rivalBoss() {
         const m = new Mesh(), dark = '#24222e', trim = '#8a63ff';
         [-1, 1].forEach(s => {
@@ -733,9 +798,9 @@
         birds: () => Object.fromEntries(Object.entries(BIRDS).map(([k, b]) => [k, { base: b.base, body: b.body(), wing: b.wing() }])),
         plane, jet, balloon, blimp, snowball, coal, icicle, wisp, beam, ring, twister, slash, personBody, personArm, PERSON_SHOULDER, ledge, heart, stack, soldier: () => nutcracker(new Mesh(), 0, false),
         blocks: () => TOYS.map(toyBlock),
-        bosses: () => ({ snowman: snowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss() }),
-        dragonWing, weakPoint, SNOW,
+        bosses: () => ({ snowman: snowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss(), icebird: iceBird() }),
+        dragonWing, birdWing, iceFeather, iceCrystal, weakPoint, SNOW,
         debris: { snowman: ['#f4f7fc', '#e1e8f2', '#1d1d1d', '#ff8a2f', '#d8343c'], nutcracker: ['#d83a3a', '#f2ede0', '#e3be6a', '#1a1a1e'],
-            bear: ['#a8703f', '#ecd3a8', '#e3be6a', '#d8343c'], dragon: ['#bfe1f0', '#9fcbe2', '#6ee7ff', '#e6f6fc', '#8fe8ff'], rival: ['#24222e', '#8a63ff', '#2b2420', '#ff3030'] },
+            bear: ['#a8703f', '#ecd3a8', '#e3be6a', '#d8343c'], dragon: ['#bfe1f0', '#9fcbe2', '#6ee7ff', '#e6f6fc', '#8fe8ff'], rival: ['#24222e', '#8a63ff', '#2b2420', '#ff3030'], icebird: ['#a9d8f0', '#f4fbff', '#8fe8ff', '#ffd36e'] },
     };
 })();

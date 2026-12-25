@@ -193,6 +193,23 @@ shafts burn where they were fixed at the warning (lilac brackets) and never move
 The other bosses fight over open snow, and no birds or aircraft come during their
 fights.
 
+The first dawn opens a second night (`create(seed, 2)`, `run.night`). It opens with
+a prologue boss before the countryside's flight (`Bosses.prologue`, `run.prologue`
+until it falls): the Frost Bird, a great ice bird over the countryside (`field:
+'city'`, so the village and a few of its birds stay), drawn and hitting at
+`BIRD_SCALE`. In turn, with calm spells between (`BIRD_CALM`), it flings `FANS` fans
+of ice feathers, each landing `FAN_GAP` apart along a line through where the sleigh
+was (flat, standing or slanted, never the same way twice running), or, once a little
+worn and never twice running, dives after a screech, steering a little until close
+like the dragon's lunge; throughout, bar the dive, ice crystals slant down to cross
+the band anywhere (`RAIN_RATE`). Feathers and crystals are `glide` hazards, flying a
+straight slant. Its districts are a little harder (`NIGHT2`: faster, busier, more
+aimed). On the first night the Frost Bird crosses the far sky partway through the
+countryside (`CAMEO` in `game.js`), a glimpse of what is to come. Its bosses are the
+first night's for now; stronger versions of each are to come before it is released.
+The page offers which night to fly once the second is open; each keeps its own best
+(the shell `mode`, `night2`), record (`reached2`) and starting points.
+
 Sounds are all synthesised from the shell's tones and noise. Each boss arrives with
 its own call and each attack sounds like what it is (`BOSS_CALLS`, `THROWS`); a boss
 hit rises in pitch as the boss weakens, a low drum keeps time through a fight and
@@ -290,8 +307,11 @@ always a way out at human speed, that every boss can be beaten and the ice drago
 presses hardest on its second bar (its first harder than the black sleigh but less
 than its second, the casual and sloppy dodgers taken together), and balance on six seeds: an expert bot clears the night on most, a
 casual one usually falls, sitting still never survives, and holding the button while
-dodging well delivers well under half of what timing does. It takes a minute or
-two. `--table` prints each seed's results, boss pressure, the room to
+dodging well delivers well under half of what timing does; and the second night,
+opening on its Frost Bird (its fans, dive and crystals, and falling to the
+countryside's flight), harder than the first night's snowman. Boss pressure is
+compared over thirty seeds (fewer swing too much to tell close fights apart), so the
+check takes three or four minutes. `--table` prints each seed's results, boss pressure, the room to
 escape and the threat-by-height profile for tuning; `--bosses` (with what did the
 hitting), `--stages` (the same for each district's flight), `--escape` and
 `--balance` (whole nights) and `--columns` (threat at the band's sides against its

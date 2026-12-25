@@ -84,6 +84,12 @@
         .sleigh-from.later .sleigh-from-note { visibility: visible; }
         @media (max-width: 420px) { .sleigh-from-name { width: 9.5em; font-size: 1rem; } }
         .overlay-compact .sleigh-from { gap: 4px; margin-bottom: 8px; }
+        .sleigh-night { display: flex; width: max-content; gap: 4px; padding: 3px; margin: 0 auto 12px; border-radius: 999px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .12); }
+        .sleigh-night[hidden] { display: none; }
+        .sleigh-night-pick { border: 0; border-radius: 999px; padding: 6px 16px; background: transparent; color: var(--text-secondary); font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; }
+        .sleigh-night-pick[aria-checked="true"] { background: var(--game-color); color: #fff; }
+        .overlay-compact .sleigh-night { margin-bottom: 8px; }
+        .overlay-compact .sleigh-night-pick { padding: 5px 14px; }
         .overlay-compact .sleigh-from-step { width: 32px; height: 32px; }
     </style>
 </head>
@@ -145,6 +151,10 @@
                     <span class="overlay-badge" id="overlay-badge" aria-hidden="true"></span>
                     <h2 class="overlay-title" id="overlay-title"></h2>
                     <p class="overlay-message" id="overlay-message"></p>
+                    <div class="sleigh-night" id="sleigh-night" role="radiogroup" aria-label="Which night" data-i18n-aria-label="sleighNights" hidden>
+                        <button class="sleigh-night-pick" type="button" role="radio" data-night="1" data-i18n="sleighNight1">Night one</button>
+                        <button class="sleigh-night-pick" type="button" role="radio" data-night="2" data-i18n="sleighNight2">Night two</button>
+                    </div>
                     <div class="sleigh-from" id="sleigh-from" hidden>
                         <span class="sleigh-from-label" id="sleigh-from-label">Start from</span>
                         <div class="sleigh-from-pick" role="group" aria-labelledby="sleigh-from-label">
@@ -173,7 +183,7 @@
                 <li data-i18n="sleighHelp1Html">The sleigh flies where you point (drag on a phone, <kbd>WASD</kbd> on a keyboard). <strong>The diamond in the middle is you</strong>: only what touches it hits.</li>
                 <li data-i18n="sleighHelp2Html">When a ring closes in, <strong>no need to aim: click or tap anywhere</strong>. Green delivers, gold is perfect, rainbow a bullseye; too early and the next present is slow. Grey means something is in the way.</li>
                 <li data-i18n="sleighHelp3Html">Bumps cost health; hearts give some back. At the end of each district, hit the boss’s glowing weak spots the same way.</li>
-                <li data-i18n="sleighHelp4Html">Any district or boss you have reached becomes a starting point (a night started there is not counted as your best).</li>
+                <li data-i18n="sleighHelp4Html">Any district or boss you have reached becomes a starting point (a night started there is not counted as your best). Reach dawn to open a second, harder night.</li>
                 <li data-i18n="sleighHelp5Html"><kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>M</kbd> mute</li>
             </ul>
         </section>

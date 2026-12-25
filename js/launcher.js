@@ -216,6 +216,8 @@
             sleighRecPassed: 'Passed {name}',
             sleighRecBeat: 'Beat {name}',
             sleighPoints: ['Countryside', 'Giant Snowman', 'Forest village', 'Nutcracker Regiment', 'Town', 'Wind-up Teddy', 'City', 'The Black Sleigh', 'Downtown at dawn', 'Ice Dragon'],
+            sleighPointsLead: 'Frost Bird',
+            sleighRecNight2: 'Night two',
             recordPlace: 'Best place',
             recTotal: 'Best total',
             recSpin: 'Best spin',
@@ -396,6 +398,8 @@
             sleighRecPassed: '通過{name}',
             sleighRecBeat: '打倒{name}',
             sleighPoints: ['鄉間', '巨型雪人', '森林小村', '胡桃鉗士兵隊', '小鎮', '發條泰迪熊', '城市', '黑色雪橇', '黎明市中心', '冰龍'],
+            sleighPointsLead: '冰鳥',
+            sleighRecNight2: '第二夜',
             recordPlace: '最佳名次',
             recTotal: '最高總傷害',
             recSpin: '最佳單轉',
@@ -1155,17 +1159,19 @@
     function tFb(k) { var s = t(k); return s === k ? k.replace(/^pzrec_/, '') : s; }   // t() with a raw-id fallback for any schema key that has no string yet
 
     // Per-game record schema: ordered groups, each { title (i18n key), match(key)→bool,
-    // label(key)→text, value(number)→text?, compact? }. The ONE place that describes a
+    // label(key)→text, value(number, key)→text?, compact? }. The ONE place that describes a
     // game's record layout.
     var REC_SCHEMA = {
-        // Sleigh Express: its high score, and how far it has got. `reached` counts the
-        // points met in order (each district, then its boss) up to the furthest reached,
-        // 11 being dawn after the Ice Dragon: so 2 reached the snowman, having passed the
-        // countryside, and 11 beat the dragon.
+        // Sleigh Express: its high score, and how far it has got, for each night. `reached`
+        // counts the points met in order (each district, then its boss) up to the furthest
+        // reached, one past the last being dawn after the Ice Dragon: so 2 reached the
+        // snowman, having passed the countryside, and 11 beat the dragon. The second night
+        // (`night2`, `reached2`) opens with the Frost Bird, one point more.
         'sleigh': [
             { title: null, match: function (k) { return k === 'default'; }, label: function () { return t('recordScore'); } },
-            { title: null, match: function (k) { return k === 'reached'; }, label: function () { return t('sleighRecProgress'); },
-                value: function (v) { var i = Math.min(v, 11) - 2, names = t('sleighPoints'); return i < 0 ? '—' : t(i % 2 ? 'sleighRecBeat' : 'sleighRecPassed').replace('{name}', names[i]); } },
+            { title: null, match: function (k) { return k === 'reached'; }, label: function () { return t('sleighRecProgress'); }, value: function (v) { return sleighProgress(v, t('sleighPoints')); } },
+            { title: 'sleighRecNight2', match: function (k) { return k === 'night2' || k === 'reached2'; }, label: function (k) { return t(k === 'night2' ? 'recordScore' : 'sleighRecProgress'); },
+                value: function (v, k) { return k === 'night2' ? v.toLocaleString() : sleighProgress(v, [t('sleighPointsLead')].concat(t('sleighPoints'))); } },
         ],
         'trash-toss': [
             { title: 'ttRecCpu', match: function (k) { return k.indexOf('cpu-') === 0; }, label: function (k) { var p = k.split('-'); return t(p[1] === 'arena' ? 'ttRecArena' : p[1] === 'living' ? 'ttRecLiving' : p[1] === 'construction' ? 'ttRecConstruction' : p[1] === 'park' ? 'ttRecPark' : 'ttRecOffice') + ' · ' + diffLabel(p[2]); } },
@@ -1175,6 +1181,12 @@
             { title: 'pzrec_endless', match: function (k) { return k.indexOf('E-') === 0; }, label: function (k) { var p = k.split('-'); return tFb('pzrec_' + p[1]) + ' \u00b7 ' + tFb('pzrec_' + p[2]); } },
         ],
     };
+    // A sleigh night's furthest point (`names` in order, bosses after their districts but
+    // the second night's lead boss first): the last one passed or beaten.
+    function sleighProgress(v, names) {
+        var i = Math.min(v, names.length + 1) - 2, boss = names.length % 2 ? i % 2 === 0 : i % 2 === 1;
+        return i < 0 ? '—' : t(boss ? 'sleighRecBeat' : 'sleighRecPassed').replace('{name}', names[i]);
+    }
     // Bullet Storm records seconds survived, not points: show them as a time.
     function recValue(gameId, value) { return gameId === 'bullet-storm' ? fmtTime(value * 1000) : value.toLocaleString(); }
     function genericGroup(best, keys, gameId) {
@@ -1191,7 +1203,7 @@
         schema.forEach(function (grp) {
             var mk = keys.filter(function (m) { return !used[m] && grp.match(m); }).sort(byKey);
             mk.forEach(function (m) { used[m] = 1; });
-            if (mk.length) groups.push({ title: grp.title, compact: !!grp.compact, lines: mk.map(function (m) { return { k: grp.label(m), v: grp.value ? grp.value(best[m]) : best[m].toLocaleString() }; }) });
+            if (mk.length) groups.push({ title: grp.title, compact: !!grp.compact, lines: mk.map(function (m) { return { k: grp.label(m), v: grp.value ? grp.value(best[m], m) : best[m].toLocaleString() }; }) });
         });
         var rest = keys.filter(function (m) { return !used[m]; });   // keys matching no group → trailing generic group (never hide anything)
         if (rest.length) groups.push(genericGroup(best, rest, g.id));

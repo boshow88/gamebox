@@ -114,7 +114,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             thrownGlow: upload(new Mesh().sphere(0, 0, 0, 1, '#ffc58a', 1, null, null, 10, 7)),
             plane: upload(M.plane()), jet: upload(M.jet()), blimp: upload(M.blimp()), balloons: [0, 1, 2].map(i => upload(M.balloon(i))),
             snowball: upload(M.snowball()), coal: upload(M.coal()), icicle: upload(M.icicle()), soldier: upload(M.soldier()), heart: upload(M.heart()),
-            wing: upload(M.dragonWing()), weakOn: upload(M.weakPoint('#ffd54a', 1)), weakOff: upload(M.weakPoint('#3a3f55', 0.2)),
+            wing: upload(M.dragonWing()), birdWing: upload(M.birdWing()), feather: upload(M.iceFeather()), crystal: upload(M.iceCrystal()), weakOn: upload(M.weakPoint('#ffd54a', 1)), weakOff: upload(M.weakPoint('#3a3f55', 0.2)),
             eye: upload(M.weakPoint('#ff2a2a', 1)), blocks: M.blocks().map(upload),
         };
         Object.keys(birds).forEach(k => { up[k] = { base: birds[k].base, body: upload(birds[k].body), wing: upload(birds[k].wing) }; });
@@ -195,6 +195,8 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                     draw(up.icicle, model([h.x + Math.cos(a) * h.hx * 1.05, y, h.z + Math.sin(a) * h.hx * 1.05], a, 0.6, 0, [0.45, 0.45, 0.25]));
                 }
             }
+            else if (h.kind === 'feather') draw(up.feather, model([h.x, h.y, h.z], 0, 0, h.spin, 1));
+            else if (h.kind === 'crystal') draw(up.crystal, model([h.x, h.y, h.z], h.spin + time * 3, time * 2, 0, 1.1));
             else if (h.kind === 'coal') draw(up.coal, model([h.x, h.y, h.z], h.spin + time * 4, time * 3, 0, h.r));
             else if (h.kind === 'icicle') draw(up.icicle, model([h.x, h.y, h.z], 0, 0, time * 2, [h.hx / 0.5, h.hy / 0.5, 1]));
             else if (h.kind === 'soldier') draw(up.soldier, model([h.x, 0, h.z], 0, 0, Math.sin(time * 6 + h.x) * 0.03, [1, h.h / 20, 1]));
@@ -217,7 +219,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             gl.uniform1f(uni.uFlash, flash);
             // The dragon glows brighter on its second bar.
             gl.uniform1f(uni.uGlow, b.kind === 'dragon' && b.bar > 1 ? 0.25 : 0);
-            draw(bosses[b.kind], model([x, y, z], 0, 0, (b.kind === 'dragon' ? Math.sin(b.time * 0.45) * -0.12 : 0) + Math.sin(time * 70) * 0.04 * hit, b.kind === 'rival' ? B.constants.RIVAL_SCALE : 1));
+            draw(bosses[b.kind], model([x, y, z], 0, 0, (b.kind === 'dragon' ? Math.sin(b.time * 0.45) * -0.12 : 0) + Math.sin(time * 70) * 0.04 * hit, b.kind === 'rival' ? B.constants.RIVAL_SCALE : b.kind === 'icebird' ? B.constants.BIRD_SCALE : 1));
             if (b.kind === 'dragon') {
                 // Lunging, it folds its wings back; a slash flashes from one wing as it
                 // sweeps down.
@@ -228,6 +230,11 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                     gl.uniform1f(uni.uFlash, lit ? Math.max(flash, 0.85 * swing) : flash);
                     draw(up.wing, model([x + s * 2, y + 1, z], -s * fold, 0, s * (flap - (lit ? 1.1 * swing : 0)), s > 0 ? 1 : [-1, 1, 1]));
                 });
+            }
+            if (b.kind === 'icebird') {
+                // Diving, it folds its wings back; otherwise slow, strong beats.
+                const diving = b.charge === 'warn' || b.charge === 'rush', fold = diving ? 1.2 : 0, flap = diving ? Math.sin(time * 14) * 0.06 : Math.sin(time * 2.6) * 0.55, k = B.constants.BIRD_SCALE;
+                [1, -1].forEach(s => draw(up.birdWing, model([x + s * 1.2 * k, y + 0.9 * k, z - 0.6 * k], -s * fold, 0, s * flap, s > 0 ? k : [-k, k, k])));
             }
             gl.uniform1f(uni.uFlash, 0);
             gl.uniform1f(uni.uGlow, 0);
@@ -294,6 +301,16 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             // is left out so it does not hide him.
             run.hazards.forEach(h => { if (!(scene.spotlight && Math.hypot(h.x - run.x, h.y - run.y, h.z - run.z) < 4.5)) drawHazard(h, time); });
             if (run.boss) drawBoss(run.boss, time, scene.bossHit || 0);
+            // A glimpse of the second night's ice bird crossing the far sky (scene.cameo),
+            // flying along x (dir), its wings beating.
+            if (scene.cameo) {
+                const c = scene.cameo, yaw = c.dir > 0 ? -Math.PI / 2 : Math.PI / 2, cy = Math.cos(yaw), sy = Math.sin(yaw), k = c.scale, flap = Math.sin(time * 2.6) * 0.55;
+                draw(bosses.icebird, model(c.at, yaw, 0, 0, k));
+                [1, -1].forEach(s => {
+                    const lx = s * 1.2 * k, lz = -0.6 * k;
+                    draw(up.birdWing, model([c.at[0] + lx * cy + lz * sy, c.at[1] + 0.9 * k, c.at[2] - lx * sy + lz * cy], yaw, 0, s * flap, s > 0 ? k : [-k, k, k]));
+                });
+            }
             run.gifts.forEach(g => {
                 const k = Math.min(1, g.t / g.dur);
                 const pos = [g.from[0] + (g.to[0] - g.from[0]) * k, g.from[1] + (g.to[1] - g.from[1]) * k + Math.sin(k * Math.PI) * 0.6, g.from[2] + (g.to[2] - g.from[2]) * k];

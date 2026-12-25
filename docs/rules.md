@@ -1106,6 +1106,16 @@ anywhere but the very beginning scores as usual but is **not counted as your Bes
 The points you have reached sync across devices when you are signed in, and **My
 records** shows how far you have got (the last district passed or boss beaten).
 
+### The second night
+
+Reaching dawn opens a **second, harder night**, chosen beside the starting point. It
+opens with the **Frost Bird** over the countryside before its flight: it flings fans of
+ice feathers along a line through where you are (flat, standing or slanted), now and
+then dives at you after a screech, and keeps a light rain of ice crystals falling
+across the sky. Then come the five districts, a little faster and busier, each with
+its boss. The second night keeps its own Best, progress and starting points. Watch
+the sky over the countryside on the first night.
+
 ### Tuning
 
 Stages, hazards, health and scoring live at the top of `js/games/sleigh/world.js`;

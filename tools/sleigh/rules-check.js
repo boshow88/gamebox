@@ -47,8 +47,10 @@ function danger(run, x, y, from, until, margin, early = 0) {
             if (Math.hypot(Math.max(0, Math.abs(hx - x) - W), Math.max(0, Math.abs(hy - y) - H)) < h.r + m + 1.5) return true;
             continue;
         }
-        // A tossed snowball: where it will hang when the sleigh gets there.
-        const toss = h.thrown ? S.tossAt(h, h.age + (h.z - run.z) / run.speed) : null, hx = toss ? toss[0] : h.x, hy = toss ? toss[1] : h.y;
+        // A tossed snowball: where it will hang when the sleigh gets there; a glide (the
+        // ice bird's feathers and crystals): where its slant has taken it by then.
+        const toss = h.thrown ? S.tossAt(h, h.age + (h.z - run.z) / run.speed) : null, reach = h.glide ? Math.max(0, (h.z - run.z) / (run.speed - h.vz)) : 0;
+        const hx = toss ? toss[0] : h.x + (h.glide ? h.vx * reach : 0), hy = toss ? toss[1] : h.y + (h.glide ? h.vy * reach : 0);
         if (h.shape === 'sphere' && Math.hypot(Math.max(0, Math.abs(hx - x) - W), Math.max(0, Math.abs(hy - y) - H)) < h.r + m) return true;
         if (h.shape === 'box' && Math.abs(h.x - x) < h.hx + W + m && Math.abs(h.y - y) < h.hy + H + m) return true;
     }
@@ -57,18 +59,25 @@ function danger(run, x, y, from, until, margin, early = 0) {
     // The lunge may steer after this spot a little until it commits.
     const boss = run.boss;
     if (boss && boss.charge && boss.charge !== 'return') {
-        const dragon = boss.kind === 'dragon', k = T.RIVAL_SCALE, speed = dragon ? T.LUNGE_SPEED : T.CHARGE_SPEED, half = dragon ? T.DRAGON_HALF : T.RIVAL_HALF;
-        const front = dragon ? -T.DRAGON_BODY[0] : 4 * k, back = dragon ? T.DRAGON_BODY[1] : 3 * k, mid = dragon ? T.DRAGON_MID : 0;
+        const dragon = boss.kind === 'dragon', bird = boss.kind === 'icebird', k = T.RIVAL_SCALE;
+        const speed = dragon ? T.LUNGE_SPEED : bird ? T.DIVE_SPEED : T.CHARGE_SPEED, half = dragon ? T.DRAGON_HALF : bird ? T.BIRD_HALF : T.RIVAL_HALF;
+        const front = dragon ? -T.DRAGON_BODY[0] : bird ? -T.BIRD_BODY[0] : 4 * k, back = dragon ? T.DRAGON_BODY[1] : bird ? T.BIRD_BODY[1] : 3 * k, mid = dragon ? T.DRAGON_MID : bird ? T.BIRD_MID : 0;
         const tx = boss.charge === 'warn' ? boss.target.x : boss.x, ty = boss.charge === 'warn' ? boss.target.y : boss.y + mid;
         const wait = boss.charge === 'warn' ? Math.max(0, boss.chargeAt - boss.time) : 0;
         const enter = wait + (boss.dist - C.FRONT - front) / speed, leave = wait + (boss.dist + C.BACK + back) / speed;
-        const steer = dragon ? T.LUNGE_TURN * Math.max(0, (boss.dist - T.LUNGE_COMMIT) / speed) : 0;
+        const steer = dragon ? T.LUNGE_TURN * Math.max(0, (boss.dist - T.LUNGE_COMMIT) / speed) : bird ? T.DIVE_TURN * Math.max(0, (boss.dist - T.DIVE_COMMIT) / speed) : 0;
         if (enter <= until && leave >= from && Math.abs(tx - x) < half[0] + W + m + 1 + steer && Math.abs(ty - y) < half[1] + H + m + 1 + steer) return true;
     }
     // The bear's aimed blocks go at wherever the sleigh is as each leaves: keep moving.
     if (boss && boss.aim) {
         const on = boss.aim.next - boss.time + (boss.dist - 6) / T.AIMED_CLOSING;
         if (on <= until && Math.abs(run.x - x) < T.AIMED_HALF + W + m + 0.6 && Math.abs(run.y - y) < T.AIMED_HALF + H + m + 0.6) return true;
+    }
+    // The ice bird's next fan of feathers lands along a line through about wherever the
+    // sleigh is: keep moving.
+    if (boss && boss.kind === 'icebird' && boss.doing === 'fans') {
+        const on = boss.next - boss.time + (boss.dist - 4) / T.FAN_CLOSING;
+        if (on <= until && Math.hypot(run.x - x, run.y - y) < T.FEATHER_R + W + m + 1.2) return true;
     }
     // Its stream of presents goes at wherever the sleigh is: keep moving off its own spot.
     if (boss && boss.volley) {
@@ -179,16 +188,16 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
 const parked = run => ({ aim: { x: 0, y: (S.band(run)[0] + S.band(run)[1]) / 2 } });
 // Run a stretch of a stage (or its boss, on a given bar of its health, held at 75% then
 // 35% so both halves of the fight show), parked and unhurt, calling `each(run)` every
-// frame.
-function stretch(stage, boss, seed, seconds, each, bot, bar) {
-    const run = S.create(seed);
-    S.jumpTo(run, stage, boss, bar);
+// frame. `prologue`: the second night's opening fight instead.
+function stretch(stage, boss, seed, seconds, each, bot, bar, prologue) {
+    const run = S.create(seed, prologue ? 2 : 1);
+    if (!prologue) S.jumpTo(run, stage, boss, bar);
     run.god = true;
     const drive = bot ? bot(seed) : parked;
     for (let i = 0; i < 120; i++) { S.step(run, DT, drive(run)); run.invuln = 99; }
     if (bot) run.invuln = 0;
     const t0 = run.time;
-    while (run.time - t0 < seconds && run.stage === stage && (boss || run.phase === 'travel')) {
+    while (run.time - t0 < seconds && run.stage === stage && (boss || run.phase === 'travel') && (!prologue || run.prologue)) {
         const ev = S.step(run, DT, drive(run));
         if (!bot) run.invuln = 99;
         run.hp = C.HP;
@@ -217,21 +226,23 @@ function slab(run) {
 }
 
 // ---------------- Tuning reports ----------------
-// Every boss fight, the ice dragon's two bars apart: name, stage, bar.
-const FIGHTS = [['snowman', 0, 1], ['nutcracker', 1, 1], ['bear', 2, 1], ['rival', 3, 1], ['dragon 1', 4, 1], ['dragon 2', 4, 2]];
+// Every boss fight, the ice dragon's two bars apart: name, stage, bar, and whether it is
+// the second night's prologue (the ice bird).
+const FIGHTS = [['snowman', 0, 1], ['nutcracker', 1, 1], ['bear', 2, 1], ['rival', 3, 1], ['dragon 1', 4, 1], ['dragon 2', 4, 2], ['ice bird', 0, 1, true]];
 const fight = name => FIGHTS.findIndex(f => f[0] === name);
-// How hard each fight presses over both halves of it, hits per minute over ten seeds
-// (--seeds=N for more while tuning, --only=a,b for some fights), against a given dodger.
+// How hard each fight presses over both halves of it, hits per minute over thirty seeds
+// (fewer swing too much to tell close fights apart; --seeds=N for more while tuning,
+// --only=a,b for some fights), against a given dodger.
 const option = name => (process.argv.find(a => a.startsWith('--' + name + '=')) || '').split('=')[1];
-const PRESSURE_SEEDS = Array.from({ length: Number(option('seeds')) || 10 }, (_, i) => i + 1), ONLY = option('only') ? option('only').split(',') : null;
+const PRESSURE_SEEDS = Array.from({ length: Number(option('seeds')) || 30 }, (_, i) => i + 1), ONLY = option('only') ? option('only').split(',') : null;
 // What did the hitting, per fight, for the last bossPressure run.
 const hitKinds = {};
 function bossPressure(who) {
-    return FIGHTS.map(([name, stage, bar]) => {
+    return FIGHTS.map(([name, stage, bar, prologue]) => {
         let hits = 0, time = 0;
         if (ONLY && !ONLY.includes(name)) return NaN;
         const by = hitKinds[name] = {};
-        for (const seed of PRESSURE_SEEDS) time += stretch(stage, true, seed, 40, (run, ev) => ev.filter(e => e.type === 'hit').forEach(e => { const k = e.aimed ? 'aimed ' + e.kind : e.kind; hits++; by[k] = (by[k] || 0) + 1; }), who, bar);
+        for (const seed of PRESSURE_SEEDS) time += stretch(stage, true, seed, 40, (run, ev) => ev.filter(e => e.type === 'hit').forEach(e => { const k = e.aimed ? 'aimed ' + e.kind : e.kind; hits++; by[k] = (by[k] || 0) + 1; }), who, bar, prologue);
         return hits / time * 60;
     });
 }
@@ -264,7 +275,7 @@ function printPressure(casualHits, sloppyHits) {
 // HUMAN speed (well under the sleigh's top speed, for reaction time). That share of the
 // band is the room to escape; near zero means wherever you are, you will be hit.
 const ESC_STEP = 0.1, HORIZON = 3, HUMAN = 0.55 * C.DRIFT;
-function escapeRoom(stage, boss, seed, seconds, bar) {
+function escapeRoom(stage, boss, seed, seconds, bar, prologue) {
     const nx = 2 * C.X_MAX + 1, ny = C.Y_MAX - C.Y_MIN + 1, masks = [];
     let acc = 0;
     stretch(stage, boss, seed, seconds, run => {
@@ -274,7 +285,7 @@ function escapeRoom(stage, boss, seed, seconds, bar) {
         const lo = S.band(run)[0], mask = new Uint8Array(nx * ny), near = slab(run);
         for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) mask[i * ny + j] = hitNow(run, at(run, -C.X_MAX + i, lo + j), near) ? 1 : 0;
         masks.push(mask);
-    }, null, bar);
+    }, null, bar, prologue);
     const steps = Math.round(HORIZON / ESC_STEP), reach = Math.max(1, Math.round(HUMAN * ESC_STEP)), room = [];
     for (let t = 0; t + steps < masks.length; t += 2) {
         let ok = masks[t + steps].map(v => 1 - v);
@@ -295,9 +306,9 @@ function escapeRoom(stage, boss, seed, seconds, bar) {
 }
 const ESCAPE_SEEDS = [1, 2];
 function escapeReport() {
-    const cases = S.stages.flatMap((stage, i) => [[stage.id, i, false, 1], ...FIGHTS.filter(f => f[1] === i).map(f => [f[0], i, true, f[2]])]);
-    return cases.map(([name, i, boss, bar]) => {
-        const room = ESCAPE_SEEDS.flatMap(seed => escapeRoom(i, boss, seed, boss ? 40 : 55, bar));
+    const cases = S.stages.flatMap((stage, i) => [[stage.id, i, false, 1], ...FIGHTS.filter(f => f[1] === i).map(f => [f[0], i, true, f[2], f[3]])]);
+    return cases.map(([name, i, boss, bar, prologue]) => {
+        const room = ESCAPE_SEEDS.flatMap(seed => escapeRoom(i, boss, seed, boss ? 40 : 55, bar, prologue));
         return { at: name, min: Math.min(...room), squeezed: room.filter(v => v < 0.03).length / room.length,
             median: room.slice().sort((a, b) => a - b)[Math.floor(room.length / 2)] };
     });
@@ -388,7 +399,7 @@ assert(C.X_MAX === T.X_MAX && C.Y_MIN === T.Y_MIN && C.Y_MAX === T.Y_MAX, 'The b
             if (!seen.has(h)) seen.set(h, [h.x, h.y]);
             const s = seen.get(h);
             if (h.homing) { if (h.z - run.z <= h.commit) { if (!h.line) h.line = [h.vx, h.vy]; assert(h.line[0] === h.vx && h.line[1] === h.vy, 'A wisp flies straight once close'); } continue; }
-            if (h.thrown) continue;
+            if (h.thrown || h.glide) continue;
             assert(s[0] === h.x && s[1] === h.y, h.kind + ' never moves across or up and down');
         }
     }
@@ -447,7 +458,7 @@ function threatProfile(stage, seeds) {
 }
 // No column is a haven either: parked, the sleigh is hit at the band's edges about as
 // often as in the middle, in every district and under every boss that scatters things.
-function columnProfile(stage, boss, seeds, bar) {
+function columnProfile(stage, boss, seeds, bar, prologue) {
     const xs = [-21.5, -14, -7, 0, 7, 14, 21.5], heights = [0.3, 0.6, 0.9], hits = new Array(xs.length).fill(0), last = new Map();
     let time = 0;
     for (const seed of seeds) {
@@ -459,14 +470,14 @@ function columnProfile(stage, boss, seeds, bar) {
                 if (run.time - (last.has(key) ? last.get(key) : -9) < 1.5) return;
                 if (hitNow(run, at(run, x, lo + (hi - lo) * f), near)) { hits[i]++; last.set(key, run.time); }
             }));
-        }, null, bar);
+        }, null, bar, prologue);
     }
     return hits.map(h => h / heights.length / (time / 60));
 }
-const COLUMN_CASES = [...S.stages.map((s, i) => [s.id, i, false]), ['snowman', 0, true], ['bear', 2, true], ['rival', 3, true], ['dragon 1', 4, true, 1], ['dragon 2', 4, true, 2]];
+const COLUMN_CASES = [...S.stages.map((s, i) => [s.id, i, false]), ['snowman', 0, true], ['bear', 2, true], ['rival', 3, true], ['dragon 1', 4, true, 1], ['dragon 2', 4, true, 2], ['ice bird', 0, true, 1, true]];
 function columnReport() {
-    return COLUMN_CASES.map(([at, stage, boss, bar]) => {
-        const p = columnProfile(stage, boss, [1, 2, 3, 4, 5, 6], bar), edge = (p[0] + p[p.length - 1]) / 2, inner = p.slice(1, -1).reduce((s, v) => s + v, 0) / (p.length - 2);
+    return COLUMN_CASES.map(([at, stage, boss, bar, prologue]) => {
+        const p = columnProfile(stage, boss, [1, 2, 3, 4, 5, 6], bar, prologue), edge = (p[0] + p[p.length - 1]) / 2, inner = p.slice(1, -1).reduce((s, v) => s + v, 0) / (p.length - 2);
         return { at, p, edge, inner };
     });
 }
@@ -1114,6 +1125,60 @@ function setUp(seed, minZ = 60) {
     assert(volleys > charges && charges >= 1, 'Presents are its usual move, charges the rarer (' + volleys + ' / ' + charges + ')');
     assert(presents >= volleys * 4 && aimed === presents, 'Each present flies at where the sleigh is as it leaves');
 }
+// The second night: it opens with the ice bird over the countryside, before its flight
+// (no flying things or hearts until it comes), flying a little faster than the first.
+// The ice bird's fans: each lands its feathers FAN_GAP apart along a line through where
+// the sleigh was, gliding straight, flat, standing or slanted but never the same way
+// twice running; its dive comes after a warning, at DIVE_SPEED, steering a little only
+// until close; its crystals slant straight down. Beaten, the countryside's flight begins.
+{
+    const run = S.create(12, 2), fans = new Map(), ways = [];
+    let early = false, bent = false, dives = 0, warned = 0, steer = 0, straight = true, last = null, speed = 0;
+    assert(run.night === 2 && run.prologue && run.speed > S.stages[0].speed, 'The second night flies faster and opens on its prologue');
+    stepUntil(run, () => ({ aim: { x: Math.sin(run.time * 1.3) * 12, y: S.band(run)[0] + 9 + Math.cos(run.time) * 5 } }), () => {
+        const b = run.boss;
+        if (!b) { if (run.hazards.length || run.hearts.length) early = true; return false; }
+        run.hp = C.HP;
+        b.hp = Math.min(b.hp, b.max * 0.84);
+        for (const h of run.hazards) {
+            if (!h.glide) continue;
+            if (h.seen) { if (h.seen.vx !== h.vx || h.seen.vy !== h.vy) bent = true; continue; }
+            const t = (h.z - run.z) / (run.speed - h.vz);
+            h.seen = { vx: h.vx, vy: h.vy };
+            if (h.kind !== 'feather') continue;
+            const key = b.time.toFixed(4);
+            if (!fans.has(key)) fans.set(key, { at: [Math.max(-C.X_MAX, Math.min(C.X_MAX, run.x)), Math.max(S.band(run)[0], Math.min(S.band(run)[1], run.y))], land: [] });
+            fans.get(key).land.push([h.x + h.vx * t, h.y + h.vy * t]);
+        }
+        if (b.charge === 'warn') warned++;
+        if (b.charge === 'rush') {
+            if (last) {
+                const turn = Math.max(Math.abs(b.x - last.x), Math.abs(b.y - last.y)) / DT;
+                if (last.dist > T.DIVE_COMMIT) steer = Math.max(steer, turn); else if (turn > 1e-9) straight = false;
+                speed = (last.dist - b.dist) / DT;
+            }
+            last = { x: b.x, y: b.y, dist: b.dist };
+        } else if (last) { dives++; last = null; }
+        return b.time > 70;
+    }, 'seventy seconds of the ice bird', 90);
+    assert(!early && run.boss.kind === B.prologue, 'Its boss is the ice bird, with nothing flying before it');
+    assert(!bent, 'Feathers and crystals glide in straight lines');
+    const vols = [...fans.values()];
+    assert(vols.length >= 6 && vols.every(v => v.land.length === T.FAN_FEATHERS), 'Fans of ' + T.FAN_FEATHERS + ' feathers (' + vols.length + ' fans)');
+    for (const v of vols) {
+        const p = v.land, a = p[0], z = p[p.length - 1], len = Math.hypot(z[0] - a[0], z[1] - a[1]), dir = [(z[0] - a[0]) / len, (z[1] - a[1]) / len];
+        assert(p.slice(1).every((q, i) => Math.abs(Math.hypot(q[0] - p[i][0], q[1] - p[i][1]) - T.FAN_GAP) < 0.05), 'Each fan lands its feathers ' + T.FAN_GAP + ' apart');
+        assert(Math.abs((v.at[0] - a[0]) * dir[1] - (v.at[1] - a[1]) * dir[0]) < 0.25, 'along a line through where the sleigh was');
+        ways.push(Math.round((Math.atan2(dir[1], dir[0]) + Math.PI) / (Math.PI / 4)) % 4);
+    }
+    assert(ways.every((w, i) => i === 0 || w !== ways[i - 1]) && new Set(ways).size >= 3, 'Flat, standing and slanted, never the same way twice running (' + ways.join(' ') + ')');
+    assert(dives >= 1 && warned > 50 && Math.abs(speed - T.DIVE_SPEED) < 0.01 && steer > 0.5 && steer <= T.DIVE_TURN + 1e-6 && straight, 'Its dive comes after a warning, steering a little only until close (' + dives + ' dives)');
+    // An expert beats it, and the countryside's flight begins.
+    const bot = expert(12), ev = [];
+    stepUntil(run, () => bot(run), () => { run.hp = C.HP; return !run.prologue; }, 'the ice bird falling', 120);
+    ev.push(...S.step(run, DT, bot(run)));
+    assert(run.stage === 0 && run.phase === 'travel' && run.phaseTime < 1 && !run.boss, 'Beaten, the countryside’s flight begins');
+}
 for (const kind of B.order) {
     const run = S.create(21), stage = B.order.indexOf(kind);
     S.jumpTo(run, stage, true);
@@ -1137,6 +1202,9 @@ const dragon1 = fight('dragon 1'), dragon2 = fight('dragon 2'), rival = fight('r
 assert(casualPressure[dragon2] === Math.max(...casualPressure) && sloppyPressure[dragon2] === Math.max(...sloppyPressure), 'The dragon presses hardest on its second bar');
 assert(both[dragon1] > both[rival] && both[dragon1] < both[dragon2],
     'Its first bar presses harder than the black sleigh but less than its second (' + [rival, dragon1, dragon2].map(i => both[i].toFixed(2)).join(' < ') + ', both dodgers)');
+// The ice bird opens the second night harder than the snowman opens the first.
+const bird = fight('ice bird'), snowman = fight('snowman');
+assert(both[bird] > both[snowman], 'The ice bird presses harder than the first night’s snowman (' + both[snowman].toFixed(2) + ' < ' + both[bird].toFixed(2) + ')');
 
 const rows = balanceRows();
 const cleared = rows.filter(r => r.cleared).length, casualDied = rows.filter(r => r['casual dead']).length;
@@ -1160,4 +1228,4 @@ if (process.argv.includes('--table')) {
 }
 assert(cleared >= 4, 'An expert clears the night on most seeds (' + cleared + '/6)');
 assert(casualDied >= 4, 'A casual player usually falls before dawn (' + casualDied + '/6 died)');
-console.log('PASS: sleigh stages and bosses in order, straight-line hazards, steering, the band rising with the rooftops, no safe height, always a way out, rings now and then from afar and from anywhere, misses reload longer, scoring by district, smoke, hearts and death, block walls, weak points, the beam, beaten bosses take their attacks down, every boss beatable, the dragon hardest, expert survives, casual falls, holding the button does not pay.');
+console.log('PASS: sleigh stages and bosses in order, straight-line hazards, steering, the band rising with the rooftops, no safe height, always a way out, rings now and then from afar and from anywhere, misses reload longer, scoring by district, smoke, hearts and death, block walls, weak points, the beam, beaten bosses take their attacks down, the second night opening on its ice bird (fans, dive, crystal rain), every boss beatable, the dragon hardest, expert survives, casual falls, holding the button does not pay.');

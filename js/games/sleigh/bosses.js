@@ -134,7 +134,7 @@
     // warning starts; they never move.
     var MOUTH = [0, 3.6, -9.8], BEAM_AIM = 1.8, BEAM_BURN = 2, BEAM_AIM_SPEED = 3.6, BEAM_BURN_SPEED = 2.9, ICICLE_HALF = 0.8, SHAFTS = 5, SHAFT_R = 0.72;
     // Icicles a second, unhurt to nearly beaten.
-    var ICICLE_RATE = [54, 88];
+    var ICICLE_RATE = [44, 72];
     function shaftSpots(run, b) {
         var spots = [];
         for (var tries = 0; spots.length < SHAFTS && tries < 60; tries++) {
@@ -177,8 +177,8 @@
     // middle), at any angle but along the way it was flying. Its cut lingers
     // SLASH_LINGER where it passed (`trail` behind the blade), so crossing the line just
     // after the blade goes by hurts too.
-    var ICICLE_FIRST = [15, 24], TWISTER_HALF = 2.2, TWISTER_CLOSING = 16, TWISTER_DRIFT = 1.2, TWISTER_COMMIT = 14, TWISTER_TOP = 40;
-    var SLASH_EVERY = [[0.8, 0.56], [1.08, 0.8]], SLASH_CLOSING = 38, SLASH_LEN = 120, SLASH_W = 0.42, SLASH_NEAR = 5, SLASH_LINGER = 0.18;
+    var ICICLE_FIRST = [13, 21], TWISTER_HALF = 2.2, TWISTER_CLOSING = 16, TWISTER_DRIFT = 1.2, TWISTER_COMMIT = 14, TWISTER_TOP = 40;
+    var SLASH_EVERY = [[0.8, 0.56], [1.08, 0.8]], SLASH_CLOSING = 38, SLASH_LEN = 120, SLASH_W = 0.42, SLASH_NEAR = 6, SLASH_LINGER = 0.18;
     function slash(b, run, events) {
         var heading = Math.atan2(run.vy, run.vx), moving = Math.hypot(run.vx, run.vy) > 2, a = 0;
         for (var tries = 0; tries < 8; tries++) { a = range(b.rng, 0, Math.PI); if (!moving || Math.abs(Math.sin(a - heading)) > 0.5) break; }
@@ -192,9 +192,80 @@
     }
     var LUNGE_SPEED = 70, LUNGE_TURN = 6.4, LUNGE_COMMIT = 18, DRAGON_HALF = [3.2, 2.6], DRAGON_MID = 1, DRAGON_BODY = [-10, 7], BAR_REST = 2.4;
     function toward(v, goal, step) { return v + clamp(goal - v, -step, step); }
+    // The second night's prologue: a great ice bird over the countryside (its village and
+    // a few of its birds stay), hovering high and swaying. In turn, with calm spells
+    // between (BIRD_CALM, unhurt to nearly beaten): FANS fans of ice feathers FAN_EVERY
+    // apart, each FAN_FEATHERS feathers fanning out from its breast to land FAN_GAP apart
+    // along a line through about where the sleigh is (flat, standing or slanted, never
+    // the same way twice running), closing at FAN_CLOSING; or, once a little worn and
+    // never twice running, a dive: a screech, a moment poised over where the sleigh was,
+    // then a swoop back along the route at DIVE_SPEED, steering a little (DIVE_TURN)
+    // until DIVE_COMMIT away, its body BIRD_HALF across around BIRD_MID above its origin.
+    // It is drawn and hits at BIRD_SCALE times its model.
+    // Throughout, bar the dive, a light fall of ice crystals (RAIN_RATE a second), each
+    // slanting down to cross the band anywhere, evenly, so no spot is a haven.
+    var BIRD_DIST = 46, BIRD_CALM = [2.4, 1.6], FANS = 3, FAN_EVERY = 0.75, FAN_FEATHERS = 9, FAN_GAP = 3.4, FAN_CLOSING = 30, FEATHER_R = 0.6;
+    var BIRD_SCALE = 1.7, DIVE_SPEED = 60, DIVE_TURN = 5, DIVE_COMMIT = 16, BIRD_HALF = [3.4, 2.4], BIRD_MID = 0.7, BIRD_BODY = [-8.5, 8.5];
+    var RAIN_RATE = [7, 12], RAIN_CLOSING = 26, CRYSTAL_R = 0.55;
+    var FAN_WAYS = [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4];
+    function featherFan(b, run, events) {
+        var ways = FAN_WAYS.filter(function (a) { return a !== b.fanWay; }), a = b.fanWay = ways[Math.floor(b.rng() * ways.length)];
+        var from = [b.x, b.y - 0.7, b.z - 6.5], t = (from[2] - run.z) / FAN_CLOSING, shift = range(b.rng, -0.5, 0.5) * FAN_GAP;
+        var px = clamp(run.x, -X_MAX, X_MAX), py = clamp(run.y, lo(run), hi(run));
+        for (var k = -(FAN_FEATHERS - 1) / 2; k <= (FAN_FEATHERS - 1) / 2; k++) {
+            var tx = px + Math.cos(a) * (k * FAN_GAP + shift), ty = py + Math.sin(a) * (k * FAN_GAP + shift);
+            run.hazards.push({ kind: 'feather', shape: 'sphere', x: from[0], y: from[1], z: from[2], vz: run.speed - FAN_CLOSING, r: FEATHER_R,
+                glide: true, vx: (tx - from[0]) / t, vy: (ty - from[1]) / t, aimed: true, spin: Math.atan2(ty - from[1], tx - from[0]) });
+        }
+        events.push({ type: 'throw', what: 'feathers' });
+    }
+    function iceCrystal(b, run) {
+        var out = CRYSTAL_R + 0.5, tx = range(b.rng, -X_MAX - out, X_MAX + out), ty = range(b.rng, lo(run) - out, hi(run) + out);
+        var x = tx + range(b.rng, -4, 4), y = hi(run) + 5, z = b.z - 6, t = (z - run.z) / RAIN_CLOSING;
+        run.hazards.push({ kind: 'crystal', shape: 'sphere', x: x, y: y, z: z, vz: run.speed - RAIN_CLOSING, r: CRYSTAL_R, glide: true, vx: (tx - x) / t, vy: (ty - y) / t, spin: b.rng() * 6 });
+    }
     function scaled(points, k) { return points.map(function (p) { return p.map(function (v) { return v * k; }); }); }
 
     var KINDS = {
+        // The second night's prologue (see BIRD_DIST .. RAIN_RATE).
+        icebird: {
+            hp: 20, dist: BIRD_DIST, field: 'city',
+            weak: scaled([[0, -0.6, -2.2], [-6.2, 1.0, 0.6], [6.2, 1.0, 0.6], [0, 3.1, -4.7]], BIRD_SCALE),
+            move: function (b, run, dt) {
+                var k = Math.min(1, 3 * dt);
+                if (b.charge === 'warn') { b.x += (b.target.x - b.x) * Math.min(1, 6 * dt); b.y += (b.target.y - BIRD_MID - b.y) * Math.min(1, 6 * dt); return; }
+                if (b.charge === 'rush') {
+                    if (b.dist > DIVE_COMMIT) { b.x = toward(b.x, clamp(run.x, -X_MAX, X_MAX), DIVE_TURN * dt); b.y = toward(b.y, run.y - BIRD_MID, DIVE_TURN * dt); }
+                    return;
+                }
+                b.x += (8 * Math.sin(b.time * 0.5) - b.x) * (dt ? k : 1);
+                b.y += (lo(run) + 12.5 + 2.2 * Math.sin(b.time * 0.8) - b.y) * (dt ? k : 1);
+            },
+            step: function (b, run, dt, events) {
+                var calm = ramp(b, BIRD_CALM[0], BIRD_CALM[1]);
+                if (b.charge === 'warn' && b.time >= b.chargeAt) { b.charge = 'rush'; events.push({ type: 'throw', what: 'dive' }); }
+                else if (b.charge === 'rush') { b.dist -= DIVE_SPEED * dt; if (b.dist < -18) { b.charge = 'return'; b.dist = 95; } }
+                else if (b.charge === 'return') { b.dist = Math.max(BIRD_DIST, b.dist - 30 * dt); if (b.dist === BIRD_DIST) { b.charge = null; b.nextAt = b.time + calm; } }
+                if (b.charge) return;
+                b.flow += dt * (RAIN_RATE[0] + (RAIN_RATE[1] - RAIN_RATE[0]) * (1 - b.hp / b.max));
+                for (; b.flow >= 1; b.flow--) iceCrystal(b, run);
+                if (b.doing === 'fans' && b.time >= b.next) {
+                    featherFan(b, run, events);
+                    if (--b.left) b.next = b.time + FAN_EVERY; else { b.doing = null; b.nextAt = b.time + calm; }
+                }
+                if (!b.doing && b.time >= b.nextAt) {
+                    var dive = b.last !== 'dive' && b.hp <= b.max * 0.85 && b.rng() < 0.4;
+                    b.last = dive ? 'dive' : 'fans';
+                    if (dive) { b.charge = 'warn'; b.target = { x: run.x, y: run.y }; b.chargeAt = b.time + 1; b.lit = -1; events.push({ type: 'charge' }); return; }
+                    b.doing = 'fans'; b.left = FANS; b.next = b.time + 0.2;
+                }
+            },
+            // Its body while it dives.
+            hits: function (b, box) {
+                return b.charge === 'rush' && box.x1 > b.x - BIRD_HALF[0] && box.x0 < b.x + BIRD_HALF[0] && box.y1 > b.y + BIRD_MID - BIRD_HALF[1] && box.y0 < b.y + BIRD_MID + BIRD_HALF[1]
+                    && box.z1 > b.z + BIRD_BODY[0] && box.z0 < b.z + BIRD_BODY[1];
+            },
+        },
         // Stage 1: stands in the snowfield and heaves a few big snowballs of all sizes at a
         // time anywhere in the band, always leaving a spot to dodge to; once hurt, one
         // comes at the sleigh.
@@ -320,7 +391,7 @@
                 b.y += (clamp(run.y, lo(run) + 3, hi(run) - 4) - b.y) * Math.min(1, 0.5 * dt);
             },
             step: function (b, run, dt, events) {
-                var rest = ramp(b, 3.3, 2.3);
+                var rest = ramp(b, 3.8, 2.7);
                 if (b.charge === 'warn' && b.time >= b.chargeAt) b.charge = 'rush';
                 else if (b.charge === 'rush') { b.dist -= CHARGE_SPEED * dt; if (b.dist < -16) { b.charge = 'return'; b.dist = 80; } }
                 else if (b.charge === 'return') { b.dist = Math.max(RIVAL_DIST, b.dist - 25 * dt); if (b.dist === RIVAL_DIST) { b.charge = null; b.specialAt = b.time + rest; } }
@@ -340,14 +411,14 @@
                         b.charge = 'warn'; b.target = { x: run.x, y: run.y }; b.chargeAt = b.time + 1; b.lit = -1;
                         events.push({ type: 'charge' });
                     } else {
-                        b.volley = { fire: b.time + 0.9, next: 0, left: b.hp > b.max / 2 ? 7 : 9 };
+                        b.volley = { fire: b.time + 0.9, next: 0, left: b.hp > b.max / 2 ? 6 : 8 };
                         events.push({ type: 'volley' });
                     }
                     return;
                 }
                 // Coal in small handfuls, three times as often as a big volley would come.
                 if (b.time >= b.attackAt) {
-                    scatter(run, b, 'coal', Math.round((30 + 6 * (1 - b.hp / b.max)) / 3), 1.6, COAL_CLOSING, 4.5, 7);
+                    scatter(run, b, 'coal', Math.round((24 + 6 * (1 - b.hp / b.max)) / 3), 1.6, COAL_CLOSING, 5.2, 7);
                     events.push({ type: 'throw', what: 'coal' });
                     b.attackAt = b.time + ramp(b, 1, 0.75) / 3;
                 }
@@ -415,7 +486,7 @@
                     run.hazards.push({ kind: 'wisp', shape: 'sphere', x: b.x + range(b.rng, -6, 6), y: b.y + 2, z: b.z - 8, vz: run.speed - 20, r: 0.9,
                         homing: true, vx: 0, vy: 0, lat: 7.5, turn: 12, commit: 14 });
                     events.push({ type: 'throw', what: 'wisps' });
-                    b.wispAt = b.time + ramp(b, 1.65, 0.9) * range(b.rng, 0.6, 1.4);
+                    b.wispAt = b.time + ramp(b, 2.0, 1.1) * range(b.rng, 0.6, 1.4);
                 }
             },
             // Its body while it lunges; the beam along its current line, and the shafts
@@ -476,7 +547,7 @@
         var b = { kind: kind, hp: hp, max: hp, bar: now, bars: bars, dist: k.dist, weak: k.weak, x: 0, y: 0, z: run.z + k.dist, rng: rng,
             time: 0, lit: -1, litAt: 0, nextLightAt: 1.2, attackAt: 2, crowAt: 4, chargeAt: 0, charge: null, target: null, lastLit: -1, aim: null, last: null,
             row: null, rails: 0, wallAt: 0, beam: null, beamAt: 7, wispAt: 4, flow: 0, tinkleAt: 0, volley: null, specialAt: 5,
-            doing: null, left: 0, next: 0, nextAt: 4, slashAt: 2.5, flashAt: -9, flashSide: 1 };
+            doing: null, left: 0, next: 0, nextAt: 4, slashAt: 2.5, flashAt: -9, flashSide: 1, fanWay: null, night: run.night || 1 };
         if (k.move) k.move(b, run, 0);
         return b;
     }
@@ -523,12 +594,14 @@
     function field(kind) { return KINDS[kind].field || 'none'; }
 
     var api = { create: create, step: step, lock: lock, consume: consume, hit: hit, nextBar: nextBar, damage: damage, hitsSleigh: hitsSleigh, weakPos: weakPos, mouth: mouth, field: field, grade: grade, burning: burning,
-        order: ['snowman', 'nutcracker', 'bear', 'rival', 'dragon'],
+        order: ['snowman', 'nutcracker', 'bear', 'rival', 'dragon'], prologue: 'icebird',
         constants: { LIT_PERFECT: LIT_PERFECT, WIN_BEFORE: WIN_BEFORE, WIN_AFTER: WIN_AFTER, PERFECT_T: PERFECT_T, RAINBOW_T: RAINBOW_T, GAP: GAP,
             X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, SIDESTEP: SIDESTEP, SOLDIER_STEP: SOLDIER_STEP, OPENING: OPENING, BEAM_AIM: BEAM_AIM, RAIL_HALF: RAIL_HALF, AIMED_HALF: AIMED_HALF, AIMED_CLOSING: AIMED_CLOSING, BEAM_R: BEAM_R, BEAM_AIM_SPEED: BEAM_AIM_SPEED, BEAM_BURN_SPEED: BEAM_BURN_SPEED,
             SHAFTS: SHAFTS, SHAFT_R: SHAFT_R, RIVAL_SCALE: RIVAL_SCALE, RIVAL_HALF: RIVAL_HALF, RIVAL_DIST: RIVAL_DIST, CHARGE_SPEED: CHARGE_SPEED, PRESENT_SPEED: PRESENT_SPEED,
             TWISTER_HALF: TWISTER_HALF, TWISTER_DRIFT: TWISTER_DRIFT, TWISTER_COMMIT: TWISTER_COMMIT, TWISTER_TOP: TWISTER_TOP, CALM: CALM, SLASH_EVERY: SLASH_EVERY, SLASH_CLOSING: SLASH_CLOSING, SLASH_LEN: SLASH_LEN, SLASH_W: SLASH_W, SLASH_NEAR: SLASH_NEAR, SLASH_LINGER: SLASH_LINGER, WALL_CALM: WALL_CALM,
             LUNGE_SPEED: LUNGE_SPEED, LUNGE_TURN: LUNGE_TURN, LUNGE_COMMIT: LUNGE_COMMIT, DRAGON_HALF: DRAGON_HALF, DRAGON_MID: DRAGON_MID, DRAGON_BODY: DRAGON_BODY, BAR_REST: BAR_REST, ICICLE_RATE: ICICLE_RATE, ICICLE_FIRST: ICICLE_FIRST,
+            BIRD_SCALE: BIRD_SCALE, BIRD_DIST: BIRD_DIST, BIRD_CALM: BIRD_CALM, FANS: FANS, FAN_EVERY: FAN_EVERY, FAN_FEATHERS: FAN_FEATHERS, FAN_GAP: FAN_GAP, FAN_CLOSING: FAN_CLOSING, FEATHER_R: FEATHER_R,
+            DIVE_SPEED: DIVE_SPEED, DIVE_TURN: DIVE_TURN, DIVE_COMMIT: DIVE_COMMIT, BIRD_HALF: BIRD_HALF, BIRD_MID: BIRD_MID, BIRD_BODY: BIRD_BODY, RAIN_RATE: RAIN_RATE, RAIN_CLOSING: RAIN_CLOSING, CRYSTAL_R: CRYSTAL_R,
             LATTICE_X: LATTICE_X, LATTICE_Y: LATTICE_Y, LATTICE_HALF: LATTICE_HALF, LATTICE_NX: LATTICE_NX, LATTICE_NY: LATTICE_NY, OPENINGS: OPENINGS.length } };
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.SleighBosses = api;
