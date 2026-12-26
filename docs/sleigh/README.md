@@ -68,8 +68,8 @@ brightening toward dawn.
 A night is five stages (countryside, forest village, town, city, downtown at dawn),
 each a district flown until its presents are delivered, followed by a boss that stays
 until beaten. Each delivery fills the district's bar (`run.fill`) by its grade
-(`FILL`: green 1, gold 1.5, rainbow 2) toward `QUOTA` (12), so the truer the throws the
-sooner the sleigh is through: about 35 s a district for a sure hand, 50 s for a
+(`FILL`: green 1, gold 1.5, rainbow 2) toward `QUOTA` (15), so the truer the throws the
+sooner the sleigh is through: about 45 s a district for a sure hand, a minute for a
 casual one; one that never delivers never gets on. The bar shows top right, a gift
 and a gold bar mirroring health. The sleigh has a health bar (`HP`): each knock takes
 `DAMAGE` by what did it, bigger things more and a typical one a little under a third of
@@ -299,7 +299,7 @@ analytics like the other game pages and counts plays as `sleigh` (in
 The player's rules are in [docs/rules.md](../rules.md#sleigh-express).
 
 A night can start at any of ten points, in the order they are met: each district, then
-its boss (`POINTS` in `js/games/sleigh/game.js`). Reaching a point (a boss arriving,
+its boss (`POINTS` in `js/games/sleigh/game.js`). Reaching a point (taking off from the countryside, a boss arriving,
 or a district starting after its predecessor's boss falls) raises the `reached` record
 to it, and beating the dragon raises it to 11, dawn (`AC.scores.raise`, kept in
 `best.reached` with the other records, so it syncs across devices and merges by the

@@ -65,7 +65,7 @@
     // A district is flown until its bar of presents is full: each delivery fills FILL by
     // its grade (green 1, gold 1.5, rainbow 2) toward QUOTA, so the truer the throws, the
     // sooner the sleigh is through.
-    var QUOTA = 12, FILL = { window: 1, perfect: 1.5, rainbow: 2 };
+    var QUOTA = 15, FILL = { window: 1, perfect: 1.5, rainbow: 2 };
     var COLORS = ['#8a4a42', '#4a6a7e', '#6a578a', '#3a6d5e', '#9a7a48', '#7a4a6a', '#4a5c8c', '#8a6040'];
 
     // Per stage: speed, the share of flying things aimed at the sleigh, the chance of a

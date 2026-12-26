@@ -1035,7 +1035,7 @@ click, tap or Space skips the look.
   during a boss, on its glowing weak point). Throw while it is **green** to
   deliver, on **gold** for a perfect, or in the instant it turns into a **colour
   wheel** for a bullseye. Each delivery fills the district's **presents bar** (top
-  right): green 1, gold 1.5, rainbow 2 of its 12. On a boss, gold counts half again
+  right): green 1, gold 1.5, rainbow 2 of its 15. On a boss, gold counts half again
   and rainbow double.
 - Throwing **too early** (or just too late) is a miss and the next present takes
   longer; a hit reloads quickly. A throw with no ring costs nothing, but holding the
@@ -1072,7 +1072,7 @@ click, tap or Space skips the look.
   masts** toss a few small snowballs **straight up**; they hang in the air where they
   were thrown for a few seconds, paying no mind to you.
 - A district lasts until its **presents bar is full**: the truer your throws, the
-  sooner you are through (about 35 to 50 seconds); without deliveries it never ends.
+  sooner you are through (about 45 seconds to a minute); without deliveries it never ends.
 
 ### Bosses
 

@@ -1009,12 +1009,12 @@
     }
     // Point i newly reached: a district (or dawn) means the boss before it was beaten for
     // the first time, as does any later fight of the second night; any point but dawn and
-    // the second night's first fight is a new starting point.
+    // either night's first (where every night may start) is a new starting point.
     function firsts(i, n) {
         const pts = points(n), lines = [];
         if (i < 0) return lines;
         if (n === 2 ? i >= 1 : i === pts.length || (i > 0 && !pts[i].boss)) lines.push(t('sleighFirstWinHtml', pointName(i - 1, n)));
-        if (i < pts.length && (n === 1 || i > 0)) lines.push(t('sleighUnlockHtml', pointName(i, n)));
+        if (i < pts.length && i > 0) lines.push(t('sleighUnlockHtml', pointName(i, n)));
         return lines;
     }
     // The furthest point reached on the night chosen, or dawn.
@@ -1092,6 +1092,9 @@
         runFrom = Math.min(startFrom, unlocked()); openedBefore = nightOpen();
         const p = points()[runFrom];
         if (runFrom) { if (p.fight != null) S.jumpToFight(run, p.fight); else S.jumpTo(run, p.stage, p.boss); S.step(run, 0, {}); }
+        // Taking off reaches the countryside (the second night's first fight is reached as
+        // its boss arrives).
+        else if (runNight === 1) reach(0);
         updateHud();
         pickShowView();
         show = 1; showUntil = -1; wasShowing = true; opening = true; openT = 0;
