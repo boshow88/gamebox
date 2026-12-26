@@ -90,6 +90,13 @@
         .overlay-compact .sleigh-night { margin-bottom: 8px; }
         .overlay-compact .sleigh-night-pick { padding: 5px 14px; }
         .overlay-compact .sleigh-from-step { width: 32px; height: 32px; }
+        /* The Tutorial tick: on, every lesson shows again the first time its moment comes. */
+        .sleigh-learn { display: flex; width: max-content; align-items: center; gap: 8px; margin: 0 auto 14px; font-size: .9rem; font-weight: 700; color: var(--text-secondary); cursor: pointer; }
+        .sleigh-learn[hidden] { display: none; }
+        .sleigh-learn input { width: 18px; height: 18px; margin: 0; accent-color: var(--game-color); cursor: pointer; }
+        .overlay-compact .sleigh-learn { margin-bottom: 8px; }
+        /* A lesson's words, for screen readers (the slide itself is drawn on the HUD). */
+        .sleigh-lesson { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
     </style>
 </head>
 <body>
@@ -163,6 +170,7 @@
                         </div>
                         <div class="sleigh-from-dots" aria-hidden="true"></div>
                     </div>
+                    <label class="sleigh-learn" id="sleigh-learn" hidden><input type="checkbox"><span data-i18n="sleighLearn">Tutorial</span></label>
                     <button class="btn btn-primary overlay-btn" id="overlay-btn" type="button"></button>
                     <div class="sleigh-menu" id="sleigh-menu">
                         <button class="btn" type="button" data-act="restart"><span data-icon="rotate-ccw" aria-hidden="true"></span><span data-i18n="restart">Restart</span></button>
@@ -173,6 +181,7 @@
                 </div>
             </div>
             <button type="button" class="sleigh-pause" id="sleigh-pause" data-i18n-aria-label="pause" aria-label="Pause"><span data-icon="pause" aria-hidden="true"></span></button>
+            <p class="sleigh-lesson" id="sleigh-lesson" aria-live="polite"></p>
         </div>
 
         <section class="game-footer">
@@ -181,7 +190,7 @@
                 <li data-i18n="sleighHelp1Html">The sleigh flies where you point (drag on a phone, <kbd>WASD</kbd> on a keyboard). <strong>The diamond in the middle is you</strong>: only what touches it hits.</li>
                 <li data-i18n="sleighHelp2Html">When a ring closes in, <strong>no need to aim: click or tap anywhere</strong>. Green, gold, rainbow: the truer, the more the presents bar fills. Too early and the next present is slow; grey means something is in the way.</li>
                 <li data-i18n="sleighHelp3Html">Fill the bar to reach the district’s boss and hit its glowing weak spots the same way. Bumps cost health; after each district and boss a heart flies ahead: hit it to fly on, the truer the more it heals.</li>
-                <li data-i18n="sleighHelp4Html">Any district or boss you have reached becomes a starting point.</li>
+                <li data-i18n="sleighHelp4Html">Any district or boss you have reached becomes a starting point. Tick <strong>Tutorial</strong> before setting off to have each thing explained again the first time it comes up.</li>
                 <li data-i18n="sleighHelp5Html"><kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>M</kbd> mute</li>
             </ul>
         </section>

@@ -1010,6 +1010,12 @@ Each night opens with a look at Santa's sleigh and reindeer before the view swin
 into his seat; the sleigh sets off only then (it cannot be steered before), and a
 click, tap or Space skips the look.
 
+**Tutorial**: the first time each thing comes up (steering and the diamond, red
+corners, a chimney's ring, the presents bar, a heart, a boss, a knock), the night
+stops on it while an arrow and a few words explain it; a click, tap or Space goes on
+and throws nothing. Each is shown once; tick **Tutorial** on the start or results
+screen to see them all again (untick it to skip them).
+
 ### Controls
 
 - **Mouse**: the sleigh flies **toward the pointer**, faster the further from the

@@ -33,7 +33,24 @@ has red corners), a red burst when something does, a white glint when something 
 misses. Players also took the rings for things to click on, so every night, until
 `TAUGHT` presents have been thrown well, each ring says under it that a click (or
 tap) anywhere throws: a returning player who has forgotten is reminded too, and a
-sure hand has it gone in seconds. At a
+sure hand has it gone in seconds. Beyond that, the first time each thing comes up the
+night stops on it like a slide (`lesson` in `game.js`): the whole picture holds still,
+the view dims but for what it is about (ringed in gold), and an arrow points there
+from a card of a few words; a click, tap or throw key goes on, and that press throws
+nothing (one in a slide's first `LESSON_READ` is ignored, so a throw already on its way
+does not skip it). The lessons, in the order they can come: steering (a stick swinging
+round the middle; a finger on touch) and the diamond being the sleigh, after
+`LESSON_MOVE` of flight; red corners, on the first thing `LESSON_THREAT` from hitting;
+the ring (anywhere throws, then green, gold and rainbow) on the first chimney ring well
+in view with time left to try it; the presents bar just after the first delivery; the
+heart and the boss on their first rings (the boss then its bar); health just after the
+first knock. Steering comes first and lessons come at least `LESSON_GAP` of flight
+apart. Each is its own flag, kept on the device (`learn` in the game's prefs, the ones
+still to show) and cleared once its last slide is done, so one cut short by leaving the
+night still comes next time. Everyone starts with them all, returning players
+included; a Tutorial tick on the start and results screens (ticked while any are left)
+sets them all again, or clears them. The slide's words also go to a hidden live region
+for screen readers. At a
 district's end and when the night is over the camera swings out to show Santa, from
 the first of a few viewpoints with a clear line to him, with a little fill light on
 the sleigh, then returns (the results wait for it). Every night opens out there too:

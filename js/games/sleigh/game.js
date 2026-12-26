@@ -62,7 +62,7 @@
         sleighHelp1Html: 'The sleigh flies where you point (drag on a phone, <kbd>WASD</kbd> on a keyboard). <strong>The diamond in the middle is you</strong>: only what touches it hits.',
         sleighHelp2Html: 'When a ring closes in, <strong>no need to aim: click or tap anywhere</strong>. Green, gold, rainbow: the truer, the more the presents bar fills. Too early and the next present is slow; grey means something is in the way.',
         sleighHelp3Html: 'Fill the bar to reach the district’s boss and hit its glowing weak spots the same way. Bumps cost health; after each district and boss a heart flies ahead: hit it to fly on, the truer the more it heals.',
-        sleighHelp4Html: 'Any district or boss you have reached becomes a starting point.',
+        sleighHelp4Html: 'Any district or boss you have reached becomes a starting point. Tick <strong>Tutorial</strong> before setting off to have each thing explained again the first time it comes up.',
         sleighHelp5Html: '<kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>M</kbd> mute',
         sleighClickAnywhere: 'Click anywhere',
         sleighTapAnywhere: 'Tap anywhere',
@@ -70,6 +70,22 @@
         sleighRestartFrom: 'Restart from',
         sleighFromPrev: 'Earlier starting point',
         sleighFromNext: 'Later starting point',
+        sleighLearn: 'Tutorial',
+        sleighLearnGo: 'Click to go on',
+        sleighLearnGoTouch: 'Tap to go on',
+        sleighLearnMove: ['Steering', 'The sleigh flies toward the pointer, faster the further it is from the middle. WASD or the arrow keys work too.'],
+        sleighLearnMoveTouch: ['Steering', 'Drag anywhere on the screen like a joystick: the further you drag, the faster the sleigh turns.'],
+        sleighLearnYou: ['This is you', 'The diamond in the middle is the sleigh: only what touches it hits you. The reindeer below are just scenery.'],
+        sleighLearnThreat: ['Look out!', 'Red corners: keep flying this way and it will hit you. Move aside and they go away.'],
+        sleighLearnRing: ['Throwing presents', 'No need to aim: when the ring closes onto the dashed circle, click anywhere to throw.'],
+        sleighLearnRingTouch: ['Throwing presents', 'No need to aim: when the ring closes onto the dashed circle, tap anywhere to throw.'],
+        sleighLearnGrades: ['Green, gold, rainbow', 'The ring turns from green to gold, and flashes rainbow at the very moment: the truer, the better. Too early and the next present is slow; a grey ring means something is in the way.'],
+        sleighLearnGifts: ['Presents bar', 'Every delivery fills the bar at the top right, more for truer throws. Fill it to reach this district’s boss.'],
+        sleighLearnHeart: ['Hearts', 'A heart waits ahead: throw at its ring the same way to get health back and fly on. The truer, the more it heals.'],
+        sleighLearnBoss: ['Boss', 'Hit its glowing weak spot: when the ring closes onto the dashed circle, click anywhere. Truer hits do more.'],
+        sleighLearnBossTouch: ['Boss', 'Hit its glowing weak spot: when the ring closes onto the dashed circle, tap anywhere. Truer hits do more.'],
+        sleighLearnBossBar: ['Boss health', 'Its health is at the top: empty it to beat the boss. Dodge what it throws!'],
+        sleighLearnHurt: ['Health', 'Knocks cost health, and when the bar at the top left runs out the sleigh goes down. A heart comes after every district and every boss.'],
     });
     Object.assign(AC.i18n.STRINGS.zh, {
         sleighName: '雪橇快遞',
@@ -115,7 +131,7 @@
         sleighHelp1Html: '游標指向哪，雪橇就往哪飛（手機用拖的，鍵盤用 <kbd>WASD</kbd>）。<strong>中央的菱形就是你</strong>，只有碰到它才算撞到。',
         sleighHelp2Html: '圈出現時<strong>不用瞄準，點畫面任何地方</strong>就會丟出禮物：綠、金、彩虹越準，禮物條漲越多；太早丟要等比較久，灰色代表被擋住。',
         sleighHelp3Html: '禮物條送滿就去打這區的大傢伙，一樣丟它發光的弱點。撞到東西會扣血；每區送完、每打倒一個大傢伙，前方會飛來愛心：丟中才繼續前進，越準補越多。',
-        sleighHelp4Html: '到過的地區和大傢伙會變成出發點。',
+        sleighHelp4Html: '到過的地區和大傢伙會變成出發點。出發前勾選<strong>教學</strong>，每樣東西第一次出現時都會停下來說明。',
         sleighHelp5Html: '<kbd>P</kbd> 暫停 · <kbd>R</kbd> 重新開始 · <kbd>M</kbd> 靜音',
         sleighClickAnywhere: '點任何地方',
         sleighTapAnywhere: '點畫面任何地方',
@@ -123,6 +139,22 @@
         sleighRestartFrom: '重新開始時從哪裡出發',
         sleighFromPrev: '前一個出發點',
         sleighFromNext: '下一個出發點',
+        sleighLearn: '教學',
+        sleighLearnGo: '點一下繼續',
+        sleighLearnGoTouch: '點一下畫面繼續',
+        sleighLearnMove: ['移動', '游標指向哪裡，雪橇就往哪裡飛；離中間越遠，飛得越快。也可以用 WASD 或方向鍵。'],
+        sleighLearnMoveTouch: ['移動', '在畫面上任何地方按住拖曳，就像搖桿一樣；拖得越遠，轉得越快。'],
+        sleighLearnYou: ['這就是你', '中央的菱形就是雪橇：只有碰到它的東西才會撞到你。下面的馴鹿只是風景。'],
+        sleighLearnThreat: ['小心！', '被紅色角框框住的東西，照現在的方向飛就會撞上。往旁邊閃開，角框就會消失。'],
+        sleighLearnRing: ['丟禮物', '不用瞄準：等圈縮到中間的虛線圈時，點畫面任何地方就會丟出禮物。'],
+        sleighLearnRingTouch: ['丟禮物', '不用瞄準：等圈縮到中間的虛線圈時，點一下畫面任何地方就會丟出禮物。'],
+        sleighLearnGrades: ['綠、金、彩虹', '圈會從綠色變成金色，正中的瞬間變成彩虹：越準越好。太早丟，下一個禮物要等比較久；灰色的圈代表被擋住了。'],
+        sleighLearnGifts: ['禮物條', '每送進一個煙囪，右上的禮物條就會漲，丟得越準漲越多。送滿就能前往這區的王。'],
+        sleighLearnHeart: ['愛心', '愛心會在前方等你：一樣等圈縮小時點畫面，丟中就能回血、繼續前進。越準回越多。'],
+        sleighLearnBoss: ['王', '打它發亮的弱點：一樣等圈縮到虛線圈時，點畫面任何地方。越準，傷害越大。'],
+        sleighLearnBossTouch: ['王', '打它發亮的弱點：一樣等圈縮到虛線圈時，點一下畫面任何地方。越準，傷害越大。'],
+        sleighLearnBossBar: ['王的血條', '上方是王的血條，打光就打倒它了。也要閃開它丟過來的東西！'],
+        sleighLearnHurt: ['血條', '被撞到會扣血，左上的血條空了，雪橇就會墜落。每區送完、每打倒一個王，前方都會飛來愛心可以回血。'],
     });
     const t = AC.i18n.t;
     const tx = key => AC.i18n.STRINGS[AC.i18n.locale === 'zh' ? 'zh' : 'en'][key];
@@ -132,7 +164,7 @@
     const glCanvas = document.getElementById('stage');
     const hudCanvas = document.getElementById('hud'), hud = hudCanvas.getContext('2d');
     const dom = { gifts: document.getElementById('sleigh-gifts'), far: document.getElementById('sleigh-far'), stage: document.getElementById('stage-no'), from: document.getElementById('sleigh-from'), night: document.getElementById('sleigh-night'),
-        pause: document.getElementById('sleigh-pause'), menu: document.getElementById('sleigh-menu') };
+        pause: document.getElementById('sleigh-pause'), menu: document.getElementById('sleigh-menu'), learn: document.getElementById('sleigh-learn'), lesson: document.getElementById('sleigh-lesson') };
     const coarse = window.matchMedia('(pointer: coarse)').matches;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let view = null;
@@ -377,6 +409,7 @@
             const s = view.project(p);
             if (!s.visible || t > THREAT_AHEAD) return;
             threatened = true;
+            if (!threatMark || t < threatMark.t) threatMark = { p, size, t };
             const edge = view.project([p[0] + size, p[1], p[2]]), r = clamp(Math.abs(edge.x - s.x), 9, 140) + 5;
             hud.globalAlpha = clamp(1.15 - t / THREAT_AHEAD, 0.3, 1);
             corners(s.x, s.y, r, '#ff4a3d');
@@ -600,6 +633,7 @@
     }
     function drawHud() {
         hud.clearRect(0, 0, width, height);
+        threatMark = null;
         if (show < 0.3) drawHaze();
         // The reindeer's red nose glows where the nose is (dimmed with the reindeer in first
         // person, where it is only scenery).
@@ -668,6 +702,7 @@
         if (healGlow > 0) edgeGlow('255,140,190', 0.5 * healGlow / HEAL_GLOW, 0.3);
         if (whiteout > 0) { hud.fillStyle = `rgba(255,250,235,${(whiteout * 0.7).toFixed(3)})`; hud.fillRect(0, 0, width, height); }
         if (shell && shell.isPlaying() && show < 0.3) { drawEdges(); drawWarnings(); drawCuts(); drawThreats(); drawSelf(); drawLock(); drawStick(); }
+        if (lesson && shell && shell.isPlaying()) drawLesson();
     }
     // On the first night, a glimpse of the second's ice bird: partway through the
     // countryside's flight (CAMEO, seconds) it crosses the far sky, high over the band.
@@ -791,6 +826,7 @@
             for (let i = 0; i < 6; i++) later(aim * 1000 * (1 - 0.5 / (i + 1)), () => A.tone(1400 + i * 180, 0.06, { type: 'sine', volume: 0.03 }));
         }
         else if (name === 'volley') [0, 90, 180, 270].forEach(ms => later(ms, () => A.tone(1500, 0.04, { type: 'square', volume: 0.045 })));
+        else if (name === 'learn') arpeggio([784, 1175], 90, 0.05, 'sine');
     }
     // While a boss fights, a low drum keeps time, quickening as it weakens.
     let beatIn = 0, beat = 0;
@@ -820,6 +856,7 @@
             graded(e, 15, 36);
             burst(e.at, '#ffd77a', 18); burst(e.at, '#ffffff', 8);
             if (e.fill) giftFx = GIFT_FX;
+            if (e.fill && !giftsAt && due('gifts')) giftsAt = run.time + 0.7;
             sound('deliver');
         } else if (e.type === 'filled') {
             banner = { text: t('sleighFilled'), color: '#ffd45c', t: 0, life: 2.4 };
@@ -863,7 +900,10 @@
             popup(e.heal ? t('sleighHeal') + ' +' + e.gain : t('sleighFull'), e.at, '#ff8aa0', e.heal ? 22 : 17, 10); burst(e.at, '#ff8aa0', 22); sound('heart');
             if (e.heal) { healGlow = HEAL_GLOW; heartFx = { t: 0, gain: true }; }
         }
-        else if (e.type === 'hit') { flash = FLASH; quake = QUAKE; heartFx = { t: 0, gain: false }; hpHold = 0.35; selfHit = SELF_HIT; selfGlint = 0; sound('hit'); }
+        else if (e.type === 'hit') {
+            flash = FLASH; quake = QUAKE; heartFx = { t: 0, gain: false }; hpHold = 0.35; selfHit = SELF_HIT; selfGlint = 0; sound('hit');
+            if (!hurtAt && due('hurt')) hurtAt = run.time + 0.6;
+        }
         else if (e.type === 'smoke') sound('smoke');
         else if (e.type === 'pop') { burst(e.at, '#ffd1dc', 14); sound('throw', { what: 'pop' }); }
         else if (e.type === 'charge') { banner = { text: t('sleighCharge'), color: '#ff8a7a', t: 0, life: 1.2 }; sound('charge'); }
@@ -927,6 +967,8 @@
             if (!show) { opening = false; wasShowing = false; }
             return;
         }
+        // A lesson holds the whole picture still.
+        if (lesson) { lesson.t += dt; return; }
         const kb = shell.keyboard;
         const dx = (kb.isDown('ArrowRight', 'd', 'D') ? 1 : 0) - (kb.isDown('ArrowLeft', 'a', 'A') ? 1 : 0);
         const dy = (kb.isDown('ArrowUp', 'w', 'W') ? 1 : 0) - (kb.isDown('ArrowDown', 's', 'S') ? 1 : 0);
@@ -938,6 +980,8 @@
         bossDrum(dt);
         stepEffects(dt);
         updateHud();
+        flown += dt;
+        checkLessons();
         // The night is over: hold on Santa for a moment before the results.
         if (run.over && !ended && (endedFor += dt) > 2.2) {
             ended = true;
@@ -954,11 +998,13 @@
         show = 1; showUntil = -1; wasShowing = true; opening = false; openT = 0; lead = 0; pickShowView();
         popups = []; sparks = []; wheels = []; banner = null; nextBanner = null; flash = 0; whiteout = 0; quake = 0; healGlow = 0; heartFx = null;
         bossHit = 0; bossJolt = 0; barTrail = 1; barHold = 0; barFill = 1; hpTrail = 1; hpHold = 0; selfHit = 0; selfGlint = 0; taught = 0; giftFx = 0; giftShown = 0; newest = -1;
+        lesson = null; flown = 0; lessonEnd = -9; giftsAt = 0; hurtAt = 0; threatMark = null; dom.lesson.textContent = '';
         updateHud();
     }
     function queueFire() {
         if (!view || !shell.isPlaying() || performance.now() - startedAt <= 200) return;
         if (opening) { openT = Math.max(openT, OPEN_HOLD); return; }
+        if (lesson) { nextSlide(); return; }
         fireQueued = true;
     }
     function relabelSound() {
@@ -972,6 +1018,170 @@
     const TAUGHT = 3;
     let taught = 0;
     function learn() { if (taught < TAUGHT) taught++; }
+    // ---------------- Lessons ----------------
+    // The first time each thing comes up, the night stops on it like a slide: the view
+    // dims but for what it is about, ringed in gold, with an arrow to it from a card of a
+    // few words; a click, tap or throw key goes on (that press throws nothing, and one in
+    // a slide's first LESSON_READ seconds is ignored, so a throw already on its way does
+    // not skip it). Each lesson is its own flag, kept on the device (`learn` in the
+    // game's prefs: the ones still to show) and cleared once its last slide is done, so
+    // one cut short by leaving the night still comes next time. Everyone starts with them
+    // all; the Tutorial tick on the start and results screens sets them all again, or
+    // clears them. Lessons come at least LESSON_GAP seconds of flight apart, steering
+    // first; one about a ring waits for a ring well in view with time left to try it.
+    const LESSONS = ['move', 'threat', 'ring', 'gifts', 'heart', 'boss', 'hurt'];
+    const LESSON_READ = 0.6, LESSON_GAP = 1.5, LESSON_MOVE = 1.2, LESSON_THREAT = 1.25;
+    let lesson = null, flown = 0, lessonEnd = -9, giftsAt = 0, hurtAt = 0, threatMark = null, toLearnNow = null;
+    function toLearn() {
+        if (!toLearnNow) { const p = AC.prefs.get(GAME_ID).learn; toLearnNow = Array.isArray(p) ? p.filter(id => LESSONS.includes(id)) : LESSONS.slice(); }
+        return toLearnNow;
+    }
+    function due(id) { return toLearn().includes(id); }
+    function setLearn(list) { toLearnNow = null; AC.prefs.set(GAME_ID, { learn: list }); renderLearn(); }
+    function renderLearn() {
+        dom.learn.hidden = !view || overlayState === 'paused';
+        dom.learn.querySelector('input').checked = toLearn().length > 0;
+    }
+    function lessonText(key) { return (coarse && tx(key + 'Touch')) || tx(key); }
+    // Where a lesson points: the ring (as big as it is), the sleigh's mark, the nearest
+    // red corners, or a bar of the HUD.
+    function ringMark() {
+        const lock = run.lock, s = lock && view.project(lock.pos);
+        return s && s.visible ? [{ x: s.x, y: s.y, r: 34 + Math.max(0, lock.k) * 58 }] : [];
+    }
+    function selfMark() { const s = view.project([run.x, run.y, run.z + MARK_AHEAD]); return s.visible ? [{ x: s.x, y: s.y, r: 30 }] : []; }
+    function threatSpot() {
+        const m = lesson.threat, s = view.project(m.p), e = view.project([m.p[0] + m.size, m.p[1], m.p[2]]);
+        return s.visible ? [{ x: s.x, y: s.y, r: clamp(Math.abs(e.x - s.x), 9, 140) + 20 }] : [];
+    }
+    function healthBox() { const k = ui(); return { x: 8 * k, y: 8 * k, w: 176 * k, h: 30 * k }; }
+    function giftsBox() { const k = ui(), w = 130 * k, right = full ? width - 58 : width - 16 * k; return { x: right - w - 30 * k, y: 8 * k, w: w + 38 * k, h: 30 * k }; }
+    function bossBarBox() {
+        const k = ui(), w = Math.min(320, width * 0.5), y = narrowFull() ? 58 : 16 * k, more = run.boss && run.boss.bar < run.boss.bars;
+        return { x: width / 2 - w / 2 - 14, y: y - 10, w: w + 28, h: (more ? 39 : 34) * k + 12 };
+    }
+    const SLIDES = {
+        move: [{ key: 'sleighLearnMove', demo: true }, { key: 'sleighLearnYou', marks: selfMark }],
+        threat: [{ key: 'sleighLearnThreat', marks: threatSpot }],
+        ring: [{ key: 'sleighLearnRing', marks: ringMark }, { key: 'sleighLearnGrades', marks: ringMark }],
+        gifts: [{ key: 'sleighLearnGifts', marks: () => [giftsBox()] }],
+        heart: [{ key: 'sleighLearnHeart', marks: ringMark }],
+        boss: [{ key: 'sleighLearnBoss', marks: ringMark }, { key: 'sleighLearnBossBar', marks: () => [bossBarBox()] }],
+        hurt: [{ key: 'sleighLearnHurt', marks: () => [healthBox()] }],
+    };
+    function announce() { const [title, body] = lessonText(lesson.slides[lesson.at].key); dom.lesson.textContent = title + (AC.i18n.locale === 'zh' ? '：' : ': ') + body; }
+    function teach(id) {
+        lesson = { id, slides: SLIDES[id], at: 0, t: 0, threat: threatMark };
+        announce(); sound('learn');
+    }
+    function nextSlide() {
+        if (lesson.t < LESSON_READ) return;
+        AC.audio.play('click');
+        if (++lesson.at < lesson.slides.length) { lesson.t = 0; announce(); return; }
+        const id = lesson.id;
+        lesson = null; lessonEnd = flown; dom.lesson.textContent = '';
+        setLearn(toLearn().filter(x => x !== id));
+    }
+    // Called after each step of the night: whichever lesson is due and ready, in order.
+    function checkLessons() {
+        if (lesson || run.over || show > 0 || flown - lessonEnd < LESSON_GAP) return;
+        const list = toLearn();
+        if (!list.length) return;
+        const lock = run.lock, s = lock && view.project(lock.pos), ring = !!(s && onScreen(s, 60) && !lock.blocked && lock.k <= 0.9 && lock.k > 0.4);
+        const ready = {
+            move: flown >= LESSON_MOVE,
+            threat: !!threatMark && threatMark.t <= LESSON_THREAT,
+            ring: ring && lock.type === 'chimney',
+            gifts: giftsAt > 0 && run.time >= giftsAt,
+            heart: ring && lock.type === 'mend',
+            boss: ring && lock.type === 'weak',
+            hurt: hurtAt > 0 && run.time >= hurtAt,
+        };
+        const id = LESSONS.find(k => list.includes(k) && ready[k] && (k === 'move' || !list.includes('move')));
+        if (id) teach(id);
+    }
+    // Words broken into lines that fit `max` in the current font: by word in English, by
+    // character in Chinese, keeping closing punctuation with what it closes.
+    function wrapText(text, max) {
+        const tokens = [];
+        (text.match(/[A-Za-z0-9'’.,!?:;()\-]+\s*|\s+|./gu) || []).forEach(p => {
+            if (tokens.length && /^[，。、；：！？）」…]/.test(p)) tokens[tokens.length - 1] += p; else tokens.push(p);
+        });
+        const lines = [];
+        let line = '';
+        tokens.forEach(tok => {
+            if (line && hud.measureText(line + tok).width > max) { lines.push(line.trimEnd()); line = tok.trimStart(); }
+            else line += tok;
+        });
+        if (line) lines.push(line.trimEnd());
+        return lines;
+    }
+    function markPath(m, grow) {
+        if (m.r) { hud.moveTo(m.x + m.r + grow, m.y); hud.arc(m.x, m.y, m.r + grow, 0, Math.PI * 2); return; }
+        if (hud.roundRect) hud.roundRect(m.x - grow, m.y - grow, m.w + 2 * grow, m.h + 2 * grow, 10 + grow);
+        else hud.rect(m.x - grow, m.y - grow, m.w + 2 * grow, m.h + 2 * grow);
+    }
+    // Steering, shown: the stick swinging round the middle of the view (a finger on touch).
+    function drawSteerDemo() {
+        const cx = width / 2, cy = height / 2, R = Math.min(width, height) * 0.2, a = lesson.t * 1.5;
+        const px = cx + Math.cos(a) * R, py = cy + Math.sin(a) * R * 0.6;
+        hud.strokeStyle = 'rgba(255,255,255,.55)'; hud.lineWidth = 2;
+        hud.beginPath(); hud.arc(cx, cy, DEAD * Math.min(width, height) / 2, 0, Math.PI * 2); hud.stroke();
+        hud.strokeStyle = 'rgba(255,212,92,.9)'; hud.lineWidth = 3;
+        hud.beginPath(); hud.moveTo(cx, cy); hud.lineTo(px, py); hud.stroke();
+        if (coarse) { hud.fillStyle = 'rgba(255,255,255,.35)'; hud.beginPath(); hud.arc(px, py, 18, 0, Math.PI * 2); hud.fill(); hud.strokeStyle = '#ffffff'; hud.lineWidth = 2; hud.stroke(); }
+        else { hud.strokeStyle = '#ffffff'; hud.lineWidth = 2.5; hud.beginPath(); hud.moveTo(px - 10, py); hud.lineTo(px + 10, py); hud.moveTo(px, py - 10); hud.lineTo(px, py + 10); hud.stroke(); }
+    }
+    function arrow(x0, y0, x1, y1) {
+        const a = Math.atan2(y1 - y0, x1 - x0), head = 12;
+        hud.lineCap = 'round';
+        [[7, 'rgba(8,10,24,.7)'], [3, '#ffd45c']].forEach(([lineWidth, color]) => {
+            hud.strokeStyle = color; hud.lineWidth = lineWidth;
+            hud.beginPath(); hud.moveTo(x0, y0); hud.lineTo(x1, y1);
+            hud.moveTo(x1 + Math.cos(a + 2.6) * head, y1 + Math.sin(a + 2.6) * head); hud.lineTo(x1, y1); hud.lineTo(x1 + Math.cos(a - 2.6) * head, y1 + Math.sin(a - 2.6) * head);
+            hud.stroke();
+        });
+        hud.lineCap = 'butt';
+    }
+    function drawLesson() {
+        const slide = lesson.slides[lesson.at], k = ui(), [title, body] = lessonText(slide.key);
+        const marks = slide.marks ? slide.marks() : [], pulse = 0.5 + 0.5 * Math.sin(lesson.t * 5);
+        hud.fillStyle = slide.demo ? 'rgba(5,8,20,.5)' : 'rgba(5,8,20,.62)';
+        hud.beginPath(); hud.rect(0, 0, width, height); marks.forEach(m => markPath(m, 0)); hud.fill('evenodd');
+        hud.strokeStyle = `rgba(255,212,92,${(0.55 + 0.45 * pulse).toFixed(3)})`; hud.lineWidth = 3;
+        marks.forEach(m => { hud.beginPath(); markPath(m, 3 + 3 * pulse); hud.stroke(); });
+        if (slide.demo) drawSteerDemo();
+        // The card: on the side away from what it points at, as close to it as fits.
+        const pad = Math.round(14 * k + 2), size = Math.round(14 * k + 2), titleSize = Math.round(17 * k + 2), lineH = Math.round(size * 1.5);
+        const cardW = Math.min(width - 24, Math.round(400 * k + 40));
+        hud.font = `600 ${size}px system-ui, "Noto Sans TC", sans-serif`;
+        const lines = wrapText(body, cardW - 2 * pad), cardH = pad * 2 + titleSize + 10 + lines.length * lineH + size + 6;
+        const area = marks.length ? marks.map(m => m.r ? { x0: m.x - m.r, x1: m.x + m.r, y0: m.y - m.r, y1: m.y + m.r } : { x0: m.x, x1: m.x + m.w, y0: m.y, y1: m.y + m.h })
+            : [{ x0: width / 2 - 40, x1: width / 2 + 40, y0: height * 0.3, y1: height * 0.7 }];
+        const top = Math.min(...area.map(a => a.y0)), bottom = Math.max(...area.map(a => a.y1)), mid = area.reduce((s, a) => s + (a.x0 + a.x1) / 2, 0) / area.length;
+        const below = (top + bottom) / 2 < height * 0.45;
+        const cy = below ? Math.min(bottom + 34, height - cardH - 12) : Math.max(12, top - 34 - cardH);
+        const cx = clamp(mid - cardW / 2, 12, width - cardW - 12);
+        marks.forEach(m => {
+            const sx = clamp(m.r ? m.x : m.x + m.w / 2, cx + 24, cx + cardW - 24), sy = below ? cy : cy + cardH;
+            let ex, ey;
+            if (m.r) { const d = Math.hypot(m.x - sx, m.y - sy) || 1; ex = m.x - (m.x - sx) / d * (m.r + 10); ey = m.y - (m.y - sy) / d * (m.r + 10); }
+            else { ex = clamp(sx, m.x + 10, m.x + m.w - 10); ey = below ? m.y + m.h + 10 : m.y - 10; }
+            if (Math.hypot(ex - sx, ey - sy) > 16) arrow(sx, sy, ex, ey);
+        });
+        hud.fillStyle = 'rgba(14,18,38,.95)'; rr(hud, cx, cy, cardW, cardH, 14); hud.fill();
+        hud.strokeStyle = 'rgba(255,212,92,.6)'; hud.lineWidth = 1.5; hud.stroke();
+        hud.textAlign = 'left';
+        hud.font = `800 ${titleSize}px system-ui, "Noto Sans TC", sans-serif`; hud.fillStyle = '#ffd45c';
+        hud.fillText(title, cx + pad, cy + pad + titleSize * 0.85);
+        hud.font = `600 ${size}px system-ui, "Noto Sans TC", sans-serif`; hud.fillStyle = '#f4ead6';
+        lines.forEach((line, i) => hud.fillText(line, cx + pad, cy + pad + titleSize + 10 + i * lineH + size * 0.9));
+        hud.textAlign = 'right'; hud.font = `700 ${Math.round(size * 0.85)}px system-ui, "Noto Sans TC", sans-serif`;
+        hud.globalAlpha = lesson.t < LESSON_READ ? 0.35 : 0.6 + 0.4 * pulse;
+        const count = lesson.slides.length > 1 ? (lesson.at + 1) + ' / ' + lesson.slides.length + '  ·  ' : '';
+        hud.fillText(count + t(coarse ? 'sleighLearnGoTouch' : 'sleighLearnGo'), cx + cardW - pad, cy + cardH - pad + size * 0.2);
+        hud.globalAlpha = 1; hud.textAlign = 'center';
+    }
     // Where the night starts: any point already reached, in the order they come: each
     // district, then its boss (`points()`); the second night's are its fights in order.
     // Each night's `reached` record (kept and synced with the other records) counts them
@@ -1071,7 +1281,7 @@
     }
     function overlayContent(state, result) {
         dom.menu.dataset.state = state; relabelSound();
-        overlayState = state; renderFrom();
+        overlayState = state; renderFrom(); renderLearn();
         if (!view) return { badge: 'gift', title: t('sleighName'), message: t('sleighNoGl'), button: t('sleighStart'), hint: '' };
         if (state === 'idle') {
             return { badge: 'gift', title: t('sleighName'), message: t(night === 2 ? 'sleighIntro2' : 'sleighIntro'), button: t('sleighStart'),
@@ -1121,6 +1331,7 @@
         const stepFrom = d => chooseFrom(Math.min(startFrom, unlocked()) + d);
         dom.from.querySelectorAll('.sleigh-from-step').forEach(b => b.addEventListener('click', () => { AC.audio.play('click'); stepFrom(Number(b.dataset.step)); }));
         dom.night.querySelectorAll('[data-night]').forEach(b => b.addEventListener('click', () => { AC.audio.play('click'); chooseNight(Number(b.dataset.night)); }));
+        dom.learn.querySelector('input').addEventListener('change', e => { AC.audio.play('click'); setLearn(e.target.checked ? LESSONS.slice() : []); });
         shell.keyboard.onPress(k => {
             if ((k === 'ArrowLeft' || k === 'ArrowRight') && !shell.isPlaying() && !dom.from.hidden && !document.getElementById('overlay').hidden) stepFrom(k === 'ArrowLeft' ? -1 : 1);
         });
@@ -1151,7 +1362,7 @@
         });
         wrap.addEventListener('pointerdown', e => {
             if (e.pointerType !== 'touch' || e.target.closest('.overlay, #sleigh-pause')) return;
-            if (drag) { e.preventDefault(); queueFire(); return; }
+            if (drag || lesson) { e.preventDefault(); queueFire(); return; }
             const r = wrap.getBoundingClientRect();
             drag = { id: e.pointerId, x0: e.clientX - r.left, y0: e.clientY - r.top, reach: Math.min(r.width, r.height) * 0.2, at: performance.now(), moved: 0 };
             wrap.setPointerCapture?.(e.pointerId);
