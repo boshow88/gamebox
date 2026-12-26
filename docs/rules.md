@@ -1097,7 +1097,7 @@ cleared while the camera looks back at Santa.
 
 ### Records
 
-There is no score: how far you get is the record. **Furthest** shows the last
+There is no score: how far you get is the record. **Progress** shows the last
 district or boss you have reached (or Dawn). The results say where the night ended,
 and anything done for the first time: a boss beaten, a new starting point. It syncs across devices when you are signed in, and **My
 records** shows it too (the last district passed or boss beaten).

@@ -123,6 +123,8 @@
         'arrow-up-right': '<path d="M5 19 19 5M7 5h12v12"/>',
         // lucide: gift
         gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>',
+        // lucide: flag (Sleigh Express's progress)
+        flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',
         'arrow-left':
             '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
         // lucide: chevron-left / chevron-right (steppers)
