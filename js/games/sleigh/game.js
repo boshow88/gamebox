@@ -26,9 +26,7 @@
         sleighStart: 'Take off',
         sleighClearTitle: 'Dawn: every district delivered!',
         sleighDeadTitle: 'The sleigh went down',
-        sleighOverMsgHtml: (place, homes) => `Reached <strong>${place}</strong><br>${homes} homes delivered`,
-        sleighOverMsg2Html: name => `Reached <strong>${name}</strong>`,
-        sleighClearMsgHtml: homes => `${homes} homes delivered`,
+        sleighOverMsgHtml: place => `Reached <strong>${place}</strong>`,
         sleighFight: 'Boss',
         sleighFurtherHtml: '<strong>Further than ever!</strong>',
         sleighGifts: 'Presents',
@@ -80,9 +78,7 @@
         sleighStart: '出發',
         sleighClearTitle: '天亮了：全部地區送達！',
         sleighDeadTitle: '雪橇墜落了',
-        sleighOverMsgHtml: (place, homes) => `打到<strong>${place}</strong><br>送達 ${homes} 戶`,
-        sleighOverMsg2Html: name => `打到<strong>${name}</strong>`,
-        sleighClearMsgHtml: homes => `送達 ${homes} 戶`,
+        sleighOverMsgHtml: place => `打到<strong>${place}</strong>`,
         sleighFight: '王',
         sleighFurtherHtml: '<strong>新的最遠紀錄！</strong>',
         sleighGifts: '禮物',
@@ -944,7 +940,7 @@
         if (run.over && !ended && (endedFor += dt) > 2.2) {
             ended = true;
             const at = runNight === 2 ? Math.min(run.route, S.route2.length - 1) : run.beaten ? pointOf(run.stage + 1, false) : pointOf(run.stage, run.phase === 'boss');
-            shell.gameOver({ score: 0, win: run.cleared, meta: { at, delivered: run.delivered, cleared: run.cleared, night: runNight, further } });
+            shell.gameOver({ score: 0, win: run.cleared, meta: { at, cleared: run.cleared, night: runNight, further } });
         }
     }
     let keysHeld = false;
@@ -1071,10 +1067,8 @@
         if (state === 'over' && result) {
             const meta = result.meta || {}, opened = meta.cleared && meta.night === 1 && !openedBefore && nightOpen();
             return { badge: meta.cleared ? 'trophy' : 'gift', title: t(meta.cleared ? 'sleighClearTitle' : 'sleighDeadTitle'),
-                message: (meta.night === 2 ? t('sleighOverMsg2Html', pointName(meta.at || 0, 2))
-                    : meta.cleared ? t('sleighClearMsgHtml', meta.delivered || 0) : t('sleighOverMsgHtml', pointName(meta.at || 0, 1), meta.delivered || 0))
-                    + (meta.further ? '<br>' + t('sleighFurtherHtml') : '')
-                    + (opened ? '<br>' + t('sleighNight2OpenHtml') : ''),
+                message: [meta.cleared ? '' : t('sleighOverMsgHtml', pointName(meta.at || 0, meta.night || 1)), meta.further ? t('sleighFurtherHtml') : '', opened ? t('sleighNight2OpenHtml') : '']
+                    .filter(Boolean).join('<br>'),
                 button: t('sleighAgain'), hint: t('sleighOverHintHtml') };
         }
         return null;
