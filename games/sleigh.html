@@ -78,12 +78,16 @@
         .sleigh-from-dots { display: flex; align-items: center; gap: 7px; height: 10px; }
         .sleigh-from-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, .14); }
         .sleigh-from-dots i.boss { border-radius: 1px; transform: rotate(45deg); }
-        /* A night's great boss (and the final night's last): a star, gold once reached. */
-        .sleigh-from-dots i.great { width: 12px; height: 12px; border-radius: 0; clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 81% 98%, 50% 76%, 19% 98%, 30% 60%, 0 38%, 38% 36%); }
+        /* A night's great boss (and the final night's last): a star, coloured like the other
+           dots; drawn inside so the chosen one's glow follows its shape. */
+        .sleigh-from-dots i.great { position: relative; width: 12px; height: 12px; border-radius: 0; background: none; }
+        .sleigh-from-dots i.great::before { content: ''; position: absolute; inset: 0; background: rgba(255, 255, 255, .14); clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 81% 98%, 50% 76%, 19% 98%, 30% 60%, 0 38%, 38% 36%); }
         .sleigh-from-dots i.open { background: rgba(255, 255, 255, .5); }
-        .sleigh-from-dots i.great.open { background: #ffd45c; }
+        .sleigh-from-dots i.great.open { background: none; }
+        .sleigh-from-dots i.great.open::before { background: rgba(255, 255, 255, .5); }
         .sleigh-from-dots i.on { background: var(--game-color); box-shadow: 0 0 0 2px color-mix(in srgb, var(--game-color) 40%, transparent); }
-        .sleigh-from-dots i.great.on { background: var(--game-color); }
+        .sleigh-from-dots i.great.on { background: none; box-shadow: none; filter: drop-shadow(0 0 1.5px var(--game-color)) drop-shadow(0 0 1.5px color-mix(in srgb, var(--game-color) 60%, transparent)); }
+        .sleigh-from-dots i.great.on::before { background: var(--game-color); }
         #sleigh-ach { white-space: nowrap; }
         .sleigh-ach { display: grid; grid-template-columns: repeat(auto-fill, minmax(11em, 1fr)); gap: 6px; padding: 0; list-style: none; }
         .game-footer .sleigh-ach li { display: flex; align-items: center; gap: 8px; margin: 0; padding: 7px 10px; border-radius: 10px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .08); color: var(--text-secondary); opacity: .55; }
