@@ -303,8 +303,9 @@ its boss (`POINTS` in `js/games/sleigh/game.js`). Reaching a point (a boss arriv
 or a district starting after its predecessor's boss falls) raises the `reached` record
 to it, and beating the dragon raises it to 11, dawn (`AC.scores.raise`, kept in
 `best.reached` with the other records, so it syncs across devices and merges by the
-higher). The page shows it as Furthest (the point's name, or Dawn), and a night that
-raised it says so at the end. The launcher's records show it as how far the night has been cleared:
+higher). The page shows it as Furthest (the point's name, or Dawn). The results name
+where the night ended and only what it did for the first time: a boss beaten, a
+starting point unlocked (`firsts`); there is no talk of records. The launcher's records show it as how far the night has been cleared:
 "Passed Downtown at dawn" (the dragon reached) or "Beat Ice Dragon". The start,
 results and pause screens offer
 every point reached so far as a stepper (‹ name ›, or ←/→ on a keyboard) over a row

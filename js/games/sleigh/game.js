@@ -28,7 +28,8 @@
         sleighDeadTitle: 'The sleigh went down',
         sleighOverMsgHtml: place => `Reached <strong>${place}</strong>`,
         sleighFight: 'Boss',
-        sleighFurtherHtml: '<strong>Further than ever!</strong>',
+        sleighFirstWinHtml: name => `<strong>${name} beaten for the first time!</strong>`,
+        sleighUnlockHtml: name => `New starting point: <strong>${name}</strong>`,
         sleighGifts: 'Presents',
         sleighFar: 'Furthest',
         sleighDawn: 'Dawn',
@@ -80,7 +81,8 @@
         sleighDeadTitle: '雪橇墜落了',
         sleighOverMsgHtml: place => `打到<strong>${place}</strong>`,
         sleighFight: '王',
-        sleighFurtherHtml: '<strong>新的最遠紀錄！</strong>',
+        sleighFirstWinHtml: name => `<strong>第一次打敗${name}！</strong>`,
+        sleighUnlockHtml: name => `解鎖出發點：<strong>${name}</strong>`,
         sleighGifts: '禮物',
         sleighFar: '最遠',
         sleighDawn: '天亮',
@@ -940,7 +942,7 @@
         if (run.over && !ended && (endedFor += dt) > 2.2) {
             ended = true;
             const at = runNight === 2 ? Math.min(run.route, S.route2.length - 1) : run.beaten ? pointOf(run.stage + 1, false) : pointOf(run.stage, run.phase === 'boss');
-            shell.gameOver({ score: 0, win: run.cleared, meta: { at, cleared: run.cleared, night: runNight, further } });
+            shell.gameOver({ score: 0, win: run.cleared, meta: { at, cleared: run.cleared, night: runNight, newest } });
         }
     }
     let keysHeld = false;
@@ -951,7 +953,7 @@
         ended = false; endedFor = 0; fireQueued = false; u = 0; v = 0; drag = null; keysHeld = false;
         show = 1; showUntil = -1; wasShowing = true; opening = false; openT = 0; lead = 0; pickShowView();
         popups = []; sparks = []; wheels = []; banner = null; nextBanner = null; flash = 0; whiteout = 0; quake = 0; healGlow = 0; heartFx = null;
-        bossHit = 0; bossJolt = 0; barTrail = 1; barHold = 0; barFill = 1; hpTrail = 1; hpHold = 0; selfHit = 0; selfGlint = 0; taught = 0; giftFx = 0; giftShown = 0; further = false;
+        bossHit = 0; bossJolt = 0; barTrail = 1; barHold = 0; barFill = 1; hpTrail = 1; hpHold = 0; selfHit = 0; selfGlint = 0; taught = 0; giftFx = 0; giftShown = 0; newest = -1;
         updateHud();
     }
     function queueFire() {
@@ -976,8 +978,9 @@
     // up to the furthest reached, and one more once the dragon falls (dawn), so it also
     // tells how far the night has been cleared: reaching a boss unlocks starting at it,
     // beating it the next district. It is the only record: there is no score. The page
-    // shows it as the furthest point (dawn once cleared), and a night that took it
-    // further says so (`further`). The choice is offered on the start, results and pause
+    // shows it as the furthest point (dawn once cleared). The results say only what a
+    // night did for the first time (`newest`, the furthest point it newly reached): a
+    // boss beaten, a starting point unlocked (`firsts`). The choice is offered on the start, results and pause
     // screens; while paused it applies to the next restart. The first dawn opens the
     // second night (its own record); which night to fly (`night`) is offered beside the
     // starting point once it is open, and like it, chosen while paused, applies to the
@@ -988,7 +991,7 @@
     const POINTS1 = S.stages.flatMap((s, i) => [{ stage: i, boss: false }, { stage: i, boss: true }]);
     const NIGHTS = { 1: { reached: 'reached', start: 'start', points: POINTS1 },
         2: { reached: 'reached2', start: 'start2', points: S.route2.map((f, i) => ({ fight: i, boss: true })) } };
-    let further = false;
+    let newest = -1;
     let insider = false, insiderAsk = 0;
     function nightOpen() { return insider && AC.scores.best(GAME_ID, NIGHTS[1].reached) > POINTS1.length; }
     let night = 1, runNight = 1, openedBefore = false;
@@ -1001,8 +1004,18 @@
     function unlocked() { return clamp(AC.scores.best(GAME_ID, NIGHTS[night].reached), 1, points().length) - 1; }
     function reach(i) {
         if (!AC.scores.raise(GAME_ID, NIGHTS[runNight].reached, i + 1)) return;
-        further = true; renderFar();
+        newest = Math.max(newest, i); renderFar();
         if (window.CloudSync) window.CloudSync.sync();
+    }
+    // Point i newly reached: a district (or dawn) means the boss before it was beaten for
+    // the first time, as does any later fight of the second night; any point but dawn and
+    // the second night's first fight is a new starting point.
+    function firsts(i, n) {
+        const pts = points(n), lines = [];
+        if (i < 0) return lines;
+        if (n === 2 ? i >= 1 : i === pts.length || (i > 0 && !pts[i].boss)) lines.push(t('sleighFirstWinHtml', pointName(i - 1, n)));
+        if (i < pts.length && (n === 1 || i > 0)) lines.push(t('sleighUnlockHtml', pointName(i, n)));
+        return lines;
     }
     // The furthest point reached on the night chosen, or dawn.
     function renderFar() {
@@ -1067,7 +1080,7 @@
         if (state === 'over' && result) {
             const meta = result.meta || {}, opened = meta.cleared && meta.night === 1 && !openedBefore && nightOpen();
             return { badge: meta.cleared ? 'trophy' : 'gift', title: t(meta.cleared ? 'sleighClearTitle' : 'sleighDeadTitle'),
-                message: [meta.cleared ? '' : t('sleighOverMsgHtml', pointName(meta.at || 0, meta.night || 1)), meta.further ? t('sleighFurtherHtml') : '', opened ? t('sleighNight2OpenHtml') : '']
+                message: [meta.cleared ? '' : t('sleighOverMsgHtml', pointName(meta.at || 0, meta.night || 1)), ...firsts(meta.newest == null ? -1 : meta.newest, meta.night || 1), opened ? t('sleighNight2OpenHtml') : '']
                     .filter(Boolean).join('<br>'),
                 button: t('sleighAgain'), hint: t('sleighOverHintHtml') };
         }
