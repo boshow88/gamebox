@@ -45,8 +45,9 @@
     // hurt it has a real size of its own.
     var HALF_W = 0.25, HALF_H = 0.25, BACK = 0.4, FRONT = 0.4;
     // A shot within LATE seconds after a ring runs out counts as thrown late at it. For
-    // SHOWN seconds after a boss falls nothing can hurt the sleigh: the camera is out
-    // looking back at Santa, so the player cannot see where it is going.
+    // SHOWN seconds after a boss falls or a district's presents are all delivered nothing
+    // can hurt the sleigh: the camera is out looking back at Santa, so the player cannot
+    // see where it is going.
     var SHOWN = 3.2;
     var INVULN = 1.5, STUN = 0.3, COOLDOWN = 0.4, MISS_COOLDOWN = 0.7, MISS_MAX = 2.8, GIFT_TIME = 0.25, LATE = 0.35;
     // Health is a bar of HP. A knock costs DAMAGE by what did it, bigger things more, a
@@ -112,7 +113,10 @@
     // (`gone`, for MEND_GONE) with nothing given back, and the way on opens all the same;
     // left alone it waits as long as the player likes. The night's first heart is the
     // exception (`retry`): a miss there leaves it waiting, its ring running on.
-    var MEND = { window: 20, perfect: 30, rainbow: 45 }, MEND_AHEAD = 26, MEND_LIGHT = 0.4, MEND_AFTER = 2.5, MEND_GONE = 0.9;
+    // A heart is summoned once the view is back from Santa (`at`): it rushes in from
+    // MEND_FAR beyond its place over MEND_ARRIVE, easing to a stop, and its ring lights
+    // MEND_LIGHT after it arrives.
+    var MEND = { window: 20, perfect: 30, rainbow: 45 }, MEND_AHEAD = 26, MEND_LIGHT = 0.4, MEND_AFTER = 2.5, MEND_GONE = 0.9, MEND_FAR = 90, MEND_ARRIVE = 0.5;
     function bossOf(run) { return run.night === 2 ? ROUTE2[Math.min(run.route, ROUTE2.length - 1)].kind : Bosses.order[run.stage]; }
     function band(run) { return [Y_MIN + run.lift, Y_MAX + run.lift]; }
 
@@ -430,11 +434,13 @@
         if (run.phase === 'boss') return run.boss ? Bosses.lock(run.boss) : null;
         return cur ? chimneyLock(run, cur) : null;
     }
-    // When a boss falls, the stretch the sleigh flies while the camera is out and for a
-    // moment after (`d` ahead) is cleared of what stands in the way: towers and masts
+    // When a boss falls or a district's presents are all delivered, the stretch the sleigh
+    // flies while the camera is out and for a moment after (`d` ahead; after a district,
+    // all the way out to AHEAD) is cleared of what stands in the way: towers and masts
     // come down (with anyone on them), smoke stops, throwers there keep their snowballs,
-    // and birds about (the black sleigh's fight has some) fly off. So nothing is waiting
-    // right in front when the view comes back (the black sleigh fights over the city).
+    // and birds and aircraft about fly off. So nothing is waiting right in front when the
+    // view comes back (the black sleigh fights over the city), and nothing left over from
+    // a district already done can still knock the sleigh.
     function clearAhead(run, d) {
         var z1 = run.z + d, gone = run.pillars.filter(function (p) { return p.z + p.half >= run.z && p.z - p.half <= z1; });
         run.pillars = run.pillars.filter(function (p) { return gone.indexOf(p) < 0; });
@@ -539,8 +545,10 @@
             lost.y += 14 * dt; lost.z += 30 * dt;
             if (run.time - lost.gone >= MEND_GONE) { run.mend = null; onward(run, events); }
         } else if (run.mend) {
-            var m = run.mend, ease = Math.min(1, 1.5 * dt);
-            m.x += (clamp(run.x * 0.6, -X_MAX + 2, X_MAX - 2) - m.x) * ease; m.y += (clamp(run.y + 2.5, lo + 2, hi - 1) - m.y) * ease; m.z = run.z + MEND_AHEAD;
+            var m = run.mend, ease = Math.min(1, 1.5 * dt), come = clamp((run.time - m.at) / MEND_ARRIVE, 0, 1);
+            m.x += (clamp(run.x * 0.6, -X_MAX + 2, X_MAX - 2) - m.x) * ease; m.y += (clamp(run.y + 2.5, lo + 2, hi - 1) - m.y) * ease;
+            m.z = run.z + MEND_AHEAD + MEND_FAR * (1 - come) * (1 - come);
+            if (come === 1 && !m.here) { m.here = true; events.push({ type: 'heartIn', at: [m.x, m.y, m.z] }); }
             if (!m.flying && run.time - m.litAt > T.LIT_PERFECT + T.WIN_AFTER) m.litAt = run.time + T.GAP;
         }
         if (run.phase === 'rest' && !run.mend && run.time >= run.bossAt && (overDistrict(run) || run.z >= run.openFrom)) {
@@ -632,8 +640,12 @@
                 if (g.phase === 'rainbow') run.rainbow++;
                 run.fill += fill;
                 events.push({ type: 'deliver', at: [c.x, c.top, c.z], phase: g.phase, perfect: g.phase !== 'window', fill: fill, stage: run.stage });
-                // The last present in: the district is done.
-                if (run.phase === 'travel' && run.fill >= QUOTA) { rest(run); events.push({ type: 'filled', stage: run.stage }); }
+                // The last present in: the district is done, and shown as a boss beaten is.
+                if (run.phase === 'travel' && run.fill >= QUOTA) {
+                    run.shownUntil = run.time + SHOWN;
+                    clearAhead(run, Math.max(run.speed * (SHOWN + 2.5), AHEAD));
+                    rest(run); events.push({ type: 'filled', stage: run.stage });
+                }
             } else if (run.boss === lock.ref) {
                 var boss = lock.ref, was = boss.hp, down = Bosses.hit(boss, g.phase);
                 if (g.phase !== 'window') run.perfect++;
@@ -699,7 +711,8 @@
     // arrives `after` seconds on (`approach`).
     function rest(run) {
         run.phase = 'rest'; run.phaseTime = 0; run.bossAt = Infinity; run.lock = null;
-        run.mend = { x: run.x, y: run.y + 2.5, z: run.z + MEND_AHEAD, litAt: Math.max(run.time, run.shownUntil) + MEND_LIGHT, flying: false, retry: !run.hearts++ };
+        var at = Math.max(run.time, run.shownUntil);
+        run.mend = { x: run.x, y: run.y + 2.5, z: run.z + MEND_AHEAD + MEND_FAR, at: at, litAt: at + MEND_ARRIVE + MEND_LIGHT, flying: false, retry: !run.hearts++ };
     }
     function approach(run, after) { run.phase = 'rest'; run.phaseTime = 0; run.bossAt = run.time + after; }
     function onward(run, events) {
@@ -728,7 +741,7 @@
     var api = { create: create, step: step, progress: progress, jumpTo: jumpTo, jumpToFight: jumpToFight, route2: ROUTE2, band: band, untilPerfect: untilPerfect, heightUnder: heightUnder, pillarHalfAt: pillarHalfAt, surfaceBelow: surfaceBelow,
         roofAt: roofAt, muzzle: muzzle, hazardHits: hazardHits, inGap: inGap, blockedAt: blockedAt, tossAt: tossAt, stages: STAGES,
         constants: { QUOTA: QUOTA, FILL: FILL, X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, DRIFT: DRIFT, ACCEL: ACCEL, HALF_W: HALF_W, HALF_H: HALF_H, BACK: BACK, FRONT: FRONT, HP: HP, DAMAGE: DAMAGE,
-            COOLDOWN: COOLDOWN, MISS_COOLDOWN: MISS_COOLDOWN, MISS_MAX: MISS_MAX, CHIMNEY: CHIMNEY, CHIMNEY_H: CHIMNEY_H, SMOKE_R: SMOKE_R, SMOKE_HAZE: SMOKE_HAZE, START_CLEAR: START_CLEAR, MEND: MEND, MEND_GONE: MEND_GONE, MEND_AHEAD: MEND_AHEAD, MEND_LIGHT: MEND_LIGHT, MEND_AFTER: MEND_AFTER,
+            COOLDOWN: COOLDOWN, MISS_COOLDOWN: MISS_COOLDOWN, MISS_MAX: MISS_MAX, CHIMNEY: CHIMNEY, CHIMNEY_H: CHIMNEY_H, SMOKE_R: SMOKE_R, SMOKE_HAZE: SMOKE_HAZE, START_CLEAR: START_CLEAR, MEND: MEND, MEND_GONE: MEND_GONE, MEND_FAR: MEND_FAR, MEND_ARRIVE: MEND_ARRIVE, MEND_AHEAD: MEND_AHEAD, MEND_LIGHT: MEND_LIGHT, MEND_AFTER: MEND_AFTER,
             LEAD: LEAD, THROW_AT: THROW_AT, THROW_RISE: THROW_RISE, THROW_HANG: THROW_HANG, THROW_SPREAD: THROW_SPREAD, SHOWN: SHOWN, PERFECT_DZ: PERFECT_DZ, RING_SIDE: RING_SIDE, RING_GAP: RING_GAP, AHEAD: AHEAD } };
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.SleighWorld = api;

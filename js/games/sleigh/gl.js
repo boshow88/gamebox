@@ -316,7 +316,8 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             });
             // The heart after a district or a boss, keeping pace ahead: big and glowing, the
             // only way back to health.
-            if (run.mend) {
+            // Summoned once the view is back: nothing to see before, then it rushes in.
+            if (run.mend && run.time >= run.mend.at) {
                 gl.uniform1f(uni.uGlow, 0.45);
                 draw(up.heart, model([run.mend.x, run.mend.y + Math.sin(time * 3) * 0.25, run.mend.z], time * 1.5, 0, 0, 2.2));
                 gl.uniform1f(uni.uGlow, 0);
@@ -404,6 +405,15 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                     draw(up.wisp, model([h.x - h.vx * k * 0.06, h.y - h.vy * k * 0.06, h.z + k * 1.1], 0, 0, 0, h.r * (1 - k * 0.2)));
                 }
             });
+            // A heart rushing in leaves a fading trail of itself behind.
+            const mend = run.mend, arriving = mend && run.time >= mend.at && run.time < mend.at + K.MEND_ARRIVE;
+            if (arriving) {
+                const left = 1 - (run.time - mend.at) / K.MEND_ARRIVE;
+                for (let k = 1; k <= 4; k++) {
+                    gl.uniform1f(uni.uAlpha, (0.45 - k * 0.09) * left);
+                    draw(up.heart, model([mend.x, mend.y, mend.z + k * 7 * left], time * 1.5, 0, 0, 2.2 * (1 - k * 0.12)));
+                }
+            }
             // The dragon's beam. While it takes aim: frost gathering into a glowing ball in
             // its mouth, a thread down the line that brightens, and rings running down it
             // toward the sleigh, quicker and tighter as the moment nears. Then a turning

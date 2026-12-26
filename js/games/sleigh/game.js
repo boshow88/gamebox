@@ -803,6 +803,7 @@
         else if (name === 'perfect') later(150, () => arpeggio([2093, 2637, 3136], 55, 0.05, 'sine'));
         else if (name === 'rainbow') later(120, () => { arpeggio([2093, 2637, 3136, 4186, 5274], 45, 0.05, 'sine'); jingle(0.05); later(240, () => bell(2093, 0.06, 0.6)); });
         else if (name === 'heart') arpeggio([660, 880, 1320, 1760], 55, 0.07, 'sine');
+        else if (name === 'heartIn') { whoosh(0.05, 2400, 900, 0.35); later(120, () => bell(1568, 0.05, 0.4)); }
         else if (name === 'heartLost') { arpeggio([880, 660, 494], 90, 0.06, 'sine'); whoosh(0.05, 1800, 600, 0.6); }
         else if (name === 'miss') A.tone(170, 0.12, { type: 'triangle', slideTo: 90, volume: 0.07 });
         else if (name === 'blocked') { A.noise(0.14, { volume: 0.12, filter: { type: 'lowpass', freq: 600 } }); A.tone(120, 0.12, { type: 'square', slideTo: 60, volume: 0.05, filter: { type: 'lowpass', freq: 500 } }); }
@@ -881,8 +882,10 @@
             if (e.fill && !giftsAt && due('gifts')) giftsAt = run.time + 0.7;
             sound('deliver');
         } else if (e.type === 'filled') {
+            // A district done is shown like a boss beaten: the camera swings out to Santa.
             banner = { text: t('sleighFilled'), color: '#ffd45c', t: 0, life: 2.4 };
             giftFx = GIFT_FX;
+            showUntil = run.time + 2.6;
             sound('stage');
         } else if (e.type === 'miss') {
             if (e.reason === 'early') popup(t('sleighEarly'), e.at, '#ffb3a3', 16, 14);
@@ -923,6 +926,7 @@
             popup(e.heal ? t('sleighHeal') + ' +' + e.gain : t('sleighFull'), e.at, '#ff8aa0', e.heal ? 22 : 17, 10); burst(e.at, '#ff8aa0', 22); sound('heart');
             if (e.heal) { healGlow = HEAL_GLOW; heartFx = { t: 0, gain: true }; }
         }
+        else if (e.type === 'heartIn') { burst(e.at, '#ff8aa0', 16); burst(e.at, '#ffffff', 8); sound('heartIn'); }
         else if (e.type === 'heartLost') { popup(t('sleighHeartLost'), e.at, '#ffb3c1', 18, 10); burst(e.at, '#ff8aa0', 10); sound('heartLost'); }
         else if (e.type === 'hit') {
             flash = FLASH; quake = QUAKE; heartFx = { t: 0, gain: false }; hpHold = 0.35; selfHit = SELF_HIT; selfGlint = 0; sound('hit');

@@ -764,23 +764,26 @@ function setUp(seed, minZ = 60) {
         const run = S.create(seed), log = [];
         S.jumpTo(run, stage, false);
         run.god = true;
-        let calmBroken = false, rings = 0, takenAt = null, ahead = null;
+        let calmBroken = false, rings = 0, takenAt = null, ahead = null, filled = null, arrived = false;
         for (let i = 0; i < 60 * 240 && !(run.boss && run.boss.time > 1); i++) {
             const before = new Set(run.hazards), resting = run.phase === 'rest', ev = S.step(run, DT, sure(run));
             run.invuln = 99; run.hp = 50;
             if (resting && run.hazards.some(h => !before.has(h) && !h.boss)) calmBroken = true;
             if (run.phase === 'rest' && run.lock && run.lock.type === 'chimney') rings++;
             for (const e of ev) {
-                if (e.type === 'filled') ahead = run.built;
+                if (e.type === 'filled') { ahead = run.built; filled = { shown: run.shownUntil - run.time, sky: run.hazards.filter(h => h.z > run.z).length, far: run.mend.z - run.z > C.MEND_AHEAD + 1 }; }
+                if (e.type === 'heartIn') arrived = run.time >= run.shownUntil && Math.abs(run.mend.z - run.z - C.MEND_AHEAD) < 1e-6;
                 if (e.type === 'heart') { takenAt = run.time; log.push(e); }
                 if (e.type === 'boss') log.push({ type: 'boss', after: run.time - takenAt, houses: run.buildings.filter(b => b.z0 > run.z).length, later: run.buildings.some(b => b.z0 >= ahead) });
             }
         }
-        return { run, log, calmBroken, rings };
+        return { run, log, calmBroken, rings, filled, arrived };
     };
     for (const [stage, seed] of [[0, 3], [1, 4], [3, 5]]) {
-        const { run, log, calmBroken, rings } = leg(stage, seed), id = S.stages[stage].id, city = stage === 3;
+        const { run, log, calmBroken, rings, filled, arrived } = leg(stage, seed), id = S.stages[stage].id, city = stage === 3;
         assert(log.length === 2 && log[0].type === 'heart' && log[1].type === 'boss', id + ': delivered, then a heart, then the boss');
+        assert(filled && filled.shown >= C.SHOWN - 1e-6 && filled.sky === 0, id + ': delivered, it is shown like a boss beaten: nothing can hurt the sleigh meanwhile, and nothing is left flying ahead');
+        assert(filled.far && arrived, id + ': its heart is summoned once the view is back, rushing in from afar');
         assert(log[0].heal && log[0].gain === C.MEND.perfect, id + ': shot on gold the heart gives back ' + C.MEND.perfect);
         assert(!calmBroken && rings === 0, id + ': calm while it waits, no rings');
         assert(city ? log[1].later : !log[1].later, id + (city ? ': the city carries on under the black sleigh' : ': open snowfield ahead once delivered'));
@@ -1271,7 +1274,7 @@ function setUp(seed, minZ = 60) {
         if (run.mend && run.hazards.length) calmBroken = true;
         for (const e of ev) {
             if (e.type === 'boss') { seen.push([e.kind, run.stage]); if (takenAt !== null) gaps.push([run.time - takenAt, !!S.route2[run.route].open, run.buildings.filter(b => b.z0 > run.z).length]); takenAt = null; }
-            if (e.type === 'bossDown' && run.route < S.route2.length) { if (run.mend && Math.abs(run.mend.z - run.z - C.MEND_AHEAD) < 1e-6) mends++; }
+            if (e.type === 'heartIn' && run.time >= run.shownUntil && Math.abs(run.mend.z - run.z - C.MEND_AHEAD) < 1e-6) mends++;
             if (e.type === 'heart') { takenAt = run.time; gains.push([e.phase, e.gain]); }
             if (e.type === 'stage') moves.push(ev.some(x => x.type === 'heart'));
         }

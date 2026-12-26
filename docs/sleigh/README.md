@@ -93,7 +93,13 @@ and a gold bar mirroring health. The sleigh has a health bar (`HP`): each knock 
 the bar, the same for every boss (later ones are harder to dodge, not harder hitting).
 Health comes back only from hearts: one after each district is delivered and after each
 beaten boss but the dragon (nine a night), floating big ahead of the sleigh with a ring
-of its own (`rest`, `run.mend`, `mendLock`). What it heals goes by the ring's grade
+of its own (`rest`, `run.mend`, `mendLock`). A district delivered is shown as a boss
+beaten is: the camera swings out to Santa, nothing can hurt the sleigh for `SHOWN`,
+and the sky ahead is cleared all the way out (`clearAhead` to `AHEAD`), so nothing left
+over from a district already done can knock it. The heart is summoned only once the view
+is back (`at`, after `shownUntil`): it rushes in from `MEND_FAR` beyond its place over
+`MEND_ARRIVE` with a fading trail, sparkles and a chime as it arrives (`heartIn`), and
+its ring lights `MEND_LIGHT` later. What it heals goes by the ring's grade
 (`MEND`: 20, 30, 45). A heart waits as long as it is left alone, but gets one throw:
 one too early, too late (just after its ring ran out) or stopped sends it flying away
 (`gone`, for `MEND_GONE`) with nothing given back, and the way on opens all the same.

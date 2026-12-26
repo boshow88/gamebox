@@ -1060,8 +1060,8 @@ screen to see them all again (untick it to skip them).
   are only harder to dodge.
 - A knock gives a moment of safety. At zero the night is over.
 - Health comes back only from **hearts**: one after each district's presents are all
-  delivered and after each boss but the last. It flies along ahead of you, big, with a
-  ring of its own: throw at it like a present, and it heals by the ring (green 20,
+  delivered and after each boss but the last. Once the view is back from Santa it rushes
+  in from far ahead and flies along in front of you, big, with a ring of its own: throw at it like a present, and it heals by the ring (green 20,
   gold 30, rainbow 45). The heart waits for you as long as you like, with the sky calm,
   but you get **one throw**: too early or too late and it flies off without healing, and
   you fly on all the same. Each night's **first** heart forgives a miss: its ring just
@@ -1081,6 +1081,8 @@ screen to see them all again (untick it to skip them).
   were thrown for a few seconds, paying no mind to you.
 - A district lasts until its **presents bar is full**: the truer your throws, the
   sooner you are through (about 45 seconds to a minute); without deliveries it never ends.
+  Once it is full the camera swings out to Santa, as after a boss: nothing can hurt you
+  meanwhile, and whatever was still flying ahead is gone when the view comes back.
 
 ### Bosses
 
