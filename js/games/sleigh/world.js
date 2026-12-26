@@ -107,8 +107,8 @@
     // and the ground ahead open snowfield (but a district whose boss fights over it, the
     // first night's black sleigh's city, carries on), and the way on waits until it is
     // taken (`onward`): the boss MEND_AFTER later, or after a boss the next district.
-    var ROUTE2 = [{ kind: 'snowman', field: 0, open: true, hp: 17 }, { kind: 'gingerbread', field: 1, hp: 22 }, { kind: 'nutcracker', field: 1, open: true, hp: 22 },
-        { kind: 'bear', field: 3, hp: 26 }, { kind: 'rival', field: 4, hp: 31 }, { kind: 'icebird', field: 4, open: true, first: 24, hp: 29 }];
+    var ROUTE2 = [{ kind: 'snowman', field: 0, open: true, hp: 19 }, { kind: 'gingerbread', field: 1, hp: 29 }, { kind: 'nutcracker', field: 1, open: true, hp: 29 },
+        { kind: 'bear', field: 3, hp: 34 }, { kind: 'rival', field: 4, hp: 31 }, { kind: 'icebird', field: 4, open: true, first: 26, hp: 26 }];
     // A heart gets one throw: one too early, too late or stopped sends it flying away
     // (`gone`, for MEND_GONE) with nothing given back, and the way on opens all the same;
     // left alone it waits as long as the player likes. The night's first heart is the

@@ -182,17 +182,22 @@ flies meanwhile and a little beyond is cleared of towers, masts, smoke and throw
 (`clearAhead`), so nothing lies in wait when the view comes back. Each boss has its own
 attacks: the snowman heaves snowballs of all sizes (one at the sleigh once it is
 hurt); the nutcracker sends rows of soldiers shoulder to shoulder, taller than the
-band, at uneven intervals, each with one opening `OPENING` across anywhere along it,
-each gap no further from the last (while that row is still coming) than `SIDESTEP`
-covers in the time between them; the wind-up teddy
+band, at uneven intervals, each with two openings `OPENING` across anywhere along it
+(a soldier at least between them, the ones between spread evenly), each row's first
+gap no further from the last row's first (while that row is still coming) than
+`SIDESTEP` covers in the time between them, and its second near the last row's second
+when it can be; the wind-up teddy
 never repeats a trick twice in a row: aimed blocks (its eyes glow and red brackets
 close in on the flight mark, then block after block flies at where the sleigh is as
-each is thrown), a scatter of blocks, block columns followed by two rails of blocks
-right across the band (`RAILS_AFTER`), and a wall of separate blocks with three 2×2
-openings that never touch and never sit at the band's edge; since the wall hides much
-of the view and pins the way through, it comes alone: it waits until what came before
-will be past the sleigh `WALL_CALM` before it gets there, and nothing more is thrown
-until it has; the black sleigh, drawn and hitting
+each is thrown), a scatter of blocks, and block columns followed by two rails of blocks
+right across the band (`RAILS_AFTER`). A wall of separate blocks with three 2×2
+openings is kept for a stronger teddy (only a bear given `walls` throws it; the first
+night's does not): its grid runs a block past the band on every side, half a block off
+centre, so the band's edge falls inside a block rather than along the outside of the
+last row or column, and its openings never touch and stay clear of the band's edges
+(`WALL_EDGE`); since it hides much of the view and pins the way through, it comes
+alone: it waits until what came before will be past the sleigh `WALL_CALM` before it
+gets there, and nothing more is thrown until it has; the black sleigh, drawn and hitting
 at `RIVAL_SCALE`, races over the city, its towers and smoke still standing
 (`field: 'city'`), throws coal in small handfuls several times a second (closing at
 `COAL_CLOSING`, slower than other volleys since it flies closer, at `RIVAL_DIST`), releases crows, and every few seconds lines up with a
@@ -229,11 +234,15 @@ every `BEAM_EVERY` takes aim for `BEAM_AIM` (cyan brackets; frost gathers in its
 mouth and rings run down the line, quicker and tighter as it nears) and breathes a
 turning cyan beam of ice for a few seconds that swings after the sleigh, while `SHAFTS` thinner lilac
 shafts burn where they were fixed at the warning (lilac brackets) and never move.
-The first night's bosses rise gently rather than steeply: the teddy throws fewer,
-smaller aimed blocks and picks that trick less often, and the dragon's second bar has
-thinner icicles, rarer wisps, beams and slashes; the dragon still presses hardest of the
-night's bosses, and its first bar (unchanged) is the mark the second night's bosses
-must reach.
+The first night's bosses rise gently rather than steeply: the snowman throws a snowball
+fewer a volley, a little less often; the nutcracker's rows leave two wider openings;
+the teddy throws fewer, smaller aimed blocks, picks that trick less often and throws no
+wall; the black sleigh's handfuls of coal are smaller; the dragon's first bar has a
+thinner stream of icicles, rarer slashes and fewer, slower-drifting twisters, and its
+second thinner icicles, rarer wisps, beams and slashes, four fixed shafts and a beam
+that swings after the sleigh more slowly. The dragon still presses hardest of the
+night's bosses; the mark the second night's bosses must reach is its first bar as it
+was before this easing (`NIGHT2_MARK` in the check).
 The other bosses fight over open snow, and no birds or aircraft come during their
 fights.
 
@@ -421,9 +430,10 @@ fills by grade and never before, a heart after each district and boss but the la
 sleigh, the boss no sooner than `MEND_AFTER` after and not over a house, a beaten
 boss's heart waiting if left, none at a boss start), smoke up
 the whole band clouding the view without harm, health by what hit and death, snowballs tossed in place and hanging
-when the sleigh arrives, the stretch after a beaten boss cleared, the teddy's block
-wall with its three separate
-openings and its aimed blocks, the nutcracker's gaps varying across the band yet
+when the sleigh arrives, the stretch after a beaten boss cleared, the block wall (for
+a bear given walls; the first night's teddy throws none) with its three separate
+openings and its grid running past the band, the teddy's aimed blocks, the
+nutcracker's two openings a row, its gaps varying across the band yet
 within reach of each other at uneven intervals, soldiers too close to slip between, the black sleigh
 over the city with a few birds but no aircraft and its warned streams of presents, the
 teddy's wall coming alone, the dragon's two bars, its slashes flying around where the sleigh was rather than at it, one at a time and too long to see the ends of, never sharing the way with its twisters, its twisters standing on the ground, its twisters and lunge

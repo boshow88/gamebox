@@ -258,11 +258,12 @@ function bossPressure(who) {
     return FIGHTS.map(([name, stage, bar, fight]) => ONLY && !ONLY.includes(name) ? NaN : pressureOf(stage, bar, fight, who, hitKinds[name] = {}));
 }
 // The second night is the first's second time round: each of its bosses, once built or
-// made stronger for it (STRONG), presses at least as hard as the dragon's first bar
-// (the two dodgers together) and hits a sleigh that never moves, parked at any of
-// STILL_SPOTS, at least STILL_FLOOR times a minute (as the first night's bosses all do),
-// so standing still is never the answer. `--night2` prints its whole route against both.
-const STRONG = ['icebird', 'gingerbread'], STILL_FLOOR = 14, STILL_SPOTS = [[0, 0.5], [-12, 0.25], [12, 0.75], [-6, 0.8], [8, 0.2]];
+// made stronger for it (STRONG), presses at least as hard as the dragon's first bar did
+// before the first night was eased (NIGHT2_MARK hits a minute, the two dodgers together)
+// and hits a sleigh that never moves, parked at any of STILL_SPOTS, at least STILL_FLOOR
+// times a minute (as the first night's bosses all do), so standing still is never the
+// answer. `--night2` prints its whole route against both.
+const STRONG = ['icebird', 'gingerbread'], NIGHT2_MARK = 4.75, STILL_FLOOR = 14, STILL_SPOTS = [[0, 0.5], [-12, 0.25], [12, 0.75], [-6, 0.8], [8, 0.2]];
 function parkedPressure(fight, bar) {
     let hits = 0, time = 0;
     for (const seed of PRESSURE_SEEDS.slice(0, 10)) for (const [sx, sy] of STILL_SPOTS) {
@@ -272,9 +273,9 @@ function parkedPressure(fight, bar) {
     return hits / time * 60;
 }
 // Every bar of a boss with more than one must meet it.
-function night2Standard(i, dragon1) {
+function night2Standard(i) {
     const f = S.route2[i], per = (f.first ? [1, 2] : [1]).map(bar => ({ both: pressureOf(f.field, bar, i, casual) + pressureOf(f.field, bar, i, sloppy), still: parkedPressure(i, bar) }));
-    return { fight: f.kind, both: per.map(p => p.both.toFixed(2)).join(' / '), 'never moving': per.map(p => p.still.toFixed(1)).join(' / '), meets: per.every(p => p.both >= dragon1 && p.still >= STILL_FLOOR) };
+    return { fight: f.kind, both: per.map(p => p.both.toFixed(2)).join(' / '), 'never moving': per.map(p => p.still.toFixed(1)).join(' / '), meets: per.every(p => p.both >= NIGHT2_MARK && p.still >= STILL_FLOOR) };
 }
 // Hits a minute for a sleigh that never moves, in each district's flight.
 function stillPressure() {
@@ -367,9 +368,8 @@ if (process.argv.includes('--bosses')) {
     process.exit(0);
 }
 if (process.argv.includes('--night2')) {
-    const [, stage, bar] = FIGHTS[fight('dragon 1')], dragon1 = pressureOf(stage, bar, undefined, casual) + pressureOf(stage, bar, undefined, sloppy);
-    console.log('The second night against its standard (both dodgers at least ' + dragon1.toFixed(2) + ' hits/min, the dragon’s first bar; never moving at least ' + STILL_FLOOR + '):');
-    console.table(S.route2.map((f, i) => night2Standard(i, dragon1)));
+    console.log('The second night against its standard (both dodgers at least ' + NIGHT2_MARK + ' hits/min, the dragon’s first bar as it was; never moving at least ' + STILL_FLOOR + '):');
+    console.table(S.route2.map((f, i) => night2Standard(i)));
     process.exit(0);
 }
 if (process.argv.includes('--stages')) {
@@ -881,15 +881,19 @@ function setUp(seed, minZ = 60) {
     }
     assert(throws >= 4 && aimed === throws, 'Aimed blocks fly straight at where the sleigh is as they are thrown');
 }
-// The bear's block wall: separate blocks with gaps too narrow to fly through (but there
-// to see through), and three openings the sleigh fits, none touching another.
+// The block wall (thrown only by a bear given walls; the first night's does not): separate
+// blocks with gaps too narrow to fly through (but there to see through), running past
+// the band on every side, and three openings the sleigh fits, none touching another.
 {
     const run = S.create(6);
     S.jumpTo(run, 2, true);
     run.keepSafe = true;
     for (let wall = 0; wall < 3; wall++) {
         let blocks = [];
-        stepUntil(run, { aim: { x: 0, y: 16 } }, () => (blocks = run.hazards.filter(h => h.lattice && h.z > run.z + 30)).length > 0, 'the block wall', 120);
+        stepUntil(run, { aim: { x: 0, y: 16 } }, () => {
+            if (run.boss) run.boss.walls = true;
+            return (blocks = run.hazards.filter(h => h.lattice && h.z > run.z + 30)).length > 0;
+        }, 'the block wall', 120);
         const id = blocks[0].lattice, [lo, hi] = S.band(run), step = 0.25, free = new Map();
         blocks = run.hazards.filter(h => h.lattice === id).map(h => Object.assign({}, h, { z: run.z + 1 }));
         for (let x = -C.X_MAX; x <= C.X_MAX + 1e-9; x += step) for (let y = lo; y <= hi + 1e-9; y += step) {
@@ -910,6 +914,10 @@ function setUp(seed, minZ = 60) {
         assert.equal(ways, T.OPENINGS, 'The block wall leaves one separate way through per opening');
         const spots = [...free.keys()].map(k => k.split(',').map(n => Number(n) * step));
         assert(spots.every(([x, y]) => Math.abs(x) < C.X_MAX - 4 && y > lo + 2 && y < hi - 2), 'No opening sits at the edge of the band');
+        const reach = side => Math.max(...blocks.map(side)), edge = 0.5;
+        assert(reach(h => h.x + h.hx) > C.X_MAX + edge && reach(h => -(h.x - h.hx)) > C.X_MAX + edge && reach(h => h.y + h.hy) > hi + edge && reach(h => -(h.y - h.hy)) > -lo + edge
+            && [C.X_MAX, -C.X_MAX].every(x => blocks.some(h => Math.abs(h.x - x) < h.hx - 0.2)) && [lo, hi].every(y => blocks.some(h => Math.abs(h.y - y) < h.hy - 0.2)),
+            'The wall runs past the band on every side, its edges falling inside blocks');
         stepUntil(run, { aim: { x: 0, y: 16 } }, () => !run.hazards.some(h => h.lattice === id), 'the wall to pass', 30);
     }
     const slit = T.LATTICE_X - 2 * T.LATTICE_HALF;
@@ -925,7 +933,7 @@ function setUp(seed, minZ = 60) {
         S.jumpTo(run, 2, true);
         run.keepSafe = true;
         stepUntil(run, () => ({ aim: { x: Math.sin(run.time * 0.7) * 10, y: S.band(run)[0] + 11 } }), () => {
-            if (run.boss) run.boss.hp = Math.ceil(run.boss.max * (run.boss.time < 50 ? 0.75 : 0.35));
+            if (run.boss) { run.boss.hp = Math.ceil(run.boss.max * (run.boss.time < 50 ? 0.75 : 0.35)); run.boss.walls = true; }
             for (const h of run.hazards) {
                 if (!h.boss) continue;
                 const reach = h.hz || h.r || 0;
@@ -971,8 +979,22 @@ function setUp(seed, minZ = 60) {
     for (let i = 0; i < 30; i++) { ev.push(...S.step(run, DT, {})); run.invuln = 9; }
     assert(ev.some(e => e.type === 'bossHit' && e.perfect) && boss.hp === hp - 1.5, 'A gold hit counts half again');
 }
-// The nutcracker: gaps land all across the band, but while a row is still on its way,
-// the next row's gap is within reach of its gap in the time between them.
+// The first night's teddy never throws the block wall.
+{
+    const run = S.create(4);
+    S.jumpTo(run, 2, true);
+    run.keepSafe = true;
+    let wall = false;
+    stepUntil(run, () => ({ aim: { x: Math.sin(run.time * 0.7) * 10, y: S.band(run)[0] + 11 } }), () => {
+        if (run.boss) run.boss.hp = Math.max(run.boss.hp, 2);
+        wall = wall || run.hazards.some(h => h.lattice);
+        return run.boss && run.boss.time > 100;
+    }, 'a hundred seconds of the bear', 120);
+    assert(!wall, 'The first night’s teddy throws no block wall');
+}
+// The nutcracker: two openings a row, landing all across the band, but while a row is
+// still on its way, the next row's first gap is within reach of its first in the time
+// between them.
 {
     const run = S.create(3);
     S.jumpTo(run, 1, true);
@@ -980,20 +1002,21 @@ function setUp(seed, minZ = 60) {
     const rows = [], openings = [];
     stepUntil(run, () => ({ aim: { x: Math.sin(run.time) * 12, y: 16 } }), () => {
         if (run.boss && run.boss.row && rows[rows.length - 1] !== run.boss.row) {
-            const row = run.boss.row, line = run.hazards.filter(h => h.kind === 'soldier' && Math.abs(h.z - (run.boss.z - 6)) < 0.5);
-            const left = Math.max(...line.filter(h => h.x < row.gap).map(h => h.x + h.hx)), right = Math.min(...line.filter(h => h.x > row.gap).map(h => h.x - h.hx));
-            openings.push(right - left);
+            const row = run.boss.row, line = run.hazards.filter(h => h.kind === 'soldier' && Math.abs(h.z - (run.boss.z - 6)) < 0.5).sort((p, q) => p.x - q.x);
+            const open = line.slice(1).map((h, i) => (h.x - h.hx) - (line[i].x + line[i].hx)).filter(w => w > 2 * C.HALF_W);
+            assert(open.length === 2, 'Each row leaves two openings the sleigh fits (' + open.map(w => w.toFixed(1)).join(', ') + ')');
+            openings.push(...open);
             rows.push(row);
         }
         return rows.length >= 12;
     }, 'twelve rows', 90);
     assert(openings.every(w => w >= T.OPENING[0] - 1e-9 && w <= T.OPENING[1] + 1e-9) && Math.max(...openings) - Math.min(...openings) > 0.5,
-        'Each row leaves one opening of ' + T.OPENING.join('–') + ' across, of varying width (' + openings.map(w => w.toFixed(1)).join(', ') + ')');
+        'Each opening is ' + T.OPENING.join('–') + ' across, of varying width (' + openings.map(w => w.toFixed(1)).join(', ') + ')');
     for (let i = 1; i < rows.length; i++) {
         const gapTime = rows[i].at - rows[i - 1].at;
-        assert(Math.abs(rows[i].gap - rows[i - 1].gap) <= Math.min(16, Math.max(4, T.SIDESTEP * (gapTime - 0.7))) + 1e-9, 'Back-to-back rows keep their gaps within reach');
+        assert(Math.abs(rows[i].gaps[0] - rows[i - 1].gaps[0]) <= Math.min(16, Math.max(4, T.SIDESTEP * (gapTime - 0.7))) + 1e-9, 'Back-to-back rows keep their gaps within reach');
     }
-    const gaps = rows.map(r => r.gap), jumps = rows.slice(1).map((r, i) => Math.abs(r.gap - rows[i].gap)), spacing = rows.slice(1).map((r, i) => r.at - rows[i].at);
+    const gaps = rows.map(r => r.gaps[0]), jumps = rows.slice(1).map((r, i) => Math.abs(r.gaps[0] - rows[i].gaps[0])), spacing = rows.slice(1).map((r, i) => r.at - rows[i].at);
     assert(Math.max(...gaps) - Math.min(...gaps) > 16 && Math.max(...jumps) > 8, 'Gaps range across the band and jump well apart');
     assert(Math.max(...spacing) - Math.min(...spacing) > 0.8, 'Rows come at uneven intervals');
     assert(T.SOLDIER_STEP - 2 * 1.3 < 2 * C.HALF_W, 'Soldiers stand too close for the sleigh to slip between');
@@ -1049,12 +1072,12 @@ function setUp(seed, minZ = 60) {
     S.jumpTo(run, 4, true);
     run.keepSafe = true;
     stepUntil(run, hold, () => run.boss && run.boss.time > 4 && run.lock && run.lock.phase === 'perfect' && run.hazards.some(h => h.boss), 'the dragon’s first bar under way');
-    const boss = run.boss, first = boss.max;
+    const boss = run.boss;
     assert(boss.bar === 1 && boss.bars === 2, 'It starts on the first of two bars');
     boss.hp = 1;
     const ev = [];
     for (let i = 0; i < 30; i++) ev.push(...S.step(run, DT, Object.assign({ fire: i === 0 }, hold)));
-    assert(ev.some(e => e.type === 'bossBar') && !ev.some(e => e.type === 'bossDown') && run.boss === boss && boss.bar === 2 && boss.hp === boss.max && boss.max !== first, 'Its first bar running out brings on a full second');
+    assert(ev.some(e => e.type === 'bossBar') && !ev.some(e => e.type === 'bossDown') && run.boss === boss && boss.bar === 2 && boss.hp === boss.max && boss.max > 1, 'Its first bar running out brings on a full second');
     assert(!run.hazards.some(h => h.boss), 'taking what it threw down with it, and resting a moment');
     stepUntil(run, hold, () => run.hazards.some(h => h.boss), 'its second bar’s attacks', 10);
     assert(boss.time - boss.nextLightAt > -0.1 && run.hazards.every(h => h.kind !== 'twister'), 'then fighting the second way');
@@ -1078,8 +1101,8 @@ function setUp(seed, minZ = 60) {
                 if (h.kind === 'slash' && !flashed.some(f => f.h === h)) flashed.push({ h, x: run.x, y: run.y, band: S.band(run), ahead: h.z - run.z, vx: run.vx, vy: run.vy, t: run.boss.time, flashAt: run.boss.flashAt });
             });
             spans.forEach(s => { if (s.to === Infinity && s.h.z + (s.h.hz || 0) < run.z - 1) s.to = run.time; });
-            return run.boss && run.boss.time > 60;
-        }, 'a minute of the dragon', 80);
+            return run.boss && run.boss.time > 90;
+        }, 'a minute and a half of the dragon', 110);
         return { run, flashed, spans };
     };
     const first = flashes(1), second = flashes(2), all = [...first.flashed, ...second.flashed], run = first.run;
@@ -1154,7 +1177,7 @@ function setUp(seed, minZ = 60) {
 // is as it leaves. Its charge is the rarer move.
 {
     let volleys = 0, charges = 0, presents = 0, aimed = 0;
-    for (const seed of [4, 5, 6]) {
+    for (const seed of [4, 5, 6, 7, 8, 9]) {
         const run = S.create(seed);
         S.jumpTo(run, 3, true);
         run.keepSafe = true;
@@ -1407,8 +1430,8 @@ assert(both[dragon1] > both[rival] && both[dragon1] < both[dragon2],
     'Its first bar presses harder than the black sleigh but less than its second (' + [rival, dragon1, dragon2].map(i => both[i].toFixed(2)).join(' < ') + ', both dodgers)');
 // The second night's bosses made for it meet its standard.
 for (const kind of STRONG) {
-    const row = night2Standard(fightOf(kind), both[dragon1]);
-    assert(row.meets, 'The second night’s ' + kind + ' presses at least as hard as the dragon’s first bar and hits a sleigh that never moves (' + row.both + ' vs ' + both[dragon1].toFixed(2) + ', ' + row['never moving'] + ' vs ' + STILL_FLOOR + ')');
+    const row = night2Standard(fightOf(kind));
+    assert(row.meets, 'The second night’s ' + kind + ' presses at least as hard as the dragon’s first bar did and hits a sleigh that never moves (' + row.both + ' vs ' + NIGHT2_MARK + ', ' + row['never moving'] + ' vs ' + STILL_FLOOR + ')');
 }
 
 const rows = balanceRows();
