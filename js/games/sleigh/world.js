@@ -51,10 +51,13 @@
     var INVULN = 1.5, STUN = 0.3, COOLDOWN = 0.4, MISS_COOLDOWN = 0.7, MISS_MAX = 2.8, GIFT_TIME = 0.25, LATE = 0.35;
     // Health is a bar of HP. A knock costs DAMAGE by what did it, bigger things more, a
     // typical one a little under a third of the bar (as if it held three and a half);
-    // later bosses hit no harder, they are only harder to dodge.
+    // later bosses hit no harder, they are only harder to dodge. The first night is the
+    // way in, so most players should see its dawn: every knock there costs only
+    // NIGHT_DAMAGE[1] of that, with the sky as busy as ever.
     var HP = 100, DAMAGE = { tossed: 20, sparrow: 22, crystal: 22, candy: 22, crow: 25, coal: 25, present: 25, feather: 25, gingerling: 25, icicle: 27, wisp: 27, goose: 27, slash: 27, cane: 27, gumdrop: 30, icebird: 35,
         owl: 30, block: 30, snowball: 33, stack: 33, rail: 33, soldier: 33, twister: 33, balloon: 33, roof: 33, dragon: 35, plane: 38, blimp: 40, pillar: 40, rival: 40, jet: 43 };
-    function damageOf(kind, thing) { return thing && thing.thrown ? DAMAGE.tossed : DAMAGE[kind] || 30; }
+    var NIGHT_DAMAGE = { 1: 0.55, 2: 1 };
+    function damageOf(run, kind, thing) { return Math.round((thing && thing.thrown ? DAMAGE.tossed : DAMAGE[kind] || 30) * (NIGHT_DAMAGE[run.night] || 1)); }
     // Smoke clouds the view for SMOKE_HAZE seconds after the sleigh leaves it.
     var CHIMNEY = 0.55, CHIMNEY_H = 1.4, SMOKE_R = 1.2, SMOKE_HAZE = 1.1;
     // A chimney's ring runs on time, the same as a boss weak point's (bosses.js):
@@ -92,7 +95,11 @@
     // houses and trees, but towers and pines only under a boss that fights over its
     // district, `field: 'city'`) or, marked `open`, over open snowfield at that
     // district's height, as most bosses of the first night; with no chimney rings and no
-    // throwers. Bosses still to be built are not on it yet.
+    // throwers. Its bosses take a fifth longer to beat than the first night's (`hp`:
+    // 1.2 times the health of the first night's boss of the same district, or of the
+    // same boss); the last fight is its own night's end, as the dragon is the first's.
+    // Bosses still to be built are not on it yet, and the stronger ones are the first
+    // night's for now.
     // Health comes back only from hearts: one after each district's presents are all
     // delivered and after each beaten boss but the last (`rest`). It (`run.mend`) keeps
     // pace MEND_AHEAD in front of the sleigh, a little above it, with a ring of its own
@@ -102,9 +109,12 @@
     // and the ground ahead open snowfield (but a district whose boss fights over it, the
     // first night's black sleigh's city, carries on), and the way on waits until it is
     // taken (`onward`): the boss MEND_AFTER later, or after a boss the next district.
-    var ROUTE2 = [{ kind: 'icebird', field: 0 }, { kind: 'snowman', field: 0, open: true }, { kind: 'gingerbread', field: 1 }, { kind: 'nutcracker', field: 1, open: true },
-        { kind: 'bear', field: 3 }, { kind: 'rival', field: 4 }, { kind: 'dragon', field: 4, open: true }];
-    var MEND = { window: 20, perfect: 30, rainbow: 45 }, MEND_AHEAD = 26, MEND_LIGHT = 0.4, MEND_AFTER = 2.5;
+    var ROUTE2 = [{ kind: 'snowman', field: 0, open: true, hp: 17 }, { kind: 'gingerbread', field: 1, hp: 22 }, { kind: 'nutcracker', field: 1, open: true, hp: 22 },
+        { kind: 'bear', field: 3, hp: 26 }, { kind: 'rival', field: 4, hp: 31 }, { kind: 'icebird', field: 4, open: true, hp: 36 }];
+    // On the first night (the way in) hearts give back NIGHT_MEND[1] times as much, so a
+    // player mostly sets off into each district and each boss near full health and falls
+    // only to a stretch of too many knocks, not to the night's wear.
+    var MEND = { window: 20, perfect: 30, rainbow: 45 }, NIGHT_MEND = { 1: 1.6, 2: 1 }, MEND_AHEAD = 26, MEND_LIGHT = 0.4, MEND_AFTER = 2.5;
     function bossOf(run) { return run.night === 2 ? ROUTE2[Math.min(run.route, ROUTE2.length - 1)].kind : Bosses.order[run.stage]; }
     function band(run) { return [Y_MIN + run.lift, Y_MAX + run.lift]; }
 
@@ -428,7 +438,7 @@
     function collide(run, kind, events, thing) {
         if (run.invuln > 0 || run.over || run.time < run.shownUntil) return;
         // Invincible (a debugging aid): the knock and the flash, but no health lost.
-        var damage = damageOf(kind, thing);
+        var damage = damageOf(run, kind, thing);
         if (!run.god) run.hp = Math.max(0, run.hp - damage);
         run.hits++;
         run.invuln = INVULN; run.stun = STUN;
@@ -442,7 +452,7 @@
     function spawn(run) {
         var r = run.rng, stage = STAGES[run.stage];
         while (run.built < run.z + AHEAD) { fillChunk(run, run.built); run.built += CHUNK; }
-        if (run.phase === 'boss' && run.boss && Bosses.field(run.boss.kind) === 'city') {
+        if (run.phase === 'boss' && run.boss && Bosses.field(run.boss.kind) === 'city' && overDistrict(run)) {
             BIRDS.forEach(function (k) {
                 var every = stage.hazards[k];
                 if (!every || run.phaseTime < run.spawnAt[k]) return;
@@ -517,8 +527,8 @@
         }
         if (run.phase === 'rest' && !run.mend && run.time >= run.bossAt && (overDistrict(run) || run.z >= run.openFrom)) {
             run.phase = 'boss'; run.phaseTime = 0; run.bossTime = 0; run.lock = null;
-            run.boss = Bosses.create(bossOf(run), run, mulberry32(run.seed * 31 + run.stage + (run.night === 2 ? 977 + run.route * 97 : 0)), run.bar);
-            if (Bosses.field(run.boss.kind) === 'city') {
+            run.boss = Bosses.create(bossOf(run), run, mulberry32(run.seed * 31 + run.stage + (run.night === 2 ? 977 + run.route * 97 : 0)), run.bar, run.night === 2 ? ROUTE2[run.route] : null);
+            if (Bosses.field(run.boss.kind) === 'city' && overDistrict(run)) {
                 BIRDS.forEach(function (k) { var every = stage.hazards[k]; if (every) run.spawnAt[k] = range(run.rng, 2, BOSS_BIRDS * every[1]); });
             }
             events.push({ type: 'boss', kind: run.boss.kind });
@@ -590,7 +600,7 @@
             var lock = g.target;
             if (!lock) events.push({ type: 'miss', at: g.to, reason: g.blocked ? 'blocked' : g.early ? 'early' : g.late ? 'late' : 'none' });
             else if (lock.type === 'mend') {
-                var m = run.mend, gain = MEND[g.phase], heal = run.hp < HP;
+                var m = run.mend, gain = Math.round(MEND[g.phase] * (NIGHT_MEND[run.night] || 1)), heal = run.hp < HP;
                 run.hp = Math.min(HP, run.hp + gain);
                 if (g.phase !== 'window') run.perfect++;
                 if (g.phase === 'rainbow') run.rainbow++;
@@ -699,8 +709,8 @@
 
     var api = { create: create, step: step, progress: progress, jumpTo: jumpTo, jumpToFight: jumpToFight, route2: ROUTE2, band: band, untilPerfect: untilPerfect, heightUnder: heightUnder, pillarHalfAt: pillarHalfAt, surfaceBelow: surfaceBelow,
         roofAt: roofAt, muzzle: muzzle, hazardHits: hazardHits, blockedAt: blockedAt, tossAt: tossAt, stages: STAGES,
-        constants: { QUOTA: QUOTA, FILL: FILL, X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, DRIFT: DRIFT, ACCEL: ACCEL, HALF_W: HALF_W, HALF_H: HALF_H, BACK: BACK, FRONT: FRONT, HP: HP, DAMAGE: DAMAGE,
-            COOLDOWN: COOLDOWN, MISS_COOLDOWN: MISS_COOLDOWN, MISS_MAX: MISS_MAX, CHIMNEY: CHIMNEY, CHIMNEY_H: CHIMNEY_H, SMOKE_R: SMOKE_R, SMOKE_HAZE: SMOKE_HAZE, START_CLEAR: START_CLEAR, MEND: MEND, MEND_AHEAD: MEND_AHEAD, MEND_LIGHT: MEND_LIGHT, MEND_AFTER: MEND_AFTER,
+        constants: { QUOTA: QUOTA, FILL: FILL, X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, DRIFT: DRIFT, ACCEL: ACCEL, HALF_W: HALF_W, HALF_H: HALF_H, BACK: BACK, FRONT: FRONT, HP: HP, DAMAGE: DAMAGE, NIGHT_DAMAGE: NIGHT_DAMAGE,
+            COOLDOWN: COOLDOWN, MISS_COOLDOWN: MISS_COOLDOWN, MISS_MAX: MISS_MAX, CHIMNEY: CHIMNEY, CHIMNEY_H: CHIMNEY_H, SMOKE_R: SMOKE_R, SMOKE_HAZE: SMOKE_HAZE, START_CLEAR: START_CLEAR, MEND: MEND, NIGHT_MEND: NIGHT_MEND, MEND_AHEAD: MEND_AHEAD, MEND_LIGHT: MEND_LIGHT, MEND_AFTER: MEND_AFTER,
             LEAD: LEAD, THROW_AT: THROW_AT, THROW_RISE: THROW_RISE, THROW_HANG: THROW_HANG, THROW_SPREAD: THROW_SPREAD, SHOWN: SHOWN, PERFECT_DZ: PERFECT_DZ, RING_SIDE: RING_SIDE, RING_GAP: RING_GAP, AHEAD: AHEAD } };
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.SleighWorld = api;

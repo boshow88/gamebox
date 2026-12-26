@@ -94,7 +94,11 @@ the bar, the same for every boss (later ones are harder to dodge, not harder hit
 Health comes back only from hearts: one after each district is delivered and after each
 beaten boss but the dragon (nine a night), floating big ahead of the sleigh with a ring
 of its own (`rest`, `run.mend`, `mendLock`). What it heals goes by the ring's grade
-(`MEND`: 20, 30, 45), a throw too early misses and the ring starts over, and left alone
+(`MEND`: 20, 30, 45). The first night is the way in, so most players should see its
+dawn: its knocks cost only `NIGHT_DAMAGE[1]` (55%) and its hearts give back
+`NIGHT_MEND[1]` (1.6) times as much, so a player mostly sets off into each district and
+boss near full health and falls only to a stretch of too many knocks, not to the
+night's wear, with the sky as busy as ever. A throw too early misses and the ring starts over, and left alone
 it keeps pace and relights. Meanwhile the sky is calm (nothing new flying, no rings),
 the ground ahead open snowfield (but the city carries on under the black sleigh, who
 fights over it), and the way on waits until the heart is taken (`onward`): after a
@@ -212,10 +216,15 @@ thin stream of icicles (`ICICLE_FIRST` a second) between and through them; a lit
 harder than the black sleigh. When that bar runs out, what it threw goes down, it
 rests `BAR_REST` and glows brighter, and its second bar fills. On the second it spits a
 steady stream of glowing
-icicles (`ICICLE_RATE` a second, fewer than before slashes came to this bar too), sends wisps one at a time, and now and then takes aim for `BEAM_AIM` (cyan brackets; frost gathers in its
+icicles (`ICICLE_RATE` a second), sends wisps one at a time (`WISP_EVERY` apart), and
+every `BEAM_EVERY` takes aim for `BEAM_AIM` (cyan brackets; frost gathers in its
 mouth and rings run down the line, quicker and tighter as it nears) and breathes a
 turning cyan beam of ice for a few seconds that swings after the sleigh, while `SHAFTS` thinner lilac
 shafts burn where they were fixed at the warning (lilac brackets) and never move.
+Its bars (`first`, `hp`) were shortened and its second bar's icicles, wisps, beams and
+slashes thinned once the first night became the way in; it still presses hardest of the
+night's bosses, and its first bar (unchanged) is the mark the second night's bosses
+must reach.
 The other bosses fight over open snow, and no birds or aircraft come during their
 fights.
 
@@ -228,18 +237,31 @@ only go at bosses, and no chimney smokes. After each boss but the last comes its
 as on the first night, over open snowfield (the beaten boss's district runs out
 behind); only once it is taken does the next fight's district begin (`onward`, with
 its banner), its boss `MEND_AFTER` seconds later. `jumpToFight` starts at a later
-fight. The planned route is the
-Frost Bird and a stronger snowman over the countryside; a gingerbread man (with little
-wings) and a stronger nutcracker regiment over the forest village; the Yule Cat
-(bounding about, knocking things over) and a Christmas tree monster over the town; a
-stronger teddy (with a rocket pack) and Krampus over the city; a stronger black sleigh
-and ice dragon at dawn downtown; and a snow queen over a field of its own (a mirror
-ice lake, an aurora). The second of each pair fights over open snowfield. Bosses still
-to be built are not on the route yet, and the stronger ones are the first night's for
-now.
+fight. It is the first night's second time round: its knocks cost full health, its
+hearts give back the usual `MEND`, and each fight's `hp` (and `first`, for a boss with
+two bars) is 1.2 times the health of the first night's boss of the same district, or
+of the same boss (`create`'s `fight`). Each of its bosses, once built or made
+stronger for it, must press at least as hard as the dragon's first bar (the casual and
+sloppy dodgers together) and hit a sleigh that never moves, parked anywhere, at least
+`STILL_FLOOR` (14) times a minute, as every first-night boss does, so standing still is
+never the answer (`STRONG` in the check; `--night2` prints the whole route against
+both). None is there yet: the gingerbread man hardly touches a sleigh that stays put,
+and the Frost Bird presses less than the dragon's first bar.
 
-The Frost Bird, a great ice bird over the countryside (`field: 'city'`, so the
-village and a few of its birds stay), is drawn and hits at `BIRD_SCALE`. In turn, with
+Each night is to end on a boss of its own over a field of its own. The planned second
+night: a bird squad (friendlier birds than the Frost Bird, in the countryside's spirit)
+and a stronger snowman over the countryside; the gingerbread man (with little wings)
+and a stronger nutcracker regiment over the forest village; the Yule Cat (bounding
+about, knocking things over) and a Christmas tree monster over the town; a stronger
+teddy (with a rocket pack) and Krampus over the city; a stronger black sleigh at dawn
+downtown; and, last, the Frost Bird made a phoenix with two bars (reborn in ice fire on
+the second). The second of each pair fights over open snowfield. A third night is to
+end on a snow queen over a field of its own (a mirror ice lake, an aurora), and a
+fourth to bring the hardest versions of the dragon, the phoenix and the snow queen.
+Bosses still to be built are not on the route yet, the stronger ones are the first
+night's for now, and the Frost Bird ends the night over open snow at dawn.
+
+The Frost Bird, a great ice bird, is drawn and hits at `BIRD_SCALE`. In turn, with
 calm spells between (`BIRD_CALM`), it flings `FANS` fans of ice feathers, each landing
 `FAN_GAP` apart along a line through where the sleigh was (flat, standing or slanted,
 never the same way twice running), or, once a little worn and never twice running,
@@ -249,7 +271,7 @@ throughout, bar the dive, ice crystals slant down to cross the band anywhere
 the first night it crosses the far sky partway through the countryside (`CAMEO` in
 `game.js`), a glimpse of what is to come.
 
-The gingerbread man, over the forest village (`field: 'city'`), hops and flutters about
+The gingerbread man, over the forest village's houses, hops and flutters about
 on little wings and, with calm spells between (`GINGER_CALM`) and never the same twice
 running, sends one of three sweets: `MINIS` little gingerbread men weaving towards the
 sleigh (`weave` hazards, swaying about a line in to around where it is); `GUMDROPS`
@@ -277,8 +299,8 @@ player: one wave at a time, judging every obstacle by when the sleigh will reach
 holding still when something is about to pass (but moving on while something aims
 at them), shooting with some timing error, and with hands that wander slowly off
 where they mean to be, as a person's do.
-An expert must clear the night on most seeds and a casual one (late reactions, shaky
-hands, looser timing) must usually fall. It also checks that there is always a way
+An expert must clear the first night on most seeds, and so must a casual one (late
+reactions, shaky hands, looser timing): it is the way in. It also checks that there is always a way
 out: for every moment of every stage and boss fight, some share of the band must
 have a path that stays clear for the next three seconds at well under top speed.
 A shot is judged against the lock from the previous step, the one on screen.
@@ -337,7 +359,7 @@ migration turned it into `reached` (`tools/sleigh/records-check.js`).
 ## Checks
 
 ```text
-node tools/sleigh/rules-check.js [--table | --bosses | --stages | --escape | --balance | --falls | --columns]
+node tools/sleigh/rules-check.js [--table | --bosses | --night2 | --stages | --escape | --balance | --falls | --columns]
 node tools/sleigh/rules-check.js --bosses --seeds=30 "--only=rival,dragon 1"
 node tools/sleigh/rules-check.js --falls --nights=48
 node tools/sleigh/records-check.js
@@ -369,14 +391,16 @@ speed, `jumpTo` and invincibility), that the band rises with the rooftops, no
 height above them is much safer (threat measured with the sleigh parked) and there is
 always a way out at human speed, that every boss can be beaten and the ice dragon
 presses hardest on its second bar (its first harder than the black sleigh but less
-than its second, the casual and sloppy dodgers taken together), and balance on six seeds: an expert bot clears the night on most, a
-casual one usually falls, sitting still never survives and gets nowhere near as far,
+than its second, the casual and sloppy dodgers taken together), and balance on six seeds: an expert bot clears the first night on most, and
+so does a casual one (it is the way in; knocks cost less and hearts give more there),
+sitting still never survives and gets nowhere near as far,
 and holding the button while dodging well delivers well under half of what timing
-does; and the second night,
-opening on its Frost Bird (its fans, dive and crystals, and falling to the
-countryside's flight), harder than the first night's snowman, then its gingerbread man
-(the little men swaying, the canes out and back to the sleigh, a gumdrop's ring leaving
-its aim clear, an expert beating him), and after each boss a heart that heals by its
+does; and the second night, its knocks at full cost,
+its gingerbread man (the little men swaying, the canes out and back to the sleigh, a
+gumdrop's ring leaving its aim clear, an expert beating him), ending on its Frost Bird
+(its fans, dive and crystals, over open snow at dawn with nothing else flying, harder
+than the first night's snowman, an expert beating it and so the night), its bosses
+made for it meeting its standard (none yet), and after each boss a heart that heals by its
 ring and holds back the next boss and its district, waiting over open snowfield with
 its ring relit if left. Boss pressure is
 compared over thirty seeds (fewer swing too much to tell close fights apart), so the

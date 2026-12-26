@@ -133,8 +133,10 @@
     // it come SHAFTS thinner shafts of ice (SHAFT_R) whose places are fixed when the
     // warning starts; they never move.
     var MOUTH = [0, 3.6, -9.8], BEAM_AIM = 1.8, BEAM_BURN = 2, BEAM_AIM_SPEED = 3.6, BEAM_BURN_SPEED = 2.9, ICICLE_HALF = 0.8, SHAFTS = 5, SHAFT_R = 0.72;
-    // Icicles a second, unhurt to nearly beaten.
-    var ICICLE_RATE = [44, 72];
+    // Icicles a second, and seconds between beams and between wisps, unhurt to nearly
+    // beaten (all thinned once the first night became the way in: the dragon still
+    // presses hardest, but most players should see its dawn).
+    var ICICLE_RATE = [28, 46], BEAM_EVERY = [9, 6], WISP_EVERY = [2.8, 1.6];
     function shaftSpots(run, b) {
         var spots = [];
         for (var tries = 0; spots.length < SHAFTS && tries < 60; tries++) {
@@ -178,7 +180,7 @@
     // SLASH_LINGER where it passed (`trail` behind the blade), so crossing the line just
     // after the blade goes by hurts too.
     var ICICLE_FIRST = [13, 21], TWISTER_HALF = 2.2, TWISTER_CLOSING = 16, TWISTER_DRIFT = 1.2, TWISTER_COMMIT = 14, TWISTER_TOP = 40;
-    var SLASH_EVERY = [[0.8, 0.56], [1.08, 0.8]], SLASH_CLOSING = 38, SLASH_LEN = 120, SLASH_W = 0.42, SLASH_NEAR = 6, SLASH_LINGER = 0.18;
+    var SLASH_EVERY = [[0.8, 0.56], [1.4, 1.05]], SLASH_CLOSING = 38, SLASH_LEN = 120, SLASH_W = 0.42, SLASH_NEAR = 6, SLASH_LINGER = 0.18;
     function slash(b, run, events) {
         var heading = Math.atan2(run.vy, run.vx), moving = Math.hypot(run.vx, run.vy) > 2, a = 0;
         for (var tries = 0; tries < 8; tries++) { a = range(b.rng, 0, Math.PI); if (!moving || Math.abs(Math.sin(a - heading)) > 0.5) break; }
@@ -504,7 +506,7 @@
         // sends wisps of ice, one at a time, that steer after the sleigh until they are
         // close, then fly straight on.
         dragon: {
-            first: 24, hp: 30, dist: 50,
+            first: 20, hp: 24, dist: 50,
             weak: [[0, -1.5, -2.2], [-7, 1.5, 0], [7, 1.5, 0], [0, 4, -6.5]],
             move: function (b, run, dt) {
                 var k = Math.min(1, 3 * dt);
@@ -524,7 +526,7 @@
                     var swing = (b.time < b.beam.fire ? BEAM_AIM_SPEED : BEAM_BURN_SPEED) * dt;
                     b.beam.x = toward(b.beam.x, clamp(run.x, -X_MAX, X_MAX), swing);
                     b.beam.y = toward(b.beam.y, clamp(run.y, lo(run), hi(run)), swing);
-                    if (b.time >= b.beam.end) { b.beam = null; b.beamAt = b.time + ramp(b, 7, 4.5); b.attackAt = b.time + 0.8; }
+                    if (b.time >= b.beam.end) { b.beam = null; b.beamAt = b.time + ramp(b, BEAM_EVERY[0], BEAM_EVERY[1]); b.attackAt = b.time + 0.8; }
                     return;
                 }
                 if (b.time >= b.beamAt) {
@@ -546,7 +548,7 @@
                     run.hazards.push({ kind: 'wisp', shape: 'sphere', x: b.x + range(b.rng, -6, 6), y: b.y + 2, z: b.z - 8, vz: run.speed - 20, r: 0.9,
                         homing: true, vx: 0, vy: 0, lat: 7.5, turn: 12, commit: 14 });
                     events.push({ type: 'throw', what: 'wisps' });
-                    b.wispAt = b.time + ramp(b, 2.0, 1.1) * range(b.rng, 0.6, 1.4);
+                    b.wispAt = b.time + ramp(b, WISP_EVERY[0], WISP_EVERY[1]) * range(b.rng, 0.6, 1.4);
                 }
             },
             // Its body while it lunges; the beam along its current line, and the shafts
@@ -602,9 +604,12 @@
     }
 
     // `bar` (a debugging aid) starts a boss with more than one bar of health on a later one.
-    function create(kind, run, rng, bar) {
-        var k = KINDS[kind], bars = k.first ? 2 : 1, now = Math.min(bars, bar || 1), hp = now < bars ? k.first : k.hp;
-        var b = { kind: kind, hp: hp, max: hp, bar: now, bars: bars, dist: k.dist, weak: k.weak, x: 0, y: 0, z: run.z + k.dist, rng: rng,
+    // `fight` (a second night's fight) may give it more health: `hp`, and `first` for a
+    // first bar.
+    function create(kind, run, rng, bar, fight) {
+        var k = KINDS[kind], f = fight || {}, first = f.first || k.first, full = f.hp || k.hp;
+        var bars = first ? 2 : 1, now = Math.min(bars, bar || 1), hp = now < bars ? first : full;
+        var b = { kind: kind, hp: hp, max: hp, full: full, bar: now, bars: bars, dist: k.dist, weak: k.weak, x: 0, y: 0, z: run.z + k.dist, rng: rng,
             time: 0, lit: -1, litAt: 0, nextLightAt: 1.2, attackAt: 2, crowAt: 4, chargeAt: 0, charge: null, target: null, lastLit: -1, aim: null, last: null,
             row: null, rails: 0, wallAt: 0, beam: null, beamAt: 7, wispAt: 4, flow: 0, tinkleAt: 0, volley: null, specialAt: 5,
             doing: null, left: 0, next: 0, nextAt: 4, slashAt: 2.5, flashAt: -9, flashSide: 1, fanWay: null, night: run.night || 1 };
@@ -616,7 +621,7 @@
     function nextBar(b) {
         if (b.bar >= b.bars) return false;
         var k = KINDS[b.kind];
-        b.bar++; b.hp = b.max = k.hp;
+        b.bar++; b.hp = b.max = b.full;
         b.charge = null; b.dist = k.dist; b.doing = null; b.left = 0; b.lit = -1; b.flow = 0;
         b.nextLightAt = b.attackAt = b.time + BAR_REST; b.wispAt = b.time + BAR_REST + 1.5; b.beamAt = b.time + BAR_REST + 4.5; b.slashAt = b.time + BAR_REST + 1;
         return true;

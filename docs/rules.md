@@ -1057,12 +1057,14 @@ screen to see them all again (untick it to skip them).
   (a tossed snowball, a sparrow) about 20, birds and icicles in the
   middle, big things (balloons, soldiers, towers, aircraft) up to about 40 — so a
   typical knock takes a little under a third. Later bosses hit no harder; they
-  are only harder to dodge.
+  are only harder to dodge. The **first night** is the way in: every knock there costs
+  only 55% of that (a typical one about a sixth of the bar).
 - A knock gives a moment of safety. At zero the night is over.
 - Health comes back only from **hearts**: one after each district's presents are all
   delivered and after each boss but the last. It flies along ahead of you, big, with a
   ring of its own: throw at it like a present, and it heals by the ring (green 20,
-  gold 30, rainbow 45). Too early misses and the ring starts again. The heart waits
+  gold 30, rainbow 45; on the first night 1.6 times as much: 32, 48, 72, so you mostly
+  set off into each district and boss near full health). Too early misses and the ring starts again. The heart waits
   for you, with the sky calm, and you only fly on (to the boss, or after a boss to the
   next district) once you have taken it.
 - Anything about to hit you gets **red corners**; things flying head-on are flagged
@@ -1097,9 +1099,9 @@ cleared while the camera looks back at Santa.
   you, fast warned lunges that swerve after you until close, thin icicles, and long
   blades of ice flying around where you were (not always right through it) —
   never while twisters are on their way. A blade's cut lingers for a moment as a bright
-  line where it passed; crossing it then still hurts. On the second, a thick stream of icicles,
+  line where it passed; crossing it then still hurts. On the second, a stream of icicles,
   wisps that home in, blades now and then, and a tracking ice beam with fixed lilac
-  shafts.
+  shafts. It is the night's hardest fight, but most players should get through it.
 
 ### Records
 
@@ -1121,20 +1123,22 @@ the way. From the pause screen the choice applies when you restart.
 *Still being built: for now only administrators and VIPs see it.*
 
 Reaching dawn opens a **second, harder night**, chosen beside the starting point (while
-paused, the choice applies when you restart). It is **all bosses**, one after another
-until dawn, each over one of the districts: no chimneys, so every present goes at a
-boss. After each beaten boss its **heart** waits for you over open snow as on the
+paused, the choice applies when you restart): the first night's second time round.
+It is **all bosses**, one after another until dawn, each over one of the districts: no
+chimneys, so every present goes at a boss. Its knocks cost full health and its hearts
+give back the usual amount, and its bosses take a fifth longer to beat. After each
+beaten boss its **heart** waits for you over open snow as on the
 first night, and only once you take it do you fly on into the next district, its boss
 a moment later. Every boss reached becomes a starting point.
 
-First comes the **Frost Bird** over the countryside: it flings fans of ice feathers
-along a line through where you are (flat, standing or slanted), now and then dives at
-you after a screech, and keeps a light rain of ice crystals falling across the sky.
 Over the forest village a winged **gingerbread man** hops about, sending little
 gingerbread men weaving towards you, gumdrops that burst into a ring of candies (the
 middle stays clear), or candy canes that swing out to both sides and back in at you.
-The second night keeps its own record and starting points. Watch the sky over the
-countryside on the first night.
+Last, over open snow at dawn, comes the **Frost Bird**: it flings fans of ice feathers
+along a line through where you are (flat, standing or slanted), now and then dives at
+you after a screech, and keeps a light rain of ice crystals falling across the sky.
+The other bosses are the first night's for now. The second night keeps its own record
+and starting points. Watch the sky over the countryside on the first night.
 
 ### Tuning
 
