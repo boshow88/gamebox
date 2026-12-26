@@ -212,7 +212,20 @@ at `RIVAL_SCALE`, races over the city, its towers and smoke still standing
 warning and either fires a stream of presents, each at where the sleigh is as
 it leaves, or, less often, charges back along the route at `CHARGE_SPEED`, quick
 but warned; a few birds still come (`BOSS_BIRDS` times rarer than in flight) but no
-aircraft. The ice dragon at dawn, the hardest, has two bars of health (`first`, then
+aircraft. After downtown's flight the mech snowman (`mechSnowman`) fights over open
+ground, the snowman's three balls in riveted steel with a cyan visor, an antenna, piston
+arms ending in cannons and a jet below, hovering `MECH_HOVER` under the band so its
+body stands across the band at downtown's height, swaying side to side. It takes turns
+(calm spells between) between a grid barrage, steel snowballs (`ironball`, a steel
+ball with a glowing cyan band) of `GRID_R` on every other point of a `GRID_NX` ×
+`GRID_NY` checkerboard spanning the band, its outermost rows and columns astride the
+band's edges (so the edges are no haven), then `GRID_GAP` later on the points the last
+left empty (two waves, three once hurt), so the way through is to step across to a
+neighbouring point as each comes; and a sweeping column, steel snowballs `SWEEP_STEP`
+apart up the whole band and past it (`SWEEP_R`, too close to slip between) sliding
+across at `SWEEP_SPEED` (`glide`) as they close in, to end up where they were aimed
+(`end`), anywhere in the band (once hurt, two from either side ending at least 14
+apart). The ice dragon at dawn, the hardest, has two bars of health (`first`, then
 `hp`; the boss bar shows the one to come as a thin cyan line). On both it throws wing
 slashes, one at a time rather than in volleys (`SLASH_EVERY`, more often on the
 first): each a glowing blade of ice (`SLASH_W` either side of its line) flashed from a
@@ -275,9 +288,8 @@ boss; the last (`final`) has no districts, only its fights, each in its arena:
 
 A boss still being built has another standing in for it under its name ("(in the
 works)" beside it), and only a `preview` run meets it (administrators and VIPs:
-`insider` on the page); anyone else's route skips it (`routeOf`), so the first night is
-played as before, the dragon straight after downtown's boss. The mech snowman, the
-second night's bird squad, Yule Cat, mech soldiers and mech birds, the whole third
+`insider` on the page); anyone else's route skips it (`routeOf`). The first night is
+all built; the second night's bird squad, Yule Cat, mech soldiers and mech birds, the whole third
 night and the final night are stand-ins for now; the canyon, palace and North Pole are
 open snow until built. Later nights' bosses take longer to beat: the second's 1.2
 times the health of the first night's boss in the same place, the third's 1.4 times.
@@ -437,7 +449,8 @@ the other records, so it syncs across devices and merges by the higher). The res
 name where the night ended and only what it did for the first time: a boss beaten, a
 starting point unlocked (`firsts`), achievements earned and nights opened. The start,
 results and pause screens offer every point reached so far as a stepper (‹ name ›, or
-←/→ on a keyboard) over a row of dots, round for districts and diamonds for bosses,
+←/→ on a keyboard) over a row of dots, round for districts, diamonds for bosses and stars for the
+great bosses (and the final night's last, `ACH_BEATS`; gold once reached),
 the reached ones brighter; the choice is remembered in the game's prefs (`start` to
 `start4`). While paused it applies to the next restart, and the pause panel carries a
 Restart button for it. A boss start jumps straight to its fight.
@@ -489,7 +502,9 @@ openings and its grid running past the band, the teddy's aimed blocks, the
 nutcracker's two openings a row, its gaps varying across the band yet
 within reach of each other at uneven intervals, soldiers too close to slip between, the black sleigh
 over the city with a few birds but no aircraft and its warned streams of presents, the
-teddy's wall coming alone, the dragon's two bars, its slashes flying around where the sleigh was rather than at it, one at a time and too long to see the ends of, never sharing the way with its twisters, its twisters standing on the ground, its twisters and lunge
+teddy's wall coming alone, the mech snowman hovering across the band with its
+checkerboard waves on alternate cells and its sweeping columns ending where aimed (two
+apart once hurt), the dragon's two bars, its slashes flying around where the sleigh was rather than at it, one at a time and too long to see the ends of, never sharing the way with its twisters, its twisters standing on the ground, its twisters and lunge
 steering only a little and only until close, its beam swinging after the sleigh,
 throwers clinging to pines, spires, towers and masts,
 weak points, a beaten boss's attacks vanishing, rings timed the same at every stage

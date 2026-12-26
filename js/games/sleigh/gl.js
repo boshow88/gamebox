@@ -127,7 +127,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             snowball: upload(M.snowball()), coal: upload(M.coal()), icicle: upload(M.icicle()), soldier: upload(M.soldier()), heart: upload(M.heart()),
             wing: upload(M.dragonWing()), birdWing: upload(M.birdWing()), feather: upload(M.iceFeather()), crystal: upload(M.iceCrystal()), curtainSheet: upload(M.sheet('#bff6ff')), curtainEdge: upload(M.sheet('#ffffff')),
             cuteWing: upload(M.cuteWing()), gingerling: upload(M.gingerling()), cane: upload(M.candyCane()), gumdrops: M.gumdrops().map(upload), candies: M.candies().map(upload), weakOn: upload(M.weakPoint('#ffd54a', 1)), weakOff: upload(M.weakPoint('#3a3f55', 0.2)),
-            eye: upload(M.weakPoint('#ff2a2a', 1)), blocks: M.blocks().map(upload), aimedBlock: upload(M.aimedBlock()),
+            eye: upload(M.weakPoint('#ff2a2a', 1)), blocks: M.blocks().map(upload), aimedBlock: upload(M.aimedBlock()), ironball: upload(M.ironball()),
         };
         Object.keys(birds).forEach(k => { up[k] = { base: birds[k].base, body: upload(birds[k].body), wing: upload(birds[k].wing) }; });
         const bosses = M.bosses();
@@ -213,6 +213,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             else if (h.kind === 'candy') draw(up.candies[h.tint || 0], model([h.x, h.y, h.z], h.spin + time * 6, 0, time * 4, h.r / 0.5));
             else if (h.kind === 'cane') draw(up.cane, model([h.x, h.y, h.z], 0, 0, h.turn, h.len));
             else if (h.kind === 'crystal') draw(up.crystal, model([h.x, h.y, h.z], h.spin + time * 3, time * 2, 0, 1.1));
+            else if (h.kind === 'ironball') draw(up.ironball, model([h.x, h.y, h.z], h.spin + time * 2.2, 0, 0, h.r));
             else if (h.kind === 'coal') draw(up.coal, model([h.x, h.y, h.z], h.spin + time * 4, time * 3, 0, h.r));
             else if (h.kind === 'icicle') draw(up.icicle, model([h.x, h.y, h.z], 0, 0, time * 2, [h.hx / 0.5, h.hy / 0.5, 1]));
             else if (h.kind === 'soldier') draw(up.soldier, model([h.x, 0, h.z], 0, 0, Math.sin(time * 6 + h.x) * 0.03, [1, h.h / 20, 1]));

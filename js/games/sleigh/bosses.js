@@ -142,6 +142,31 @@
             run.hazards.push({ kind: 'rail', shape: 'box', x: 0, y: y, z: b.z - 6, vz: run.speed - 18, hx: RAIL_BLOCKS * RAIL_HALF, hy: RAIL_HALF, hz: RAIL_HALF, seed: Math.floor(b.rng() * 1e6) });
         });
     }
+    // The mech snowman hovers MECH_HOVER below the band's floor, so its body stands across
+    // the band at any height. Its grid barrage: steel snowballs (GRID_R) on every other
+    // point of a GRID_NX × GRID_NY checkerboard spanning the band, its outermost rows and
+    // columns astride the band's edges (so the edges are no haven), closing at
+    // GRID_CLOSING, wave after wave GRID_GAP apart, each on the other points. Its sweeping
+    // column: steel snowballs SWEEP_STEP apart up the whole band and past it (SWEEP_R, too
+    // close to slip between), sliding across at SWEEP_SPEED as they close at
+    // SWEEP_CLOSING, so they end up where they are aimed (`end`), anywhere across the band.
+    var MECH_HOVER = 9, GRID_NX = 6, GRID_NY = 4, GRID_R = 3.4, GRID_CLOSING = 22, GRID_GAP = 0.9;
+    var SWEEP_R = 1.5, SWEEP_STEP = 2.9, SWEEP_SPEED = 10, SWEEP_CLOSING = 18;
+    function grid(run, b, parity) {
+        var w = 2 * X_MAX / (GRID_NX - 1), h = (hi(run) - lo(run)) / (GRID_NY - 1);
+        for (var i = 0; i < GRID_NX; i++) for (var j = 0; j < GRID_NY; j++) {
+            if ((i + j) % 2 !== parity) continue;
+            var ball = projectile(b, 'ironball', -X_MAX + w * i, lo(run) + h * j, b.z - 6, run.speed - GRID_CLOSING, GRID_R);
+            ball.cell = [i, j];
+            run.hazards.push(ball);
+        }
+    }
+    function sweep(run, b, dir, end) {
+        var t = (b.z - 6 - run.z) / SWEEP_CLOSING, x = end - dir * SWEEP_SPEED * t, id = Math.floor(b.rng() * 1e9);
+        for (var y = lo(run) - SWEEP_R; y <= hi(run) + SWEEP_R + 1e-9; y += SWEEP_STEP) {
+            run.hazards.push({ kind: 'ironball', shape: 'sphere', x: x, y: y, z: b.z - 6, vz: run.speed - SWEEP_CLOSING, r: SWEEP_R, glide: true, vx: dir * SWEEP_SPEED, vy: 0, end: end, column: id, spin: b.rng() * 6 });
+        }
+    }
     function projectile(b, kind, x, y, z, vz, size) {
         if (kind === 'icicle') return { kind: kind, shape: 'box', x: x, y: y, z: z, vz: vz, hx: ICICLE_HALF, hy: ICICLE_HALF, hz: 2.4 };
         return { kind: kind, shape: 'sphere', x: x, y: y, z: z, vz: vz, r: size, spin: b.rng() * 6 };
@@ -409,6 +434,42 @@
                 balls.forEach(function (p) { run.hazards.push(projectile(b, 'snowball', p.x, p.y, b.z - 8, run.speed - 24, p.r)); });
                 events.push({ type: 'throw', what: 'snowballs' });
                 b.attackAt = b.time + ramp(b, 1.8, 1.3);
+            },
+        },
+        // After downtown: a mech snowman, three riveted steel balls hovering on jets
+        // (MECH_HOVER) and swaying side to side. It takes turns between its grid barrage
+        // (two waves, three once hurt, each on the cells the last left empty, so the way
+        // through is to step across to a neighbouring cell as each comes) and its sweeping
+        // column (once hurt, two at once from either side, ending well apart), with calm
+        // spells between.
+        mechSnowman: {
+            hp: 20, dist: 55,
+            weak: [[-8.4, 16.4, -3.3], [8.4, 16.4, -3.3], [0, 22.8, -3.5], [0, 12.4, -4.9]],
+            move: function (b, run) { b.x = 6 * Math.sin(b.time * 0.4); b.y = lo(run) - MECH_HOVER + 0.8 * Math.sin(b.time * 1.3); },
+            step: function (b, run, dt, events) {
+                var hurt = b.hp <= b.max / 2;
+                if (b.wave) {
+                    if (b.time < b.wave.next) return;
+                    grid(run, b, b.wave.parity);
+                    events.push({ type: 'throw', what: 'grid' });
+                    b.wave.parity = 1 - b.wave.parity; b.wave.next = b.time + GRID_GAP;
+                    if (!--b.wave.left) { b.wave = null; b.attackAt = b.time + ramp(b, 1.8, 1.3); }
+                    return;
+                }
+                if (b.time < b.attackAt) return;
+                var pick = b.last === 'grid' ? 'sweep' : b.last === 'sweep' ? 'grid' : b.rng() < 0.5 ? 'grid' : 'sweep';
+                b.last = pick;
+                if (pick === 'grid') { b.wave = { parity: b.rng() < 0.5 ? 0 : 1, left: hurt ? 3 : 2, next: b.time }; return; }
+                var dir = b.rng() < 0.5 ? -1 : 1, end = range(b.rng, -X_MAX, X_MAX);
+                sweep(run, b, dir, end);
+                if (hurt) {
+                    var other = end;
+                    for (var k = 0; k < 20 && Math.abs(other - end) < 14; k++) other = range(b.rng, -X_MAX, X_MAX);
+                    if (Math.abs(other - end) < 14) other = end > 0 ? end - 14 : end + 14;
+                    sweep(run, b, -dir, other);
+                }
+                events.push({ type: 'throw', what: 'sweep' });
+                b.attackAt = b.time + ramp(b, 2, 1.5);
             },
         },
         // Stage 2: the captain drums while rows of giant nutcracker soldiers march down the
@@ -745,6 +806,7 @@
             RINGS: RINGS, RING_EVERY: RING_EVERY, RING_R0: RING_R0, RING_STEP: RING_STEP, RING_W: RING_W, RING_OPEN: RING_OPEN, RING_CLOSING: RING_CLOSING,
             CURTAIN_WAVES: CURTAIN_WAVES, CURTAIN_EVERY: CURTAIN_EVERY, CURTAIN_GAP: CURTAIN_GAP, CURTAIN_DRIFT: CURTAIN_DRIFT, CURTAIN_CLOSING: CURTAIN_CLOSING, CURTAIN_SPAN: CURTAIN_SPAN,
             RAIN_RATE: RAIN_RATE, RAIN_CLOSING: RAIN_CLOSING, CRYSTAL_R: CRYSTAL_R,
+            MECH_HOVER: MECH_HOVER, GRID_NX: GRID_NX, GRID_NY: GRID_NY, GRID_R: GRID_R, GRID_CLOSING: GRID_CLOSING, GRID_GAP: GRID_GAP, SWEEP_R: SWEEP_R, SWEEP_STEP: SWEEP_STEP, SWEEP_SPEED: SWEEP_SPEED, SWEEP_CLOSING: SWEEP_CLOSING,
             LATTICE_X: LATTICE_X, LATTICE_Y: LATTICE_Y, LATTICE_HALF: LATTICE_HALF, LATTICE_NX: LATTICE_NX, LATTICE_NY: LATTICE_NY, OPENINGS: OPENINGS.length } };
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.SleighBosses = api;

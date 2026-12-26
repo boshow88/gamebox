@@ -1097,6 +1097,12 @@ cleared while the camera looks back at Santa.
   blocks, and block towers followed by two rails.
 - **The Black Sleigh**: races over the city throwing coal and crows, fires streams of
   presents at you, and now and then charges back at you after a warning.
+- **Mech Snowman** (after downtown): a riveted steel snowman hovering on a jet. It takes
+  turns between a **grid barrage**, steel snowballs on every other square of a
+  checkerboard across the sky and then on the others (step across to a neighbouring
+  square as each wave comes), and a **sweeping column** of them from top to bottom
+  sliding sideways as it comes (be away from where it will end up); hurt, it fires
+  three waves and two columns at once from either side.
 - **Ice Dragon** (two bars of health): on the first, ice twisters set down where you
   are, fast warned lunges that swerve after you until close, thin icicles, and long
   blades of ice flying around where you were (not always right through it) —

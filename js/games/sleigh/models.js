@@ -368,6 +368,14 @@
     }
 
     // ---------------- Boss attacks ----------------
+    // The mech snowman's steel snowballs (radius 1): brushed steel with a glowing cyan
+    // band round the middle and rivets, so they read as its and show up at dawn.
+    function ironball() {
+        const m = new Mesh().sphere(0, 0, 0, 1, '#8f99a8', 0.2, null, null, 14, 10);
+        m.cone(0, -0.11, 0, 1.02, 0.11, 16, '#5ff2ff', 0.9, 1.02);
+        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; m.sphere(Math.cos(a) * 0.72, 0.68, Math.sin(a) * 0.72, 0.08, '#4a5262', 0.1, null, null, 4, 3); }
+        return m;
+    }
     // The snowman's snowballs: packed snow, a little lumpy (never past their collision
     // radius), with a few glints of ice.
     function snowball() {
@@ -612,6 +620,34 @@
             m.sphere(s * 8, 17, -1.4, 1.0, '#c8333b', 0.2, [1, 1.1, 0.85], null, 12, 8);
             m.sphere(s * 7.15, 17, -1.25, 0.72, cream, 0.25, [0.45, 1, 1], null, 10, 6);
             m.sphere(s * 8.35, 17.85, -1.55, 0.42, '#c8333b', 0.2, null, null, 8, 6);
+        });
+        return m;
+    }
+    // The mech snowman: the snowman's three balls in riveted steel, banded at the middle,
+    // hovering on a jet (its flame below), a glowing cyan visor across its face and an
+    // antenna with a red light on a domed cap, glowing lights for buttons, piston arms
+    // ending in cannons (cyan muzzles). Its weak points: the cannons, the visor, the
+    // reactor glowing on its chest.
+    function mechSnowmanBoss() {
+        const m = new Mesh(), steel = ['#8a94a3', '#97a1af', '#a7b0bd'], dark = '#4a5262', cyan = '#5ff2ff';
+        [[6, 6], [15, 4.6], [21.8, 3.3]].forEach(([y, r], i) => {
+            m.sphere(0, y, 0, r, steel[i], 0.12, null, null, 24, 16);
+            m.cone(0, y - 0.3, 0, r * 1.01, y + 0.3, 24, dark, 0.1, r * 1.01);
+            for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; m.sphere(Math.cos(a) * r * 1.02, y + 0.5, Math.sin(a) * r * 1.02, 0.14, '#5d6675', 0.1, null, null, 5, 4); }
+        });
+        // The jet: a nozzle under the base and its flame.
+        m.cone(0, -0.6, 0, 2.6, 0.8, 18, dark, 0.1, 3.6).cone(0, -3.8, 0, 0.3, -0.6, 14, '#9ff4ff', 1, 2.2);
+        // Visor, cap and antenna.
+        m.box(-2.3, 22.3, -3.45, 2.3, 23.4, -2.1, cyan, 1);
+        m.cone(0, 24.4, 0, 2.7, 25.5, 18, '#5d6675', 0.1, 1.5).bar([0, 25.4, 0], [0, 28.2, 0], 0.12, dark).sphere(0, 28.4, 0, 0.35, '#ff4a4a', 1, null, null, 8, 6);
+        // Mouth grille and button lights.
+        for (let i = -2; i <= 2; i++) m.box(i * 0.45 - 0.12, 20.3, -3.25, i * 0.45 + 0.12, 21.0, -2.9, dark, 0.1);
+        [16.6, 14.6].forEach(y => m.sphere(0, y, -Math.sqrt(4.6 * 4.6 - (y - 15) * (y - 15)) - 0.05, 0.42, cyan, 0.9, null, null, 8, 6));
+        m.sphere(0, 12.4, -4.45, 0.95, '#ff9a3c', 0.9, [1, 1, 0.45], null, 12, 8);
+        // Piston arms and cannons.
+        [-1, 1].forEach(s => {
+            m.bar([s * 4.2, 16.2, 0], [s * 7.7, 16.4, -1.2], 0.45, '#6b7482').bar([s * 5.4, 16.3, -0.5], [s * 6.6, 16.35, -0.9], 0.62, dark);
+            m.tube(s * 8.4, 16.4, -3.2, -0.6, 0.95, 0.85, 14, '#3e4553', 0.1).tube(s * 8.4, 16.4, -3.35, -3.15, 1.0, 1.0, 14, cyan, 0.85);
         });
         return m;
     }
@@ -991,9 +1027,10 @@
         birds: () => Object.fromEntries(Object.entries(BIRDS).map(([k, b]) => [k, { base: b.base, body: b.body(), wing: b.wing() }])),
         plane, jet, balloon, blimp, snowball, coal, icicle, wisp, beam, ring, twister, slash, personBody, personArm, PERSON_SHOULDER, ledge, heart, stack, soldier: () => nutcracker(new Mesh(), 0, false),
         blocks: () => TOYS.map(toyBlock), aimedBlock,
-        bosses: () => ({ snowman: snowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss(), icebird: iceBird(), gingerbread: gingerBoss() }),
+        ironball,
+        bosses: () => ({ snowman: snowmanBoss(), mechSnowman: mechSnowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss(), icebird: iceBird(), gingerbread: gingerBoss() }),
         dragonWing, birdWing, iceFeather, iceCrystal, flameRing, curtain, CURTAIN_STEP, sheet, cuteWing, gingerling, candyCane, gumdrops: () => SWEETS.map(gumdrop), candies: () => SWEETS.map(candy), weakPoint, SNOW,
-        debris: { snowman: ['#f4f7fc', '#e1e8f2', '#1d1d1d', '#ff8a2f', '#d8343c'], nutcracker: ['#d83a3a', '#f2ede0', '#e3be6a', '#1a1a1e'],
+        debris: { snowman: ['#f4f7fc', '#e1e8f2', '#1d1d1d', '#ff8a2f', '#d8343c'], mechSnowman: ['#8a94a3', '#a7b0bd', '#4a5262', '#5ff2ff', '#ff9a3c'], nutcracker: ['#d83a3a', '#f2ede0', '#e3be6a', '#1a1a1e'],
             bear: ['#a8703f', '#ecd3a8', '#e3be6a', '#d8343c'], dragon: ['#bfe1f0', '#9fcbe2', '#6ee7ff', '#e6f6fc', '#8fe8ff'], rival: ['#24222e', '#8a63ff', '#2b2420', '#ff3030'], icebird: ['#a9d8f0', '#f4fbff', '#8fe8ff', '#b9a3ff', '#ffd36e'], gingerbread: ['#b8743c', '#fffaf2', '#e0473f', '#4cb86a'] },
     };
 })();

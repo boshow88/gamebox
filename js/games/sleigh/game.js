@@ -834,6 +834,8 @@
     // Each boss arrives with its own call.
     const BOSS_CALLS = {
         snowman() { brass([98, 147], 0.07, 0.8); kick(70, 0.2, 0.5); [320, 640].forEach(ms => later(ms, () => A.tone(131, 0.28, { type: 'sawtooth', slideTo: 104, volume: 0.07, filter: { type: 'lowpass', freq: 700 } }))); whoosh(0.06, 300, 1200, 1.2); },
+        // Servos whining up, a few beeps, the jet roaring.
+        mechSnowman() { A.tone(180, 0.7, { type: 'square', slideTo: 420, volume: 0.035, filter: { type: 'lowpass', freq: 1300 } }); A.noise(1, { volume: 0.07, attack: 0.25, filter: { type: 'bandpass', freq: 380, to: 1300 } }); kick(60, 0.2, 0.6); later(420, () => arpeggio([880, 660, 1175], 90, 0.04, 'square')); },
         nutcracker() { for (let i = 0; i < 10; i++) later(i * 45, () => snare(0.02 + i * 0.006)); later(480, () => { brass([196, 294], 0.08, 0.5); kick(80, 0.2); }); later(760, () => brass([262, 392], 0.08, 0.6)); },
         bear() { for (let i = 0; i < 8; i++) later(i * (95 - i * 7), () => clack(0.06)); later(560, () => [1046, 784, 880, 659, 698].forEach((f, i) => later(i * 130, () => bell(f, 0.06, 0.35)))); },
         rival() { jingle(0.05); later(150, () => jingle(0.05)); A.tone(65, 0.9, { type: 'sawtooth', slideTo: 98, detune: 20, volume: 0.09, filter: { type: 'lowpass', freq: 500, to: 1200 } }); later(350, () => brass([110, 131, 165], 0.06, 0.9)); },
@@ -845,6 +847,10 @@
     const THROWS = {
         snowballs() { whoosh(0.09, 250, 900, 0.45); kick(90, 0.12, 0.3); },
         snowball() { whoosh(0.035, 500, 1500, 0.22); },
+        // The mech snowman's grid barrage: a cannon thump and a clank; its sweeping
+        // column: a rising mechanical whirr.
+        grid() { kick(70, 0.14, 0.25); A.tone(320, 0.14, { type: 'square', slideTo: 160, volume: 0.04 }); A.noise(0.18, { volume: 0.05, filter: { type: 'bandpass', freq: 900 } }); },
+        sweep() { A.tone(170, 0.9, { type: 'sawtooth', slideTo: 340, volume: 0.04, filter: { type: 'lowpass', freq: 900 } }); whoosh(0.06, 300, 1500, 0.8); },
         row() { kick(78, 0.16); later(110, () => snare(0.07)); later(220, () => snare(0.05)); },
         aimed() { A.tone(540, 0.09, { type: 'triangle', slideTo: 260, volume: 0.07 }); clack(0.05); },
         blocks() { for (let i = 0; i < 6; i++) later(Math.random() * 240, () => clack(0.05)); },
@@ -1426,7 +1432,8 @@
         prev.setAttribute('aria-label', t('sleighFromPrev')); next.setAttribute('aria-label', t('sleighFromNext'));
         dom.from.querySelector('.sleigh-from-dots').replaceChildren(...open().map(i => {
             const dot = document.createElement('i');
-            dot.className = (points()[i].boss ? 'boss' : '') + (i <= max ? ' open' : '') + (i === from ? ' on' : '');
+            const p = points()[i];
+            dot.className = (p.boss ? (ACH_BEATS[p.name] ? 'great' : 'boss') : '') + (i <= max ? ' open' : '') + (i === from ? ' on' : '');
             return dot;
         }));
     }

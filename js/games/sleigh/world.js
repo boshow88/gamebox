@@ -56,7 +56,7 @@
     // typical one a little under a third of the bar (as if it held three and a half);
     // later bosses hit no harder, they are only harder to dodge.
     var HP = 100, DAMAGE = { tossed: 20, sparrow: 22, crystal: 22, candy: 22, crow: 25, coal: 25, present: 25, feather: 25, gingerling: 25, icicle: 27, wisp: 27, goose: 27, slash: 27, cane: 27, flamering: 27, curtain: 30, gumdrop: 30,
-        owl: 30, block: 30, snowball: 33, stack: 33, rail: 33, soldier: 33, twister: 33, balloon: 33, roof: 33, dragon: 35, plane: 38, blimp: 40, pillar: 40, rival: 40, jet: 43 };
+        owl: 30, block: 30, ironball: 30, snowball: 33, stack: 33, rail: 33, soldier: 33, twister: 33, balloon: 33, roof: 33, dragon: 35, plane: 38, blimp: 40, pillar: 40, rival: 40, jet: 43 };
     function damageOf(kind, thing) { return thing && thing.thrown ? DAMAGE.tossed : DAMAGE[kind] || 30; }
     // Smoke clouds the view for SMOKE_HAZE seconds after the sleigh leaves it.
     var CHIMNEY = 0.55, CHIMNEY_H = 1.4, SMOKE_R = 1.2, SMOKE_HAZE = 1.1;
@@ -110,7 +110,7 @@
     var NIGHTS = {
         1: { mood: 'clear', route: [
             { name: 'snowman', boss: 'snowman', stage: 0 }, { name: 'nutcracker', boss: 'nutcracker', stage: 1 }, { name: 'bear', boss: 'bear', stage: 2 },
-            { name: 'rival', boss: 'rival', stage: 3, over: true }, { name: 'mechSnowman', boss: 'snowman', stage: 4, hp: 20, wip: true },
+            { name: 'rival', boss: 'rival', stage: 3, over: true }, { name: 'mechSnowman', boss: 'mechSnowman', stage: 4 },
             { name: 'dragon', boss: 'dragon', stage: 4, arena: 'lake' }] },
         2: { mood: 'blizzard', route: [
             { name: 'birds', boss: 'snowman', stage: 0, over: true, hp: 19, wip: true }, { name: 'gingerbread', boss: 'gingerbread', stage: 1, hp: 29 },
@@ -782,10 +782,11 @@
         run.buildings = []; run.pillars = []; run.decor = []; run.throwers = []; run.hazards = []; run.lock = null; run.mend = null; run.wasOpen = false;
         run.built = run.z + 20; run.nextGate = run.z + run.speed * START_CLEAR + 2; run.ringAt = run.time + 3;
     }
-    // Which of its district's fights this is (0 for the first after the district).
+    // Which of its place's fights this is (0 for the first after the district, or the
+    // first in an arena).
     function inStage(run) {
-        var n = 0;
-        for (var i = run.fight - 1; i >= 0 && run.route[i].stage === run.stage; i--) n++;
+        var n = 0, here = run.route[run.fight];
+        for (var i = run.fight - 1; i >= 0 && run.route[i].stage === run.stage && (run.route[i].arena || null) === (here.arena || null); i--) n++;
         return n;
     }
     // Off to an arena: a whiteout starts at once (`arena` event); at its height the world
