@@ -180,24 +180,28 @@ under the marks) while the sleigh is in it and for `SMOKE_HAZE` after. A beaten 
 sleigh for `SHOWN` seconds while the camera looks back at Santa, and the stretch it
 flies meanwhile and a little beyond is cleared of towers, masts, smoke and throwers
 (`clearAhead`), so nothing lies in wait when the view comes back. Each boss has its own
-attacks: the snowman heaves snowballs of all sizes (one at the sleigh once it is
-hurt); the nutcracker sends rows of soldiers shoulder to shoulder, taller than the
-band, at uneven intervals, each with two openings `OPENING` across anywhere along it
-(a soldier at least between them, the ones between spread evenly), each row's first
-gap no further from the last row's first (while that row is still coming) than
-`SIDESTEP` covers in the time between them, and its second near the last row's second
-when it can be; the wind-up teddy
+attacks: the snowman heaves six snowballs of all sizes at a time (one at the sleigh
+once it is hurt); the nutcracker sends rows of soldiers shoulder to shoulder, taller
+than the band, at uneven intervals, each with two openings `OPENING` across anywhere
+along it (at least one soldier between them, all `SOLDIER_STEP` apart: the second
+opening shifts up to half a step to fit them), each row's first gap no further from
+the last row's first (while that row is still coming) than `SIDESTEP` covers in the
+time between them, and its second near the last row's second when it can be; the
+wind-up teddy
 never repeats a trick twice in a row: aimed blocks (its eyes glow and red brackets
 close in on the flight mark, then block after block flies at where the sleigh is as
-each is thrown), a scatter of blocks, and block columns followed by two rails of blocks
-right across the band (`RAILS_AFTER`). A wall of separate blocks with three 2×2
-openings is kept for a stronger teddy (only a bear given `walls` throws it; the first
-night's does not): its grid runs a block past the band on every side, half a block off
-centre, so the band's edge falls inside a block rather than along the outside of the
-last row or column, and its openings never touch and stay clear of the band's edges
-(`WALL_EDGE`); since it hides much of the view and pins the way through, it comes
-alone: it waits until what came before will be past the sleigh `WALL_CALM` before it
-gets there, and nothing more is thrown until it has; the black sleigh, drawn and hitting
+each is thrown, slower than its other throws, `AIMED_CLOSING`; dark, with a glowing red
+and gold target on every face, turned face-on, so they stand apart from the bright toy
+blocks), a scatter of blocks, and block columns followed by two rails of blocks right
+across the band (`RAILS_AFTER`). Columns and rails stand on a grid of whole blocks
+whose outermost columns and rows sit astride the band's edges, half in and half out,
+so one at an edge never looks like it leaves room beyond it; columns are whole blocks
+tall and rails whole blocks long. A wall of separate blocks with three 2×2 openings
+that never touch and never sit at the band's edge is kept for a stronger teddy (only
+a bear given `walls` throws it; the first night's does not); since it hides much of the
+view and pins the way through, it comes alone: it waits until what came before will be
+past the sleigh `WALL_CALM` before it gets there, and nothing more is thrown until it
+has; the black sleigh, drawn and hitting
 at `RIVAL_SCALE`, races over the city, its towers and smoke still standing
 (`field: 'city'`), throws coal in small handfuls several times a second (closing at
 `COAL_CLOSING`, slower than other volleys since it flies closer, at `RIVAL_DIST`), releases crows, and every few seconds lines up with a
@@ -220,8 +224,8 @@ first bar slashes never share the way with twisters: they come only in the calm 
 (`CALM`) after the last twister has passed or the lunge is back, and a twister waits
 for the last blade. On the first bar it takes turns (never two lunges
 running) between ice twisters (`TWISTER_HALF` across, from the ground to far above the
-band, `TWISTER_TOP`, so their tops stay out of view; a few in a row, each set down near
-the sleigh and drifting after it at up to `TWISTER_DRIFT` until `TWISTER_COMMIT` away)
+band, `TWISTER_TOP`, so their tops stay out of view; a couple in a row, each set down
+near where the sleigh is and coming straight on)
 and a lunge (a warning with its
 wings folded, then a rush at `LUNGE_SPEED`, faster than the black sleigh's charge,
 steering after the sleigh at up to `LUNGE_TURN` until `LUNGE_COMMIT` away), with a
@@ -234,13 +238,16 @@ every `BEAM_EVERY` takes aim for `BEAM_AIM` (cyan brackets; frost gathers in its
 mouth and rings run down the line, quicker and tighter as it nears) and breathes a
 turning cyan beam of ice for a few seconds that swings after the sleigh, while `SHAFTS` thinner lilac
 shafts burn where they were fixed at the warning (lilac brackets) and never move.
-The first night's bosses rise gently rather than steeply: the snowman throws a snowball
-fewer a volley, a little less often; the nutcracker's rows leave two wider openings;
-the teddy throws fewer, smaller aimed blocks, picks that trick less often and throws no
-wall; the black sleigh's handfuls of coal are smaller; the dragon's first bar has a
-thinner stream of icicles, rarer slashes and fewer, slower-drifting twisters, and its
-second thinner icicles, rarer wisps, beams and slashes, four fixed shafts and a beam
-that swings after the sleigh more slowly. The dragon still presses hardest of the
+The first night's bosses rise gently rather than steeply: the snowman throws fewer
+snowballs (if some bigger), a little less often; the nutcracker's rows leave two wider
+openings; the teddy throws fewer, smaller, slower aimed blocks, picks that trick less
+often and throws no wall; the black sleigh's handfuls of coal are small; the dragon's
+first bar has a thin stream of icicles, rarer slashes, longer calm spells, twisters
+that come straight on and a slightly slower lunge that turns after the sleigh more
+slowly, and its second thinner icicles, rarer wisps, beams and slashes, four fixed
+shafts and a beam that swings after the sleigh more slowly. Its districts' flying
+things come `FLIGHT_EASE` times further apart than listed, with as many fewer snowball
+throwers. The dragon still presses hardest of the
 night's bosses; the mark the second night's bosses must reach is its first bar as it
 was before this easing (`NIGHT2_MARK` in the check).
 The other bosses fight over open snow, and no birds or aircraft come during their

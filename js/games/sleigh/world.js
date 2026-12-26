@@ -25,9 +25,9 @@
  * is on its lit weak point instead.
  *
  * Everything that moves comes straight down the route (birds, planes, boss attacks) or
- * hangs still; nothing slides sideways or up and down, except the ice dragon's wisps and
- * twisters, which steer after the sleigh until they are close (`homing`, twisters only
- * across), and tossed snowballs, which rise and hang in place. Flying things spread over the
+ * hangs still; nothing slides sideways or up and down, except the ice dragon's wisps,
+ * which steer after the sleigh until they are close (`homing`; with `level`, across
+ * only, which nothing throws at present), and tossed snowballs, which rise and hang in place. Flying things spread over the
  * whole band, leaning toward the top where no rooftop threatens, so no height is a
  * haven. Smoking chimneys get no ring, and flying through their smoke column clouds the
  * view for a moment (`haze`) without costing health.
@@ -76,6 +76,9 @@
     // their mix, trees, pillar groups, how often each obstacle appears ([min, max]
     // seconds) and smoking chimneys.
     // The village has nothing tall to weave around, so it has the most birds of all.
+    // Flying things come FLIGHT_EASE times further apart than listed, and snowball
+    // throwers that many times rarer.
+    var FLIGHT_EASE = 1.12;
     var STAGES = [
         { id: 'country', speed: 18, aimed: 0.08, lift: 0, houses: 4, mix: [['cottage', 1]], trees: 7, smoke: 0,
             hazards: { sparrows: [0.35, 0.55], owl: [0.75, 1.15], geese: [1.1, 1.6], murmuration: [3.5, 5], skein: [4.5, 6.5] } },
@@ -198,7 +201,7 @@
     // middle of the route.
     function placeThrower(run, stage, b, post) {
         var r = run.rng;
-        if (!stage.throwers || run.night === 2 || r() >= stage.throwers) return;
+        if (!stage.throwers || run.night === 2 || r() >= stage.throwers / FLIGHT_EASE) return;
         var t = { coat: Math.floor(r() * 4), thrown: false, at: 0, ledge: false, cling: false, hold: 1, post: post || null };
         if (post) {
             var side = post.x > 0 ? -1 : 1, low = band(run)[0];
@@ -389,7 +392,7 @@
         var stage = STAGES[run.stage], r = run.rng;
         run.phase = 'travel'; run.phaseTime = 0; run.fill = 0; run.beaten = false; run.bossAt = Infinity;
         run.spawnAt = {};
-        Object.keys(stage.hazards).forEach(function (k) { run.spawnAt[k] = range(r, 2, stage.hazards[k][1]); });
+        Object.keys(stage.hazards).forEach(function (k) { run.spawnAt[k] = range(r, 2, FLIGHT_EASE * stage.hazards[k][1]); });
     }
     function muzzle(run) { return [run.x, run.y + 0.4, run.z + 0.8]; }
     function ownBuilding(lock) { return lock.type === 'chimney' ? lock.ref.building : null; }
@@ -479,7 +482,7 @@
         Object.keys(stage.hazards).forEach(function (k) {
             if (run.phaseTime < run.spawnAt[k]) return;
             spawnHazard(run, k);
-            run.spawnAt[k] = run.phaseTime + range(r, stage.hazards[k][0], stage.hazards[k][1]);
+            run.spawnAt[k] = run.phaseTime + FLIGHT_EASE * range(r, stage.hazards[k][0], stage.hazards[k][1]);
         });
     }
     function step(run, dt, input) {
@@ -577,7 +580,7 @@
             h.z += h.vz * dt;
             if (h.thrown) { h.age += dt; var at = tossAt(h, h.age); h.x = at[0]; h.y = at[1]; }
             // A wisp steers after the sleigh, then flies straight once it is close; a
-            // twister (`level`) the same, only across.
+            // `level` one the same, only across.
             if (h.homing) {
                 if (h.z - run.z > h.commit) {
                     h.vx += clamp(clamp((run.x - h.x) * 2, -h.lat, h.lat) - h.vx, -h.turn * dt, h.turn * dt);

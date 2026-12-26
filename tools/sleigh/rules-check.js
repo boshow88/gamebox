@@ -40,8 +40,8 @@ function danger(run, x, y, from, until, margin, early = 0) {
             if (Math.abs(d - h.R) <= h.w + W + m && !S.inGap(h, Math.atan2(y - h.y, x - h.x), (W + m) / Math.max(d, 1))) return true;
             continue;
         }
-        // A twister drifts after the sleigh (here, after this spot) until it commits, then
-        // goes straight on.
+        // A `level` homing thing drifts after the sleigh across (here, after this spot)
+        // until it commits, then goes straight on.
         if (h.homing && h.level) {
             const v = run.speed - h.vz, t = Math.max(0, (h.z - run.z) / v), far = Math.max(0, (h.z - run.z - h.commit) / v);
             const hx = h.x + Math.max(-h.lat * far, Math.min(h.lat * far, x - h.x)) + h.vx * (t - far);
@@ -882,8 +882,8 @@ function setUp(seed, minZ = 60) {
     assert(throws >= 4 && aimed === throws, 'Aimed blocks fly straight at where the sleigh is as they are thrown');
 }
 // The block wall (thrown only by a bear given walls; the first night's does not): separate
-// blocks with gaps too narrow to fly through (but there to see through), running past
-// the band on every side, and three openings the sleigh fits, none touching another.
+// blocks with gaps too narrow to fly through (but there to see through), and three
+// openings the sleigh fits, none touching another.
 {
     const run = S.create(6);
     S.jumpTo(run, 2, true);
@@ -914,10 +914,6 @@ function setUp(seed, minZ = 60) {
         assert.equal(ways, T.OPENINGS, 'The block wall leaves one separate way through per opening');
         const spots = [...free.keys()].map(k => k.split(',').map(n => Number(n) * step));
         assert(spots.every(([x, y]) => Math.abs(x) < C.X_MAX - 4 && y > lo + 2 && y < hi - 2), 'No opening sits at the edge of the band');
-        const reach = side => Math.max(...blocks.map(side)), edge = 0.5;
-        assert(reach(h => h.x + h.hx) > C.X_MAX + edge && reach(h => -(h.x - h.hx)) > C.X_MAX + edge && reach(h => h.y + h.hy) > hi + edge && reach(h => -(h.y - h.hy)) > -lo + edge
-            && [C.X_MAX, -C.X_MAX].every(x => blocks.some(h => Math.abs(h.x - x) < h.hx - 0.2)) && [lo, hi].every(y => blocks.some(h => Math.abs(h.y - y) < h.hy - 0.2)),
-            'The wall runs past the band on every side, its edges falling inside blocks');
         stepUntil(run, { aim: { x: 0, y: 16 } }, () => !run.hazards.some(h => h.lattice === id), 'the wall to pass', 30);
     }
     const slit = T.LATTICE_X - 2 * T.LATTICE_HALF;
@@ -979,18 +975,27 @@ function setUp(seed, minZ = 60) {
     for (let i = 0; i < 30; i++) { ev.push(...S.step(run, DT, {})); run.invuln = 9; }
     assert(ev.some(e => e.type === 'bossHit' && e.perfect) && boss.hp === hp - 1.5, 'A gold hit counts half again');
 }
-// The first night's teddy never throws the block wall.
+// The first night's teddy never throws the block wall. Its towers and rails stand on a
+// grid of whole blocks whose outermost columns and rows sit astride the band's edges:
+// towers whole blocks tall, rails whole blocks long, two rails a row apart or more.
 {
     const run = S.create(4);
     S.jumpTo(run, 2, true);
     run.keepSafe = true;
     let wall = false;
+    const towers = new Set(), rails = new Set(), block = 2 * T.RAIL_HALF, whole = v => Math.abs(v / block - Math.round(v / block)) < 1e-6;
     stepUntil(run, () => ({ aim: { x: Math.sin(run.time * 0.7) * 10, y: S.band(run)[0] + 11 } }), () => {
         if (run.boss) run.boss.hp = Math.max(run.boss.hp, 2);
         wall = wall || run.hazards.some(h => h.lattice);
+        run.hazards.forEach(h => { if (h.kind === 'stack') towers.add(h); if (h.kind === 'rail' && !rails.has(h)) { h.band = S.band(run); rails.add(h); } });
         return run.boss && run.boss.time > 100;
     }, 'a hundred seconds of the bear', 120);
     assert(!wall, 'The first night’s teddy throws no block wall');
+    const xs = [...towers].map(h => h.x), ys = [...rails].map(h => h.y - h.band[0]);
+    assert(towers.size >= 8 && xs.every(x => whole(x + C.X_MAX)) && [...towers].every(h => whole(2 * h.hy) && h.hx === T.RAIL_HALF) && xs.some(x => Math.abs(x) === C.X_MAX),
+        'Towers stand on the grid’s columns (outermost ones astride the band’s edges), whole blocks tall');
+    assert(rails.size >= 4 && ys.every(whole) && [...rails].every(h => whole(2 * h.hx) && h.hx > C.X_MAX + block && h.y >= h.band[0] - 1e-9 && h.y <= h.band[1] + 1e-9)
+        && ys.some(y => Math.abs(y) < 1e-6 || Math.abs(y - (C.Y_MAX - C.Y_MIN)) < 1e-6), 'Rails lie along the grid’s rows (outermost ones astride the band’s edges), whole blocks long');
 }
 // The nutcracker: two openings a row, landing all across the band, but while a row is
 // still on its way, the next row's first gap is within reach of its first in the time
@@ -1129,8 +1134,8 @@ function setUp(seed, minZ = 60) {
     const linger = T.SLASH_LINGER * T.SLASH_CLOSING;
     assert(T.SLASH_LINGER >= 0.15 && S.hazardHits(h, behind(linger * 0.8)) && !S.hazardHits(h, behind(linger + h.hz + C.BACK + 0.5)), 'Its cut lingers a moment where the blade passed, then is gone');
 }
-// Its twisters: from the ground to far above the band, drifting after the sleigh across
-// only, at up to TWISTER_DRIFT and only until TWISTER_COMMIT away, then straight on.
+// Its twisters: from the ground to far above the band, set down near where the sleigh is
+// and coming straight on.
 {
     const run = S.create(6);
     S.jumpTo(run, 4, true);
@@ -1139,15 +1144,13 @@ function setUp(seed, minZ = 60) {
     stepUntil(run, () => ({ aim: { x: Math.sin(run.time * 0.8) * 14, y: S.band(run)[0] + 11 } }), () => {
         run.hazards.forEach(h => {
             if (h.kind !== 'twister') return;
-            if (!track.has(h)) track.set(h, { y: h.y, x: h.x, band: S.band(run), steps: [] });
-            track.get(h).steps.push([h.z - run.z, h.vx]);
+            if (!track.has(h)) track.set(h, { y: h.y, x: h.x, band: S.band(run) });
         });
         return [...track.keys()].filter(h => h.z < run.z).length >= 6;
     }, 'six twisters', 200);
     const all = [...track.entries()];
     assert(all.every(([h, t]) => h.y === t.y && h.y - h.hy === 0 && h.y + h.hy >= t.band[1] + 30), 'A twister stands on the ground, reaches far above the band and never moves up or down');
-    assert(all.every(([h, t]) => t.steps.every(s => Math.abs(s[1]) <= T.TWISTER_DRIFT + 1e-9)) && all.some(([h, t]) => Math.abs(h.x - t.x) > 1), 'It drifts after the sleigh, slowly');
-    assert(all.every(([h, t]) => { const close = t.steps.filter(s => s[0] <= T.TWISTER_COMMIT); return close.every(s => s[1] === close[0][1]); }), 'and goes straight on once close');
+    assert(all.every(([h, t]) => h.x === t.x), 'and comes straight on, never steering after the sleigh');
 }
 // Its lunge: a warning, then a rush back along the route faster than the black sleigh's
 // charge, steering after the sleigh at up to LUNGE_TURN until LUNGE_COMMIT away.

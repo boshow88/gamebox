@@ -12,7 +12,7 @@
  *
  * Attacks come straight down the route toward the sleigh or hang still, so a dodge is
  * "be somewhere else when it arrives". The ice dragon is the exception: on its first
- * bar its twisters and its lunge steer a little after the sleigh until close, on its
+ * bar its lunge steers a little after the sleigh until close, on its
  * second its beam follows the sleigh, slower than the sleigh can fly, and its wisps
  * steer after it until they close in. Each volley
  * leaves room within reach of the sleigh, keeping in mind the volley still on its way,
@@ -62,30 +62,24 @@
         return { kind: 'block', shape: 'box', x: x, y: y, z: b.z - 6, vz: vz, hx: size, hy: size, hz: size, tint: Math.floor(b.rng() * 6), spin: b.rng() * 6 };
     }
     // A wall of separate toy blocks across the whole band, with slits too narrow for even
-    // the sleigh's small size but enough to glimpse what follows. Its grid runs a block
-    // past the band on every side, half a block off centre, so the band's edge falls
-    // inside a block rather than along the outside of the last row or column (which
-    // looks like room beyond it). Three openings of 2×2 blocks that never touch, even at
-    // a corner, each wholly inside the band and clear of its edges (WALL_EDGE across,
-    // WALL_EDGE / 2 up and down). No boss throws it at present; it is kept for a stronger
-    // one (the wind-up teddy dropped it to be gentler).
-    var LATTICE_X = 3.6, LATTICE_Y = 3.4, LATTICE_HALF = 1.65, LATTICE_NX = 14, LATTICE_NY = 8, WALL_EDGE = 4;
+    // the sleigh's small size but enough to glimpse what follows. Three openings of 2×2
+    // blocks that never touch, even at a corner, each with at least a whole row and
+    // column of blocks between it and the wall's edges, so none sits at the band's edge.
+    // No boss throws it at present; it is kept for a stronger one (the wind-up teddy
+    // dropped it to be gentler).
+    var LATTICE_X = 3.6, LATTICE_Y = 3.4, LATTICE_HALF = 1.65, LATTICE_NX = 13, LATTICE_NY = 7;
     var OPENINGS = [[2, 2], [2, 2], [2, 2]];
     function lattice(run, b, vz) {
-        var nx = LATTICE_NX, ny = LATTICE_NY, x0 = -LATTICE_X * (nx - 1) / 2, y0 = (lo(run) + hi(run)) / 2 - LATTICE_Y * (ny - 1) / 2, id = Math.floor(b.rng() * 1e9);
-        // Where an opening of s blocks at column ci, row cj leaves the sleigh room.
-        var fits = function (ci, cj, s) {
-            return x0 + (ci - 1) * LATTICE_X + LATTICE_HALF >= -X_MAX + WALL_EDGE && x0 + (ci + s[0]) * LATTICE_X - LATTICE_HALF <= X_MAX - WALL_EDGE
-                && y0 + (cj - 1) * LATTICE_Y + LATTICE_HALF >= lo(run) + WALL_EDGE / 2 && y0 + (cj + s[1]) * LATTICE_Y - LATTICE_HALF <= hi(run) - WALL_EDGE / 2;
-        };
-        // Place the openings one by one, each at a random spot where it fits a block's
-        // width from every other; when one no longer fits, start the layout over.
+        var nx = LATTICE_NX, ny = LATTICE_NY, x0 = -LATTICE_X * (nx - 1) / 2, y0 = lo(run) + 0.4, id = Math.floor(b.rng() * 1e9);
+        // Place the openings one by one, each at a random spot inside the outer ring of
+        // blocks (columns 2..nx-3, rows 1..ny-2) a block's width from every other; when
+        // one no longer fits, start the layout over.
         var hole, placed = 0;
         for (var attempt = 0; attempt < 30 && placed < OPENINGS.length; attempt++) {
             hole = new Array(nx * ny).fill(false); placed = 0;
             OPENINGS.forEach(function (s) {
                 var spots = [];
-                for (var ci = 1; ci + s[0] <= nx - 1; ci++) for (var cj = 1; cj + s[1] <= ny - 1; cj++) if (fits(ci, cj, s)) spots.push([ci, cj, b.rng()]);
+                for (var ci = 2; ci + s[0] <= nx - 2; ci++) for (var cj = 1; cj + s[1] <= ny - 1; cj++) spots.push([ci, cj, b.rng()]);
                 spots.sort(function (p, q) { return p[2] - q[2]; });
                 var spot = spots.find(function (p) {
                     for (var i = p[0] - 1; i <= p[0] + s[0]; i++) for (var j = p[1] - 1; j <= p[1] + s[1]; j++) {
@@ -107,8 +101,21 @@
     }
     // RAILS_AFTER seconds behind its towers, two rails of blocks right across the band (4.4
     // thick): one about where the sleigh flies, the other well above or below it, leaving
-    // room between and around them.
-    var RAILS_AFTER = 0.9, RAIL_HALF = 2.2;
+    // room between and around them. Towers and rails stand on a grid of whole blocks
+    // (BLOCK across) whose outermost columns and rows sit astride the band's edges, half
+    // in and half out, so one at an edge never looks like it leaves room beyond it; a
+    // rail is RAIL_BLOCKS whole blocks long, a tower whole blocks tall.
+    var RAILS_AFTER = 0.9, RAIL_HALF = 2.2, BLOCK = 2 * RAIL_HALF, RAIL_BLOCKS = 13;
+    function gridRows(run) {
+        var rows = [];
+        for (var y = lo(run); y <= hi(run) + 1e-9; y += BLOCK) rows.push(y);
+        return rows;
+    }
+    function gridColumns() {
+        var columns = [];
+        for (var x = -X_MAX; x <= X_MAX + 1e-9; x += BLOCK) columns.push(x);
+        return columns;
+    }
     // The block wall hides much of the view and pins the way through to its openings, so
     // it comes with room either side: it waits until whatever came before will be past
     // the sleigh WALL_CALM before the wall gets there (WALL_CLOSING), and nothing more
@@ -124,12 +131,14 @@
     }
     function wallTravel(b) { return (b.dist - 6 - LATTICE_HALF - 0.5) / WALL_CLOSING; }
     // The bear's aimed blocks: their size and how fast they close in.
-    var AIMED_HALF = 1.8, AIMED_CLOSING = 34, AIMED_EVERY = 0.5;
+    var AIMED_HALF = 1.8, AIMED_CLOSING = 24, AIMED_EVERY = 0.5;
     function rails(run, b) {
-        var low = lo(run) + RAIL_HALF, high = hi(run) - RAIL_HALF, first = clamp(run.y + range(b.rng, -1.5, 1.5), low, high), second = first;
-        for (var k = 0; k < 20 && Math.abs(second - first) < 2 * RAIL_HALF + 4; k++) second = range(b.rng, low, high);
+        var rows = gridRows(run), near = run.y + range(b.rng, -1.5, 1.5);
+        var first = rows.reduce(function (p, y) { return Math.abs(y - near) < Math.abs(p - near) ? y : p; }, rows[0]);
+        var others = rows.filter(function (y) { return Math.abs(y - first) >= 2 * BLOCK - 1e-9; });
+        var second = others[Math.floor(b.rng() * others.length)];
         [first, second].forEach(function (y) {
-            run.hazards.push({ kind: 'rail', shape: 'box', x: 0, y: y, z: b.z - 6, vz: run.speed - 18, hx: X_MAX + 4, hy: RAIL_HALF, hz: RAIL_HALF, seed: Math.floor(b.rng() * 1e6) });
+            run.hazards.push({ kind: 'rail', shape: 'box', x: 0, y: y, z: b.z - 6, vz: run.speed - 18, hx: RAIL_BLOCKS * RAIL_HALF, hy: RAIL_HALF, hz: RAIL_HALF, seed: Math.floor(b.rng() * 1e6) });
         });
     }
     function projectile(b, kind, x, y, z, vz, size) {
@@ -145,7 +154,7 @@
     // Icicles a second, and seconds between beams and between wisps, unhurt to nearly
     // beaten (all thinned once the first night became the way in: the dragon still
     // presses hardest, but most players should see its dawn).
-    var ICICLE_RATE = [16, 28], BEAM_EVERY = [9, 6.5], WISP_EVERY = [3.6, 2.2];
+    var ICICLE_RATE = [12, 21], BEAM_EVERY = [9, 6.5], WISP_EVERY = [3.6, 2.2];
     function shaftSpots(run, b) {
         var spots = [];
         for (var tries = 0; spots.length < SHAFTS && tries < 60; tries++) {
@@ -171,8 +180,8 @@
     // The dragon's first bar: big moves in turn (never two lunges running), with a thinner
     // stream of icicles (ICICLE_FIRST a second) between and through them. Ice twisters:
     // columns TWISTER_HALF across from the ground to far above the band (TWISTER_TOP),
-    // a few in a row, each set down near the sleigh and drifting after it at up to
-    // TWISTER_DRIFT until TWISTER_COMMIT away, then straight on. A lunge: a warning, then
+    // a couple in a row, each set down near where the sleigh is and coming straight on.
+    // A lunge: a warning, then
     // a rush back along the route at LUNGE_SPEED (faster than the black sleigh's charge),
     // steering after the sleigh at up to LUNGE_TURN until LUNGE_COMMIT away, its body
     // DRAGON_HALF across around DRAGON_MID above its origin. Between bars it rests
@@ -188,8 +197,8 @@
     // middle), at any angle but along the way it was flying. Its cut lingers
     // SLASH_LINGER where it passed (`trail` behind the blade), so crossing the line just
     // after the blade goes by hurts too.
-    var ICICLE_FIRST = [9, 15], TWISTER_HALF = 2.2, TWISTER_CLOSING = 16, TWISTER_DRIFT = 0.8, TWISTER_COMMIT = 14, TWISTER_TOP = 40;
-    var SLASH_EVERY = [[1, 0.72], [2, 1.5]], SLASH_CLOSING = 38, SLASH_LEN = 120, SLASH_W = 0.42, SLASH_NEAR = 6, SLASH_LINGER = 0.18;
+    var ICICLE_FIRST = [5.4, 9], TWISTER_HALF = 2.2, TWISTER_CLOSING = 16, TWISTER_TOP = 40;
+    var SLASH_EVERY = [[1.4, 1], [2.25, 1.7]], SLASH_CLOSING = 38, SLASH_LEN = 120, SLASH_W = 0.42, SLASH_NEAR = 6, SLASH_LINGER = 0.18;
     function slash(b, run, events) {
         var heading = Math.atan2(run.vy, run.vx), moving = Math.hypot(run.vx, run.vy) > 2, a = 0;
         for (var tries = 0; tries < 8; tries++) { a = range(b.rng, 0, Math.PI); if (!moving || Math.abs(Math.sin(a - heading)) > 0.5) break; }
@@ -201,7 +210,7 @@
         var every = SLASH_EVERY[b.bar - 1];
         b.slashAt = b.time + ramp(b, every[0], every[1]) * range(b.rng, 0.7, 1.3);
     }
-    var LUNGE_SPEED = 70, LUNGE_TURN = 6.4, LUNGE_COMMIT = 18, DRAGON_HALF = [3.2, 2.6], DRAGON_MID = 1, DRAGON_BODY = [-10, 7], BAR_REST = 2.4;
+    var LUNGE_SPEED = 63, LUNGE_TURN = 5.6, LUNGE_COMMIT = 18, DRAGON_HALF = [3.2, 2.6], DRAGON_MID = 1, DRAGON_BODY = [-10, 7], BAR_REST = 2.4;
     function toward(v, goal, step) { return v + clamp(goal - v, -step, step); }
     // The second night's last boss: the Frost Phoenix, a great ice bird over open snow at
     // dawn, hovering high and swaying, with two bars of health; on the second it is reborn
@@ -384,7 +393,7 @@
             weak: [[-8, 17, -1.5], [8, 17, -1.5], [0, 22.5, -3.4], [0, 13, -4.6]],
             step: function (b, run, dt, events) {
                 if (b.time < b.attackAt) return;
-                var hurt = b.hp <= b.max / 2, n = hurt ? 8 : 7, safe = null, first = range(b.rng, 2.2, 3.4);
+                var hurt = b.hp <= b.max / 2, n = 6, safe = null, first = range(b.rng, 2.2, 3.4);
                 for (var k = 0; k < 8; k++) {
                     var a = range(b.rng, 0, Math.PI * 2);
                     safe = { x: clamp(run.x + Math.cos(a) * 7.5, -X_MAX + 1, X_MAX - 1), y: clamp(run.y + Math.sin(a) * 6.5, lo(run) + 1, hi(run) - 1) };
@@ -392,7 +401,7 @@
                 }
                 var balls = hurt ? [{ x: clamp(run.x + range(b.rng, -1.2, 1.2), -X_MAX, X_MAX), y: clamp(run.y + range(b.rng, -1, 1), lo(run), hi(run)), r: first }] : [];
                 for (var tries = 0; balls.length < n && tries < 80; tries++) {
-                    var r = range(b.rng, 1.8, 4.2), p = { x: range(b.rng, -X_MAX - r, X_MAX + r), y: range(b.rng, lo(run) - r, hi(run) + r), r: r };
+                    var r = range(b.rng, 1.8, 4.6), p = { x: range(b.rng, -X_MAX - r, X_MAX + r), y: range(b.rng, lo(run) - r, hi(run) + r), r: r };
                     if (Math.hypot(p.x - safe.x, p.y - safe.y) < p.r + 3 || balls.some(function (q) { return Math.hypot(q.x - p.x, q.y - p.y) < q.r + p.r; })) continue;
                     balls.push(p);
                 }
@@ -425,15 +434,18 @@
                     if (Math.abs(g - gaps[0]) >= apart) gaps.push(g);
                 }
                 if (gaps.length < 2) gaps.push(gaps[0] + (gaps[0] < 0 ? apart : -apart));
+                // The second opening moves (by at most half a step) so the soldiers between
+                // the two stand exactly SOLDIER_STEP apart, like the rest of the rank,
+                // rather than squeezed together.
+                var l = gaps[0] < gaps[1] ? 0 : 1, r = 1 - l, between = (gaps[r] - widths[r] / 2) - (gaps[l] + widths[l] / 2);
+                var fill = 2.6 + Math.max(0, Math.round((between - 2.6) / SOLDIER_STEP)) * SOLDIER_STEP;
+                if (r === 1) gaps[1] = gaps[0] + widths[0] / 2 + fill + widths[1] / 2; else gaps[1] = gaps[0] - widths[0] / 2 - fill - widths[1] / 2;
                 var soldier = function (x) { run.hazards.push({ kind: 'soldier', shape: 'box', x: x, y: h / 2, z: b.z - 6, vz: run.speed - closing, hx: 1.3, hy: h / 2, hz: 1, h: h }); };
-                // Ranks march out from the outer edges of the two openings; between them
-                // the soldiers spread evenly, never more than SOLDIER_STEP apart.
-                var l = gaps[0] < gaps[1] ? 0 : 1, r = 1 - l;
-                var inner = [gaps[l] + widths[l] / 2 + 1.3, gaps[r] - widths[r] / 2 - 1.3];
+                // Ranks march out from the outer edges of the two openings, and across
+                // from one opening to the other.
                 for (var x = gaps[l] - widths[l] / 2 - 1.3; x > -SOLDIER_SPAN - 1.3; x -= SOLDIER_STEP) soldier(x);
                 for (x = gaps[r] + widths[r] / 2 + 1.3; x < SOLDIER_SPAN + 1.3; x += SOLDIER_STEP) soldier(x);
-                var n = Math.max(1, Math.ceil((inner[1] - inner[0]) / SOLDIER_STEP));
-                for (var k = 0; k <= n; k++) soldier(inner[0] + (inner[1] - inner[0]) * k / n);
+                for (x = gaps[l] + widths[l] / 2 + 1.3; x < gaps[r] - widths[r] / 2; x += SOLDIER_STEP) soldier(x);
                 b.row = { gaps: gaps, widths: widths, at: at };
                 events.push({ type: 'throw', what: 'row' });
                 b.attackAt = b.time + ramp(b, 2.6, 2) * range(b.rng, 0.65, 1.35);
@@ -488,9 +500,9 @@
                         run.hazards.push(block(b, x, y, s, run.speed - 26)); n++;
                     }
                 } else if (pick === 'stacks') {
-                    var gap = clamp(run.x + range(b.rng, -7, 7), -X_MAX + 3, X_MAX - 3), placed = [], half = (hi(run) + 2) / 2;
-                    for (var t = 0; t < 20 && placed.length < 4; t++) {
-                        var tx = range(b.rng, -X_MAX - 2, X_MAX + 2);
+                    var gap = clamp(run.x + range(b.rng, -7, 7), -X_MAX + 3, X_MAX - 3), placed = [], half = Math.ceil((hi(run) + 2) / BLOCK) * BLOCK / 2, columns = gridColumns();
+                    for (var t = 0; t < 30 && placed.length < 4; t++) {
+                        var tx = columns[Math.floor(b.rng() * columns.length)];
                         if (Math.abs(tx - gap) < 6 || placed.some(function (p) { return Math.abs(p - tx) < 7.5; })) continue;
                         placed.push(tx);
                         run.hazards.push({ kind: 'stack', shape: 'box', x: tx, y: half, z: b.z - 6, vz: run.speed - 18, hx: 2.2, hy: half, hz: 2.2, seed: Math.floor(b.rng() * 1e6) });
@@ -543,7 +555,7 @@
                 }
                 // Coal in small handfuls, three times as often as a big volley would come.
                 if (b.time >= b.attackAt) {
-                    scatter(run, b, 'coal', Math.round((18 + 5 * (1 - b.hp / b.max)) / 3), 1.6, COAL_CLOSING, 5.2, 7);
+                    scatter(run, b, 'coal', Math.round((11 + 3 * (1 - b.hp / b.max)) / 3), 1.6, COAL_CLOSING, 5.2, 7);
                     events.push({ type: 'throw', what: 'coal' });
                     b.attackAt = b.time + ramp(b, 1, 0.75) / 3;
                 }
@@ -633,7 +645,7 @@
     // Slashes never share the way with twisters: they come only in the calm spells between
     // big moves (CALM seconds, unhurt to nearly beaten, from when the last twister has
     // passed or the lunge is back), and a twister waits for the last blade to pass.
-    var CALM = [4, 3];
+    var CALM = [4.3, 3.2];
     function ahead(run, kind) { return run.hazards.some(function (h) { return h.kind === kind && h.z + (h.hz || 0) > run.z - 1; }); }
     function firstBar(b, run, dt, events) {
         var home = KINDS.dragon.dist, calm = ramp(b, CALM[0], CALM[1]);
@@ -645,7 +657,7 @@
         if (b.doing === 'twister' && b.left && b.time >= b.next && !ahead(run, 'slash')) {
             var top = hi(run) + TWISTER_TOP;
             run.hazards.push({ kind: 'twister', shape: 'box', x: clamp(run.x + range(b.rng, -4, 4), -X_MAX + 2, X_MAX - 2), y: top / 2, z: b.z - 6, vz: run.speed - TWISTER_CLOSING,
-                hx: TWISTER_HALF, hy: top / 2, hz: TWISTER_HALF, homing: true, level: true, vx: 0, vy: 0, lat: TWISTER_DRIFT, turn: 6, commit: TWISTER_COMMIT, aimed: true, spin: b.rng() * 6, band: [lo(run), hi(run)] });
+                hx: TWISTER_HALF, hy: top / 2, hz: TWISTER_HALF, aimed: true, spin: b.rng() * 6, band: [lo(run), hi(run)] });
             events.push({ type: 'throw', what: 'twister' });
             b.left--; b.next = b.time + range(b.rng, 1.4, 1.8);
         }
@@ -655,7 +667,7 @@
             var pick = b.last !== 'lunge' && b.rng() < 0.5 ? 'lunge' : 'twister';
             b.last = pick;
             if (pick === 'lunge') { b.charge = 'warn'; b.target = { x: run.x, y: run.y }; b.chargeAt = b.time + 1; b.lit = -1; events.push({ type: 'charge' }); return; }
-            b.doing = pick; b.left = 2; b.next = b.time + 0.3;
+            b.doing = pick; b.left = b.rng() < 0.5 ? 1 : 2; b.next = b.time + 0.3;
         }
         // Icicles, a thinner stream than on its second bar.
         if (b.time >= b.attackAt) {
@@ -726,7 +738,7 @@
         constants: { LIT_PERFECT: LIT_PERFECT, WIN_BEFORE: WIN_BEFORE, WIN_AFTER: WIN_AFTER, PERFECT_T: PERFECT_T, RAINBOW_T: RAINBOW_T, GAP: GAP,
             X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, SIDESTEP: SIDESTEP, SOLDIER_STEP: SOLDIER_STEP, OPENING: OPENING, BEAM_AIM: BEAM_AIM, RAIL_HALF: RAIL_HALF, AIMED_HALF: AIMED_HALF, AIMED_CLOSING: AIMED_CLOSING, BEAM_R: BEAM_R, BEAM_AIM_SPEED: BEAM_AIM_SPEED, BEAM_BURN_SPEED: BEAM_BURN_SPEED,
             SHAFTS: SHAFTS, SHAFT_R: SHAFT_R, RIVAL_SCALE: RIVAL_SCALE, RIVAL_HALF: RIVAL_HALF, RIVAL_DIST: RIVAL_DIST, CHARGE_SPEED: CHARGE_SPEED, PRESENT_SPEED: PRESENT_SPEED,
-            TWISTER_HALF: TWISTER_HALF, TWISTER_DRIFT: TWISTER_DRIFT, TWISTER_COMMIT: TWISTER_COMMIT, TWISTER_TOP: TWISTER_TOP, CALM: CALM, SLASH_EVERY: SLASH_EVERY, SLASH_CLOSING: SLASH_CLOSING, SLASH_LEN: SLASH_LEN, SLASH_W: SLASH_W, SLASH_NEAR: SLASH_NEAR, SLASH_LINGER: SLASH_LINGER, WALL_CALM: WALL_CALM,
+            TWISTER_HALF: TWISTER_HALF, TWISTER_TOP: TWISTER_TOP, CALM: CALM, SLASH_EVERY: SLASH_EVERY, SLASH_CLOSING: SLASH_CLOSING, SLASH_LEN: SLASH_LEN, SLASH_W: SLASH_W, SLASH_NEAR: SLASH_NEAR, SLASH_LINGER: SLASH_LINGER, WALL_CALM: WALL_CALM,
             LUNGE_SPEED: LUNGE_SPEED, LUNGE_TURN: LUNGE_TURN, LUNGE_COMMIT: LUNGE_COMMIT, DRAGON_HALF: DRAGON_HALF, DRAGON_MID: DRAGON_MID, DRAGON_BODY: DRAGON_BODY, BAR_REST: BAR_REST, ICICLE_RATE: ICICLE_RATE, ICICLE_FIRST: ICICLE_FIRST,
             GINGER_DIST: GINGER_DIST, GINGER_CALM: GINGER_CALM, MINIS: MINIS, MINI_R: MINI_R, MINI_CLOSING: MINI_CLOSING, MINI_SWAY: MINI_SWAY,
             GUMDROPS: GUMDROPS, GUMDROP_R: GUMDROP_R, GUMDROP_CLOSING: GUMDROP_CLOSING, GUMDROP_POP: GUMDROP_POP, GUMDROP_RING: GUMDROP_RING, GUMDROP_CANDIES: GUMDROP_CANDIES, GUMDROP_SPREAD: GUMDROP_SPREAD, CANDY_R: CANDY_R,

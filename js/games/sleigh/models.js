@@ -496,6 +496,20 @@
         });
         return m;
     }
+    // The teddy's aimed block: dark, each face a glowing red target with a gold middle,
+    // so it stands apart from the bright toy blocks it scatters.
+    function aimedBlock() {
+        const m = new Mesh().box(-1, -1, -1, 1, 1, 1, '#2a2238', 0.2);
+        [[0, 0, -1], [0, 0, 1], [-1, 0, 0], [1, 0, 0], [0, 1, 0], [0, -1, 0]].forEach(n => {
+            const a = n.findIndex(v => v !== 0), s = n[a], u = (a + 1) % 3, v = (a + 2) % 3;
+            const sq = (w, out, color, glow) => {
+                const p = (du, dv) => { const q = [0, 0, 0]; q[a] = s * out; q[u] = du; q[v] = dv; return q; };
+                m.quad(p(-w, -w), p(w, -w), p(w, w), p(-w, w), color, glow, 0, n);
+            };
+            sq(0.74, 1.02, '#ff3b3b', 0.9); sq(0.5, 1.04, '#2a2238', 0.2); sq(0.3, 1.06, '#ffd54a', 1);
+        });
+        return m;
+    }
     // A tower of toy blocks from the ground to its collision height (2 × hy), 4.4 across.
     function stack(h) {
         const m = new Mesh(), rand = seeded(h.seed + 3), height = h.hy * 2;
@@ -976,7 +990,7 @@
         Mesh, building, pillar, sleigh: () => sleigh(SANTA), sleighFront: () => sleigh(SANTA, false),
         birds: () => Object.fromEntries(Object.entries(BIRDS).map(([k, b]) => [k, { base: b.base, body: b.body(), wing: b.wing() }])),
         plane, jet, balloon, blimp, snowball, coal, icicle, wisp, beam, ring, twister, slash, personBody, personArm, PERSON_SHOULDER, ledge, heart, stack, soldier: () => nutcracker(new Mesh(), 0, false),
-        blocks: () => TOYS.map(toyBlock),
+        blocks: () => TOYS.map(toyBlock), aimedBlock,
         bosses: () => ({ snowman: snowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss(), icebird: iceBird(), gingerbread: gingerBoss() }),
         dragonWing, birdWing, iceFeather, iceCrystal, flameRing, curtain, CURTAIN_STEP, sheet, cuteWing, gingerling, candyCane, gumdrops: () => SWEETS.map(gumdrop), candies: () => SWEETS.map(candy), weakPoint, SNOW,
         debris: { snowman: ['#f4f7fc', '#e1e8f2', '#1d1d1d', '#ff8a2f', '#d8343c'], nutcracker: ['#d83a3a', '#f2ede0', '#e3be6a', '#1a1a1e'],
