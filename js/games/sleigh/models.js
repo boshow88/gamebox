@@ -517,25 +517,30 @@
         });
         return m;
     }
-    // The teddy's aimed block: dark, each face a glowing red target with a gold middle,
-    // so it stands apart from the bright toy blocks it scatters.
+    // The teddy's aimed block: a toy block still, but red and white like a candy-striped
+    // toy with a big gold star on each face (glowing a little), so it stands apart from the
+    // plain-coloured blocks it scatters.
     function aimedBlock() {
-        const m = new Mesh().box(-1, -1, -1, 1, 1, 1, '#2a2238', 0.2);
+        const m = new Mesh().box(-1, -1, -1, 1, 1, 1, '#e8433a', 0.3);
         [[0, 0, -1], [0, 0, 1], [-1, 0, 0], [1, 0, 0], [0, 1, 0], [0, -1, 0]].forEach(n => {
             const a = n.findIndex(v => v !== 0), s = n[a], u = (a + 1) % 3, v = (a + 2) % 3;
-            const sq = (w, out, color, glow) => {
-                const p = (du, dv) => { const q = [0, 0, 0]; q[a] = s * out; q[u] = du; q[v] = dv; return q; };
-                m.quad(p(-w, -w), p(w, -w), p(w, w), p(-w, w), color, glow, 0, n);
-            };
-            sq(0.74, 1.02, '#ff3b3b', 0.9); sq(0.5, 1.04, '#2a2238', 0.2); sq(0.3, 1.06, '#ffd54a', 1);
+            const p = (du, dv, out) => { const q = [0, 0, 0]; q[a] = s * out; q[u] = du; q[v] = dv; return q; };
+            m.quad(p(-0.74, -0.74, 1.02), p(0.74, -0.74, 1.02), p(0.74, 0.74, 1.02), p(-0.74, 0.74, 1.02), '#fff4d6', 0.4, 0, n);
+            for (let k = -2; k <= 2; k += 2) m.quad(p(-0.74, k * 0.16 - 0.08, 1.03), p(0.74, k * 0.16 - 0.08, 1.03), p(0.74, k * 0.16 + 0.08, 1.03), p(-0.74, k * 0.16 + 0.08, 1.03), '#ff9a93', 0.35, 0, n);
+            // A five-pointed star on the face.
+            const star = [];
+            for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.25 : 0.6, t = Math.PI / 2 + i * Math.PI / 5; star.push(p(Math.cos(t) * r, Math.sin(t) * r, 1.05)); }
+            for (let i = 0; i < 10; i++) m.tri(p(0, 0, 1.05), star[i], star[(i + 1) % 10], '#ffcf3a', 0.7, 0, n);
         });
         return m;
     }
     // A tower of toy blocks from the ground to its collision height (2 × hy), 4.4 across.
+    // Counted in whole blocks (a running sum of 4.4s can fall a hair short of the height
+    // and add a sliver of a block on top).
     function stack(h) {
-        const m = new Mesh(), rand = seeded(h.seed + 3), height = h.hy * 2;
-        for (let y = 0; y < height; y += 4.4) {
-            const c = TOYS[Math.floor(rand() * TOYS.length)], top = Math.min(height, y + 4.4);
+        const m = new Mesh(), rand = seeded(h.seed + 3), height = h.hy * 2, n = Math.max(1, Math.round(height / 4.4));
+        for (let k = 0; k < n; k++) {
+            const c = TOYS[Math.floor(rand() * TOYS.length)], y = k * 4.4, top = k === n - 1 ? height : y + 4.4;
             m.box(-2.2, y, -2.2, 2.2, top - 0.08, 2.2, c, 0.2).box(-1.6, y + 0.6, -2.25, 1.6, top - 0.7, -2.2, '#fff4d6', 0.3);
         }
         return m;

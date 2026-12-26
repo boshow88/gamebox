@@ -1093,17 +1093,18 @@ cleared while the camera looks back at Santa.
 - **Giant Snowman**: heaves snowballs of all sizes, always leaving a spot to dodge to.
 - **Nutcracker Regiment**: rows of soldiers shoulder to shoulder, each with two
   openings to fly through.
-- **Wind-up Teddy**: aimed blocks (dark, with a glowing target on each face), scattered
-  blocks, and block towers followed by two rails.
+- **Wind-up Teddy**: aimed blocks (red-and-white toy blocks with a gold star on each
+  face), scattered blocks, block towers, and two rails of blocks right across the sky
+  (now and then the rails right behind the towers).
 - **The Black Sleigh**: races over the city throwing coal and crows, fires streams of
   presents at you, and now and then charges back at you after a warning.
 - **Mech Snowman** (after downtown): a snowman built like a model kit, its white balls
   faceted with light showing through the seams, hovering on a jet and firing from cannon
   arms. It takes turns between a **grid barrage**, machined snowballs on every other point of a
-  checkerboard across the sky and then on the others (step across to a neighbouring
-  square as each wave comes), and a **sweeping column** of them from top to bottom
-  sliding sideways as it comes (be away from where it will end up); hurt, it fires
-  three waves and two columns at once from either side.
+  checkerboard across the sky, each wave a checkerboard of its own size and place (read
+  each one and move to a gap), and a **sweep**: a line of them, a column from top to
+  bottom sliding sideways or a row right across sliding up or down, as it comes (be away
+  from where it will end up); hurt, it fires three waves, and a column and a row at once.
 - **Ice Dragon** (two bars of health): on the first, ice twisters set down where you
   are, fast warned lunges that swerve after you until close, thin icicles, and long
   blades of ice flying around where you were (not always right through it) —

@@ -194,10 +194,11 @@ time between them, and its second near the last row's second when it can be; the
 wind-up teddy
 never repeats a trick twice in a row: aimed blocks (its eyes glow and red brackets
 close in on the flight mark, then block after block flies at where the sleigh is as
-each is thrown, slower than its other throws, `AIMED_CLOSING`; dark, with a glowing red
-and gold target on every face, turned face-on, so they stand apart from the bright toy
-blocks), a scatter of blocks, and block columns followed by two rails of blocks right
-across the band (`RAILS_AFTER`). Columns and rails stand on a grid of whole blocks
+each is thrown, slower than its other throws, `AIMED_CLOSING`; toy blocks still, but
+red with a candy-striped face and a big gold star on each, turned face-on, so they
+stand apart from the plain-coloured blocks), a scatter of blocks, block columns, and
+two rails of blocks right across the band, each on its own, now and then the rails
+right behind the columns (`stacks`, `RAILS_AFTER`). Columns and rails stand on a grid of whole blocks
 whose outermost columns and rows sit astride the band's edges, half in and half out,
 so one at an edge never looks like it leaves room beyond it; columns are whole blocks
 tall and rails whole blocks long. A wall of separate blocks with three 2×2 openings
@@ -220,15 +221,17 @@ machine goes with what it does: a jet where its drift would be, lens eyes, lamps
 buttons, a power core where belly meets chest and arms ending in cannons. It hovers `MECH_HOVER` under the band so its
 body stands across the band at downtown's height, swaying side to side. It takes turns
 (calm spells between) between a grid barrage, machined snowballs (`ironball`, white and
-faceted like it, light showing through seams round and over them) of `GRID_R` on every other point of a `GRID_NX` ×
-`GRID_NY` checkerboard spanning the band, its outermost rows and columns astride the
-band's edges (so the edges are no haven), then `GRID_GAP` later on the points the last
-left empty (two waves, three once hurt), so the way through is to step across to a
-neighbouring point as each comes; and a sweeping column, steel snowballs `SWEEP_STEP`
-apart up the whole band and past it (`SWEEP_R`, too close to slip between) sliding
-across at `SWEEP_SPEED` (`glide`) as they close in, to end up where they were aimed
-(`end`), anywhere in the band (once hurt, two from either side ending at least 14
-apart). The ice dragon at dawn, the hardest, has two bars of health (`first`, then
+faceted like it, light showing through seams round and over them) on every other point
+of a checkerboard drawn afresh for each wave (`gridWave`: squares of any size in
+`GRID_CELL`, shifted anywhere, spread a square past the band on every side so it
+covers the band whole), the balls `GRID_FILL` of the squares' smaller side, closing at
+`GRID_CLOSING`; two waves, three once hurt, each `GRID_CLEAR` clear of the last as they
+reach the sleigh (the gap allowing for how thick both are), so no spot is safe wave
+after wave and each has to be read; and a sweep, a line of them `SWEEP_STEP` apart
+(`SWEEP_R`, too close to slip between): a column up the whole band sliding across, or
+a row right across it sliding up or down, any of the four ways at `SWEEP_SPEED`
+(`glide`) as it closes in at `SWEEP_CLOSING`, to end up where it was aimed (`end`),
+anywhere in the band (once hurt, a column and a row at once). The ice dragon at dawn, the hardest, has two bars of health (`first`, then
 `hp`; the boss bar shows the one to come as a thin cyan line). On both it throws wing
 slashes, one at a time rather than in volleys (`SLASH_EVERY`, more often on the
 first): each a glowing blade of ice (`SLASH_W` either side of its line) flashed from a
@@ -258,16 +261,18 @@ every `BEAM_EVERY` takes aim for `BEAM_AIM` (cyan brackets; frost gathers in its
 mouth and rings run down the line, quicker and tighter as it nears) and breathes a
 turning cyan beam of ice for a few seconds that swings after the sleigh, while `SHAFTS` thinner lilac
 shafts burn where they were fixed at the warning (lilac brackets) and never move.
-The first night's bosses rise gently rather than steeply: the snowman throws fewer
-snowballs (if some bigger), a little less often; the nutcracker's rows leave two wider
-openings; the teddy throws fewer, smaller, slower aimed blocks, picks that trick less
-often and throws no wall; the black sleigh's handfuls of coal are small; the dragon's
-first bar has a thin stream of icicles, rarer slashes, longer calm spells, twisters
-that come straight on and a slightly slower lunge that turns after the sleigh more
-slowly, and its second thinner icicles, rarer wisps, beams and slashes, four fixed
-shafts and a beam that swings after the sleigh more slowly. Its districts' flying
-things come `FLIGHT[1]` times further apart than listed, with as many fewer snowball
-throwers. The dragon still presses hardest of the
+The first night's bosses rise gently rather than steeply, and it ends gentler: the
+snowman throws fewer snowballs (of a wider range of sizes), from further off, a little
+less often; the nutcracker's rows leave two wide openings, a little more often; the
+teddy throws fewer, smaller, slower aimed blocks, picks that trick less often and
+throws no wall; the black sleigh's handfuls of coal are small and its presents slower;
+the dragon's first bar has a thin stream of icicles, rare slashes, longer calm spells,
+twisters that come straight on (often one at a time, `TWISTER_PAIR`) and a slightly
+slower lunge that turns after the sleigh more slowly, and its second thinner icicles,
+rarer wisps, beams and slashes, three fixed shafts (a little thicker) and a beam a
+little thicker that swings after the sleigh more slowly. Its districts' flying things
+come `FLIGHT[1]` times further apart than listed, and the later districts further
+still (`EASE1`), with as many fewer snowball throwers. The dragon still presses hardest of the
 night's bosses; the mark the second night's bosses must reach is its first bar as it
 was before this easing (`NIGHT2_MARK` in the check).
 No birds or aircraft come during the other bosses' fights.
@@ -506,8 +511,8 @@ nutcracker's two openings a row, its gaps varying across the band yet
 within reach of each other at uneven intervals, soldiers too close to slip between, the black sleigh
 over the city with a few birds but no aircraft and its warned streams of presents, the
 teddy's wall coming alone, the mech snowman hovering across the band with its
-checkerboard waves on alternate cells and its sweeping columns ending where aimed (two
-apart once hurt), the dragon's two bars, its slashes flying around where the sleigh was rather than at it, one at a time and too long to see the ends of, never sharing the way with its twisters, its twisters standing on the ground, its twisters and lunge
+checkerboard waves each of its own size and place covering the band, spaced by their
+thickness, and its sweeping lines (a column or a row, both once hurt) ending where aimed, the dragon's two bars, its slashes flying around where the sleigh was rather than at it, one at a time and too long to see the ends of, never sharing the way with its twisters, its twisters standing on the ground, its twisters and lunge
 steering only a little and only until close, its beam swinging after the sleigh,
 throwers clinging to pines, spires, towers and masts,
 weak points, a beaten boss's attacks vanishing, rings timed the same at every stage

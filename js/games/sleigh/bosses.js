@@ -34,7 +34,7 @@
     // Soldiers stand at most SOLDIER_STEP apart (2 × 1.3 wide, so too close to slip
     // between) out to SOLDIER_SPAN either side, leaving two openings OPENING[0]..OPENING[1]
     // across with at least one soldier between them.
-    var SOLDIER_STEP = 2.9, SOLDIER_SPAN = 26.1, OPENING = [5.2, 7.2];
+    var SOLDIER_STEP = 2.9, SOLDIER_SPAN = 26.1, OPENING = [6.2, 8.6];
 
     function range(r, a, b) { return a + r() * (b - a); }
     function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -143,28 +143,38 @@
         });
     }
     // The mech snowman hovers MECH_HOVER below the band's floor, so its body stands across
-    // the band at any height. Its grid barrage: steel snowballs (GRID_R) on every other
-    // point of a GRID_NX × GRID_NY checkerboard spanning the band, its outermost rows and
-    // columns astride the band's edges (so the edges are no haven), closing at
-    // GRID_CLOSING, wave after wave GRID_GAP apart, each on the other points. Its sweeping
-    // column: steel snowballs SWEEP_STEP apart up the whole band and past it (SWEEP_R, too
-    // close to slip between), sliding across at SWEEP_SPEED as they close at
-    // SWEEP_CLOSING, so they end up where they are aimed (`end`), anywhere across the band.
-    var MECH_HOVER = 9, GRID_NX = 6, GRID_NY = 4, GRID_R = 3.4, GRID_CLOSING = 22, GRID_GAP = 0.9;
-    var SWEEP_R = 1.5, SWEEP_STEP = 2.9, SWEEP_SPEED = 10, SWEEP_CLOSING = 18;
-    function grid(run, b, parity) {
-        var w = 2 * X_MAX / (GRID_NX - 1), h = (hi(run) - lo(run)) / (GRID_NY - 1);
-        for (var i = 0; i < GRID_NX; i++) for (var j = 0; j < GRID_NY; j++) {
-            if ((i + j) % 2 !== parity) continue;
-            var ball = projectile(b, 'ironball', -X_MAX + w * i, lo(run) + h * j, b.z - 6, run.speed - GRID_CLOSING, GRID_R);
-            ball.cell = [i, j];
+    // the band at any height. Its grid barrage: machined snowballs on every other point
+    // of a checkerboard, each wave's drawn afresh (`gridWave`): its squares GRID_CELL
+    // across and high, shifted by any amount, and spread a square past the band on every
+    // side so it always covers the band whole; the balls GRID_FILL of the squares'
+    // smaller side, closing at GRID_CLOSING. Wave follows wave with GRID_CLEAR between
+    // the back of one and the front of the next as they reach the sleigh (so the gap
+    // allows for how thick they are). Its sweep: a line of them SWEEP_STEP apart (SWEEP_R,
+    // too close to slip between), a column up the whole band and past it sliding across,
+    // or a row right across it sliding up or down, at SWEEP_SPEED as it closes at
+    // SWEEP_CLOSING, so it ends up where it was aimed (`end`), anywhere in the band.
+    var MECH_HOVER = 9, GRID_CELL = [[6.5, 10.5], [5.5, 8.5]], GRID_FILL = 0.45, GRID_CLOSING = 16, GRID_CLEAR = 0.77;
+    var SWEEP_R = 1.5, SWEEP_STEP = 2.9, SWEEP_SPEED = 6, SWEEP_CLOSING = 16;
+    function gridWave(b) {
+        var cw = range(b.rng, GRID_CELL[0][0], GRID_CELL[0][1]), ch = range(b.rng, GRID_CELL[1][0], GRID_CELL[1][1]);
+        return { cw: cw, ch: ch, ox: b.rng() * cw, oy: b.rng() * ch, parity: b.rng() < 0.5 ? 0 : 1, r: GRID_FILL * Math.min(cw, ch), id: Math.floor(b.rng() * 1e9) };
+    }
+    function grid(run, b, g) {
+        for (var i = 0; -X_MAX - g.cw + g.ox + i * g.cw <= X_MAX + g.cw; i++) for (var j = 0; lo(run) - g.ch + g.oy + j * g.ch <= hi(run) + g.ch; j++) {
+            if ((i + j) % 2 !== g.parity) continue;
+            var ball = projectile(b, 'ironball', -X_MAX - g.cw + g.ox + i * g.cw, lo(run) - g.ch + g.oy + j * g.ch, b.z - 6, run.speed - GRID_CLOSING, g.r);
+            ball.cell = [i, j]; ball.wave = g.id;
             run.hazards.push(ball);
         }
     }
-    function sweep(run, b, dir, end) {
-        var t = (b.z - 6 - run.z) / SWEEP_CLOSING, x = end - dir * SWEEP_SPEED * t, id = Math.floor(b.rng() * 1e9);
-        for (var y = lo(run) - SWEEP_R; y <= hi(run) + SWEEP_R + 1e-9; y += SWEEP_STEP) {
-            run.hazards.push({ kind: 'ironball', shape: 'sphere', x: x, y: y, z: b.z - 6, vz: run.speed - SWEEP_CLOSING, r: SWEEP_R, glide: true, vx: dir * SWEEP_SPEED, vy: 0, end: end, column: id, spin: b.rng() * 6 });
+    // A sweep along `axis` ('x': a column sliding across; 'y': a row sliding up or down)
+    // the way `dir`, to end at `end`.
+    function sweep(run, b, axis, dir, end) {
+        var t = (b.z - 6 - run.z) / SWEEP_CLOSING, from = end - dir * SWEEP_SPEED * t, id = Math.floor(b.rng() * 1e9);
+        var a = axis === 'x' ? lo(run) - SWEEP_R : -X_MAX - SWEEP_R, z = axis === 'x' ? hi(run) + SWEEP_R : X_MAX + SWEEP_R;
+        for (var p = a; p <= z + 1e-9; p += SWEEP_STEP) {
+            run.hazards.push({ kind: 'ironball', shape: 'sphere', x: axis === 'x' ? from : p, y: axis === 'x' ? p : from, z: b.z - 6, vz: run.speed - SWEEP_CLOSING, r: SWEEP_R, glide: true,
+                vx: axis === 'x' ? dir * SWEEP_SPEED : 0, vy: axis === 'y' ? dir * SWEEP_SPEED : 0, axis: axis, end: end, column: id, spin: b.rng() * 6 });
         }
     }
     function projectile(b, kind, x, y, z, vz, size) {
@@ -176,11 +186,11 @@
     // the sleigh while it takes aim and while it burns. With
     // it come SHAFTS thinner shafts of ice (SHAFT_R) whose places are fixed when the
     // warning starts; they never move.
-    var MOUTH = [0, 3.6, -9.8], BEAM_AIM = 1.8, BEAM_BURN = 2, BEAM_AIM_SPEED = 2.8, BEAM_BURN_SPEED = 2.2, ICICLE_HALF = 0.8, SHAFTS = 4, SHAFT_R = 0.72;
+    var MOUTH = [0, 3.6, -9.8], BEAM_AIM = 1.8, BEAM_BURN = 2, BEAM_AIM_SPEED = 2.8, BEAM_BURN_SPEED = 2.2, ICICLE_HALF = 0.8, SHAFTS = 3, SHAFT_R = 0.78;
     // Icicles a second, and seconds between beams and between wisps, unhurt to nearly
     // beaten (all thinned once the first night became the way in: the dragon still
     // presses hardest, but most players should see its dawn).
-    var ICICLE_RATE = [12, 21], BEAM_EVERY = [9, 6.5], WISP_EVERY = [3.6, 2.2];
+    var ICICLE_RATE = [10.2, 17.85], BEAM_EVERY = [9, 6.5], WISP_EVERY = [3.6, 2.2];
     function shaftSpots(run, b) {
         var spots = [];
         for (var tries = 0; spots.length < SHAFTS && tries < 60; tries++) {
@@ -202,7 +212,7 @@
     // rushes back along the route at CHARGE_SPEED, its presents at PRESENT_SPEED. It flies
     // closer than the other bosses, so its coal closes more slowly (COAL_CLOSING), taking
     // about as long to arrive as the dragon's icicles.
-    var RIVAL_SCALE = 1.7, RIVAL_HALF = [1.8 * RIVAL_SCALE, 1.3 * RIVAL_SCALE], RIVAL_DIST = 48, CHARGE_SPEED = 50, PRESENT_SPEED = 55, COAL_CLOSING = 24;
+    var RIVAL_SCALE = 1.7, RIVAL_HALF = [1.8 * RIVAL_SCALE, 1.3 * RIVAL_SCALE], RIVAL_DIST = 48, CHARGE_SPEED = 50, PRESENT_SPEED = 47, COAL_CLOSING = 24;
     // The dragon's first bar: big moves in turn (never two lunges running), with a thinner
     // stream of icicles (ICICLE_FIRST a second) between and through them. Ice twisters:
     // columns TWISTER_HALF across from the ground to far above the band (TWISTER_TOP),
@@ -223,8 +233,8 @@
     // middle), at any angle but along the way it was flying. Its cut lingers
     // SLASH_LINGER where it passed (`trail` behind the blade), so crossing the line just
     // after the blade goes by hurts too.
-    var ICICLE_FIRST = [5.4, 9], TWISTER_HALF = 2.2, TWISTER_CLOSING = 16, TWISTER_TOP = 40;
-    var SLASH_EVERY = [[1.4, 1], [2.25, 1.7]], SLASH_CLOSING = 38, SLASH_LEN = 120, SLASH_W = 0.42, SLASH_NEAR = 6, SLASH_LINGER = 0.18;
+    var ICICLE_FIRST = [4.6, 7.65], TWISTER_HALF = 2.2, TWISTER_CLOSING = 16, TWISTER_TOP = 40;
+    var SLASH_EVERY = [[1.65, 1.18], [2.65, 2]], SLASH_CLOSING = 38, SLASH_LEN = 120, SLASH_W = 0.42, SLASH_NEAR = 6, SLASH_LINGER = 0.18;
     function slash(b, run, events) {
         var heading = Math.atan2(run.vy, run.vx), moving = Math.hypot(run.vx, run.vy) > 2, a = 0;
         for (var tries = 0; tries < 8; tries++) { a = range(b.rng, 0, Math.PI); if (!moving || Math.abs(Math.sin(a - heading)) > 0.5) break; }
@@ -415,7 +425,7 @@
         // time anywhere in the band, always leaving a spot to dodge to; once hurt, one
         // comes at the sleigh.
         snowman: {
-            hp: 16, dist: 55,
+            hp: 16, dist: 59,
             weak: [[-8, 17, -1.5], [8, 17, -1.5], [0, 22.5, -3.4], [0, 13, -4.6]],
             step: function (b, run, dt, events) {
                 if (b.time < b.attackAt) return;
@@ -427,7 +437,7 @@
                 }
                 var balls = hurt ? [{ x: clamp(run.x + range(b.rng, -1.2, 1.2), -X_MAX, X_MAX), y: clamp(run.y + range(b.rng, -1, 1), lo(run), hi(run)), r: first }] : [];
                 for (var tries = 0; balls.length < n && tries < 80; tries++) {
-                    var r = range(b.rng, 1.8, 4.6), p = { x: range(b.rng, -X_MAX - r, X_MAX + r), y: range(b.rng, lo(run) - r, hi(run) + r), r: r };
+                    var r = range(b.rng, 1.6, 4.9), p = { x: range(b.rng, -X_MAX - r, X_MAX + r), y: range(b.rng, lo(run) - r, hi(run) + r), r: r };
                     if (Math.hypot(p.x - safe.x, p.y - safe.y) < p.r + 3 || balls.some(function (q) { return Math.hypot(q.x - p.x, q.y - p.y) < q.r + p.r; })) continue;
                     balls.push(p);
                 }
@@ -436,12 +446,11 @@
                 b.attackAt = b.time + ramp(b, 1.8, 1.3);
             },
         },
-        // After downtown: a mech snowman, three riveted steel balls hovering on jets
-        // (MECH_HOVER) and swaying side to side. It takes turns between its grid barrage
-        // (two waves, three once hurt, each on the cells the last left empty, so the way
-        // through is to step across to a neighbouring cell as each comes) and its sweeping
-        // column (once hurt, two at once from either side, ending well apart), with calm
-        // spells between.
+        // After downtown: a mech snowman hovering on a jet (MECH_HOVER) and swaying side to
+        // side. It takes turns between its grid barrage (two waves, three once hurt, each
+        // a checkerboard of its own, so where was clear before may not be) and its sweep
+        // (one line, a column or a row, sliding any of the four ways; once hurt, a column
+        // and a row at once), with calm spells between.
         mechSnowman: {
             hp: 20, dist: 55,
             weak: [[-8.4, 16.4, -3.3], [8.4, 16.4, -3.3], [0, 22.8, -3.5], [0, 12.4, -4.9]],
@@ -450,24 +459,20 @@
                 var hurt = b.hp <= b.max / 2;
                 if (b.wave) {
                     if (b.time < b.wave.next) return;
-                    grid(run, b, b.wave.parity);
+                    var g = b.wave.grid;
+                    grid(run, b, g);
                     events.push({ type: 'throw', what: 'grid' });
-                    b.wave.parity = 1 - b.wave.parity; b.wave.next = b.time + GRID_GAP;
-                    if (!--b.wave.left) { b.wave = null; b.attackAt = b.time + ramp(b, 1.8, 1.3); }
+                    if (!--b.wave.left) { b.wave = null; b.attackAt = b.time + ramp(b, 1.8, 1.3); return; }
+                    b.wave.grid = gridWave(b);
+                    b.wave.next = b.time + GRID_CLEAR + (g.r + b.wave.grid.r) / GRID_CLOSING;
                     return;
                 }
                 if (b.time < b.attackAt) return;
                 var pick = b.last === 'grid' ? 'sweep' : b.last === 'sweep' ? 'grid' : b.rng() < 0.5 ? 'grid' : 'sweep';
                 b.last = pick;
-                if (pick === 'grid') { b.wave = { parity: b.rng() < 0.5 ? 0 : 1, left: hurt ? 3 : 2, next: b.time }; return; }
-                var dir = b.rng() < 0.5 ? -1 : 1, end = range(b.rng, -X_MAX, X_MAX);
-                sweep(run, b, dir, end);
-                if (hurt) {
-                    var other = end;
-                    for (var k = 0; k < 20 && Math.abs(other - end) < 14; k++) other = range(b.rng, -X_MAX, X_MAX);
-                    if (Math.abs(other - end) < 14) other = end > 0 ? end - 14 : end + 14;
-                    sweep(run, b, -dir, other);
-                }
+                if (pick === 'grid') { b.wave = { grid: gridWave(b), left: hurt ? 3 : 2, next: b.time }; return; }
+                var line = function (axis) { sweep(run, b, axis, b.rng() < 0.5 ? -1 : 1, axis === 'x' ? range(b.rng, -X_MAX, X_MAX) : range(b.rng, lo(run), hi(run))); };
+                if (hurt) { line('x'); line('y'); } else line(b.rng() < 0.5 ? 'x' : 'y');
                 events.push({ type: 'throw', what: 'sweep' });
                 b.attackAt = b.time + ramp(b, 2, 1.5);
             },
@@ -510,7 +515,7 @@
                 for (x = gaps[l] + widths[l] / 2 + 1.3; x < gaps[r] - widths[r] / 2; x += SOLDIER_STEP) soldier(x);
                 b.row = { gaps: gaps, widths: widths, at: at };
                 events.push({ type: 'throw', what: 'row' });
-                b.attackAt = b.time + ramp(b, 2.6, 2) * range(b.rng, 0.65, 1.35);
+                b.attackAt = b.time + ramp(b, 2.35, 1.8) * range(b.rng, 0.65, 1.35);
             },
         },
         // Stage 3: a wind-up teddy bear with a toy box of tricks, never the same twice
@@ -543,11 +548,13 @@
                     return;
                 }
                 if (b.time < b.attackAt || b.rails) return;
-                var options = [['aim', 2.2], ['scatter', 2], ['stacks', 2]].concat(b.walls ? [['wall', 1.6]] : []).filter(function (o) { return o[0] !== b.last; });
+                // Towers and rails come on their own, now and then the rails right behind
+                // the towers (`stacks`).
+                var options = [['aim', 2.2], ['scatter', 2], ['towers', 1.3], ['rails', 0.9], ['stacks', 0.6]].concat(b.walls ? [['wall', 1.6]] : []).filter(function (o) { return o[0] !== b.last; });
                 var total = options.reduce(function (s, o) { return s + o[1]; }, 0), roll = b.rng() * total, pick = options[0][0];
                 for (var i = 0, at = 0; i < options.length; i++) { at += options[i][1]; if (roll < at) { pick = options[i][0]; break; } }
                 b.last = pick;
-                b.attackAt = b.time + ramp(b, 2.8, 2);
+                b.attackAt = b.time + ramp(b, 3, 2.1);
                 if (pick === 'wall') { b.wallAt = Math.max(b.time, clearAt(run, b) + WALL_CALM - wallTravel(b)); return; }
                 if (pick === 'aim') {
                     b.aim = { next: b.time + 1, left: 2 + (b.rng() < 0.5 ? 1 : 0) };
@@ -561,7 +568,8 @@
                         if (Math.abs(x - safe.x) < s + 3 && Math.abs(y - safe.y) < s + 2.6) continue;
                         run.hazards.push(block(b, x, y, s, run.speed - 26)); n++;
                     }
-                } else if (pick === 'stacks') {
+                } else if (pick === 'rails') rails(run, b);
+                else {
                     var gap = clamp(run.x + range(b.rng, -7, 7), -X_MAX + 3, X_MAX - 3), placed = [], half = Math.ceil((hi(run) + 2) / BLOCK) * BLOCK / 2, columns = gridColumns();
                     for (var t = 0; t < 30 && placed.length < 4; t++) {
                         var tx = columns[Math.floor(b.rng() * columns.length)];
@@ -569,7 +577,7 @@
                         placed.push(tx);
                         run.hazards.push({ kind: 'stack', shape: 'box', x: tx, y: half, z: b.z - 6, vz: run.speed - 18, hx: 2.2, hy: half, hz: 2.2, seed: Math.floor(b.rng() * 1e6) });
                     }
-                    b.rails = b.time + RAILS_AFTER;
+                    if (pick === 'stacks') b.rails = b.time + RAILS_AFTER;
                 }
                 events.push({ type: 'throw', what: 'blocks' });
             },
@@ -617,7 +625,7 @@
                 }
                 // Coal in small handfuls, three times as often as a big volley would come.
                 if (b.time >= b.attackAt) {
-                    scatter(run, b, 'coal', Math.round((11 + 3 * (1 - b.hp / b.max)) / 3), 1.6, COAL_CLOSING, 5.2, 7);
+                    scatter(run, b, 'coal', Math.round((8.8 + 2.4 * (1 - b.hp / b.max)) / 3), 1.6, COAL_CLOSING, 5.2, 7);
                     events.push({ type: 'throw', what: 'coal' });
                     b.attackAt = b.time + ramp(b, 1, 0.75) / 3;
                 }
@@ -702,12 +710,13 @@
             },
         },
     };
-    var BEAM_R = 1.2;
+    var BEAM_R = 1.26;
     // The ice dragon's first bar (see ICICLE_FIRST .. BAR_REST).
     // Slashes never share the way with twisters: they come only in the calm spells between
     // big moves (CALM seconds, unhurt to nearly beaten, from when the last twister has
     // passed or the lunge is back), and a twister waits for the last blade to pass.
-    var CALM = [4.3, 3.2];
+    // A set of twisters is two with chance TWISTER_PAIR, else one.
+    var CALM = [4.3, 3.2], TWISTER_PAIR = 0.275;
     function ahead(run, kind) { return run.hazards.some(function (h) { return h.kind === kind && h.z + (h.hz || 0) > run.z - 1; }); }
     function firstBar(b, run, dt, events) {
         var home = KINDS.dragon.dist, calm = ramp(b, CALM[0], CALM[1]);
@@ -729,7 +738,7 @@
             var pick = b.last !== 'lunge' && b.rng() < 0.5 ? 'lunge' : 'twister';
             b.last = pick;
             if (pick === 'lunge') { b.charge = 'warn'; b.target = { x: run.x, y: run.y }; b.chargeAt = b.time + 1; b.lit = -1; events.push({ type: 'charge' }); return; }
-            b.doing = pick; b.left = b.rng() < 0.5 ? 1 : 2; b.next = b.time + 0.3;
+            b.doing = pick; b.left = b.rng() < TWISTER_PAIR ? 2 : 1; b.next = b.time + 0.3;
         }
         // Icicles, a thinner stream than on its second bar.
         if (b.time >= b.attackAt) {
@@ -806,7 +815,7 @@
             RINGS: RINGS, RING_EVERY: RING_EVERY, RING_R0: RING_R0, RING_STEP: RING_STEP, RING_W: RING_W, RING_OPEN: RING_OPEN, RING_CLOSING: RING_CLOSING,
             CURTAIN_WAVES: CURTAIN_WAVES, CURTAIN_EVERY: CURTAIN_EVERY, CURTAIN_GAP: CURTAIN_GAP, CURTAIN_DRIFT: CURTAIN_DRIFT, CURTAIN_CLOSING: CURTAIN_CLOSING, CURTAIN_SPAN: CURTAIN_SPAN,
             RAIN_RATE: RAIN_RATE, RAIN_CLOSING: RAIN_CLOSING, CRYSTAL_R: CRYSTAL_R,
-            MECH_HOVER: MECH_HOVER, GRID_NX: GRID_NX, GRID_NY: GRID_NY, GRID_R: GRID_R, GRID_CLOSING: GRID_CLOSING, GRID_GAP: GRID_GAP, SWEEP_R: SWEEP_R, SWEEP_STEP: SWEEP_STEP, SWEEP_SPEED: SWEEP_SPEED, SWEEP_CLOSING: SWEEP_CLOSING,
+            MECH_HOVER: MECH_HOVER, GRID_CELL: GRID_CELL, GRID_FILL: GRID_FILL, GRID_CLOSING: GRID_CLOSING, GRID_CLEAR: GRID_CLEAR, SWEEP_R: SWEEP_R, SWEEP_STEP: SWEEP_STEP, SWEEP_SPEED: SWEEP_SPEED, SWEEP_CLOSING: SWEEP_CLOSING,
             LATTICE_X: LATTICE_X, LATTICE_Y: LATTICE_Y, LATTICE_HALF: LATTICE_HALF, LATTICE_NX: LATTICE_NX, LATTICE_NY: LATTICE_NY, OPENINGS: OPENINGS.length } };
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.SleighBosses = api;

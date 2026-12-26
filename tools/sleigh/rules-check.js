@@ -1015,12 +1015,13 @@ function setUp(seed, minZ = 60) {
         && ys.some(y => Math.abs(y) < 1e-6 || Math.abs(y - (C.Y_MAX - C.Y_MIN)) < 1e-6), 'Rails lie along the grid’s rows (outermost ones astride the band’s edges), whole blocks long');
 }
 // The mech snowman (after downtown) hovers MECH_HOVER under the band, so its body stands
-// across the band at any height. Its grid barrage: waves GRID_GAP apart, two (three once
-// hurt), each on every other cell of a checkerboard filling the band and the next on the
-// cells it left empty, with room in an empty cell; its sweeping column: steel snowballs
-// up the whole band and past it, too close to slip between, sliding across at
-// SWEEP_SPEED as they close in to end up where they were aimed, inside the band; once
-// hurt, two at once from either side, ending well apart.
+// across the band at any height. Its grid barrage: two waves (three once hurt), each on
+// every other point of a checkerboard of its own (squares of any size in GRID_CELL,
+// shifted anywhere) covering the band whole and past it, its balls GRID_FILL of the
+// squares, with room at an empty point, each GRID_CLEAR clear of the last as they reach
+// the sleigh however thick; its sweep: one line (a column sliding across or a row
+// sliding up or down), too close to slip between, at SWEEP_SPEED as it closes in to end
+// up where it was aimed, anywhere in the band; once hurt, a column and a row at once.
 {
     const run = S.create(9);
     S.jumpTo(run, 4, true);
@@ -1037,27 +1038,42 @@ function setUp(seed, minZ = 60) {
             if (h.kind !== 'ironball' || h.seen) continue;
             const t = (h.z - run.z) / (run.speed - h.vz);
             h.seen = true;
-            if (h.cell) { const w = waves.find(v => near(v.t, run.time)); if (w) w.balls.push(h); else waves.push({ t: run.time, balls: [h], hurt, band: S.band(run) }); }
-            if (h.column != null) { const c = columns.get(h.column) || { balls: [], t: run.time, hurt, band: S.band(run), lands: h.x + h.vx * t, h }; c.balls.push(h); columns.set(h.column, c); }
+            if (h.cell) { const w = waves.find(v => v.id === h.wave); if (w) w.balls.push(h); else waves.push({ id: h.wave, t: run.time, balls: [h], hurt, band: S.band(run) }); }
+            if (h.column != null) { const c = columns.get(h.column) || { balls: [], t: run.time, hurt, band: S.band(run), lands: h.axis === 'x' ? h.x + h.vx * t : h.y + h.vy * t, h }; c.balls.push(h); columns.set(h.column, c); }
         }
         return b.time > 80;
     }, 'eighty seconds of the mech snowman', 100);
     assert(run.boss.kind === 'mechSnowman' && hovering && T.MECH_HOVER > 0 && 6 + 4.6 * 2 + 3.3 * 2 > T.MECH_HOVER + 4, 'It hovers with its body across the band, at downtown’s height');
-    const cellW = 2 * C.X_MAX / (T.GRID_NX - 1), cellH = (C.Y_MAX - C.Y_MIN) / (T.GRID_NY - 1);
-    assert(waves.length >= 6 && waves.every(w => w.balls.length === T.GRID_NX * T.GRID_NY / 2 && new Set(w.balls.map(h => (h.cell[0] + h.cell[1]) % 2)).size === 1
-        && w.balls.every(h => near(h.x, -C.X_MAX + cellW * h.cell[0]) && near(h.y, w.band[0] + cellH * h.cell[1]) && h.r === T.GRID_R)),
-        'Each wave fills every other point of a checkerboard spanning the band, its outer rows and columns astride the band’s edges (' + waves.length + ' waves)');
+    // Each wave: its squares from where its points fall (any filled point and the next one
+    // along a row are two squares apart).
+    const sizes = waves.map(w => {
+        const row = w.balls.filter(h => h.cell[1] === w.balls[0].cell[1]).sort((p, q) => p.x - q.x), col = w.balls.filter(h => h.cell[0] === w.balls[0].cell[0]).sort((p, q) => p.y - q.y);
+        return [(row[1].x - row[0].x) / 2, (col[1].y - col[0].y) / 2];
+    });
+    assert(waves.length >= 6 && waves.every((w, k) => {
+        const [cw, ch] = sizes[k], xs = w.balls.map(h => h.x), ys = w.balls.map(h => h.y);
+        return new Set(w.balls.map(h => (h.cell[0] + h.cell[1]) % 2)).size === 1 && cw >= T.GRID_CELL[0][0] - 1e-6 && cw <= T.GRID_CELL[0][1] + 1e-6 && ch >= T.GRID_CELL[1][0] - 1e-6 && ch <= T.GRID_CELL[1][1] + 1e-6
+            && w.balls.every(h => near(h.r, T.GRID_FILL * Math.min(cw, ch))) && Math.min(...xs) <= -C.X_MAX && Math.max(...xs) >= C.X_MAX && Math.min(...ys) <= w.band[0] && Math.max(...ys) >= w.band[1];
+    }), 'Each wave on every other point of a checkerboard of its own, covering the band whole (' + waves.length + ' waves)');
+    assert(new Set(sizes.map(s => s[0].toFixed(1))).size >= 4 && new Set(waves.map(w => (w.balls[0].x % sizes[waves.indexOf(w)][0]).toFixed(1))).size >= 4, 'of any size and shifted anywhere');
+    assert((1 - T.GRID_FILL) * Math.min(T.GRID_CELL[0][0], T.GRID_CELL[1][0]) > C.HALF_W + 2, 'with room at an empty point');
     const volleys = [];
-    waves.forEach((w, i) => { const prev = waves[i - 1]; if (prev && Math.abs(w.t - prev.t - T.GRID_GAP) < 0.05) { assert(w.balls[0].cell[0] + w.balls[0].cell[1] !== prev.balls[0].cell[0] + prev.balls[0].cell[1] && (w.balls[0].cell[0] + w.balls[0].cell[1] + prev.balls[0].cell[0] + prev.balls[0].cell[1]) % 2 === 1, 'and the next on the cells it left empty'); volleys[volleys.length - 1].push(w); } else volleys.push([w]); });
-    assert(volleys.slice(0, -1).every(v => v.length === (v[0].hurt ? 3 : 2)) && volleys.some(v => v[0].hurt), 'Two waves at a time, three once hurt (' + volleys.map(v => v.length).join(' ') + ', the last perhaps cut short)');
-    assert(Math.min(cellW, cellH) - T.GRID_R > C.HALF_W + 3, 'with room at an empty point');
-    const cols = [...columns.values()], byTime = new Map();
-    cols.forEach(c => byTime.set(c.t.toFixed(4), [...(byTime.get(c.t.toFixed(4)) || []), c]));
-    assert(cols.length >= 4 && cols.every(c => { const ys = c.balls.map(h => h.y).sort((p, q) => p - q); return ys[0] <= c.band[0] && ys[ys.length - 1] >= c.band[1] - T.SWEEP_STEP + T.SWEEP_R && Math.abs(c.h.vx) === T.SWEEP_SPEED; })
-        && T.SWEEP_STEP - 2 * T.SWEEP_R < 2 * C.HALF_W, 'Its sweeping columns run up the whole band, too close to slip between, sliding across');
-    assert(cols.every(c => Math.abs(c.lands - c.h.end) < 0.3 && Math.abs(c.h.end) <= C.X_MAX), 'ending up where they were aimed, anywhere across the band');
-    assert([...byTime.values()].every(g => g.length === (g[0].hurt ? 2 : 1) && (g.length === 1 || (Math.sign(g[0].h.vx) !== Math.sign(g[1].h.vx) && Math.abs(g[0].h.end - g[1].h.end) >= 14))),
-        'One at a time, two from either side once hurt, ending well apart');
+    waves.forEach((w, i) => {
+        const prev = waves[i - 1], gap = prev && T.GRID_CLEAR + (prev.balls[0].r + w.balls[0].r) / T.GRID_CLOSING;
+        if (prev && Math.abs(w.t - prev.t - gap) < 0.03) volleys[volleys.length - 1].push(w); else volleys.push([w]);
+    });
+    assert(volleys.slice(0, -1).every(v => v.length === (v[0].hurt ? 3 : 2)) && volleys.some(v => v[0].hurt),
+        'Two waves at a time, three once hurt, each GRID_CLEAR clear of the last however thick (' + volleys.map(v => v.length).join(' ') + ', the last perhaps cut short)');
+    const lines = [...columns.values()], byTime = new Map();
+    lines.forEach(c => byTime.set(c.t.toFixed(4), [...(byTime.get(c.t.toFixed(4)) || []), c]));
+    assert(lines.length >= 4 && lines.every(c => {
+        const across = c.h.axis === 'x', along = c.balls.map(h => across ? h.y : h.x).sort((p, q) => p - q), [a, z] = across ? c.band : [-C.X_MAX, C.X_MAX];
+        return along[0] <= a && along[along.length - 1] >= z - T.SWEEP_STEP + T.SWEEP_R && Math.abs(across ? c.h.vx : c.h.vy) === T.SWEEP_SPEED && (across ? c.h.vy : c.h.vx) === 0;
+    }) && T.SWEEP_STEP - 2 * T.SWEEP_R < 2 * C.HALF_W, 'Its sweeps: a column up the whole band sliding across, or a row right across it sliding up or down, too close to slip between');
+    assert(lines.every(c => Math.abs(c.lands - c.h.end) < 0.3 && (c.h.axis === 'x' ? Math.abs(c.h.end) <= C.X_MAX : c.h.end >= c.band[0] && c.h.end <= c.band[1])), 'ending up where they were aimed, anywhere in the band');
+    const sets = [...byTime.values()];
+    assert(sets.every(g => g[0].hurt ? g.length === 2 && g[0].h.axis !== g[1].h.axis : g.length === 1) && new Set(sets.filter(g => !g[0].hurt).map(g => g[0].h.axis + Math.sign(g[0].h.vx + g[0].h.vy))).size >= 3,
+        'One line any of the four ways, a column and a row at once once hurt');
     const bot = expert(9);
     stepUntil(run, () => bot(run), () => { run.hp = C.HP; return !run.boss || run.boss.kind !== 'mechSnowman'; }, 'the mech snowman falling', 120);
 }

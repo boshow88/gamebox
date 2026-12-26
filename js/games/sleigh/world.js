@@ -82,8 +82,10 @@
     // as far apart as listed (the first night's a little sparser, later nights' thicker),
     // snowball throwers that many times rarer, and a share AIMED[night] more of them
     // straight at the sleigh.
-    var FLIGHT = { 1: 1.12, 2: 0.9, 3: 0.8 }, AIMED = { 1: 0, 2: 0.02, 3: 0.04 };
-    function flight(run) { return FLIGHT[run.night] || 1; }
+    // The first night eases its later districts more (EASE1 per district on top), so it
+    // ends gentler without its start getting easier still.
+    var FLIGHT = { 1: 1.12, 2: 0.9, 3: 0.8 }, AIMED = { 1: 0, 2: 0.02, 3: 0.04 }, EASE1 = [1, 1.04, 1.09, 1.15, 1.22];
+    function flight(run) { return (FLIGHT[run.night] || 1) * (run.night === 1 ? EASE1[run.stage] : 1); }
     var STAGES = [
         { id: 'country', speed: 18, aimed: 0.08, lift: 0, houses: 4, mix: [['cottage', 1]], trees: 7, smoke: 0,
             hazards: { sparrows: [0.35, 0.55], owl: [0.75, 1.15], geese: [1.1, 1.6], murmuration: [3.5, 5], skein: [4.5, 6.5] } },
@@ -842,7 +844,7 @@
         constants: { QUOTA: QUOTA, FILL: FILL, X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, DRIFT: DRIFT, ACCEL: ACCEL, HALF_W: HALF_W, HALF_H: HALF_H, BACK: BACK, FRONT: FRONT, HP: HP, DAMAGE: DAMAGE,
             COOLDOWN: COOLDOWN, MISS_COOLDOWN: MISS_COOLDOWN, MISS_MAX: MISS_MAX, CHIMNEY: CHIMNEY, CHIMNEY_H: CHIMNEY_H, SMOKE_R: SMOKE_R, SMOKE_HAZE: SMOKE_HAZE, START_CLEAR: START_CLEAR, MEND: MEND, MEND_GONE: MEND_GONE, MEND_FAR: MEND_FAR, MEND_ARRIVE: MEND_ARRIVE, MEND_AHEAD: MEND_AHEAD, MEND_LIGHT: MEND_LIGHT, MEND_AFTER: MEND_AFTER,
             LEAD: LEAD, THROW_AT: THROW_AT, THROW_RISE: THROW_RISE, THROW_HANG: THROW_HANG, THROW_SPREAD: THROW_SPREAD, SHOWN: SHOWN, PERFECT_DZ: PERFECT_DZ, RING_SIDE: RING_SIDE, RING_GAP: RING_GAP, AHEAD: AHEAD,
-            ARENA_SWAP: ARENA_SWAP, ARENA_AFTER: ARENA_AFTER, SCENERY: SCENERY, FLIGHT: FLIGHT, AIMED: AIMED } };
+            ARENA_SWAP: ARENA_SWAP, ARENA_AFTER: ARENA_AFTER, SCENERY: SCENERY, FLIGHT: FLIGHT, AIMED: AIMED, EASE1: EASE1 } };
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.SleighWorld = api;
 })(typeof window !== 'undefined' ? window : this);
