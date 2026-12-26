@@ -115,7 +115,7 @@
     }
     function wallTravel(b) { return (b.dist - 6 - LATTICE_HALF - 0.5) / WALL_CLOSING; }
     // The bear's aimed blocks: their size and how fast they close in.
-    var AIMED_HALF = 2.2, AIMED_CLOSING = 34;
+    var AIMED_HALF = 1.8, AIMED_CLOSING = 34, AIMED_EVERY = 0.5;
     function rails(run, b) {
         var low = lo(run) + RAIL_HALF, high = hi(run) - RAIL_HALF, first = clamp(run.y + range(b.rng, -1.5, 1.5), low, high), second = first;
         for (var k = 0; k < 20 && Math.abs(second - first) < 2 * RAIL_HALF + 4; k++) second = range(b.rng, low, high);
@@ -136,7 +136,7 @@
     // Icicles a second, and seconds between beams and between wisps, unhurt to nearly
     // beaten (all thinned once the first night became the way in: the dragon still
     // presses hardest, but most players should see its dawn).
-    var ICICLE_RATE = [28, 46], BEAM_EVERY = [9, 6], WISP_EVERY = [2.8, 1.6];
+    var ICICLE_RATE = [22, 36], BEAM_EVERY = [9, 6.5], WISP_EVERY = [3.6, 2.2];
     function shaftSpots(run, b) {
         var spots = [];
         for (var tries = 0; spots.length < SHAFTS && tries < 60; tries++) {
@@ -180,7 +180,7 @@
     // SLASH_LINGER where it passed (`trail` behind the blade), so crossing the line just
     // after the blade goes by hurts too.
     var ICICLE_FIRST = [13, 21], TWISTER_HALF = 2.2, TWISTER_CLOSING = 16, TWISTER_DRIFT = 1.2, TWISTER_COMMIT = 14, TWISTER_TOP = 40;
-    var SLASH_EVERY = [[0.8, 0.56], [1.4, 1.05]], SLASH_CLOSING = 38, SLASH_LEN = 120, SLASH_W = 0.42, SLASH_NEAR = 6, SLASH_LINGER = 0.18;
+    var SLASH_EVERY = [[0.8, 0.56], [1.6, 1.2]], SLASH_CLOSING = 38, SLASH_LEN = 120, SLASH_W = 0.42, SLASH_NEAR = 6, SLASH_LINGER = 0.18;
     function slash(b, run, events) {
         var heading = Math.atan2(run.vy, run.vx), moving = Math.hypot(run.vx, run.vy) > 2, a = 0;
         for (var tries = 0; tries < 8; tries++) { a = range(b.rng, 0, Math.PI); if (!moving || Math.abs(Math.sin(a - heading)) > 0.5) break; }
@@ -440,25 +440,25 @@
                     thrown.aimed = true;
                     run.hazards.push(thrown);
                     events.push({ type: 'throw', what: 'aimed' });
-                    b.aim.left--; b.aim.next = b.time + 0.45;
+                    b.aim.left--; b.aim.next = b.time + AIMED_EVERY;
                     if (!b.aim.left) { b.aim = null; b.attackAt = b.time + ramp(b, 1.8, 1.2); }
                     return;
                 }
                 if (b.time < b.attackAt || b.rails) return;
-                var options = [['aim', 3], ['scatter', 2], ['stacks', 2], ['wall', 1.6]].filter(function (o) { return o[0] !== b.last; });
+                var options = [['aim', 2.2], ['scatter', 2], ['stacks', 2], ['wall', 1.6]].filter(function (o) { return o[0] !== b.last; });
                 var total = options.reduce(function (s, o) { return s + o[1]; }, 0), roll = b.rng() * total, pick = options[0][0];
                 for (var i = 0, at = 0; i < options.length; i++) { at += options[i][1]; if (roll < at) { pick = options[i][0]; break; } }
                 b.last = pick;
-                b.attackAt = b.time + ramp(b, 1.8, 1.17);
+                b.attackAt = b.time + ramp(b, 2.2, 1.5);
                 if (pick === 'wall') { b.wallAt = Math.max(b.time, clearAt(run, b) + WALL_CALM - wallTravel(b)); return; }
                 if (pick === 'aim') {
-                    b.aim = { next: b.time + 1, left: (b.hp > b.max / 2 ? 4 : 5) + (b.rng() < 0.5 ? 1 : 0) };
+                    b.aim = { next: b.time + 1, left: (b.hp > b.max / 2 ? 2 : 3) + (b.rng() < 0.5 ? 1 : 0) };
                     events.push({ type: 'aim' });
                     return;
                 }
                 if (pick === 'scatter') {
                     var safe = safeSpot(run, b, 4);
-                    for (var n = 0, tries = 0; n < 18 && tries < 150; tries++) {
+                    for (var n = 0, tries = 0; n < 12 && tries < 150; tries++) {
                         var s = range(b.rng, 1.2, 2.4), x = range(b.rng, -X_MAX - s, X_MAX + s), y = range(b.rng, lo(run) - s, hi(run) + s);
                         if (Math.abs(x - safe.x) < s + 3 && Math.abs(y - safe.y) < s + 2.6) continue;
                         run.hazards.push(block(b, x, y, s, run.speed - 26)); n++;
@@ -545,7 +545,7 @@
         // sends wisps of ice, one at a time, that steer after the sleigh until they are
         // close, then fly straight on.
         dragon: {
-            first: 20, hp: 24, dist: 50,
+            first: 24, hp: 30, dist: 50,
             weak: [[0, -1.5, -2.2], [-7, 1.5, 0], [7, 1.5, 0], [0, 4, -6.5]],
             move: function (b, run, dt) {
                 var k = Math.min(1, 3 * dt);

@@ -94,11 +94,11 @@ the bar, the same for every boss (later ones are harder to dodge, not harder hit
 Health comes back only from hearts: one after each district is delivered and after each
 beaten boss but the dragon (nine a night), floating big ahead of the sleigh with a ring
 of its own (`rest`, `run.mend`, `mendLock`). What it heals goes by the ring's grade
-(`MEND`: 20, 30, 45). The first night is the way in, so most players should see its
-dawn: its knocks cost only `NIGHT_DAMAGE[1]` (55%) and its hearts give back
-`NIGHT_MEND[1]` (1.6) times as much, so a player mostly sets off into each district and
-boss near full health and falls only to a stretch of too many knocks, not to the
-night's wear, with the sky as busy as ever. A throw too early misses and the ring starts over, and left alone
+(`MEND`: 20, 30, 45). A heart waits as long as it is left alone, but gets one throw:
+one too early, too late (just after its ring ran out) or stopped sends it flying away
+(`gone`, for `MEND_GONE`) with nothing given back, and the way on opens all the same.
+The night's first heart (`retry`, the first `rest` of the run) forgives a miss: its ring
+starts over. Left alone
 it keeps pace and relights. Meanwhile the sky is calm (nothing new flying, no rings),
 the ground ahead open snowfield (but the city carries on under the black sleigh, who
 fights over it), and the way on waits until the heart is taken (`onward`): after a
@@ -221,8 +221,9 @@ every `BEAM_EVERY` takes aim for `BEAM_AIM` (cyan brackets; frost gathers in its
 mouth and rings run down the line, quicker and tighter as it nears) and breathes a
 turning cyan beam of ice for a few seconds that swings after the sleigh, while `SHAFTS` thinner lilac
 shafts burn where they were fixed at the warning (lilac brackets) and never move.
-Its bars (`first`, `hp`) were shortened and its second bar's icicles, wisps, beams and
-slashes thinned once the first night became the way in; it still presses hardest of the
+The first night's bosses rise gently rather than steeply: the teddy throws fewer,
+smaller aimed blocks and picks that trick less often, and the dragon's second bar has
+thinner icicles, rarer wisps, beams and slashes; the dragon still presses hardest of the
 night's bosses, and its first bar (unchanged) is the mark the second night's bosses
 must reach.
 The other bosses fight over open snow, and no birds or aircraft come during their
@@ -237,8 +238,7 @@ only go at bosses, and no chimney smokes. After each boss but the last comes its
 as on the first night, over open snowfield (the beaten boss's district runs out
 behind); only once it is taken does the next fight's district begin (`onward`, with
 its banner), its boss `MEND_AFTER` seconds later. `jumpToFight` starts at a later
-fight. It is the first night's second time round: its knocks cost full health, its
-hearts give back the usual `MEND`, and each fight's `hp` (and `first`, for a boss with
+fight. It is the first night's second time round: each fight's `hp` (and `first`, for a boss with
 two bars) is 1.2 times the health of the first night's boss of the same district, or
 of the same boss (`create`'s `fight`). Each of its bosses, once built or made
 stronger for it, must press at least as hard as the dragon's first bar (the casual and
@@ -334,8 +334,8 @@ player: one wave at a time, judging every obstacle by when the sleigh will reach
 holding still when something is about to pass (but moving on while something aims
 at them), shooting with some timing error, and with hands that wander slowly off
 where they mean to be, as a person's do.
-An expert must clear the first night on most seeds, and so must a casual one (late
-reactions, shaky hands, looser timing): it is the way in. It also checks that there is always a way
+An expert must clear the night on most seeds and a casual one (late reactions, shaky
+hands, looser timing) must usually fall. It also checks that there is always a way
 out: for every moment of every stage and boss fight, some share of the band must
 have a path that stays clear for the next three seconds at well under top speed.
 A shot is judged against the lock from the previous step, the one on screen.
@@ -426,9 +426,8 @@ speed, `jumpTo` and invincibility), that the band rises with the rooftops, no
 height above them is much safer (threat measured with the sleigh parked) and there is
 always a way out at human speed, that every boss can be beaten and the ice dragon
 presses hardest on its second bar (its first harder than the black sleigh but less
-than its second, the casual and sloppy dodgers taken together), and balance on six seeds: an expert bot clears the first night on most, and
-so does a casual one (it is the way in; knocks cost less and hearts give more there),
-sitting still never survives and gets nowhere near as far,
+than its second, the casual and sloppy dodgers taken together), and balance on six seeds: an expert bot clears the night on most, a
+casual one usually falls, sitting still never survives and gets nowhere near as far,
 and holding the button while dodging well delivers well under half of what timing
 does; and the second night, its knocks at full cost,
 its gingerbread man (the little men swaying, the canes straight in to spin about where
@@ -443,7 +442,8 @@ the sleigh, its embers thicker and its rings' gap narrower once reborn, an exper
 beating it and so the night), its bosses made for it meeting its standard on every bar
 (the phoenix and the gingerbread man so far), and after each boss a heart that heals by its
 ring and holds back the next boss and its district, waiting over open snowfield with
-its ring relit if left. Boss pressure is
+its ring relit if left; the night's first forgives a throw too early, a later one flies
+away from it with nothing given back, and the next fight comes all the same. Boss pressure is
 compared over thirty seeds (fewer swing too much to tell close fights apart), so the
 check takes three or four minutes. `--table` prints each seed's results, boss pressure, the room to
 escape and the threat-by-height profile for tuning; `--bosses` (with what did the

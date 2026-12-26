@@ -505,19 +505,34 @@
         }
         return m;
     }
-    // A plump heart about 2 across, one piece the same shape from every side as it turns:
-    // its outline drawn in towards the middle ring by ring, each further out of the plane,
-    // front and back, with a glint curving over the upper left lobe of each face (mirrored
-    // on the back, so it is on the left whichever face is in view).
+    // A plump heart about 2 across, one piece the same shape from every side as it turns,
+    // rounded all over like a balloon (its point included): its outline drawn in towards
+    // the middle ring by ring, each point standing out of the plane, front and back, by how
+    // far the outline inflates there (the square root of a smooth bulge that is zero at the
+    // edge, so the rim is round), not by which ring it is on, which would leave a ridge.
     function heart() {
-        const m = new Mesh(), N = 48, R = 7, depth = 0.5, mid = [0, 0.06], edge = [];
+        const m = new Mesh(), N = 56, R = 9, depth = 0.55, mid = [0, 0.06], edge = [];
         for (let i = 0; i < N; i++) {
             const t = i / N * Math.PI * 2;
             edge.push([Math.pow(Math.sin(t), 3), (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t) + 2.5) / 16]);
         }
+        // The bulge: ∇²u = −1 inside the outline, 0 on it, relaxed on a grid.
+        const G = 64, x0 = -1.1, y0 = -1.0, h = 2.2 / (G - 1), inside = new Uint8Array(G * G), u = new Float32Array(G * G);
+        const within = (x, y) => { let c = false; for (let i = 0, j = N - 1; i < N; j = i++) { const a = edge[i], b = edge[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+        for (let i = 0; i < G; i++) for (let j = 0; j < G; j++) inside[i * G + j] = within(x0 + i * h, y0 + j * h) ? 1 : 0;
+        for (let it = 0; it < 400; it++) for (let i = 1; i < G - 1; i++) for (let j = 1; j < G - 1; j++) {
+            const k = i * G + j;
+            if (inside[k]) u[k] += 1.9 * ((u[k - G] + u[k + G] + u[k - 1] + u[k + 1] + h * h) / 4 - u[k]);
+        }
+        const top = u.reduce((a, v) => Math.max(a, v), 0);
+        const bulge = (x, y) => {
+            const fx = Math.min(G - 1.001, Math.max(0, (x - x0) / h)), fy = Math.min(G - 1.001, Math.max(0, (y - y0) / h)), i = Math.floor(fx), j = Math.floor(fy), a = fx - i, b = fy - j;
+            const v = u[i * G + j] * (1 - a) * (1 - b) + u[(i + 1) * G + j] * a * (1 - b) + u[i * G + j + 1] * (1 - a) * b + u[(i + 1) * G + j + 1] * a * b;
+            return Math.sqrt(Math.max(0, v) / top);
+        };
         const at = (i, j, side) => {
-            const e = edge[i % N], a = j / R * Math.PI / 2, f = Math.cos(a);
-            return [mid[0] + (e[0] - mid[0]) * f, mid[1] + (e[1] - mid[1]) * f, side * depth * Math.sin(a)];
+            const e = edge[i % N], f = Math.cos(j / R * Math.PI / 2), x = mid[0] + (e[0] - mid[0]) * f, y = mid[1] + (e[1] - mid[1]) * f;
+            return [x, y, j ? side * depth * bulge(x, y) : 0];
         };
         [-1, 1].forEach(side => {
             for (let j = 0; j < R; j++) for (let i = 0; i < N; i++) {
@@ -525,8 +540,7 @@
                 const out = [(a[0] + c[0]) / 2 - mid[0], (a[1] + c[1]) / 2 - mid[1], (a[2] + c[2]) / 2];
                 let n = norm(cross(sub(c, a), sub(d, b)));
                 if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0) n = [-n[0], -n[1], -n[2]];
-                const u = (side > 0 ? N - i - 0.5 : i + 0.5) / N * 2, glint = j === 2 && u > 0.18 && u < 0.42;
-                m.quad(a, b, c, d, glint ? '#ffd3dc' : '#ff4d6d', glint ? 0.9 : 0.6, 0, n);
+                m.quad(a, b, c, d, '#ff4d6d', 0.6, 0, n);
             }
         });
         return m;

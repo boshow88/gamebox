@@ -736,19 +736,13 @@ function setUp(seed, minZ = 60) {
     assert.equal(run.haze, 0, 'for a moment after it leaves');
 }
 // Health, damage and death: a bar that knocks take by what did it, bigger things more,
-// a typical knock a little under a third of it; on the first night (the way in) every
-// knock costs NIGHT_DAMAGE[1] of that.
+// a typical knock a little under a third of it.
 {
-    const night2 = S.create(5, 2);
-    S.step(night2, DT, {});
-    night2.hazards.push({ kind: 'owl', shape: 'sphere', x: night2.x, y: night2.y, z: night2.z + 1, vz: 0, r: 1 });
-    const full = S.step(night2, DT, {}).find(e => e.type === 'hit');
-    assert(full && full.damage === C.DAMAGE.owl && night2.hp === C.HP - C.DAMAGE.owl, 'A bird costs some health');
-    const run = S.create(5), easy = Math.round(C.DAMAGE.owl * C.NIGHT_DAMAGE[1]);
+    const run = S.create(5);
     S.step(run, DT, {});
     run.hazards.push({ kind: 'owl', shape: 'sphere', x: run.x, y: run.y, z: run.z + 1, vz: 0, r: 1 });
     const hit = S.step(run, DT, {}).find(e => e.type === 'hit');
-    assert(C.NIGHT_DAMAGE[1] < 1 && C.NIGHT_DAMAGE[2] === 1 && hit && hit.damage === easy && run.hp === C.HP - easy, 'The first night’s knocks cost less (' + easy + ' for a bird)');
+    assert(hit && hit.damage === C.DAMAGE.owl && run.hp === C.HP - C.DAMAGE.owl, 'A bird costs some health');
     const d = C.DAMAGE, typical = Object.values(d).reduce((s, v) => s + v, 0) / Object.keys(d).length;
     assert(d.sparrow < d.owl && d.owl < d.plane && d.plane < d.jet && Math.abs(C.HP / typical - 3.5) < 0.4, 'Bigger things hit harder, a typical knock about a third of the bar');
     assert(d.icicle <= d.owl && d.coal <= d.owl && d.dragon < d.jet, 'Later bosses hit no harder than anything else');
@@ -787,8 +781,7 @@ function setUp(seed, minZ = 60) {
     for (const [stage, seed] of [[0, 3], [1, 4], [3, 5]]) {
         const { run, log, calmBroken, rings } = leg(stage, seed), id = S.stages[stage].id, city = stage === 3;
         assert(log.length === 2 && log[0].type === 'heart' && log[1].type === 'boss', id + ': delivered, then a heart, then the boss');
-        const gold = Math.round(C.MEND.perfect * C.NIGHT_MEND[1]);
-        assert(C.NIGHT_MEND[1] > 1 && log[0].heal && log[0].gain === gold, id + ': shot on gold the heart gives back ' + gold + ' (more on the first night)');
+        assert(log[0].heal && log[0].gain === C.MEND.perfect, id + ': shot on gold the heart gives back ' + C.MEND.perfect);
         assert(!calmBroken && rings === 0, id + ': calm while it waits, no rings');
         assert(city ? log[1].later : !log[1].later, id + (city ? ': the city carries on under the black sleigh' : ': open snowfield ahead once delivered'));
         assert(log[1].after >= C.MEND_AFTER - 0.05 && (city ? log[1].after < C.MEND_AFTER + 0.1 : log[1].houses === 0), id + ': the boss ' + C.MEND_AFTER + ' s after the heart at the soonest (' + log[1].after.toFixed(2) + ' s), ' + (city ? 'over the city' : 'with no house ahead'));
@@ -878,7 +871,7 @@ function setUp(seed, minZ = 60) {
         const x = Math.sin(i / 50) * 9, y = S.band(run)[0] + 8 + Math.cos(i / 70) * 6;
         const before = new Set(run.hazards);
         S.step(run, DT, { aim: { x, y } }); run.invuln = 9;
-        for (const h of run.hazards) if (!before.has(h) && h.kind === 'block' && h.hx === 2.2) {
+        for (const h of run.hazards) if (!before.has(h) && h.kind === 'block' && h.aimed) {
             throws++;
             if (Math.abs(h.x - run.x) < 0.01 && Math.abs(h.y - run.y) < 0.01) aimed++;
         }
@@ -1318,6 +1311,33 @@ function setUp(seed, minZ = 60) {
     assert(early && lit >= 6, 'Its ring lights again and again (' + lit + ' times in 20 s)');
     assert(!run.buildings.some(b => b.z1 > run.z), 'Waiting, it flies on over open snowfield');
 }
+// Only the night's first heart forgives a miss: any later one waits as long as it is left
+// alone, but a throw too early sends it flying away with nothing given back, and the way
+// on opens all the same (the next fight comes).
+{
+    const run = S.create(6, 2), sure = () => ({ aim: { x: 0, y: 14 }, fire: !!(run.lock && run.lock.phase === 'perfect' && run.cooldown === 0) });
+    while (!(run.mend && run.route === 2) && run.time < 300) {
+        if (run.boss && run.boss.time > 3) run.boss.hp = Math.min(run.boss.hp, 0.5);
+        S.step(run, DT, sure());
+        run.hp = 50;
+    }
+    assert(run.mend && !run.mend.retry && run.hearts === 2, 'A second heart, not forgiving');
+    const t0 = run.time;
+    let lit = 0, wasLit = false;
+    while (run.time - t0 < 10) {
+        S.step(run, DT, { aim: { x: 0, y: 14 } });
+        const on = !!(run.lock && run.lock.type === 'mend');
+        if (on && !wasLit) lit++;
+        wasLit = on;
+    }
+    assert(run.mend && !run.mend.gone && lit >= 3, 'Left alone, it waits, its ring lighting again and again');
+    stepUntil(run, () => ({ aim: { x: 0, y: 14 } }), () => run.lock && run.lock.type === 'mend' && run.lock.phase === 'early' && run.lock.k < 0.6 && run.cooldown === 0, 'its ring, early', 10);
+    const log = [], hp = run.hp;
+    log.push(...S.step(run, DT, { aim: { x: 0, y: 14 }, fire: true }));
+    for (let i = 0; i < 60 * 3 && !run.boss; i++) log.push(...S.step(run, DT, { aim: { x: 0, y: 14 } }));
+    assert(log.some(e => e.type === 'heartLost') && !log.some(e => e.type === 'heart') && run.hp <= hp, 'Thrown at too early, it flies away with nothing given back');
+    stepUntil(run, () => ({ aim: { x: 0, y: 14 } }), () => !!run.boss, 'the next fight after a lost heart', 20);
+}
 // The gingerbread man (second on the second night, high over the forest village): his
 // little men sway about their lines as they come; his gumdrops burst early, in plain
 // sight (more than a second out), into a ring of candies too close together to slip
@@ -1409,6 +1429,5 @@ if (process.argv.includes('--table')) {
     profiles.forEach((p, i) => console.log('  ' + S.stages[i].id.padEnd(9) + p.map(v => v.toFixed(1).padStart(5)).join('')));
 }
 assert(cleared >= 4, 'An expert clears the night on most seeds (' + cleared + '/6)');
-// The first night is the way in: a casual player mostly sees its dawn too.
-assert(casualDied <= 2, 'A casual player mostly reaches dawn on the first night (' + casualDied + '/6 died)');
-console.log('PASS: sleigh stages and bosses in order, each district flown till its presents bar fills (by grade), a heart after each district and boss, straight-line hazards, steering, the band rising with the rooftops, no safe height, always a way out, rings now and then from afar and from anywhere, misses reload longer, smoke, health and death (knocks cheaper and hearts bigger on the first night), block walls, weak points, the beam, beaten bosses take their attacks down, the second night all bosses in order (its gingerbread man’s little men, gumdrops and canes; its Frost Phoenix last, two bars, nothing aimed: frost-fire rings sweeping out but for their gap, crystal curtains with a drifting opening, feather sweeps right across, embers, reborn quicker; after each a heart with a ring, the next boss waiting till it is taken; its own bosses up to its standard), every boss beatable, the dragon hardest, expert and casual both see the first dawn, holding the button does not pay.');
+assert(casualDied >= 4, 'A casual player usually falls before dawn (' + casualDied + '/6 died)');
+console.log('PASS: sleigh stages and bosses in order, each district flown till its presents bar fills (by grade), a heart after each district and boss, straight-line hazards, steering, the band rising with the rooftops, no safe height, always a way out, rings now and then from afar and from anywhere, misses reload longer, smoke, health and death, block walls, weak points, the beam, beaten bosses take their attacks down, the second night all bosses in order (its gingerbread man’s little men, gumdrops and canes; its Frost Phoenix last, two bars, nothing aimed: frost-fire rings sweeping out but for their gap, crystal curtains with a drifting opening, feather sweeps right across, embers, reborn quicker; after each a heart with a ring, the next boss waiting till it is taken; its own bosses up to its standard), only the night’s first heart forgives a miss, every boss beatable, the dragon hardest, expert survives, casual falls, holding the button does not pay.');

@@ -35,6 +35,7 @@
         sleighDawn: 'Dawn',
         sleighFilled: 'All delivered here!',
         sleighFull: 'Already full',
+        sleighHeartLost: 'The heart flew off',
         sleighOverHintHtml: 'Press <kbd>R</kbd> or the button to fly another night.',
         sleighAgain: 'Fly again',
         sleighLeave: 'Exit full screen',
@@ -61,8 +62,8 @@
         sleighNoGl: 'This browser cannot show 3D graphics, so Sleigh Express cannot run here.',
         sleighCanvasLabel: 'Sleigh Express play field',
         sleighHelp1Html: 'The sleigh flies where you point (drag on a phone, <kbd>WASD</kbd> on a keyboard). <strong>The diamond in the middle is you</strong>: only what touches it hits.',
-        sleighHelp2Html: 'When a ring closes in, <strong>no need to aim: click or tap anywhere</strong>. Green, gold, rainbow: the truer, the more the presents bar fills. Too early and the next present is slow; grey means something is in the way.',
-        sleighHelp3Html: 'Fill the bar to reach the district’s boss and hit its glowing weak spots the same way. Bumps cost health; after each district and boss a heart flies ahead: hit it to fly on, the truer the more it heals.',
+        sleighHelp2Html: 'When a ring closes in, <strong>no need to aim: click or tap anywhere</strong>. It turns from white to green to gold, and rainbow the instant it meets the dashed circle: the truer, the more the presents bar fills. While it is still white is too early: a miss, and you wait for the red arc before throwing again. Grey means something is in the way.',
+        sleighHelp3Html: 'Fill the bar to fly on; a boss is hit the same way, on its glowing weak spots. Bumps cost health; after each district and boss a heart waits ahead, as long as you like, but you get one throw: hit it to heal, the truer the more; miss and it flies off (each night’s first heart lets you try again).',
         sleighHelp4Html: 'Any district or boss you have reached becomes a starting point. Tick <strong>Tutorial</strong> before setting off to have each thing explained again the first time it comes up.',
         sleighHelp5Html: '<kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>M</kbd> mute',
         sleighClickAnywhere: 'Click anywhere',
@@ -76,13 +77,15 @@
         sleighLearnGoTouch: 'Tap to go on',
         sleighLearnMove: ['Steering', 'The sleigh flies toward the pointer, faster the further it is from the middle. WASD or the arrow keys work too.'],
         sleighLearnMoveTouch: ['Steering', 'Drag anywhere on the screen like a joystick: the further you drag, the faster the sleigh turns.'],
-        sleighLearnYou: ['This is you', 'The diamond in the middle is the sleigh: only what touches it hits you. The reindeer below are just scenery.'],
+        sleighLearnYou: ['This is you', 'The diamond in the middle is where the sleigh really is: only what touches it hits you. Anything touching the reindeer at the bottom does not count.'],
         sleighLearnThreat: ['Look out!', 'Red corners: keep flying this way and it will hit you. Move aside and they go away.'],
         sleighLearnRing: ['Throwing presents', 'No need to aim: when the ring closes onto the dashed circle, click anywhere to throw.'],
         sleighLearnRingTouch: ['Throwing presents', 'No need to aim: when the ring closes onto the dashed circle, tap anywhere to throw.'],
-        sleighLearnGrades: ['Green, gold, rainbow', 'The ring turns from green to gold, and flashes rainbow at the very moment: the truer, the better. Too early and the next present is slow; a grey ring means something is in the way.'],
-        sleighLearnGifts: ['Presents bar', 'Every delivery fills the bar at the top right, more for truer throws. Fill it to reach this district’s boss.'],
-        sleighLearnHeart: ['Hearts', 'A heart waits ahead: throw at its ring the same way to get health back and fly on. The truer, the more it heals.'],
+        sleighLearnGrades: ['Green, gold, rainbow', 'As the ring closes it turns from white to green, then gold, and flashes rainbow the instant it meets the dashed circle: the truer, the more the presents bar fills.'],
+        sleighLearnEarly: ['Too early', 'Clicking while the ring is still white is a miss, and you must wait for the red arc to wind down before throwing again; misses in a row make the wait longer. A grey ring means something is in the way and will stop the present.'],
+        sleighLearnEarlyTouch: ['Too early', 'Tapping while the ring is still white is a miss, and you must wait for the red arc to wind down before throwing again; misses in a row make the wait longer. A grey ring means something is in the way and will stop the present.'],
+        sleighLearnGifts: ['Presents bar', 'Every delivery fills the bar at the top right, more for truer throws. Fill it to fly on.'],
+        sleighLearnHeart: ['Hearts', 'A heart waits ahead as long as you like: throw at its ring the same way to get health back and fly on, the truer the more it heals. You get one throw: too early or too late and it flies off (each night’s first heart lets you try again).'],
         sleighLearnBoss: ['Boss', 'Hit its glowing weak spot: when the ring closes onto the dashed circle, click anywhere. Truer hits do more.'],
         sleighLearnBossTouch: ['Boss', 'Hit its glowing weak spot: when the ring closes onto the dashed circle, tap anywhere. Truer hits do more.'],
         sleighLearnBossBar: ['Boss health', 'Its health is at the top: empty it to beat the boss. Dodge what it throws!'],
@@ -105,6 +108,7 @@
         sleighDawn: '天亮',
         sleighFilled: '這區送完了！',
         sleighFull: '血量已滿',
+        sleighHeartLost: '愛心飛走了',
         sleighOverHintHtml: '按 <kbd>R</kbd> 或按鈕再飛一晚。',
         sleighAgain: '再飛一晚',
         sleighLeave: '離開全螢幕',
@@ -131,8 +135,8 @@
         sleighNoGl: '這個瀏覽器無法顯示 3D 畫面，所以沒辦法玩雪橇快遞。',
         sleighCanvasLabel: '雪橇快遞遊戲畫面',
         sleighHelp1Html: '游標指向哪，雪橇就往哪飛（手機用拖的，鍵盤用 <kbd>WASD</kbd>）。<strong>中央的菱形就是你</strong>，只有碰到它才算撞到。',
-        sleighHelp2Html: '圈出現時<strong>不用瞄準，點畫面任何地方</strong>就會丟出禮物：綠、金、彩虹越準，禮物條漲越多；太早丟要等比較久，灰色代表被擋住。',
-        sleighHelp3Html: '禮物條送滿就去打這區的大傢伙，一樣丟它發光的弱點。撞到東西會扣血；每區送完、每打倒一個大傢伙，前方會飛來愛心：丟中才繼續前進，越準補越多。',
+        sleighHelp2Html: '圈出現時<strong>不用瞄準，點畫面任何地方</strong>就會丟出禮物。圈會從白色變綠、再變金，碰到虛線圈的瞬間變彩虹：越準，禮物條漲越多。白色時點算太早，要等紅色進度圈轉完才能再丟；灰色代表被擋住。',
+        sleighHelp3Html: '禮物條送滿就能繼續前進；遇到大傢伙，一樣丟它發光的弱點。撞到東西會扣血；每區送完、每打倒一個大傢伙，前方會出現愛心，等多久都可以，但只能丟一次：丟中就補血，越準補越多；沒丟中愛心就會飛走（每一夜的第一顆可以重試）。',
         sleighHelp4Html: '到過的地區和大傢伙會變成出發點。出發前勾選<strong>教學</strong>，每樣東西第一次出現時都會停下來說明。',
         sleighHelp5Html: '<kbd>P</kbd> 暫停 · <kbd>R</kbd> 重新開始 · <kbd>M</kbd> 靜音',
         sleighClickAnywhere: '點任何地方',
@@ -146,13 +150,14 @@
         sleighLearnGoTouch: '點一下畫面繼續',
         sleighLearnMove: ['移動', '游標指向哪裡，雪橇就往哪裡飛；離中間越遠，飛得越快。也可以用 WASD 或方向鍵。'],
         sleighLearnMoveTouch: ['移動', '在畫面上任何地方按住拖曳，就像搖桿一樣；拖得越遠，轉得越快。'],
-        sleighLearnYou: ['這就是你', '中央的菱形就是雪橇：只有碰到它的東西才會撞到你。下面的馴鹿只是風景。'],
+        sleighLearnYou: ['這就是你', '中央的菱形就是雪橇真正的位置：只有碰到它的東西才算撞到你。畫面下方的馴鹿就算碰到東西也不算。'],
         sleighLearnThreat: ['小心！', '被紅色角框框住的東西，照現在的方向飛就會撞上。往旁邊閃開，角框就會消失。'],
         sleighLearnRing: ['丟禮物', '不用瞄準：等圈縮到中間的虛線圈時，點畫面任何地方就會丟出禮物。'],
         sleighLearnRingTouch: ['丟禮物', '不用瞄準：等圈縮到中間的虛線圈時，點一下畫面任何地方就會丟出禮物。'],
-        sleighLearnGrades: ['綠、金、彩虹', '圈會從綠色變成金色，正中的瞬間變成彩虹：越準越好。太早丟，下一個禮物要等比較久；灰色的圈代表被擋住了。'],
-        sleighLearnGifts: ['禮物條', '每送進一個煙囪，右上的禮物條就會漲，丟得越準漲越多。送滿就能前往這區的王。'],
-        sleighLearnHeart: ['愛心', '愛心會在前方等你：一樣等圈縮小時點畫面，丟中就能回血、繼續前進。越準回越多。'],
+        sleighLearnGrades: ['綠、金、彩虹', '圈縮小時會從白色變成綠色、再變金色，碰到虛線圈的那一瞬間變成彩虹：越準，禮物條漲越多。'],
+        sleighLearnEarly: ['太早了', '圈還是白色時就點，算沒丟中，而且要等紅色的進度圈轉完才能再丟；連續沒中會等更久。灰色的圈代表被擋住了，丟了也會被擋下來。'],
+        sleighLearnGifts: ['禮物條', '每送進一個煙囪，右上的禮物條就會漲，丟得越準漲越多。送滿就能繼續前進。'],
+        sleighLearnHeart: ['愛心', '愛心會在前方等你，等多久都可以：一樣等圈縮小時點畫面，丟中就能回血、繼續前進，越準回越多。但只有一次機會，太早或太晚愛心就會飛走（每一夜的第一顆愛心可以重試）。'],
         sleighLearnBoss: ['王', '打它發亮的弱點：一樣等圈縮到虛線圈時，點畫面任何地方。越準，傷害越大。'],
         sleighLearnBossTouch: ['王', '打它發亮的弱點：一樣等圈縮到虛線圈時，點一下畫面任何地方。越準，傷害越大。'],
         sleighLearnBossBar: ['王的血條', '上方是王的血條，打光就打倒它了。也要閃開它丟過來的東西！'],
@@ -798,6 +803,7 @@
         else if (name === 'perfect') later(150, () => arpeggio([2093, 2637, 3136], 55, 0.05, 'sine'));
         else if (name === 'rainbow') later(120, () => { arpeggio([2093, 2637, 3136, 4186, 5274], 45, 0.05, 'sine'); jingle(0.05); later(240, () => bell(2093, 0.06, 0.6)); });
         else if (name === 'heart') arpeggio([660, 880, 1320, 1760], 55, 0.07, 'sine');
+        else if (name === 'heartLost') { arpeggio([880, 660, 494], 90, 0.06, 'sine'); whoosh(0.05, 1800, 600, 0.6); }
         else if (name === 'miss') A.tone(170, 0.12, { type: 'triangle', slideTo: 90, volume: 0.07 });
         else if (name === 'blocked') { A.noise(0.14, { volume: 0.12, filter: { type: 'lowpass', freq: 600 } }); A.tone(120, 0.12, { type: 'square', slideTo: 60, volume: 0.05, filter: { type: 'lowpass', freq: 500 } }); }
         else if (name === 'hit') { A.noise(0.42, { volume: 0.2, filter: { type: 'lowpass', freq: 2500, to: 150 } }); A.tone(110, 0.35, { type: 'sawtooth', slideTo: 40, volume: 0.12, filter: { type: 'lowpass', freq: 800 } }); later(40, () => A.tone(880, 0.12, { type: 'square', slideTo: 440, volume: 0.03 })); }
@@ -917,6 +923,7 @@
             popup(e.heal ? t('sleighHeal') + ' +' + e.gain : t('sleighFull'), e.at, '#ff8aa0', e.heal ? 22 : 17, 10); burst(e.at, '#ff8aa0', 22); sound('heart');
             if (e.heal) { healGlow = HEAL_GLOW; heartFx = { t: 0, gain: true }; }
         }
+        else if (e.type === 'heartLost') { popup(t('sleighHeartLost'), e.at, '#ffb3c1', 18, 10); burst(e.at, '#ff8aa0', 10); sound('heartLost'); }
         else if (e.type === 'hit') {
             flash = FLASH; quake = QUAKE; heartFx = { t: 0, gain: false }; hpHold = 0.35; selfHit = SELF_HIT; selfGlint = 0; sound('hit');
             if (!hurtAt && due('hurt')) hurtAt = run.time + 0.6;
@@ -1080,7 +1087,7 @@
     const SLIDES = {
         move: [{ key: 'sleighLearnMove', demo: true }, { key: 'sleighLearnYou', marks: selfMark }],
         threat: [{ key: 'sleighLearnThreat', marks: threatSpot }],
-        ring: [{ key: 'sleighLearnRing', marks: ringMark }, { key: 'sleighLearnGrades', marks: ringMark }],
+        ring: [{ key: 'sleighLearnRing', marks: ringMark }, { key: 'sleighLearnGrades', marks: ringMark }, { key: 'sleighLearnEarly', marks: ringMark }],
         gifts: [{ key: 'sleighLearnGifts', marks: () => [giftsBox()] }],
         heart: [{ key: 'sleighLearnHeart', marks: ringMark }],
         boss: [{ key: 'sleighLearnBoss', marks: ringMark }, { key: 'sleighLearnBossBar', marks: () => [bossBarBox()] }],
