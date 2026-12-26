@@ -114,7 +114,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             thrownGlow: upload(new Mesh().sphere(0, 0, 0, 1, '#ffc58a', 1, null, null, 10, 7)),
             plane: upload(M.plane()), jet: upload(M.jet()), blimp: upload(M.blimp()), balloons: [0, 1, 2].map(i => upload(M.balloon(i))),
             snowball: upload(M.snowball()), coal: upload(M.coal()), icicle: upload(M.icicle()), soldier: upload(M.soldier()), heart: upload(M.heart()),
-            wing: upload(M.dragonWing()), birdWing: upload(M.birdWing()), feather: upload(M.iceFeather()), crystal: upload(M.iceCrystal()),
+            wing: upload(M.dragonWing()), birdWing: upload(M.birdWing()), feather: upload(M.iceFeather()), crystal: upload(M.iceCrystal()), curtainSheet: upload(M.sheet('#bff6ff')), curtainEdge: upload(M.sheet('#ffffff')),
             cuteWing: upload(M.cuteWing()), gingerling: upload(M.gingerling()), cane: upload(M.candyCane()), gumdrops: M.gumdrops().map(upload), candies: M.candies().map(upload), weakOn: upload(M.weakPoint('#ffd54a', 1)), weakOff: upload(M.weakPoint('#3a3f55', 0.2)),
             eye: upload(M.weakPoint('#ff2a2a', 1)), blocks: M.blocks().map(upload),
         };
@@ -123,7 +123,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
         Object.keys(bosses).forEach(k => { bosses[k] = upload(bosses[k]); });
         const chips = {};
         Object.keys(M.debris).forEach(k => { chips[k] = M.debris[k].map(c => upload(new Mesh().box(-0.5, -0.5, -0.5, 0.5, 0.5, 0.5, c, 0.2))); });
-        const buildings = new Map(), pillars = new Map(), stacks = new Map();
+        const buildings = new Map(), pillars = new Map(), stacks = new Map(), flameRings = new Map(), curtains = new Map();
         let bound = null, debris = [], lastTime = 0;
 
         function draw(m, matrix, lit) {
@@ -213,8 +213,17 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             else if (h.kind === 'present') draw(rivalGift, model([h.x, h.y, h.z], h.spin + time * 7, time * 5, 0, h.hx));
             // A slash's blade, along its line (with a glow among the see-through things).
             else if (h.kind === 'slash') draw(up.slash, model([h.x, h.y, h.z], 0, 0, Math.atan2(h.ay, h.ax), [h.len, h.w, 1]));
+            // A frost-fire ring grows from the phoenix to its full size as it closes in,
+            // turned to its gap.
+            else if (h.kind === 'flamering') {
+                const near = Math.min(1, Math.max(0.12, 1 - (h.z - eye[2] - 10) / Math.max(1, h.from - 10)));
+                draw(ringOf(h), model([h.x, h.y, h.z], 0, 0, h.gap + Math.sin(time * 9 + h.R) * 0.004, near));
+            }
+            // A crystal curtain's wall, its crystals sliding down as they fall (one row's
+            // height at a time, so it seems endless).
+            else if (h.kind === 'curtain') draw(curtainOf(h), model([h.x, -((time * 2.4 + h.seed % 7) % M.CURTAIN_STEP), h.z]));
         }
-        let stackOf = null;
+        let stackOf = null, ringOf = null, curtainOf = null;
         // `hit` (1 → 0 just after a present lands): the boss flashes white, is knocked
         // back and shudders.
         function drawBoss(b, time, hit) {
@@ -222,8 +231,8 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             const x = b.x + shake, y = b.y + Math.cos(time * 77) * 0.2 * hit, z = b.z + 1.6 * hit * hit;
             const flash = 0.7 * hit * hit;
             gl.uniform1f(uni.uFlash, flash);
-            // The dragon glows brighter on its second bar.
-            gl.uniform1f(uni.uGlow, b.kind === 'dragon' && b.bar > 1 ? 0.25 : 0);
+            // The dragon glows brighter on its second bar, the phoenix reborn brighter still.
+            gl.uniform1f(uni.uGlow, b.bar > 1 ? (b.kind === 'icebird' ? 0.35 + 0.08 * Math.sin(time * 7) : 0.25) : b.kind === 'icebird' ? 0.12 : 0);
             draw(bosses[b.kind], model([x, y, z], 0, 0, (b.kind === 'dragon' ? Math.sin(b.time * 0.45) * -0.12 : 0) + Math.sin(time * 70) * 0.04 * hit, b.kind === 'rival' ? B.constants.RIVAL_SCALE : b.kind === 'icebird' ? B.constants.BIRD_SCALE : 1));
             if (b.kind === 'dragon') {
                 // Lunging, it folds its wings back; a slash flashes from one wing as it
@@ -242,9 +251,9 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                 [1, -1].forEach(s => draw(up.cuteWing, model([x + s * 2.0, y + 3.4, z + 1.0], 0, 0, s * (0.45 + flap), s > 0 ? 1.6 : [-1.6, 1.6, 1.6])));
             }
             if (b.kind === 'icebird') {
-                // Diving, it folds its wings back; otherwise slow, strong beats.
-                const diving = b.charge === 'warn' || b.charge === 'rush', fold = diving ? 1.2 : 0, flap = diving ? Math.sin(time * 14) * 0.06 : Math.sin(time * 2.6) * 0.55, k = B.constants.BIRD_SCALE;
-                [1, -1].forEach(s => draw(up.birdWing, model([x + s * 1.2 * k, y + 0.9 * k, z - 0.6 * k], -s * fold, 0, s * flap, s > 0 ? k : [-k, k, k])));
+                // Spread wide and beating slowly and strongly, quicker once reborn.
+                const k = B.constants.BIRD_SCALE, flap = 0.15 + Math.sin(time * (b.bar > 1 ? 3.6 : 2.6)) * 0.4;
+                [1, -1].forEach(s => draw(up.birdWing, model([x + s * 1.2 * k, y + 0.9 * k, z - 0.6 * k], 0, 0, s * flap, s > 0 ? k : [-k, k, k])));
             }
             gl.uniform1f(uni.uFlash, 0);
             gl.uniform1f(uni.uGlow, 0);
@@ -313,11 +322,13 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                 gl.uniform1f(uni.uGlow, 0);
             }
             stackOf = cached(stacks, run.hazards.filter(h => h.kind === 'stack' || h.kind === 'rail'), h => M.stack(h.kind === 'rail' ? { seed: h.seed, hy: h.hx } : h));
+            ringOf = cached(flameRings, run.hazards.filter(h => h.kind === 'flamering'), h => M.flameRing(h.R, h.w, h.open));
+            curtainOf = cached(curtains, run.hazards.filter(h => h.kind === 'curtain'), h => M.curtain(h.hx, h.h, h.seed));
             // While the camera shows Santa, whatever sits right on the sleigh (what hit it)
             // is left out so it does not hide him.
             run.hazards.forEach(h => { if (!(scene.spotlight && Math.hypot(h.x - run.x, h.y - run.y, h.z - run.z) < 4.5)) drawHazard(h, time); });
             if (run.boss) drawBoss(run.boss, time, scene.bossHit || 0);
-            // A glimpse of the second night's ice bird crossing the far sky (scene.cameo),
+            // A glimpse of the second night's phoenix crossing the far sky (scene.cameo),
             // flying along x (dir), its wings beating.
             if (scene.cameo) {
                 const c = scene.cameo, yaw = c.dir > 0 ? -Math.PI / 2 : Math.PI / 2, cy = Math.cos(yaw), sy = Math.sin(yaw), k = c.scale, flap = Math.sin(time * 2.6) * 0.55;
@@ -371,6 +382,12 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                 if (h.kind === 'slash') {
                     gl.uniform1f(uni.uAlpha, 0.3);
                     draw(up.slashGlow, model([h.x, h.y, h.z + 0.05], 0, 0, Math.atan2(h.ay, h.ax), [h.len * 1.05, h.w * 1.7, 1]));
+                } else if (h.kind === 'curtain') {
+                    // A frosted sheet, and a glowing post at the edge of the opening.
+                    gl.uniform1f(uni.uAlpha, 0.2 + 0.04 * Math.sin(time * 5 + h.x));
+                    draw(up.curtainSheet, model([h.x, h.y, h.z + 0.05], 0, 0, 0, [h.hx, h.hy, 1]));
+                    gl.uniform1f(uni.uAlpha, 0.9);
+                    draw(up.curtainEdge, model([h.x < h.gapAt ? h.x + h.hx : h.x - h.hx, h.y, h.z], 0, 0, 0, [0.16, h.hy, 1]));
                 } else if (h.thrown) {
                     gl.uniform1f(uni.uAlpha, 0.08);
                     draw(up.thrownGlow, model([h.x, h.y, h.z], 0, 0, 0, h.r * 1.35));

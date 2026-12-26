@@ -245,31 +245,54 @@ stronger for it, must press at least as hard as the dragon's first bar (the casu
 sloppy dodgers together) and hit a sleigh that never moves, parked anywhere, at least
 `STILL_FLOOR` (14) times a minute, as every first-night boss does, so standing still is
 never the answer (`STRONG` in the check; `--night2` prints the whole route against
-both). None is there yet: the gingerbread man hardly touches a sleigh that stays put,
-and the Frost Bird presses less than the dragon's first bar.
+both). Only the Frost Phoenix is there yet, on both its bars; the gingerbread man
+hardly touches a sleigh that stays put, and the others are the first night's.
 
 Each night is to end on a boss of its own over a field of its own. The planned second
-night: a bird squad (friendlier birds than the Frost Bird, in the countryside's spirit)
+night: a bird squad (friendlier birds than the phoenix, in the countryside's spirit)
 and a stronger snowman over the countryside; the gingerbread man (with little wings)
 and a stronger nutcracker regiment over the forest village; the Yule Cat (bounding
 about, knocking things over) and a Christmas tree monster over the town; a stronger
 teddy (with a rocket pack) and Krampus over the city; a stronger black sleigh at dawn
-downtown; and, last, the Frost Bird made a phoenix with two bars (reborn in ice fire on
-the second). The second of each pair fights over open snowfield. A third night is to
-end on a snow queen over a field of its own (a mirror ice lake, an aurora), and a
-fourth to bring the hardest versions of the dragon, the phoenix and the snow queen.
-Bosses still to be built are not on the route yet, the stronger ones are the first
-night's for now, and the Frost Bird ends the night over open snow at dawn.
+downtown; and, last, the Frost Phoenix. The second of each pair fights over open
+snowfield. A third night is to end on a snow queen over a field of its own (a mirror
+ice lake, an aurora), and a fourth to bring the hardest versions of the dragon, the
+phoenix and the snow queen. Bosses still to be built are not on the route yet, the
+stronger ones are the first night's for now, and the phoenix ends the night over open
+snow at dawn until it has a field of its own.
 
-The Frost Bird, a great ice bird, is drawn and hits at `BIRD_SCALE`. In turn, with
-calm spells between (`BIRD_CALM`), it flings `FANS` fans of ice feathers, each landing
-`FAN_GAP` apart along a line through where the sleigh was (flat, standing or slanted,
-never the same way twice running), or, once a little worn and never twice running,
-dives after a screech, steering a little until close like the dragon's lunge;
-throughout, bar the dive, ice crystals slant down to cross the band anywhere
-(`RAIN_RATE`). Feathers and crystals are `glide` hazards, flying a straight slant. On
-the first night it crosses the far sky partway through the countryside (`CAMEO` in
-`game.js`), a glimpse of what is to come.
+The Frost Phoenix (`icebird`) hovers high and sways, drawn and hitting at
+`BIRD_SCALE`: wings spread wide facing forward, a crest of three long plumes and a fan
+of tail plumes rising behind it like a halo (so they show from in front), its feathers
+running from ice white to cyan and violet frost-fire at the tips. It has two bars;
+when the first runs out it is reborn in ice fire (a burst of cyan and violet, its own
+banner and cry) and glows brighter for the second. Nothing it throws is aimed and it
+never charges: each move covers the whole band and leaves a way through that has to be
+read. In turn, never the same twice running (weighted by `BIRD_MOVES`, curtains the
+most) and with calm spells between (`BIRD_CALM`, per bar), each reaching the sleigh only
+once the last has gone by:
+a burst of `RINGS` frost-fire rings (`flamering`, a `ring` hazard: a circle `R` round
+its middle, `w` either side of its line, but for its gap, `open` either side of `gap`;
+drawn as a glowing tube with violet tongues of flame and a bright bead at each side of
+the gap, growing from the phoenix to its full size as it closes in), `RING_EVERY` apart
+and each `RING_STEP` wider than the last from the very middle (`RING_R0`), with no hole
+between them, all round where the phoenix is and sharing one gap, so where they pass
+the sleigh a circle sweeps out over the band and the way through is the wedge out from
+the middle through the gap; a crystal curtain, `CURTAIN_WAVES` walls (`curtain`, boxes
+taller than the band from `-CURTAIN_SPAN` to `CURTAIN_SPAN` but for one opening
+`CURTAIN_GAP` across, inside the band) `CURTAIN_EVERY` apart, the opening drifting from
+wall to wall at up to `CURTAIN_DRIFT` and turning at the band's sides, so the way
+through snakes and has to be followed (drawn as sparse falling crystals on a frosted
+see-through sheet, with a glowing post at each side of the opening); or `FANS` sweeps
+of `FAN_FEATHERS` ice feathers landing `FAN_GAP` apart along lines right across the
+band (flat, standing or slanted, never the same way twice running) through anywhere in
+it, not at the sleigh. Throughout, ice embers slant down to cross the band anywhere
+(`RAIN_RATE`, per bar), thicker once it is reborn; reborn, its calms shorten and its
+rings come closer together with a narrower gap. Feathers and embers are `glide`
+hazards, flying a straight slant. On both bars it meets the second night's standard
+with room to spare; its second bar presses hardest of the night. On the first night it
+crosses the far sky partway through the countryside (`CAMEO` in `game.js`), a glimpse
+of what is to come.
 
 The gingerbread man, over the forest village's houses, hops and flutters about
 on little wings and, with calm spells between (`GINGER_CALM`) and never the same twice
@@ -397,10 +420,14 @@ sitting still never survives and gets nowhere near as far,
 and holding the button while dodging well delivers well under half of what timing
 does; and the second night, its knocks at full cost,
 its gingerbread man (the little men swaying, the canes out and back to the sleigh, a
-gumdrop's ring leaving its aim clear, an expert beating him), ending on its Frost Bird
-(its fans, dive and crystals, over open snow at dawn with nothing else flying, harder
-than the first night's snowman, an expert beating it and so the night), its bosses
-made for it meeting its standard (none yet), and after each boss a heart that heals by its
+gumdrop's ring leaving its aim clear, an expert beating him), ending on its Frost
+Phoenix (two bars, over open snow at dawn with nothing else flying, never charging and
+nothing aimed: its ring bursts round one middle with one gap and no hole between rings,
+its curtains right across and above the band with one opening inside it drifting
+within reach, its feather sweeps right across the band through anywhere rather than at
+the sleigh, its embers thicker and its rings' gap narrower once reborn, an expert
+beating it and so the night), its bosses made for it meeting its standard on every bar
+(the phoenix so far), and after each boss a heart that heals by its
 ring and holds back the next boss and its district, waiting over open snowfield with
 its ring relit if left. Boss pressure is
 compared over thirty seeds (fewer swing too much to tell close fights apart), so the

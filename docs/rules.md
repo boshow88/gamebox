@@ -1134,9 +1134,15 @@ a moment later. Every boss reached becomes a starting point.
 Over the forest village a winged **gingerbread man** hops about, sending little
 gingerbread men weaving towards you, gumdrops that burst into a ring of candies (the
 middle stays clear), or candy canes that swing out to both sides and back in at you.
-Last, over open snow at dawn, comes the **Frost Bird**: it flings fans of ice feathers
-along a line through where you are (flat, standing or slanted), now and then dives at
-you after a screech, and keeps a light rain of ice crystals falling across the sky.
+Last, over open snow at dawn, comes the **Frost Phoenix**, with two bars of health.
+Nothing it throws is aimed at you — each move covers the whole sky and leaves a way
+through that you have to read: bursts of **frost-fire rings** that sweep outward from
+around it, all sharing one gap (marked by two bright beads; fly into the wedge out
+from the middle through it); **crystal curtains**, walls of falling ice right across
+the sky with one opening between two glowing posts that drifts from wall to wall (follow
+it); and sweeps of ice feathers in long lines right across the sky. Ice embers fall
+throughout. When its first bar runs out it is **reborn in ice fire**: brighter, quicker,
+its rings' gap narrower and its embers thicker.
 The other bosses are the first night's for now. The second night keeps its own record
 and starting points. Watch the sky over the countryside on the first night.
 

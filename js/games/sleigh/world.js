@@ -54,7 +54,7 @@
     // later bosses hit no harder, they are only harder to dodge. The first night is the
     // way in, so most players should see its dawn: every knock there costs only
     // NIGHT_DAMAGE[1] of that, with the sky as busy as ever.
-    var HP = 100, DAMAGE = { tossed: 20, sparrow: 22, crystal: 22, candy: 22, crow: 25, coal: 25, present: 25, feather: 25, gingerling: 25, icicle: 27, wisp: 27, goose: 27, slash: 27, cane: 27, gumdrop: 30, icebird: 35,
+    var HP = 100, DAMAGE = { tossed: 20, sparrow: 22, crystal: 22, candy: 22, crow: 25, coal: 25, present: 25, feather: 25, gingerling: 25, icicle: 27, wisp: 27, goose: 27, slash: 27, cane: 27, flamering: 27, curtain: 30, gumdrop: 30,
         owl: 30, block: 30, snowball: 33, stack: 33, rail: 33, soldier: 33, twister: 33, balloon: 33, roof: 33, dragon: 35, plane: 38, blimp: 40, pillar: 40, rival: 40, jet: 43 };
     var NIGHT_DAMAGE = { 1: 0.55, 2: 1 };
     function damageOf(run, kind, thing) { return Math.round((thing && thing.thrown ? DAMAGE.tossed : DAMAGE[kind] || 30) * (NIGHT_DAMAGE[run.night] || 1)); }
@@ -110,7 +110,7 @@
     // first night's black sleigh's city, carries on), and the way on waits until it is
     // taken (`onward`): the boss MEND_AFTER later, or after a boss the next district.
     var ROUTE2 = [{ kind: 'snowman', field: 0, open: true, hp: 17 }, { kind: 'gingerbread', field: 1, hp: 22 }, { kind: 'nutcracker', field: 1, open: true, hp: 22 },
-        { kind: 'bear', field: 3, hp: 26 }, { kind: 'rival', field: 4, hp: 31 }, { kind: 'icebird', field: 4, open: true, hp: 36 }];
+        { kind: 'bear', field: 3, hp: 26 }, { kind: 'rival', field: 4, hp: 31 }, { kind: 'icebird', field: 4, open: true, first: 24, hp: 29 }];
     // On the first night (the way in) hearts give back NIGHT_MEND[1] times as much, so a
     // player mostly sets off into each district and each boss near full health and falls
     // only to a stretch of too many knocks, not to the night's wear.
@@ -347,9 +347,20 @@
     }
     // A `line` (the dragon's slash, a flat blade) is `w` thick and `len` either way from
     // (x, y) along (ax, ay); it hits what its middle line passes within w of, from the
-    // blade back over its `trail` (the cut lingering where it passed).
+    // blade back over its `trail` (the cut lingering where it passed). A `ring` (the
+    // phoenix's frost-fire) is a circle `R` round (x, y), `w` either side of its line,
+    // but for its gap: `open` either side of the direction `gap`.
+    function inGap(h, a, narrow) {
+        var off = Math.abs(((a - h.gap) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI);
+        return off < h.open - (narrow || 0);
+    }
     function hazardHits(h, box) {
         if (h.shape === 'sphere') return boxSphere(box, h.x, h.y, h.z, h.r);
+        if (h.shape === 'ring') {
+            if (!overlap(box.z0, box.z1, h.z - h.hz, h.z + h.hz)) return false;
+            var rx = (box.x0 + box.x1) / 2 - h.x, ry = (box.y0 + box.y1) / 2 - h.y;
+            return Math.abs(Math.hypot(rx, ry) - h.R) <= h.w + (box.x1 - box.x0) / 2 && !inGap(h, Math.atan2(ry, rx));
+        }
         if (h.shape === 'line') {
             if (!overlap(box.z0, box.z1, h.z - h.hz, h.z + h.hz + (h.trail || 0))) return false;
             var cx = (box.x0 + box.x1) / 2 - h.x, cy = (box.y0 + box.y1) / 2 - h.y, along = cx * h.ax + cy * h.ay;
@@ -559,7 +570,7 @@
                 }
                 h.x += h.vx * dt; h.y += h.vy * dt;
             }
-            // A `glide` (the ice bird's feathers and crystals) keeps a straight slant, or with
+            // A `glide` (the phoenix's feathers and embers) keeps a straight slant, or with
             // `ax`/`ay` bends steadily (the gingerbread man's boomerang canes); a `weave` (his
             // little gingerbread men) sways across and up and down about its line.
             else if (h.glide) {
@@ -673,8 +684,9 @@
         run.buildings = []; run.pillars = []; run.decor = []; run.throwers = []; run.hazards = []; run.lock = null; run.mend = null; run.wasOpen = false;
         run.built = run.z + 20; run.nextGate = run.z + run.speed * START_CLEAR + 2; run.ringAt = run.time + 3;
     }
-    // Start the second night at its fight `i` (a starting point reached).
-    function jumpToFight(run, i) { run.route = i; jumpTo(run, ROUTE2[i].field, true); }
+    // Start the second night at its fight `i` (a starting point reached), on a later bar
+    // of its boss's health if it has more than one (a debugging aid).
+    function jumpToFight(run, i, bar) { run.route = i; jumpTo(run, ROUTE2[i].field, true, bar); }
     // A district delivered or a boss beaten: calm (`rest`, nothing new flying) with a heart
     // waiting ahead. Taken, it leads on: after a boss on the first night into the next
     // district, otherwise to the boss to come (on the second night over its field), which
@@ -708,7 +720,7 @@
     }
 
     var api = { create: create, step: step, progress: progress, jumpTo: jumpTo, jumpToFight: jumpToFight, route2: ROUTE2, band: band, untilPerfect: untilPerfect, heightUnder: heightUnder, pillarHalfAt: pillarHalfAt, surfaceBelow: surfaceBelow,
-        roofAt: roofAt, muzzle: muzzle, hazardHits: hazardHits, blockedAt: blockedAt, tossAt: tossAt, stages: STAGES,
+        roofAt: roofAt, muzzle: muzzle, hazardHits: hazardHits, inGap: inGap, blockedAt: blockedAt, tossAt: tossAt, stages: STAGES,
         constants: { QUOTA: QUOTA, FILL: FILL, X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, DRIFT: DRIFT, ACCEL: ACCEL, HALF_W: HALF_W, HALF_H: HALF_H, BACK: BACK, FRONT: FRONT, HP: HP, DAMAGE: DAMAGE, NIGHT_DAMAGE: NIGHT_DAMAGE,
             COOLDOWN: COOLDOWN, MISS_COOLDOWN: MISS_COOLDOWN, MISS_MAX: MISS_MAX, CHIMNEY: CHIMNEY, CHIMNEY_H: CHIMNEY_H, SMOKE_R: SMOKE_R, SMOKE_HAZE: SMOKE_HAZE, START_CLEAR: START_CLEAR, MEND: MEND, NIGHT_MEND: NIGHT_MEND, MEND_AHEAD: MEND_AHEAD, MEND_LIGHT: MEND_LIGHT, MEND_AFTER: MEND_AFTER,
             LEAD: LEAD, THROW_AT: THROW_AT, THROW_RISE: THROW_RISE, THROW_HANG: THROW_HANG, THROW_SPREAD: THROW_SPREAD, SHOWN: SHOWN, PERFECT_DZ: PERFECT_DZ, RING_SIDE: RING_SIDE, RING_GAP: RING_GAP, AHEAD: AHEAD } };

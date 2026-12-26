@@ -194,32 +194,60 @@
     }
     var LUNGE_SPEED = 70, LUNGE_TURN = 6.4, LUNGE_COMMIT = 18, DRAGON_HALF = [3.2, 2.6], DRAGON_MID = 1, DRAGON_BODY = [-10, 7], BAR_REST = 2.4;
     function toward(v, goal, step) { return v + clamp(goal - v, -step, step); }
-    // The second night's first boss: a great ice bird over the countryside (its village and
-    // a few of its birds stay), hovering high and swaying. In turn, with calm spells
-    // between (BIRD_CALM, unhurt to nearly beaten): FANS fans of ice feathers FAN_EVERY
-    // apart, each FAN_FEATHERS feathers fanning out from its breast to land FAN_GAP apart
-    // along a line through about where the sleigh is (flat, standing or slanted, never
-    // the same way twice running), closing at FAN_CLOSING; or, once a little worn and
-    // never twice running, a dive: a screech, a moment poised over where the sleigh was,
-    // then a swoop back along the route at DIVE_SPEED, steering a little (DIVE_TURN)
-    // until DIVE_COMMIT away, its body BIRD_HALF across around BIRD_MID above its origin.
-    // It is drawn and hits at BIRD_SCALE times its model.
-    // Throughout, bar the dive, a light fall of ice crystals (RAIN_RATE a second), each
-    // slanting down to cross the band anywhere, evenly, so no spot is a haven.
-    var BIRD_DIST = 46, BIRD_CALM = [2.4, 1.6], FANS = 3, FAN_EVERY = 0.75, FAN_FEATHERS = 9, FAN_GAP = 3.4, FAN_CLOSING = 30, FEATHER_R = 0.6;
-    var BIRD_SCALE = 1.7, DIVE_SPEED = 60, DIVE_TURN = 5, DIVE_COMMIT = 16, BIRD_HALF = [3.4, 2.4], BIRD_MID = 0.7, BIRD_BODY = [-8.5, 8.5];
-    var RAIN_RATE = [7, 12], RAIN_CLOSING = 26, CRYSTAL_R = 0.55;
+    // The second night's last boss: the Frost Phoenix, a great ice bird over open snow at
+    // dawn, hovering high and swaying, with two bars of health; on the second it is reborn
+    // in ice fire (brighter, quicker). Nothing it throws is aimed at the sleigh: each move
+    // covers the whole band and leaves a way through that has to be read. In turn, never
+    // the same twice running, with calm spells between (BIRD_CALM, per bar, unhurt to
+    // nearly beaten):
+    // - a burst of frost-fire rings (RINGS, RING_EVERY apart): circles round where it is
+    //   (RING_W either side of their line), each wider than the last by RING_STEP from
+    //   RING_R0, closing at RING_CLOSING, so where they pass the sleigh a circle sweeps out
+    //   over the band; all share one gap (RING_OPEN either side of its direction), a wedge
+    //   out from the middle that is the way through;
+    // - a crystal curtain: CURTAIN_WAVES walls of falling ice crystals CURTAIN_EVERY apart,
+    //   taller than the band and right across it, closing at CURTAIN_CLOSING, each with one
+    //   opening CURTAIN_GAP across that drifts from wall to wall at CURTAIN_DRIFT, turning
+    //   at the band's sides, so the way through snakes and has to be followed;
+    // - FANS sweeps of ice feathers FAN_EVERY apart, each FAN_FEATHERS feathers fanning out
+    //   from its breast to land FAN_GAP apart along a line right across the band (flat,
+    //   standing or slanted, never the same way twice running) through anywhere in it,
+    //   not where the sleigh is, closing at FAN_CLOSING.
+    // Reborn, its calms shorten, its rings come closer together and their gap narrows
+    // (RING_EVERY, RING_OPEN per bar), its curtains run longer and drift faster, and a
+    // light fall of ice embers (RAIN_RATE a second) slants down across the band anywhere,
+    // evenly, so no spot is a haven. It is drawn and hits at BIRD_SCALE times its model.
+    var BIRD_DIST = 46, BIRD_CALM = [[1.55, 1.15], [1.3, 0.95]], BIRD_SCALE = 1.7;
+    // The rings sweep with no holes: each covers at least the step to the next (RING_STEP
+    // ≤ 2 × RING_W plus the sleigh), the first the very middle.
+    var RINGS = 14, RING_EVERY = [0.11, 0.09], RING_R0 = 0.6, RING_STEP = 2.2, RING_W = 0.9, RING_OPEN = [0.42, 0.37], RING_CLOSING = 30;
+    var CURTAIN_WAVES = [7, 7], CURTAIN_EVERY = 0.6, CURTAIN_GAP = [6.5, 8], CURTAIN_DRIFT = [3, 4], CURTAIN_CLOSING = 20, CURTAIN_SPAN = 26;
+    var FANS = 4, FAN_EVERY = 0.6, FAN_FEATHERS = 15, FAN_GAP = 3.4, FAN_CLOSING = 30, FEATHER_R = 0.6;
+    var RAIN_RATE = [[4, 6], [9, 13]], RAIN_CLOSING = 26, CRYSTAL_R = 0.55, BIRD_MOVES = { rings: 1, curtain: 1.5, fans: 0.8 };
     var FAN_WAYS = [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4];
-    function featherFan(b, run, events) {
+    function featherSweep(b, run, events) {
         var ways = FAN_WAYS.filter(function (a) { return a !== b.fanWay; }), a = b.fanWay = ways[Math.floor(b.rng() * ways.length)];
-        var from = [b.x, b.y - 0.7, b.z - 6.5], t = (from[2] - run.z) / FAN_CLOSING, shift = range(b.rng, -0.5, 0.5) * FAN_GAP;
-        var px = clamp(run.x, -X_MAX, X_MAX), py = clamp(run.y, lo(run), hi(run));
+        var from = [b.x, b.y - 0.7, b.z - 6.5], t = (from[2] - run.z) / FAN_CLOSING;
+        var px = range(b.rng, -X_MAX + 2, X_MAX - 2), py = range(b.rng, lo(run) + 2, hi(run) - 2);
         for (var k = -(FAN_FEATHERS - 1) / 2; k <= (FAN_FEATHERS - 1) / 2; k++) {
-            var tx = px + Math.cos(a) * (k * FAN_GAP + shift), ty = py + Math.sin(a) * (k * FAN_GAP + shift);
+            var tx = px + Math.cos(a) * k * FAN_GAP, ty = py + Math.sin(a) * k * FAN_GAP;
             run.hazards.push({ kind: 'feather', shape: 'sphere', x: from[0], y: from[1], z: from[2], vz: run.speed - FAN_CLOSING, r: FEATHER_R,
-                glide: true, vx: (tx - from[0]) / t, vy: (ty - from[1]) / t, aimed: true, spin: Math.atan2(ty - from[1], tx - from[0]) });
+                glide: true, vx: (tx - from[0]) / t, vy: (ty - from[1]) / t, spin: Math.atan2(ty - from[1], tx - from[0]) });
         }
         events.push({ type: 'throw', what: 'feathers' });
+    }
+    function frostRing(b, run, k) {
+        var s = b.burst;
+        run.hazards.push({ kind: 'flamering', shape: 'ring', x: s.x, y: s.y, z: b.z - 6, vz: run.speed - RING_CLOSING, hz: 0.5,
+            R: RING_R0 + k * RING_STEP, w: RING_W, gap: s.gap, open: RING_OPEN[b.bar - 1], from: b.dist - 6, burst: s.id });
+    }
+    function curtainWall(b, run) {
+        var c = b.curtain, h = hi(run) + 2, half = CURTAIN_GAP[0] / 2 + (CURTAIN_GAP[1] - CURTAIN_GAP[0]) / 2 * c.wide;
+        [[-CURTAIN_SPAN, c.gap - half], [c.gap + half, CURTAIN_SPAN]].forEach(function (p) {
+            if (p[1] - p[0] < 0.5) return;
+            run.hazards.push({ kind: 'curtain', shape: 'box', x: (p[0] + p[1]) / 2, y: h / 2, z: b.z - 6, vz: run.speed - CURTAIN_CLOSING, hx: (p[1] - p[0]) / 2, hy: h / 2, hz: 0.5, h: h,
+                curtain: c.n, wall: c.id, gapAt: c.gap, seed: Math.floor(b.rng() * 1e6) });
+        });
     }
     // The second night's gingerbread man, over the forest village, fluttering about on
     // little wings with a hop. In turn, with calm spells between (GINGER_CALM): MINIS
@@ -289,43 +317,46 @@
                 }
             },
         },
-        // The second night's first boss (see BIRD_DIST .. RAIN_RATE).
+        // The second night's last boss, the Frost Phoenix (see BIRD_DIST .. RAIN_RATE).
         icebird: {
-            hp: 20, dist: BIRD_DIST, field: 'city',
+            first: 20, hp: 24, dist: BIRD_DIST,
             weak: scaled([[0, -0.6, -2.2], [-6.2, 1.0, 0.6], [6.2, 1.0, 0.6], [0, 3.1, -4.7]], BIRD_SCALE),
             move: function (b, run, dt) {
                 var k = Math.min(1, 3 * dt);
-                if (b.charge === 'warn') { b.x += (b.target.x - b.x) * Math.min(1, 6 * dt); b.y += (b.target.y - BIRD_MID - b.y) * Math.min(1, 6 * dt); return; }
-                if (b.charge === 'rush') {
-                    if (b.dist > DIVE_COMMIT) { b.x = toward(b.x, clamp(run.x, -X_MAX, X_MAX), DIVE_TURN * dt); b.y = toward(b.y, run.y - BIRD_MID, DIVE_TURN * dt); }
-                    return;
-                }
                 b.x += (8 * Math.sin(b.time * 0.5) - b.x) * (dt ? k : 1);
                 b.y += (lo(run) + 12.5 + 2.2 * Math.sin(b.time * 0.8) - b.y) * (dt ? k : 1);
             },
             step: function (b, run, dt, events) {
-                var calm = ramp(b, BIRD_CALM[0], BIRD_CALM[1]);
-                if (b.charge === 'warn' && b.time >= b.chargeAt) { b.charge = 'rush'; events.push({ type: 'throw', what: 'dive' }); }
-                else if (b.charge === 'rush') { b.dist -= DIVE_SPEED * dt; if (b.dist < -18) { b.charge = 'return'; b.dist = 95; } }
-                else if (b.charge === 'return') { b.dist = Math.max(BIRD_DIST, b.dist - 30 * dt); if (b.dist === BIRD_DIST) { b.charge = null; b.nextAt = b.time + calm; } }
-                if (b.charge) return;
-                b.flow += dt * (RAIN_RATE[0] + (RAIN_RATE[1] - RAIN_RATE[0]) * (1 - b.hp / b.max));
+                var bar = b.bar - 1, calm = ramp(b, BIRD_CALM[bar][0], BIRD_CALM[bar][1]);
+                b.flow += dt * ramp(b, RAIN_RATE[bar][0], RAIN_RATE[bar][1]);
                 for (; b.flow >= 1; b.flow--) iceCrystal(b, run);
-                if (b.doing === 'fans' && b.time >= b.next) {
-                    featherFan(b, run, events);
-                    if (--b.left) b.next = b.time + FAN_EVERY; else { b.doing = null; b.nextAt = b.time + calm; }
+                if (b.doing && b.time >= b.next) {
+                    if (b.doing === 'rings') { frostRing(b, run, RINGS - b.left); b.next = b.time + RING_EVERY[bar]; }
+                    else if (b.doing === 'curtain') {
+                        var c = b.curtain, room = CURTAIN_SPAN - 3 - CURTAIN_GAP[1] / 2;
+                        curtainWall(b, run);
+                        c.gap += c.dir * CURTAIN_DRIFT[bar] * CURTAIN_EVERY * range(b.rng, 0.6, 1);
+                        if (Math.abs(c.gap) > Math.min(room, X_MAX - 4)) { c.gap = clamp(c.gap, -X_MAX + 4, X_MAX - 4); c.dir = -c.dir; }
+                        c.id++; c.wide = b.rng(); b.next = b.time + CURTAIN_EVERY;
+                    } else { featherSweep(b, run, events); b.next = b.time + FAN_EVERY; }
+                    if (!--b.left) { b.doing = null; b.nextAt = b.time + calm + (b.last === 'rings' ? 0.6 : 0); }
                 }
                 if (!b.doing && b.time >= b.nextAt) {
-                    var dive = b.last !== 'dive' && b.hp <= b.max * 0.85 && b.rng() < 0.4;
-                    b.last = dive ? 'dive' : 'fans';
-                    if (dive) { b.charge = 'warn'; b.target = { x: run.x, y: run.y }; b.chargeAt = b.time + 1; b.lit = -1; events.push({ type: 'charge' }); return; }
-                    b.doing = 'fans'; b.left = FANS; b.next = b.time + 0.2;
+                    // Each move reaches the sleigh only once the last has gone by.
+                    var moves = Object.keys(BIRD_MOVES).filter(function (m) { return m !== b.last; }), total = moves.reduce(function (s, m) { return s + BIRD_MOVES[m]; }, 0);
+                    var roll = b.rng() * total, pick = moves.find(function (m) { roll -= BIRD_MOVES[m]; return roll < 0; }) || moves[moves.length - 1];
+                    b.last = b.doing = pick;
+                    b.next = Math.max(b.time + 0.3, clearAt(run, b) + 0.4 - (b.dist - 6) / (pick === 'curtain' ? CURTAIN_CLOSING : RING_CLOSING));
+                    if (pick === 'rings') {
+                        b.left = RINGS;
+                        b.burst = { x: clamp(b.x, -X_MAX + 6, X_MAX - 6), y: clamp(b.y - 1, lo(run) + 4, hi(run) - 4), gap: range(b.rng, -Math.PI, Math.PI), id: (b.burst ? b.burst.id : 0) + 1 };
+                        events.push({ type: 'throw', what: 'rings' });
+                    } else if (pick === 'curtain') {
+                        b.left = CURTAIN_WAVES[bar];
+                        b.curtain = { gap: range(b.rng, -X_MAX + 6, X_MAX - 6), dir: b.rng() < 0.5 ? -1 : 1, n: (b.curtain ? b.curtain.n : 0) + 1, id: 0, wide: b.rng() };
+                        events.push({ type: 'throw', what: 'curtain' });
+                    } else b.left = FANS;
                 }
-            },
-            // Its body while it dives.
-            hits: function (b, box) {
-                return b.charge === 'rush' && box.x1 > b.x - BIRD_HALF[0] && box.x0 < b.x + BIRD_HALF[0] && box.y1 > b.y + BIRD_MID - BIRD_HALF[1] && box.y0 < b.y + BIRD_MID + BIRD_HALF[1]
-                    && box.z1 > b.z + BIRD_BODY[0] && box.z0 < b.z + BIRD_BODY[1];
             },
         },
         // Stage 1: stands in the snowfield and heaves a few big snowballs of all sizes at a
@@ -669,7 +700,9 @@
             GUMDROPS: GUMDROPS, GUMDROP_R: GUMDROP_R, GUMDROP_CLOSING: GUMDROP_CLOSING, GUMDROP_POP: GUMDROP_POP, GUMDROP_CANDIES: GUMDROP_CANDIES, GUMDROP_SPREAD: GUMDROP_SPREAD, CANDY_R: CANDY_R,
             CANES: CANES, CANE_R: CANE_R, CANE_CLOSING: CANE_CLOSING, CANE_OUT: CANE_OUT,
             BIRD_SCALE: BIRD_SCALE, BIRD_DIST: BIRD_DIST, BIRD_CALM: BIRD_CALM, FANS: FANS, FAN_EVERY: FAN_EVERY, FAN_FEATHERS: FAN_FEATHERS, FAN_GAP: FAN_GAP, FAN_CLOSING: FAN_CLOSING, FEATHER_R: FEATHER_R,
-            DIVE_SPEED: DIVE_SPEED, DIVE_TURN: DIVE_TURN, DIVE_COMMIT: DIVE_COMMIT, BIRD_HALF: BIRD_HALF, BIRD_MID: BIRD_MID, BIRD_BODY: BIRD_BODY, RAIN_RATE: RAIN_RATE, RAIN_CLOSING: RAIN_CLOSING, CRYSTAL_R: CRYSTAL_R,
+            RINGS: RINGS, RING_EVERY: RING_EVERY, RING_R0: RING_R0, RING_STEP: RING_STEP, RING_W: RING_W, RING_OPEN: RING_OPEN, RING_CLOSING: RING_CLOSING,
+            CURTAIN_WAVES: CURTAIN_WAVES, CURTAIN_EVERY: CURTAIN_EVERY, CURTAIN_GAP: CURTAIN_GAP, CURTAIN_DRIFT: CURTAIN_DRIFT, CURTAIN_CLOSING: CURTAIN_CLOSING, CURTAIN_SPAN: CURTAIN_SPAN,
+            RAIN_RATE: RAIN_RATE, RAIN_CLOSING: RAIN_CLOSING, CRYSTAL_R: CRYSTAL_R,
             LATTICE_X: LATTICE_X, LATTICE_Y: LATTICE_Y, LATTICE_HALF: LATTICE_HALF, LATTICE_NX: LATTICE_NX, LATTICE_NY: LATTICE_NY, OPENINGS: OPENINGS.length } };
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.SleighBosses = api;

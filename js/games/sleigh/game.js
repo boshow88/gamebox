@@ -40,11 +40,12 @@
         sleighLeave: 'Exit full screen',
         sleighStage: 'District',
         sleighStages: ['Countryside', 'Forest village', 'Town', 'City', 'Downtown at dawn'],
-        sleighBosses: { snowman: 'Giant Snowman', nutcracker: 'Nutcracker Regiment', bear: 'Wind-up Teddy', dragon: 'Ice Dragon', rival: 'The Black Sleigh', icebird: 'Frost Bird', gingerbread: 'Gingerbread Man' },
+        sleighBosses: { snowman: 'Giant Snowman', nutcracker: 'Nutcracker Regiment', bear: 'Wind-up Teddy', dragon: 'Ice Dragon', rival: 'The Black Sleigh', icebird: 'Frost Phoenix', gingerbread: 'Gingerbread Man' },
         sleighNights: 'Which night',
         sleighNight1: 'Night one',
         sleighNight2: 'Night two',
-        sleighIntro2: 'The second night: no chimneys, only bosses, one after another until dawn, with the Frost Bird waiting at the end.',
+        sleighIntro2: 'The second night: no chimneys, only bosses, one after another until dawn, with the Frost Phoenix waiting at the end.',
+        sleighReborn: 'Reborn in ice fire!',
         sleighNight2OpenHtml: '<strong>Night two unlocked!</strong>',
         sleighBossDown: name => `${name} defeated!`,
         sleighHit: 'Hit',
@@ -109,11 +110,12 @@
         sleighLeave: '離開全螢幕',
         sleighStage: '地區',
         sleighStages: ['鄉間', '森林小村', '小鎮', '城市', '黎明市中心'],
-        sleighBosses: { snowman: '巨型雪人', nutcracker: '胡桃鉗士兵隊', bear: '發條泰迪熊', dragon: '冰龍', rival: '黑色雪橇', icebird: '冰鳥', gingerbread: '薑餅人' },
+        sleighBosses: { snowman: '巨型雪人', nutcracker: '胡桃鉗士兵隊', bear: '發條泰迪熊', dragon: '冰龍', rival: '黑色雪橇', icebird: '冰鳳凰', gingerbread: '薑餅人' },
         sleighNights: '哪一夜',
         sleighNight1: '第一夜',
         sleighNight2: '第二夜',
-        sleighIntro2: '第二夜：不用送禮，一路打王到天亮，最後等著你的是冰鳥。',
+        sleighIntro2: '第二夜：不用送禮，一路打王到天亮，最後等著你的是冰鳳凰。',
+        sleighReborn: '浴火重生！',
         sleighNight2OpenHtml: '<strong>第二夜解鎖！</strong>',
         sleighBossDown: name => `擊倒${name}！`,
         sleighHit: '命中',
@@ -424,6 +426,11 @@
                 if (Math.abs(cx * h.ax + cy * h.ay) <= h.len && Math.abs(cx * h.ay - cy * h.ax) <= h.w + hw) mark([x, y, h.z], 1.2, t);
                 return;
             }
+            // A frost-fire ring: marked where it would cross the sleigh, outside its gap.
+            if (h.shape === 'ring') {
+                if (Math.abs(Math.hypot(x - h.x, y - h.y) - h.R) <= h.w + hw && !S.inGap(h, Math.atan2(y - h.y, x - h.x))) mark([x, y, h.z], 1.2, t);
+                return;
+            }
             // A wisp where it will be; a tossed snowball where it will hang by then; a glide
             // or a weave where its slant, bend or sway has taken it. A gumdrop bursts first
             // (its candies are marked).
@@ -704,7 +711,7 @@
         if (shell && shell.isPlaying() && show < 0.3) { drawEdges(); drawWarnings(); drawCuts(); drawThreats(); drawSelf(); drawLock(); drawStick(); }
         if (lesson && shell && shell.isPlaying()) drawLesson();
     }
-    // On the first night, a glimpse of the second's ice bird: partway through the
+    // On the first night, a glimpse of the second's Frost Phoenix: partway through the
     // countryside's flight (CAMEO, seconds) it crosses the far sky, high over the band.
     const CAMEO = [24, 33];
     function cameo() {
@@ -776,7 +783,10 @@
         pop() { A.noise(0.12, { volume: 0.08, filter: { type: 'bandpass', freq: 2600 } }); A.tone(900, 0.08, { type: 'sine', slideTo: 1500, volume: 0.05 }); },
         canes() { whoosh(0.08, 700, 2600, 0.5); A.tone(1500, 0.4, { type: 'triangle', slideTo: 1100, volume: 0.025 }); },
         feathers() { whoosh(0.07, 1200, 4200, 0.3); for (let i = 0; i < 3; i++) later(i * 40, () => A.tone(2600 + i * 400, 0.1, { type: 'sine', volume: 0.02 })); },
-        dive() { whoosh(0.16, 400, 2400, 0.8); A.tone(1800, 0.7, { type: 'sawtooth', slideTo: 900, volume: 0.05, filter: { type: 'bandpass', freq: 1800 } }); },
+        // Frost-fire rings: a rushing roar of cold flame with a ringing shimmer rising
+        // through it; a crystal curtain: a long glassy rustle of falling ice.
+        rings() { A.noise(1.4, { volume: 0.12, attack: 0.2, filter: { type: 'bandpass', freq: 700, to: 2600 } }); [0, 180, 360, 540].forEach((ms, i) => later(ms, () => A.tone(1320 + i * 330, 0.35, { type: 'sine', volume: 0.03, detune: 12 }))); },
+        curtain() { A.noise(2.2, { volume: 0.06, attack: 0.4, filter: { type: 'highpass', freq: 5200 } }); for (let i = 0; i < 10; i++) later(i * 170 + Math.random() * 80, () => A.tone(2800 + Math.random() * 2000, 0.12, { type: 'sine', volume: 0.018 })); },
         lunge() { A.noise(0.9, { volume: 0.16, attack: 0.05, filter: { type: 'bandpass', freq: 700, to: 200 } }); A.tone(90, 0.9, { type: 'sawtooth', slideTo: 55, detune: 30, volume: 0.09, filter: { type: 'lowpass', freq: 800, to: 300 } }); },
     };
     let whooshAt = 0;
@@ -814,11 +824,15 @@
         else if (name === 'aim') { for (let i = 0; i < 7; i++) later(i * 70, () => clack(0.05)); later(520, () => [0, 120].forEach(ms => later(ms, () => A.tone(1760, 0.08, { type: 'square', volume: 0.04 })))); }
         else if (name === 'charge') {
             // The dragon rears up with a growl; the black sleigh sounds its klaxon.
-            if (run.boss && run.boss.kind === 'icebird') { A.tone(1500, 0.8, { type: 'sawtooth', slideTo: 2600, detune: 40, attack: 0.05, volume: 0.06, filter: { type: 'bandpass', freq: 2400 } }); }
-            else if (run.boss && run.boss.kind === 'dragon') { A.tone(70, 1, { type: 'sawtooth', slideTo: 140, detune: 35, attack: 0.2, volume: 0.09, filter: { type: 'lowpass', freq: 500, to: 1400 } }); A.noise(1, { volume: 0.08, attack: 0.4, filter: { type: 'bandpass', freq: 400, to: 900 } }); }
+            if (run.boss && run.boss.kind === 'dragon') { A.tone(70, 1, { type: 'sawtooth', slideTo: 140, detune: 35, attack: 0.2, volume: 0.09, filter: { type: 'lowpass', freq: 500, to: 1400 } }); A.noise(1, { volume: 0.08, attack: 0.4, filter: { type: 'bandpass', freq: 400, to: 900 } }); }
             else { [880, 660, 880, 660].forEach((f, i) => later(i * 120, () => A.tone(f, 0.1, { type: 'square', volume: 0.05 }))); A.tone(60, 1, { type: 'sawtooth', slideTo: 180, volume: 0.08, filter: { type: 'lowpass', freq: 400, to: 1600 } }); }
         }
-        // A boss going on to its next bar: a roar and a crack of ice.
+        // A boss going on to its next bar: a roar and a crack of ice; the phoenix reborn: a
+        // burst of cold flame and its cry, rising.
+        else if (name === 'bossBar' && e.kind === 'icebird') {
+            A.noise(1.2, { volume: 0.2, filter: { type: 'bandpass', freq: 400, to: 3200 } }); kick(60, 0.24, 0.7);
+            later(250, () => BOSS_CALLS.icebird()); later(700, () => arpeggio([1046, 1319, 1568, 2093, 2637], 70, 0.06, 'sine'));
+        }
         else if (name === 'bossBar') { BOSS_CALLS.dragon(); A.noise(0.5, { volume: 0.18, filter: { type: 'lowpass', freq: 3000, to: 200 } }); kick(70, 0.22, 0.6); }
         else if (name === 'beam') {
             const aim = B.constants.BEAM_AIM;
@@ -887,7 +901,8 @@
         } else if (e.type === 'bossBar') {
             e.debris.slice(0, 30).forEach(p => burst(p, '#bff6ff', 5));
             burst(e.at, '#8ff3ff', 30); whiteout = 0.35; quake = 0.4; barFill = 0; barTrail = 0;
-            sound('bossBar');
+            if (e.kind === 'icebird') { burst(e.at, '#b9a3ff', 30); burst(e.at, '#ffffff', 16); whiteout = 0.55; banner = { text: t('sleighReborn'), color: '#b9a3ff', t: 0, life: 2.4 }; }
+            sound('bossBar', e);
         } else if (e.type === 'boss') {
             // Reaching a boss, or (beating it) the next district, makes it a starting point.
             reach(run.night === 2 ? run.route : pointOf(run.stage, true));
