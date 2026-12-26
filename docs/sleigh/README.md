@@ -269,7 +269,9 @@ A shot is judged against the lock from the previous step, the one on screen.
 `js/games/sleigh/models.js` builds the low-poly models (packed snow, the snowman's
 balls and snowballs and his coal, from `snow`: gently lumpy, facets in a few close
 whites; the ice dragon's body, neck, tail and jaws lofted through cross-sections with
-`loft`, its horns, legs and wing bones from `limb`, its crystals from `shard`) and `js/games/sleigh/gl.js`
+`loft`, its horns, legs and wing bones from `limb`, its crystals from `shard`; the
+heart one plump piece, its outline drawn in ring by ring towards the middle and out of
+the plane front and back, so it keeps its shape as it turns) and `js/games/sleigh/gl.js`
 draws them with hand-written WebGL like Tangle and Unshackle: one buffer per
 building, pillar and block column, per-fragment fog that fades into the sky, and a
 beaten boss bursting into blocks of its colours. See-through

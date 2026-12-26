@@ -505,9 +505,31 @@
         }
         return m;
     }
+    // A plump heart about 2 across, one piece the same shape from every side as it turns:
+    // its outline drawn in towards the middle ring by ring, each further out of the plane,
+    // front and back, with a glint curving over the upper left lobe of each face (mirrored
+    // on the back, so it is on the left whichever face is in view).
     function heart() {
-        return new Mesh().sphere(-0.42, 0.25, 0, 0.58, '#ff4d6d', 0.6, null, null, 9, 6).sphere(0.42, 0.25, 0, 0.58, '#ff4d6d', 0.6, null, null, 9, 6)
-            .cone(0, 0.25, 0, 0.98, -1.05, 10, '#ff4d6d', 0.6);
+        const m = new Mesh(), N = 48, R = 7, depth = 0.5, mid = [0, 0.06], edge = [];
+        for (let i = 0; i < N; i++) {
+            const t = i / N * Math.PI * 2;
+            edge.push([Math.pow(Math.sin(t), 3), (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t) + 2.5) / 16]);
+        }
+        const at = (i, j, side) => {
+            const e = edge[i % N], a = j / R * Math.PI / 2, f = Math.cos(a);
+            return [mid[0] + (e[0] - mid[0]) * f, mid[1] + (e[1] - mid[1]) * f, side * depth * Math.sin(a)];
+        };
+        [-1, 1].forEach(side => {
+            for (let j = 0; j < R; j++) for (let i = 0; i < N; i++) {
+                const a = at(i, j, side), b = at(i + 1, j, side), c = at(i + 1, j + 1, side), d = at(i, j + 1, side);
+                const out = [(a[0] + c[0]) / 2 - mid[0], (a[1] + c[1]) / 2 - mid[1], (a[2] + c[2]) / 2];
+                let n = norm(cross(sub(c, a), sub(d, b)));
+                if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0) n = [-n[0], -n[1], -n[2]];
+                const u = (side > 0 ? N - i - 0.5 : i + 0.5) / N * 2, glint = j === 2 && u > 0.18 && u < 0.42;
+                m.quad(a, b, c, d, glint ? '#ffd3dc' : '#ff4d6d', glint ? 0.9 : 0.6, 0, n);
+            }
+        });
+        return m;
     }
 
     // ---------------- Bosses ----------------
