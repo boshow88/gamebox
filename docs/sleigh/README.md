@@ -213,11 +213,14 @@ warning and either fires a stream of presents, each at where the sleigh is as
 it leaves, or, less often, charges back along the route at `CHARGE_SPEED`, quick
 but warned; a few birds still come (`BOSS_BIRDS` times rarer than in flight) but no
 aircraft. After downtown's flight the mech snowman (`mechSnowman`) fights over open
-ground, the snowman's three balls in riveted steel with a cyan visor, an antenna, piston
-arms ending in cannons and a jet below, hovering `MECH_HOVER` under the band so its
+ground: a snowman still (white balls, top hat, scarf, carrot, smile) but built like a
+model kit, its balls cut in a few flat facets that catch the light with light showing
+through their seams (the snowman's own balls are finely rounded, for contrast); what is
+machine goes with what it does: a jet where its drift would be, lens eyes, lamps for
+buttons, a power core where belly meets chest and arms ending in cannons. It hovers `MECH_HOVER` under the band so its
 body stands across the band at downtown's height, swaying side to side. It takes turns
-(calm spells between) between a grid barrage, steel snowballs (`ironball`, a steel
-ball with a glowing cyan band) of `GRID_R` on every other point of a `GRID_NX` ×
+(calm spells between) between a grid barrage, machined snowballs (`ironball`, white and
+faceted like it, light showing through seams round and over them) of `GRID_R` on every other point of a `GRID_NX` ×
 `GRID_NY` checkerboard spanning the band, its outermost rows and columns astride the
 band's edges (so the edges are no haven), then `GRID_GAP` later on the points the last
 left empty (two waves, three once hurt), so the way through is to step across to a

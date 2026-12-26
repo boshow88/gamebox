@@ -1097,8 +1097,9 @@ cleared while the camera looks back at Santa.
   blocks, and block towers followed by two rails.
 - **The Black Sleigh**: races over the city throwing coal and crows, fires streams of
   presents at you, and now and then charges back at you after a warning.
-- **Mech Snowman** (after downtown): a riveted steel snowman hovering on a jet. It takes
-  turns between a **grid barrage**, steel snowballs on every other square of a
+- **Mech Snowman** (after downtown): a snowman built like a model kit, its white balls
+  faceted with light showing through the seams, hovering on a jet and firing from cannon
+  arms. It takes turns between a **grid barrage**, machined snowballs on every other point of a
   checkerboard across the sky and then on the others (step across to a neighbouring
   square as each wave comes), and a **sweeping column** of them from top to bottom
   sliding sideways as it comes (be away from where it will end up); hurt, it fires

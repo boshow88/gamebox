@@ -368,12 +368,25 @@
     }
 
     // ---------------- Boss attacks ----------------
-    // The mech snowman's steel snowballs (radius 1): brushed steel with a glowing cyan
-    // band round the middle and rivets, so they read as its and show up at dawn.
+    // A thin glowing seam along a great circle of a ball (centre c, radius r) through its
+    // top and bottom, turned `turn` about the vertical: light showing through a join.
+    function seam(m, c, r, turn, w, color) {
+        const n = 20, at = a => [c[0] + Math.sin(a) * Math.cos(turn) * r, c[1] + Math.cos(a) * r, c[2] + Math.sin(a) * Math.sin(turn) * r];
+        const side = [-Math.sin(turn) * w, 0, Math.cos(turn) * w];
+        for (let k = 0; k < n; k++) {
+            const a = (k / n) * Math.PI * 2, b = ((k + 1) / n) * Math.PI * 2, p = at(a), q = at(b), mid = at((a + b) / 2);
+            m.quad([p[0] - side[0], p[1], p[2] - side[2]], [q[0] - side[0], q[1], q[2] - side[2]], [q[0] + side[0], q[1], q[2] + side[2]], [p[0] + side[0], p[1], p[2] + side[2]],
+                color, 1, 0, norm([mid[0] - c[0], mid[1] - c[1], mid[2] - c[2]]));
+        }
+    }
+    // The mech snowman's machined snowballs (radius 1): white like the snowman's but cut in
+    // a few flat facets, catching the light, with light showing through a seam round the
+    // middle and another over the top.
+    const MACHINED = '#edf2f8', LIGHT = '#c8f6ff';
     function ironball() {
-        const m = new Mesh().sphere(0, 0, 0, 1, '#8f99a8', 0.2, null, null, 14, 10);
-        m.cone(0, -0.11, 0, 1.02, 0.11, 16, '#5ff2ff', 0.9, 1.02);
-        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; m.sphere(Math.cos(a) * 0.72, 0.68, Math.sin(a) * 0.72, 0.08, '#4a5262', 0.1, null, null, 4, 3); }
+        const m = new Mesh().sphere(0, 0, 0, 1, MACHINED, 0.28, null, null, 8, 6);
+        m.cone(0, -0.07, 0, 1.015, 0.07, 8, LIGHT, 1, 1.015);
+        seam(m, [0, 0, 0], 1.015, 0, 0.06, LIGHT);
         return m;
     }
     // The snowman's snowballs: packed snow, a little lumpy (never past their collision
@@ -581,10 +594,10 @@
         // A point on the front of a ball (centre height cy, radius r), `out` above it.
         const front = (cy, r, x, y, out) => [x, y, -Math.sqrt(Math.max(0, r * r - x * x - (y - cy) * (y - cy))) - out];
         const nugget = (p, r, seed) => m.snow(p[0], p[1], p[2], r, { seed, amp: 0.25, seg: 6, rings: 4, colors: coals, emi: 0.04 });
-        m.snow(0, 0.4, 0, 7.6, { scale: [1, 0.2, 1], seed: 2, amp: 0.08, seg: 22, rings: 8, emi: 0.1 });
-        m.snow(0, 6, 0, 6, { seed: 3, seg: 24, rings: 14, emi: 0.12 });
-        m.snow(0, 15, 0, 4.6, { seed: 5, seg: 22, rings: 13, emi: 0.12 });
-        m.snow(0, 21.8, 0, 3.3, { seed: 7, seg: 20, rings: 12, emi: 0.12, amp: 0.03 });
+        m.snow(0, 0.4, 0, 7.6, { scale: [1, 0.2, 1], seed: 2, amp: 0.08, seg: 32, rings: 10, emi: 0.1 });
+        m.snow(0, 6, 0, 6, { seed: 3, seg: 36, rings: 20, emi: 0.12 });
+        m.snow(0, 15, 0, 4.6, { seed: 5, seg: 32, rings: 18, emi: 0.12 });
+        m.snow(0, 21.8, 0, 3.3, { seed: 7, seg: 28, rings: 16, emi: 0.12, amp: 0.03 });
         // Face.
         [-1, 1].forEach(s => {
             const eye = front(21.8, 3.3, s * 1.15, 22.9, 0.15);
@@ -623,31 +636,48 @@
         });
         return m;
     }
-    // The mech snowman: the snowman's three balls in riveted steel, banded at the middle,
-    // hovering on a jet (its flame below), a glowing cyan visor across its face and an
-    // antenna with a red light on a domed cap, glowing lights for buttons, piston arms
-    // ending in cannons (cyan muzzles). Its weak points: the cannons, the visor, the
-    // reactor glowing on its chest.
+    // The mech snowman: a snowman still (three white balls, a top hat, a knitted scarf, a
+    // carrot nose, a smile), but built like a model kit: its balls cut in a few flat
+    // facets that catch the light, with light showing through the seams where they join.
+    // What is machine goes with what it does: it hovers on a jet where the drift would be
+    // (its flame below), its eyes are lenses, its buttons lamps, a power core glows where
+    // its belly meets its chest, and its arms end in cannons for its barrages. Its weak
+    // points: the cannons' muzzles, its face, the core.
     function mechSnowmanBoss() {
-        const m = new Mesh(), steel = ['#8a94a3', '#97a1af', '#a7b0bd'], dark = '#4a5262', cyan = '#5ff2ff';
-        [[6, 6], [15, 4.6], [21.8, 3.3]].forEach(([y, r], i) => {
-            m.sphere(0, y, 0, r, steel[i], 0.12, null, null, 24, 16);
-            m.cone(0, y - 0.3, 0, r * 1.01, y + 0.3, 24, dark, 0.1, r * 1.01);
-            for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; m.sphere(Math.cos(a) * r * 1.02, y + 0.5, Math.sin(a) * r * 1.02, 0.14, '#5d6675', 0.1, null, null, 5, 4); }
+        const m = new Mesh(), red = '#d8343c', cream = '#f4f1ea', joint = '#9aa6b4', facets = 10, ringsOf = 7;
+        const front = (cy, r, x, y, out) => [x, y, -Math.sqrt(Math.max(0, r * r - x * x - (y - cy) * (y - cy))) - out];
+        [[6, 6], [15, 4.6], [21.8, 3.3]].forEach(([y, r]) => {
+            m.sphere(0, y, 0, r, MACHINED, 0.28, null, null, facets, ringsOf);
+            m.cone(0, y - 0.08, 0, r * 1.012, y + 0.08, facets, LIGHT, 1, r * 1.012);
+            [0.75, -0.75].forEach(turn => seam(m, [0, y, 0], r * 1.012, turn, 0.07, LIGHT));
         });
-        // The jet: a nozzle under the base and its flame.
-        m.cone(0, -0.6, 0, 2.6, 0.8, 18, dark, 0.1, 3.6).cone(0, -3.8, 0, 0.3, -0.6, 14, '#9ff4ff', 1, 2.2);
-        // Visor, cap and antenna.
-        m.box(-2.3, 22.3, -3.45, 2.3, 23.4, -2.1, cyan, 1);
-        m.cone(0, 24.4, 0, 2.7, 25.5, 18, '#5d6675', 0.1, 1.5).bar([0, 25.4, 0], [0, 28.2, 0], 0.12, dark).sphere(0, 28.4, 0, 0.35, '#ff4a4a', 1, null, null, 8, 6);
-        // Mouth grille and button lights.
-        for (let i = -2; i <= 2; i++) m.box(i * 0.45 - 0.12, 20.3, -3.25, i * 0.45 + 0.12, 21.0, -2.9, dark, 0.1);
-        [16.6, 14.6].forEach(y => m.sphere(0, y, -Math.sqrt(4.6 * 4.6 - (y - 15) * (y - 15)) - 0.05, 0.42, cyan, 0.9, null, null, 8, 6));
-        m.sphere(0, 12.4, -4.45, 0.95, '#ff9a3c', 0.9, [1, 1, 0.45], null, 12, 8);
-        // Piston arms and cannons.
+        // The jet: a faceted skirt under the base where the drift was, and its flame.
+        m.cone(0, -0.5, 0, 3.4, 1.2, facets, MACHINED, 0.28, 4.8).cone(0, -0.62, 0, 3.0, -0.48, facets, LIGHT, 1, 3.0);
+        m.cone(0, -3.6, 0, 0.35, -0.6, 8, '#bff6ff', 1, 2.4).cone(0, -2.2, 0, 0.2, -0.6, 8, '#fff2c8', 1, 1.3);
+        // Face: lens eyes, a smile of dark studs, a faceted carrot.
         [-1, 1].forEach(s => {
-            m.bar([s * 4.2, 16.2, 0], [s * 7.7, 16.4, -1.2], 0.45, '#6b7482').bar([s * 5.4, 16.3, -0.5], [s * 6.6, 16.35, -0.9], 0.62, dark);
-            m.tube(s * 8.4, 16.4, -3.2, -0.6, 0.95, 0.85, 14, '#3e4553', 0.1).tube(s * 8.4, 16.4, -3.35, -3.15, 1.0, 1.0, 14, cyan, 0.85);
+            const eye = front(21.8, 3.3, s * 1.15, 22.9, 0.1);
+            m.sphere(eye[0], eye[1], eye[2], 0.5, '#2a2f38', 0.05, [1, 1, 0.5], null, 8, 5).sphere(eye[0], eye[1], eye[2] - 0.2, 0.26, LIGHT, 1, [1, 1, 0.5], null, 8, 5);
+        });
+        for (let i = -3; i <= 3; i++) { const p = front(21.8, 3.3, i * 0.48, 20.45 + 0.09 * i * i, 0.02); m.sphere(p[0], p[1], p[2], 0.2, '#2a2f38', 0.05, null, null, 5, 3); }
+        m.tube(0, 22.2, -5.6, -3.0, 0.03, 0.56, 6, '#ff8a2f', 0.3);
+        // Top hat with a lamp on its band.
+        m.cone(0, 24.35, 0, 3.3, 24.75, facets, '#1a1a1e', 0.05, 3.3).cone(0, 24.75, 0, 2.15, 28.2, facets, '#1a1a1e', 0.05, 2.3).cone(0, 28.2, 0, 2.3, 28.45, facets, '#25252b', 0.05, 2.3);
+        m.cone(0, 25, 0, 2.24, 25.75, facets, red, 0.2, 2.24).sphere(-0.9, 25.4, -2.2, 0.32, '#ffd58a', 1, null, null, 6, 4);
+        // Knitted scarf with its knot and tail.
+        m.cone(0, 18.5, 0, 3.6, 18.9, 20, red, 0.15, 3.85).cone(0, 18.9, 0, 3.85, 19.3, 20, cream, 0.2, 3.85).cone(0, 19.3, 0, 3.85, 19.75, 20, red, 0.15, 3.55);
+        m.sphere(1.25, 18.95, -3.6, 0.75, red, 0.15, [1, 0.8, 0.6], null, 10, 6);
+        for (let k = 0; k < 4; k++) {
+            const y0 = 18.3 - 0.8 * (k + 1), y1 = y0 + 0.82, z = front(15, 4.6, 1.3, (y0 + y1) / 2, 0.15)[2];
+            m.box(0.75, y0, z - 0.3, 1.85, y1, z, red, 0.15).box(0.74, y0, z - 0.32, 1.86, y0 + 0.18, z - 0.02, cream, 0.2);
+        }
+        // Lamps for buttons, and the power core between belly and chest.
+        [[15, 4.6, 16.2], [15, 4.6, 17.7], [6, 6, 8.6], [6, 6, 6.2]].forEach(b => { const p = front(b[0], b[1], -0.6, b[2], 0.05); m.sphere(p[0], p[1], p[2], 0.42, '#ffd58a', 1, null, null, 6, 4); });
+        m.tube(0, 12.4, -4.6, -2.6, 1.25, 1.25, facets, joint, 0.2).sphere(0, 12.4, -4.6, 0.95, '#ffb35c', 1, [1, 1, 0.4], null, 10, 6);
+        // Arms: faceted white limbs with a joint, ending in cannons with glowing muzzles.
+        [-1, 1].forEach(s => {
+            m.bar([s * 4.0, 16.3, 0], [s * 6.0, 16.5, -0.6], 0.42, MACHINED, 0.28).sphere(s * 6.0, 16.5, -0.6, 0.55, joint, 0.2, null, null, 6, 4).bar([s * 6.0, 16.5, -0.6], [s * 8.4, 16.4, -1.0], 0.38, MACHINED, 0.28);
+            m.tube(s * 8.4, 16.4, -3.2, -0.6, 0.9, 0.8, 8, MACHINED, 0.28).tube(s * 8.4, 16.4, -3.3, -3.12, 0.95, 0.95, 8, LIGHT, 1);
         });
         return m;
     }
@@ -1030,7 +1060,7 @@
         ironball,
         bosses: () => ({ snowman: snowmanBoss(), mechSnowman: mechSnowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss(), icebird: iceBird(), gingerbread: gingerBoss() }),
         dragonWing, birdWing, iceFeather, iceCrystal, flameRing, curtain, CURTAIN_STEP, sheet, cuteWing, gingerling, candyCane, gumdrops: () => SWEETS.map(gumdrop), candies: () => SWEETS.map(candy), weakPoint, SNOW,
-        debris: { snowman: ['#f4f7fc', '#e1e8f2', '#1d1d1d', '#ff8a2f', '#d8343c'], mechSnowman: ['#8a94a3', '#a7b0bd', '#4a5262', '#5ff2ff', '#ff9a3c'], nutcracker: ['#d83a3a', '#f2ede0', '#e3be6a', '#1a1a1e'],
+        debris: { snowman: ['#f4f7fc', '#e1e8f2', '#1d1d1d', '#ff8a2f', '#d8343c'], mechSnowman: ['#edf2f8', '#c8f6ff', '#9aa6b4', '#ff8a2f', '#d8343c'], nutcracker: ['#d83a3a', '#f2ede0', '#e3be6a', '#1a1a1e'],
             bear: ['#a8703f', '#ecd3a8', '#e3be6a', '#d8343c'], dragon: ['#bfe1f0', '#9fcbe2', '#6ee7ff', '#e6f6fc', '#8fe8ff'], rival: ['#24222e', '#8a63ff', '#2b2420', '#ff3030'], icebird: ['#a9d8f0', '#f4fbff', '#8fe8ff', '#b9a3ff', '#ffd36e'], gingerbread: ['#b8743c', '#fffaf2', '#e0473f', '#4cb86a'] },
     };
 })();
