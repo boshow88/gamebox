@@ -79,15 +79,14 @@
         sleighLearnMoveTouch: ['Steering', 'Drag anywhere on the screen like a joystick: the further you drag, the faster the sleigh turns.'],
         sleighLearnYou: ['This is you', 'The diamond in the middle is where the sleigh really is: only what touches it hits you. Anything touching the reindeer at the bottom does not count.'],
         sleighLearnThreat: ['Look out!', 'Red corners: keep flying this way and it will hit you. Move aside and they go away.'],
-        sleighLearnRing: ['Throwing presents', 'No need to aim: when the ring closes onto the dashed circle, click anywhere to throw.'],
-        sleighLearnRingTouch: ['Throwing presents', 'No need to aim: when the ring closes onto the dashed circle, tap anywhere to throw.'],
-        sleighLearnGrades: ['Green, gold, rainbow', 'As the ring closes it turns from white to green, then gold, and flashes rainbow the instant it meets the dashed circle: the truer, the more the presents bar fills.'],
+        sleighLearnRing: ['Throwing presents', 'A ring shows what to throw at: a chimney, a heart or a boss’s weak spot. No need to aim: when the ring closes onto the dashed circle, click anywhere to throw.'],
+        sleighLearnRingTouch: ['Throwing presents', 'A ring shows what to throw at: a chimney, a heart or a boss’s weak spot. No need to aim: when the ring closes onto the dashed circle, tap anywhere to throw.'],
+        sleighLearnGrades: ['Green, gold, rainbow', 'As the ring closes it turns from white to green, then gold, and flashes rainbow the instant it meets the dashed circle. The truer, the better: more on the presents bar, more health from a heart, more damage to a boss.'],
         sleighLearnEarly: ['Too early', 'Clicking while the ring is still white is a miss, and you must wait for the red arc to wind down before throwing again; misses in a row make the wait longer. A grey ring means something is in the way and will stop the present.'],
         sleighLearnEarlyTouch: ['Too early', 'Tapping while the ring is still white is a miss, and you must wait for the red arc to wind down before throwing again; misses in a row make the wait longer. A grey ring means something is in the way and will stop the present.'],
         sleighLearnGifts: ['Presents bar', 'Every delivery fills the bar at the top right, more for truer throws. Fill it to fly on.'],
-        sleighLearnHeart: ['Hearts', 'A heart waits ahead as long as you like: throw at its ring the same way to get health back and fly on, the truer the more it heals. You get one throw: too early or too late and it flies off (each night’s first heart lets you try again).'],
-        sleighLearnBoss: ['Boss', 'Hit its glowing weak spot: when the ring closes onto the dashed circle, click anywhere. Truer hits do more.'],
-        sleighLearnBossTouch: ['Boss', 'Hit its glowing weak spot: when the ring closes onto the dashed circle, tap anywhere. Truer hits do more.'],
+        sleighLearnHeart: ['Hearts', 'A heart waits ahead as long as you like: hit its ring to get health back and fly on, the truer the more it heals. You get one throw: too early or too late and it flies off (each night’s first heart lets you try again).'],
+        sleighLearnBoss: ['Boss', 'Throw at the ring on its glowing weak spot; the weak spot moves round the boss. Truer hits do more damage.'],
         sleighLearnBossBar: ['Boss health', 'Its health is at the top: empty it to beat the boss. Dodge what it throws!'],
         sleighLearnHurt: ['Health', 'Knocks cost health, and when the bar at the top left runs out the sleigh goes down. A heart comes after every district and every boss.'],
     });
@@ -152,14 +151,13 @@
         sleighLearnMoveTouch: ['移動', '在畫面上任何地方按住拖曳，就像搖桿一樣；拖得越遠，轉得越快。'],
         sleighLearnYou: ['這就是你', '中央的菱形就是雪橇真正的位置：只有碰到它的東西才算撞到你。畫面下方的馴鹿就算碰到東西也不算。'],
         sleighLearnThreat: ['小心！', '被紅色角框框住的東西，照現在的方向飛就會撞上。往旁邊閃開，角框就會消失。'],
-        sleighLearnRing: ['丟禮物', '不用瞄準：等圈縮到中間的虛線圈時，點畫面任何地方就會丟出禮物。'],
-        sleighLearnRingTouch: ['丟禮物', '不用瞄準：等圈縮到中間的虛線圈時，點一下畫面任何地方就會丟出禮物。'],
-        sleighLearnGrades: ['綠、金、彩虹', '圈縮小時會從白色變成綠色、再變金色，碰到虛線圈的那一瞬間變成彩虹：越準，禮物條漲越多。'],
+        sleighLearnRing: ['丟禮物', '圈會出現在要丟的目標上：煙囪、愛心或王的弱點。不用瞄準：等圈縮到中間的虛線圈時，點畫面任何地方就會丟出禮物。'],
+        sleighLearnRingTouch: ['丟禮物', '圈會出現在要丟的目標上：煙囪、愛心或王的弱點。不用瞄準：等圈縮到中間的虛線圈時，點一下畫面任何地方就會丟出禮物。'],
+        sleighLearnGrades: ['綠、金、彩虹', '圈縮小時會從白色變成綠色、再變金色，碰到虛線圈的那一瞬間變成彩虹。越準效果越好：禮物條漲得多、愛心補得多、打王傷害大。'],
         sleighLearnEarly: ['太早了', '圈還是白色時就點，算沒丟中，而且要等紅色的進度圈轉完才能再丟；連續沒中會等更久。灰色的圈代表被擋住了，丟了也會被擋下來。'],
         sleighLearnGifts: ['禮物條', '每送進一個煙囪，右上的禮物條就會漲，丟得越準漲越多。送滿就能繼續前進。'],
-        sleighLearnHeart: ['愛心', '愛心會在前方等你，等多久都可以：一樣等圈縮小時點畫面，丟中就能回血、繼續前進，越準回越多。但只有一次機會，太早或太晚愛心就會飛走（每一夜的第一顆愛心可以重試）。'],
-        sleighLearnBoss: ['王', '打它發亮的弱點：一樣等圈縮到虛線圈時，點畫面任何地方。越準，傷害越大。'],
-        sleighLearnBossTouch: ['王', '打它發亮的弱點：一樣等圈縮到虛線圈時，點一下畫面任何地方。越準，傷害越大。'],
+        sleighLearnHeart: ['愛心', '愛心會在前方等你，等多久都可以：丟中它的圈就能回血、繼續前進，越準回越多。但只有一次機會，太早或太晚愛心就會飛走（每一夜的第一顆愛心可以重試）。'],
+        sleighLearnBoss: ['王', '對著王身上發亮弱點的圈丟禮物；弱點會在王身上換位置。越準，傷害越大。'],
         sleighLearnBossBar: ['王的血條', '上方是王的血條，打光就打倒它了。也要閃開它丟過來的東西！'],
         sleighLearnHurt: ['血條', '被撞到會扣血，左上的血條空了，雪橇就會墜落。每區送完、每打倒一個王，前方都會飛來愛心可以回血。'],
     });
@@ -1057,6 +1055,9 @@
     // all; the Tutorial tick on the start and results screens sets them all again, or
     // clears them. Lessons come at least LESSON_GAP seconds of flight apart, steering
     // first; one about a ring waits for a ring well in view with time left to try it.
+    // Throwing is taught on the first ring of any kind (a chimney's, a heart's or a boss's,
+    // whichever a night started from meets first), and the heart's and the boss's own
+    // lessons only after it, so none of them leans on another having come first.
     const LESSONS = ['move', 'threat', 'ring', 'gifts', 'heart', 'boss', 'hurt'];
     const LESSON_READ = 0.6, LESSON_GAP = 1.5, LESSON_MOVE = 1.2, LESSON_THREAT = 1.25;
     let lesson = null, flown = 0, lessonEnd = -9, giftsAt = 0, hurtAt = 0, threatMark = null, toLearnNow = null;
@@ -1119,10 +1120,10 @@
         const ready = {
             move: flown >= LESSON_MOVE,
             threat: !!threatMark && threatMark.t <= LESSON_THREAT,
-            ring: ring && lock.type === 'chimney',
+            ring,
             gifts: giftsAt > 0 && run.time >= giftsAt,
-            heart: ring && lock.type === 'mend',
-            boss: ring && lock.type === 'weak',
+            heart: ring && lock.type === 'mend' && !list.includes('ring'),
+            boss: ring && lock.type === 'weak' && !list.includes('ring'),
             hurt: hurtAt > 0 && run.time >= hurtAt,
         };
         const id = LESSONS.find(k => list.includes(k) && ready[k] && (k === 'move' || !list.includes('move')));

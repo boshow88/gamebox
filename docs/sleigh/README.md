@@ -41,9 +41,11 @@ nothing (one in a slide's first `LESSON_READ` is ignored, so a throw already on 
 does not skip it). The lessons, in the order they can come: steering (a stick swinging
 round the middle; a finger on touch) and the diamond being the sleigh, after
 `LESSON_MOVE` of flight; red corners, on the first thing `LESSON_THREAT` from hitting;
-the ring (anywhere throws, then green, gold and rainbow) on the first chimney ring well
-in view with time left to try it; the presents bar just after the first delivery; the
-heart and the boss on their first rings (the boss then its bar); health just after the
+throwing (anywhere throws, then white, green, gold and rainbow, then too early) on the
+first ring of any kind well in view with time left to try it (a chimney's, a heart's or
+a boss's: a night started at a boss meets a boss's first), so no other lesson leans on
+it having come first; the presents bar just after the first delivery; the heart and the
+boss on their first rings after that (the boss then its bar); health just after the
 first knock. Steering comes first and lessons come at least `LESSON_GAP` of flight
 apart. Each is its own flag, kept on the device (`learn` in the game's prefs, the ones
 still to show) and cleared once its last slide is done, so one cut short by leaving the
