@@ -245,8 +245,8 @@ stronger for it, must press at least as hard as the dragon's first bar (the casu
 sloppy dodgers together) and hit a sleigh that never moves, parked anywhere, at least
 `STILL_FLOOR` (14) times a minute, as every first-night boss does, so standing still is
 never the answer (`STRONG` in the check; `--night2` prints the whole route against
-both). Only the Frost Phoenix is there yet, on both its bars; the gingerbread man
-hardly touches a sleigh that stays put, and the others are the first night's.
+both). The Frost Phoenix (on both its bars) and the gingerbread man are there; the
+others are the first night's for now.
 
 Each night is to end on a boss of its own over a field of its own. The planned second
 night: a bird squad (friendlier birds than the phoenix, in the countryside's spirit)
@@ -294,14 +294,26 @@ with room to spare; its second bar presses hardest of the night. On the first ni
 crosses the far sky partway through the countryside (`CAMEO` in `game.js`), a glimpse
 of what is to come.
 
-The gingerbread man, over the forest village's houses, hops and flutters about
-on little wings and, with calm spells between (`GINGER_CALM`) and never the same twice
-running, sends one of three sweets: `MINIS` little gingerbread men weaving towards the
-sleigh (`weave` hazards, swaying about a line in to around where it is); `GUMDROPS`
-gumdrops aimed at it, each bursting `GUMDROP_POP` short into a widening ring of
-`GUMDROP_CANDIES` wrapped candies with the middle left clear (`pop`, the candies
-`glide`s); or `CANES` pairs of candy canes flung out to both sides that swing back in
-(`glide`s that bend, `ax`/`ay`) to land near where the sleigh was.
+The gingerbread man, high over the forest village's houses (his feet well clear of
+the rooftops), is drawn chibi, about 8.5 tall: a big round head on a small body with
+stubby arms and legs, scalloped icing round his head, big glossy eyes with sparkles,
+rosy cheeks, an icing smile, a bow tie, gumdrop buttons and a little Santa hat at a
+tilt. He hops and flutters about on little wings and, with calm spells between
+(`GINGER_CALM`) and never the same twice running, sends one of three sweets: `MINIS`
+little gingerbread men weaving towards the sleigh (`weave` hazards, swaying about a
+line in to around where it is); `GUMDROPS` gumdrops (squat sugared domes on a flat
+base, so they read as gumdrops), each bursting early, `GUMDROP_POP` short of the sleigh
+(about 1.3 s out, in plain sight), into a ring of `GUMDROP_CANDIES` wrapped candies too
+close together to slip between (`pop`, the candies `glide`s), widening to
+`GUMDROP_RING` round by the time it gets there; each is flung so that the ring's line
+passes right through where the sleigh was (its middle towards the middle of the band),
+so the way out is into the ring or out of it, never staying put; or `CANES` big candy
+canes (striped, a small hook at one end) one after another, each flying straight in to
+spin like a propeller about where the sleigh was (`line` hazards `CANE_LEN` either side
+of their middle, `CANE_W` thick, turning at `CANE_SPIN` one way and then the other,
+`twirl`), so the player watches which way it will lie when it gets there and gets off
+its line. On the second night's standard he presses well past the dragon's first bar
+and hits a sleigh that stays put often (the candy ring alone does).
 
 The page offers which night to fly once the second is open; each keeps its own
 record (`reached2`, counting fights) and starting points (each fight). Chosen while
@@ -419,15 +431,17 @@ so does a casual one (it is the way in; knocks cost less and hearts give more th
 sitting still never survives and gets nowhere near as far,
 and holding the button while dodging well delivers well under half of what timing
 does; and the second night, its knocks at full cost,
-its gingerbread man (the little men swaying, the canes out and back to the sleigh, a
-gumdrop's ring leaving its aim clear, an expert beating him), ending on its Frost
+its gingerbread man (the little men swaying, the canes straight in to spin about where
+the sleigh was, one way and then the other, a gumdrop bursting more than a second out
+into a ring too tight to slip through whose line passes right through where the sleigh
+was, an expert beating him), ending on its Frost
 Phoenix (two bars, over open snow at dawn with nothing else flying, never charging and
 nothing aimed: its ring bursts round one middle with one gap and no hole between rings,
 its curtains right across and above the band with one opening inside it drifting
 within reach, its feather sweeps right across the band through anywhere rather than at
 the sleigh, its embers thicker and its rings' gap narrower once reborn, an expert
 beating it and so the night), its bosses made for it meeting its standard on every bar
-(the phoenix so far), and after each boss a heart that heals by its
+(the phoenix and the gingerbread man so far), and after each boss a heart that heals by its
 ring and holds back the next boss and its district, waiting over open snowfield with
 its ring relit if left. Boss pressure is
 compared over thirty seeds (fewer swing too much to tell close fights apart), so the

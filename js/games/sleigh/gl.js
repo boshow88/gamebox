@@ -200,7 +200,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             else if (h.kind === 'gingerling') draw(up.gingerling, model([h.x, h.y - 0.4, h.z], Math.sin(time * 3 + h.ph) * 0.4, 0, Math.sin(time * 9 + h.ph) * 0.25, 1));
             else if (h.kind === 'gumdrop') draw(up.gumdrops[h.tint || 0], model([h.x, h.y, h.z], time * 2, Math.sin(time * 3) * 0.3, 0, h.r));
             else if (h.kind === 'candy') draw(up.candies[h.tint || 0], model([h.x, h.y, h.z], h.spin + time * 6, 0, time * 4, h.r / 0.5));
-            else if (h.kind === 'cane') draw(up.cane, model([h.x, h.y, h.z], 0, 0, h.spin * time * 9, 0.75));
+            else if (h.kind === 'cane') draw(up.cane, model([h.x, h.y, h.z], 0, 0, h.turn, h.len));
             else if (h.kind === 'crystal') draw(up.crystal, model([h.x, h.y, h.z], h.spin + time * 3, time * 2, 0, 1.1));
             else if (h.kind === 'coal') draw(up.coal, model([h.x, h.y, h.z], h.spin + time * 4, time * 3, 0, h.r));
             else if (h.kind === 'icicle') draw(up.icicle, model([h.x, h.y, h.z], 0, 0, time * 2, [h.hx / 0.5, h.hy / 0.5, 1]));
@@ -248,7 +248,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             if (b.kind === 'gingerbread') {
                 // Little wings, fluttering fast.
                 const flap = Math.sin(time * 16) * 0.35;
-                [1, -1].forEach(s => draw(up.cuteWing, model([x + s * 2.0, y + 3.4, z + 1.0], 0, 0, s * (0.45 + flap), s > 0 ? 1.6 : [-1.6, 1.6, 1.6])));
+                [1, -1].forEach(s => draw(up.cuteWing, model([x + s * 1.3, y + 0.2, z + 0.9], 0, 0, s * (0.45 + flap), s > 0 ? 1.3 : [-1.3, 1.3, 1.3])));
             }
             if (b.kind === 'icebird') {
                 // Spread wide and beating slowly and strongly, quicker once reborn.

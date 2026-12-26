@@ -826,32 +826,46 @@
     }
     // A flat glowing sheet, 2 × 2 facing −z, scaled to a curtain's wall.
     function sheet(color) { return new Mesh().quad([-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0], color, 1, 0, [0, 0, -1]); }
-    // The second night's gingerbread man, facing −z, about 14 tall around his middle: a
-    // thick, rounded cookie with white icing zigzags on his arms and legs, icing eyes and a
-    // smile, rosy cheeks, three gumdrop buttons and a red bow tie. His little wings are
-    // their own mesh (cuteWing), fluttered by the renderer. Weak points: his face, both
-    // hands, his middle button (bosses.js).
-    const GINGER = { cookie: '#b8743c', edge: '#9a5d2c', icing: '#fffaf2', pink: '#ffb3c1' };
+    // The second night's gingerbread man, facing −z, about 8.5 tall round his middle and
+    // drawn chibi: a big round head on a small body with stubby arms and legs, thick
+    // rounded cookie edged with scalloped white icing; big glossy eyes with sparkles, rosy
+    // cheeks and an icing smile; a red bow tie, two gumdrop buttons, icing zigzags at his
+    // cuffs, and a little Santa hat at a jaunty tilt. His little wings are their own mesh
+    // (cuteWing), fluttered by the renderer. Weak points: his face, both hands, his tummy
+    // between the buttons (bosses.js).
+    const GINGER = { cookie: '#c07a3e', icing: '#fffaf2', pink: '#ff9fb4', eye: '#2a1a12', red: '#d8343c' };
     function gingerMan(m, k, wings) {
-        const c = GINGER, s = v => v * k;
-        const part = (x, y, hx, hy) => m.blob(s(x), s(y), 0, s(hx), s(hy), s(0.75), c.cookie, 0.15, 0.6, 14, 8);
-        part(0, 5.6, 2.6, 2.5); part(0, 0.2, 2.5, 3.1);
+        const c = GINGER, s = v => v * k, p = (x, y, z) => [s(x), s(y), s(z)];
+        const part = (x, y, hx, hy, eps) => m.blob(s(x), s(y), 0, s(hx), s(hy), s(0.78), c.cookie, 0.18, eps || 0.6, 14, 8);
+        part(0, 2.3, 2.25, 2.05, 0.75); part(0, -1.15, 1.55, 1.6);
         [-1, 1].forEach(sd => {
-            part(sd * 4.4, 1.3, 2.3, 1.15); part(sd * 1.5, -5, 1.25, 2.6);
-            // Icing zigzags across the ends of the arms and legs.
-            for (let i = 0; i < 4; i++) {
-                const ax = sd * (5.6 - i * 0.02), ay = 0.45 + i * 0.55, lx = sd * (1.5 - 1 + i * 0.66), ly = -6.6;
-                m.bar([s(ax), s(ay), s(-0.8)], [s(ax + sd * 0.4), s(ay + 0.55), s(-0.8)], s(0.16), c.icing, 0.4);
-                if (i < 3) m.bar([s(lx), s(ly), s(-0.8)], [s(lx + 0.33), s(ly + 0.4), s(-0.8)], s(0.16), c.icing, 0.4).bar([s(lx + 0.33), s(ly + 0.4), s(-0.8)], [s(lx + 0.66), s(ly), s(-0.8)], s(0.16), c.icing, 0.4);
-            }
-            m.sphere(s(sd * 0.95), s(6.2), s(-0.7), s(0.42), c.icing, 0.5, [1, 1, 0.4], null, 8, 5).sphere(s(sd * 0.95), s(6.2), s(-0.86), s(0.2), '#2a1a12', 0.1, [1, 1, 0.4], null, 6, 4);
-            m.sphere(s(sd * 1.7), s(5.0), s(-0.72), s(0.45), c.pink, 0.25, [1, 0.8, 0.3], null, 8, 5);
-            m.blob(s(sd * 0.55), s(2.9), s(-0.85), s(0.55), s(0.4), s(0.2), '#d8343c', 0.3, 0.7);
+            part(sd * 2.35, -0.45, 0.95, 0.62); part(sd * 0.8, -3.2, 0.68, 0.85);
+            // Icing zigzags at the cuffs.
+            [[sd * 3.0, -0.45, 0.62], [sd * 0.8, -3.6, 0.55]].forEach(([x, y, h], j) => {
+                for (let i = 0; i < 3; i++) {
+                    const a = j ? [x - 0.42 + i * 0.28, y] : [x, y - h * 0.7 + i * h * 0.47], b = j ? [x - 0.28 + i * 0.28, y + 0.22] : [x + sd * 0.18, y - h * 0.47 + i * h * 0.47];
+                    m.bar(p(a[0], a[1], -0.8), p(b[0], b[1], -0.8), s(0.13), c.icing, 0.45);
+                }
+            });
+            // Big glossy eyes with two sparkles, rosy cheeks.
+            m.sphere(s(sd * 0.78), s(2.45), s(-0.8), s(0.55), c.icing, 0.5, [1, 1.15, 0.35], null, 10, 6);
+            m.sphere(s(sd * 0.78), s(2.36), s(-0.9), s(0.38), c.eye, 0.1, [1, 1.15, 0.35], null, 10, 6);
+            m.sphere(s(sd * 0.78 - 0.14), s(2.6), s(-1.02), s(0.13), '#ffffff', 1, [1, 1, 0.4], null, 6, 4);
+            m.sphere(s(sd * 0.78 + 0.12), s(2.2), s(-1.0), s(0.07), '#ffffff', 1, [1, 1, 0.4], null, 5, 3);
+            m.sphere(s(sd * 1.5), s(1.72), s(-0.8), s(0.42), c.pink, 0.35, [1, 0.65, 0.3], null, 8, 5);
+            // The bow tie's wings.
+            m.blob(s(sd * 0.42), s(0.4), s(-0.85), s(0.4), s(0.28), s(0.18), c.red, 0.35, 0.7);
         });
-        for (let i = -2; i <= 2; i++) m.sphere(s(i * 0.42), s(4.55 - 0.07 * (4 - i * i)), s(-0.78), s(0.13), c.icing, 0.5, null, null, 5, 4);
-        m.blob(0, s(2.9), s(-0.9), s(0.22), s(0.25), s(0.2), '#a8242c', 0.3, 0.7);
-        [['#4cb86a', 1.0], ['#e0473f', -0.6], ['#f2c14e', -2.2]].forEach(([col, y]) => m.sphere(0, s(y), s(-0.82), s(0.42), col, 0.35, [1, 0.85, 0.6], null, 8, 5));
-        if (wings) [-1, 1].forEach(sd => m.sphere(s(sd * 1.2), s(1.8), s(0.9), s(0.9), c.icing, 0.4, [1.4, 0.8, 0.3], null, 8, 5));
+        // Scalloped icing round the head, an icing smile, the bow tie's knot, the buttons.
+        for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2; m.sphere(s(Math.cos(a) * 1.95), s(2.3 + Math.sin(a) * 1.78), s(-0.74), s(0.14), c.icing, 0.5, null, null, 5, 4); }
+        for (let i = -2; i <= 2; i++) m.sphere(s(i * 0.26), s(1.5 - 0.05 * (4 - i * i)), s(-0.86), s(0.09), c.icing, 0.6, null, null, 5, 4);
+        m.blob(0, s(0.4), s(-0.92), s(0.16), s(0.18), s(0.16), '#a8242c', 0.35, 0.7);
+        [['#4cb86a', -0.55], ['#e0473f', -1.6]].forEach(([col, y]) => m.sphere(0, s(y), s(-0.8), s(0.32), col, 0.4, [1, 0.85, 0.6], null, 8, 5));
+        // A little Santa hat, tilted, with a white rim and pompom.
+        m.limb(p(0.4, 4.0, 0), p(1.7, 6.0, 0.3), s(1.15), s(0.06), 10, c.red, 0.3);
+        m.sphere(s(0.4), s(4.0), 0, s(1), '#ffffff', 0.4, [1.3, 0.32, 0.95], null, 10, 6);
+        m.sphere(s(1.75), s(6.05), s(0.3), s(0.32), '#ffffff', 0.5, null, null, 8, 5);
+        if (wings) [-1, 1].forEach(sd => m.sphere(s(sd * 1.1), s(-0.3), s(0.9), s(0.75), c.icing, 0.45, [1.4, 0.8, 0.3], null, 8, 5));
         return m;
     }
     function gingerBoss() { return gingerMan(new Mesh(), 1, false); }
@@ -865,13 +879,26 @@
         });
         return m;
     }
-    // A little gingerbread man about 2 tall with tiny wings; a gumdrop (sugared dome) of
-    // radius 1; a wrapped candy of radius 0.5; a candy cane along x, about 2.6 long.
-    function gingerling() { return gingerMan(new Mesh(), 0.13, true); }
+    // A little gingerbread man about 2 tall with tiny wings; a gumdrop of radius 1; a
+    // wrapped candy of radius 0.5; a big spinning candy cane along x, 2 long.
+    function gingerling() { return gingerMan(new Mesh(), 0.24, true); }
     const SWEETS = ['#e0473f', '#4cb86a', '#f2c14e', '#a462d8'];
+    // A gumdrop, the sweet everyone knows: a squat dome on a flat base, sparkling with
+    // sugar, a glossy highlight on its shoulder.
     function gumdrop(color) {
-        const m = new Mesh().sphere(0, -0.15, 0, 1, color, 0.4, [1, 0.9, 1], null, 12, 8), rand = seeded(color.length * 7 + color.charCodeAt(1));
-        for (let i = 0; i < 14; i++) { const a = rand() * 6.28, b = rand() * 1.5; m.box(Math.sin(b) * Math.cos(a) * 0.98 - 0.05, Math.cos(b) * 0.88 - 0.2, Math.sin(b) * Math.sin(a) * 0.98 - 0.05, Math.sin(b) * Math.cos(a) * 0.98 + 0.05, Math.cos(b) * 0.88 - 0.1, Math.sin(b) * Math.sin(a) * 0.98 + 0.05, '#ffffff', 0.7); }
+        const m = new Mesh(), rand = seeded(color.length * 7 + color.charCodeAt(1)), n = 16;
+        const profile = [[0, 0.85], [0.42, 0.8], [0.72, 0.6], [0.9, 0.25], [1.0, -0.2], [0.97, -0.45], [0, -0.45]];
+        for (let j = 0; j + 1 < profile.length; j++) for (let i = 0; i < n; i++) {
+            const a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2, [r0, y0] = profile[j], [r1, y1] = profile[j + 1];
+            const q = [[Math.cos(a) * r0, y0, Math.sin(a) * r0], [Math.cos(b) * r0, y0, Math.sin(b) * r0], [Math.cos(b) * r1, y1, Math.sin(b) * r1], [Math.cos(a) * r1, y1, Math.sin(a) * r1]];
+            const mid = (a + b) / 2, out = j === profile.length - 2 ? [0, -1, 0] : norm([Math.cos(mid) * (y0 - y1), (r1 - r0), Math.sin(mid) * (y0 - y1)]);
+            const shine = j === 1 && i >= 9 && i <= 11;
+            m.quad(q[0], q[1], q[2], q[3], shine ? '#ffffff' : color, shine ? 0.8 : 0.45, 0, out);
+        }
+        for (let i = 0; i < 26; i++) {
+            const a = rand() * 6.28, t = rand(), r = 0.25 + t * 0.72, y = 0.82 - t * t * 0.95, h = 0.045;
+            m.box(Math.cos(a) * r - h, y - h, Math.sin(a) * r - h, Math.cos(a) * r + h, y + h, Math.sin(a) * r + h, '#ffffff', 0.9);
+        }
         return m;
     }
     function candy(color) {
@@ -879,12 +906,13 @@
         [-1, 1].forEach(s => { m.tri([s * 0.45, 0, 0], [s * 0.85, 0.32, 0], [s * 0.85, -0.32, 0], color, 0.5, 0, [0, 0, -1]).tri([s * 0.45, 0, 0], [s * 0.85, 0, 0.32], [s * 0.85, 0, -0.32], color, 0.5, 0, [0, 1, 0]); });
         return m.box(-0.12, -0.43, -0.43, 0.12, 0.43, 0.43, '#ffffff', 0.5);
     }
+    // Straight from -1 to 1 along x (stretched to the cane's length either side of its
+    // middle, about its thickness round), striped red and white, with a small hook at one
+    // end; it spins about its middle.
     function candyCane() {
-        const m = new Mesh(), pts = [[-1.3, 0, 0], [-0.5, 0, 0], [0.3, 0, 0], [0.9, 0.15, 0], [1.25, 0.55, 0], [1.25, 1.0, 0], [0.95, 1.25, 0]];
-        for (let i = 0; i + 1 < pts.length; i++) {
-            const a = pts[i], b = pts[i + 1];
-            for (let k = 0; k < 3; k++) m.limb(a.map((v, j) => v + (b[j] - v) * k / 3), a.map((v, j) => v + (b[j] - v) * (k + 1) / 3), 0.2, 0.2, 8, (i * 3 + k) % 2 ? '#ffffff' : '#e0303c', 0.45);
-        }
+        const m = new Mesh(), pts = [[-1, 0, 0], [1, 0, 0], [1.07, 0.05, 0], [1.1, 0.12, 0], [1.07, 0.18, 0], [1.0, 0.2, 0]], seg = 20;
+        for (let k = 0; k < seg; k++) m.limb([-1 + 2 * k / seg, 0, 0], [-1 + 2 * (k + 1) / seg, 0, 0], 0.108, 0.108, 8, k % 2 ? '#ffffff' : '#e0303c', 0.5);
+        for (let i = 1; i + 1 < pts.length; i++) m.limb(pts[i], pts[i + 1], 0.108, 0.1, 8, i % 2 ? '#e0303c' : '#ffffff', 0.5);
         return m;
     }
     // The phoenix's feather: a long blade of ice along z (its flight) with a spine,

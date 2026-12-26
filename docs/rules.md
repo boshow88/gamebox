@@ -1131,9 +1131,11 @@ beaten boss its **heart** waits for you over open snow as on the
 first night, and only once you take it do you fly on into the next district, its boss
 a moment later. Every boss reached becomes a starting point.
 
-Over the forest village a winged **gingerbread man** hops about, sending little
-gingerbread men weaving towards you, gumdrops that burst into a ring of candies (the
-middle stays clear), or candy canes that swing out to both sides and back in at you.
+High over the forest village a little winged **gingerbread man** in a Santa hat hops
+about, sending little gingerbread men weaving towards you; gumdrops that burst early
+into a tight ring of candies whose edge passes right where you are (fly into the ring
+or out of it — staying put gets you hit); or big candy canes that fly in to spin like
+propellers about where you were (watch which way the cane will lie and get off its line).
 Last, over open snow at dawn, comes the **Frost Phoenix**, with two bars of health.
 Nothing it throws is aimed at you — each move covers the whole sky and leaves a way
 through that you have to read: bursts of **frost-fire rings** that sweep outward from

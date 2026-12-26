@@ -570,14 +570,13 @@
                 }
                 h.x += h.vx * dt; h.y += h.vy * dt;
             }
-            // A `glide` (the phoenix's feathers and embers) keeps a straight slant, or with
-            // `ax`/`ay` bends steadily (the gingerbread man's boomerang canes); a `weave` (his
-            // little gingerbread men) sways across and up and down about its line.
-            else if (h.glide) {
-                h.vx += (h.ax || 0) * dt; h.vy += (h.ay || 0) * dt;
-                h.x += h.vx * dt; h.y += h.vy * dt;
-            }
+            // A `glide` (the phoenix's feathers and embers, the gingerbread man's gumdrops
+            // and canes) keeps a straight slant; a `weave` (his little gingerbread men) sways
+            // across and up and down about its line. A `twirl` (his canes) turns its line
+            // (`turn`, `ax`/`ay`) about its middle as it goes.
+            else if (h.glide) { h.x += h.vx * dt; h.y += h.vy * dt; }
             else if (h.weave) { h.age += dt; h.x = h.cx + h.wx * Math.sin(h.freq * h.age + h.ph); h.y = h.cy + h.wy * Math.cos(h.freq * h.age + h.ph); }
+            if (h.twirl) { h.turn += h.twirl * dt; h.ax = Math.cos(h.turn); h.ay = Math.sin(h.turn); }
         });
         // A `pop` (the gingerbread man's gumdrops) bursts `pop.at` short of the sleigh into a
         // ring of `pop.n` candies flying out from it as it went on.

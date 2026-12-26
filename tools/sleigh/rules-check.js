@@ -26,10 +26,12 @@ function danger(run, x, y, from, until, margin, early = 0) {
         const size = h.hz || h.r || 0, blocking = isBlocking(h);
         if (blocking && Math.abs(h.z - nextBlock) > 0.5) continue;
         if (!meets(h.z - size, h.z + size + (h.trail || 0), h.vz, blocking && early ? 0 : from, until + (blocking ? early : 0))) continue;
-        // A slash's blade, along its line.
+        // A slash's blade, along its line; a cane where its slant has taken its middle and
+        // its spin its line by the time it gets here.
         if (h.shape === 'line') {
-            const cx = x - h.x, cy = y - h.y;
-            if (Math.abs(cx * h.ax + cy * h.ay) <= h.len + m && Math.abs(cx * h.ay - cy * h.ax) <= h.w + W + m) return true;
+            const t = h.glide ? Math.max(0, (h.z - run.z) / (run.speed - h.vz)) : 0, a = h.twirl ? h.turn + h.twirl * t : Math.atan2(h.ay, h.ax);
+            const ax = Math.cos(a), ay = Math.sin(a), cx = x - h.x - (h.vx || 0) * t, cy = y - h.y - (h.vy || 0) * t;
+            if (Math.abs(cx * ax + cy * ay) <= h.len + m && Math.abs(cx * ay - cy * ax) <= h.w + W + m) return true;
             continue;
         }
         // A ring of frost-fire, round its middle but for its gap.
@@ -60,7 +62,7 @@ function danger(run, x, y, from, until, margin, early = 0) {
         let hx = h.x, hy = h.y;
         if (toss) { hx = toss[0]; hy = toss[1]; }
         else if (h.weave) { hx = h.cx + h.wx * Math.sin(h.freq * (h.age + reach) + h.ph); hy = h.cy + h.wy * Math.cos(h.freq * (h.age + reach) + h.ph); }
-        else if (h.glide) { hx = h.x + h.vx * reach + (h.ax || 0) * reach * reach / 2; hy = h.y + h.vy * reach + (h.ay || 0) * reach * reach / 2; }
+        else if (h.glide) { hx = h.x + h.vx * reach; hy = h.y + h.vy * reach; }
         // A gumdrop bursts first: its ring, that far out by then, about where it was going.
         if (h.pop) {
             const out = h.pop.speed * Math.min(reach, h.pop.at / (run.speed - h.vz));
@@ -260,7 +262,7 @@ function bossPressure(who) {
 // (the two dodgers together) and hits a sleigh that never moves, parked at any of
 // STILL_SPOTS, at least STILL_FLOOR times a minute (as the first night's bosses all do),
 // so standing still is never the answer. `--night2` prints its whole route against both.
-const STRONG = ['icebird'], STILL_FLOOR = 14, STILL_SPOTS = [[0, 0.5], [-12, 0.25], [12, 0.75], [-6, 0.8], [8, 0.2]];
+const STRONG = ['icebird', 'gingerbread'], STILL_FLOOR = 14, STILL_SPOTS = [[0, 0.5], [-12, 0.25], [12, 0.75], [-6, 0.8], [8, 0.2]];
 function parkedPressure(fight, bar) {
     let hits = 0, time = 0;
     for (const seed of PRESSURE_SEEDS.slice(0, 10)) for (const [sx, sy] of STILL_SPOTS) {
@@ -1316,14 +1318,17 @@ function setUp(seed, minZ = 60) {
     assert(early && lit >= 6, 'Its ring lights again and again (' + lit + ' times in 20 s)');
     assert(!run.buildings.some(b => b.z1 > run.z), 'Waiting, it flies on over open snowfield');
 }
-// The gingerbread man (third on the second night, over the forest village): his little
-// men sway about their lines as they come; his gumdrops, flung at where the sleigh is,
-// burst GUMDROP_POP short of it into a ring of candies that leaves that spot clear; his
-// canes go out wide first, then curve back to cross by where the sleigh was.
+// The gingerbread man (second on the second night, high over the forest village): his
+// little men sway about their lines as they come; his gumdrops burst early, in plain
+// sight (more than a second out), into a ring of candies too close together to slip
+// between, whose line passes right through where the sleigh was when it reaches it, with
+// clear room inside and out; his canes fly in straight to spin about where the sleigh
+// was, one way and then the other, their line turning steadily.
 {
     const run = S.create(8, 2);
     S.jumpToFight(run, S.route2.findIndex(f => f.kind === 'gingerbread'));
     const sways = new Map(), canes = [], rings = [];
+    let bent = false;
     stepUntil(run, () => ({ aim: { x: Math.sin(run.time * 1.1) * 10, y: S.band(run)[0] + 10 + Math.cos(run.time) * 4 } }), () => {
         const b = run.boss;
         if (!b) return false;
@@ -1331,19 +1336,26 @@ function setUp(seed, minZ = 60) {
         b.hp = Math.min(b.hp, b.max * 0.9);
         for (const h of run.hazards) {
             if (h.kind === 'gingerling') { const s = sways.get(h) || { xs: [], cx: h.cx }; s.xs.push(h.x); sways.set(h, s); }
-            if (h.kind === 'cane' && !h.seen) { h.seen = true; const t = (h.z - run.z) / (run.speed - h.vz); canes.push({ out: Math.sign(h.vx) === Math.sign(h.x - b.x), land: h.x + h.vx * t + h.ax * t * t / 2, at: Math.max(-C.X_MAX, Math.min(C.X_MAX, run.x)) }); }
-            if (h.kind === 'gumdrop' && !h.seen) { h.seen = true; const t = (h.z - run.z) / (run.speed - h.vz); rings.push({ h, aim: [h.x + h.vx * t, h.y + h.vy * t] }); }
+            if (h.kind === 'cane') {
+                if (h.seen) { if (h.seen.vx !== h.vx || h.seen.vy !== h.vy) bent = true; continue; }
+                const t = (h.z - run.z) / (run.speed - h.vz);
+                h.seen = { vx: h.vx, vy: h.vy };
+                canes.push({ h, land: [h.x + h.vx * t, h.y + h.vy * t], at: [Math.max(-C.X_MAX, Math.min(C.X_MAX, run.x)), Math.max(S.band(run)[0], Math.min(S.band(run)[1], run.y))], turn0: h.turn, t });
+            }
+            if (h.kind === 'gumdrop' && !h.seen) { h.seen = true; const t = (h.z - run.z) / (run.speed - h.vz); rings.push({ h, mid: [h.x + h.vx * t, h.y + h.vy * t] }); }
         }
         return b.time > 60;
     }, 'a minute of the gingerbread man', 80);
     const swayed = [...sways.values()].filter(s => s.xs.length > 30);
     assert(swayed.length >= 8 && swayed.every(s => Math.max(...s.xs) - Math.min(...s.xs) > T.MINI_SWAY[0] && Math.max(...s.xs.map(x => Math.abs(x - s.cx))) <= T.MINI_SWAY[0] + 1e-6), 'His little men sway about their lines');
-    assert(canes.length >= 6 && canes.every(c => c.out && Math.abs(c.land - c.at) < 3), 'His canes go out wide, then curve back to cross by where the sleigh was');
-    // A gumdrop's ring: where its candies are by the time they reach the sleigh.
-    const g = rings[0].h, after = T.GUMDROP_POP / (run.speed - g.vz), out = T.GUMDROP_SPREAD * after;
-    assert(rings.length >= 4 && out - T.CANDY_R > C.HALF_W * 2 + 1 && T.GUMDROP_POP > 6, 'His gumdrops burst short of the sleigh into a ring that leaves the spot they were flung at clear (' + out.toFixed(1) + ' out)');
-    const gaps = 2 * Math.PI * out / T.GUMDROP_CANDIES - 2 * T.CANDY_R;
-    assert(gaps > 2, 'with room to slip between its candies (' + gaps.toFixed(1) + ')');
+    // Canes: straight in, to spin about where the sleigh was.
+    assert(canes.length >= 6 && !bent && canes.every(c => Math.hypot(c.land[0] - c.at[0], c.land[1] - c.at[1]) < 0.5), 'His canes fly straight in to where the sleigh was');
+    assert(canes.every(c => c.h.len === T.CANE_LEN && Math.abs(c.h.twirl) === T.CANE_SPIN) && canes.some((c, i) => i && Math.sign(c.h.twirl) !== Math.sign(canes[i - 1].h.twirl)), 'Each spins about its middle, one way and then the other');
+    // Gumdrops: an early burst, a tight ring through where the sleigh was.
+    const after = T.GUMDROP_POP / T.GUMDROP_CLOSING, out = T.GUMDROP_SPREAD * after, spacing = 2 * Math.PI * out / T.GUMDROP_CANDIES;
+    assert(rings.length >= 4 && after > 1.1, 'His gumdrops burst early, in plain sight (' + after.toFixed(2) + ' s out)');
+    assert(rings.every(r => Math.abs(Math.hypot(r.mid[0] - r.h.at[0], r.mid[1] - r.h.at[1]) - out) < 0.15) && Math.abs(out - T.GUMDROP_RING) < 1e-9, 'Their rings pass right through where the sleigh was');
+    assert(spacing <= 2 * (T.CANDY_R + C.HALF_W) && out - T.CANDY_R - C.HALF_W > 4, 'too tight to slip between, with clear room inside and out (' + spacing.toFixed(2) + ' apart)');
     const bot = expert(8);
     stepUntil(run, () => bot(run), () => { run.hp = C.HP; return !run.boss || run.boss.kind !== 'gingerbread'; }, 'the gingerbread man falling', 120);
 }

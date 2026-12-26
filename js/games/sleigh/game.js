@@ -420,10 +420,12 @@
         run.hazards.forEach(h => {
             const size = h.hz || h.r || 0, t = when(h.z - size, h.z + size, h.vz);
             if (t > THREAT_AHEAD) return;
-            // A slash's blade: marked where it would cut across the sleigh's path.
+            // A slash's blade (or a spinning cane, where its slant and spin will have taken
+            // it): marked where it would cut across the sleigh's path.
             if (h.shape === 'line') {
-                const cx = x - h.x, cy = y - h.y;
-                if (Math.abs(cx * h.ax + cy * h.ay) <= h.len && Math.abs(cx * h.ay - cy * h.ax) <= h.w + hw) mark([x, y, h.z], 1.2, t);
+                const a = h.twirl ? h.turn + h.twirl * t : Math.atan2(h.ay, h.ax), ax = Math.cos(a), ay = Math.sin(a);
+                const cx = x - h.x - (h.glide ? h.vx * t : 0), cy = y - h.y - (h.glide ? h.vy * t : 0);
+                if (Math.abs(cx * ax + cy * ay) <= h.len && Math.abs(cx * ay - cy * ax) <= h.w + hw) mark([x, y, h.z], 1.2, t);
                 return;
             }
             // A frost-fire ring: marked where it would cross the sleigh, outside its gap.
@@ -432,11 +434,11 @@
                 return;
             }
             // A wisp where it will be; a tossed snowball where it will hang by then; a glide
-            // or a weave where its slant, bend or sway has taken it. A gumdrop bursts first
+            // or a weave where its slant or sway has taken it. A gumdrop bursts first
             // (its candies are marked).
             if (h.pop) return;
             const toss = h.thrown ? S.tossAt(h, h.age + t) : null;
-            const path = h.glide ? [h.x + h.vx * t + (h.ax || 0) * t * t / 2, h.y + h.vy * t + (h.ay || 0) * t * t / 2]
+            const path = h.glide ? [h.x + h.vx * t, h.y + h.vy * t]
                 : h.weave ? [h.cx + h.wx * Math.sin(h.freq * (h.age + t) + h.ph), h.cy + h.wy * Math.cos(h.freq * (h.age + t) + h.ph)] : null;
             const hx = h.homing && h.z - run.z <= h.commit ? h.x + h.vx * t : path ? path[0] : toss ? toss[0] : h.x, hy = h.homing && h.z - run.z <= h.commit ? h.y + h.vy * t : path ? path[1] : toss ? toss[1] : h.y;
             const hit = h.shape === 'sphere' ? Math.hypot(Math.max(0, Math.abs(hx - x) - hw), Math.max(0, Math.abs(hy - y) - hh)) < h.r
