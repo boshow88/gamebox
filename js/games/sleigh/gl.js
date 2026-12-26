@@ -97,6 +97,17 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
         }
         const Mesh = M.Mesh;
         const ground = new Mesh().quad([-300, 0, 0], [300, 0, 0], [300, 0, 420], [-300, 0, 420], M.SNOW, 0, 0, [0, 1, 0]);
+        // The frozen lake (the dragon's arena): pale blue ice ICE_HALF either side of the
+        // route, in tiles ICE_TILE long fixed to the ground, crazed with cracks and
+        // streaked where it catches the dawn.
+        const ICE_HALF = 46, ICE_TILE = 60, ice = new Mesh().quad([-ICE_HALF, 0, 0], [ICE_HALF, 0, 0], [ICE_HALF, 0, ICE_TILE], [-ICE_HALF, 0, ICE_TILE], '#bfdcea', 0.18, 0, [0, 1, 0]);
+        for (let i = 0, r = 1; i < 26; i++) {
+            const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+            const x = (rnd() * 2 - 1) * (ICE_HALF - 4), z = rnd() * ICE_TILE, a = rnd() * Math.PI, len = 3 + rnd() * 9, w = 0.06 + rnd() * 0.06;
+            const dx = Math.cos(a) * len / 2, dz = Math.sin(a) * len / 2, nx = -Math.sin(a) * w, nz = Math.cos(a) * w;
+            ice.quad([x - dx - nx, 0.02, z - dz - nz], [x + dx - nx, 0.02, z + dz - nz], [x + dx + nx, 0.02, z + dz + nz], [x - dx + nx, 0.02, z - dz + nz], '#7fa7bd', 0.1, 0, [0, 1, 0]);
+            if (i % 3 === 0) ice.quad([x - 6, 0.015, z - 0.5], [x + 6, 0.015, z - 0.5], [x + 6, 0.015, z + 0.5], [x - 6, 0.015, z + 0.5], '#eaf6ff', 0.45, 0, [0, 1, 0]);
+        }
         const tree = new Mesh().box(-0.18, 0, -0.18, 0.18, 0.7, 0.18, '#5a3d28').cone(0, 0.6, 0, 1.4, 3.3, 7, '#1f4d3a').cone(0, 2.2, 0, 1.0, 4.3, 7, '#24573f').cone(0, 3.4, 0, 0.5, 4.4, 7, M.SNOW);
         const gifts = ['#d6453f', '#3e9a63', '#4f7bd9', '#c9852f'].map(c => upload(new Mesh().box(-0.28, -0.28, -0.28, 0.28, 0.28, 0.28, c)
             .box(-0.07, -0.3, -0.3, 0.07, 0.3, 0.3, '#f4d77c').box(-0.3, -0.3, -0.07, 0.3, 0.3, 0.07, '#f4d77c')));
@@ -105,7 +116,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
         const rivalGift = upload(new Mesh().box(-1, -1, -1, 1, 1, 1, '#4a2f6e', 0.25)
             .box(-0.26, -1.06, -1.06, 0.26, 1.06, 1.06, '#e3be6a', 0.5).box(-1.06, -1.06, -0.26, 1.06, 1.06, 0.26, '#e3be6a', 0.5));
         const birds = M.birds(), up = {
-            ground: upload(ground), tree: upload(tree), sleigh: upload(M.sleigh()), sleighFront: upload(M.sleighFront()),
+            ground: upload(ground), ice: upload(ice), tree: upload(tree), sleigh: upload(M.sleigh()), sleighFront: upload(M.sleighFront()),
             wisp: upload(M.wisp()), beam: upload(M.beam()), shaft: upload(M.beam('#d4bdff')), ring: upload(M.ring('#bff9ff')),
             people: [0, 1, 2, 3].map(c => upload(M.personBody(c))), climbers: [0, 1, 2, 3].map(c => upload(M.personBody(c, false))),
             arms: [false, true].map(holding => [0, 1, 2, 3].map(c => upload(M.personArm(c, holding)))), twister: upload(M.twister()),
@@ -276,7 +287,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             gl.uniform3fv(uni.uCam, eye);
             gl.uniform3fv(uni.uFog, scene.fog);
             gl.uniform3fv(uni.uAmb, scene.ambient);
-            gl.uniform1f(uni.uFogNear, 30); gl.uniform1f(uni.uFogFar, K.AHEAD - 15);
+            gl.uniform1f(uni.uFogNear, scene.fogNear || 30); gl.uniform1f(uni.uFogFar, scene.fogFar || K.AHEAD - 15);
             gl.uniform1f(uni.uAlpha, 1);
             gl.uniform1f(uni.uGlow, 0);
             gl.uniform1f(uni.uFlash, 0);
@@ -284,6 +295,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             bound = null;
 
             draw(up.ground, model([0, 0, eye[2] - 40]));
+            if (run.arena === 'lake') for (let z = Math.floor((eye[2] - 40) / ICE_TILE) * ICE_TILE, k = 0; k < 8; k++) draw(up.ice, model([0, 0.02, z + k * ICE_TILE]));
             run.decor.forEach(d => draw(up.tree, model([d.x, 0, d.z], d.spin, 0, 0, d.size)));
             const pillarOf = cached(pillars, run.pillars, M.pillar);
             run.pillars.forEach(p => draw(pillarOf(p)));

@@ -276,6 +276,24 @@
                 return map;
             },
         },
+        {
+            at: 1798286400000,   // 2026-12-26. sleigh: four nights, records per night and achievements. The first night's
+                                 // `reached` (1-11: ten points, then dawn) becomes `reach1` over its new route, where the
+                                 // mech snowman comes before the dragon: points up to downtown keep their place, the dragon
+                                 // and dawn move one on. Dawn reached means the dragon was beaten (`ach_dragon`). The old
+                                 // all-boss second night's `reached2` no longer matches any route and is dropped.
+            note: 'sleigh: first-night progress becomes reach1, dawn the dragon achievement; reached2 dropped',
+            scores: function (map) {
+                var s = map && map.sleigh; if (!s || (s.reached == null && s.reached2 == null)) return map;   // every OTHER game is left untouched
+                if (s.reached != null) {
+                    s.reach1 = Math.max(s.reach1 || 0, s.reached >= 10 ? s.reached + 1 : s.reached);
+                    if (s.reached >= 11) s.ach_dragon = 1;
+                    delete s.reached;
+                }
+                delete s.reached2;
+                return map;
+            },
+        },
     ];
     var MIGR_MARK = PREFIX + ':migratedAt';   // local (live-keys) watermark
     function migrationsLatestAt() { return MIGRATIONS.reduce(function (m, x) { return Math.max(m, x.at || 0); }, 0); }

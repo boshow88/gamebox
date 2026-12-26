@@ -1,11 +1,13 @@
 # Sleigh Express
 
-A 3D first-person flight over five Christmas districts, each ending in a boss.
+A 3D first-person flight over Christmas districts, each ending in a boss, over four
+nights: three of five districts that each end on a great boss in an arena of its own,
+then a final night of fights only.
 
 ```text
 games/sleigh.html            Page: canvases, overlay, full-screen pause menu, How to play
 js/games/sleigh/world.js     Simulation: stages, health, rings, obstacles, scoring (no DOM)
-js/games/sleigh/bosses.js    The five bosses: weak points and attacks (no DOM)
+js/games/sleigh/bosses.js    The bosses: weak points and attacks (no DOM)
 js/games/sleigh/models.js    Low-poly models (houses, birds, aircraft, people, bosses)
 js/games/sleigh/gl.js        WebGL renderer (fog, see-through effects, boss debris)
 js/games/sleigh/game.js      Page entry: input, HUD, sky, sound and arcade-shell wiring
@@ -84,9 +86,10 @@ stage does (`AREA` in `js/games/sleigh/gl.js`), shaped to its own: a wide phone 
 more across and less up and down, a tall one the other way round (up to `MAX_FOV`).
 The night has no clock on screen: the sky tells the time, darkest at dusk and
 brightening toward dawn.
-A night is five stages (countryside, forest village, town, city, downtown at dawn),
-each a district flown until its presents are delivered, followed by a boss that stays
-until beaten. Each delivery fills the district's bar (`run.fill`) by its grade
+Each of the first three nights is five stages (countryside, forest village, town,
+city, downtown at dawn), each a district flown until its presents are delivered,
+followed by a boss that stays until beaten; after the fifth's comes the night's great
+boss in its own arena (the nights, their routes and arenas are described below). Each delivery fills the district's bar (`run.fill`) by its grade
 (`FILL`: green 1, gold 1.5, rainbow 2) toward `QUOTA` (15), so the truer the throws the
 sooner the sleigh is through: about 45 s a district for a sure hand, a minute for a
 casual one; one that never delivers never gets on. The bar shows top right, a gift
@@ -94,7 +97,7 @@ and a gold bar mirroring health. The sleigh has a health bar (`HP`): each knock 
 `DAMAGE` by what did it, bigger things more and a typical one a little under a third of
 the bar, the same for every boss (later ones are harder to dodge, not harder hitting).
 Health comes back only from hearts: one after each district is delivered and after each
-beaten boss but the dragon (nine a night), floating big ahead of the sleigh with a ring
+beaten boss but the night's last (ten a night of districts), floating big ahead of the sleigh with a ring
 of its own (`rest`, `run.mend`, `mendLock`). A district delivered is shown as a boss
 beaten is: the camera swings out to Santa, nothing can hurt the sleigh for `SHOWN`,
 and the sky ahead is cleared all the way out (`clearAhead` to `AHEAD`), so nothing left
@@ -108,13 +111,14 @@ one too early, too late (just after its ring ran out) or stopped sends it flying
 The night's first heart (`retry`, the first `rest` of the run) forgives a miss: its ring
 starts over. Left alone
 it keeps pace and relights. Meanwhile the sky is calm (nothing new flying, no rings),
-the ground ahead open snowfield (but the city carries on under the black sleigh, who
-fights over it), and the way on waits until the heart is taken (`onward`): after a
-boss straight into the next district, otherwise to the boss, `MEND_AFTER` (2.5 s)
-later and, over open snow, not before the sleigh is over it with no house left ahead
-(`openFrom`), since the district's last houses run on for a few seconds after the bar
-fills. Starting at a boss skips the district and its heart. There is no score: how
-far a night gets (the furthest point reached, dawn once cleared) is the record, so
+the ground ahead open (but a district whose boss fights over it, as the city under the
+black sleigh, carries on), and the way on waits until the heart is taken (`onward`):
+once a district's fights are done straight into the next district, otherwise to the
+next fight, `MEND_AFTER` (2.5 s) later and, over open ground, not before the sleigh is
+over it with no house left in the way (`openFrom`), since the district's last houses
+run on for a few seconds after the bar fills; a fight in an arena comes through a
+whiteout instead (below). Starting at a boss skips the district and its heart. There
+is no score: the page keeps each night's starting points and the achievements, so
 most players fall somewhere in the night and only a sharp pilot sees the dawn.
 
 The flying band (`band()`) rises with each district's rooftops (`lift` per stage),
@@ -246,44 +250,66 @@ first bar has a thin stream of icicles, rarer slashes, longer calm spells, twist
 that come straight on and a slightly slower lunge that turns after the sleigh more
 slowly, and its second thinner icicles, rarer wisps, beams and slashes, four fixed
 shafts and a beam that swings after the sleigh more slowly. Its districts' flying
-things come `FLIGHT_EASE` times further apart than listed, with as many fewer snowball
+things come `FLIGHT[1]` times further apart than listed, with as many fewer snowball
 throwers. The dragon still presses hardest of the
 night's bosses; the mark the second night's bosses must reach is its first bar as it
 was before this easing (`NIGHT2_MARK` in the check).
-The other bosses fight over open snow, and no birds or aircraft come during their
-fights.
+No birds or aircraft come during the other bosses' fights.
 
-The first dawn opens a second night (`create(seed, 2)`, `run.night`): all bosses, one
-after another along `ROUTE2` (`run.route`, the fight under way), each over a
-district's scenery (its houses and trees, but towers and pines only under a boss that
-fights over its district, `field: 'city'`) or, marked `open`, over open snowfield as
-most of the first night's bosses, with no chimney rings and no throwers, so presents
-only go at bosses, and no chimney smokes. After each boss but the last comes its heart,
-as on the first night, over open snowfield (the beaten boss's district runs out
-behind); only once it is taken does the next fight's district begin (`onward`, with
-its banner), its boss `MEND_AFTER` seconds later. `jumpToFight` starts at a later
-fight. It is the first night's second time round: each fight's `hp` (and `first`, for a boss with
-two bars) is 1.2 times the health of the first night's boss of the same district, or
-of the same boss (`create`'s `fight`). Each of its bosses, once built or made
-stronger for it, must press at least as hard as the dragon's first bar (the casual and
-sloppy dodgers together) and hit a sleigh that never moves, parked anywhere, at least
-`STILL_FLOOR` (14) times a minute, as every first-night boss does, so standing still is
-never the answer (`STRONG` in the check; `--night2` prints the whole route against
-both). The Frost Phoenix (on both its bars) and the gingerbread man are there; the
-others are the first night's for now.
+There are four nights (`NIGHTS` in `world.js`, `create(seed, night, { preview })`,
+`run.night`). Each lists its fights in order (`route`; the run's `run.route`, with
+`run.fight` the one under way or to come): the boss (`boss`, a kind in `bosses.js`)
+under its own name (`name`, shown on its bar and banner), the district it comes after
+(`stage`), whether it fights over that district (`over`: its houses, towers and a few
+of its birds go on) or over open ground, an arena of its own (`arena`), its health
+(`hp`, `first` for a first bar), and whether it is still being built (`wip`). The first
+three nights fly the five districts and end on a great boss after the fifth district's
+boss; the last (`final`) has no districts, only its fights, each in its arena:
 
-Each night is to end on a boss of its own over a field of its own. The planned second
-night: a bird squad (friendlier birds than the phoenix, in the countryside's spirit)
-and a stronger snowman over the countryside; the gingerbread man (with little wings)
-and a stronger nutcracker regiment over the forest village; the Yule Cat (bounding
-about, knocking things over) and a Christmas tree monster over the town; a stronger
-teddy (with a rocket pack) and Krampus over the city; a stronger black sleigh at dawn
-downtown; and, last, the Frost Phoenix. The second of each pair fights over open
-snowfield. A third night is to end on a snow queen over a field of its own (a mirror
-ice lake, an aurora), and a fourth to bring the hardest versions of the dragon, the
-phoenix and the snow queen. Bosses still to be built are not on the route yet, the
-stronger ones are the first night's for now, and the phoenix ends the night over open
-snow at dawn until it has a field of its own.
+| Night | Mood | Fights (`over`: in the district; else open ground) | Great boss and arena |
+|---|---|---|---|
+| 1 | clear, dusk to dawn | snowman, nutcracker regiment, wind-up teddy, black sleigh (over the city), mech snowman | ice dragon, frozen lake |
+| 2 | blizzard | bird squad (over the countryside), gingerbread man, Yule Cat (over the town), mech soldier squad, mech bird squad | Frost Phoenix, ice crystal canyon |
+| 3 | aurora | treant, flying gingerbread man (over the forest village), Krampus, mech teddy, mech sleigh (over downtown) | Ice Queen, ice palace |
+| final | aurora, North Pole | Santa No. 2, then (summoned) the ice dragon, Frost Phoenix and Ice Queen unleashed, then Mad Santa No. 2 | all at the North Pole |
+
+A boss still being built has another standing in for it under its name ("(in the
+works)" beside it), and only a `preview` run meets it (administrators and VIPs:
+`insider` on the page); anyone else's route skips it (`routeOf`), so the first night is
+played as before, the dragon straight after downtown's boss. The mech snowman, the
+second night's bird squad, Yule Cat, mech soldiers and mech birds, the whole third
+night and the final night are stand-ins for now; the canyon, palace and North Pole are
+open snow until built. Later nights' bosses take longer to beat: the second's 1.2
+times the health of the first night's boss in the same place, the third's 1.4 times.
+
+Open ground keeps its district's look at a distance (`placeScenery`): its houses, the
+town's churches and the city's towers, or the forest's pines, set back `SCENERY`
+either side, no smoke and no one on them, so a fight downtown at dawn is over a wide
+empty plaza with downtown's blocks along both sides. A great boss's arena
+(`ARENAS`, each with its band height `lift`) is reached through a whiteout: as its
+fight's heart is taken (`onward`, `enterArena`, an `arena` event) the screen whitens
+for `ARENA_SWAP`, at its height the world ahead is swapped for the arena's
+(`swapArena`: the band at the arena's height, the sleigh kept at its place in it) and
+the arena's name comes up as it clears, the boss `ARENA_AFTER` later. A start at a
+fight in an arena starts there. The frozen lake is pale blue ice either side of the
+route, crazed with cracks and streaked with the dawn (tiles fixed to the ground, so
+the cracks slide by), pines only on its far shores (`arenaChunk`).
+
+Each night's look (`MOODS` in `game.js`): the first is clear, darkest at dusk and
+brightening toward dawn; the second a blizzard (a grey sky, the stars and moon
+hidden, snow driven in streaks along the wind, closer fog); the third and the final
+under the aurora (curtains of green, cyan and violet waving across the upper sky,
+fading toward dawn). Later nights' districts are thicker with flying things: they come
+`FLIGHT[night]` times as far apart as listed (1.12, 0.9, 0.8; snowball throwers as
+many times rarer), with a share `AIMED[night]` more of them aimed at the sleigh.
+
+Every second-night boss, once built or made stronger for it, must press at least as
+hard as the dragon's first bar did before the first night was eased (`NIGHT2_MARK`,
+the casual and sloppy dodgers together) and hit a sleigh that never moves, parked
+anywhere, at least `STILL_FLOOR` (14) times a minute, as every first-night boss does,
+so standing still is never the answer (`STRONG` in the check; `--night2` prints the
+whole route against both, stand-ins included). The Frost Phoenix (on both its bars)
+and the gingerbread man meet it.
 
 The Frost Phoenix (`icebird`) hovers high and sways, drawn and hitting at
 `BIRD_SCALE`: wings spread wide facing forward, a crest of three long plumes and a fan
@@ -339,13 +365,15 @@ of their middle, `CANE_W` thick, turning at `CANE_SPIN` one way and then the oth
 its line. On the second night's standard he presses well past the dragon's first bar
 and hits a sleigh that stays put often (the candy ring alone does).
 
-The page offers which night to fly once the second is open; each keeps its own
-record (`reached2`, counting fights) and starting points (each fight). Chosen while
-paused, the night (like the starting point) applies to the next restart: the run in
-progress keeps recording to its own (`runNight`). While it is being built the second
-night is open only to administrators and VIPs (`insider`, checked like the WIP gate
-through `ArcadeNet.isAdmin` / `isVip`); to anyone else nothing of it shows (the switch,
-the unlock note, the glimpse of the bird).
+The page offers which night to fly once more than one is open; each keeps its own
+record (`reach1` to `reach4`) and starting points. Chosen while paused, the night (like
+the starting point) applies to the next restart: the run in progress keeps recording
+to its own (`runNight`). Beating a night's great boss opens the next night; flying
+through all of the first three opens the final one (`OPENED_BY`). A night with fights
+still being built is open only to administrators and VIPs (`insider`, checked like the
+WIP gate through `ArcadeNet.isAdmin` / `isVip`), who may fly every night and meet the
+stand-ins; to anyone else nothing of it shows (the switch, the unlock note, the glimpse
+of the bird).
 
 Sounds are all synthesised from the shell's tones and noise. Each boss arrives with
 its own call and each attack sounds like what it is (`BOSS_CALLS`, `THROWS`); a boss
@@ -391,29 +419,40 @@ The game is released. Its records (id `sleigh`) sync like any arcade game's;
 test scores from before they synced, under `sleigh-dev`, stay on the device
 (`EXCLUDE` in `js/cloud-sync.js`). It has kept no score since the presents bar came
 in: the shell is told not to record one (`canRecord` false), and the best scores kept
-from before (`default`, `night2`) stay stored but the launcher shows only progress.
+from before (`default`, `night2`) stay stored but the launcher shows only achievements.
 The page loads Firebase, cloud sync and site
 analytics like the other game pages and counts plays as `sleigh` (in
 `js/site-stats-model.js`, `statsPages()` in `firestore.rules` and the `plays` rule in
 `database.rules.json`; see [analytics](../analytics/PLAN.md) for publishing those rules).
 The player's rules are in [docs/rules.md](../rules.md#sleigh-express).
 
-A night can start at any of ten points, in the order they are met: each district, then
-its boss (`POINTS` in `js/games/sleigh/game.js`). Reaching a point (taking off from the countryside, a boss arriving,
-or a district starting after its predecessor's boss falls) raises the `reached` record
-to it, and beating the dragon raises it to 11, dawn (`AC.scores.raise`, kept in
-`best.reached` with the other records, so it syncs across devices and merges by the
-higher). The page shows it as Progress (the point's name, or Dawn). The results name
-where the night ended and only what it did for the first time: a boss beaten, a
-starting point unlocked (`firsts`); there is no talk of records. The launcher's records show it as how far the night has been cleared:
-"Passed Downtown at dawn" (the dragon reached) or "Beat Ice Dragon". The start,
-results and pause screens offer
-every point reached so far as a stepper (‹ name ›, or ←/→ on a keyboard) over a row
-of dots, round for districts and diamonds for bosses, the reached ones brighter; the
-choice is remembered in the game's prefs as `start`. While paused it applies to the
-next restart, and the pause panel carries a Restart button for it. A boss start
-jumps straight to its fight. The record was `cleared` (districts cleared) for its first day; a CloudSync record
-migration turned it into `reached` (`tools/sleigh/records-check.js`).
+A night can start at any point reached, in the order they are met: each district,
+then the fights after it; the final night's are its fights (`POINTS` in
+`js/games/sleigh/game.js`, over the night's whole route; a fight still being built is
+skipped by all but a preview, `open()`). Reaching a point (taking off from the
+countryside, a boss arriving, or a district starting after its predecessor's boss
+falls) raises the night's record (`reach1` to `reach4`) to it, and beating its last
+boss raises it one past its last point, dawn (`AC.scores.raise`, kept in `best` with
+the other records, so it syncs across devices and merges by the higher). The results
+name where the night ended and only what it did for the first time: a boss beaten, a
+starting point unlocked (`firsts`), achievements earned and nights opened. The start,
+results and pause screens offer every point reached so far as a stepper (‹ name ›, or
+←/→ on a keyboard) over a row of dots, round for districts and diamonds for bosses,
+the reached ones brighter; the choice is remembered in the game's prefs (`start` to
+`start4`). While paused it applies to the next restart, and the pause panel carries a
+Restart button for it. A boss start jumps straight to its fight.
+
+The record is achievements (`ACH`, each `ach_<id>` 1 once earned, kept and synced like
+the others): beating the ice dragon, the Frost Phoenix, the Ice Queen and (Mad) Santa
+No. 2 (`ACH_BEATS`, by name), and flying through each night (`ACH_NIGHT`): from its
+very start to its end in one go (`runFrom` 0), none of its fights a stand-in. A
+stand-in beaten earns nothing. The page shows them as a count beside the presents and
+the district (`sleigh-ach`) and as a list under How to play; the launcher's records list
+the ones earned. The first night's record was `cleared` (districts cleared) for its
+first day, then `reached` (ten points and dawn); CloudSync record migrations turned it
+into `reach1` over the new route (the dragon and dawn one point on, with the mech
+snowman before the dragon; dawn also earns `ach_dragon`) and dropped the old all-boss
+second night's `reached2` (`tools/sleigh/records-check.js`).
 
 ## Checks
 
@@ -424,8 +463,8 @@ node tools/sleigh/rules-check.js --falls --nights=48
 node tools/sleigh/records-check.js
 ```
 
-`records-check.js` covers the starting-point record's migration from `cleared`, on the
-device and in the cloud.
+`records-check.js` covers the first night's record's migrations from `cleared` and
+`reached` to `reach1` (and the dragon's achievement), on the device and in the cloud.
 
 The check covers the rules
 (stages and bosses in order, straight-line obstacles and the wisps that steer only
@@ -433,9 +472,16 @@ until close, steering, rings now and then for chimneys coming into range in view
 shootable from anywhere, presents stopped by towers and the burning beam but not by
 other attacks, longer reloads after misses, each district flown until its presents bar
 fills by grade and never before, a heart after each district and boss but the last
-(calm and no rings while it waits, open snowfield ahead but the city under the black
-sleigh, the boss no sooner than `MEND_AFTER` after and not over a house, a beaten
-boss's heart waiting if left, none at a boss start), smoke up
+(calm and no rings while it waits, open ground ahead with the district's houses set
+back either side, but the city under the black sleigh, the boss no sooner than
+`MEND_AFTER` after and not over a house, a beaten boss's heart waiting if left, none
+at a boss start), the four nights (six fights a night and five on the last, their
+moods, great bosses and arenas, who fights over their district, later nights' districts
+thicker, the stand-ins met only on a preview) and whole nights flown through with
+their bosses kept weak (fights in order, each over its district or open ground or in
+its arena, the arena reached through its whiteout at its height, a heart after each
+district and boss but the last, dawn after the last), the ice dragon on its frozen
+lake, smoke up
 the whole band clouding the view without harm, health by what hit and death, snowballs tossed in place and hanging
 when the sleigh arrives, the stretch after a beaten boss cleared, the block wall (for
 a bear given walls; the first night's teddy throws none) with its three separate
@@ -454,20 +500,19 @@ presses hardest on its second bar (its first harder than the black sleigh but le
 than its second, the casual and sloppy dodgers taken together), and balance on six seeds: an expert bot clears the night on most, a
 casual one usually falls, sitting still never survives and gets nowhere near as far,
 and holding the button while dodging well delivers well under half of what timing
-does; and the second night, its knocks at full cost,
-its gingerbread man (the little men swaying, the canes straight in to spin about where
+does; and the second night's
+gingerbread man (the little men swaying, the canes straight in to spin about where
 the sleigh was, one way and then the other, a gumdrop bursting more than a second out
 into a ring too tight to slip through whose line passes right through where the sleigh
-was, an expert beating him), ending on its Frost
-Phoenix (two bars, over open snow at dawn with nothing else flying, never charging and
+was, an expert beating him) and its Frost
+Phoenix (two bars, in its arena with nothing else flying, never charging and
 nothing aimed: its ring bursts round one middle with one gap and no hole between rings,
 its curtains right across and above the band with one opening inside it drifting
 within reach, its feather sweeps right across the band through anywhere rather than at
 the sleigh, its embers thicker and its rings' gap narrower once reborn, an expert
 beating it and so the night), its bosses made for it meeting its standard on every bar
-(the phoenix and the gingerbread man so far), and after each boss a heart that heals by its
-ring and holds back the next boss and its district, waiting over open snowfield with
-its ring relit if left; the night's first forgives a throw too early, a later one flies
+(the phoenix and the gingerbread man so far), and a heart after a beaten boss that
+waits over open ground with its ring relit if left; the night's first forgives a throw too early, a later one flies
 away from it with nothing given back, and the next fight comes all the same. Boss pressure is
 compared over thirty seeds (fewer swing too much to tell close fights apart), so the
 check takes three or four minutes. `--table` prints each seed's results, boss pressure, the room to

@@ -1103,14 +1103,22 @@ cleared while the camera looks back at Santa.
   never while twisters are on their way. A blade's cut lingers for a moment as a bright
   line where it passed; crossing it then still hurts. On the second, a stream of icicles,
   wisps that home in, blades now and then, and a tracking ice beam with fixed lilac
-  shafts. It is the night's hardest fight.
+  shafts. It is the night's hardest fight, the night's great boss: you are taken
+  through a whiteout to its own arena, a **frozen lake** at dawn.
 
-### Records
+Bosses you fight away from their district still fly over its look: a fight after
+downtown is over a wide empty plaza with downtown's blocks along both sides. The
+**Black Sleigh** fights over the city itself.
 
-There is no score: how far you get is the record. **Progress** shows the last
-district or boss you have reached (or Dawn). The results say where the night ended,
-and anything done for the first time: a boss beaten, a new starting point. It syncs across devices when you are signed in, and **My
-records** shows it too (the last district passed or boss beaten).
+### Achievements
+
+There is no score. **Achievements** (shown beside the presents and the district, and
+listed under How to play) are earned for beating the **Ice Dragon**, the **Frost
+Phoenix**, the **Ice Queen** and **Santa No. 2**, and for **flying through** each
+night: from its very start to its end in one go, without starting from a later point.
+The results say where the night ended and anything done for the first time: a boss
+beaten, a new starting point, an achievement, a night opened. They sync across devices
+when you are signed in, and **My records** lists the achievements earned.
 
 ### Starting later
 
@@ -1120,24 +1128,33 @@ on a keyboard) and start there with full health; a boss start goes straight into
 fight. The first few seconds of a district started this way have no pines or towers in
 the way. From the pause screen the choice applies when you restart.
 
-### The second night
+### Later nights
 
-*Still being built: for now only administrators and VIPs see it.*
+*Still being built: for now only administrators and VIPs see them, and some bosses are
+stand-ins marked "in the works".*
 
-Reaching dawn opens a **second, harder night**, chosen beside the starting point (while
-paused, the choice applies when you restart): the first night's second time round.
-It is **all bosses**, one after another until dawn, each over one of the districts: no
-chimneys, so every present goes at a boss. Its bosses take a fifth longer to beat. After each
-beaten boss its **heart** waits for you over open snow as on the
-first night, and only once you take it do you fly on into the next district, its boss
-a moment later. Every boss reached becomes a starting point.
+Beating a night's great boss opens the next night, chosen beside the starting point
+(while paused, the choice applies when you restart); flying through all three opens
+the **final night**. Each night keeps its own starting points.
+
+- **Night two**, in a **blizzard** (driven snow, closer fog): the five districts again,
+  thicker with flying things, each with its own boss — a bird squad (over the
+  countryside), the gingerbread man, the Yule Cat (over the town), a mech soldier
+  squad and a mech bird squad — and last the **Frost Phoenix** in an ice crystal
+  canyon. Its bosses take a fifth longer to beat.
+- **Night three**, under the **aurora**: thicker still, with a treant, a flying
+  gingerbread man (over the forest village), Krampus, a mech teddy and a mech sleigh
+  (over downtown), and last the **Ice Queen** in her ice palace.
+- **The final night** has no districts: at the North Pole, **Santa No. 2**, then the
+  dragon, phoenix and ice queen he calls up, made stronger, and last **Mad Santa No. 2**,
+  with a heart between fights.
 
 High over the forest village a little winged **gingerbread man** in a Santa hat hops
 about, sending little gingerbread men weaving towards you; gumdrops that burst early
 into a tight ring of candies whose edge passes right where you are (fly into the ring
 or out of it — staying put gets you hit); or big candy canes that fly in to spin like
 propellers about where you were (watch which way the cane will lie and get off its line).
-Last, over open snow at dawn, comes the **Frost Phoenix**, with two bars of health.
+Last on night two comes the **Frost Phoenix**, with two bars of health.
 Nothing it throws is aimed at you — each move covers the whole sky and leaves a way
 through that you have to read: bursts of **frost-fire rings** that sweep outward from
 around it, all sharing one gap (marked by two bright beads; fly into the wedge out
@@ -1145,9 +1162,8 @@ from the middle through it); **crystal curtains**, walls of falling ice right ac
 the sky with one opening between two glowing posts that drifts from wall to wall (follow
 it); and sweeps of ice feathers in long lines right across the sky. Ice embers fall
 throughout. When its first bar runs out it is **reborn in ice fire**: brighter, quicker,
-its rings' gap narrower and its embers thicker.
-The other bosses are the first night's for now. The second night keeps its own record
-and starting points. Watch the sky over the countryside on the first night.
+its rings' gap narrower and its embers thicker. Watch the sky over the countryside on
+the first night.
 
 ### Tuning
 

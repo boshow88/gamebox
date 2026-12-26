@@ -6,12 +6,14 @@
  * heights Y_MIN..Y_MAX raised by the district's `lift`, so that the room above the
  * rooftops stays the same as the buildings grow taller (band()).
  *
- * A night is five stages. Each flies over a district until its presents are delivered
- * (QUOTA, filled faster by truer throws), then ends with a boss
- * (js/games/sleigh/bosses.js) that stays until it is beaten. The sleigh has a bar of HP;
- * a collision costs some of it by what was hit (DAMAGE), the heart after each district
- * and each boss gives some back, and at zero the night is over. There is no score: how
- * far a night gets is the record.
+ * There are four nights (NIGHTS). Each of the first three is five stages: each flies over
+ * a district until its presents are delivered (QUOTA, filled faster by truer throws),
+ * then ends with a boss (js/games/sleigh/bosses.js) that stays until it is beaten; the
+ * fifth's boss is followed by the night's great boss, in an arena of its own. The last
+ * night is fights only. The sleigh has a bar of HP; a collision costs some of it by
+ * what was hit (DAMAGE), the heart after each district and each boss gives some back,
+ * and at zero the night is over. There is no score: the page keeps how far each night
+ * has got (its starting points) and achievements.
  *
  * Aiming is automatic and needs no steering: a present flies to the ring's target unless
  * something hard is in the way (blockedAt). A chimney picks up a ring only as it comes into range, LEAD seconds before
@@ -76,9 +78,12 @@
     // their mix, trees, pillar groups, how often each obstacle appears ([min, max]
     // seconds) and smoking chimneys.
     // The village has nothing tall to weave around, so it has the most birds of all.
-    // Flying things come FLIGHT_EASE times further apart than listed, and snowball
-    // throwers that many times rarer.
-    var FLIGHT_EASE = 1.12;
+    // Each night flies them with its own spacing: flying things come FLIGHT[night] times
+    // as far apart as listed (the first night's a little sparser, later nights' thicker),
+    // snowball throwers that many times rarer, and a share AIMED[night] more of them
+    // straight at the sleigh.
+    var FLIGHT = { 1: 1.12, 2: 0.9, 3: 0.8 }, AIMED = { 1: 0, 2: 0.02, 3: 0.04 };
+    function flight(run) { return FLIGHT[run.night] || 1; }
     var STAGES = [
         { id: 'country', speed: 18, aimed: 0.08, lift: 0, houses: 4, mix: [['cottage', 1]], trees: 7, smoke: 0,
             hazards: { sparrows: [0.35, 0.55], owl: [0.75, 1.15], geese: [1.1, 1.6], murmuration: [3.5, 5], skein: [4.5, 6.5] } },
@@ -91,27 +96,58 @@
         { id: 'downtown', speed: 27, aimed: 0.12, throwers: 0.35, lift: 19, houses: 7, mix: [['apartment', 0.85], ['townhouse', 0.15]], trees: 1, smoke: 0.07, eave: [20.5, 25.5],
             pillars: { kinds: ['tower', 'tower', 'mast'], every: [45, 70], count: [1, 2] }, hazards: { crows: [0.44, 0.69], geese: [0.77, 1.13], plane: [0.7, 1.01], jet: [1.23, 1.76], blimp: [1.63, 2.24], balloon: [1.89, 2.42], murmuration: [3.96, 5.72] } },
     ];
-    // The second night (run.night 2) is all bosses, one after another along ROUTE2
-    // (`run.route`, the fight under way): each over a district's scenery (`field`: its
-    // houses and trees, but towers and pines only under a boss that fights over its
-    // district, `field: 'city'`) or, marked `open`, over open snowfield at that
-    // district's height, as most bosses of the first night; with no chimney rings and no
-    // throwers. Its bosses take a fifth longer to beat than the first night's (`hp`:
-    // 1.2 times the health of the first night's boss of the same district, or of the
-    // same boss); the last fight is its own night's end, as the dragon is the first's.
-    // Bosses still to be built are not on it yet, and the stronger ones are the first
-    // night's for now.
+    // A night's `route` lists its fights in order (`run.route`, `run.fight` the one under
+    // way or to come): the boss (`boss`, a kind in bosses.js) under its own name (`name`),
+    // the district it comes after (`stage`), whether it fights over that district
+    // (`over`: its houses, towers and a few of its birds go on) or over open ground that
+    // keeps the district's look at a distance (`placeScenery`), an arena of its own
+    // (`arena`, ARENAS) if it has one, its health (`hp`, and `first` for a first bar),
+    // and whether it is still being built (`wip`: another boss stands in for it under its
+    // name, and only a `preview` run meets it; others skip it). A night with `final` has
+    // no districts: fights only, each in its arena. Later nights' bosses take longer to
+    // beat (the second's 1.2 times the health of the first night's boss in the same
+    // place, the third's 1.4 times).
+    var NIGHTS = {
+        1: { mood: 'clear', route: [
+            { name: 'snowman', boss: 'snowman', stage: 0 }, { name: 'nutcracker', boss: 'nutcracker', stage: 1 }, { name: 'bear', boss: 'bear', stage: 2 },
+            { name: 'rival', boss: 'rival', stage: 3, over: true }, { name: 'mechSnowman', boss: 'snowman', stage: 4, hp: 20, wip: true },
+            { name: 'dragon', boss: 'dragon', stage: 4, arena: 'lake' }] },
+        2: { mood: 'blizzard', route: [
+            { name: 'birds', boss: 'snowman', stage: 0, over: true, hp: 19, wip: true }, { name: 'gingerbread', boss: 'gingerbread', stage: 1, hp: 29 },
+            { name: 'yuleCat', boss: 'bear', stage: 2, over: true, hp: 34, wip: true }, { name: 'mechSoldiers', boss: 'nutcracker', stage: 3, hp: 29, wip: true },
+            { name: 'mechBirds', boss: 'rival', stage: 4, hp: 31, wip: true }, { name: 'icebird', boss: 'icebird', stage: 4, arena: 'canyon', first: 26, hp: 26 }] },
+        3: { mood: 'aurora', route: [
+            { name: 'treant', boss: 'snowman', stage: 0, hp: 22, wip: true }, { name: 'flyingGinger', boss: 'gingerbread', stage: 1, over: true, hp: 34, wip: true },
+            { name: 'krampus', boss: 'bear', stage: 2, hp: 39, wip: true }, { name: 'mechTeddy', boss: 'bear', stage: 3, hp: 39, wip: true },
+            { name: 'mechSleigh', boss: 'rival', stage: 4, over: true, hp: 36, wip: true }, { name: 'iceQueen', boss: 'dragon', stage: 4, arena: 'palace', first: 31, hp: 31, wip: true }] },
+        4: { mood: 'aurora', final: true, route: [
+            { name: 'santa2', boss: 'rival', stage: 4, arena: 'northpole', hp: 40, wip: true },
+            { name: 'dragonPlus', boss: 'dragon', stage: 4, arena: 'northpole', first: 32, hp: 32, wip: true },
+            { name: 'icebirdPlus', boss: 'icebird', stage: 4, arena: 'northpole', first: 32, hp: 32, wip: true },
+            { name: 'iceQueenPlus', boss: 'dragon', stage: 4, arena: 'northpole', first: 32, hp: 32, wip: true },
+            { name: 'crazySanta', boss: 'rival', stage: 4, arena: 'northpole', hp: 45, wip: true }] },
+    };
+    // A night's fights, in order: all of them for a preview, else those built. Each keeps
+    // its place on the whole route (`at`).
+    function routeOf(night, preview) {
+        return NIGHTS[night].route.map(function (f, i) { return Object.assign({ at: i }, f); }).filter(function (f) { return preview || !f.wip; });
+    }
+    // A great boss's arena: open ground of its own, the band at `lift`. The sleigh is
+    // taken there under a whiteout (`arenaTo`): ARENA_SWAP after it starts, the world
+    // ahead is swapped for the arena's (`run.arena`), and the boss comes ARENA_AFTER on.
+    var ARENAS = { lake: { lift: 0 }, canyon: { lift: 0 }, palace: { lift: 0 }, northpole: { lift: 0 } }, ARENA_SWAP = 0.7, ARENA_AFTER = 2.4;
+    // Open ground keeps its district's look at a distance: houses (churches and towers
+    // where it has them) or a pine wood set back SCENERY either side, nothing in the way.
+    var SCENERY = [36, 64];
     // Health comes back only from hearts: one after each district's presents are all
     // delivered and after each beaten boss but the last (`rest`). It (`run.mend`) keeps
     // pace MEND_AHEAD in front of the sleigh, a little above it, with a ring of its own
     // timed like a weak point's (lit MEND_LIGHT after the view is back, again GAP after
     // each ring runs out): shot on green it gives back MEND.window, gold MEND.perfect,
     // rainbow MEND.rainbow; shot too early, the ring runs on. Meanwhile the sky is calm
-    // and the ground ahead open snowfield (but a district whose boss fights over it, the
-    // first night's black sleigh's city, carries on), and the way on waits until it is
-    // taken (`onward`): the boss MEND_AFTER later, or after a boss the next district.
-    var ROUTE2 = [{ kind: 'snowman', field: 0, open: true, hp: 19 }, { kind: 'gingerbread', field: 1, hp: 29 }, { kind: 'nutcracker', field: 1, open: true, hp: 29 },
-        { kind: 'bear', field: 3, hp: 34 }, { kind: 'rival', field: 4, hp: 31 }, { kind: 'icebird', field: 4, open: true, first: 26, hp: 26 }];
+    // and the ground ahead open (but a district whose boss fights over it, as the black
+    // sleigh's city, carries on), and the way on waits until it is taken (`onward`): the
+    // boss MEND_AFTER later, or after a boss the next district or the next fight.
     // A heart gets one throw: one too early, too late or stopped sends it flying away
     // (`gone`, for MEND_GONE) with nothing given back, and the way on opens all the same;
     // left alone it waits as long as the player likes. The night's first heart is the
@@ -120,8 +156,10 @@
     // MEND_FAR beyond its place over MEND_ARRIVE, easing to a stop, and its ring lights
     // MEND_LIGHT after it arrives.
     var MEND = { window: 20, perfect: 30, rainbow: 45 }, MEND_AHEAD = 26, MEND_LIGHT = 0.4, MEND_AFTER = 2.5, MEND_GONE = 0.9, MEND_FAR = 90, MEND_ARRIVE = 0.5;
-    function bossOf(run) { return run.night === 2 ? ROUTE2[Math.min(run.route, ROUTE2.length - 1)].kind : Bosses.order[run.stage]; }
+    function fightOf(run) { return run.route[Math.min(run.fight, run.route.length - 1)]; }
+    function bossOf(run) { return fightOf(run).boss; }
     function band(run) { return [Y_MIN + run.lift, Y_MAX + run.lift]; }
+    function liftOf(run) { return run.arena ? ARENAS[run.arena].lift : STAGES[run.stage].lift; }
 
     function mulberry32(seed) {
         var a = seed >>> 0;
@@ -152,7 +190,7 @@
         return run.buildings.some(function (b) { return overlap(x0 - margin, x1 + margin, b.x0, b.x1) && overlap(z0 - margin, z1 + margin, b.z0, b.z1); })
             || run.pillars.some(function (p) { var h = Math.max(p.half, 3.2); return overlap(x0 - margin, x1 + margin, p.x - h, p.x + h) && overlap(z0 - margin, z1 + margin, p.z - h, p.z + h); });
     }
-    function placeBuilding(run, kind, stage, x, z) {
+    function placeBuilding(run, kind, stage, x, z, far) {
         var r = run.rng, b = { kind: kind, stage: stage.id, color: COLORS[Math.floor(r() * COLORS.length)], seed: Math.floor(r() * 1e9),
             roof: 'gable', roofH: 0, chimneys: [], lit: false };
         var w, len, eave = stage.eave || [7, 9];
@@ -165,7 +203,7 @@
         function chimney(cx, cz) {
             var base = roofAt(b, cx);
             // Smoke rises past the top of the band, so it is no safer to fly high over it.
-            b.chimneys.push({ x: cx, z: cz, base: base, top: base + CHIMNEY_H, smokeTop: Y_MAX + stage.lift + 2, building: b, done: false, seen: false, smoke: r() < stage.smoke && run.night !== 2 });
+            b.chimneys.push({ x: cx, z: cz, base: base, top: base + CHIMNEY_H, smokeTop: Y_MAX + stage.lift + 2, building: b, done: false, seen: false, smoke: !far && r() < stage.smoke });
         }
         if (kind === 'cottage' || kind === 'townhouse') chimney(r() < 0.5 ? b.x0 + w * 0.28 : b.x1 - w * 0.28, z + len * (r() < 0.5 ? 0.3 : 0.7));
         else if (kind === 'apartment') {
@@ -201,7 +239,7 @@
     // middle of the route.
     function placeThrower(run, stage, b, post) {
         var r = run.rng;
-        if (!stage.throwers || run.night === 2 || r() >= stage.throwers / FLIGHT_EASE) return;
+        if (!stage.throwers || r() >= stage.throwers / flight(run)) return;
         var t = { coat: Math.floor(r() * 4), thrown: false, at: 0, ledge: false, cling: false, hold: 1, post: post || null };
         if (post) {
             var side = post.x > 0 ? -1 : 1, low = band(run)[0];
@@ -239,21 +277,22 @@
             events.push({ type: 'throw', what: 'snowball' });
         });
     }
-    // Which layout a chunk gets: the current stage's district while its presents are
-    // delivered; then the boss's field, open snowfield or the district again for a boss
-    // that fights over it (on the second night, the fight's field); open snowfield while
-    // a heart waits, but for the district going on under its own boss.
-    // Where open snowfield last began (`openFrom`): a boss that fights over it waits for the
+    // Which layout a chunk gets: an arena's, once there; else the current stage's district
+    // while its presents are delivered; then for the boss, open ground or the district
+    // again for a boss that fights over it; open ground while a heart waits, but for the
+    // district going on under its own boss.
+    // Where open ground last began (`openFrom`): a boss that fights over it waits for the
     // sleigh to get there.
-    function overDistrict(run) { return run.night === 2 ? !ROUTE2[Math.min(run.route, ROUTE2.length - 1)].open : Bosses.field(bossOf(run)) === 'city'; }
+    function overDistrict(run) { return !run.arena && !!fightOf(run).over; }
     function fillChunk(run, z0) {
-        var stage = STAGES[run.stage], r = run.rng;
-        var city = Bosses.field(bossOf(run)) === 'city', night2 = run.night === 2;
-        var open = run.phase === 'travel' ? false : run.mend ? night2 || run.beaten || !city : !overDistrict(run);
+        var stage = STAGES[run.stage], r = run.rng, over = overDistrict(run);
+        var open = run.arena || (run.phase === 'travel' ? false : run.mend ? run.beaten || !over : !over);
         if (open && !run.wasOpen) run.openFrom = z0;
         run.wasOpen = open;
-        if (!open) {
-            if (stage.pillars && z0 >= run.nextGate && (!night2 || city)) {
+        if (run.arena) { arenaChunk(run, z0); return; }
+        if (open) placeScenery(run, stage, z0);
+        else {
+            if (stage.pillars && z0 >= run.nextGate) {
                 placePillars(run, stage, z0);
                 run.nextGate = z0 + range(r, stage.pillars.every[0], stage.pillars.every[1]);
             }
@@ -268,6 +307,29 @@
             var tx = range(r, -38, 38), tz = z0 + range(r, 0, CHUNK);
             if (!blocked(run, tx - 1.4, tx + 1.4, tz - 1.4, tz + 1.4, 0.5)) run.decor.push({ x: tx, z: tz, size: range(r, 0.8, 1.5), spin: r() * 6 });
         }
+    }
+    // The district at a distance (SCENERY either side): its houses, with the town's
+    // churches and the city's towers, or the forest's pines; no smoke and no one on them.
+    function placeScenery(run, stage, z0) {
+        var r = run.rng, side = function () { return (r() < 0.5 ? -1 : 1) * range(r, SCENERY[0], SCENERY[1]); };
+        for (var k = 0, placed = 0; k < stage.houses * 2 && placed < Math.ceil(stage.houses / 2); k++) {
+            if (placeBuilding(run, pick(r, stage.mix), stage, side(), z0 + range(r, 0, CHUNK - 2), true)) placed++;
+        }
+        if (stage.pillars && r() < 0.35) {
+            var kind = stage.pillars.kinds[Math.floor(r() * stage.pillars.kinds.length)], p = { kind: kind, x: side(), z: z0 + range(r, 2, CHUNK - 2),
+                half: kind === 'tower' ? range(r, 2.6, 3.4) : kind === 'mast' ? 0.4 : kind === 'spire' ? 1.2 : 3.2, top: Y_MAX + stage.lift + (kind === 'tower' ? 8 : kind === 'mast' ? 6 : kind === 'tree' ? 8 : -1) };
+            if (!blocked(run, p.x - 4, p.x + 4, p.z - 4.5, p.z + 4.5, 1) && (kind !== 'spire' || placeBuilding(run, 'church', stage, p.x, p.z - 4.5, true))) run.pillars.push(p);
+        }
+        for (var t = 0; t < (stage.id === 'forest' ? 10 : 3); t++) {
+            var tx = side(), tz = z0 + range(r, 0, CHUNK);
+            if (!blocked(run, tx - 1.4, tx + 1.4, tz - 1.4, tz + 1.4, 0.5)) run.decor.push({ x: tx, z: tz, size: range(r, 1, 1.8), spin: r() * 6 });
+        }
+    }
+    // An arena's ground: the frozen lake ringed with pines on its far shores; the others
+    // are open snow for now.
+    function arenaChunk(run, z0) {
+        var r = run.rng, n = run.arena === 'lake' ? 5 : 3;
+        for (var t = 0; t < n; t++) run.decor.push({ x: (r() < 0.5 ? -1 : 1) * range(r, run.arena === 'lake' ? 48 : 30, 72), z: z0 + range(r, 0, CHUNK), size: range(r, 1, 1.9), spin: r() * 6 });
     }
     function heightUnder(b, xa, xb, za, zb) {
         var h = -Infinity;
@@ -298,7 +360,7 @@
     function airY(run, r, pad, out) { var b = band(run); return run.aiming ? clamp(run.y + range(r, -1, 1), b[0] + 1, b[1]) : range(r, b[0] + pad, b[1] + out); }
     function spawnHazard(run, kind) {
         var r = run.rng, z = run.z + AHEAD - 30, list = [], top = band(run)[1];
-        run.aiming = r() < STAGES[run.stage].aimed;
+        run.aiming = r() < STAGES[run.stage].aimed + (AIMED[run.night] || 0);
         if (kind === 'sparrows' || kind === 'crows') {
             // A flock flies at the sleigh, all at one pace.
             var cx = airX(run, r, 2.9), cy = airY(run, r, 2, 1.9), n = 10 + Math.floor(r() * 5), pace = kind === 'crows' ? -range(r, 6, 11) : -range(r, 4, 10);
@@ -375,16 +437,19 @@
     }
 
     // ---------------- Run ----------------
-    function create(seed, night) {
-        var run = { seed: seed >>> 0, rng: mulberry32(seed), night: night === 2 ? 2 : 1, route: 0, time: 0, z: 0, speed: STAGES[0].speed, over: false, dead: false, cleared: false,
+    // A fresh night (1 to 4); `opts.preview` meets the bosses still being built too.
+    function create(seed, night, opts) {
+        var n = NIGHTS[night] ? night : 1;
+        var run = { seed: seed >>> 0, rng: mulberry32(seed), night: n, route: routeOf(n, !!(opts && opts.preview)), fight: 0, districts: !NIGHTS[n].final, arena: null, arenaTo: null, arenaAt: 0,
+            time: 0, z: 0, speed: STAGES[0].speed, over: false, dead: false, cleared: false,
             stage: 0, phase: 'travel', phaseTime: 0, endAt: 0, boss: null, bossTime: 0, lift: STAGES[0].lift,
             x: 0, y: 14, vx: 0, vy: 0, tx: 0, ty: 14, bounce: 0, stun: 0, invuln: 0, haze: 0, cooldown: 0, reload: 0, misses: 0, hp: HP,
             fill: 0, beaten: false, bossAt: Infinity, wasOpen: false, openFrom: 0, delivered: 0, perfect: 0, rainbow: 0, bossesDown: 0, hits: 0, shots: 0,
             built: 20, nextGate: 0, lock: null, late: null, shownUntil: 0, ringAt: 3, nextGift: 0, aimRng: mulberry32((seed ^ 0x5bd1e995) >>> 0),
             buildings: [], pillars: [], decor: [], throwers: [], gifts: [], hazards: [], spawnAt: {}, mend: null, hearts: 0 };
         startStage(run);
-        // The second night's first boss comes at once, as at a boss start.
-        if (run.night === 2) approach(run, 0.5);
+        // A night of fights only starts at its first, as at a boss start.
+        if (!run.districts) jumpToFight(run, 0);
         return run;
     }
     // A district's flight: its bar of presents empty, its flying things on their way.
@@ -392,7 +457,7 @@
         var stage = STAGES[run.stage], r = run.rng;
         run.phase = 'travel'; run.phaseTime = 0; run.fill = 0; run.beaten = false; run.bossAt = Infinity;
         run.spawnAt = {};
-        Object.keys(stage.hazards).forEach(function (k) { run.spawnAt[k] = range(r, 2, FLIGHT_EASE * stage.hazards[k][1]); });
+        Object.keys(stage.hazards).forEach(function (k) { run.spawnAt[k] = range(r, 2, flight(run) * stage.hazards[k][1]); });
     }
     function muzzle(run) { return [run.x, run.y + 0.4, run.z + 0.8]; }
     function ownBuilding(lock) { return lock.type === 'chimney' ? lock.ref.building : null; }
@@ -423,7 +488,6 @@
     // inside the line (a fresh district, or passed during a boss) are marked without one.
     function findLock(run) {
         if (run.mend) return !run.mend.flying && !run.mend.gone && run.time >= run.mend.litAt && run.time >= run.shownUntil ? mendLock(run) : null;
-        if (run.night === 2) return run.phase === 'boss' && run.boss ? Bosses.lock(run.boss) : null;
         var lock = run.lock, cur = run.phase === 'travel' && lock && lock.type === 'chimney' && !lock.ref.done && untilPerfect(run, lock.ref) >= -T.WIN_AFTER ? lock.ref : null;
         if (lock && lock.type === 'chimney' && !cur) restRings(run);
         run.buildings.forEach(function (b) {
@@ -470,7 +534,7 @@
     function spawn(run) {
         var r = run.rng, stage = STAGES[run.stage];
         while (run.built < run.z + AHEAD) { fillChunk(run, run.built); run.built += CHUNK; }
-        if (run.phase === 'boss' && run.boss && Bosses.field(run.boss.kind) === 'city' && overDistrict(run)) {
+        if (run.phase === 'boss' && run.boss && overDistrict(run)) {
             BIRDS.forEach(function (k) {
                 var every = stage.hazards[k];
                 if (!every || run.phaseTime < run.spawnAt[k]) return;
@@ -482,7 +546,7 @@
         Object.keys(stage.hazards).forEach(function (k) {
             if (run.phaseTime < run.spawnAt[k]) return;
             spawnHazard(run, k);
-            run.spawnAt[k] = run.phaseTime + FLIGHT_EASE * range(r, stage.hazards[k][0], stage.hazards[k][1]);
+            run.spawnAt[k] = run.phaseTime + flight(run) * range(r, stage.hazards[k][0], stage.hazards[k][1]);
         });
     }
     function step(run, dt, input) {
@@ -519,10 +583,11 @@
             events.push({ type: 'shoot', miss: !good });
         }
 
+        if (run.arenaTo && run.time >= run.arenaAt) swapArena(run);
         var stage = STAGES[run.stage];
         run.speed += clamp(stage.speed - run.speed, -2 * dt, 2 * dt);
         run.z += run.speed * dt;
-        run.lift += clamp(stage.lift - run.lift, -LIFT_RATE * dt, LIFT_RATE * dt);
+        run.lift += clamp(liftOf(run) - run.lift, -LIFT_RATE * dt, LIFT_RATE * dt);
         var lo = Y_MIN + run.lift, hi = Y_MAX + run.lift, easeIn = Math.min(1, ACCEL * dt), wantY;
         if (input.steer) {
             run.vx += (clamp(input.steer.x, -1, 1) * DRIFT - run.vx) * easeIn;
@@ -556,11 +621,11 @@
         }
         if (run.phase === 'rest' && !run.mend && run.time >= run.bossAt && (overDistrict(run) || run.z >= run.openFrom)) {
             run.phase = 'boss'; run.phaseTime = 0; run.bossTime = 0; run.lock = null;
-            run.boss = Bosses.create(bossOf(run), run, mulberry32(run.seed * 31 + run.stage + (run.night === 2 ? 977 + run.route * 97 : 0)), run.bar, run.night === 2 ? ROUTE2[run.route] : null);
-            if (Bosses.field(run.boss.kind) === 'city' && overDistrict(run)) {
+            run.boss = Bosses.create(bossOf(run), run, mulberry32(run.seed * 31 + run.stage + (run.night - 1) * 977 + inStage(run) * 97), run.bar, fightOf(run));
+            if (overDistrict(run)) {
                 BIRDS.forEach(function (k) { var every = stage.hazards[k]; if (every) run.spawnAt[k] = range(run.rng, 2, BOSS_BIRDS * every[1]); });
             }
-            events.push({ type: 'boss', kind: run.boss.kind });
+            events.push({ type: 'boss', kind: run.boss.kind, name: run.boss.name, fight: run.fight, place: fightOf(run).at });
         }
         if (run.phase === 'boss' && run.boss) {
             var thrown = run.hazards.length;
@@ -661,10 +726,9 @@
                 else if (down) {
                     run.bossesDown++; run.shownUntil = run.time + SHOWN;
                     clearAhead(run, run.speed * (SHOWN + 2.5));
-                    events.push({ type: 'bossDown', kind: boss.kind, at: [boss.x, boss.y, boss.z], debris: debris, fight: run.route });
+                    events.push({ type: 'bossDown', kind: boss.kind, name: boss.name, at: [boss.x, boss.y, boss.z], debris: debris, fight: run.fight, place: fightOf(run).at });
                     run.boss = null; run.lock = null;
-                    var last = run.night === 2 ? ++run.route >= ROUTE2.length : run.stage === STAGES.length - 1;
-                    if (last) { run.phase = 'clear'; run.endAt = run.time + 3; }
+                    if (++run.fight >= run.route.length) { run.phase = 'clear'; run.endAt = run.time + 3; }
                     else { run.beaten = true; rest(run); }
                 }
             }
@@ -698,20 +762,50 @@
     // boss start skips the district's flight, and with it the heart after it.
     var START_CLEAR = 3;
     function jumpTo(run, stage, boss, bar) {
-        run.stage = stage; run.speed = STAGES[stage].speed; run.lift = STAGES[stage].lift; run.bar = bar || 1;
+        var i = 0;
+        while (i < run.route.length - 1 && run.route[i].stage < stage) i++;
+        if (boss) { jumpToFight(run, i, bar); return; }
+        run.fight = i; run.arena = null;
+        startAt(run, stage, bar);
+    }
+    // Start at the night's fight `i` (its place on `run.route`), in its arena if it has one.
+    function jumpToFight(run, i, bar) {
+        var f = run.route[i];
+        run.fight = i; run.arena = f.arena || null;
+        startAt(run, f.stage, bar);
+        approach(run, 0.5);
+    }
+    function startAt(run, stage, bar) {
+        run.stage = stage; run.speed = STAGES[stage].speed; run.arenaTo = null; run.lift = liftOf(run); run.bar = bar || 1;
         run.y = run.ty = 14 + run.lift;
         startStage(run);
-        if (boss) approach(run, 0.5);
         run.buildings = []; run.pillars = []; run.decor = []; run.throwers = []; run.hazards = []; run.lock = null; run.mend = null; run.wasOpen = false;
         run.built = run.z + 20; run.nextGate = run.z + run.speed * START_CLEAR + 2; run.ringAt = run.time + 3;
     }
-    // Start the second night at its fight `i` (a starting point reached), on a later bar
-    // of its boss's health if it has more than one (a debugging aid).
-    function jumpToFight(run, i, bar) { run.route = i; jumpTo(run, ROUTE2[i].field, true, bar); }
+    // Which of its district's fights this is (0 for the first after the district).
+    function inStage(run) {
+        var n = 0;
+        for (var i = run.fight - 1; i >= 0 && run.route[i].stage === run.stage; i--) n++;
+        return n;
+    }
+    // Off to an arena: a whiteout starts at once (`arena` event); at its height the world
+    // ahead becomes the arena's, the band taking its height with the sleigh kept at the
+    // same place in it.
+    function enterArena(run, id, events) {
+        run.arenaTo = id; run.arenaAt = run.time + ARENA_SWAP;
+        events.push({ type: 'arena', id: id });
+    }
+    function swapArena(run) {
+        var rise = ARENAS[run.arenaTo].lift - run.lift;
+        run.arena = run.arenaTo; run.arenaTo = null;
+        run.buildings = []; run.pillars = []; run.decor = []; run.throwers = []; run.hazards = [];
+        run.built = run.z - BEHIND; run.wasOpen = true; run.openFrom = run.z;
+        run.lift += rise; run.y += rise; run.ty += rise;
+    }
     // A district delivered or a boss beaten: calm (`rest`, nothing new flying) with a heart
-    // waiting ahead. Taken, it leads on: after a boss on the first night into the next
-    // district, otherwise to the boss to come (on the second night over its field), which
-    // arrives `after` seconds on (`approach`).
+    // waiting ahead. Taken, it leads on (`onward`): into the next district once the
+    // district's fights are done, else to the next fight (through the whiteout into its
+    // arena if it has one), whose boss arrives `after` seconds on (`approach`).
     function rest(run) {
         run.phase = 'rest'; run.phaseTime = 0; run.bossAt = Infinity; run.lock = null;
         var at = Math.max(run.time, run.shownUntil);
@@ -719,14 +813,15 @@
     }
     function approach(run, after) { run.phase = 'rest'; run.phaseTime = 0; run.bossAt = run.time + after; }
     function onward(run, events) {
-        if (run.night === 1 && run.beaten) {
+        var next = run.route[run.fight];
+        if (run.districts && next.stage > run.stage) {
             run.stage++; startStage(run);
             events.push({ type: 'stage', index: run.stage, id: STAGES[run.stage].id });
             return;
         }
-        var field = run.night === 2 ? ROUTE2[run.route].field : run.stage;
-        if (field !== run.stage) { run.stage = field; events.push({ type: 'stage', index: run.stage, id: STAGES[run.stage].id }); }
-        run.beaten = false; approach(run, MEND_AFTER);
+        run.stage = next.stage; run.beaten = false;
+        if (next.arena && next.arena !== run.arena) { enterArena(run, next.arena, events); approach(run, ARENA_SWAP + ARENA_AFTER); }
+        else approach(run, MEND_AFTER);
     }
     // The heart's ring, as a lock: timed like a weak point's.
     function mendLock(run) {
@@ -736,16 +831,17 @@
     }
     // How far through the night, 0 at dusk to 1 at dawn (for the sky).
     function progress(run) {
-        if (run.night === 2) return run.phase === 'clear' ? 1 : Math.min(1, (run.route + (run.phase === 'boss' ? 0.85 * Math.min(1, run.bossTime / 45) : 0)) / ROUTE2.length);
+        if (!run.districts) return run.phase === 'clear' ? 1 : Math.min(1, (run.fight + (run.phase === 'boss' ? 0.85 * Math.min(1, run.bossTime / 45) : 0)) / run.route.length);
         var within = run.phase === 'travel' ? 0.65 * run.fill / QUOTA : run.phase === 'boss' ? 0.65 + 0.35 * Math.min(1, run.bossTime / 30) : run.phase === 'clear' || run.beaten ? 1 : 0.65;
         return Math.min(1, (run.stage + within) / STAGES.length);
     }
 
-    var api = { create: create, step: step, progress: progress, jumpTo: jumpTo, jumpToFight: jumpToFight, route2: ROUTE2, band: band, untilPerfect: untilPerfect, heightUnder: heightUnder, pillarHalfAt: pillarHalfAt, surfaceBelow: surfaceBelow,
+    var api = { create: create, step: step, progress: progress, jumpTo: jumpTo, jumpToFight: jumpToFight, nights: NIGHTS, routeOf: routeOf, arenas: ARENAS, fightOf: fightOf, band: band, untilPerfect: untilPerfect, heightUnder: heightUnder, pillarHalfAt: pillarHalfAt, surfaceBelow: surfaceBelow,
         roofAt: roofAt, muzzle: muzzle, hazardHits: hazardHits, inGap: inGap, blockedAt: blockedAt, tossAt: tossAt, stages: STAGES,
         constants: { QUOTA: QUOTA, FILL: FILL, X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, DRIFT: DRIFT, ACCEL: ACCEL, HALF_W: HALF_W, HALF_H: HALF_H, BACK: BACK, FRONT: FRONT, HP: HP, DAMAGE: DAMAGE,
             COOLDOWN: COOLDOWN, MISS_COOLDOWN: MISS_COOLDOWN, MISS_MAX: MISS_MAX, CHIMNEY: CHIMNEY, CHIMNEY_H: CHIMNEY_H, SMOKE_R: SMOKE_R, SMOKE_HAZE: SMOKE_HAZE, START_CLEAR: START_CLEAR, MEND: MEND, MEND_GONE: MEND_GONE, MEND_FAR: MEND_FAR, MEND_ARRIVE: MEND_ARRIVE, MEND_AHEAD: MEND_AHEAD, MEND_LIGHT: MEND_LIGHT, MEND_AFTER: MEND_AFTER,
-            LEAD: LEAD, THROW_AT: THROW_AT, THROW_RISE: THROW_RISE, THROW_HANG: THROW_HANG, THROW_SPREAD: THROW_SPREAD, SHOWN: SHOWN, PERFECT_DZ: PERFECT_DZ, RING_SIDE: RING_SIDE, RING_GAP: RING_GAP, AHEAD: AHEAD } };
+            LEAD: LEAD, THROW_AT: THROW_AT, THROW_RISE: THROW_RISE, THROW_HANG: THROW_HANG, THROW_SPREAD: THROW_SPREAD, SHOWN: SHOWN, PERFECT_DZ: PERFECT_DZ, RING_SIDE: RING_SIDE, RING_GAP: RING_GAP, AHEAD: AHEAD,
+            ARENA_SWAP: ARENA_SWAP, ARENA_AFTER: ARENA_AFTER, SCENERY: SCENERY, FLIGHT: FLIGHT, AIMED: AIMED } };
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.SleighWorld = api;
 })(typeof window !== 'undefined' ? window : this);

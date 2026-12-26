@@ -1,7 +1,10 @@
-/* node tools/sleigh/records-check.js: Sleigh Express's starting-point record. The old
-   `cleared` (districts cleared, 1-5) becomes `reached` (starting points reached, 1-10:
-   each district and its boss, in the order met) once, on the device and in the cloud,
-   by the CloudSync record migration; other games are left alone. */
+/* node tools/sleigh/records-check.js: Sleigh Express's starting-point records. The old
+   `cleared` (districts cleared, 1-5) became `reached` (starting points reached, 1-10:
+   each district and its boss, in the order met), which in turn becomes the first night's
+   `reach1` over its new route (the mech snowman before the dragon: the dragon and dawn
+   move one on; dawn also earns `ach_dragon`), and the old all-boss second night's
+   `reached2` is dropped; once, on the device and in the cloud, by the CloudSync record
+   migrations; other games are left alone. */
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -25,17 +28,20 @@ const best = (local, key) => JSON.parse(local.getItem(key)).best;
     // A guest's device: cleared three districts, so it had reached the start of the fourth (point 7).
     const local = storage({ 'arcadeGames:activeScope': 'guest', [MARK]: BEFORE, [SLEIGH]: scores({ default: 100, cleared: 3 }), [SUDOKU]: scores({ easy: 42 }) });
     load(local);
-    assert.deepEqual(best(local, SLEIGH), { default: 100, reached: 7 }, 'Three districts cleared become seven starting points reached');
+    assert.deepEqual(best(local, SLEIGH), { default: 100, reach1: 7 }, 'Three districts cleared become seven starting points reached on the first night');
     assert.deepEqual(best(local, SUDOKU), { easy: 42 }, 'Other games are left alone');
     assert(Number(local.getItem(MARK)) > Number(BEFORE), 'The device is marked as migrated');
     load(local);
-    assert.deepEqual(best(local, SLEIGH), { default: 100, reached: 7 }, 'and it runs only once');
+    assert.deepEqual(best(local, SLEIGH), { default: 100, reach1: 7 }, 'and it runs only once');
 
-    // A higher `reached` already there is kept; every district cleared reaches the dragon, point 10.
-    for (const [old, want] of [[{ cleared: 1, reached: 6 }, 6], [{ cleared: 5 }, 10]]) {
+    // A higher `reached` already there is kept; every district cleared reached the dragon,
+    // now point 11; dawn (old 11) is now 12, with the dragon beaten; the old second
+    // night's record goes.
+    for (const [old, want] of [[{ cleared: 1, reached: 6 }, { reach1: 6 }], [{ cleared: 5 }, { reach1: 11 }], [{ reached: 9, reached2: 4 }, { reach1: 9 }],
+        [{ reached: 11, reached2: 7 }, { reach1: 12, ach_dragon: 1 }], [{ reached: 10, reach1: 12 }, { reach1: 12 }]]) {
         const device = storage({ [MARK]: BEFORE, [SLEIGH]: scores(old) });
         load(device);
-        assert.deepEqual(best(device, SLEIGH), { reached: want }, JSON.stringify(old) + ' becomes reached ' + want);
+        assert.deepEqual(best(device, SLEIGH), want, JSON.stringify(old) + ' becomes ' + JSON.stringify(want));
     }
 
     // A signed-in account whose cloud profile still holds `cleared`: the profile gets
@@ -57,7 +63,7 @@ const best = (local, key) => JSON.parse(local.getItem(key)).best;
     user = { uid: 'uid-a', anon: false, name: 'A' };
     auth(user); await flush();
     assert(saves.length >= 1, 'The migrated record is written back');
-    assert.deepEqual(plain(cloud.games.sleigh.bests), { default: 50, reached: 5 }, 'The cloud profile now holds reached, not cleared');
-    assert.deepEqual(best(account, SLEIGH), { default: 50, reached: 5 }, 'and so does the device');
-    console.log('PASS: sleigh districts cleared become starting points reached, once, on the device and in the cloud; other games untouched.');
+    assert.deepEqual(plain(cloud.games.sleigh.bests), { default: 50, reach1: 5 }, 'The cloud profile now holds the first night’s reach1, not cleared');
+    assert.deepEqual(best(account, SLEIGH), { default: 50, reach1: 5 }, 'and so does the device');
+    console.log('PASS: sleigh districts cleared become the first night’s starting points reached (dawn the dragon’s achievement, the old second night dropped), once, on the device and in the cloud; other games untouched.');
 })().catch(error => { console.error(error); process.exit(1); });

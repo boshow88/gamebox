@@ -121,12 +121,12 @@ higher, logs no run, and returns whether it rose; call `CloudSync.sync()` when i
 does. It syncs and merges across devices like any best (the higher wins), and the
 launcher's records list it too, so give it a label in `REC_SCHEMA` in
 `js/launcher.js`, and a `value(number, key)` formatter if the bare number would mean
-nothing to a player. Sleigh Express keeps `reached` (and `reached2` for its second
-night) this way to decide where a night may start, and shows it as how far the night
-has been cleared ("Beat the Ice Dragon"); it is that game's only record (it keeps no
-score, `canRecord` false, and the launcher hides its old bests). Renaming or reshaping such a record later takes a CloudSync record
+nothing to a player. Sleigh Express keeps `reach1` to `reach4` (one per night) this way
+to decide where a night may start, and its achievements as `ach_<id>` (1 once earned);
+the launcher lists only the achievements earned (it keeps no score, `canRecord` false,
+and the launcher hides its old bests and its starting-point records). Renaming or reshaping such a record later takes a CloudSync record
 migration (`MIGRATIONS` in `js/cloud-sync.js`, as Sleigh Express's `cleared` →
-`reached`), timestamped before its deploy so stores already marked as migrated
+`reached` → `reach1`), timestamped before its deploy so stores already marked as migrated
 still run it.
 Optional `confirmRestart(restart)` makes Restart (button or `R`) during a run ask
 first: the shell pauses and calls it instead of restarting, and the game shows its own

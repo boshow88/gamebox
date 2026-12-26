@@ -212,12 +212,8 @@
             recSolvedUnit: 'solved', recFastest: 'Best', recPieces: '{n} pieces',
             recSandbag: 'Sandbag', recVersus: 'Versus CPU', recFastestWin: 'Fastest win', recRounds: '{n} rounds',
             recordScore: 'High score',
-            sleighRecProgress: 'Furthest',
-            sleighRecPassed: 'Passed {name}',
-            sleighRecBeat: 'Beat {name}',
-            sleighPoints: ['Countryside', 'Giant Snowman', 'Forest village', 'Nutcracker Regiment', 'Town', 'Wind-up Teddy', 'City', 'The Black Sleigh', 'Downtown at dawn', 'Ice Dragon'],
-            sleighFights: ['Giant Snowman', 'Gingerbread Man', 'Nutcracker Regiment', 'Wind-up Teddy', 'The Black Sleigh', 'Frost Phoenix'],
-            sleighRecNight2: 'Night two',
+            sleighRecAch: 'Achievements',
+            sleighAchs: { dragon: 'Beat the Ice Dragon', phoenix: 'Beat the Frost Phoenix', queen: 'Beat the Ice Queen', santa: 'Beat Santa No. 2', night1: 'Fly through night one', night2: 'Fly through night two', night3: 'Fly through night three', final: 'Fly through the final night' },
             recordPlace: 'Best place',
             recTotal: 'Best total',
             recSpin: 'Best spin',
@@ -394,12 +390,8 @@
             recSolvedUnit: '題', recFastest: '最快', recPieces: '{n} 件',
             recSandbag: '沙包', recVersus: '對戰電腦', recFastestWin: '最快獲勝', recRounds: '{n} 回合',
             recordScore: '最高分',
-            sleighRecProgress: '最遠進度',
-            sleighRecPassed: '通過{name}',
-            sleighRecBeat: '打倒{name}',
-            sleighPoints: ['鄉間', '巨型雪人', '森林小村', '胡桃鉗士兵隊', '小鎮', '發條泰迪熊', '城市', '黑色雪橇', '黎明市中心', '冰龍'],
-            sleighFights: ['巨型雪人', '薑餅人', '胡桃鉗士兵隊', '發條泰迪熊', '黑色雪橇', '冰鳳凰'],
-            sleighRecNight2: '第二夜',
+            sleighRecAch: '成就',
+            sleighAchs: { dragon: '擊敗冰龍', phoenix: '擊敗冰鳳凰', queen: '擊敗冰女', santa: '擊敗聖誕老人', night1: '打通第一夜', night2: '打通第二夜', night3: '打通第三夜', final: '打通最終夜' },
             recordPlace: '最佳名次',
             recTotal: '最高總傷害',
             recSpin: '最佳單轉',
@@ -1159,18 +1151,14 @@
     function tFb(k) { var s = t(k); return s === k ? k.replace(/^pzrec_/, '') : s; }   // t() with a raw-id fallback for any schema key that has no string yet
 
     // Per-game record schema: ordered groups, each { title (i18n key), match(key)→bool,
-    // label(key)→text, value(number, key)→text?, compact? }. The ONE place that describes a
-    // game's record layout.
+    // label(key)→text, value(number, key)→text?, compact?, sort(a, b)? }. The ONE place
+    // that describes a game's record layout.
     var REC_SCHEMA = {
-        // Sleigh Express: how far it has got, for each night (it has no score). `reached`
-        // counts the points met in order (each district, then its boss) up to the furthest
-        // reached, one past the last being dawn after the Ice Dragon: so 2 reached the
-        // snowman, having passed the countryside, and 11 beat the dragon. The second night
-        // (`reached2`) is all bosses, its points its fights (`sleighFights`, kept in step
-        // with ROUTE2 in js/games/sleigh/world.js).
+        // Sleigh Express: its achievements (it has no score), each `ach_<id>` 1 once earned,
+        // in the order of `sleighAchs` (kept in step with ACH in js/games/sleigh/game.js).
         'sleigh': [
-            { title: null, match: function (k) { return k === 'reached'; }, label: function () { return t('sleighRecProgress'); }, value: function (v) { return sleighProgress(v, t('sleighPoints')); } },
-            { title: 'sleighRecNight2', match: function (k) { return k === 'reached2'; }, label: function () { return t('sleighRecProgress'); }, value: function (v) { return sleighProgress(v, t('sleighFights'), true); } },
+            { title: 'sleighRecAch', match: function (k) { return k.indexOf('ach_') === 0 && !!t('sleighAchs')[k.slice(4)]; }, label: function (k) { return t('sleighAchs')[k.slice(4)]; }, value: function () { return '\u2713'; },
+                sort: function (a, b) { var order = Object.keys(t('sleighAchs')); return order.indexOf(a.slice(4)) - order.indexOf(b.slice(4)); } },
         ],
         'trash-toss': [
             { title: 'ttRecCpu', match: function (k) { return k.indexOf('cpu-') === 0; }, label: function (k) { var p = k.split('-'); return t(p[1] === 'arena' ? 'ttRecArena' : p[1] === 'living' ? 'ttRecLiving' : p[1] === 'construction' ? 'ttRecConstruction' : p[1] === 'park' ? 'ttRecPark' : 'ttRecOffice') + ' · ' + diffLabel(p[2]); } },
@@ -1180,12 +1168,6 @@
             { title: 'pzrec_endless', match: function (k) { return k.indexOf('E-') === 0; }, label: function (k) { var p = k.split('-'); return tFb('pzrec_' + p[1]) + ' \u00b7 ' + tFb('pzrec_' + p[2]); } },
         ],
     };
-    // A sleigh night's furthest point (`names` in order: each district then its boss, or,
-    // on the all-boss second night, its bosses): the last one passed or beaten.
-    function sleighProgress(v, names, bosses) {
-        var i = Math.min(v, names.length + 1) - 2;
-        return i < 0 ? '—' : t(bosses || i % 2 ? 'sleighRecBeat' : 'sleighRecPassed').replace('{name}', names[i]);
-    }
     // Bullet Storm records seconds survived, not points: show them as a time.
     function recValue(gameId, value) { return gameId === 'bullet-storm' ? fmtTime(value * 1000) : value.toLocaleString(); }
     function genericGroup(best, keys, gameId) {
@@ -1197,12 +1179,13 @@
         if (!best) return [];
         var keys = Object.keys(best).filter(function (m) { return typeof best[m] === 'number'; }), schema = REC_SCHEMA[g.id];
         if (g.id === 'trash-toss') keys = keys.filter(function (key) { return /^cpu-(office|living|park|arena|construction)-(easy|normal|hard)$/.test(key); });
-        // Sleigh Express dropped its scores: the old bests stay stored, but only progress shows.
-        if (g.id === 'sleigh') keys = keys.filter(function (key) { return key === 'reached' || key === 'reached2'; });
+        // Sleigh Express dropped its scores: the old bests stay stored, but only achievements
+        // show (its starting points are kept for the game page alone).
+        if (g.id === 'sleigh') keys = keys.filter(function (key) { return key.indexOf('ach_') === 0; });
         if (!schema) return keys.length ? [genericGroup(best, keys, g.id)] : [];
         var used = {}, groups = [];
         schema.forEach(function (grp) {
-            var mk = keys.filter(function (m) { return !used[m] && grp.match(m); }).sort(byKey);
+            var mk = keys.filter(function (m) { return !used[m] && grp.match(m); }).sort(grp.sort || byKey);
             mk.forEach(function (m) { used[m] = 1; });
             if (mk.length) groups.push({ title: grp.title, compact: !!grp.compact, lines: mk.map(function (m) { return { k: grp.label(m), v: grp.value ? grp.value(best[m], m) : best[m].toLocaleString() }; }) });
         });

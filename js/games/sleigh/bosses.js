@@ -1,9 +1,10 @@
 /**
- * Sleigh Express — the five bosses (simulation only, driven by js/games/sleigh/world.js).
+ * Sleigh Express — the bosses (simulation only, driven by js/games/sleigh/world.js, whose
+ * night routes say which fights where and under what name).
  *
- * A boss keeps a fixed distance ahead of the sleigh, over open snowfield or, for a boss
- * with `field: 'city'`, over its district (buildings and towers stay, no chimney gets a
- * ring, a few birds but no aircraft come). One weak point
+ * A boss keeps a fixed distance ahead of the sleigh, over open ground, its own arena or,
+ * for a fight over its district (the route's `over`), the district itself (buildings
+ * and towers stay, no chimney gets a ring, a few birds but no aircraft come). One weak point
  * lights at a time and can be shot from anywhere; its ring shrinks with time: perfect
  * LIT_PERFECT seconds after it lights. A hit closes that weak point and the next lights
  * after GAP; a miss leaves it lit. There is no time limit: the boss falls or the sleigh
@@ -518,7 +519,7 @@
         // sleigh is as it leaves, or, less often and once worn a little, charges back
         // along the route at where the sleigh was.
         rival: {
-            hp: 26, dist: RIVAL_DIST, field: 'city',
+            hp: 26, dist: RIVAL_DIST,
             weak: scaled([[-1.1, 1.3, -0.6], [1.1, 1.3, -0.6], [0, 2.8, 0.4]], RIVAL_SCALE),
             move: function (b, run, dt) {
                 var aim = b.charge === 'warn' ? b.target : b.volley ? { x: run.x, y: clamp(run.y, lo(run) + 1, hi(run) - 1) } : null;
@@ -679,12 +680,13 @@
     }
 
     // `bar` (a debugging aid) starts a boss with more than one bar of health on a later one.
-    // `fight` (a second night's fight) may give it more health: `hp`, and `first` for a
-    // first bar.
+    // `fight` (its place on a night's route) names it (`name`; a boss still being built,
+    // `wip`, is another standing in for it) and may give it more health: `hp`, and
+    // `first` for a first bar.
     function create(kind, run, rng, bar, fight) {
         var k = KINDS[kind], f = fight || {}, first = f.first || k.first, full = f.hp || k.hp;
         var bars = first ? 2 : 1, now = Math.min(bars, bar || 1), hp = now < bars ? first : full;
-        var b = { kind: kind, hp: hp, max: hp, full: full, bar: now, bars: bars, dist: k.dist, weak: k.weak, x: 0, y: 0, z: run.z + k.dist, rng: rng,
+        var b = { kind: kind, name: f.name || kind, wip: !!f.wip, hp: hp, max: hp, full: full, bar: now, bars: bars, dist: k.dist, weak: k.weak, x: 0, y: 0, z: run.z + k.dist, rng: rng,
             time: 0, lit: -1, litAt: 0, nextLightAt: 1.2, attackAt: 2, crowAt: 4, chargeAt: 0, charge: null, target: null, lastLit: -1, aim: null, last: null,
             row: null, rails: 0, wallAt: 0, beam: null, beamAt: 7, wispAt: 4, flow: 0, tinkleAt: 0, volley: null, specialAt: 5,
             doing: null, left: 0, next: 0, nextAt: 4, slashAt: 2.5, flashAt: -9, flashSide: 1, fanWay: null, night: run.night || 1 };
@@ -729,12 +731,8 @@
     function damage(phase) { return phase === 'rainbow' ? 2 : phase === 'perfect' ? 1.5 : 1; }
     function hit(b, phase) { b.hp = Math.max(0, b.hp - damage(phase)); return b.hp === 0; }
     function hitsSleigh(b, box) { var k = KINDS[b.kind]; return !!(k.hits && k.hits(b, box)); }
-    // Whether the district stays built under the fight ('city') or gives way to open
-    // snowfield ('none').
-    function field(kind) { return KINDS[kind].field || 'none'; }
 
-    var api = { create: create, step: step, lock: lock, consume: consume, hit: hit, nextBar: nextBar, damage: damage, hitsSleigh: hitsSleigh, weakPos: weakPos, mouth: mouth, field: field, grade: grade, burning: burning,
-        order: ['snowman', 'nutcracker', 'bear', 'rival', 'dragon'],
+    var api = { create: create, step: step, lock: lock, consume: consume, hit: hit, nextBar: nextBar, damage: damage, hitsSleigh: hitsSleigh, weakPos: weakPos, mouth: mouth, grade: grade, burning: burning,
         constants: { LIT_PERFECT: LIT_PERFECT, WIN_BEFORE: WIN_BEFORE, WIN_AFTER: WIN_AFTER, PERFECT_T: PERFECT_T, RAINBOW_T: RAINBOW_T, GAP: GAP,
             X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, SIDESTEP: SIDESTEP, SOLDIER_STEP: SOLDIER_STEP, OPENING: OPENING, BEAM_AIM: BEAM_AIM, RAIL_HALF: RAIL_HALF, AIMED_HALF: AIMED_HALF, AIMED_CLOSING: AIMED_CLOSING, BEAM_R: BEAM_R, BEAM_AIM_SPEED: BEAM_AIM_SPEED, BEAM_BURN_SPEED: BEAM_BURN_SPEED,
             SHAFTS: SHAFTS, SHAFT_R: SHAFT_R, RIVAL_SCALE: RIVAL_SCALE, RIVAL_HALF: RIVAL_HALF, RIVAL_DIST: RIVAL_DIST, CHARGE_SPEED: CHARGE_SPEED, PRESENT_SPEED: PRESENT_SPEED,
