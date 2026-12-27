@@ -588,6 +588,19 @@
         });
         return m;
     }
+    // A lane of the bird squad's little birds (a box `hx` × `hy`, `hz` deep): round little
+    // birds of the country's colours packed in loose rows, wings out, so it reads as a
+    // flock rather than a wall; seeded so each lane differs.
+    function flock(hx, hy, hz, seed) {
+        const m = new Mesh(), rand = seeded(seed), cols = ['#ff3b3b', '#3d9bff', '#ff8f2a', '#f4f1ea', '#ffcf3a'];
+        for (let y = -hy + 0.55; y <= hy - 0.45; y += 1.1) for (let x = -hx + 0.55; x <= hx - 0.45; x += 1.15) {
+            const px = x + (rand() - 0.5) * 0.45, py = y + (rand() - 0.5) * 0.35, pz = (rand() - 0.5) * hz * 1.4, c = cols[Math.floor(rand() * cols.length)], s = 0.4 + rand() * 0.12, lift = (rand() - 0.5) * 0.5;
+            m.sphere(px, py, pz, s, c, 0.4, [1, 0.85, 1.25], null, 5, 3).sphere(px, py + s * 0.55, pz - s * 0.8, s * 0.55, c, 0.4, null, null, 4, 3);
+            m.quad([px, py, pz - 0.15], [px + s * 1.9, py + lift, pz - 0.05], [px + s * 1.9, py + lift, pz + 0.2], [px, py, pz + 0.2], c, 0.35, 0, [0, 1, 0]);
+            m.quad([px, py, pz - 0.15], [px - s * 1.9, py - lift, pz - 0.05], [px - s * 1.9, py - lift, pz + 0.2], [px, py, pz + 0.2], c, 0.35, 0, [0, 1, 0]);
+        }
+        return m;
+    }
     // A tower of toy blocks from the ground to its collision height (2 × hy), 4.4 across.
     // Counted in whole blocks (a running sum of 4.4s can fall a hair short of the height
     // and add a sliver of a block on top).
@@ -1116,10 +1129,10 @@
         birds: () => Object.fromEntries(Object.entries(BIRDS).map(([k, b]) => [k, { base: b.base, body: b.body(), wing: b.wing() }])),
         plane, jet, balloon, blimp, snowball, coal, icicle, wisp, beam, ring, twister, slash, personBody, personArm, PERSON_SHOULDER, ledge, heart, stack, soldier: () => nutcracker(new Mesh(), 0, false),
         blocks: () => TOYS.map(toyBlock), aimedBlock,
-        ironball, lakeTile,
+        ironball, lakeTile, flock,
         bosses: () => ({ snowman: snowmanBoss(), mechSnowman: mechSnowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss(), icebird: iceBird(), gingerbread: gingerBoss() }),
         dragonWing, birdWing, iceFeather, iceCrystal, flameRing, curtain, CURTAIN_STEP, sheet, cuteWing, gingerling, candyCane, gumdrops: () => SWEETS.map(gumdrop), candies: () => SWEETS.map(candy), weakPoint, SNOW,
-        debris: { snowman: ['#f4f7fc', '#e1e8f2', '#1d1d1d', '#ff8a2f', '#d8343c'], mechSnowman: ['#edf2f8', '#c8f6ff', '#9aa6b4', '#ff8a2f', '#d8343c'], nutcracker: ['#d83a3a', '#f2ede0', '#e3be6a', '#1a1a1e'],
+        debris: { birds: ['#ff8f2a', '#ffe2b0', '#ff3b3b', '#3d9bff', '#1fd1c1'], snowman: ['#f4f7fc', '#e1e8f2', '#1d1d1d', '#ff8a2f', '#d8343c'], mechSnowman: ['#edf2f8', '#c8f6ff', '#9aa6b4', '#ff8a2f', '#d8343c'], nutcracker: ['#d83a3a', '#f2ede0', '#e3be6a', '#1a1a1e'],
             bear: ['#a8703f', '#ecd3a8', '#e3be6a', '#d8343c'], dragon: ['#bfe1f0', '#9fcbe2', '#6ee7ff', '#e6f6fc', '#8fe8ff'], rival: ['#24222e', '#8a63ff', '#2b2420', '#ff3030'], icebird: ['#a9d8f0', '#f4fbff', '#8fe8ff', '#b9a3ff', '#ffd36e'], gingerbread: ['#b8743c', '#fffaf2', '#e0473f', '#4cb86a'] },
     };
 })();

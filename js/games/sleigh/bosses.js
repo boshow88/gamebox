@@ -354,8 +354,68 @@
         run.hazards.push({ kind: 'crystal', shape: 'sphere', x: x, y: y, z: z, vz: run.speed - RAIN_CLOSING, r: CRYSTAL_R, glide: true, vx: (tx - x) / t, vy: (ty - y) / t, spin: b.rng() * 6 });
     }
     function scaled(points, k) { return points.map(function (p) { return p.map(function (v) { return v * k; }); }); }
+    // The second night's bird squad, over the countryside: an owl leading, two cardinals
+    // and two geese on its wings (SQUAD: kind, place, size), all of the country's own
+    // birds, grown big. In turn, never the same twice running, with calm spells between
+    // (SQUAD_CALM): lanes of little birds (`flock`) stacked LANES high to fill the band,
+    // each with one opening LANE_HOLE across, sliding across at LANE_SLIDE (each lane the
+    // other way from the one under it) as they close at LANE_CLOSING, the openings ending
+    // up anywhere in the band, so the way through is into the opening at your height or
+    // across to another's (two waves once hurt, LANE_AGAIN apart); and V formations of
+    // birds (`squadbird`), V_BIRDS each, the point at where the sleigh is as each leaves
+    // and the arms spreading back from it any of the four ways, V_SPACING apart and
+    // arriving one after another, so the way out is past the point rather than across an
+    // arm (two, three once hurt, V_EVERY apart).
+    var SQUAD_DIST = 46, SQUAD_CALM = [2.8, 2];
+    var SQUAD = [['owl', [0, 0, 0], 3.5], ['sparrow', [-7, 2.6, 1.5], 1.6], ['sparrow', [7, 2.6, 1.5], 1.6], ['goose', [-4.5, -3.2, 1], 2], ['goose', [4.5, -3.2, 1], 2]];
+    var LANES = 4, LANE_HOLE = [11, 9.5], LANE_SLIDE = [4, 5.5], LANE_CLOSING = 16, LANE_AGAIN = 2;
+    var V_BIRDS = 9, V_SPACING = 2.6, V_SPREAD = 0.6, V_R = 1, V_CLOSING = 22, V_EVERY = 1.1;
+    function lanes(b, run, events) {
+        var hurt = b.hp <= b.max / 2, h = (hi(run) - lo(run)) / LANES, t = (b.z - 6 - run.z) / LANE_CLOSING, dir = b.rng() < 0.5 ? -1 : 1, id = Math.floor(b.rng() * 1e9);
+        var slide = LANE_SLIDE[hurt ? 1 : 0], hole = LANE_HOLE[hurt ? 1 : 0], far = X_MAX + slide * t + 12;
+        for (var k = 0; k < LANES; k++, dir = -dir) {
+            var end = range(b.rng, -X_MAX + hole / 2, X_MAX - hole / 2), at = end - dir * slide * t, y = lo(run) + h * (k + 0.5);
+            [[-far, at - hole / 2], [at + hole / 2, far]].forEach(function (p) {
+                run.hazards.push({ kind: 'flock', shape: 'box', x: (p[0] + p[1]) / 2, y: y, z: b.z - 6, vz: run.speed - LANE_CLOSING, hx: (p[1] - p[0]) / 2, hy: h / 2 + 0.02, hz: 1.2,
+                    glide: true, vx: dir * slide, vy: 0, lane: k, wave: id, holeAt: end, seed: Math.floor(b.rng() * 1e6) });
+            });
+        }
+        events.push({ type: 'throw', what: 'lanes' });
+    }
+    function vee(b, run, events) {
+        var ax = clamp(run.x, -X_MAX, X_MAX), ay = clamp(run.y, lo(run), hi(run)), way = Math.floor(b.rng() * 4) * Math.PI / 2, id = Math.floor(b.rng() * 1e9);
+        for (var i = 0; i < V_BIRDS; i++) {
+            var k = Math.ceil(i / 2), side = i % 2 ? 1 : -1, a = way + side * V_SPREAD;
+            run.hazards.push({ kind: 'squadbird', bird: k ? (k % 2 ? 'sparrow' : 'goose') : 'owl', shape: 'sphere', x: ax + Math.cos(a) * V_SPACING * k, y: ay + Math.sin(a) * V_SPACING * k, z: b.z - 6 + k * 1.4,
+                vz: run.speed - V_CLOSING, r: V_R, aimed: true, vee: id, way: way, rank: k, phase: b.rng() * 6 });
+        }
+        events.push({ type: 'throw', what: 'vee' });
+    }
 
     var KINDS = {
+        // The second night's bird squad (see SQUAD_DIST .. V_EVERY); its weak points are the
+        // owl's face, the cardinals' breasts and the geese's heads.
+        birds: {
+            hp: 16, dist: SQUAD_DIST,
+            weak: [[0, 0.9, -2.7], [-7, 2.6, 0.2], [7, 2.6, 0.2], [-4.5, -0.4, -2.4], [4.5, -0.4, -2.4]],
+            move: function (b, run, dt) {
+                var k = Math.min(1, 3 * dt);
+                b.x += (8 * Math.sin(b.time * 0.45) - b.x) * (dt ? k : 1);
+                b.y += (lo(run) + 12 + 1.5 * Math.sin(b.time * 1.1) - b.y) * (dt ? k : 1);
+            },
+            step: function (b, run, dt, events) {
+                var hurt = b.hp <= b.max / 2;
+                if (b.doing && b.time >= b.next) {
+                    if (b.doing === 'lanes') lanes(b, run, events); else vee(b, run, events);
+                    if (--b.left) b.next = b.time + (b.doing === 'lanes' ? LANE_AGAIN : V_EVERY); else { b.doing = null; b.nextAt = b.time + ramp(b, SQUAD_CALM[0], SQUAD_CALM[1]); }
+                }
+                if (!b.doing && b.time >= b.nextAt) {
+                    var pick = b.last === 'lanes' ? 'vee' : b.last === 'vee' ? 'lanes' : b.rng() < 0.5 ? 'lanes' : 'vee';
+                    b.last = pick; b.doing = pick; b.next = b.time + 0.3;
+                    b.left = pick === 'lanes' ? (hurt ? 2 : 1) : (hurt ? 3 : 2);
+                }
+            },
+        },
         // The second night's gingerbread man (see GINGER_DIST .. CANE_OUT).
         gingerbread: {
             hp: 22, dist: GINGER_DIST,
@@ -817,6 +877,8 @@
             RINGS: RINGS, RING_EVERY: RING_EVERY, RING_R0: RING_R0, RING_STEP: RING_STEP, RING_W: RING_W, RING_OPEN: RING_OPEN, RING_CLOSING: RING_CLOSING,
             CURTAIN_WAVES: CURTAIN_WAVES, CURTAIN_EVERY: CURTAIN_EVERY, CURTAIN_GAP: CURTAIN_GAP, CURTAIN_DRIFT: CURTAIN_DRIFT, CURTAIN_CLOSING: CURTAIN_CLOSING, CURTAIN_SPAN: CURTAIN_SPAN,
             RAIN_RATE: RAIN_RATE, RAIN_CLOSING: RAIN_CLOSING, CRYSTAL_R: CRYSTAL_R,
+            SQUAD: SQUAD, SQUAD_DIST: SQUAD_DIST, LANES: LANES, LANE_HOLE: LANE_HOLE, LANE_SLIDE: LANE_SLIDE, LANE_CLOSING: LANE_CLOSING, LANE_AGAIN: LANE_AGAIN,
+            V_BIRDS: V_BIRDS, V_SPACING: V_SPACING, V_SPREAD: V_SPREAD, V_R: V_R, V_CLOSING: V_CLOSING, V_EVERY: V_EVERY,
             MECH_HOVER: MECH_HOVER, GRID_CELL: GRID_CELL, GRID_FILL: GRID_FILL, GRID_CLOSING: GRID_CLOSING, GRID_CLEAR: GRID_CLEAR, SWEEP_R: SWEEP_R, SWEEP_STEP: SWEEP_STEP, SWEEP_SPEED: SWEEP_SPEED, SWEEP_CLOSING: SWEEP_CLOSING,
             LATTICE_X: LATTICE_X, LATTICE_Y: LATTICE_Y, LATTICE_HALF: LATTICE_HALF, LATTICE_NX: LATTICE_NX, LATTICE_NY: LATTICE_NY, OPENINGS: OPENINGS.length } };
     if (typeof module === 'object' && module.exports) module.exports = api;

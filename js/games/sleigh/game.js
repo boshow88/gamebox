@@ -834,6 +834,8 @@
     // Each boss arrives with its own call.
     const BOSS_CALLS = {
         snowman() { brass([98, 147], 0.07, 0.8); kick(70, 0.2, 0.5); [320, 640].forEach(ms => later(ms, () => A.tone(131, 0.28, { type: 'sawtooth', slideTo: 104, volume: 0.07, filter: { type: 'lowpass', freq: 700 } }))); whoosh(0.06, 300, 1200, 1.2); },
+        // A flurry of chirps, then the owl's hoot.
+        birds() { for (let i = 0; i < 7; i++) later(i * 70 + Math.random() * 40, () => A.tone(2200 + Math.random() * 1400, 0.08, { type: 'sine', slideTo: 3200 + Math.random() * 800, volume: 0.035 })); later(600, () => { A.tone(392, 0.35, { type: 'sine', volume: 0.07 }); later(380, () => A.tone(349, 0.5, { type: 'sine', volume: 0.07 })); }); },
         // Servos whining up, a few beeps, the jet roaring.
         mechSnowman() { A.tone(180, 0.7, { type: 'square', slideTo: 420, volume: 0.035, filter: { type: 'lowpass', freq: 1300 } }); A.noise(1, { volume: 0.07, attack: 0.25, filter: { type: 'bandpass', freq: 380, to: 1300 } }); kick(60, 0.2, 0.6); later(420, () => arpeggio([880, 660, 1175], 90, 0.04, 'square')); },
         nutcracker() { for (let i = 0; i < 10; i++) later(i * 45, () => snare(0.02 + i * 0.006)); later(480, () => { brass([196, 294], 0.08, 0.5); kick(80, 0.2); }); later(760, () => brass([262, 392], 0.08, 0.6)); },
@@ -847,6 +849,9 @@
     const THROWS = {
         snowballs() { whoosh(0.09, 250, 900, 0.45); kick(90, 0.12, 0.3); },
         snowball() { whoosh(0.035, 500, 1500, 0.22); },
+        // The bird squad's lanes: a rush of wings; its V: a swoop and a cry.
+        lanes() { A.noise(0.9, { volume: 0.09, attack: 0.15, filter: { type: 'bandpass', freq: 1800, to: 900 } }); for (let i = 0; i < 6; i++) later(i * 60, () => A.tone(2600 + Math.random() * 900, 0.06, { type: 'sine', volume: 0.025 })); },
+        vee() { whoosh(0.08, 600, 2400, 0.4); A.tone(1800, 0.18, { type: 'triangle', slideTo: 2600, volume: 0.04 }); },
         // The mech snowman's grid barrage: a cannon thump and a clank; its sweeping
         // column: a rising mechanical whirr.
         grid() { kick(70, 0.14, 0.25); A.tone(320, 0.14, { type: 'square', slideTo: 160, volume: 0.04 }); A.noise(0.18, { volume: 0.05, filter: { type: 'bandpass', freq: 900 } }); },

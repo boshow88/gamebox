@@ -1157,6 +1157,13 @@ the **final night**. Each night keeps its own starting points.
   dragon, phoenix and ice queen he calls up, made stronger, and last **Mad Santa No. 2**,
   with a heart between fights.
 
+Over the countryside the **bird squad** comes first: an owl leading two cardinals and
+two geese, its weak points on each bird. It sends **lanes of little birds** stacked to
+fill the sky, each lane with one opening and sliding the other way from the next (be in
+the opening at your height when it arrives, or move to another lane's), and **V
+formations** whose point comes at you, arms spreading back (move past the point, not
+across an arm).
+
 High over the forest village a little winged **gingerbread man** in a Santa hat hops
 about, sending little gingerbread men weaving towards you; gumdrops that burst early
 into a tight ring of candies whose edge passes right where you are (fly into the ring

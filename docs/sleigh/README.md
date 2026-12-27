@@ -298,7 +298,7 @@ boss; the last (`final`) has no districts, only its fights, each in its arena:
 A boss still being built has another standing in for it under its name ("(in the
 works)" beside it), and only a `preview` run meets it (administrators and VIPs:
 `insider` on the page); anyone else's route skips it (`routeOf`). The first night is
-all built; the second night's bird squad, Yule Cat, mech soldiers and mech birds, the whole third
+all built; the second night's Yule Cat, mech soldiers and mech birds, the whole third
 night and the final night are stand-ins for now; the canyon, palace and North Pole are
 open snow until built. Later nights' bosses take longer to beat: the second's 1.2
 times the health of the first night's boss in the same place, the third's 1.4 times.
@@ -368,6 +368,23 @@ hazards, flying a straight slant. On both bars it meets the second night's stand
 with room to spare; its second bar presses hardest of the night. On the first night it
 crosses the far sky partway through the countryside (`CAMEO` in `game.js`), a glimpse
 of what is to come.
+
+The bird squad (`birds`), first on the second night, fights over the countryside, its
+own birds still about: an owl leading, two cardinals and two geese on its wings
+(`SQUAD`), the country's own birds grown big, in formation and each bobbing and flapping
+on its own; its weak points are the owl's face, the cardinals' breasts and the geese's
+heads. In turn, never the same twice running, with calm spells between (`SQUAD_CALM`):
+lanes of little birds (`flock`, boxes drawn as a packed flock of the country's colours)
+stacked `LANES` high and touching so they fill the band, each with one opening
+`LANE_HOLE` across, sliding across at `LANE_SLIDE` (each lane the other way from the one
+under it) as they close at `LANE_CLOSING`, the openings ending up anywhere in the band,
+so the way through is into the opening at your height or up or down to another's (two
+waves once hurt, `LANE_AGAIN` apart, with narrower openings sliding faster); and V
+formations (`squadbird`, drawn as owl, cardinals and geese), `V_BIRDS` each, the point at
+where the sleigh is as each leaves and the arms spreading back from it any of the four
+ways, `V_SPACING` apart and arriving one after another, so the way out is past the point
+rather than across an arm (two, three once hurt, `V_EVERY` apart). It meets the second
+night's standard.
 
 The gingerbread man, high over the forest village's houses (his feet well clear of
 the rooftops), is drawn chibi, about 8.5 tall: a big round head on a small body with
