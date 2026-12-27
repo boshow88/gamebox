@@ -201,8 +201,8 @@
             invite: zh ? '來玩 GameBox，一堆免費小遊戲，打開網頁就能玩：' : 'Come and play GameBox: free little games, right in the browser:',
             call: zh ? '免費，打開網頁就能玩' : 'Free, right in your browser' };
         slides.push({ id: 'share', kicker: zh ? '拿去跟朋友炫耀' : 'Go on, show it off', title: '', lines: [], note: zh ? '也歡迎把整個網站推薦給朋友，一起浪費時間。' : 'Feel free to recommend the whole site too. Time is best wasted together.',
-            fine: zh ? '以上都是你的帳號自己招的。這份回顧只有你看得到，除非你拿去炫耀。笑話是 AI 事先寫好的，不好笑請找它算帳。'
-                : 'Your own account confessed to all of this. Only you can see this recap, unless you show it off. An AI wrote the jokes in advance, so take complaints to the AI.' });
+            fine: zh ? '這些數字都是你自己玩出來的，賴不掉。這份回顧只有你看得到，除非你拿去炫耀。笑話是 AI 事先寫好的，不好笑請找它算帳。'
+                : 'These numbers are all your own doing. Only you can see this recap, unless you show it off. An AI wrote the jokes in advance, so take complaints to the AI.' });
         return { facts: f, slides: zh ? tidy(slides) : slides, card: zh ? tidy(card) : card };
     }
     return { tell: tell, facts: facts, gameName: gameName, ZH_NAMES: ZH_NAMES, TITLES: TITLES, OPENED: OPENED };
