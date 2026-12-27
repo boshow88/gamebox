@@ -127,13 +127,16 @@
         .release .note:empty { display: none; }
         .badge.off { border-color: var(--border-color); background: var(--bg-hover); color: var(--text-secondary); }
         .recap-view { display: grid; grid-template-columns: 250px minmax(0, 1fr); align-items: start; gap: var(--space-lg); }
-        .recap-list ul { max-height: 760px; overflow-y: auto; list-style: none; scrollbar-width: thin; scrollbar-color: var(--border-color) transparent; }
-        .recap-group { padding: var(--space-md) 12px 6px; color: var(--text-muted); font-size: .76rem; font-weight: 600; }
-        .recap-group:first-child { padding-top: 0; }
-        .recap-pick { width: 100%; padding: 9px 12px; border: 0; border-radius: var(--radius-md); background: none; color: var(--text-primary); font-size: .92rem; font-weight: 600; text-align: left; overflow-wrap: anywhere; }
+        /* Each kind of sample in its own box; its heading stays in view while the list scrolls. */
+        #recap-samples { display: grid; gap: var(--space-md); max-height: 760px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border-color) transparent; }
+        .recap-group { border: 1px solid var(--border-color); border-radius: var(--radius-md); }
+        .recap-group h3 { position: sticky; top: 0; z-index: 1; padding: 10px 12px; border-bottom: 1px solid var(--border-color); border-radius: var(--radius-md) var(--radius-md) 0 0; background: var(--bg-hover); color: var(--text-primary); font-size: 1rem; font-weight: 700; line-height: 1.4; }
+        .recap-group ul { padding: 6px; list-style: none; }
+        .recap-group .note { padding: 6px; }
+        .recap-pick { width: 100%; padding: 9px 12px; border: 0; border-radius: var(--radius-md); background: none; color: var(--text-secondary); font-size: .88rem; font-weight: 500; text-align: left; overflow-wrap: anywhere; }
         .recap-pick small { display: block; color: var(--text-muted); font-size: .76rem; font-weight: 400; }
         .recap-pick:hover { background: var(--bg-hover); }
-        .recap-pick[aria-current="true"] { background: var(--bg-hover); box-shadow: inset 3px 0 0 var(--accent); }
+        .recap-pick[aria-current="true"] { background: var(--bg-hover); color: var(--text-primary); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
         .recap-pick:focus-visible, .recap-thumb button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
         .recap-detail h3 { font-size: 1.1rem; outline: none; }
         .recap-detail .note { margin: 2px 0 var(--space-md); }
@@ -178,7 +181,7 @@
             .release .catalog-select, .release .account-btn { width: 100%; min-height: 44px; font-size: 1rem; }
             .recap-view { grid-template-columns: minmax(0, 1fr); }
             .recap-view.is-open .recap-list { display: none; }
-            .recap-list ul { max-height: none; }
+            #recap-samples { max-height: none; }
             .recap-pick { min-height: 52px; }
             #recap-all { display: inline-flex; min-height: 40px; margin-bottom: var(--space-md); }
             .recap-slides { --wide: 146; justify-content: center; }
@@ -342,7 +345,7 @@
                 </details>
                 <div class="recap-view" id="recap-view">
                     <div class="recap-list">
-                        <ul id="recap-samples"></ul>
+                        <div id="recap-samples"></div>
                     </div>
                     <div class="recap-detail" id="recap-detail" hidden>
                         <button type="button" class="header-action" id="recap-all" data-text="recapAll">‹ 所有範例</button>
@@ -981,17 +984,19 @@
             const rows = groups.flatMap(([, list]) => list);
             // Until one is picked, the first shows; it changes once the statistics arrive.
             if (!recapView.picked || !rows.some(row => row.id === recapView.id)) recapView.id = wide.matches ? rows[0].id : null;
-            byId('recap-samples').replaceChildren(...groups.flatMap(([key, list]) => {
-                const heading = document.createElement('li');
-                heading.className = 'recap-group';
+            byId('recap-samples').replaceChildren(...groups.map(([key, list]) => {
+                const group = document.createElement('section'), heading = document.createElement('h3'), items = document.createElement('ul');
+                group.className = 'recap-group';
+                group.append(heading, items);
                 heading.textContent = t(key);
                 if (!list.length) {
                     const none = document.createElement('li');
                     none.className = 'note';
                     none.textContent = messages.members || (loaded.members ? t('recapNobody') : '');
-                    return [heading, none];
+                    items.append(none);
+                    return group;
                 }
-                return [heading, ...list.map(row => {
+                items.append(...list.map(row => {
                     const item = document.createElement('li'), button = document.createElement('button'), small = document.createElement('small');
                     button.type = 'button';
                     button.className = 'recap-pick';
@@ -1007,7 +1012,8 @@
                     });
                     item.append(button);
                     return item;
-                })];
+                }));
+                return group;
             }));
             const row = rows.find(item => item.id === recapView.id), words = row?.id === WORDS;
             byId('recap-view').classList.toggle('is-open', !!row);
