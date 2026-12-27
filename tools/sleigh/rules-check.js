@@ -1327,6 +1327,12 @@ function setUp(seed, minZ = 60) {
     assert(run.night === 2 && last2.boss === 'icebird' && last2.arena === 'canyon' && last2.first && last2.hp, 'The second night ends on the phoenix, with two bars, in its own arena');
     S.jumpToFight(run, run.route.length - 1);
     assert(run.arena === 'canyon' && S.band(run)[0] === C.Y_MIN + S.arenas.canyon.lift, 'A start at it starts in its arena');
+    {
+        const canyon = S.create(12, 2);
+        S.jumpToFight(canyon, canyon.route.length - 1);
+        for (let i = 0; i < 60 * 4; i++) { S.step(canyon, DT, { aim: { x: 0, y: 20 } }); canyon.invuln = 9; }
+        assert(canyon.arena === 'canyon' && !canyon.buildings.length && !canyon.pillars.length && !canyon.decor.length, 'Its canyon is walled in by its cliffs alone, nothing standing on its floor');
+    }
     stepUntil(run, () => ({ aim: { x: Math.sin(run.time * 1.3) * 12, y: S.band(run)[0] + 9 + Math.cos(run.time) * 5 } }), () => {
         const b = run.boss;
         if (!b) { if (run.hazards.length || run.mend) early = true; return false; }

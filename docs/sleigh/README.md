@@ -299,7 +299,7 @@ A boss still being built has another standing in for it under its name ("(in the
 works)" beside it), and only a `preview` run meets it (administrators and VIPs:
 `insider` on the page); anyone else's route skips it (`routeOf`). The first and second
 nights are all built; the whole third night and the final night are stand-ins for now;
-the canyon, palace and North Pole are open snow until built. Later nights' bosses take longer to beat: the second's 1.2
+the palace and North Pole are open snow until built. Later nights' bosses take longer to beat: the second's 1.2
 times the health of the first night's boss in the same place, the third's 1.4 times.
 
 Open ground keeps its district's look at a distance (`placeScenery`): its houses, the
@@ -317,7 +317,14 @@ dawn's reflection scattered over it in glints and patches of all lengths, warmes
 thickest in one broad stretch (never a line, which looked like a road), drifts of
 snow, cracks that wander and branch, bubbles frozen in it, and at either side a low,
 lumpy bank of snow with dry reeds at its foot; beyond, a thick pine wood of all sizes,
-a few tall ones standing out (`arenaChunk`).
+a few tall ones standing out (`arenaChunk`). The ice crystal canyon (`canyonTile`, in
+three variants taken in turn) is a floor of packed snow with a frozen stream glinting
+down its middle, walled in from `CANYON_IN` out on both sides by cliffs of tall
+hexagonal ice columns with pointed tips (a few glowing cyan), in rows rising behind one
+another; a frozen waterfall or two spills down each face (bulging sheets of pale ice,
+icicles along the lip, a heap of ice at the foot) and clusters of glowing crystals stand
+at the cliffs' feet. Nothing grows in it (`arenaChunk` places nothing); the cliffs are
+only drawn, well outside the band.
 
 Each night's look (`MOODS` in `game.js`): the first is clear, darkest at dusk and
 brightening toward dawn; the second a blizzard (a grey sky, the stars and moon

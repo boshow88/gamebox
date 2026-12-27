@@ -1198,7 +1198,8 @@ moment (move off your line just before they arrive), a few of them while a lane 
 coming. Hurt, two waves of lanes come with narrower, quicker openings, and the salvos
 grow.
 
-Last on night two comes the **Frost Phoenix**, with two bars of health.
+Last on night two comes the **Frost Phoenix**, with two bars of health, in the **ice
+crystal canyon** between towering cliffs of ice columns and frozen waterfalls.
 Nothing it throws is aimed at you — each move covers the whole sky and leaves a way
 through that you have to read: bursts of **frost-fire rings** that sweep outward from
 around it, all sharing one gap (marked by two bright beads; fly into the wedge out

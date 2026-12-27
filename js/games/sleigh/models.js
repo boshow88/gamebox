@@ -588,6 +588,49 @@
         });
         return m;
     }
+    // A stretch `len` long of the ice crystal canyon (the phoenix's arena), made to tile end
+    // to end, in a few variants (`seed`): a floor of packed snow with a frozen stream down
+    // its middle, glinting; either side, from CANYON_IN out, a cliff of tall hexagonal ice
+    // columns with pointed tips in rows rising behind one another, a frozen waterfall or
+    // two spilling down its face (bulging sheets of pale ice, icicles along the lip, a heap
+    // of ice at the foot), and clusters of glowing crystals at the cliffs' feet.
+    const CANYON_IN = 35;
+    function canyonTile(len, seed) {
+        const m = new Mesh(), rand = seeded(seed), up = [0, 1, 0], flat = (x0, z0, x1, z1, y, c, e) => m.quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], c, e, 0, up);
+        const snow = ['#e2ebf4', '#dae6f0', '#ebf2f9'], stream = ['#a7cde3', '#b4d6e9', '#9cc5dd'], nx = 14, nz = 6;
+        for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+            const x0 = -CANYON_IN + 2 * CANYON_IN * i / nx, z0 = len * j / nz, mid = Math.abs(x0 + CANYON_IN / nx) < 6 + 2 * Math.sin(j * 1.3 + seed);
+            flat(x0, z0, x0 + 2 * CANYON_IN / nx, z0 + len / nz, 0.02, (mid ? stream : snow)[Math.floor(rand() * 3)], mid ? 0.24 : 0.18);
+        }
+        for (let k = 0; k < 12; k++) {
+            const x = (rand() - 0.5) * 9, z = rand() * len, r = 0.2 + rand() * 0.6;
+            m.quad([x - r, 0.03, z], [x, 0.03, z - r * 3], [x + r, 0.03, z], [x, 0.03, z + r * 3], '#e8f8ff', 0.6, 0, up);
+        }
+        const blues = ['#9cc3dc', '#b4d5ea', '#88b2cf', '#c6e2f2'], tips = ['#dff2fc', '#cde9f7'];
+        [-1, 1].forEach(s => {
+            for (let row = 0; row < 3; row++) {
+                for (let z = rand() * 2; z < len; z += 3 + rand() * 2.6) {
+                    const r = 2.4 + rand() * 2.2 + row * 1.2, x = s * (CANYON_IN + 1 + row * 7 + rand() * 3), h = 16 + row * 15 + rand() * (12 + row * 10), tip = r * (1 + rand() * 0.9), glow = rand() < 0.12;
+                    m.cone(x, -1, z, r, h, 6, glow ? '#8fe3f7' : blues[Math.floor(rand() * blues.length)], glow ? 0.55 : 0.2 + 0.04 * row, r).cone(x, h, z, r, h + tip, 6, glow ? '#c9f6ff' : tips[Math.floor(rand() * 2)], glow ? 0.7 : 0.3);
+                }
+            }
+            for (let k = 0, n = 1 + (rand() < 0.5 ? 1 : 0); k < n; k++) {
+                const z = 8 + rand() * (len - 16), top = 26 + rand() * 18, w = 4 + rand() * 4, x = s * (CANYON_IN - 0.4), slabs = 6;
+                for (let i = 0; i < slabs; i++) {
+                    const za = z - w / 2 + w * i / slabs, zb = za + w / slabs, out = -s * (0.4 + rand() * 1.1);
+                    m.quad([x, 0, za], [x, 0, zb], [x + out * 0.4, top, zb], [x + out * 0.4, top, za], i % 2 ? '#d6f0fc' : '#e8f8ff', 0.55, 0, [-s, 0, 0]);
+                    m.quad([x + out, top * 0.45, za + 0.1], [x + out, top * 0.45, zb - 0.1], [x + out * 0.5, top * 0.9, zb - 0.1], [x + out * 0.5, top * 0.9, za + 0.1], '#f2fbff', 0.6, 0, [-s, 0.2, 0]);
+                    m.cone(x - s * 0.5, top + 0.3, (za + zb) / 2, 0.35, top - 1.5 - rand() * 2.5, 5, '#f2fbff', 0.6);
+                }
+                m.blob(x - s * 1.5, 0.6, z, 2.4, 1.4, w * 0.6, '#e2f4fc', 0.4, 0.7, 10, 6);
+            }
+            for (let k = 0; k < 7; k++) {
+                const z = rand() * len, x = s * (CANYON_IN - 1.5 - rand() * 3);
+                for (let c = 0; c < 3 + Math.floor(rand() * 3); c++) m.shard([x + (rand() - 0.5) * 2, 0, z + (rand() - 0.5) * 2], 1.6 + rand() * 3.4, 0.35 + rand() * 0.4, (rand() - 0.5) * 1.2, c % 2 ? '#bff6ff' : '#9fe8ff', 0.75);
+            }
+        });
+        return m;
+    }
     // A lane of the bird squad's little birds (a box `hx` × `hy`, `hz` deep): round little
     // birds of the country's colours packed in loose rows, wings out, so it reads as a
     // flock rather than a wall; seeded so each lane differs. `tin`: the mech birds' clockwork
@@ -1262,7 +1305,7 @@
         birds: () => Object.fromEntries(Object.entries(BIRDS).map(([k, b]) => [k, { base: b.base, body: b.body(), wing: b.wing() }])),
         plane, jet, balloon, blimp, snowball, coal, icicle, wisp, beam, ring, twister, slash, personBody, personArm, PERSON_SHOULDER, ledge, heart, stack, soldier: () => nutcracker(new Mesh(), 0, false),
         blocks: () => TOYS.map(toyBlock), aimedBlock,
-        ironball, lakeTile, flock, yarnBalls: () => YARN.map(yarnBall), giantPine, piston, hatch, cork, windKey, rocketPack, birdRocket,
+        ironball, lakeTile, canyonTile, flock, yarnBalls: () => YARN.map(yarnBall), giantPine, piston, hatch, cork, windKey, rocketPack, birdRocket,
         bosses: () => ({ snowman: snowmanBoss(), mechSnowman: mechSnowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss(), icebird: iceBird(), gingerbread: gingerBoss(), yuleCat: yuleCat(), mechSoldiers: mechSoldiersBoss() }),
         dragonWing, birdWing, iceFeather, iceCrystal, flameRing, curtain, CURTAIN_STEP, sheet, cuteWing, gingerling, candyCane, gumdrops: () => SWEETS.map(gumdrop), candies: () => SWEETS.map(candy), weakPoint, SNOW,
         debris: { birds: ['#ff8f2a', '#ffe2b0', '#ff3b3b', '#3d9bff', '#1fd1c1'], snowman: ['#f4f7fc', '#e1e8f2', '#1d1d1d', '#ff8a2f', '#d8343c'], mechSnowman: ['#edf2f8', '#c8f6ff', '#9aa6b4', '#ff8a2f', '#d8343c'], nutcracker: ['#d83a3a', '#f2ede0', '#e3be6a', '#1a1a1e'],
