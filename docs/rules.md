@@ -1180,6 +1180,24 @@ claws**: parallel scratches near you at a slant, then another at a different sla
 between them or out to the side). Hurt, it pounces twice running, sends more yarn,
 pushes pines from both sides and swipes once more.
 
+The **mech soldier squad** is the nutcracker captain and two of his men, rebuilt with
+hydraulics; its weak points are the captain's face, his popgun's red sight and his
+men's chests. Its **ranks** march at you right across the sky, each soldier on a
+piston: all are pushed up out of reach except a few sunk into the snow, and the way is
+over those — but as a rank comes, its pistons move the low stretch along, so follow it.
+In between, its **popguns** take aim: red corners close in on you and the spots around
+you, then corks fly at exactly those spots (move off them). Hurt, the low stretch gets
+narrower and the volleys bigger.
+
+The **mech bird squad** is the bird squad wound up — keys turning on the owl's and
+cardinals' heads, rockets on the geese's backs — with the same weak points. Its
+**clockwork lanes** of tin birds fill the sky like the bird squad's, but each opening
+moves in jumps, tick by tick (watch where it will be when the lane reaches you), and
+the geese fire **bird-rockets** that steer after you before flying straight in the last
+moment (move off your line just before they arrive), a few of them while a lane is
+coming. Hurt, two waves of lanes come with narrower, quicker openings, and the salvos
+grow.
+
 Last on night two comes the **Frost Phoenix**, with two bars of health.
 Nothing it throws is aimed at you — each move covers the whole sky and leaves a way
 through that you have to read: bursts of **frost-fire rings** that sweep outward from

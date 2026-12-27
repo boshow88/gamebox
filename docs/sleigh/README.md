@@ -297,10 +297,9 @@ boss; the last (`final`) has no districts, only its fights, each in its arena:
 
 A boss still being built has another standing in for it under its name ("(in the
 works)" beside it), and only a `preview` run meets it (administrators and VIPs:
-`insider` on the page); anyone else's route skips it (`routeOf`). The first night is
-all built; the second night's mech soldiers and mech birds, the whole third
-night and the final night are stand-ins for now; the canyon, palace and North Pole are
-open snow until built. Later nights' bosses take longer to beat: the second's 1.2
+`insider` on the page); anyone else's route skips it (`routeOf`). The first and second
+nights are all built; the whole third night and the final night are stand-ins for now;
+the canyon, palace and North Pole are open snow until built. Later nights' bosses take longer to beat: the second's 1.2
 times the health of the first night's boss in the same place, the third's 1.4 times.
 
 Open ground keeps its district's look at a distance (`placeScenery`): its houses, the
@@ -334,7 +333,7 @@ the casual and sloppy dodgers together) and hit a sleigh that never moves, parke
 anywhere, at least `STILL_FLOOR` (14) times a minute, as every first-night boss does,
 so standing still is never the answer (`STRONG` in the check; `--night2` prints the
 whole route against both, stand-ins included). The Frost Phoenix (on both its bars),
-the bird squad, the gingerbread man and the Yule Cat meet it.
+and every other boss of the night meet it.
 
 The Frost Phoenix (`icebird`) hovers high and sways, drawn and hitting at
 `BIRD_SCALE`: wings spread wide facing forward, a crest of three long plumes and a fan
@@ -413,6 +412,46 @@ at `CLAW_CLOSING`; `CLAW_SWIPES` swipes `CLAW_AGAIN` apart at well different sla
 once hurt), drawn as white scratches with a pink glow. The claws hit most, then the
 pounce and the yarn. It meets the second night's standard, pressing about as hard as
 the bird squad and the gingerbread man.
+
+The mech soldier squad (`mechSoldiers`), fourth on the second night, on open ground
+with the city at a distance: the nutcracker captain built anew (`mechSoldiersBoss` in
+`models.js`), his look kept but for what drives the attacks: chrome piston bands round
+his legs, a popgun with a red laser sight in his right hand, a toy remote with an
+antenna in his left; two of his men stand at his sides (`MS_FLANK`). Its weak points
+are the captain's face and his popgun's sight, and his two men's chests. Ranks march
+every `RANK_EVERY` or so: soldiers each on a piston (`mechsoldier`, boxes from the
+ground to their `top`, drawn as the regiment's soldier standing on a banded steel
+piston, or sunk into its hatch in the snow), `SOLDIER_STEP` apart right across the
+route, closing at `PISTON_CLOSING`, all pushed up above the band but for `PISTON_DIP`
+side by side (fewer once hurt) sunk to stand only `DIP_TOP` above its floor, the way
+over them, near where the last rank's was. As a rank comes its pistons move the low ones
+`PISTON_SHIFT` soldiers along (a `rise` hazard: its top moves by how near it is, done
+`PISTON_DONE` short of the sleigh, starting `PISTON_SPAN` before that), so the way
+follows them. Between them, with calm spells (`MS_CALM`), popgun volleys: red corners
+close in on `CORKS` spots (more once hurt), one on the sleigh and the rest within
+`CORK_SPREAD` of it and `CORK_APART` apart, and `CORK_WARN` later a cork of `CORK_R`
+fires at each at `CORK_CLOSING` (`corks`, an `aim` event with `laser`). The corks and
+the ranks hit about as often. It meets the second night's standard, a little harder
+than the Yule Cat.
+
+The mech bird squad (`mechBirds`), fifth on the second night, on open ground with
+downtown at a distance: the bird squad wound up, flying and drawn as it is (its weak
+points too), but for what drives the attacks: a brass key turning on top of the owl's
+and the cardinals' heads, a pair of little rockets on each goose's back. In turn, with
+calm spells between (`MB_CALM`): clockwork lanes of tin birds (`flock` with `tin`,
+drawn in tin and brass), stacked `LANES` high and touching like the squad's, each with
+one opening `CLOCK_HOLE` across that jumps `CLOCK_STEP` along every `CLOCK_EVERY` (a
+`tick` hazard: `x0` plus `step` for every `every` of its `clock`), each lane the other
+way from the one under it, timed so a lane reaches the sleigh halfway between two
+ticks with its opening inside the band, closing at `CLOCK_CLOSING` (two waves once
+hurt, `LANE_AGAIN` apart, narrower and ticking quicker); and a salvo of the geese's
+bird-rockets (`rocket`, `ROCKETS`, more once hurt, `ROCKET_EVERY` apart, from each
+goose in turn; tin bodies with a silver nose and a beak), each steering after the
+sleigh at up to `ROCKET_LAT` until `ROCKET_COMMIT` short of it and then flying
+straight, closing at `ROCKET_CLOSING`, as the dragon's wisps do. The geese also see
+each wave of lanes in with `ESCORT` rockets, `ESCORT_AFTER` it, so the way through a
+lane has to be held while dodging. The rockets hit most. It meets the second night's
+standard, the hardest of the night's district bosses, short of the phoenix.
 
 The gingerbread man, high over the forest village's houses (his feet well clear of
 the rooftops), is drawn chibi, about 8.5 tall: a big round head on a small body with

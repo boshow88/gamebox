@@ -394,8 +394,8 @@
 
     // The second night's Yule Cat, a huge black cat bounding along the town's rooftops (a
     // hop CAT_HOP long and CAT_JUMP high, rising and falling with the roofs under it at
-    // CAT_SETTLE, landing hard enough to knock the pines near it over). In turn, never the same twice running, with calm spells between (CAT_CALM):
-    // a pounce (a warning as it crouches and eyes where the sleigh is, then a leap back
+    // CAT_SETTLE, landing hard enough to knock the pines near it over). In turn, never
+    // the same twice running, with calm spells between (CAT_CALM): a pounce (a warning as it crouches and eyes where the sleigh is, then a leap back
     // along the route at POUNCE_SPEED in an arc POUNCE_ARC high, straight at where the
     // sleigh was, its body CAT_HALF either way of CAT_MID above its feet; twice running
     // once hurt); yarn balls (YARNS, more once hurt), YARN_R across, bouncing off the
@@ -404,8 +404,8 @@
     // about its foot as it comes to lie anywhere from TREE_LIE across, TREE_LEN long and
     // TREE_W thick, so the way past is above its line or beyond its tip; or a swipe of
     // its claws, CLAW_LINES parallel scratches CLAW_GAP apart at any slant, the middle one
-    // within CLAW_NEAR of the sleigh, closing at CLAW_CLOSING (once hurt, a second swipe
-    // CLAW_AGAIN after it at another slant).
+    // within CLAW_NEAR of the sleigh, closing at CLAW_CLOSING, CLAW_SWIPES of them (more
+    // once hurt) CLAW_AGAIN apart at well different slants.
     var CAT_DIST = 52, CAT_CALM = [1.3, 0.95], CAT_HOP = 1.6, CAT_JUMP = 4.5, CAT_MID = 9, CAT_HALF = [3.8, 4.4], CAT_BODY = [-8, 7], CAT_SETTLE = 5;
     var POUNCE_SPEED = 60, POUNCE_ARC = 4, POUNCE_WARN = 0.9;
     var YARNS = [6, 8], YARN_R = 3, YARN_CLOSING = 21, YARN_SPEED = [[7, 12], [11, 16]], YARN_GAP = 3;
@@ -438,7 +438,101 @@
             fall: { px: px, py: py, from: from, to: to, done: TREE_DONE, span: z - run.z - TREE_DONE - 6 }, side: side });
         events.push({ type: 'throw', what: 'tree' });
     }
+    // The second night's mech bird squad: the bird squad wound up, its look kept but for
+    // what drives the attacks. In turn, with calm spells between (MB_CALM): clockwork lanes
+    // of tin birds (`flock`, `tin`), stacked LANES high and touching like the squad's, each
+    // with one opening CLOCK_HOLE across that ticks along by CLOCK_STEP every CLOCK_EVERY
+    // (a `clock`: each lane the other way from the one under it; timed so the lane reaches
+    // the sleigh halfway between ticks, its opening then anywhere in the band) as they
+    // close at CLOCK_CLOSING (two waves once hurt, LANE_AGAIN apart, the openings narrower
+    // and ticking quicker); or a salvo of the geese's rockets (`rocket`, ROCKETS, more once
+    // hurt, ROCKET_EVERY apart), each steering after the sleigh at up to ROCKET_LAT until
+    // ROCKET_COMMIT short of it, then flying straight, closing at ROCKET_CLOSING. The geese
+    // also see each wave of lanes in with ESCORT rockets, ESCORT_AFTER it.
+    var MB_CALM = [1.3, 0.95], CLOCK_HOLE = [7, 6], CLOCK_STEP = [3.8, 4.2], CLOCK_EVERY = [0.55, 0.45], CLOCK_CLOSING = 16;
+    var ROCKETS = [4, 6], ROCKET_R = 0.9, ROCKET_EVERY = 0.32, ROCKET_LAT = 8, ROCKET_TURN = 12, ROCKET_COMMIT = 13, ROCKET_CLOSING = 24, ESCORT = [2, 3], ESCORT_AFTER = 1;
+    function clockLanes(b, run, events) {
+        var hurt = b.hp <= b.max / 2, h = (hi(run) - lo(run)) / LANES, t = (b.z - 6 - run.z) / CLOCK_CLOSING, dir = b.rng() < 0.5 ? -1 : 1, id = Math.floor(b.rng() * 1e9);
+        var step = CLOCK_STEP[hurt ? 1 : 0], every = CLOCK_EVERY[hurt ? 1 : 0], hole = CLOCK_HOLE[hurt ? 1 : 0];
+        var clock = ((every / 2 - t) % every + every) % every, ticks = Math.floor((clock + t) / every), far = X_MAX + step * ticks + 12;
+        for (var k = 0; k < LANES; k++, dir = -dir) {
+            var end = range(b.rng, -X_MAX + hole / 2, X_MAX - hole / 2), at = end - dir * step * ticks, y = lo(run) + h * (k + 0.5);
+            [[-far, at - hole / 2], [at + hole / 2, far]].forEach(function (p) {
+                var x = (p[0] + p[1]) / 2;
+                run.hazards.push({ kind: 'flock', tin: true, shape: 'box', x: x, y: y, z: b.z - 6, vz: run.speed - CLOCK_CLOSING, hx: (p[1] - p[0]) / 2, hy: h / 2 + 0.02, hz: 1.2,
+                    clock: clock, tick: { x0: x, step: dir * step, every: every }, lane: k, wave: id, holeAt: end, seed: Math.floor(b.rng() * 1e6) });
+            });
+        }
+        events.push({ type: 'throw', what: 'clock' });
+    }
+    function rocket(b, run, events, side) {
+        var g = SQUAD[side < 0 ? 3 : 4][1];
+        run.hazards.push({ kind: 'rocket', shape: 'sphere', x: b.x + g[0], y: b.y + g[1], z: b.z + g[2] - 2, vz: run.speed - ROCKET_CLOSING, r: ROCKET_R,
+            homing: true, vx: 0, vy: 0, lat: ROCKET_LAT, turn: ROCKET_TURN, commit: ROCKET_COMMIT, aimed: true });
+        events.push({ type: 'throw', what: 'rocket' });
+    }
+    // The second night's mech soldier squad: the nutcracker captain and two of his men,
+    // built anew with hydraulics. Ranks march every RANK_EVERY or so: soldiers each on a
+    // piston, SOLDIER_STEP apart right across the route (`mechsoldier`, boxes from the
+    // ground to their tops, closing at PISTON_CLOSING), all pushed up above the band but
+    // for PISTON_DIP of them (fewer once hurt) sunk into the snow to stand only DIP_TOP
+    // above its floor, the way over them, near where the last rank's was; as a rank comes,
+    // its pistons move the low ones PISTON_SHIFT soldiers along (a `rise`: each top moving
+    // by how near it is, done PISTON_DONE short of the sleigh, starting PISTON_SPAN before
+    // that), so the way follows them. Between them, with calm spells (MS_CALM), volleys
+    // from their popguns: red laser dots fixed on the sleigh and about it (CORKS, more once
+    // hurt, within CORK_SPREAD and CORK_APART apart), CORK_WARN later corks of CORK_R fire
+    // at each at CORK_CLOSING.
+    var MS_DIST = 55, MS_CALM = [1.8, 1.35], PISTON_CLOSING = 15, PISTON_DIP = [3, 2], DIP_TOP = [2, 5], PISTON_SHIFT = [2, 4], PISTON_DONE = 22, PISTON_SPAN = 10, RANK_EVERY = [2.5, 1.95];
+    var CORKS = [9, 12], CORK_R = 0.75, CORK_SPREAD = 5.5, CORK_APART = 2, CORK_WARN = 0.75, CORK_CLOSING = 40;
+    var MS_FLANK = 6.5;
+    function pistonRank(b, run, z, around, hurt) {
+        var xs = [], n = PISTON_DIP[hurt ? 1 : 0], top = hi(run) + 2, low = lo(run) + range(b.rng, DIP_TOP[0], DIP_TOP[1]);
+        for (var x = -X_MAX - 3; x <= X_MAX + 3; x += SOLDIER_STEP) xs.push(x);
+        var inside = xs.map(function (x, i) { return i; }).filter(function (i) { return Math.abs(xs[i]) <= X_MAX - 3 && Math.abs(xs[i + n - 1]) <= X_MAX - 3; });
+        var near = inside.filter(function (i) { return around === null || Math.abs(xs[i] - around) <= 10; });
+        var from = (near.length ? near : inside)[Math.floor(b.rng() * (near.length ? near : inside).length)];
+        var to, tries = 0;
+        do { to = from + (b.rng() < 0.5 ? -1 : 1) * Math.round(range(b.rng, PISTON_SHIFT[0], PISTON_SHIFT[1])); } while (inside.indexOf(to) < 0 && ++tries < 20);
+        if (inside.indexOf(to) < 0) to = from;
+        var span = PISTON_SPAN, done = PISTON_DONE;
+        xs.forEach(function (x, i) {
+            var a = i >= from && i < from + n ? low : top, c = i >= to && i < to + n ? low : top;
+            run.hazards.push({ kind: 'mechsoldier', shape: 'box', x: x, y: a / 2, z: z, vz: run.speed - PISTON_CLOSING, hx: 1.3, hy: a / 2, hz: 1, top: a,
+                rise: { from: a, to: c, done: done, span: span }, seed: i * 7 + Math.floor(z) });
+        });
+        return xs[to] + (n - 1) * SOLDIER_STEP / 2;
+    }
     var KINDS = {
+        // The second night's mech soldier squad (see MS_DIST .. MS_FLANK); its weak points
+        // are the captain's face and his popgun's sight, and his two men's chests.
+        mechSoldiers: {
+            hp: 24, dist: MS_DIST,
+            weak: [[0, 15.5, -1.2], [2.4, 12.4, -5.6], [-MS_FLANK, 8.6, -1], [MS_FLANK, 8.6, -1]],
+            step: function (b, run, dt, events) {
+                var hurt = b.hp <= b.max / 2;
+                if (b.corks && b.time >= b.corks.fire) {
+                    b.corks.spots.forEach(function (s, i) {
+                        run.hazards.push({ kind: 'cork', shape: 'sphere', x: s.x, y: s.y, z: b.z - 6 - i * 0.4, vz: run.speed - CORK_CLOSING, r: CORK_R, spin: b.rng() * 6, aimed: true });
+                    });
+                    events.push({ type: 'throw', what: 'corks' });
+                    b.corks = null; b.nextAt = b.time + ramp(b, MS_CALM[0], MS_CALM[1]);
+                }
+                if (b.time >= b.attackAt) {
+                    b.rankEnd = pistonRank(b, run, b.z - 6, b.rankEnd === undefined ? clamp(run.x, -X_MAX, X_MAX) : b.rankEnd, hurt);
+                    events.push({ type: 'throw', what: 'pistons' });
+                    b.attackAt = b.time + ramp(b, RANK_EVERY[0], RANK_EVERY[1]) * range(b.rng, 0.8, 1.2);
+                }
+                if (b.corks || b.time < b.nextAt) return;
+                var x0 = clamp(run.x, -X_MAX, X_MAX), y0 = clamp(run.y, lo(run), hi(run)), spots = [{ x: x0, y: y0 }], n = CORKS[hurt ? 1 : 0];
+                for (var tries = 0; spots.length < n && tries < 200; tries++) {
+                    var a = b.rng() * Math.PI * 2, d = Math.sqrt(b.rng()) * CORK_SPREAD, s = { x: clamp(x0 + Math.cos(a) * d, -X_MAX, X_MAX), y: clamp(y0 + Math.sin(a) * d, lo(run), hi(run)) };
+                    if (spots.every(function (p) { return Math.hypot(p.x - s.x, p.y - s.y) >= CORK_APART; })) spots.push(s);
+                }
+                b.corks = { fire: b.time + CORK_WARN, spots: spots };
+                events.push({ type: 'aim', laser: true });
+            },
+        },
         // The second night's Yule Cat (see CAT_DIST .. TREE_DONE); its weak points are its
         // brow, the bell on its collar and its front paws.
         yuleCat: {
@@ -522,6 +616,33 @@
                     var pick = b.last === 'lanes' ? 'vee' : b.last === 'vee' ? 'lanes' : b.rng() < 0.5 ? 'lanes' : 'vee';
                     b.last = pick; b.doing = pick; b.next = b.time + 0.3;
                     b.left = pick === 'lanes' ? (hurt ? 2 : 1) : (hurt ? 3 : 2);
+                }
+            },
+        },
+        // The second night's mech bird squad (see MB_CALM .. ROCKET_CLOSING), flying as the
+        // bird squad does, with its weak points.
+        mechBirds: {
+            hp: 16, dist: SQUAD_DIST,
+            weak: [[0, 0.9, -2.7], [-7, 2.6, 0.2], [7, 2.6, 0.2], [-4.5, -0.4, -2.4], [4.5, -0.4, -2.4]],
+            move: function (b, run, dt) {
+                var k = Math.min(1, 3 * dt);
+                b.x += (8 * Math.sin(b.time * 0.45) - b.x) * (dt ? k : 1);
+                b.y += (lo(run) + 12 + 1.5 * Math.sin(b.time * 1.1) - b.y) * (dt ? k : 1);
+            },
+            step: function (b, run, dt, events) {
+                var hurt = b.hp <= b.max / 2;
+                if (b.escort && b.time >= b.escort.next) {
+                    rocket(b, run, events, b.escort.left % 2 ? 1 : -1);
+                    b.escort = --b.escort.left ? { left: b.escort.left, next: b.time + ROCKET_EVERY } : null;
+                }
+                if (b.doing && b.time >= b.next) {
+                    if (b.doing === 'clock') { clockLanes(b, run, events); b.escort = { left: ESCORT[hurt ? 1 : 0], next: b.time + ESCORT_AFTER }; } else rocket(b, run, events, b.left % 2 ? 1 : -1);
+                    if (--b.left) b.next = b.time + (b.doing === 'clock' ? LANE_AGAIN : ROCKET_EVERY); else { b.doing = null; b.nextAt = b.time + ramp(b, MB_CALM[0], MB_CALM[1]); }
+                }
+                if (!b.doing && b.time >= b.nextAt) {
+                    var pick = b.last === 'clock' ? 'rockets' : b.last === 'rockets' ? 'clock' : b.rng() < 0.5 ? 'clock' : 'rockets';
+                    b.last = pick; b.doing = pick; b.next = b.time + 0.3;
+                    b.left = pick === 'clock' ? (hurt ? 2 : 1) : ROCKETS[hurt ? 1 : 0];
                 }
             },
         },
@@ -986,6 +1107,10 @@
             RINGS: RINGS, RING_EVERY: RING_EVERY, RING_R0: RING_R0, RING_STEP: RING_STEP, RING_W: RING_W, RING_OPEN: RING_OPEN, RING_CLOSING: RING_CLOSING,
             CURTAIN_WAVES: CURTAIN_WAVES, CURTAIN_EVERY: CURTAIN_EVERY, CURTAIN_GAP: CURTAIN_GAP, CURTAIN_DRIFT: CURTAIN_DRIFT, CURTAIN_CLOSING: CURTAIN_CLOSING, CURTAIN_SPAN: CURTAIN_SPAN,
             RAIN_RATE: RAIN_RATE, RAIN_CLOSING: RAIN_CLOSING, CRYSTAL_R: CRYSTAL_R,
+            MB_CALM: MB_CALM, CLOCK_HOLE: CLOCK_HOLE, CLOCK_STEP: CLOCK_STEP, CLOCK_EVERY: CLOCK_EVERY, CLOCK_CLOSING: CLOCK_CLOSING,
+            ROCKETS: ROCKETS, ROCKET_R: ROCKET_R, ROCKET_EVERY: ROCKET_EVERY, ROCKET_LAT: ROCKET_LAT, ROCKET_TURN: ROCKET_TURN, ROCKET_COMMIT: ROCKET_COMMIT, ROCKET_CLOSING: ROCKET_CLOSING, ESCORT: ESCORT, ESCORT_AFTER: ESCORT_AFTER,
+            MS_DIST: MS_DIST, MS_CALM: MS_CALM, PISTON_CLOSING: PISTON_CLOSING, PISTON_DIP: PISTON_DIP, DIP_TOP: DIP_TOP, PISTON_SHIFT: PISTON_SHIFT, PISTON_DONE: PISTON_DONE, PISTON_SPAN: PISTON_SPAN, RANK_EVERY: RANK_EVERY,
+            CORKS: CORKS, CORK_R: CORK_R, CORK_SPREAD: CORK_SPREAD, CORK_APART: CORK_APART, CORK_WARN: CORK_WARN, CORK_CLOSING: CORK_CLOSING, MS_FLANK: MS_FLANK, SOLDIER_STEP: SOLDIER_STEP,
             CAT_DIST: CAT_DIST, CAT_HOP: CAT_HOP, CAT_JUMP: CAT_JUMP, CAT_MID: CAT_MID, CAT_HALF: CAT_HALF, CAT_BODY: CAT_BODY, CAT_SETTLE: CAT_SETTLE, POUNCE_SPEED: POUNCE_SPEED, POUNCE_ARC: POUNCE_ARC, POUNCE_WARN: POUNCE_WARN,
             YARNS: YARNS, YARN_R: YARN_R, YARN_CLOSING: YARN_CLOSING, YARN_SPEED: YARN_SPEED, TREE_LEN: TREE_LEN, TREE_W: TREE_W, TREE_CLOSING: TREE_CLOSING, TREE_LIE: TREE_LIE, TREE_DONE: TREE_DONE,
             YARN_GAP: YARN_GAP, CLAW_LINES: CLAW_LINES, CLAW_GAP: CLAW_GAP, CLAW_W: CLAW_W, CLAW_LEN: CLAW_LEN, CLAW_NEAR: CLAW_NEAR, CLAW_CLOSING: CLAW_CLOSING, CLAW_AGAIN: CLAW_AGAIN, CLAW_SWIPES: CLAW_SWIPES,

@@ -55,8 +55,8 @@
     // Health is a bar of HP. A knock costs DAMAGE by what did it, bigger things more, a
     // typical one a little under a third of the bar (as if it held three and a half);
     // later bosses hit no harder, they are only harder to dodge.
-    var HP = 100, DAMAGE = { tossed: 20, sparrow: 22, crystal: 22, candy: 22, crow: 25, flock: 25, squadbird: 25, yarn: 25, claw: 25, coal: 25, present: 25, feather: 25, gingerling: 25, icicle: 27, wisp: 27, goose: 27, slash: 27, cane: 27, flamering: 27, curtain: 30, gumdrop: 30,
-        owl: 30, block: 30, ironball: 30, fallentree: 33, yuleCat: 35, snowball: 33, stack: 33, rail: 33, soldier: 33, twister: 33, balloon: 33, roof: 33, dragon: 35, plane: 38, blimp: 40, pillar: 40, rival: 40, jet: 43 };
+    var HP = 100, DAMAGE = { tossed: 20, sparrow: 22, crystal: 22, candy: 22, crow: 25, flock: 25, squadbird: 25, yarn: 25, claw: 25, cork: 25, rocket: 25, coal: 25, present: 25, feather: 25, gingerling: 25, icicle: 27, wisp: 27, goose: 27, slash: 27, cane: 27, flamering: 27, curtain: 30, gumdrop: 30,
+        owl: 30, block: 30, ironball: 30, fallentree: 33, mechsoldier: 33, yuleCat: 35, snowball: 33, stack: 33, rail: 33, soldier: 33, twister: 33, balloon: 33, roof: 33, dragon: 35, plane: 38, blimp: 40, pillar: 40, rival: 40, jet: 43 };
     function damageOf(kind, thing) { return thing && thing.thrown ? DAMAGE.tossed : DAMAGE[kind] || 30; }
     // Smoke clouds the view for SMOKE_HAZE seconds after the sleigh leaves it.
     var CHIMNEY = 0.55, CHIMNEY_H = 1.4, SMOKE_R = 1.2, SMOKE_HAZE = 1.1;
@@ -116,8 +116,8 @@
             { name: 'dragon', boss: 'dragon', stage: 4, arena: 'lake' }] },
         2: { mood: 'blizzard', route: [
             { name: 'birds', boss: 'birds', stage: 0, over: true, hp: 19 }, { name: 'gingerbread', boss: 'gingerbread', stage: 1, hp: 29 },
-            { name: 'yuleCat', boss: 'yuleCat', stage: 2, over: true, hp: 34 }, { name: 'mechSoldiers', boss: 'nutcracker', stage: 3, hp: 29, wip: true },
-            { name: 'mechBirds', boss: 'rival', stage: 4, hp: 31, wip: true }, { name: 'icebird', boss: 'icebird', stage: 4, arena: 'canyon', first: 26, hp: 26 }] },
+            { name: 'yuleCat', boss: 'yuleCat', stage: 2, over: true, hp: 34 }, { name: 'mechSoldiers', boss: 'mechSoldiers', stage: 3, hp: 29 },
+            { name: 'mechBirds', boss: 'mechBirds', stage: 4, hp: 24 }, { name: 'icebird', boss: 'icebird', stage: 4, arena: 'canyon', first: 26, hp: 26 }] },
         3: { mood: 'aurora', route: [
             { name: 'treant', boss: 'snowman', stage: 0, hp: 22, wip: true }, { name: 'flyingGinger', boss: 'gingerbread', stage: 1, over: true, hp: 34, wip: true },
             { name: 'krampus', boss: 'bear', stage: 2, hp: 39, wip: true }, { name: 'mechTeddy', boss: 'bear', stage: 3, hp: 39, wip: true },
@@ -675,6 +675,15 @@
             // A `fall` (a tree the Yule Cat pushes over) turns about its foot (`px`, `py`)
             // from `from` to `to` as it comes, by how near it is: down `done` short of the
             // sleigh, starting `span` before that.
+            // A `tick` (a lane of the mech birds' clockwork) jumps `step` along every `every`
+            // seconds by its `clock`.
+            if (h.tick) { h.clock += dt; h.x = h.tick.x0 + h.tick.step * Math.floor(h.clock / h.tick.every); }
+            // A `rise` (a mech soldier on its piston) stands from the ground to its `top`,
+            // which moves from `from` to `to` by how near it is, as a `fall` turns.
+            if (h.rise) {
+                var q = h.rise, u = clamp(1 - (h.z - run.z - q.done) / q.span, 0, 1);
+                h.top = q.from + (q.to - q.from) * u * u * (3 - 2 * u); h.hy = h.top / 2; h.y = h.top / 2;
+            }
             if (h.fall) {
                 var f = h.fall, k = clamp(1 - (h.z - run.z - f.done) / f.span, 0, 1);
                 h.turn = f.from + (f.to - f.from) * k * k * (3 - 2 * k); h.ax = Math.cos(h.turn); h.ay = Math.sin(h.turn);

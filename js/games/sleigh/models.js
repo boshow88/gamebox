@@ -590,9 +590,10 @@
     }
     // A lane of the bird squad's little birds (a box `hx` × `hy`, `hz` deep): round little
     // birds of the country's colours packed in loose rows, wings out, so it reads as a
-    // flock rather than a wall; seeded so each lane differs.
-    function flock(hx, hy, hz, seed) {
-        const m = new Mesh(), rand = seeded(seed), cols = ['#ff3b3b', '#3d9bff', '#ff8f2a', '#f4f1ea', '#ffcf3a'];
+    // flock rather than a wall; seeded so each lane differs. `tin`: the mech birds' clockwork
+    // lanes, in tin and brass.
+    function flock(hx, hy, hz, seed, tin) {
+        const m = new Mesh(), rand = seeded(seed), cols = tin ? ['#c9d2dd', '#9aa5b4', '#e3be6a', '#d8434b', '#7d8796'] : ['#ff3b3b', '#3d9bff', '#ff8f2a', '#f4f1ea', '#ffcf3a'];
         for (let y = -hy + 0.55; y <= hy - 0.45; y += 1.1) for (let x = -hx + 0.55; x <= hx - 0.45; x += 1.15) {
             const px = x + (rand() - 0.5) * 0.45, py = y + (rand() - 0.5) * 0.35, pz = (rand() - 0.5) * hz * 1.4, c = cols[Math.floor(rand() * cols.length)], s = 0.4 + rand() * 0.12, lift = (rand() - 0.5) * 0.5;
             m.sphere(px, py, pz, s, c, 0.4, [1, 0.85, 1.25], null, 5, 3).sphere(px, py + s * 0.55, pz - s * 0.8, s * 0.55, c, 0.4, null, null, 4, 3);
@@ -1124,6 +1125,69 @@
     }
     function weakPoint(color, emi) { return new Mesh().sphere(0, 0, 0, 0.6, color, emi, null, null, 8, 6); }
 
+    // ---------------- The mech soldier squad ----------------
+    // The nutcracker captain built anew, his look kept but for what drives the attacks:
+    // chrome piston bands round his legs, a popgun with a red laser sight in his right hand
+    // and a toy remote (for the pistons) in his left.
+    const CHROME = '#cfd6e0';
+    function mechSoldiersBoss() {
+        const m = nutcracker(new Mesh(), 0, true);
+        [-1, 1].forEach(s => [3.1, 4.9, 6.7].forEach(y => m.box(s * 0.2, y, -0.66, s * 1.4, y + 0.38, 0.66, CHROME, 0.4)));
+        m.bar([1.7, 13, 0], [2.4, 12, -2.4], 0.7, '#b8262e').sphere(2.4, 12, -2.5, 0.45, '#f2d2b6');
+        m.bar([2.4, 11.9, -0.8], [2.4, 12.3, -3.2], 0.55, '#8a5a32').bar([2.4, 12.45, -2.6], [2.4, 12.45, -5.3], 0.32, CHROME, 0.5);
+        m.box(2.2, 12.7, -4.9, 2.6, 13.05, -3.9, '#3a3f4a', 0.2).sphere(2.4, 12.45, -5.42, 0.24, '#ff3b3b', 1, null, null, 8, 5).sphere(2.4, 12.88, -4.95, 0.12, '#ff3b3b', 1, null, null, 6, 4);
+        m.bar([-1.7, 13, 0], [-3, 11.6, -2], 0.7, '#b8262e').sphere(-3, 11.6, -2.15, 0.45, '#f2d2b6');
+        m.box(-3.55, 10.9, -2.75, -2.45, 12.4, -2.35, '#5a6270', 0.2).bar([-2.6, 12.4, -2.55], [-2.4, 14.6, -2.55], 0.08, CHROME, 0.4).sphere(-2.4, 14.7, -2.55, 0.14, '#ff3b3b', 0.8, null, null, 6, 4);
+        [['#ff4a4a', 11.95], ['#4cd96a', 11.35]].forEach(([c, y]) => m.box(-3.25, y, -2.8, -2.75, y + 0.35, -2.74, c, 0.9));
+        return m;
+    }
+    // A piston 1 tall (stretched to its height) from the ground: three chrome sleeves, each
+    // narrower than the one below; the hatch in the snow it rises from; and a popgun's
+    // cork of radius 1, flying along −z.
+    function piston() {
+        const m = new Mesh();
+        [[0, 0.4, 0.78], [0.36, 0.72, 0.62], [0.68, 1, 0.46]].forEach(([y0, y1, r], i) => {
+            m.cone(0, y0, 0, r, y1, 12, i % 2 ? '#7d8796' : '#9aa5b4', 0.3, r);
+            m.cone(0, y1 - 0.03, 0, r * 1.08, y1, 12, '#3d434e', 0.15, r * 1.08);
+        });
+        return m;
+    }
+    function hatch() {
+        return new Mesh().cone(0, 0, 0, 1.7, 0.06, 14, '#2a2d36', 0.1, 1.7).cone(0, 0.02, 0, 1.95, 0.05, 14, '#8c95a3', 0.3, 1.95);
+    }
+    function cork() {
+        return new Mesh().tube(0, 0, -1, 0.9, 0.82, 1, 10, '#c99a5e', 0.35).tube(0, 0, -1.05, -0.95, 0.84, 0.84, 10, '#a4733e', 0.3).sphere(0, 0, 0.9, 0.3, '#ff3b3b', 0.6, [1, 1, 0.3], null, 8, 4);
+    }
+
+    // ---------------- The mech bird squad ----------------
+    // A brass wind-up key (about 1 across), its shaft along +z from the origin; a pair of
+    // little rockets for a goose's back (about 1 across), flames out behind; and the geese's
+    // bird-rocket of radius 1: a tin body along z with a red band, a silver nose to the
+    // front (−z) ending in an orange beak, eyes at its sides, red fins and a flame behind.
+    function windKey() {
+        const m = new Mesh().bar([0, 0, 0], [0, 0, 0.7], 0.14, '#c99a3a', 0.4);
+        [-1, 1].forEach(s => m.sphere(s * 0.36, 0, 0.82, 0.32, '#e3be6a', 0.5, [1, 1.1, 0.35], null, 10, 5));
+        return m;
+    }
+    function rocketPack() {
+        const m = new Mesh();
+        [-1, 1].forEach(s => {
+            m.tube(s * 0.5, 0, -0.5, 0.6, 0.22, 0.22, 8, '#9aa5b4', 0.35).tube(s * 0.5, 0, -0.75, -0.5, 0.02, 0.22, 8, '#d8434b', 0.4);
+            m.tube(s * 0.5, 0, 0.6, 1.1, 0.18, 0.02, 8, '#ffb347', 1);
+        });
+        return m.box(-0.5, -0.06, -0.2, 0.5, 0.06, 0.3, '#7d8796', 0.3);
+    }
+    function birdRocket() {
+        const m = new Mesh().tube(0, 0, -0.9, 0.8, 0.48, 0.42, 10, '#b8c2cf', 0.4).tube(0, 0, -0.1, 0.15, 0.5, 0.5, 10, '#d8434b', 0.45);
+        m.tube(0, 0, -1.5, -0.9, 0.16, 0.48, 10, '#e4eaf1', 0.5).tube(0, 0, -1.85, -1.5, 0.02, 0.16, 6, '#ffb347', 0.6);
+        [-1, 1].forEach(s => m.sphere(s * 0.4, 0.12, -1.0, 0.13, '#ffffff', 0.6, null, null, 6, 4).sphere(s * 0.48, 0.12, -1.06, 0.07, '#111111', 0.2, null, null, 5, 4));
+        for (let i = 0; i < 4; i++) {
+            const a = i * Math.PI / 2 + Math.PI / 4, c = Math.cos(a), s = Math.sin(a);
+            m.tri([c * 0.4, s * 0.4, 0.3], [c * 0.95, s * 0.95, 0.85], [c * 0.4, s * 0.4, 0.8], '#d8434b', 0.4, 0, [-s, c, 0]);
+        }
+        return m.tube(0, 0, 0.8, 1.7, 0.36, 0.02, 10, '#ffb347', 1);
+    }
+
     // ---------------- The Yule Cat ----------------
     // A huge black cat sitting up about 20 tall, facing −z, its feet at the origin: glowing
     // yellow eyes with slit pupils, a pink nose, white whiskers, a red collar with a gold
@@ -1198,11 +1262,12 @@
         birds: () => Object.fromEntries(Object.entries(BIRDS).map(([k, b]) => [k, { base: b.base, body: b.body(), wing: b.wing() }])),
         plane, jet, balloon, blimp, snowball, coal, icicle, wisp, beam, ring, twister, slash, personBody, personArm, PERSON_SHOULDER, ledge, heart, stack, soldier: () => nutcracker(new Mesh(), 0, false),
         blocks: () => TOYS.map(toyBlock), aimedBlock,
-        ironball, lakeTile, flock, yarnBalls: () => YARN.map(yarnBall), giantPine,
-        bosses: () => ({ snowman: snowmanBoss(), mechSnowman: mechSnowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss(), icebird: iceBird(), gingerbread: gingerBoss(), yuleCat: yuleCat() }),
+        ironball, lakeTile, flock, yarnBalls: () => YARN.map(yarnBall), giantPine, piston, hatch, cork, windKey, rocketPack, birdRocket,
+        bosses: () => ({ snowman: snowmanBoss(), mechSnowman: mechSnowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss(), icebird: iceBird(), gingerbread: gingerBoss(), yuleCat: yuleCat(), mechSoldiers: mechSoldiersBoss() }),
         dragonWing, birdWing, iceFeather, iceCrystal, flameRing, curtain, CURTAIN_STEP, sheet, cuteWing, gingerling, candyCane, gumdrops: () => SWEETS.map(gumdrop), candies: () => SWEETS.map(candy), weakPoint, SNOW,
         debris: { birds: ['#ff8f2a', '#ffe2b0', '#ff3b3b', '#3d9bff', '#1fd1c1'], snowman: ['#f4f7fc', '#e1e8f2', '#1d1d1d', '#ff8a2f', '#d8343c'], mechSnowman: ['#edf2f8', '#c8f6ff', '#9aa6b4', '#ff8a2f', '#d8343c'], nutcracker: ['#d83a3a', '#f2ede0', '#e3be6a', '#1a1a1e'],
             bear: ['#a8703f', '#ecd3a8', '#e3be6a', '#d8343c'], dragon: ['#bfe1f0', '#9fcbe2', '#6ee7ff', '#e6f6fc', '#8fe8ff'], rival: ['#24222e', '#8a63ff', '#2b2420', '#ff3030'], icebird: ['#a9d8f0', '#f4fbff', '#8fe8ff', '#b9a3ff', '#ffd36e'], gingerbread: ['#b8743c', '#fffaf2', '#e0473f', '#4cb86a'],
-            yuleCat: ['#34303f', '#454054', '#ffd23f', '#c8323a', '#f0c44c'] },
+            yuleCat: ['#34303f', '#454054', '#ffd23f', '#c8323a', '#f0c44c'], mechSoldiers: ['#b8262e', '#f2ede0', '#cfd6e0', '#e3be6a', '#ff3b3b'],
+            mechBirds: ['#ff8f2a', '#ff3b3b', '#9aa5b4', '#e3be6a', '#c9d2dd'] },
     };
 })();

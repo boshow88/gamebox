@@ -121,6 +121,8 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             cuteWing: upload(M.cuteWing()), gingerling: upload(M.gingerling()), cane: upload(M.candyCane()), gumdrops: M.gumdrops().map(upload), candies: M.candies().map(upload), weakOn: upload(M.weakPoint('#ffd54a', 1)), weakOff: upload(M.weakPoint('#3a3f55', 0.2)),
             eye: upload(M.weakPoint('#ff2a2a', 1)), blocks: M.blocks().map(upload), aimedBlock: upload(M.aimedBlock()), ironball: upload(M.ironball()),
             yarns: M.yarnBalls().map(upload), pine: upload(M.giantPine(2 * B.constants.TREE_LEN, B.constants.TREE_W)), claw: upload(M.slash('#fff4f8')), clawGlow: upload(M.slash('#ff8fbf')),
+            piston: upload(M.piston()), hatch: upload(M.hatch()), cork: upload(M.cork()),
+            windKey: upload(M.windKey()), rocketPack: upload(M.rocketPack()), rocket: upload(M.birdRocket()),
         };
         Object.keys(birds).forEach(k => { up[k] = { base: birds[k].base, body: upload(birds[k].body), wing: upload(birds[k].wing) }; });
         const bosses = M.bosses();
@@ -212,6 +214,16 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             else if (h.kind === 'ironball') draw(up.ironball, model([h.x, h.y, h.z], h.spin + time * 2.2, 0, 0, h.r));
             else if (h.kind === 'coal') draw(up.coal, model([h.x, h.y, h.z], h.spin + time * 4, time * 3, 0, h.r));
             else if (h.kind === 'icicle') draw(up.icicle, model([h.x, h.y, h.z], 0, 0, time * 2, [h.hx / 0.5, h.hy / 0.5, 1]));
+            // A mech soldier stands on its piston, or sinks into its hatch in the snow.
+            else if (h.kind === 'mechsoldier') {
+                const base = h.top - 20;
+                draw(up.hatch, model([h.x, 0.03, h.z]));
+                if (base > 0) draw(up.piston, model([h.x, 0, h.z], 0, 0, 0, [1, base, 1]));
+                draw(up.soldier, model([h.x, base, h.z]));
+            }
+            // A mech goose's bird-rocket, spinning, turned a little the way it steers.
+            else if (h.kind === 'rocket') draw(up.rocket, model([h.x, h.y, h.z], -h.vx * 0.04, h.vy * 0.04, time * 6, h.r));
+            else if (h.kind === 'cork') draw(up.cork, model([h.x, h.y, h.z], 0, 0, h.spin + time * 5, h.r));
             else if (h.kind === 'soldier') draw(up.soldier, model([h.x, 0, h.z], 0, 0, Math.sin(time * 6 + h.x) * 0.03, [1, h.h / 20, 1]));
             // The teddy's aimed blocks turn face-on, their target toward the sleigh.
             else if (h.kind === 'block' && h.aimed) draw(up.aimedBlock, model([h.x, h.y, h.z], 0, 0, h.spin + time * 3, h.hx));
@@ -249,7 +261,15 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             // The dragon glows brighter on its second bar, the phoenix reborn brighter still.
             gl.uniform1f(uni.uGlow, b.bar > 1 ? (b.kind === 'icebird' ? 0.35 + 0.08 * Math.sin(time * 7) : 0.25) : b.kind === 'icebird' ? 0.12 : 0);
             // The bird squad: its birds in formation, each bobbing and flapping on its own.
-            if (b.kind === 'birds') B.constants.SQUAD.forEach(([bird, at, r], i) => drawBird({ bird, r, x: x + at[0], y: y + at[1] + Math.sin(time * 2.2 + i * 1.3) * 0.35, z: z + at[2], phase: i * 1.7 }, time));
+            // The mech bird squad is the same, wound up: a brass key turning on top of the
+            // owl's and the cardinals' heads, a pair of rockets on each goose's back.
+            if (b.kind === 'birds' || b.kind === 'mechBirds') B.constants.SQUAD.forEach(([bird, at, r], i) => {
+                const p = { bird, r, x: x + at[0], y: y + at[1] + Math.sin(time * 2.2 + i * 1.3) * 0.35, z: z + at[2], phase: i * 1.7 };
+                drawBird(p, time);
+                if (b.kind !== 'mechBirds') return;
+                if (bird === 'goose') draw(up.rocketPack, model([p.x, p.y + r * 0.35, p.z + r * 0.4], 0, 0, 0, r * 0.6));
+                else draw(up.windKey, model([p.x, p.y + r * 0.8, p.z + r * 0.15], 0, -Math.PI / 2, time * 4 + i, r * 0.7));
+            });
             else draw(bosses[b.kind], model([x, y, z], 0, 0, (b.kind === 'dragon' ? Math.sin(b.time * 0.45) * -0.12 : 0) + Math.sin(time * 70) * 0.04 * hit, b.kind === 'rival' ? B.constants.RIVAL_SCALE : b.kind === 'icebird' ? B.constants.BIRD_SCALE : 1));
             if (b.kind === 'dragon') {
                 // Lunging, it folds its wings back; a slash flashes from one wing as it
@@ -262,6 +282,8 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                     draw(up.wing, model([x + s * 2, y + 1, z], -s * fold, 0, s * (flap - (lit ? 1.1 * swing : 0)), s > 0 ? 1 : [-1, 1, 1]));
                 });
             }
+            // The mech captain's two men stand at his sides.
+            if (b.kind === 'mechSoldiers') [-1, 1].forEach(s => draw(up.soldier, model([x + s * B.constants.MS_FLANK, y, z + 0.5], 0, 0, 0, 0.75)));
             if (b.kind === 'gingerbread') {
                 // Little wings, fluttering fast.
                 const flap = Math.sin(time * 16) * 0.35;
@@ -348,7 +370,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             stackOf = cached(stacks, run.hazards.filter(h => h.kind === 'stack' || h.kind === 'rail'), h => M.stack(h.kind === 'rail' ? { seed: h.seed, hy: h.hx } : h));
             ringOf = cached(flameRings, run.hazards.filter(h => h.kind === 'flamering'), h => M.flameRing(h.R, h.w, h.open));
             curtainOf = cached(curtains, run.hazards.filter(h => h.kind === 'curtain'), h => M.curtain(h.hx, h.h, h.seed));
-            flockOf = cached(flocks, run.hazards.filter(h => h.kind === 'flock'), h => M.flock(h.hx, h.hy, h.hz, h.seed));
+            flockOf = cached(flocks, run.hazards.filter(h => h.kind === 'flock'), h => M.flock(h.hx, h.hy, h.hz, h.seed, h.tin));
             // While the camera shows Santa, whatever sits right on the sleigh (what hit it)
             // is left out so it does not hide him.
             run.hazards.forEach(h => { if (!(scene.spotlight && Math.hypot(h.x - run.x, h.y - run.y, h.z - run.z) < 4.5)) drawHazard(h, time); });
