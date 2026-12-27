@@ -18,11 +18,11 @@
         2026: {
             zh: { banner: '我們 10 月才開站，還是認真幫你回顧了一整年。',
                 intro: '我們 10 月 14 日才開站，整個 2026 年只營業了不到 80 天。但別人都有年度回顧，我們也要有。',
-                counted: '你的帳號從 12 月 9 日才開始累計時間和局數，更早玩的沒算進來。真正的你，一定玩得更兇。',
-                uncounted: '合理的解釋是你的帳號 12 月 9 日才開始累計時間。但我們決定相信你會輕功。' },
+                counted: '你的帳號 12 月 9 日才開始算時間和局數。在那之前玩的都不算，就像站著吃的宵夜沒有熱量。',
+                uncounted: '合理的解釋是你的帳號 12 月 9 日才開始算時間。但我們決定相信你會輕功。' },
             en: { banner: 'We only opened in October and reviewed your whole year anyway.',
                 intro: 'We only opened on 14 October, under 80 days ago by year’s end. Everyone else has a recap, so we want one too.',
-                counted: 'Your account only began adding up time and rounds on 9 December, so anything earlier is missing. The real you surely played more.',
+                counted: 'Your account only began adding up time and rounds on 9 December. Anything before that doesn’t count, like snacks eaten standing up.',
                 uncounted: 'The sensible explanation is that your account only began adding up time on 9 December. We prefer to believe you move like a ghost.' },
             // j: { month, day, nth } of joining, nth counted from the first day of the site.
             joined: function (j, zh) {

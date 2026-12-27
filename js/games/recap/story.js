@@ -126,8 +126,8 @@
             : ['Loyal to a fault', 'All ' + f.plays + ' rounds were ' + top + '. You tried other games once. Your heart had moved on.'];
         if (!rest && f.plays >= 3) return zh ? ['死忠粉', f.plays + ' 局全部都是' + top + '。其他 ' + others + ' 款遊戲都看在眼裡。']
             : ['Loyal to a fault', 'All ' + f.plays + ' rounds were ' + top + '. The other ' + others + ' games noticed.'];
-        if (f.plays >= 8 && rest <= f.plays * 0.1) return zh ? ['專情型', f.plays + ' 局裡有 ' + f.top.plays + ' 局是' + top + '。剩下的 ' + rest + ' 局，就當作是手滑。']
-            : ['Devoted, mostly', f.top.plays + ' of your ' + f.plays + ' rounds were ' + top + '. The other ' + rest + ' must have been a slip of the hand.'];
+        if (f.plays >= 8 && rest <= f.plays * 0.1) return zh ? ['專情型', f.plays + ' 局裡有 ' + f.top.plays + ' 局是' + top + '。剩下的 ' + rest + ' 局，建議不要讓' + top + '知道。']
+            : ['Devoted, mostly', f.top.plays + ' of your ' + f.plays + ' rounds were ' + top + '. Best not to tell ' + top + ' about the other ' + rest + '.'];
         if (f.kinds >= 8) return zh ? ['試吃大隊長', '你玩過 ' + f.kinds + ' 款遊戲，像在逛大賣場的試吃攤，每一攤都停。']
             : ['Captain of Free Samples', 'You tried ' + f.kinds + ' games, like someone who stops at every sample stand in the shop.'];
         if (f.days && f.plays / f.days >= 6) return zh ? ['一次玩夠型', '只來了 ' + f.days + ' 天，卻玩了 ' + f.plays + ' 局。平常不來，一來就不走。']
@@ -175,12 +175,12 @@
         } else if (f.kinds) {
             // Records but no counted play time: played before counting began, or only a little.
             slides.push({ id: 'mystery', kicker: zh ? '年度特別獎' : 'Special award', big: zh ? '神祕高手' : 'Mystery expert',
-                title: f.solves ? (zh ? '你解開了 ' + f.solves + ' 題，遊玩時間卻是 0 分鐘。' : 'You solved ' + f.solves + (f.solves > 1 ? ' puzzles' : ' puzzle') + ' in 0 minutes of play.')
-                    : (zh ? '你玩過 ' + f.kinds + ' 款遊戲，遊玩時間卻是 0 分鐘。' : 'You played ' + f.kinds + (f.kinds > 1 ? ' games' : ' game') + ' in 0 minutes.'),
+                title: f.solves ? (zh ? '你解開了 ' + f.solves + ' 題，總共花了 0 分鐘。' : 'You solved ' + f.solves + (f.solves > 1 ? ' puzzles' : ' puzzle') + ' in 0 minutes of play.')
+                    : (zh ? '你玩過 ' + f.kinds + ' 款遊戲，總共花了 0 分鐘。' : 'You played ' + f.kinds + (f.kinds > 1 ? ' games' : ' game') + ' in 0 minutes.'),
                 lines: [].concat(own.uncounted || []) });
         } else {
             slides.push({ id: 'mystery', kicker: zh ? '年度特別獎' : 'Special award', big: zh ? '最神祕會員' : 'Most mysterious member', title: zh ? '你來過，但沒有人知道你做了什麼。' : 'You were here. Nobody knows what you did.',
-                lines: [zh ? '你的年度回顧裡只有你的名字。這也是一種風格。' : 'Your recap has nothing in it but your name. That is a style of its own.'] });
+                lines: [zh ? '這份回顧裡只有你的名字，其他一片空白。低調成這樣，可以考慮去當忍者。' : 'This recap holds your name and nothing else. With a profile this low, consider becoming a ninja.'] });
         }
         var rows = recordRows(f, zh);
         if (rows.length) slides.push({ id: 'records', kicker: zh ? '值得拿出來講的事' : 'Worth bragging about', title: zh ? '你的年度最佳紀錄' : 'Your best of the year', lines: [], rows: rows });
@@ -201,8 +201,8 @@
             invite: zh ? '來玩 GameBox，一堆免費小遊戲，打開網頁就能玩：' : 'Come and play GameBox: free little games, right in the browser:',
             call: zh ? '免費，打開網頁就能玩' : 'Free, right in your browser' };
         slides.push({ id: 'share', kicker: zh ? '拿去跟朋友炫耀' : 'Go on, show it off', title: '', lines: [], note: zh ? '也歡迎把整個網站推薦給朋友，一起浪費時間。' : 'Feel free to recommend the whole site too. Time is best wasted together.',
-            fine: zh ? '這份回顧是你的瀏覽器用你帳號裡的紀錄算的，只有你看得到，除非你拿去炫耀。笑話是 AI 事先寫好的，不好笑請怪它。'
-                : 'Your own browser worked this out from your account, and only you can see it, unless you show it off. An AI wrote the jokes in advance. If they fall flat, blame the AI.' });
+            fine: zh ? '以上都是你的帳號自己招的。這份回顧只有你看得到，除非你拿去炫耀。笑話是 AI 事先寫好的，不好笑請找它算帳。'
+                : 'Your own account confessed to all of this. Only you can see this recap, unless you show it off. An AI wrote the jokes in advance, so take complaints to the AI.' });
         return { facts: f, slides: zh ? tidy(slides) : slides, card: zh ? tidy(card) : card };
     }
     return { tell: tell, facts: facts, gameName: gameName, ZH_NAMES: ZH_NAMES, TITLES: TITLES, OPENED: OPENED };
