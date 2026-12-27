@@ -1052,8 +1052,8 @@
 
     // --- Global sound toggle (shared with every game via `gamebox:muted`) --------
     var MUTE_KEY = 'gamebox:muted';
-    function isMuted() { try { return localStorage.getItem(MUTE_KEY) === '1'; } catch (e) { return false; } }
-    function setMuted(m) { try { localStorage.setItem(MUTE_KEY, m ? '1' : '0'); } catch (e) { /* ignore */ } syncSound(); }
+    function isMuted() { try { return /^(1|true)$/.test(localStorage.getItem(MUTE_KEY)); } catch (e) { return false; } }
+    function setMuted(m) { try { localStorage.setItem(MUTE_KEY, String(!!m)); } catch (e) { /* ignore */ } syncSound(); }
     function syncSound() {
         var b = document.getElementById('sound-btn'); if (!b) return;
         var m = isMuted();

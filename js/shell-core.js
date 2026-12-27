@@ -72,7 +72,8 @@
     function createAudio(defaults) {
         const d = defaults || {};
         let ctx = null;
-        let muted = shared.readJSON(MUTE_KEY, false) === true;
+        // The home page used to write 1 and 0.
+        let muted = [true, 1].includes(shared.readJSON(MUTE_KEY, false));
 
         function ensureCtx() {
             if (ctx) return ctx;
