@@ -1,7 +1,8 @@
 /*
  * Year recap shared by the launcher and games/recap.html (see docs/DEV.md, "Year recap").
  *   - when members can open it (an administrator's setting), and one year's numbers out of memberStats/{uid};
- *   - the saved copy, final once the year is over, that administrators can also open;
+ *   - the copy kept once a year is over, which only that member can read;
+ *   - EDITIONS: the wording that belongs to one year only;
  *   - the launcher's banner.
  * The story and its wording live in js/games/recap/.
  */
@@ -11,15 +12,37 @@
     else root.GameBoxRecap = api;
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
-    var YEAR = 2026;
+    // What is true of one year only. The recap shown is the newest one here; what else a new
+    // year needs is in docs/DEV.md, "Next year's recap", and in the monitoring panel.
+    var EDITIONS = {
+        2026: {
+            zh: { banner: '我們 10 月才開站，還是認真幫你回顧了一整年。',
+                intro: '我們 10 月 14 日才開站，整個 2026 年只營業了不到 80 天。但別人都有年度回顧，我們也要有。',
+                counted: '遊玩時間和局數從 12 月 9 日才開始記，更早的時間就當作我們的小祕密。',
+                uncounted: '合理的解釋是我們 12 月 9 日才開始計時。但我們決定相信你會輕功。' },
+            en: { banner: 'We only opened in October and reviewed your whole year anyway.',
+                intro: 'We only opened on 14 October, under 80 days ago by year’s end. Everyone else has a recap, so we want one too.',
+                counted: 'We only started counting time and rounds on 9 December. Anything earlier stays between us.',
+                uncounted: 'The sensible explanation is that we only started timing on 9 December. We prefer to believe you move like a ghost.' },
+            // j: { month, day, nth } of joining, nth counted from the first day of the site.
+            joined: function (j, zh) {
+                if (j.nth < 1) return zh ? '你 10 月 ' + j.day + ' 日就加入了，比我們正式開站還早 ' + (1 - j.nth) + ' 天。到底是怎麼找到的？'
+                    : 'You joined ' + (1 - j.nth) + (j.nth < 0 ? ' days' : ' day') + ' before we even opened. How did you find us?';
+                return zh ? '你在 ' + j.month + ' 月 ' + j.day + ' 日加入，是開站的第 ' + j.nth + ' 天。' + (j.nth <= 14 ? '算是元老了。' : '來得剛剛好。')
+                    : 'You joined on day ' + j.nth + ' of the site. ' + (j.nth <= 14 ? 'That makes you a founding elder.' : 'Perfect timing.');
+            },
+            joinDays: ['2026-10-11', '2026-10-20', '2026-12-13'],      // for the made-up members in js/games/recap/samples.js
+        },
+    };
+    var FIRST = 2026, YEAR = Math.max.apply(null, Object.keys(EDITIONS).map(Number));
     var PREVIEW_KEY = 'gamebox:season-preview';      // 'recap' shows it at any time (testing)
     var RELEASE_KEY = 'gamebox:recap-release';       // the setting last read, so the banner needs no wait
-    var COPY_KEY = 'gamebox:recap-copy';             // the last copy this device saved
+    var COPY_KEY = 'gamebox:recap-copy';             // the last year this device knows is kept
     var METRICS = ['s', 't', 'e'];
     var COPY = {
-        zh: { title: '你的 2026 年度回顧來了', body: '我們 10 月才開站，還是認真幫你回顧了一整年。', cta: '看我的回顧',
+        zh: { title: '你的 ' + YEAR + ' 年度回顧來了', body: EDITIONS[YEAR].zh.banner, cta: '看我的回顧',
             guest: '登入之後才看得到你的。沒登入的話，我們真的不知道你是誰。' },
-        en: { title: 'Your 2026 recap is here', body: 'We only opened in October and reviewed your whole year anyway.', cta: 'See my recap',
+        en: { title: 'Your ' + YEAR + ' recap is here', body: EDITIONS[YEAR].en.banner, cta: 'See my recap',
             guest: 'Sign in to see yours. Without that, we honestly have no idea who you are.' },
     };
 
@@ -32,6 +55,10 @@
         var today = taipeiDay(ms);
         return today < release.from ? 'scheduled' : today > release.to ? 'over' : 'open';
     }
+    // The days this year's recap may be open: its wording is out of date by the next one.
+    var SPAN = [YEAR + '-12-01', (YEAR + 1) + '-06-30'];
+    // From November the panel asks for the next edition.
+    function nextDue(ms) { return taipeiDay(ms) >= (YEAR + 1) + '-11-01'; }
     function previewing() { try { return localStorage.getItem(PREVIEW_KEY) === 'recap'; } catch (e) { return false; } }
     function isOpen(release, ms) { return previewing() || phase(release, ms) === 'open'; }
     function remembered(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
@@ -55,10 +82,10 @@
                 METRICS.forEach(function (k) { row[k] += sign * count(entry[k]); });
             });
         }
-        if (year === 2026) each(data, 1);
+        if (year === FIRST) each(data, 1);
         Object.keys(months).forEach(function (month) {
             var y = parseInt(month, 10);
-            if (year === 2026 ? y > 2026 : y === year) each(months[month], year === 2026 ? -1 : 1);
+            if (year === FIRST ? y > FIRST : y === year) each(months[month], year === FIRST ? -1 : 1);
         });
         Object.keys(stats).forEach(function (page) {
             METRICS.forEach(function (k) { stats[page][k] = Math.max(0, stats[page][k]); });
@@ -82,35 +109,28 @@
         });
         return out;
     }
-    function build(profile, data) {
-        var year = yearOf(data, YEAR);
-        return { stats: year.stats, days: year.days, games: records(profile && profile.games) };
+    function build(profile, data, year) {
+        var own = yearOf(data, year || YEAR);
+        return { stats: own.stats, days: own.days, games: records(profile && profile.games) };
     }
 
-    // The numbers to show, also kept in recaps/{YEAR}/members/{uid} for the member and the
-    // administrators, whether or not the recap is open yet. While the year runs they are live
-    // and the copy follows; the first visit after it ends makes the copy final, so later play
-    // can't change it.
+    // The numbers to show: live while the year runs. The first visit after it ends keeps them
+    // in recaps/{year}/members/{uid}, final, so later play can't change them; only that
+    // member can read the copy.
     function load(options) {
-        var user = options.user, over = taipeiYear(options.now) > YEAR;
-        return Promise.resolve(over ? options.store.get(YEAR, user.uid) : null).then(function (saved) {
-            if (saved && saved.final) { if (options.kept) options.kept(true); return saved; }
-            return Promise.resolve(options.readStats(user.uid)).then(function (data) {
-                var numbers = build(options.profile, data);
-                var copy = { stats: numbers.stats, days: numbers.days, games: numbers.games, joined: user.joined || null, final: over };
-                Promise.resolve().then(function () { return options.store.save(YEAR, user.uid, copy); })
-                    .then(function () { if (options.kept) options.kept(over); })
+        var user = options.user, year = options.year || YEAR;
+        function live() { return Promise.resolve(options.readStats(user.uid)).then(function (data) { return build(options.profile, data, year); }); }
+        if (taipeiYear(options.now) <= year) return live();
+        return Promise.resolve(options.store.get(year, user.uid)).then(function (saved) {
+            if (saved && saved.final) { if (options.kept) options.kept(); return saved; }
+            return live().then(function (numbers) {
+                var copy = { stats: numbers.stats, days: numbers.days, games: numbers.games, joined: user.joined || null, final: true };
+                Promise.resolve().then(function () { return options.store.save(year, user.uid, copy); })
+                    .then(function () { if (options.kept) options.kept(); })
                     .catch(function (error) { console.warn('[GameBox] Recap copy:', error); });   // tried again on the next visit
                 return numbers;
             });
         });
-    }
-    // What an administrator can show for one member: records and joining date from the saved
-    // copy, with live play totals until it is final. Without a copy, only the play totals.
-    function review(saved, stats) {
-        var live = saved && saved.stats && !saved.final && stats ? yearOf(stats, YEAR) : saved;
-        if (saved && saved.stats) return { numbers: { stats: live.stats, days: count(live.days), games: records(saved.games) }, joined: count(saved.joined) || null, final: saved.final === true, at: saved.at || null, partial: false };
-        return { numbers: build(null, stats), joined: null, final: false, at: null, partial: true };
     }
 
     function create(options) {
@@ -150,20 +170,22 @@
                 N.recaps.release(YEAR).then(function (next) { release = next; remember(RELEASE_KEY, next && { on: next.on, from: next.from, to: next.to }); refresh(); })
                     .catch(function (error) { console.warn('[GameBox] Recap dates:', error); });
             },
-            // Keeps this member's copy current: once a day per device, and never again once it is final.
+            // Keeps the year that just ended, once per member and device. Every year is kept,
+            // also before its recap is written: a later one can then count from there.
             update: function (next, profile) {
                 user = next; render();
-                var N = window.ArcadeNet, ms = now().getTime();
-                if (!next || next.anon || asked === next.uid || !N || !N.recaps) return;
-                var kept = remembered(COPY_KEY), over = taipeiYear(ms) > YEAR;
-                if (kept && kept.uid === next.uid && kept.year === YEAR && (kept.final || !over && kept.day === taipeiDay(ms))) return;
+                var N = window.ArcadeNet, ms = now().getTime(), year = taipeiYear(ms) - 1;
+                if (year < FIRST || !next || next.anon || asked === next.uid || !N || !N.recaps) return;
+                if (next.joined && taipeiYear(next.joined) > year) return;
+                var kept = remembered(COPY_KEY);
+                if (kept && kept.uid === next.uid && kept.year === year && kept.final) return;
                 asked = next.uid;
-                load({ profile: profile, user: next, now: ms, readStats: N.memberStats, store: N.recaps,
-                    kept: function (final) { remember(COPY_KEY, { uid: next.uid, year: YEAR, final: final, day: taipeiDay(ms) }); } })
+                load({ year: year, profile: profile, user: next, now: ms, readStats: N.memberStats, store: N.recaps,
+                    kept: function () { remember(COPY_KEY, { uid: next.uid, year: year, final: true }); } })
                     .catch(function (error) { asked = null; console.warn('[GameBox] Recap:', error); });
             },
             destroy: function () { clearTimeout(timer); document.removeEventListener('visibilitychange', visible); window.removeEventListener('pageshow', visible); },
         };
     }
-    return { YEAR: YEAR, isOpen: isOpen, phase: phase, previewing: previewing, taipeiYear: taipeiYear, yearOf: yearOf, build: build, load: load, review: review, create: create };
+    return { YEAR: YEAR, EDITIONS: EDITIONS, COPY: COPY, SPAN: SPAN, nextDue: nextDue, isOpen: isOpen, phase: phase, previewing: previewing, taipeiYear: taipeiYear, yearOf: yearOf, build: build, load: load, create: create };
 });

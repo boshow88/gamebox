@@ -846,25 +846,45 @@ over all games). They are totals: no round is logged on its own. They go out in 
 totals already take, so they add none. Weekdays and streaks come from `d`. A game that keeps its
 own bests calls `GameBoxAnalytics.beat()` when one is beaten (the shells do it themselves).
 
-Whether or not it is open, the launcher saves each member's numbers, records and joining date to
-`recaps/2026/members/{uid}` once a day per device (the recap page does on every visit). The first visit after New Year marks
-that copy final (`final: true`); the rules refuse any later change, and the recap uses it from
-then on. Publish `firestore.rules` before the site.
+While the year runs the recap is worked out live and nothing is kept. The first visit after New
+Year, open or not, saves the numbers, records and joining date to `recaps/{year}/members/{uid}`
+(`final: true`; the rules refuse any later change), and the recap uses that copy from then on.
+Every year is kept this way, also before its recap is written, so the next one has a starting
+point. Only the member can read the copy: administrators can't, in the panel or through the
+rules (the project owner still can in the Firebase console). Publish `firestore.rules` before
+the site.
 
-The monitoring panel lists every member and shows the slides they get, from that copy
-(`js/games/recap/viewer.js`) with live play totals. Records and the joining date are only in the
-member's own profile and account, so a member who hasn't opened the updated site has no copy;
-during the year an administrator may add one (rules: create only, never final), taken from the
-Firebase console. The member's next visit replaces it. Whether a birthday is set comes from `members/{uid}`; the date never leaves
-the profile. The sign-in screen says that administrators can see the recap.
+The monitoring panel shows no member's recap. `js/games/recap/samples.js` gives it recaps made
+from the statistics of all members (highest, lowest, middle and most common figures, never one
+member's row; with few members the extremes can still be guessed at, which is accepted),
+recaps of made-up members, and every sentence a recap can say. Records are private, so the
+statistical samples only count puzzles solved. `tools/recap/check.js` fails when a sentence in
+the source is missing from that list. `viewer.js` draws the slides. Serve the repository root and
+open `docs/analytics/preview.html?sample#recap` to see it without an account.
 
-To review a recap before it goes live, put real numbers in `.cache/recap-review/members.js`
-(never committed), serve the repository root and open
-`docs/analytics/preview.html?sample=recap`; only the member and recap sections are real there.
+The jokes were written with AI beforehand; the browser only picks from them. The last slide
+says so. Don't claim there that no data is collected: the panel's Members section lists
+each member's rounds and time.
 
-For the next year: change `YEAR` and the banner text in `js/recap.js`, the panel's
-`recap` heading and first suggested dates, and the opening and "since 9 December" note in `story.js`.
 Checks: `tools/recap/check.js`, `tools/recap/browser-check.js`, `tools/analytics/rules-check.mjs`.
+
+### Next year’s recap
+
+From 1 November the panel shows this list and marks the 年度回顧 tab until a new edition exists.
+The 2026 recap can't be set to open after 30 June 2027 (`SPAN` in `js/recap.js`).
+
+1. Add the year to `EDITIONS` in `js/recap.js`: banner, opening, joining sentence, any note about
+   counting, and `joinDays` for the samples. `YEAR` follows by itself, and every sentence
+   that is true of one year only belongs there.
+2. Count records and puzzles solved in that year only. `profiles/{uid}` keeps all-time figures;
+   subtract the member's final copy of the year before (`recaps/{year-1}/members/{uid}`). A member
+   without one has no starting point: leave those figures out or say they are all-time.
+3. Write new jokes and titles in `story.js`. The monthly data can carry them: favourite game
+   each month, hours played (`h`), longest round (`x`), own records beaten (`r`).
+4. Give every new game a title in both languages (`TITLES`; the check fails without one), and look
+   again at `UNRELEASED`.
+5. Go through the samples and every sentence in the panel, then set the dates there. Last, change
+   the year in `tools/recap/check.js`.
 
 ## Sleigh Express
 

@@ -391,6 +391,10 @@
                 var frag = d.toProfile(merged).games || {};
                 Object.keys(frag).forEach(function (id) { games[id] = Object.assign(games[id] || {}, frag[id]); });
             });
+            // What the account holds now, for onProfile: the cloud's answer is older than this device's newest records.
+            var merged = Object.assign({}, prof.games);
+            Object.keys(dels || {}).forEach(function (g) { delete merged[g]; });
+            Object.keys(games).forEach(function (g) { merged[g] = Object.assign({}, merged[g], games[g]); });
             if (dels) Object.keys(dels).forEach(function (g) { games[g] = games[g] || {}; games[g].bests = Object.assign(games[g].bests || {}, dels[g]); });   // fold in deleteField() sentinels so the merge-save drops the removed cloud keys
             var save = { games: games, name: acct.name || null };
             if (runMigr) save.recordsMigratedAt = migrationsLatestAt();
@@ -407,7 +411,7 @@
             if (epoch === profileEpoch) {
                 // A read started before an acknowledged settings save must not
                 // replace the newer metadata with its older response.
-                var metadata = Object.assign({}, prof);
+                var metadata = Object.assign({}, prof, { games: merged });
                 Object.keys(profileEdits).forEach(function (key) { if (profileEdits[key].revision > revision) metadata[key] = profileEdits[key].value; });
                 fireProfile(acct.uid, metadata);
             }

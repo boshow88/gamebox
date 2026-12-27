@@ -74,16 +74,6 @@ export async function openMonitor() {
         }
     }
 
-    // One year's recap copies: { uid: { stats, days, games, joined, final, at } }.
-    async function readRecaps(year, max = 300) {
-        try {
-            const snapshot = await fs.getDocs(fs.query(fs.collection(db, 'recaps', String(year), 'members'), fs.limit(max)));
-            return Object.fromEntries(snapshot.docs.map(doc => [doc.id, doc.data()]));
-        } catch (error) {
-            throw firestoreError(error);
-        }
-    }
-
     // Whether and when members can open a year's recap: { on, from, to, at }, or null.
     async function readRecapRelease(year) {
         try {
@@ -103,7 +93,7 @@ export async function openMonitor() {
 
     return {
         email: user.email,
-        readRecaps, readRecapRelease, saveRecapRelease,
+        readRecapRelease, saveRecapRelease,
         readMembers,
         readStats: (from, to, max) => readDays('siteStats', from, to, max),
         readErrors: (from, to, max) => readDays('siteErrors', from, to, max),

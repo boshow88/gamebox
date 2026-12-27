@@ -270,17 +270,11 @@ try {
     await assertFails(sdk.setDoc(recap(anon, 'anon'), copy()));
     for (const more of [{ birthday: { month: 1, day: 2 } }, { days: 400 }, { stats: 'x' }, { joined: 'x' }, { at: new Date(0) }]) await assertFails(sdk.setDoc(recap(annDb, 'ann'), copy(more)));
     for (const y of [year + 1, year - 2, 'x']) await assertFails(sdk.setDoc(recap(annDb, 'ann', y), copy({ final: y < year })));
-    const recaps = (db, most) => sdk.getDocs(sdk.query(sdk.collection(db, 'recaps', String(year), 'members'), sdk.limit(most)));
-    await assertFails(sdk.getDoc(recap(player, 'ann')));
-    await assertFails(recaps(annDb, 10)); await assertFails(recaps(admin, 301));
-    assert.equal((await assertSucceeds(recaps(admin, 300))).size, 1);
-
-    // Admins may add a copy a member doesn't have yet, never a final one, and never change one.
-    await assertSucceeds(sdk.setDoc(recap(admin, 'bob'), copy()));
-    await assertFails(sdk.setDoc(recap(admin, 'bob'), copy({ days: 2 }))); await assertFails(sdk.setDoc(recap(admin, 'ann'), copy()));
-    await assertFails(sdk.setDoc(recap(admin, 'bob', year - 1), copy({ final: true }))); await assertFails(sdk.setDoc(recap(admin, 'cat'), copy({ days: 400 })));
-    await assertFails(sdk.setDoc(recap(annDb, 'cat'), copy()));
-    await assertSucceeds(sdk.setDoc(recap(env.authenticatedContext('bob', { firebase: { sign_in_provider: 'google.com' } }).firestore(), 'bob'), copy({ days: 3 })));
+    // Nobody else reads a copy, and nobody lists them: not even admins.
+    await assertSucceeds(sdk.getDoc(recap(annDb, 'ann')));
+    await assertFails(sdk.getDoc(recap(player, 'ann'))); await assertFails(sdk.getDoc(recap(admin, 'ann')));
+    await assertFails(sdk.getDocs(sdk.query(sdk.collection(admin, 'recaps', String(year), 'members'), sdk.limit(10))));
+    await assertFails(sdk.setDoc(recap(admin, 'bob'), copy()));
 
     // When members can open it: public to read, set by admins only.
     const dates = (db, y = year) => sdk.doc(db, 'recaps', String(y)), open = (more = {}) => ({ on: true, from: '2026-12-29', to: '2027-01-31', at: sdk.serverTimestamp(), ...more });

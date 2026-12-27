@@ -127,13 +127,14 @@
         .release .note:empty { display: none; }
         .badge.off { border-color: var(--border-color); background: var(--bg-hover); color: var(--text-secondary); }
         .recap-view { display: grid; grid-template-columns: 250px minmax(0, 1fr); align-items: start; gap: var(--space-lg); }
-        .recap-list .search-bar { max-width: none; margin-bottom: var(--space-sm); }
-        .recap-list ul { max-height: 560px; overflow-y: auto; list-style: none; scrollbar-width: thin; scrollbar-color: var(--border-color) transparent; }
-        .recap-person { width: 100%; padding: 9px 12px; border: 0; border-radius: var(--radius-md); background: none; color: var(--text-primary); font-size: .92rem; font-weight: 600; text-align: left; overflow-wrap: anywhere; }
-        .recap-person small { display: block; color: var(--text-muted); font-size: .76rem; font-weight: 400; }
-        .recap-person:hover { background: var(--bg-hover); }
-        .recap-person[aria-current="true"] { background: var(--bg-hover); box-shadow: inset 3px 0 0 var(--accent); }
-        .recap-person:focus-visible, .recap-thumb button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+        .recap-list ul { max-height: 760px; overflow-y: auto; list-style: none; scrollbar-width: thin; scrollbar-color: var(--border-color) transparent; }
+        .recap-group { padding: var(--space-md) 12px 6px; color: var(--text-muted); font-size: .76rem; font-weight: 600; }
+        .recap-group:first-child { padding-top: 0; }
+        .recap-pick { width: 100%; padding: 9px 12px; border: 0; border-radius: var(--radius-md); background: none; color: var(--text-primary); font-size: .92rem; font-weight: 600; text-align: left; overflow-wrap: anywhere; }
+        .recap-pick small { display: block; color: var(--text-muted); font-size: .76rem; font-weight: 400; }
+        .recap-pick:hover { background: var(--bg-hover); }
+        .recap-pick[aria-current="true"] { background: var(--bg-hover); box-shadow: inset 3px 0 0 var(--accent); }
+        .recap-pick:focus-visible, .recap-thumb button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
         .recap-detail h3 { font-size: 1.1rem; outline: none; }
         .recap-detail .note { margin: 2px 0 var(--space-md); }
         #recap-all { display: none; }
@@ -143,6 +144,18 @@
         .recap-thumb iframe { width: 360px; height: 684px; border: 0; transform: scale(calc(var(--wide) / 360)); transform-origin: 0 0; }
         .recap-thumb button { position: absolute; inset: 0; border: 0; border-radius: inherit; background: none; cursor: zoom-in; }
         @media (hover: hover) { .recap-thumb:hover { transform: translateY(-3px); box-shadow: 0 10px 26px rgba(0, 0, 0, .45); } }
+        .recap-words h4 { margin: var(--space-lg) 0 var(--space-sm); font-size: .95rem; }
+        .recap-words h4:first-child { margin-top: 0; }
+        .recap-words ul { list-style: none; border-top: 1px solid var(--border-light); }
+        .recap-words li { padding: 9px 0; border-bottom: 1px solid var(--border-light); color: var(--text-secondary); font-size: .9rem; line-height: 1.6; overflow-wrap: anywhere; }
+        .recap-words b { color: var(--text-primary); font-weight: 600; }
+        .recap-words small { margin-left: 8px; color: var(--text-muted); font-size: .78rem; }
+        .next-year { margin-bottom: var(--space-lg); padding-bottom: var(--space-lg); border-bottom: 1px solid var(--border-color); }
+        .next-year summary { width: fit-content; cursor: pointer; font-weight: 600; font-size: .92rem; }
+        .next-year summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+        .next-year .note { margin-top: var(--space-sm); }
+        .next-year ol { margin: var(--space-md) 0; padding-left: 1.4em; color: var(--text-secondary); font-size: .9rem; line-height: 1.7; }
+        .next-year .header-action { min-height: 36px; }
         .recap-dialog { width: min(400px, 100vw - 24px); margin: auto; padding: 0; border: 0; background: none; color: var(--text-primary); text-align: right; }
         .recap-dialog::backdrop { background: rgba(6, 8, 12, .78); }
         .recap-dialog .header-action { min-height: 40px; margin-bottom: 8px; }
@@ -166,7 +179,7 @@
             .recap-view { grid-template-columns: minmax(0, 1fr); }
             .recap-view.is-open .recap-list { display: none; }
             .recap-list ul { max-height: none; }
-            .recap-person { min-height: 52px; }
+            .recap-pick { min-height: 52px; }
             #recap-all { display: inline-flex; min-height: 40px; margin-bottom: var(--space-md); }
             .recap-slides { --wide: 146; justify-content: center; }
             .quota { grid-template-columns: minmax(0, 1fr); }
@@ -202,7 +215,7 @@
                 <button type="button" class="tag-chip" role="tab" id="tab-overview" aria-controls="view-overview" data-view="overview"><span data-text="view_overview">總覽</span></button>
                 <button type="button" class="tag-chip" role="tab" id="tab-games" aria-controls="view-games" data-view="games"><span data-text="view_games">遊戲</span></button>
                 <button type="button" class="tag-chip" role="tab" id="tab-members" aria-controls="view-members" data-view="members"><span data-text="view_members">會員</span></button>
-                <button type="button" class="tag-chip" role="tab" id="tab-recap" aria-controls="view-recap" data-view="recap"><span data-text="view_recap">年度回顧</span></button>
+                <button type="button" class="tag-chip" role="tab" id="tab-recap" aria-controls="view-recap" data-view="recap"><span data-text="view_recap">年度回顧</span><b class="view-count number" id="recap-count" hidden>1</b></button>
                 <button type="button" class="tag-chip" role="tab" id="tab-system" aria-controls="view-system" data-view="system"><span data-text="view_system">系統</span><b class="view-count number" id="system-count" hidden></b></button>
             </nav>
             <div class="filters" id="controls">
@@ -313,27 +326,30 @@
                     <div class="release-fields">
                         <label><span data-text="releaseOn">給會員看</span>
                             <select class="catalog-select gb-select" id="release-on"><option value="off" data-text="releaseNo">不上線</option><option value="on" data-text="releaseYes">上線</option></select></label>
-                        <label><span data-text="releaseFrom">開始日期</span><input type="date" class="catalog-select" id="release-from" required min="2026-12-01" max="2099-12-31"></label>
-                        <label><span data-text="releaseTo">結束日期</span><input type="date" class="catalog-select" id="release-to" required min="2026-12-01" max="2099-12-31"></label>
+                        <label><span data-text="releaseFrom">開始日期</span><input type="date" class="catalog-select" id="release-from" required></label>
+                        <label><span data-text="releaseTo">結束日期</span><input type="date" class="catalog-select" id="release-to" required></label>
                         <button type="submit" class="account-btn primary" id="release-save" data-text="releaseSave">儲存</button>
                     </div>
                     <p class="note" id="release-note" role="status"></p>
                 </form>
                 <p class="state" id="recap-state" role="status"></p>
+                <details class="next-year" id="next-year">
+                    <summary id="next-title"></summary>
+                    <p class="note" id="next-when"></p>
+                    <ol id="next-list"></ol>
+                    <button type="button" class="header-action" id="next-copy" data-text="nextCopy">複製給 AI 的說明</button>
+                    <span class="note" id="next-note" role="status"></span>
+                </details>
                 <div class="recap-view" id="recap-view">
                     <div class="recap-list">
-                        <div class="search-bar">
-                            <svg class="search-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                            <input type="search" class="search-input" id="recap-search" data-label="recapSearch" autocomplete="off" spellcheck="false">
-                        </div>
-                        <ul id="recap-people"></ul>
-                        <p class="state" id="recap-none" data-text="recapNone" hidden></p>
+                        <ul id="recap-samples"></ul>
                     </div>
                     <div class="recap-detail" id="recap-detail" hidden>
-                        <button type="button" class="header-action" id="recap-all" data-text="recapAll">‹ 所有會員</button>
+                        <button type="button" class="header-action" id="recap-all" data-text="recapAll">‹ 所有範例</button>
                         <h3 id="recap-name" tabindex="-1"></h3>
                         <p class="note" id="recap-status"></p>
                         <div class="recap-slides" id="recap-slides"></div>
+                        <div class="recap-words" id="recap-words" hidden></div>
                     </div>
                 </div>
                 <p class="note" data-text="recapNote"></p>
@@ -391,6 +407,7 @@
     <script src="../../js/game-popularity.js"></script>
     <script src="../../js/recap.js"></script>
     <script src="../../js/games/recap/story.js"></script>
+    <script src="../../js/games/recap/samples.js"></script>
     <script src="../../js/games/recap/viewer.js"></script>
     <script>
         const model = window.GameBoxStatsModel;
@@ -413,15 +430,22 @@
                 colMember: '會員', colLastSeen: '最後遊玩', colActiveDays: '活躍天數', colPlays: '開玩', colPlayTime: '遊玩時間', colFavourite: '最常玩',
                 membersNote: '只記錄登入會員各遊戲的開玩次數、時間和完成次數，以及哪幾天有玩，不記逐局紀錄。生日只顯示有沒有設定，看不到日期；「—」是會員還沒在更新後打開過首頁。',
                 colBirthday: '生日', birthdaySet: '已設定', birthdayUnset: '未設定',
-                recap: '2026 年度回顧', releaseOn: '給會員看', releaseNo: '不上線', releaseYes: '上線', releaseFrom: '開始日期', releaseTo: '結束日期（含當天）', releaseSave: '儲存',
+                recap: window.GameBoxRecap.YEAR + ' 年度回顧', releaseOn: '給會員看', releaseNo: '不上線', releaseYes: '上線', releaseFrom: '開始日期', releaseTo: '結束日期（含當天）', releaseSave: '儲存',
                 release_off: '未上線', release_off_text: '會員看不到，只有這裡看得到。', release_scheduled: '預計上線', release_scheduled_text: '{from} 到 {to} 開放給會員，台北時間。',
                 release_open: '上線中', release_open_text: '會員現在看得到，開放到 {to}，台北時間。', release_over: '已結束', release_over_text: '開放時間是 {from} 到 {to}，會員現在看不到。',
                 releaseFailed: '沒有儲存：{why}', releaseSaved: '已儲存。會員重新打開首頁就會照這個設定。', releaseSample: '示意模式，沒有真的儲存。', releaseOrder: '結束日期要在開始日期之後。',
-                recapSearch: '搜尋會員', recapNone: '找不到這位會員。', recapAll: '‹ 所有會員', recapPage: '放大第 {n} 頁', recapPart: '資料不完整', recapDone: '已定版',
-                recapNote: '這裡看到的就是會員打開時的畫面，點一頁可以放大。會員開首頁或回顧時存一份，跨年後第一次開的那份會定版，之後不再變。',
-                recapFinal: '{t} 定版。', recapSaved: '{t} 更新，跨年後第一次打開才定版。', recapReview: '審稿資料，取自 12 月 28 日的紀錄。',
-                recapPartial: '這位在更新後還沒打開過首頁，所以少了加入日期和最佳紀錄，本人看到的會比較完整。',
-                recapBirthday: '還沒設定生日，待辦事項會請他設定。', recapBroken: '這份回顧打不開，請重新整理再試一次。',
+                releaseSpan: '這份是 {year} 年的內容，只能開放到 {to}。{next} 年的回顧要先照下面的清單做好。', releaseEarly: '最早可以從 {from} 開始。',
+                recapAll: '‹ 所有範例', recapPage: '放大第 {n} 頁', recapStats: '會員統計', recapMade: '虛構角色', recapText: '文字', recapWords: '所有句子', recapWordsCount: '{n} 句',
+                recapStatsNote: '用全部會員的局數、時間和天數算出來的，不是某一位會員。最佳紀錄是會員的私人資料，這裡只算解題數。', recapMadeNote: '這位會員不存在，數字是編的。',
+                recapWordsNote: '回顧裡的話都從這裡挑，數字和遊戲名稱會照會員的紀錄換掉。', recapNobody: '還沒有會員玩過，所以沒有統計範例。',
+                recapNote: '會員自己的回顧只有本人看得到，這裡不會顯示。點一頁可以放大。',
+                words_titles: '每款遊戲的頭銜', words_banner: '首頁橫幅', words_intro: '開場', words_game: '年度遊戲', words_time: '遊玩時間', words_type: '玩家類型', words_mystery: '沒有局數時', words_records: '最佳紀錄', words_next: '待辦事項', words_share: '分享',
+                nextTitle: '{next} 年要改的事', nextLater: '現在不用做。{next} 年 11 月起，「年度回顧」旁邊會出現紅色數字提醒。', nextNow: '{next} 年的回顧還沒做。做好之前，不能把 {year} 年的內容拿來開放。',
+                next1: '換掉只屬於 {year} 年的句子：橫幅、開場、加入日期、從哪天開始計時。', next2: '最佳紀錄和解題數改成只算 {next} 年，用每位會員 {year} 年底定版的那份當起點。',
+                next3: '換一批新笑話和頭銜，用上新的資料：每月最愛的遊戲、幾點在玩、最久一局、破紀錄次數。', next4: '確認這一年的新遊戲都有頭銜。', next5: '在這裡看過範例和所有句子，再設定開放日期。',
+                nextCopy: '複製給 AI 的說明', nextCopied: '複製好了，貼給 AI 就可以。', nextNoCopy: '這個瀏覽器不能自動複製，請直接選取清單。',
+                nextPrompt: '請幫 GameBox 做 {next} 年度回顧。先讀 docs/DEV.md 的「Year recap」和「Next year’s recap」，再做這些事：',
+                recapBroken: '這份回顧打不開，請重新整理再試一次。',
                 footnote: '統計數字由瀏覽器回報，未經驗證，可能被人灌高。',
                 kVisits: '網站造訪', kVisitors: '每日訪客合計', kNew: '同一人每天算一次，新訪客 {n}', kViews: '網頁瀏覽', kStarts: '開玩局數',
                 kAverage: '平均每局時間', kCompletion: '完成率', kD1: '隔天回訪', kD7: '7 天後回訪', kBase: '{back}／{base} 人，不含今天',
@@ -467,15 +491,22 @@
                 colMember: 'Member', colLastSeen: 'Last played', colActiveDays: 'Active days', colPlays: 'Plays', colPlayTime: 'Play time', colFavourite: 'Favourite',
                 membersNote: 'Only signed-in members’ plays, play time and completions per game, and which days they played; no per-game history. Birthdays show only whether one is set, never the date; “—” means the member hasn’t opened the home page since this was added.',
                 colBirthday: 'Birthday', birthdaySet: 'Set', birthdayUnset: 'Not set',
-                recap: '2026 recap', releaseOn: 'Members', releaseNo: 'Hidden', releaseYes: 'Can open it', releaseFrom: 'First day', releaseTo: 'Last day', releaseSave: 'Save',
+                recap: window.GameBoxRecap.YEAR + ' recap', releaseOn: 'Members', releaseNo: 'Hidden', releaseYes: 'Can open it', releaseFrom: 'First day', releaseTo: 'Last day', releaseSave: 'Save',
                 release_off: 'Not live', release_off_text: 'Members can’t see it; it shows only here.', release_scheduled: 'Scheduled', release_scheduled_text: 'Open to members from {from} to {to}, Taipei time.',
                 release_open: 'Live', release_open_text: 'Members can open it until {to}, Taipei time.', release_over: 'Ended', release_over_text: 'It was open from {from} to {to}; members can’t see it now.',
                 releaseFailed: 'Not saved: {why}', releaseSaved: 'Saved. Members get it the next time they open the home page.', releaseSample: 'Sample mode: nothing was saved.', releaseOrder: 'The last day must not be before the first.',
-                recapSearch: 'Search members', recapNone: 'No member found.', recapAll: '‹ All members', recapPage: 'Enlarge slide {n}', recapPart: 'incomplete', recapDone: 'final',
-                recapNote: 'These are the slides the member sees; pick one to enlarge it. A copy is saved when they open the home page or the recap; the first one after New Year is final.',
-                recapFinal: 'Final since {t}.', recapSaved: 'Updated {t}; final on their first visit after New Year.', recapReview: 'Review data from 28 December.',
-                recapPartial: 'This member hasn’t opened the updated home page, so the joining date and records are missing; their own recap will have more.',
-                recapBirthday: 'No birthday set, so the to-do list asks for it.', recapBroken: 'This recap couldn’t be shown. Refresh and try again.',
+                releaseSpan: 'This is the {year} recap, so it can stay open until {to} at the latest. Finish the list below for {next} first.', releaseEarly: 'It can open from {from} at the earliest.',
+                recapAll: '‹ All samples', recapPage: 'Enlarge slide {n}', recapStats: 'From member statistics', recapMade: 'Made-up members', recapText: 'Wording', recapWords: 'Every sentence', recapWordsCount: '{n} sentences',
+                recapStatsNote: 'Worked out from every member’s rounds, time and days; not any one member. Records are private to each member, so only puzzles solved are counted here.', recapMadeNote: 'This member doesn’t exist; the numbers are invented.',
+                recapWordsNote: 'Everything a recap can say. Numbers and game names follow each member’s own records.', recapNobody: 'No member has played yet, so there are no samples from statistics.',
+                recapNote: 'A member’s own recap is visible only to that member, never here. Pick a slide to enlarge it.',
+                words_titles: 'A title for every game', words_banner: 'Home page banner', words_intro: 'Opening', words_game: 'Game of the year', words_time: 'Time played', words_type: 'Kind of player', words_mystery: 'With no rounds counted', words_records: 'Records', words_next: 'To-do list', words_share: 'Sharing',
+                nextTitle: 'To change for {next}', nextLater: 'Nothing to do yet. From November {next} a red number appears beside Recap.', nextNow: 'The {next} recap isn’t made yet. Until it is, the {year} one can’t be opened in its place.',
+                next1: 'Replace what is only true of {year}: the banner, the opening, joining dates and when counting began.', next2: 'Count records and puzzles solved in {next} only, starting from each member’s final {year} copy.',
+                next3: 'Write new jokes and titles, using the newer data: favourite game each month, hours played, longest round, records beaten.', next4: 'Check that this year’s new games have titles.', next5: 'Go through the samples and every sentence here, then set the dates.',
+                nextCopy: 'Copy instructions for an AI', nextCopied: 'Copied. Paste it to an AI.', nextNoCopy: 'This browser can’t copy by itself; select the list instead.',
+                nextPrompt: 'Please make GameBox’s {next} year recap. Read “Year recap” and “Next year’s recap” in docs/DEV.md first, then:',
+                recapBroken: 'This recap couldn’t be shown. Refresh and try again.',
                 footnote: 'Statistics are reported by browsers and unverified; they can be inflated.',
                 kVisits: 'Visits', kVisitors: 'Daily visitors, summed', kNew: 'each person once a day; {n} new', kViews: 'Page views', kStarts: 'Plays',
                 kAverage: 'Avg. play time', kCompletion: 'Completion', kD1: 'Next-day return', kD7: 'Day-7 return', kBase: '{back} of {base}, today excluded',
@@ -509,7 +540,7 @@
         const sample = (loopback || location.protocol === 'file:') && params.has('sample');
         const byId = id => document.getElementById(id);
         const state = { days: 7, cohort: 'all', sort: 'starts', direction: 'descending', open: new Set(), lang: readLang() };
-        const loaded = { now: Date.now(), stats: {}, statsReady: false, errors: {}, errorsReady: false, rooms: null, members: null, plays: null, recaps: null, release: undefined };
+        const loaded = { now: Date.now(), stats: {}, statsReady: false, errors: {}, errorsReady: false, rooms: null, members: null, plays: null, release: undefined };
         const messages = { errors: '', rooms: '', health: '', members: '', recaps: '' };
         let health = null, status = { key: 'loading' }, banner = null, report = null;
 
@@ -561,7 +592,6 @@
             document.title = t('title') + ' · GameBox';
             document.querySelectorAll('[data-text]').forEach(node => { node.textContent = t(node.dataset.text); });
             document.querySelectorAll('[data-label]').forEach(node => { node.title = t(node.dataset.label); node.setAttribute('aria-label', node.title); });
-            byId('recap-search').placeholder = t('recapSearch');
             document.querySelectorAll('#lang-toggle [data-lang]').forEach(button => {
                 button.setAttribute('aria-checked', String(button.dataset.lang === state.lang));
                 button.classList.toggle('active', button.dataset.lang === state.lang);
@@ -876,7 +906,8 @@
         // Whether members can open the recap, and when. undefined: not read; null: never set.
         const dateLabel = day => new Intl.DateTimeFormat(locale(), { year: 'numeric', month: 'numeric', day: 'numeric', timeZone: 'UTC' }).format(new Date(day + 'T00:00:00Z'));
         const releaseForm = () => ({ on: byId('release-on').value === 'on', from: byId('release-from').value, to: byId('release-to').value });
-        const releaseBefore = () => loaded.release || { on: false, from: '2026-12-29', to: '2027-01-31' };
+        const YEAR = window.GameBoxRecap.YEAR, SPAN = window.GameBoxRecap.SPAN;
+        const releaseBefore = () => loaded.release || { on: false, from: YEAR + '-12-29', to: (YEAR + 1) + '-01-31' };
         let saving = false;
         function fillRelease() {
             const release = releaseBefore();
@@ -892,68 +923,112 @@
             byId('release-badge').textContent = t('release_' + phase);
             byId('release-text').textContent = t('release_' + phase + '_text', release ? { from: dateLabel(release.from), to: dateLabel(release.to) } : {});
             byId('release-from').disabled = byId('release-to').disabled = !form.on;
-            byId('release-to').setCustomValidity(form.on && form.from && form.to && form.from > form.to ? t('releaseOrder') : '');
+            // Last year's wording must not go out as this year's.
+            const late = form.on && [form.from, form.to].some(day => day > SPAN[1]);
+            byId('release-from').setCustomValidity(form.on && form.from && form.from < SPAN[0] ? t('releaseEarly', { from: dateLabel(SPAN[0]) }) : '');
+            byId('release-to').setCustomValidity(late ? t('releaseSpan', { year: YEAR, next: YEAR + 1, to: dateLabel(SPAN[1]) })
+                : form.on && form.from && form.to && form.from > form.to ? t('releaseOrder') : '');
             byId('release-save').disabled = saving || (release ? ['on', 'from', 'to'].every(key => release[key] === form[key]) : !form.on);
         }
 
-        // Members on the left, the chosen one's slides on the right; phones show one at a time.
-        const recapView = { uid: null, shown: '' };
+        // What next year's recap needs. From November it opens by itself and marks the tab.
+        function renderNextYear() {
+            const due = window.GameBoxRecap.nextDue(Date.now()), values = { year: YEAR, next: YEAR + 1 };
+            byId('next-title').textContent = t('nextTitle', values);
+            byId('next-when').textContent = t(due ? 'nextNow' : 'nextLater', values);
+            byId('next-list').replaceChildren(...[1, 2, 3, 4, 5].map(n => {
+                const item = document.createElement('li');
+                item.textContent = t('next' + n, values);
+                return item;
+            }));
+            if (due && byId('recap-count').hidden) byId('next-year').open = true;
+            byId('recap-count').hidden = !due;
+            byId('recap-count').title = t('attention', { n: 1 });
+        }
+
+        // Samples on the left, the chosen one on the right; phones show one at a time. No
+        // member's own recap is here: only they can read it.
+        const recapView = { id: null, picked: false, shown: '' }, WORDS = 'words';
         const wide = matchMedia('(min-width: 761px)');
+        function renderWords() {
+            const all = window.GameBoxRecapSamples.sentences(state.lang);
+            const list = (key, rows) => {
+                const heading = document.createElement('h4'), items = document.createElement('ul');
+                heading.textContent = t('words_' + key);
+                items.append(...rows.map(parts => { const item = document.createElement('li'); item.append(...parts); return item; }));
+                return [heading, items];
+            };
+            const node = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
+            byId('recap-words').replaceChildren(...all.groups.flatMap(group => list(group.id, group.lines.map(line => [line]))),
+                ...list('titles', all.titles.map(row => [node('b', row.title), node('small', row.game), document.createElement('br'), row.line])));
+        }
         function renderRecaps() {
             byId('recap-state').textContent = messages.recaps;
             renderRelease();
+            renderNextYear();
             // Every slide is a framed page, so nothing is built until this section is open.
             if (byId('view-recap').hidden) return;
-            const recaps = loaded.recaps || {}, members = loaded.members || { stats: {}, people: {} };
-            const people = loaded.members || loaded.recaps ? model.summarizeMembers(members.stats, { ...Object.fromEntries(Object.keys(recaps).map(uid => [uid, {}])), ...members.people }) : [];
-            const rows = people.map(person => {
-                const recap = window.GameBoxRecap.review(recaps[person.uid], members.stats[person.uid]);
-                const label = person.name || person.email || person.uid.slice(0, 8);
-                // An unknown birthday shows no reminder; the member's own page checks their profile.
-                const input = { uid: person.uid, name: person.name, joined: recap.joined, birthday: person.birthday !== false, numbers: recap.numbers };
-                let award = '';
-                try { award = window.GameBoxRecapStory.tell(input, state.lang).card.award; } catch (_) { /* shown as broken when opened */ }
-                return { person, recap, label, input, award };
+            const samples = window.GameBoxRecapSamples, zh = state.lang === 'zh';
+            const rowsOf = (list, note) => list.map(sample => {
+                const input = samples.input(sample, zh);
+                return { id: sample.id, label: zh ? sample.zh : sample.en, small: window.GameBoxRecapStory.tell(input, state.lang).card.award, note, input };
             });
-            const search = byId('recap-search').value.trim().toLowerCase();
-            const found = rows.filter(row => !search || (row.label + ' ' + row.person.email).toLowerCase().includes(search));
-            if (!rows.some(row => row.person.uid === recapView.uid)) recapView.uid = wide.matches ? rows[0]?.person.uid ?? null : null;
-            byId('recap-none').hidden = !!found.length || !loaded.members;
-            byId('recap-people').replaceChildren(...found.map(row => {
-                const item = document.createElement('li'), button = document.createElement('button'), award = document.createElement('small');
-                button.type = 'button';
-                button.className = 'recap-person';
-                button.setAttribute('aria-current', String(row.person.uid === recapView.uid));
-                award.textContent = row.award + (row.recap.partial ? ' · ' + t('recapPart') : row.recap.final ? ' · ' + t('recapDone') : '');
-                button.append(row.label, award);
-                button.addEventListener('click', () => {
-                    recapView.uid = row.person.uid;
-                    renderRecaps();
-                    if (wide.matches) byId('recap-people').querySelector('[aria-current="true"]')?.focus();
-                    else { byId('recap-name').focus({ preventScroll: true }); toTop(); }
-                });
-                item.append(button);
-                return item;
+            const groups = [
+                ['recapStats', rowsOf(samples.statistical(loaded.members?.stats), 'recapStatsNote')],
+                ['recapMade', rowsOf(samples.FICTIONAL, 'recapMadeNote')],
+                ['recapText', [{ id: WORDS, label: t('recapWords'), small: t('recapWordsCount', { n: samples.sentences(state.lang).count }), note: 'recapWordsNote' }]]
+            ];
+            const rows = groups.flatMap(([, list]) => list);
+            // Until one is picked, the first shows; it changes once the statistics arrive.
+            if (!recapView.picked || !rows.some(row => row.id === recapView.id)) recapView.id = wide.matches ? rows[0].id : null;
+            byId('recap-samples').replaceChildren(...groups.flatMap(([key, list]) => {
+                const heading = document.createElement('li');
+                heading.className = 'recap-group';
+                heading.textContent = t(key);
+                if (!list.length) {
+                    const none = document.createElement('li');
+                    none.className = 'note';
+                    none.textContent = messages.members || (loaded.members ? t('recapNobody') : '');
+                    return [heading, none];
+                }
+                return [heading, ...list.map(row => {
+                    const item = document.createElement('li'), button = document.createElement('button'), small = document.createElement('small');
+                    button.type = 'button';
+                    button.className = 'recap-pick';
+                    button.setAttribute('aria-current', String(row.id === recapView.id));
+                    small.textContent = row.small;
+                    button.append(row.label, small);
+                    button.addEventListener('click', () => {
+                        recapView.id = row.id;
+                        recapView.picked = true;
+                        renderRecaps();
+                        if (wide.matches) byId('recap-samples').querySelector('[aria-current="true"]')?.focus();
+                        else { byId('recap-name').focus({ preventScroll: true }); toTop(); }
+                    });
+                    item.append(button);
+                    return item;
+                })];
             }));
-            const row = rows.find(item => item.person.uid === recapView.uid);
+            const row = rows.find(item => item.id === recapView.id), words = row?.id === WORDS;
             byId('recap-view').classList.toggle('is-open', !!row);
             byId('recap-detail').hidden = !row;
-            if (!row) {
+            byId('recap-words').hidden = !words;
+            byId('recap-slides').hidden = words;
+            if (row) {
+                byId('recap-name').textContent = row.label;
+                byId('recap-status').textContent = t(row.note);
+            }
+            if (words) renderWords();
+            if (!row || words) {
                 recapView.shown = '';
                 window.GameBoxRecapViewer.clear(byId('recap-slides'));
                 return;
             }
-            const { person, recap, input } = row, at = recap.at?.toMillis?.() ?? recap.at;
-            byId('recap-name').textContent = row.label;
-            byId('recap-status').textContent = [
-                recap.partial ? t('recapPartial') : at ? t(recap.final ? 'recapFinal' : 'recapSaved', { t: stamp(at) }) : t('recapReview'),
-                person.birthday === false ? t('recapBirthday') : ''
-            ].join(state.lang === 'zh' ? '' : ' ');
-            const shown = state.lang + JSON.stringify(input);
+            const shown = state.lang + JSON.stringify(row.input);
             if (shown === recapView.shown) return;
             recapView.shown = shown;
             const broken = error => { console.warn('[GameBox] Recap viewer:', error); recapView.shown = ''; byId('recap-status').textContent = t('recapBroken'); };
-            try { window.GameBoxRecapViewer.show(byId('recap-slides'), input, state.lang, { page: n => t('recapPage', { n }), close: t('close') }).catch(broken); } catch (error) { broken(error); }
+            try { window.GameBoxRecapViewer.show(byId('recap-slides'), row.input, state.lang, { page: n => t('recapPage', { n }), close: t('close') }).catch(broken); } catch (error) { broken(error); }
         }
 
         function renderStatus() {
@@ -1051,14 +1126,13 @@
             // 31 days of statistics also cover the 7-day return rates of the 30-day view's first week only partly; that is fine.
             const days = model.dayRange(31, now);
             const today = days[days.length - 1];
-            const [stats, errors, rooms, healthResult, members, plays, recaps, release] = await Promise.allSettled([
+            const [stats, errors, rooms, healthResult, members, plays, release] = await Promise.allSettled([
                 monitor.readStats(days[0], today, 31),
                 monitor.readErrors(days[days.length - 7], today, 7),
                 monitor.readRooms(now),
                 module.readHealth({ force }),
                 monitor.readMembers(),
                 readPlays(),
-                monitor.readRecaps(window.GameBoxRecap.YEAR),
                 monitor.readRecapRelease(window.GameBoxRecap.YEAR)
             ]);
             if (version !== loadVersion) return;
@@ -1066,7 +1140,7 @@
                 now,
                 stats: stats.value || {}, statsReady: stats.status === 'fulfilled',
                 errors: errors.value || {}, errorsReady: errors.status === 'fulfilled',
-                rooms: rooms.value || null, members: members.value || null, plays: plays.value || null, recaps: recaps.value || null,
+                rooms: rooms.value || null, members: members.value || null, plays: plays.value || null,
                 release: release.status === 'fulfilled' ? release.value : undefined
             });
             fillRelease();
@@ -1075,9 +1149,8 @@
             messages.rooms = rooms.status === 'rejected' ? failure(rooms.reason, 'wRooms') : '';
             messages.health = healthResult.status === 'rejected' ? failure(healthResult.reason, 'wHealth') : '';
             messages.members = members.status === 'rejected' ? failure(members.reason, 'wMembers') : '';
-            const recapFailure = [recaps, release].find(result => result.status === 'rejected');
-            messages.recaps = recapFailure ? failure(recapFailure.reason, 'wRecaps') : '';
-            if ([stats, errors, members, recaps].some(result => result.reason?.code === 'quota')) {
+            messages.recaps = release.status === 'rejected' ? failure(release.reason, 'wRecaps') : '';
+            if ([stats, errors, members].some(result => result.reason?.code === 'quota')) {
                 banner = { key: 'quotaOut', values: { t: clock(model.nextPacificMidnight(now)) } };
             }
             status = stats.status === 'rejected'
@@ -1161,14 +1234,6 @@
                 checks: { status: 'completed', conclusion: 'success', at: now - 7_200_000, url: '#', sha: '42a2218' },
                 pages: { status: 'completed', conclusion: 'failure', at: now - 7_000_000, url: '#', sha: '42a2218' }
             };
-            const review = params.get('sample') === 'recap' && window.RECAP_REVIEW;
-            const u1 = loaded.members.stats.u1;
-            loaded.recaps = { u1: { ...window.GameBoxRecap.build({ games: { fuse: { solves: { '0x0:hard': 12 }, fastest: { '0x0:hard': 65000 } } } }, u1), joined: now - 30 * 86_400_000, final: false, at: now } };
-            if (review) {
-                loaded.members = { stats: Object.fromEntries(review.filter(m => m.data).map(m => [m.name, m.data])),
-                    people: Object.fromEntries(review.map(m => [m.name, { name: m.name, birthday: m.birthday }])) };
-                loaded.recaps = Object.fromEntries(review.map(m => [m.name, { ...window.GameBoxRecap.build({ games: m.games }, m.data), joined: m.joined, final: false }]));
-            }
             loaded.release = null;
             fillRelease();
             status = { key: 'sample' };
@@ -1197,8 +1262,14 @@
             saving = false;
             renderRelease();
         });
-        byId('recap-search').addEventListener('input', renderRecaps);
-        byId('recap-all').addEventListener('click', () => { recapView.uid = null; renderRecaps(); toTop(); byId('recap-people').children[0]?.firstChild.focus({ preventScroll: true }); });
+        byId('recap-all').addEventListener('click', () => { recapView.id = null; recapView.picked = false; renderRecaps(); toTop(); byId('recap-samples').querySelector('button').focus({ preventScroll: true }); });
+        byId('next-copy').addEventListener('click', async () => {
+            const values = { year: YEAR, next: YEAR + 1 };
+            const text = [t('nextPrompt', values), ...[1, 2, 3, 4, 5].map(n => n + '. ' + t('next' + n, values))].join('\n');
+            let copied = true;
+            try { await navigator.clipboard.writeText(text); } catch (_) { copied = false; }
+            byId('next-note').textContent = t(copied ? 'nextCopied' : 'nextNoCopy');
+        });
         new IntersectionObserver(([entry]) => document.querySelector('.monitor-bar').classList.toggle('is-stuck', !entry.isIntersecting)).observe(document.querySelector('.app-header'));
         document.querySelectorAll('[data-sort]').forEach(button => button.addEventListener('click', () => {
             const sort = button.dataset.sort;
@@ -1224,17 +1295,11 @@
             openView(VIEWS[to], true);
         });
         window.addEventListener('hashchange', () => showView(location.hash.slice(1)));
-        showView(location.hash.slice(1) || (sample && params.get('sample') === 'recap' ? 'recap' : ''));
+        showView(location.hash.slice(1));
         byId('refresh').hidden = sample;
         byId('refresh').addEventListener('click', () => loadLive(true));
         applyText();
-        if (params.get('sample') === 'recap' && sample) {
-            // Real numbers to review before a recap goes live (docs/DEV.md, "Year recap"); never committed.
-            const script = document.createElement('script');
-            script.src = '../../.cache/recap-review/members.js';
-            script.onload = script.onerror = loadSample;
-            document.head.append(script);
-        } else if (sample) loadSample();
+        if (sample) loadSample();
         else loadLive(false);
     </script>
 </body>

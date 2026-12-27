@@ -254,7 +254,7 @@ function fail(err) {
             },
             // The account's own play totals (written by js/site-analytics.js), or null.
             memberStats(uid) { return getDoc(doc(db, 'memberStats', uid)).then((s) => (s.exists() ? s.data() : null)); },
-            // One member's year recap (js/recap.js): theirs to write, readable by administrators.
+            // One member's year recap (js/recap.js): theirs alone.
             recaps: {
                 // Whether and when members can open it; set in the monitoring panel, public.
                 release(year) { return getDocFromServer(doc(db, 'recaps', String(year))).then((s) => (s.exists() ? s.data() : null)); },

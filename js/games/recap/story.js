@@ -4,11 +4,13 @@
  * It never mentions how many members there are, other members, or how the site is made.
  */
 (function (root, factory) {
-    var api = factory(typeof module === 'object' && module.exports ? require('../../site-stats-model.js') : root.GameBoxStatsModel);
+    var node = typeof module === 'object' && module.exports;
+    var api = factory(node ? require('../../site-stats-model.js') : root.GameBoxStatsModel, node ? require('../../recap.js') : root.GameBoxRecap);
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.GameBoxRecapStory = api;
-})(typeof self !== 'undefined' ? self : this, function (model) {
+})(typeof self !== 'undefined' ? self : this, function (model, recap) {
     'use strict';
+    var YEAR = recap.YEAR, EDITION = recap.EDITIONS[YEAR];       // wording for one year only lives in js/recap.js
     var OPENED = '2026-10-14';                                   // first day of the site, Taipei
     var PROFILE_IDS = { fuse: 'sumbreak', memory: 'impressions' };   // record ids that differ from the page id
     var OLD_IDS = { 'rune-clash': 'rune-stones', 'ladder-connect': 'colour-ladder' };   // before a rename: played, but scored differently
@@ -157,19 +159,15 @@
     function tell(input, locale) {
         var zh = locale === 'zh', f = facts(input), slides = [], j = f.joined;
         var hello = f.name ? (zh ? f.name + '，' : f.name + ', ') : '';
-        var joined = !j || j.year !== 2026 ? null
-            : j.nth < 1 ? (zh ? '你 10 月 ' + j.day + ' 日就加入了，比我們正式開站還早 ' + (1 - j.nth) + ' 天。到底是怎麼找到的？'
-                : 'You joined ' + (1 - j.nth) + (j.nth < 0 ? ' days' : ' day') + ' before we even opened. How did you find us?')
-            : zh ? '你在 ' + j.month + ' 月 ' + j.day + ' 日加入，是開站的第 ' + j.nth + ' 天。' + (j.nth <= 14 ? '算是元老了。' : '來得剛剛好。')
-                : 'You joined on day ' + j.nth + ' of the site. ' + (j.nth <= 14 ? 'That makes you a founding elder.' : 'Perfect timing.');
-        slides.push({ id: 'intro', kicker: 'GameBox', big: '2026', title: zh ? hello + '這是你的年度回顧' : hello + 'this is your year in review',
-            lines: [zh ? '我們 10 月 14 日才開站，整個 2026 年只營業了不到 80 天。但別人都有年度回顧，我們也要有。' : 'We only opened on 14 October, under 80 days ago by year’s end. Everyone else has a recap, so we want one too.'].concat(joined || []) });
+        var own = EDITION[zh ? 'zh' : 'en'], joined = j && j.year === YEAR && EDITION.joined ? EDITION.joined(j, zh) : null;
+        slides.push({ id: 'intro', kicker: 'GameBox', big: String(YEAR), title: zh ? hello + '這是你的年度回顧' : hello + 'this is your year in review',
+            lines: [own.intro].concat(joined || []) });
         if (f.top) {
             var g = f.top, title = TITLES[zh ? 'zh' : 'en'][g.id];
             slides.push({ id: 'game', game: g.id, kicker: zh ? '你的年度遊戲' : 'Your game of the year', big: gameName(g.id, zh),
                 title: (zh ? '特此授予「' + title[0] + '」頭銜' : 'You are hereby named ' + title[0]), lines: [title[1], zh ? '你一共玩了 ' + g.plays + ' 局。' : 'You played ' + g.plays + (g.plays > 1 ? ' rounds.' : ' round.')] });
             slides.push({ id: 'time', kicker: zh ? '你花在這裡的時間' : 'Time you spent here', big: duration(f.minutes, zh), title: timeLine(f.minutes, zh), lines: [],
-                note: zh ? '遊玩時間和局數從 12 月 9 日才開始記，更早的時間就當作我們的小祕密。' : 'We only started counting time and rounds on 9 December. Anything earlier stays between us.' });
+                note: own.counted });
             var kind = type(f, zh);
             slides.push({ id: 'type', kicker: zh ? '經過毫不嚴謹的分析，你是' : 'After careless analysis, you are', big: kind[0], title: kind[1], lines: [],
                 rows: [{ value: String(f.plays), label: zh ? '局' : (f.plays > 1 ? 'rounds' : 'round') }, { value: String(f.kinds), label: zh ? '款遊戲' : (f.kinds > 1 ? 'games' : 'game') }].concat(
@@ -179,7 +177,7 @@
             slides.push({ id: 'mystery', kicker: zh ? '年度特別獎' : 'Special award', big: zh ? '神祕高手' : 'Mystery expert',
                 title: f.solves ? (zh ? '你解開了 ' + f.solves + ' 題，我們卻一分鐘的遊玩時間都沒記到。' : 'You solved ' + f.solves + (f.solves > 1 ? ' puzzles' : ' puzzle') + ', and we never recorded a single minute of play.')
                     : (zh ? '你玩過 ' + f.kinds + ' 款遊戲，我們卻一分鐘的遊玩時間都沒記到。' : 'You played ' + f.kinds + (f.kinds > 1 ? ' games' : ' game') + ', and we never recorded a single minute of it.'),
-                lines: [zh ? '合理的解釋是我們 12 月 9 日才開始計時。但我們決定相信你會輕功。' : 'The sensible explanation is that we only started timing on 9 December. We prefer to believe you move like a ghost.'] });
+                lines: [].concat(own.uncounted || []) });
         } else {
             slides.push({ id: 'mystery', kicker: zh ? '年度特別獎' : 'Special award', big: zh ? '最神祕會員' : 'Most mysterious member', title: zh ? '你來過，但沒有人知道你做了什麼。' : 'You were here. Nobody knows what you did.',
                 lines: [zh ? '我們翻遍了所有紀錄，只找到你的名字。這也是一種風格。' : 'We searched every record and found only your name. That is a style of its own.'] });
@@ -193,16 +191,18 @@
         if (!f.birthday) tasks.push({ text: zh ? '告訴我們你的生日。當天會有一場過度隆重的典禮' : 'Tell us your birthday. An unreasonably formal ceremony awaits', action: 'birthday', button: zh ? '去設定' : 'Set it' });
         tasks.push({ text: zh ? '把 GameBox 推薦給一個朋友，要晚睡一起晚睡' : 'Tell one friend about GameBox, so you can both stay up too late', action: 'invite', button: zh ? '分享網站' : 'Share the site' });
         tasks.push({ text: zh ? '早點睡（這項我們不檢查）' : 'Go to bed earlier (we will not check)' });
-        slides.push({ id: 'next', kicker: zh ? '新年快樂' : 'Happy New Year', title: zh ? '你的 2027 待辦事項' : 'Your to-do list for 2027', lines: [], tasks: tasks });
+        slides.push({ id: 'next', kicker: zh ? '新年快樂' : 'Happy New Year', title: zh ? '你的 ' + (YEAR + 1) + ' 待辦事項' : 'Your to-do list for ' + (YEAR + 1), lines: [], tasks: tasks });
         var award = f.top ? TITLES[zh ? 'zh' : 'en'][f.top.id][0] : slides[1].big;
         var card = { name: f.name, award: award, game: f.top ? f.top.id : null, gameLabel: f.top ? gameName(f.top.id, zh) : '',
-            heading: zh ? '2026 年度回顧' : '2026 Recap', type: f.top ? type(f, zh)[0] : (zh ? '來無影，去無蹤' : 'Left no trace'),
+            heading: YEAR + (zh ? ' 年度回顧' : ' Recap'), type: f.top ? type(f, zh)[0] : (zh ? '來無影，去無蹤' : 'Left no trace'),
             stats: f.top ? [{ value: String(f.plays), label: zh ? '局' : 'rounds' }, { value: duration(f.minutes, zh), label: zh ? '遊玩時間' : 'played' }]
                 .concat(f.solves ? { value: String(f.solves), label: zh ? '題解開' : 'solved' } : { value: String(f.kinds), label: zh ? '款遊戲' : 'games' }) : [].concat(f.solves ? { value: String(f.solves), label: zh ? '題解開' : 'solved' } : [], f.kinds ? { value: String(f.kinds), label: zh ? '款遊戲' : 'games' } : []),
-            text: zh ? '我在 GameBox 的 2026 年度頭銜是「' + award + '」。你也來玩，看看你會拿到什麼：' : 'GameBox named me ' + award + ' for 2026. Come and play, and see what it calls you:',
+            text: zh ? '我在 GameBox 的 ' + YEAR + ' 年度頭銜是「' + award + '」。你也來玩，看看你會拿到什麼：' : 'GameBox named me ' + award + ' for ' + YEAR + '. Come and play, and see what it calls you:',
             invite: zh ? '來玩 GameBox，一堆免費小遊戲，打開網頁就能玩：' : 'Come and play GameBox: free little games, right in the browser:',
             call: zh ? '免費，打開網頁就能玩' : 'Free, right in your browser' };
-        slides.push({ id: 'share', kicker: zh ? '拿去跟朋友炫耀' : 'Go on, show it off', title: '', lines: [], note: zh ? '也歡迎把整個網站推薦給朋友，一起浪費時間。' : 'Feel free to recommend the whole site too. Time is best wasted together.' });
+        slides.push({ id: 'share', kicker: zh ? '拿去跟朋友炫耀' : 'Go on, show it off', title: '', lines: [], note: zh ? '也歡迎把整個網站推薦給朋友，一起浪費時間。' : 'Feel free to recommend the whole site too. Time is best wasted together.',
+            fine: zh ? '這份回顧是你的瀏覽器自己算的，只有你看得到，除非你拿去炫耀。笑話是 AI 事先寫好的，不好笑請怪它。'
+                : 'Your own browser worked this out, and only you can see it, unless you show it off. An AI wrote the jokes in advance. If they fall flat, blame the AI.' });
         return { facts: f, slides: zh ? tidy(slides) : slides, card: zh ? tidy(card) : card };
     }
     return { tell: tell, facts: facts, gameName: gameName, ZH_NAMES: ZH_NAMES, TITLES: TITLES, OPENED: OPENED };

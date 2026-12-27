@@ -53,8 +53,11 @@ const flush = async () => { for (let i = 0; i < 4; i++) await new Promise(setImm
 
     // Play on this device: more solves and a faster 6×6, then sync.
     local.setItem(SUDOKU, JSON.stringify({ byBucket: { '9x9:hard': 3, '6x6:easy': 4 }, best: { '9x9:hard': 400000, '6x6:easy': 20000 }, recent: [] }));
+    let told = null; const off = context.window.CloudSync.onProfile(profile => { told = plain(profile); });
     await context.window.CloudSync.sync();
     assert.equal(saves.length, 1);
+    assert.deepEqual(told.games.sudoku, saves[0].games.sudoku, 'onProfile hands over the records as merged, not the older cloud ones');
+    if (off) off();
     assert.deepEqual(saves[0].games.sudoku, { solves: { '9x9:hard': 3, '6x6:easy': 4 }, fastest: { '9x9:hard': 400000, '6x6:easy': 20000 } }, 'Counts by max, times by min');
     assert.equal(saves[0].games['unshackle-free'], undefined, 'Per-mode Unshackle logs stay on the device');
     await context.window.CloudSync.sync();

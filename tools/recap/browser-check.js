@@ -62,14 +62,14 @@ async function driver() {
     const last = async () => { while (!doc().querySelector('.is-share')) { $('recap-next').click(); await wait(5); } };
     const local = (...p) => new Date(...p).getTime();
 
-    // The banner is up only while the recap is open; the copy is kept either way, once a day.
+    // The banner is up only while the recap is open; the copy is kept either way, once the year is over.
     out.banner = [];
     for (const now of [local(2026, 11, 28, 12), local(2026, 11, 30, 12), local(2027, 1, 1, 12)]) {
         reset(now); await open('/index.html'); await until(() => world.registered.length > 1, 'registered'); await wait(30);
         out.banner.push([!$('recap-entry').hidden, world.reads, world.saved.length]);
     }
     await open('/index.html'); await until(() => world.registered.length > 3, 'again'); await wait(30); out.sameDay = world.saved.length;
-    reset(local(2026, 11, 30, 12), { release: null }); localStorage.setItem('gamebox:recap-release', JSON.stringify({ on: true, from: '2026-12-29', to: '2027-01-31' }));
+    reset(local(2027, 0, 5, 12), { release: null }); localStorage.setItem('gamebox:recap-release', JSON.stringify({ on: true, from: '2026-12-29', to: '2027-01-31' }));
     await open('/index.html'); await until(() => $('recap-entry').hidden, 'switched off'); await until(() => world.saved.length, 'copy while off'); out.off = world.saved.length;
     await until(() => world.registered.length > 1, 'registered');
     out.birthday = world.registered.slice();
@@ -141,19 +141,27 @@ async function driver() {
     set('release-from', '2026-12-31'); $('release-save').click(); await until(() => $('release-note').textContent, 'saved');
     out.release.push([$('release-badge').textContent, $('release-text').textContent, $('release-save').disabled]);
     set('release-to', ''); set('release-on', 'off'); $('release-save').click(); await until(() => $('release-badge').textContent === '未上線', 'off again'); out.release.push($('release-to').value);
-    // On a phone the list comes first, then one member with a way back.
-    const names = () => [...$('recap-people').querySelectorAll('button')].map(b => b.firstChild.textContent);
-    const search = text => { $('recap-search').value = text; $('recap-search').dispatchEvent(new view.contentWindow.Event('input')); return names(); };
-    out.people = [names(), search('PLAYER@'), search('nobody'), !$('recap-none').hidden, search('').length, $('recap-detail').hidden];
-    $('recap-people').querySelector('button').click(); const frames = () => [...$('recap-slides').querySelectorAll('iframe')];
+    set('release-to', '2027-12-31'); set('release-on', 'on'); out.release.push([$('release').checkValidity(), $('release-to').validationMessage]);
+    set('release-to', '2027-01-31'); set('release-on', 'off');
+    // On a phone the list comes first, then one sample with a way back. Nobody's own recap is there.
+    const picks = () => [...$('recap-samples').querySelectorAll('button')], text = () => $('view-recap').textContent;
+    out.list = [picks().length, $('recap-samples').querySelectorAll('.recap-group').length, $('recap-detail').hidden, /Sample Admin|example\.com/.test(text())];
+    picks()[0].click(); const frames = () => [...$('recap-slides').querySelectorAll('iframe')];
     await until(() => frames().length && frames().every(f => f.dataset.ready), 'panel slides');
     out.panel = [frames()[0].contentDocument.querySelector('.recap-title').textContent, frames().at(-1).contentDocument.querySelector('.is-share') !== null,
-        frames().every(f => !f.contentWindow.ArcadeNet), $('recap-status').textContent];
+        frames().every(f => !f.contentWindow.ArcadeNet), $('recap-name').textContent];
+    out.fine = frames().at(-1).contentDocument.querySelector('.recap-fine').textContent;
     $('recap-slides').querySelectorAll('button')[1].click(); const large = () => doc().querySelector('.recap-dialog');
     await until(() => large()?.querySelector('iframe').dataset.ready, 'enlarged');
     out.large = [large().querySelector('iframe').contentDocument.querySelectorAll('.recap-progress .is-done').length]; large().querySelector('button').click(); await until(() => !large(), 'closed');
     $('recap-all').click(); out.back = [$('recap-detail').hidden, frames().length];
-    $('recap-people').querySelectorAll('button')[1].click(); await until(() => /還沒打開過/.test($('recap-status').textContent) && frames().length && frames().every(f => f.dataset.ready), 'partial');
+    picks().at(-1).click(); out.words = [$('recap-slides').hidden, $('recap-words').querySelectorAll('h4').length, $('recap-words').querySelectorAll('li').length > 80, frames().length];
+    // Next year's list: closed until November, then open with a number on the tab.
+    out.next = [[$('next-year').open, $('recap-count').hidden]];
+    Object.defineProperty(view.contentWindow.navigator, 'clipboard', { configurable: true, value: { writeText: async value => { copied = value; } } });
+    $('next-copy').click(); await until(() => $('next-note').textContent, 'instructions'); out.nextCopy = copied;
+    reset(local(2027, 10, 2, 12)); await open('/docs/analytics/preview.html?sample#recap'); await until(() => $('kpis')?.children.length, 'panel later');
+    out.next.push([$('next-year').open, $('recap-count').hidden]);
     out.errors = world.errors;
     return out;
 }
@@ -191,11 +199,11 @@ async function driver() {
     assert.ok(text?.startsWith('{'), (text || dom).slice(0, 1500) + diagnostics.slice(-800));
     const r = JSON.parse(text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
     assert.deepEqual(r.errors, []);
-    assert.deepEqual(r.banner, [[false, 1, 1], [true, 1, 1], [false, 1, 1]]);
+    assert.deepEqual(r.banner, [[false, 0, 0], [true, 0, 0], [false, 1, 1]]);
     assert.deepEqual([r.sameDay, r.off], [1, 1]); assert.equal(r.finalReads, 1);
     assert.deepEqual([r.birthday.at(-1), r.noBirthday], [{ birthday: true }, { birthday: false }], 'Only whether a birthday is set leaves the profile');
     assert.deepEqual(r.name, ['Ann <b>，這是你的年度回顧', 0], 'The name is text, never markup');
-    assert.deepEqual(r.december, [1, 1], 'Live numbers while the year runs');
+    assert.deepEqual(r.december, [1, 0], 'Live numbers while the year runs');
     assert.deepEqual(r.taps, [2, 1]);
     assert.match(r.english, /year in review/);
     assert.deepEqual(r.picture, [1080, 1350]);
@@ -213,10 +221,12 @@ async function driver() {
     assert.deepEqual([r.link, r.hash], ['../index.html#personalization', '']);
     assert.deepEqual(r.views, ['view-overview filters', 'view-games filters', 'view-members', 'view-system', 'view-recap']);
     assert.deepEqual(r.viewKey, ['view-system', '#system', '4'], 'One full quota, one failed deploy, two kinds of errors');
-    assert.deepEqual(r.panel.slice(0, 3), ['Sample Admin，這是你的年度回顧', true, true]); assert.match(r.panel[3], /更新，跨年後第一次打開才定版/);
-    assert.deepEqual(r.release, [['未上線', true, true], [false, false], ['預計上線', '2026/12/31 到 2027/1/31 開放給會員，台北時間。', true], '2027-01-31']);
+    assert.deepEqual(r.panel, ['範例會員，這是你的年度回顧', true, true, '每項都最高']); assert.match(r.fine, /只有你看得到.*AI/);
+    assert.deepEqual(r.list, [21, 3, true, false], 'Seven samples from statistics, thirteen made up, and the sentences; no member');
+    assert.deepEqual(r.words, [true, 10, true, 0]);
+    assert.deepEqual(r.next, [[false, true], [true, false]]); assert.match(r.nextCopy, /2027 年度回顧[\s\S]*Next year’s recap[\s\S]*5\. /);
+    assert.deepEqual(r.release, [['未上線', true, true], [false, false], ['預計上線', '2026/12/31 到 2027/1/31 開放給會員，台北時間。', true], '2027-01-31', [false, '這份是 2026 年的內容，只能開放到 2027/6/30。2027 年的回顧要先照下面的清單做好。']]);
     assert.equal(r.framesBefore, 0, 'No slides are built before they are asked for');
-    assert.deepEqual(r.people, [['Sample Admin', 'player@example.com'], ['player@example.com'], [], true, 2, true]);
     assert.deepEqual([r.large, r.back], [[2], [true, 0]]);
     console.log('PASS: year recap banner dates, slides, language, sharing, new-year snapshot, sign-in, failure, closing, the birthday reminder and the monitoring panel');
 })().catch(error => { console.error(error); process.exit(1); });

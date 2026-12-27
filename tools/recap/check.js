@@ -3,7 +3,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path');
-const R = require('../../js/recap.js'), S = require('../../js/games/recap/story.js'), model = require('../../js/site-stats-model.js');
+const R = require('../../js/recap.js'), S = require('../../js/games/recap/story.js'), P = require('../../js/games/recap/samples.js'), model = require('../../js/site-stats-model.js');
 const root = path.join(__dirname, '../..');
 
 // The totals include December 2026, before and after months were recorded, and 2027.
@@ -28,27 +28,22 @@ for (const none of [null, undefined, {}, { ...release, on: false }, { on: true }
     // Taipei turns the year at 16:00 UTC on 31 December.
     const eve = Date.UTC(2026, 11, 31, 15, 59), newYear = Date.UTC(2026, 11, 31, 16);
     await R.load({ ...options, now: eve }); await settle();
-    assert.equal(saves[0][2].final, false, 'Kept up to date, not final, while the year runs');
+    assert.equal(saves.length, 0, 'Live while the year runs: nothing is kept yet');
     const first = await R.load({ ...options, now: newYear }); await settle();
-    assert.deepEqual(saves[1], [2026, 'u', { ...first, joined: 5, final: true }]);
+    assert.deepEqual(saves[0], [2026, 'u', { ...first, joined: 5, final: true }]);
     const later = await R.load({ ...options, profile: { games: { fuse: { solves: { a: 99 } } } }, now: newYear + 1e9, readStats: () => { throw Error('read'); } });
     assert.deepEqual([later.stats, later.days, later.games], [first.stats, first.days, first.games], 'Later play changes nothing, and reads no totals');
-    assert.equal(saves.length, 2);
+    assert.equal(saves.length, 1);
     kept = null;
     const warn = console.warn; console.warn = (...line) => warnings.push(line);
     assert.deepEqual(await R.load({ ...options, now: newYear, store: { get: async () => null, save: () => { throw Error('offline'); } } }), first, 'An unsaved copy still shows');
     await settle(); console.warn = warn; assert.equal(warnings.length, 1);
     await assert.rejects(R.load({ ...options, now: newYear, readStats: async () => { throw Error('offline'); } }), 'A failed read is never saved as an empty year');
     await assert.rejects(R.load({ ...options, now: newYear, store: { ...store, get: async () => { throw Error('offline'); } } }), 'Never shows a changed year when the final copy can’t be read');
-    assert.equal(saves.length, 2);
-    // What administrators see: the copy, or only the play totals.
-    const copy = R.review({ ...saves[1][2], at: 7 }, data);
-    assert.deepEqual(copy, { numbers: first, joined: 5, final: true, at: 7, partial: false });
-    // Until it is final, play since the copy was saved counts too.
-    const early = R.review({ stats: {}, days: 0, games: { fuse: { solves: { '0x0:hard': 2 } } }, joined: 5, final: false, at: 7 }, data);
-    assert.deepEqual([early.numbers.stats, early.numbers.days, early.numbers.games, early.partial], [first.stats, first.days, { fuse: { solves: { '0x0:hard': 2 } } }, false]);
-    assert.deepEqual(R.review(undefined, data), { numbers: { ...first, games: {} }, joined: null, final: false, at: null, partial: true });
-    assert.deepEqual(R.review(undefined, undefined).numbers, { stats: {}, days: 0, games: {} });
+    assert.equal(saves.length, 1);
+    // A later year is kept too, before anyone has written its recap.
+    kept = null; await R.load({ ...options, year: 2027, now: Date.UTC(2028, 0, 3) }); await settle();
+    assert.deepEqual([saves[1][0], saves[1][2].stats.queens, saves[1][2].final], [2027, { s: 5, t: 300, e: 2 }, true]);
 
     // Same names as the launcher; a title for every game.
     const launcher = fs.readFileSync(path.join(root, 'js/launcher.js'), 'utf8');
@@ -88,5 +83,39 @@ for (const none of [null, undefined, {}, { ...release, on: false }, { on: true }
     assert.match(zhText({ ...cases.loyal, games: { zip: { solves: { a: 1 } } } }), /別的遊戲你也玩過/, 'Records from before counting began are not denied');
     const old = facts({ data: null, games: { 'rune-clash': { bests: { clash: 5 } } } }); assert.deepEqual([old.kinds, old.score], [1, null]);
     for (let i = 0; i < 60; i++) assert.notEqual(S.facts({ uid: 'm' + i, numbers: R.build({}, null) }).untried, 'trash-toss', 'Unfinished games are not recommended');
+
+    // The panel's samples: worked out over all members, never one member's own row.
+    const member = (s, t, days, games) => ({ ...Object.fromEntries(games.map(key => [key, { s, t, e: s }])), d: Object.fromEntries(Array.from({ length: days }, (_, i) => ['2026-12-' + (10 + i), 1])) });
+    const members = { a: member(40, 6000, 2, ['queens', 'zip']), b: member(3, 90, 5, ['darts']), c: member(7, 700, 9, ['queens', 'hashi', 'tango']), away: { d: {} } };
+    const samples = P.statistical(members), sampleFacts = id => S.facts(P.input(samples.find(x => x.id === id), true));
+    const pick = f => [f.plays, f.minutes, f.days, f.kinds];
+    assert.deepEqual([pick(sampleFacts('most')), pick(sampleFacts('median')), pick(sampleFacts('least'))], [[80, 200, 9, 3], [21, 35, 5, 2], [3, 2, 2, 1]]);
+    assert.deepEqual([sampleFacts('favourite').top.id, sampleFacts('favourite').kinds, sampleFacts('tenfold').plays], ['queens', 1, 800]);
+    assert.doesNotMatch(JSON.stringify(samples), /"(a|b|c|away)"/);
+    assert.deepEqual([P.statistical(null), P.statistical({ x: { d: {} } })], [[], []]);
+    const kindsSeen = new Set();
+    for (const locale of ['zh', 'en']) for (const sample of [...samples, ...P.FICTIONAL]) {
+        const told = S.tell(P.input(sample, locale === 'zh'), locale);
+        assert.doesNotMatch(JSON.stringify(told), /undefined|NaN/, sample.id); assert.ok(sample.zh && sample.en); if (locale === 'zh') kindsSeen.add(told.card.type);
+    }
+    assert.ok(kindsSeen.size >= 7, 'Every kind of player has a sample: ' + [...kindsSeen]);
+
+    // The list of sentences misses none of the wording in the source.
+    const clean = text => text.replace(/\s/g, '');
+    for (const [locale, piece] of [['zh', /[\u3400-\u9fff，。、？！「」]{4,}/g], ['en', /[A-Za-z’',. ]{14,}/g]]) {
+        const list = P.sentences(locale), shown = clean(JSON.stringify(list));
+        const source = ['js/games/recap/story.js', 'js/recap.js'].map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\/|\/\/ .*$/gm, '').replace(/console\.\w+\(.*$/gm, '');
+        for (const [, text] of source.matchAll(/'((?:[^'\\]|\\.)*)'/g)) for (const [words] of text.matchAll(piece)) if (locale === 'zh' || / \w+ /.test(words)) assert.ok(shown.includes(clean(words)), locale + ' sentence not listed: ' + words);
+        assert.ok(list.count > 80 && list.groups.every(g => g.lines.length));
+    }
+
+    // A new year: the wording is only in EDITIONS, and the rest of the list must be done first.
+    assert.equal(R.YEAR, 2026, 'A new edition: finish "Next year’s recap" in docs/DEV.md, then change this line');
+    for (const file of ['story.js', 'game.js', 'card.js', 'samples.js']) {
+        const text = fs.readFileSync(path.join(root, 'js/games/recap', file), 'utf8').replace(/var OPENED = .*/, '');
+        assert.doesNotMatch(text, /\b20[2-9]\d\b|\d+ 月 \d+ 日/, file + ' names a year or date: put it in EDITIONS (js/recap.js)');
+    }
+    for (const edition of Object.values(R.EDITIONS)) for (const locale of ['zh', 'en']) for (const key of ['banner', 'intro']) assert.ok(edition[locale][key]);
+    assert.deepEqual([R.nextDue(taipei('2027-10-31T23:59')), R.nextDue(taipei('2027-11-01T00:00'))], [false, true]);
     console.log('year recap checks passed');
 })().catch(error => { console.error(error); process.exit(1); });

@@ -64,7 +64,7 @@
             return new Promise(function (resolve, reject) {
                 canvas.toBlob(function (blob) {
                     if (!blob) { reject(new Error('recap/image')); return; }
-                    resolve({ url: URL.createObjectURL(blob), file: new File([blob], 'gamebox-2026-recap.png', { type: 'image/png' }) });
+                    resolve({ url: URL.createObjectURL(blob), file: new File([blob], 'gamebox-' + window.GameBoxRecap.YEAR + '-recap.png', { type: 'image/png' }) });
                 }, 'image/png');
             });
         });

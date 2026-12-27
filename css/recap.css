@@ -36,6 +36,7 @@ button { cursor: pointer; border: 0; background: none; }
 .recap-title { font-size: 24px; font-weight: 800; line-height: 1.4; text-wrap: pretty; }
 .recap-line { font-size: 17px; line-height: 1.65; text-wrap: pretty; }
 .recap-note { font-size: 14px; line-height: 1.6; }
+.recap-fine { font-size: 12px; line-height: 1.6; opacity: .75; }
 .recap-icon { width: 104px; height: 104px; display: grid; place-items: center; border-radius: 28px; background: var(--ink); color: var(--bg); font-size: 58px; }
 .recap-icon svg { width: 1em; height: 1em; }
 
@@ -61,7 +62,8 @@ button { cursor: pointer; border: 0; background: none; }
 .recap-tasks .recap-button { min-height: 44px; margin-top: 8px; }
 .recap-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .recap-actions .recap-button { flex: 1; padding: 0 12px; white-space: nowrap; }
-.recap-card { align-self: center; width: auto; max-width: 100%; height: min(48dvh, 440px); aspect-ratio: 4 / 5; object-fit: contain; border-radius: 16px; }
+/* Gives way to the text below it, so the last slide fits a small phone. */
+.recap-card { flex: 0 1 auto; min-height: 170px; align-self: center; width: auto; max-width: 100%; height: min(48dvh, 440px); aspect-ratio: 4 / 5; object-fit: contain; border-radius: 16px; }
 .recap-card:not([src]) { visibility: hidden; }
 .is-share { gap: 14px; }
 

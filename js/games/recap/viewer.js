@@ -29,9 +29,10 @@
         var box = document.createElement('dialog'), close = document.createElement('button');
         box.className = 'recap-dialog'; box.setAttribute('aria-label', input.name || 'Recap');
         close.type = 'button'; close.className = 'header-action'; close.textContent = text.close;
-        close.addEventListener('click', function () { box.close(); });
-        box.addEventListener('click', function (event) { if (event.target === box) box.close(); });
-        box.addEventListener('close', function () { box.remove(); });
+        function done() { box.close(); box.remove(); }
+        close.addEventListener('click', done);
+        box.addEventListener('click', function (event) { if (event.target === box) done(); });
+        box.addEventListener('close', function () { box.remove(); });      // Escape
         var view = frame(html, input, at); view.title = input.name || 'Recap';
         box.append(close, view); document.body.append(box); box.showModal();
     }

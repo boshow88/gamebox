@@ -3,15 +3,15 @@
     'use strict';
     var R = window.GameBoxRecap, S = window.GameBoxRecapStory;
     var TEXT = {
-        zh: { page: '2026 年度回顧 · GameBox', home: '返回首頁', lang: 'EN', next: '下一頁', back: '上一頁',
+        zh: { page: R.YEAR + ' 年度回顧 · GameBox', home: '返回首頁', lang: 'EN', next: '下一頁', back: '上一頁',
             loading: ['正在翻你的紀錄', '翻得很認真，請稍等。'],
-            signin: ['先登入，我們才知道你是誰', '回顧是用你帳號裡的遊玩紀錄做的，只有你和網站管理員看得到。'], signinButton: '以 Google 登入',
+            signin: ['先登入，我們才知道你是誰', '回顧是用你帳號裡的遊玩紀錄做的，只有你看得到。'], signinButton: '以 Google 登入',
             failed: ['紀錄暫時拿不到', '可能是網路不順，等一下再試一次。'], retry: '再試一次',
             closed: ['現在沒有年度回顧', '開放的時候，首頁會通知你。'],
             share: '分享圖片', save: '存圖片', site: '分享網站', invited: '邀請文字和網址複製好了，貼給朋友吧', again: '再看一次', copied: '圖片已存，文字和網址也複製好了', saved: '圖片已存到下載項目', noPicture: '圖片做不出來，先截圖頂著用吧', cardAlt: function (c) { return '分享圖片：' + c.name + '，' + c.award; } },
-        en: { page: '2026 Recap · GameBox', home: 'Home', lang: '中文', next: 'Next', back: 'Back',
+        en: { page: R.YEAR + ' Recap · GameBox', home: 'Home', lang: '中文', next: 'Next', back: 'Back',
             loading: ['Going through your records', 'Very carefully. One moment.'],
-            signin: ['Sign in so we know who you are', 'The recap is made from your own account’s play records. Only you and the site’s administrators can see it.'], signinButton: 'Sign in with Google',
+            signin: ['Sign in so we know who you are', 'The recap is made from your own account’s play records. Only you can see it.'], signinButton: 'Sign in with Google',
             failed: ['We couldn’t get your records', 'The connection may be unstable. Try again in a moment.'], retry: 'Try again',
             closed: ['There is no recap right now', 'When it opens, the home page will tell you.'],
             share: 'Share', save: 'Save', site: 'Share site', invited: 'Invitation and link copied. Paste it to a friend', again: 'Watch again', copied: 'Picture saved; text and link copied', saved: 'Picture saved to your downloads', noPicture: 'The picture didn’t work out. A screenshot will have to do', cardAlt: function (c) { return 'Share picture: ' + c.name + ', ' + c.award; } },
@@ -104,7 +104,7 @@
         var parts = [];
         if (g) { var icon = node('div', 'recap-icon'); icon.innerHTML = window.GameBoxStatsModel.iconSvg(g.icon); parts.push(icon); }
         if (s.id !== 'intro' && s.kicker) parts.push(node(s.big || s.title ? 'p' : 'h1', 'recap-kicker', s.kicker));
-        if (s.big) parts.push(node('p', 'recap-big' + (s.big.length > (locale === 'zh' ? 6 : 12) ? ' is-long' : ''), s.id === 'intro' ? '20\n26' : s.big));
+        if (s.big) parts.push(node('p', 'recap-big' + (s.big.length > (locale === 'zh' ? 6 : 12) ? ' is-long' : ''), s.id === 'intro' ? s.big.replace(/^(..)/, '$1\n') : s.big));
         if (s.title) parts.push(node('h1', 'recap-title', s.title));
         s.lines.forEach(function (line) { parts.push(node('p', 'recap-line', line)); });
         if (s.rows) {
@@ -127,6 +127,7 @@
         }
         if (s.id === 'share') parts = parts.concat(shareView(t));
         if (s.note) parts.push(node('p', 'recap-note', s.note));
+        if (s.fine) parts.push(node('p', 'recap-fine', s.fine));
         $('recap-again').hidden = !last; $('recap-next').hidden = last;
         slide.className = 'recap-slide is-' + s.id;
         slide.replaceChildren.apply(slide, parts); slide.scrollTop = 0;
