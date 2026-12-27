@@ -149,7 +149,7 @@ async function driver() {
     picks()[0].click(); const frames = () => [...$('recap-slides').querySelectorAll('iframe')];
     await until(() => frames().length && frames().every(f => f.dataset.ready), 'panel slides');
     out.panel = [frames()[0].contentDocument.querySelector('.recap-title').textContent, frames().at(-1).contentDocument.querySelector('.is-share') !== null,
-        frames().every(f => !f.contentWindow.ArcadeNet), $('recap-name').textContent];
+        frames().every(f => !f.contentWindow.ArcadeNet), $('recap-name').textContent]; out.how = $('recap-status').textContent;
     out.fine = frames().at(-1).contentDocument.querySelector('.recap-fine').textContent;
     $('recap-slides').querySelectorAll('button')[1].click(); const large = () => doc().querySelector('.recap-dialog');
     await until(() => large()?.querySelector('iframe').dataset.ready, 'enlarged');
@@ -221,7 +221,8 @@ async function driver() {
     assert.deepEqual([r.link, r.hash], ['../index.html#personalization', '']);
     assert.deepEqual(r.views, ['view-overview filters', 'view-games filters', 'view-members', 'view-system', 'view-recap']);
     assert.deepEqual(r.viewKey, ['view-system', '#system', '4'], 'One full quota, one failed deploy, two kinds of errors');
-    assert.deepEqual(r.panel, ['範例會員，這是你的年度回顧', true, true, '每項都最高']); assert.match(r.fine, /只有你看得到.*AI/);
+    assert.deepEqual(r.panel, ['範例會員，這是你的年度回顧', true, true, '什麼都最多的人']); assert.match(r.fine, /只有你看得到.*AI/);
+    assert.match(r.how, /最大的數字.*不是某一位會員/);
     assert.deepEqual(r.list, [21, 3, true, false], 'Seven samples from statistics, thirteen made up, and the sentences; no member');
     assert.deepEqual(r.words, [true, 10, true, 0]);
     assert.deepEqual(r.next, [[false, true], [true, false]]); assert.match(r.nextCopy, /2027 年度回顧[\s\S]*Next year’s recap[\s\S]*5\. /);

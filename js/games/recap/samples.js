@@ -64,15 +64,23 @@
         function all(pick) { return Object.keys(members[0]).reduce(function (out, k) { out[k] = pick(members.map(function (m) { return m[k]; })); return out; }, {}); }
         var high = all(most), low = all(least), middle = all(median);
         var tenfold = { plays: high.plays * 10, seconds: high.seconds * 10, solves: high.solves * 10, days: Math.min(365, high.days * 10), kinds: high.kinds };
-        function made(id, zh, en, totals, list) { return person(id, zh, en, compose(totals, list || order), { joined: null }); }
+        // how: what the panel says under the name, [zh, en].
+        function made(id, zh, en, how, totals, list) { return person(id, zh, en, compose(totals, list || order), { joined: null, how: how }); }
         return [
-            made('most', '每項都最高', 'The most of everything', high),
-            made('median', '每項都取中間', 'The middle of everything', middle),
-            made('least', '每項都最低', 'The least of everything', low),
-            made('longest', '時間最長、局數普通', 'The longest time, an average number of rounds', Object.assign({}, middle, { seconds: high.seconds })),
-            made('rush', '局數最多、天數最少', 'The most rounds in the fewest days', Object.assign({}, middle, { plays: high.plays, days: low.days })),
-            made('favourite', '只玩最多人愛的那款', 'Only the most common favourite', Object.assign({}, middle, { kinds: 1 }), [favourite]),
-            made('tenfold', '最高的再乘 10 倍', 'Ten times the most', tenfold),
+            made('most', '什麼都最多的人', 'The one with the most of everything',
+                ['局數、時間、天數、玩過幾款、解了幾題，每一項都拿全部會員裡最大的數字。', 'Rounds, time, days, games and puzzles solved: each is the largest among all members.'], high),
+            made('median', '最普通的人', 'The most ordinary one',
+                ['每一項都把全部會員從小排到大，拿正中間的數字。', 'Each figure is the middle one when all members are put in order.'], middle),
+            made('least', '什麼都最少的人', 'The one with the least of everything',
+                ['每一項都拿有玩過的會員裡最小的數字。', 'Each figure is the smallest among members who played.'], low),
+            made('longest', '玩最久的人', 'The one who stayed longest',
+                ['時間拿最長的，其他都拿中間的。', 'The longest time; everything else is the middle figure.'], Object.assign({}, middle, { seconds: high.seconds })),
+            made('rush', '很少來、一來就玩很多局的人', 'Rarely here, but plays a lot',
+                ['局數拿最多的，天數拿最少的，其他都拿中間的。', 'The most rounds and the fewest days; everything else is the middle figure.'], Object.assign({}, middle, { plays: high.plays, days: low.days })),
+            made('favourite', '只玩最多人愛的那款的人', 'The one who only plays the favourite',
+                ['數字都拿中間的，但全部算在最多會員最常玩的那一款。', 'Middle figures, all in the game that most members play most.'], Object.assign({}, middle, { kinds: 1 }), [favourite]),
+            made('tenfold', '玩到太誇張的人', 'The one who went too far',
+                ['「什麼都最多的人」的局數、時間、天數和解題數再乘 10，先看以後有人玩很多時會怎樣。', 'The most of everything, with rounds, time, days and puzzles times ten, to see what heavy play will look like.'], tenfold),
         ];
     }
 

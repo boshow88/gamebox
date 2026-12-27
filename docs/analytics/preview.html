@@ -435,8 +435,8 @@
                 release_open: '上線中', release_open_text: '會員現在看得到，開放到 {to}，台北時間。', release_over: '已結束', release_over_text: '開放時間是 {from} 到 {to}，會員現在看不到。',
                 releaseFailed: '沒有儲存：{why}', releaseSaved: '已儲存。會員重新打開首頁就會照這個設定。', releaseSample: '示意模式，沒有真的儲存。', releaseOrder: '結束日期要在開始日期之後。',
                 releaseSpan: '這份是 {year} 年的內容，只能開放到 {to}。{next} 年的回顧要先照下面的清單做好。', releaseEarly: '最早可以從 {from} 開始。',
-                recapAll: '‹ 所有範例', recapPage: '放大第 {n} 頁', recapStats: '會員統計', recapMade: '虛構角色', recapText: '文字', recapWords: '所有句子', recapWordsCount: '{n} 句',
-                recapStatsNote: '用全部會員的局數、時間和天數算出來的，不是某一位會員。最佳紀錄是會員的私人資料，這裡只算解題數。', recapMadeNote: '這位會員不存在，數字是編的。',
+                recapAll: '‹ 所有範例', recapPage: '放大第 {n} 頁', recapStats: '用會員數字拼出來的人', recapMade: '完全虛構的人', recapText: '文字', recapWords: '所有句子', recapWordsCount: '{n} 句',
+                recapStatsNote: '這個人是拼出來的，不是某一位會員。', recapMadeNote: '這位會員不存在，數字是編的。',
                 recapWordsNote: '回顧裡的話都從這裡挑，數字和遊戲名稱會照會員的紀錄換掉。', recapNobody: '還沒有會員玩過，所以沒有統計範例。',
                 recapNote: '會員自己的回顧只有本人看得到，這裡不會顯示。點一頁可以放大。',
                 words_titles: '每款遊戲的頭銜', words_banner: '首頁橫幅', words_intro: '開場', words_game: '年度遊戲', words_time: '遊玩時間', words_type: '玩家類型', words_mystery: '沒有局數時', words_records: '最佳紀錄', words_next: '待辦事項', words_share: '分享',
@@ -496,8 +496,8 @@
                 release_open: 'Live', release_open_text: 'Members can open it until {to}, Taipei time.', release_over: 'Ended', release_over_text: 'It was open from {from} to {to}; members can’t see it now.',
                 releaseFailed: 'Not saved: {why}', releaseSaved: 'Saved. Members get it the next time they open the home page.', releaseSample: 'Sample mode: nothing was saved.', releaseOrder: 'The last day must not be before the first.',
                 releaseSpan: 'This is the {year} recap, so it can stay open until {to} at the latest. Finish the list below for {next} first.', releaseEarly: 'It can open from {from} at the earliest.',
-                recapAll: '‹ All samples', recapPage: 'Enlarge slide {n}', recapStats: 'From member statistics', recapMade: 'Made-up members', recapText: 'Wording', recapWords: 'Every sentence', recapWordsCount: '{n} sentences',
-                recapStatsNote: 'Worked out from every member’s rounds, time and days; not any one member. Records are private to each member, so only puzzles solved are counted here.', recapMadeNote: 'This member doesn’t exist; the numbers are invented.',
+                recapAll: '‹ All samples', recapPage: 'Enlarge slide {n}', recapStats: 'Pieced together from members’ numbers', recapMade: 'Entirely made up', recapText: 'Wording', recapWords: 'Every sentence', recapWordsCount: '{n} sentences',
+                recapStatsNote: 'Pieced together; not any one member.', recapMadeNote: 'This member doesn’t exist; the numbers are invented.',
                 recapWordsNote: 'Everything a recap can say. Numbers and game names follow each member’s own records.', recapNobody: 'No member has played yet, so there are no samples from statistics.',
                 recapNote: 'A member’s own recap is visible only to that member, never here. Pick a slide to enlarge it.',
                 words_titles: 'A title for every game', words_banner: 'Home page banner', words_intro: 'Opening', words_game: 'Game of the year', words_time: 'Time played', words_type: 'Kind of player', words_mystery: 'With no rounds counted', words_records: 'Records', words_next: 'To-do list', words_share: 'Sharing',
@@ -971,12 +971,12 @@
             const samples = window.GameBoxRecapSamples, zh = state.lang === 'zh';
             const rowsOf = (list, note) => list.map(sample => {
                 const input = samples.input(sample, zh);
-                return { id: sample.id, label: zh ? sample.zh : sample.en, small: window.GameBoxRecapStory.tell(input, state.lang).card.award, note, input };
+                return { id: sample.id, label: zh ? sample.zh : sample.en, small: window.GameBoxRecapStory.tell(input, state.lang).card.award, note: (sample.how ? sample.how[zh ? 0 : 1] + (zh ? '' : ' ') : '') + t(note), input };
             });
             const groups = [
                 ['recapStats', rowsOf(samples.statistical(loaded.members?.stats), 'recapStatsNote')],
                 ['recapMade', rowsOf(samples.FICTIONAL, 'recapMadeNote')],
-                ['recapText', [{ id: WORDS, label: t('recapWords'), small: t('recapWordsCount', { n: samples.sentences(state.lang).count }), note: 'recapWordsNote' }]]
+                ['recapText', [{ id: WORDS, label: t('recapWords'), small: t('recapWordsCount', { n: samples.sentences(state.lang).count }), note: t('recapWordsNote') }]]
             ];
             const rows = groups.flatMap(([, list]) => list);
             // Until one is picked, the first shows; it changes once the statistics arrive.
@@ -1016,7 +1016,7 @@
             byId('recap-slides').hidden = words;
             if (row) {
                 byId('recap-name').textContent = row.label;
-                byId('recap-status').textContent = t(row.note);
+                byId('recap-status').textContent = row.note;
             }
             if (words) renderWords();
             if (!row || words) {

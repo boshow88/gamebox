@@ -96,7 +96,7 @@ for (const none of [null, undefined, {}, { ...release, on: false }, { on: true }
     const kindsSeen = new Set();
     for (const locale of ['zh', 'en']) for (const sample of [...samples, ...P.FICTIONAL]) {
         const told = S.tell(P.input(sample, locale === 'zh'), locale);
-        assert.doesNotMatch(JSON.stringify(told), /undefined|NaN/, sample.id); assert.ok(sample.zh && sample.en); if (locale === 'zh') kindsSeen.add(told.card.type);
+        assert.doesNotMatch(JSON.stringify(told), /undefined|NaN/, sample.id); assert.ok(sample.zh && sample.en && (!samples.includes(sample) || sample.how.length === 2)); if (locale === 'zh') kindsSeen.add(told.card.type);
     }
     assert.ok(kindsSeen.size >= 7, 'Every kind of player has a sample: ' + [...kindsSeen]);
 
