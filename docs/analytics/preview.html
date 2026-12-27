@@ -125,7 +125,14 @@
         .release .account-btn:disabled { cursor: default; }
         .release .note { margin-top: var(--space-sm); }
         .release .note:empty { display: none; }
-        .badge.off { border-color: var(--border-color); background: var(--bg-hover); color: var(--text-secondary); }
+        /* Whether members can open the recap: one solid colour per state, beside the heading. */
+        .recap-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: var(--space-md); }
+        .recap-head h2 { margin: 0; }
+        .release-badge { padding: 4px 14px; border-radius: var(--radius-pill); color: #10141c; font-size: .92rem; font-weight: 700; }
+        .release-badge.is-off { background: #f5a623; }
+        .release-badge.is-scheduled { background: #6ea8fe; }
+        .release-badge.is-open { background: #38e08a; }
+        .release-badge.is-over { background: #a9b1bf; }
         .member-tools { display: grid; grid-template-columns: minmax(0, 320px) auto; justify-content: start; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-md); }
         .member-tools .search-bar { max-width: none; margin: 0; }
         #member-status:empty { display: none; }
@@ -371,12 +378,12 @@
 
         <div class="view" id="view-recap" role="tabpanel" aria-labelledby="tab-recap" hidden>
             <section class="panel" id="recaps" aria-labelledby="recap-heading">
-                <h2 id="recap-heading" data-text="recap">2026 年度回顧</h2>
+                <div class="recap-head"><h2 id="recap-heading" data-text="recap">2026 年度回顧</h2><span class="release-badge" id="release-badge" hidden></span></div>
                 <div class="recap-parts" id="recap-parts">
                     <button type="button" data-part="preview" data-text="partPreview">看回顧</button><button type="button" data-part="words" data-text="partWords">所有文字</button><button type="button" data-part="settings"><span data-text="partSettings">上線設定</span><b class="view-count number" id="next-count" hidden>1</b></button>
                 </div>
                 <form class="release" id="release" hidden>
-                    <p class="release-now"><span class="badge" id="release-badge"></span> <span id="release-text"></span></p>
+                    <p class="release-now" id="release-text"></p>
                     <div class="release-fields">
                         <label><span data-text="releaseOn">給會員看</span>
                             <select class="catalog-select gb-select" id="release-on"><option value="off" data-text="releaseNo">不上線</option><option value="on" data-text="releaseYes">上線</option></select></label>
@@ -1050,8 +1057,8 @@
         }
         function renderRelease() {
             const release = loaded.release, form = releaseForm(), phase = window.GameBoxRecap.phase(release, loaded.now);
-            byId('release').hidden = release === undefined;
-            byId('release-badge').className = 'badge ' + { off: 'off', scheduled: 'wait', open: 'ok', over: 'off' }[phase];
+            byId('release').hidden = byId('release-badge').hidden = release === undefined;
+            byId('release-badge').className = 'release-badge is-' + phase;
             byId('release-badge').textContent = t('release_' + phase);
             byId('release-text').textContent = t('release_' + phase + '_text', release ? { from: dateLabel(release.from), to: dateLabel(release.to) } : {});
             byId('release-from').disabled = byId('release-to').disabled = !form.on;
