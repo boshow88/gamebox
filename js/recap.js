@@ -49,7 +49,7 @@
         function each(source, sign) {
             Object.keys(source || {}).forEach(function (page) {
                 var entry = source[page];
-                if (page === 'd' || page === 'm' || !entry || typeof entry !== 'object') return;
+                if (page === 'd' || page === 'm' || page === 'h' || !entry || typeof entry !== 'object') return;
                 if (!METRICS.some(function (k) { return count(entry[k]); })) return;
                 var row = stats[page] = stats[page] || { s: 0, t: 0, e: 0 };
                 METRICS.forEach(function (k) { row[k] += sign * count(entry[k]); });

@@ -36,7 +36,11 @@ window.fetch = async (url, init) => {
         return new Response(null, { status: 204 });
     }
     const added = body.writes[0].updateTransforms.filter(item => item.fieldPath !== 'writes');
-    if (world.status === 200) for (const item of added) world.stats[item.fieldPath] = (world.stats[item.fieldPath] || 0) + Number(item.increment.integerValue);
+    if (body.writes[0].update.name.includes('/memberStats/')) {
+        world.memberWrites++;
+        for (const item of added) if (item.increment) world.member[item.fieldPath] = (world.member[item.fieldPath] || 0) + Number(item.increment.integerValue);
+            else if (item.maximum) world.member[item.fieldPath] = Math.max(world.member[item.fieldPath] || 0, Number(item.maximum.integerValue));
+    } else if (world.status === 200) for (const item of added) world.stats[item.fieldPath] = (world.stats[item.fieldPath] || 0) + Number(item.increment.integerValue);
     else world.refused++;
     return new Response('{}', { status: world.status });
 };
@@ -68,7 +72,7 @@ async function driver() {
         await wait(20);
         localStorage.clear();
         const at = Date.parse('2026-12-27T10:00:00+08:00');
-        window.world = { now: at, start: at - HOUR, status: 200, offline: false, accounts: 0, refused: 0, plays: [], stats: {} };
+        window.world = { now: at, start: at - HOUR, status: 200, offline: false, accounts: 0, refused: 0, plays: [], stats: {}, user: null, member: {}, memberWrites: 0 };
         const steps = [];
         await run(() => steps.push(JSON.parse(JSON.stringify(world))));
         results[name] = steps;
@@ -132,6 +136,21 @@ async function driver() {
         for (let round = 0; round < 25; round++) { await open(['queens', 'zip', 'hashi'][round % 3]); await play(); }
         note();
     });
+    // A member's month: two rounds at 1 a.m. (three minutes, then one) with one record beaten.
+    await scenario('member', async note => {
+        world.now = Date.parse('2027-01-05T01:10:00+08:00'); world.start = world.now - HOUR;
+        world.user = { uid: 'm1', isAnonymous: false, getIdToken: async () => 'token' };
+        await open('zip');
+        for (const seconds of [180, 60]) {
+            const run = view.contentWindow.GameBoxAnalytics.createRun({ outcomes: true });
+            run.start();
+            world.now += seconds * 500; view.contentWindow.dispatchEvent(new Event('pointerdown'));
+            world.now += seconds * 500; run.settle(); run.finish();
+        }
+        view.contentWindow.GameBoxAnalytics.beat();
+        await wait(50); view.contentWindow.GameBoxAnalytics.flush(); await wait(80); note();
+        view.contentWindow.GameBoxAnalytics.flush(); await wait(50); note();
+    });
     await scenario('devMode', async note => {
         localStorage.setItem('gamebox:dev-mode', 'true');
         await open('zip'); await play(); note();
@@ -147,7 +166,7 @@ async function driver() {
         else if (url.pathname.startsWith('/frame/')) body = frame(url.pathname.split('/')[2]);
         else {
             type = 'text/javascript';
-            if (url.pathname === '/js/net/analytics-auth.mjs') body = 'export async function getAnalyticsAuth() { return { currentUser: null }; }';
+            if (url.pathname === '/js/net/analytics-auth.mjs') body = 'export async function getAnalyticsAuth() { return { currentUser: parent.world.user }; }';
             else if (['/js/site-analytics.js', '/js/firebase-config.js'].includes(url.pathname)) body = fs.readFileSync(path.join(root, url.pathname));
             else { response.writeHead(404); response.end(); return; }
         }
@@ -212,5 +231,11 @@ async function driver() {
     assert.equal(['queens', 'zip', 'hashi'].reduce((total, page) => total + sum(results.manyGames[0], page, 's'), 0), 25);
     // Developer mode counts nothing.
     assert.deepEqual([results.devMode[0].plays, results.devMode[0].stats], [[], {}]);
-    console.log('PASS: plays and statistics from a tab left open, over midnight, after a failure or a refusal, for two seats, left idle, over many games and in developer mode');
+    {
+        const [sent, again] = results.member;
+        assert.deepEqual(Object.fromEntries(Object.entries(sent.member).filter(([path]) => path.startsWith('m.'))), { 'm.`2027-01`.zip.s': 2, 'm.`2027-01`.zip.t': 240,
+            'm.`2027-01`.zip.e': 2, 'm.`2027-01`.zip.r': 1, 'm.`2027-01`.zip.x': 180, 'm.`2027-01`.h.`1`': 2 });
+        assert.deepEqual([sent.memberWrites, again.memberWrites], [1, 1], 'All of it in the one write the totals already took');
+    }
+    console.log('PASS: plays and statistics from a tab left open, over midnight, after a failure or a refusal, for two seats, left idle, over many games, for a member and in developer mode');
 })().catch(error => { console.error(error); process.exit(1); });

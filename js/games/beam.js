@@ -471,7 +471,9 @@
         var ranks = g.rankByUid || {}, fallback = order.length || 4;
         var rank = ranks[om.myUid] || fallback, notch = om.notch, best = 0;
         if (notch != null) {   // Solo tab only: record the best place per difficulty and sync it
-            best = loadSoloStats(notch).best; best = best ? Math.min(best, rank) : rank; saveSoloStats(notch, { best: best });
+            best = loadSoloStats(notch).best;
+            if (best && rank < best && window.GameBoxAnalytics && window.GameBoxAnalytics.beat) window.GameBoxAnalytics.beat();
+            best = best ? Math.min(best, rank) : rank; saveSoloStats(notch, { best: best });
             if (window.CloudSync) window.CloudSync.sync();   // mirror the improved best place to the cloud profile
         }
 

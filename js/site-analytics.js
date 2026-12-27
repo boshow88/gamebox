@@ -17,6 +17,8 @@
         rd: 5, rl: 5, rf: 5, ri: 5, rs: 5, ro: 5, di: 5, da: 5, dw: 5, dc: 5, dx: 5, na: 5, li: 5
     };
     const MEMBER_LIMITS = { s: 20, t: 7200, e: 20 };
+    const MONTH_LIMITS = { ...MEMBER_LIMITS, r: 20 };   // r: own records beaten
+    const LONGEST_ROUND = 86_400;
     const COHORT_KEYS = { 'signed-in': 'signed', guest: 'guest', unknown: 'unknown' };
     const PAUSE_MS = 3_600_000;
     // About three writes per game page played, so 40 pages a day; the site's daily cap is 8,000.
@@ -129,14 +131,25 @@
     }
 
     // A signed-in member's own totals for one game (memberStats/{uid}), ever and this month.
-    function memberCommit(projectId, uid, day, page, counts) {
+    // For the month also: records beaten, the longest round (`x`, seconds; the larger one is
+    // kept) and how many rounds began in each Taipei hour (`h`). Only totals: no round is
+    // logged on its own. `hour` is when this is sent, minutes after the rounds began.
+    function memberCommit(projectId, uid, day, page, counts, hour) {
         const key = statsKey(page);
         const added = increments(key + '.', counts, MEMBER_LIMITS);
-        if (!added.length) return null;
-        const month = increments('m.`' + day.slice(0, 7) + '`.' + key + '.', counts, MEMBER_LIMITS);
+        const path = 'm.`' + day.slice(0, 7) + '`.';
+        const month = increments(path + key + '.', counts, MONTH_LIMITS);
+        if (!month.length) return null;
+        const longest = Math.min(LONGEST_ROUND, Math.floor(counts.x || 0));
+        if (longest > 0) month.push({ fieldPath: path + key + '.x', maximum: { integerValue: String(longest) } });
+        const fields = { page: { stringValue: key } };
+        if (counts.s > 0 && Number.isInteger(hour)) {
+            fields.hour = { stringValue: String(hour) };
+            month.push(...increments(path + 'h.', { ['`' + hour + '`']: counts.s }, { ['`' + hour + '`']: MEMBER_LIMITS.s }));
+        }
         return { writes: [{
-            update: { name: documentsPath(projectId) + '/memberStats/' + uid, fields: { page: { stringValue: key } } },
-            updateMask: { fieldPaths: ['page'] },
+            update: { name: documentsPath(projectId) + '/memberStats/' + uid, fields },
+            updateMask: { fieldPaths: Object.keys(fields) },
             updateTransforms: [
                 { fieldPath: 'd.`' + day + '`', increment: { integerValue: '1' } },
                 { fieldPath: 'last', setToServerValue: 'REQUEST_TIME' },
@@ -317,7 +330,7 @@
 
     if (typeof document === 'undefined') {
         module.exports = {
-            STEP_LIMITS, VARIANT_LIMITS, VISIT_LIMITS, MEMBER_LIMITS, statsKey, variantKey, taipeiDay,
+            STEP_LIMITS, VARIANT_LIMITS, VISIT_LIMITS, MEMBER_LIMITS, MONTH_LIMITS, LONGEST_ROUND, statsKey, variantKey, taipeiDay,
             statsCommit, visitCommit, visitSource, visitDevice, inAppBrowser, automated,
             memberCommit, errorKey, errorCommit, quitBucket, browserVisit, playsDay, playsUpdate, createPlayCounter
         };
@@ -502,11 +515,17 @@
         pending.set(key, entry);
     }
 
+    function keepMember(counts) {
+        member ||= {};
+        Object.entries(counts).forEach(([metric, value]) => {
+            member[metric] = metric === 'x' ? Math.max(member.x || 0, value) : (member[metric] || 0) + value;
+        });
+    }
+
     // Signed-in members also keep their own totals per game.
     function addMember(cohort, metric, amount = 1) {
         if (cohort !== 'signed-in' || page === 'home') return;
-        member ||= {};
-        member[metric] = (member[metric] || 0) + amount;
+        keepMember({ [metric]: amount });
         readMember().catch(() => null); // Warm the token before the page closes.
     }
 
@@ -639,17 +658,14 @@
 
     function flushMember(keepalive, day) {
         if (!member) return;
-        const counts = member;
+        const counts = member, hour = new Date(Date.now() + 8 * 3_600_000).getUTCHours();   // Taipei
         member = null;
         // Only a cached token: a closing page cannot wait for a refresh.
         const sendWith = identity => {
-            const body = identity && memberCommit(projectId, identity.uid, day, page, counts);
+            const body = identity && memberCommit(projectId, identity.uid, day, page, counts, hour);
             if (!body) return;
             send(body, keepalive, identity.token).then(result => {
-                if (result === 'offline') Object.entries(counts).forEach(([metric, value]) => {
-                    member ||= {};
-                    member[metric] = (member[metric] || 0) + value;
-                });
+                if (result === 'offline') keepMember(counts);
             });
         };
         const identity = readMember();
@@ -744,6 +760,7 @@
                 capture.reported = played;
                 add(capture.cohort, 't', seconds);
                 addMember(capture.cohort, 't', seconds);
+                addMember(capture.cohort, 'x', played);
                 if (!capture.sampled) {
                     capture.sampled = true;
                     add(capture.cohort, 'k');
@@ -886,6 +903,11 @@
         record(() => add(readVisit()?.visitCohort || readCohort(), metric));
     }
 
+    // The player beat a record of their own (a first result is not one).
+    function beat() {
+        record(() => addMember(readCohort(), 'r'));
+    }
+
     function leave(closing) {
         // A short visit can end while account restoration is still pending.
         reportView(pendingView);
@@ -894,7 +916,7 @@
         flush(true);
     }
 
-    window.GameBoxAnalytics = { createRun, createMatch, room, flush: () => flush(false) };
+    window.GameBoxAnalytics = { createRun, createMatch, room, beat, flush: () => flush(false) };
     window.addEventListener('pageshow', () => {
         pageView();
         runs.forEach(run => run.visibility(!document.hidden));

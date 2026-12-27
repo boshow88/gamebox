@@ -706,6 +706,7 @@
             lastResult.best = rec.best;
             lastResult.isNewBest = rec.isNewBest;
             refreshBest();
+            if (rec.isNewBest && rec.previous > 0) window.GameBoxAnalytics?.beat?.();
             if (rec.isNewBest && window.CloudSync) window.CloudSync.sync();   // mirror the new best to the cloud profile
             if (typeof opts.onGameOver === 'function') opts.onGameOver(lastResult);
             audio.play(lastResult.win ? 'levelup' : 'gameover');

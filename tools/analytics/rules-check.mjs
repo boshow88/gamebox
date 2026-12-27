@@ -228,6 +228,20 @@ try {
         ['client time', edit(okMember, w => { w.updateTransforms.splice(1, 1); }), ann],
         ['extra field', edit(okMember, w => { w.update.fields.name = { stringValue: 'x' }; w.updateMask.fieldPaths.push('name'); }), ann],
     ]) assert.equal(await commit(body, token), 403, label);
+    // Records beaten, the longest round and the hour rounds began, for the month only.
+    const all = (more, hour = 23) => client.memberCommit(project, 'bob', today, 'queens', { s: 2, t: 60, e: 2, ...more }, hour), month = today.slice(0, 7);
+    assert.equal(await commit(all({ r: 1, x: 300 }), bob), 200, 'everything at once');
+    assert.equal(await commit(all({ r: 1, x: 50 }, 0), bob), 200, 'another hour, a shorter round');
+    data = (await read('memberStats/bob')).m[month];
+    assert.deepEqual(data, { queens: { s: 4, t: 120, e: 4, r: 2, x: 300 }, h: { 0: 2, 23: 2 } });
+    assert.equal(await commit(client.memberCommit(project, 'bob', today, 'zip', { s: 1 }), bob), 200, 'an older page, without the hour');
+    const at = w => w.updateTransforms.find(item => item.fieldPath.includes('.h.'));
+    for (const [label, body] of [
+        ['no such hour', edit(all({}), w => { w.update.fields.hour.stringValue = '24'; at(w).fieldPath = 'm.`' + month + '`.h.`24`'; })],
+        ['an hour not named', edit(all({}), w => { at(w).fieldPath = 'm.`' + month + '`.h.`5`'; })],
+        ['hour step too large', edit(all({}), w => { at(w).increment.integerValue = '21'; })],
+        ['round longer than a day', edit(all({ x: 9 }), w => { w.updateTransforms.find(item => item.maximum).maximum.integerValue = '86401'; })],
+    ]) assert.equal(await commit(body, bob), 403, label);
     // Pages loaded before the monthly counters existed.
     assert.equal(await commit(edit(okMember, w => { w.updateTransforms.splice(3, 1); }), ann), 200, 'without months');
     await seeded('memberStats/ann', { d: { [today]: 39 } });

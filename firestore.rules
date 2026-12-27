@@ -167,23 +167,30 @@ service cloud.firestore {
              && nd.get(today, 0) == od.get(today, 0) + 1 && nd.get(today, 0) <= 40
              && n.last == request.time
              && p in statsPages() && p != 'home'
-             && n.diff(o).affectedKeys().hasOnly(['d', 'm', 'last', 'page', p])
-             && validMemberMonth(n.get('m', {}), o.get('m', {}), today[0:7], p)
+             && n.diff(o).affectedKeys().hasOnly(['d', 'm', 'last', 'page', 'hour', p])
+             && validMemberMonth(n.get('m', {}), o.get('m', {}), today[0:7], p, n.get('hour', ''))
              && n.get(p, {}) is map && n.get(p, {}).keys().hasOnly(['s', 't', 'e'])
              && grows(n.get(p, {}), o.get(p, {}), 's', 20) && grows(n.get(p, {}), o.get(p, {}), 't', 7200)
              && grows(n.get(p, {}), o.get(p, {}), 'e', 20);
     }
     // `m` holds the same counters per Taipei month (m.2027-01.queens.s) for the yearly
-    // recap. Pages loaded before it existed write without it.
-    function validMemberMonth(nm, om, month, p) {
+    // recap, plus r (own records beaten), x (longest round, seconds) and, under `h`, rounds
+    // begun per Taipei hour; `hour` names the one a write changes. Older pages send less.
+    function validMemberMonth(nm, om, month, p, hour) {
       let n = nm.get(month, {});
       let o = om.get(month, {});
+      let nh = n.get('h', {});
+      let oh = o.get('h', {});
       return nm == om
              || (nm is map && nm.diff(om).affectedKeys().hasOnly([month])
-                 && n is map && n.diff(o).affectedKeys().hasOnly([p])
-                 && n.get(p, {}) is map && n.get(p, {}).keys().hasOnly(['s', 't', 'e'])
+                 && n is map && n.diff(o).affectedKeys().hasOnly([p, 'h'])
+                 && n.get(p, {}) is map && n.get(p, {}).keys().hasOnly(['s', 't', 'e', 'r', 'x'])
                  && grows(n.get(p, {}), o.get(p, {}), 's', 20) && grows(n.get(p, {}), o.get(p, {}), 't', 7200)
-                 && grows(n.get(p, {}), o.get(p, {}), 'e', 20));
+                 && grows(n.get(p, {}), o.get(p, {}), 'e', 20) && grows(n.get(p, {}), o.get(p, {}), 'r', 20)
+                 && grows(n.get(p, {}), o.get(p, {}), 'x', 86400) && n.get(p, {}).get('x', 0) <= 86400
+                 && (nh == oh
+                     || (hour is string && hour.matches('^(1?[0-9]|2[0-3])$') && nh is map
+                         && nh.diff(oh).affectedKeys().hasOnly([hour]) && grows(nh, oh, hour, 20))));
     }
     function validError(day) {
       let n = request.resource.data;

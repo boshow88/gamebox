@@ -38,6 +38,7 @@
         data.byBucket[bucket] = (data.byBucket[bucket] || 0) + 1;
         data.best = data.best || {};
         const ms = Math.round(elapsedMs);
+        if (ms > 0 && data.best[bucket] > ms) global.GameBoxAnalytics?.beat?.();
         if (ms > 0 && !(data.best[bucket] <= ms)) data.best[bucket] = ms;
         data.recent = Array.isArray(data.recent) ? data.recent : [];
         data.recent.unshift({

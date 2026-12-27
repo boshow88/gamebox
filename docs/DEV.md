@@ -840,6 +840,11 @@ message, link) carries the public address, `SITE` in `game.js`, wherever the pag
 
 `memberStats` keeps running totals, plus the same counters per Taipei month under `m`.
 2026 is the totals less every 2027 month; a later year is the sum of its own months.
+Each month also keeps raw material for later recaps: `r` (own records beaten; a first result is
+not one), `x` (the longest round, in seconds) per game, and `h` (rounds begun per Taipei hour,
+over all games). They are totals: no round is logged on its own. They go out in the write the
+totals already take, so they add none. Weekdays and streaks come from `d`. A game that keeps its
+own bests calls `GameBoxAnalytics.beat()` when one is beaten (the shells do it themselves).
 
 Whether or not it is open, the launcher saves each member's numbers, records and joining date to
 `recaps/2026/members/{uid}` once a day per device (the recap page does on every visit). The first visit after New Year marks

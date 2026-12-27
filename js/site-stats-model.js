@@ -100,6 +100,7 @@
     const VARIANT_LIMITS = { s: 20, e: 20 };
     const MAX_VARIANTS = 40;
     const MEMBER_LIMITS = { s: 20, t: 7200, e: 20 };
+    const MONTH_LIMITS = { ...MEMBER_LIMITS, r: 20 };
     const MEMBER_DAILY_WRITES = 40;
     const STATS_CAP = 8000;
     const ERRORS_CAP = 500;
@@ -329,7 +330,7 @@
 
     return {
         GAMES, LAUNCHER_IDS, ICONS, PAGES, COHORTS, METRICS, STEP_LIMITS, VARIANT_LIMITS, VISIT_LIMITS, SOURCES, DEVICES, MAX_VARIANTS,
-        MEMBER_LIMITS, MEMBER_DAILY_WRITES, STATS_CAP, ERRORS_CAP,
+        MEMBER_LIMITS, MONTH_LIMITS, MEMBER_DAILY_WRITES, STATS_CAP, ERRORS_CAP,
         statsKey, variantKey, taipeiDay, shiftDay, dayRange, nextTaipeiMidnight, nextPacificMidnight,
         summarize, quotaLevel, projectedFull, summarizeErrors, summarizeMembers, gameName, iconSvg
     };

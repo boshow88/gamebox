@@ -164,6 +164,8 @@ assert.equal(client.variantKey('!!!'), '');
 assert.equal(client.variantKey('x'.repeat(40)).length, 24);
 assert.deepEqual(client.VARIANT_LIMITS, model.VARIANT_LIMITS);
 assert.deepEqual(client.MEMBER_LIMITS, model.MEMBER_LIMITS);
+assert.deepEqual(client.MONTH_LIMITS, model.MONTH_LIMITS);
+assert.ok(rules.includes('<= ' + client.LONGEST_ROUND), 'longest round');
 assert.ok(rules.includes('<= ' + model.MAX_VARIANTS) || rules.includes('<= ' + model.MAX_VARIANTS + ')'), 'variant cap');
 assert.ok(rules.includes('<= ' + model.MEMBER_DAILY_WRITES), 'member daily cap');
 
@@ -182,6 +184,17 @@ assert.deepEqual(member.updateTransforms, [
     { fieldPath: 'm.`2026-12`.prime_zuma.e', increment: { integerValue: '1' } }
 ]);
 assert.equal(client.memberCommit('demo', 'uid1', '2026-12-09', 'queens', {}), null);
+// The month alone also gets records beaten, the longest round and the hour rounds began.
+const late = client.memberCommit('demo', 'uid1', '2027-03-09', 'queens', { s: 2, r: 1, x: 100000 }, 23).writes[0];
+assert.deepEqual([late.update.fields.hour, late.updateMask.fieldPaths], [{ stringValue: '23' }, ['page', 'hour']]);
+assert.deepEqual(late.updateTransforms.slice(2), [
+    { fieldPath: 'queens.s', increment: { integerValue: '2' } },
+    { fieldPath: 'm.`2027-03`.queens.s', increment: { integerValue: '2' } },
+    { fieldPath: 'm.`2027-03`.queens.r', increment: { integerValue: '1' } },
+    { fieldPath: 'm.`2027-03`.queens.x', maximum: { integerValue: '86400' } },
+    { fieldPath: 'm.`2027-03`.h.`23`', increment: { integerValue: '2' } }
+]);
+assert.equal(client.memberCommit('demo', 'uid1', '2027-03-09', 'queens', { t: 5 }, 23).writes[0].update.fields.hour, undefined, 'No round began');
 
 // Abandon buckets and per-browser retention.
 assert.deepEqual([0, 29, 30, 179, 180].map(client.quitBucket), ['q1', 'q1', 'q2', 'q2', 'q3']);
