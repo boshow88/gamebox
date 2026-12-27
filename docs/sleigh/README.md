@@ -486,7 +486,9 @@ record (`reach1` to `reach4`) and starting points. Chosen while paused, the nigh
 the starting point) applies to the next restart: the run in progress keeps recording
 to its own (`runNight`). Beating a night's great boss opens the next night; flying
 through all of the first three opens the final one (`OPENED_BY`). A night with fights
-still being built is open only to administrators and VIPs (`insider`, checked like the
+still being built, or not yet released to everyone (past `RELEASED` in `game.js`, now
+1: the second night is all built but held back), is open only to administrators and
+VIPs (`insider`, checked like the
 WIP gate through `ArcadeNet.isAdmin` / `isVip`), who may fly every night and meet the
 stand-ins; to anyone else nothing of it shows (the switch, the unlock note, the glimpse
 of the bird).

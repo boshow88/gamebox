@@ -1364,8 +1364,9 @@
     // great boss (`ACH_BEATS`, by name) and flying through each night from its very
     // start in one go (`runFrom` 0), none of a night's fights a stand-in. Beating a
     // night's great boss opens the next night; flying through the first three opens the
-    // final one. A night with fights still being built is open only to administrators
-    // and VIPs (`insider`, the WIP rule), who may fly every night.
+    // final one. A night with fights still being built, or not yet released to everyone
+    // (past RELEASED), is open only to administrators and VIPs (`insider`, the WIP rule),
+    // who may fly every night.
     const NIGHTS = [1, 2, 3, 4], KEYS = { 1: { reach: 'reach1', start: 'start' }, 2: { reach: 'reach2', start: 'start2' }, 3: { reach: 'reach3', start: 'start3' }, 4: { reach: 'reach4', start: 'start4' } };
     const POINTS = {};
     NIGHTS.forEach(n => {
@@ -1383,7 +1384,7 @@
         if (window.CloudSync) window.CloudSync.sync();
     }
     let insider = false, insiderAsk = 0;
-    const built = n => S.nights[n].route.every(f => !f.wip);
+    const RELEASED = 1, built = n => n <= RELEASED && S.nights[n].route.every(f => !f.wip);
     function nightOpen(n) { return n === 1 || insider || (built(n) && OPENED_BY[n]()); }
     const openNights = () => NIGHTS.filter(nightOpen);
     let night = 1, runNight = 1;
