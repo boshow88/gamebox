@@ -102,6 +102,12 @@ async function driver() {
     Object.defineProperty(w.navigator, 'share', { configurable: true, value: async data => { shared = data; } });
     doc().querySelector('.recap-actions button').click(); await wait(10);
     out.shared = [shared.files[0].type, shared.files[0].size > 5000, shared.text];
+    // Saving: a download that stays on this page, or on an iPhone the share sheet with the picture alone.
+    const press = n => doc().querySelectorAll('.recap-actions button')[n].click(), click = w.HTMLAnchorElement.prototype.click;
+    out.save = []; shared = null; w.HTMLAnchorElement.prototype.click = function () { out.save.push(this.download, this.target); };
+    press(1); out.save.push(shared, doc().querySelector('.is-share [role=status]').textContent);
+    Object.defineProperty(w.navigator, 'userAgent', { configurable: true, value: 'iPhone' });
+    press(1); out.save.push(Object.keys(shared).join()); await wait(10); delete w.navigator.userAgent; w.HTMLAnchorElement.prototype.click = click;
     // Recommending the site: the system's share sheet, or a copied message where there is none.
     shared = null; [...doc().querySelectorAll('.recap-actions button')].at(-1).click(); await wait(10);
     out.siteShared = [shared, doc().querySelector('.is-share [role=status]').textContent];
@@ -152,19 +158,23 @@ async function driver() {
     set('release-to', ''); set('release-on', 'off'); $('release-save').click(); await until(() => $('release-badge').textContent === '未上線', 'off again'); out.release.push($('release-to').value);
     set('release-to', '2027-12-31'); set('release-on', 'on'); out.release.push([$('release').checkValidity(), $('release-to').validationMessage]);
     set('release-to', '2027-01-31'); set('release-on', 'off');
-    // On a phone the list comes first, then one sample with a way back. Nobody's own recap is there.
-    const picks = () => [...$('recap-samples').querySelectorAll('button')], text = () => $('view-recap').textContent;
-    out.list = [picks().length, $('recap-samples').querySelectorAll('.recap-group').length, $('recap-detail').hidden, /Sample Admin|example\.com/.test(text())];
-    picks()[0].click(); const frames = () => [...$('recap-slides').querySelectorAll('iframe')];
+    // On a phone: three parts, and one sample at a time from a menu. Nobody's own recap is there.
+    const part = name => $('recap-parts').querySelector(`[data-part=${name}]`).click(), seen = id => $(id).getClientRects().length > 0;
+    const picks = () => [...$('recap-choose').options], text = () => $('view-recap').textContent;
+    out.parts = ['settings', 'words', 'preview'].map(name => { part(name); return [seen('release'), seen('recap-words'), seen('recap-slides')]; });
+    part('settings'); const fields = ['release-from', 'release-to'].map(id => $(id).getBoundingClientRect()), panel = $('recaps').getBoundingClientRect();
+    out.dates = [fields[0].bottom <= fields[1].top, fields.every(f => f.left > panel.left && f.right <= panel.right - 12)]; part('preview');
+    out.list = [picks().length, $('recap-choose').querySelectorAll('optgroup').length, seen('recap-samples'), /Sample Admin|example\.com/.test(text())];
+    const frames = () => [...$('recap-slides').querySelectorAll('iframe')];
     await until(() => frames().length && frames().every(f => f.dataset.ready), 'panel slides');
     out.panel = [frames()[0].contentDocument.querySelector('.recap-title').textContent, frames().at(-1).contentDocument.querySelector('.is-share') !== null,
-        frames().every(f => !f.contentWindow.ArcadeNet), $('recap-name').textContent]; out.how = $('recap-status').textContent;
+        frames().every(f => !f.contentWindow.ArcadeNet), picks().find(o => o.selected).textContent]; out.how = $('recap-status').textContent;
     out.fine = frames().at(-1).contentDocument.querySelector('.recap-fine').textContent;
     $('recap-slides').querySelectorAll('button')[1].click(); const large = () => doc().querySelector('.recap-dialog');
     await until(() => large()?.querySelector('iframe').dataset.ready, 'enlarged');
     out.large = [large().querySelector('iframe').contentDocument.querySelectorAll('.recap-progress .is-done').length]; large().querySelector('button').click(); await until(() => !large(), 'closed');
-    $('recap-all').click(); out.back = [$('recap-detail').hidden, frames().length];
-    picks().at(-1).click(); out.words = [$('recap-slides').hidden, $('recap-words').querySelectorAll('h4').length, $('recap-words').querySelectorAll('li').length > 80, frames().length];
+    $('recap-choose').value = picks().at(-1).value; $('recap-choose').dispatchEvent(new view.contentWindow.Event('change')); await until(() => frames().length && frames().every(f => f.dataset.ready), 'last sample'); out.back = [picks().at(-1).selected, frames().length > 0];
+    part('words'); out.words = [$('recap-slides').hidden, $('recap-words').querySelectorAll('h4').length, $('recap-words').querySelectorAll('li').length > 80, frames().length];
     // Next year's list: closed until November, then open with a number on the tab.
     out.next = [[$('next-year').open, $('recap-count').hidden]];
     Object.defineProperty(view.contentWindow.navigator, 'clipboard', { configurable: true, value: { writeText: async value => { copied = value; } } });
@@ -236,6 +246,7 @@ async function driver() {
     assert.deepEqual(r.taps, [2, 1]);
     assert.match(r.english, /year in review/);
     assert.deepEqual(r.picture, [1080, 1350]);
+    assert.deepEqual(r.save, ['gamebox-2026-recap.png', '_self', null, '圖片已存到下載項目', 'files']);
     assert.deepEqual(r.shared.slice(0, 2), ['image/png', true]);
     assert.match(r.shared[2], /一筆畫職人[\s\S]*https:\/\/boshow88\.github\.io\/gamebox\/$/);
     assert.equal(r.again, 1);
@@ -252,11 +263,12 @@ async function driver() {
     assert.deepEqual(r.viewKey, ['view-system', '#system', '4'], 'One full quota, one failed deploy, two kinds of errors');
     assert.deepEqual(r.panel, ['範例會員，這是你的年度回顧', true, true, '什麼都最多的人']); assert.match(r.fine, /自動產生.*偷看.*AI/);
     assert.match(r.how, /最大的數字.*不是某一位會員/);
-    assert.deepEqual(r.list, [21, 3, true, false], 'Seven samples from statistics, thirteen made up, and the sentences; no member');
+    assert.deepEqual(r.list, [20, 2, false, false], 'Seven samples from statistics and thirteen made up; no member');
+    assert.deepEqual([r.parts, r.dates], [[[true, false, false], [false, true, false], [false, false, true]], [true, true]]);
     assert.deepEqual(r.words, [true, 10, true, 0]);
     assert.deepEqual(r.next, [[false, true], [true, false]]); assert.match(r.nextCopy, /2027 年度回顧[\s\S]*Next year’s recap[\s\S]*5\. /);
     assert.deepEqual(r.release, [['未上線', true, true], [false, false], ['預計上線', '2026/12/31 到 2027/1/31 開放給會員，台北時間。', true], '2027-01-31', [false, '這份是 2026 年的內容，只能開放到 2027/6/30。2027 年的回顧要先照下面的清單做好。']]);
     assert.equal(r.framesBefore, 0, 'No slides are built before they are asked for');
-    assert.deepEqual([r.large, r.back], [[2], [true, 0]]);
+    assert.deepEqual([r.large, r.back], [[2], [true, true]]);
     console.log('PASS: year recap banner dates, slides, language, sharing, new-year snapshot, sign-in, failure, closing, the birthday reminder, the admin panel and member roles');
 })().catch(error => { console.error(error); process.exit(1); });

@@ -8,13 +8,13 @@
             signin: ['先登入，我們才知道你是誰', '回顧是用你帳號裡的遊玩紀錄做的，只有你看得到。'], signinButton: '以 Google 登入',
             failed: ['紀錄暫時拿不到', '可能是網路不順，等一下再試一次。'], retry: '再試一次',
             closed: ['現在沒有年度回顧', '開放的時候，首頁會通知你。'],
-            share: '分享圖片', save: '存圖片', site: '分享網站', invited: '邀請文字和網址複製好了，貼給朋友吧', again: '再看一次', copied: '圖片已存，文字和網址也複製好了', saved: '圖片已存到下載項目', noPicture: '圖片做不出來，先截圖頂著用吧', cardAlt: function (c) { return '分享圖片：' + c.name + '，' + c.award; } },
+            share: '分享圖片', save: '存圖片', site: '分享網站', invited: '邀請文字和網址複製好了，貼給朋友吧', again: '再看一次', copied: '圖片已存，文字和網址也複製好了', saved: '圖片已存到下載項目', photo: '點「儲存影像」就會存進相簿', hold: '長按上面的圖片就能存', noPicture: '圖片做不出來，先截圖頂著用吧', cardAlt: function (c) { return '分享圖片：' + c.name + '，' + c.award; } },
         en: { page: R.YEAR + ' Recap · GameBox', home: 'Home', lang: '中文', next: 'Next', back: 'Back',
             loading: ['Looking back at your year', 'Don’t be nervous. Almost done.'],
             signin: ['Sign in so we know who you are', 'The recap is made from your own account’s play records. Only you can see it.'], signinButton: 'Sign in with Google',
             failed: ['We couldn’t get your records', 'The connection may be unstable. Try again in a moment.'], retry: 'Try again',
             closed: ['There is no recap right now', 'When it opens, the home page will tell you.'],
-            share: 'Share', save: 'Save', site: 'Share site', invited: 'Invitation and link copied. Paste it to a friend', again: 'Watch again', copied: 'Picture saved; text and link copied', saved: 'Picture saved to your downloads', noPicture: 'The picture didn’t work out. A screenshot will have to do', cardAlt: function (c) { return 'Share picture: ' + c.name + ', ' + c.award; } },
+            share: 'Share', save: 'Save', site: 'Share site', invited: 'Invitation and link copied. Paste it to a friend', again: 'Watch again', copied: 'Picture saved; text and link copied', saved: 'Picture saved to your downloads', photo: 'Tap “Save Image” to put it in your photos', hold: 'Press and hold the picture above to save it', noPicture: 'The picture didn’t work out. A screenshot will have to do', cardAlt: function (c) { return 'Share picture: ' + c.name + ', ' + c.award; } },
     };
     var INK = '#1b1033', PAPER = '#fff8e7';
     var COLORS = { intro: ['#ffd23f', INK], time: ['#ff8a5c', INK], type: ['#5ce1c3', INK], mystery: ['#35215c', PAPER], records: ['#8fb8ff', INK], next: [PAPER, INK], share: ['#ffb3cf', INK], gate: ['#ffd23f', INK] };
@@ -59,21 +59,30 @@
         if (!navigator.share) { copied(); return; }
         navigator.share({ text: text, url: SITE }).catch(function (error) { if (error.name !== 'AbortError') copied(); });
     }
+    // iPhones and iPads (which say Macintosh): a download there goes to Files or opens the bare
+    // picture; the way into Photos is the share sheet with nothing but the picture.
+    function onApple() { return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
     function shareView(t) {
         var img = node('img', 'recap-card'), status = node('p', 'recap-note');
         img.alt = t.cardAlt(story.card); status.setAttribute('role', 'status');
         var message = story.card.text + '\n' + SITE;
-        function save() { var a = node('a'); a.href = picture.url; a.download = picture.file.name; a.click(); }
+        function save() {
+            var only = { files: [picture.file] };
+            if (!onApple()) { var a = node('a'); a.href = picture.url; a.download = picture.file.name; a.target = '_self'; a.click(); status.textContent = t.saved; return; }
+            if (!navigator.canShare || !navigator.canShare(only)) { status.textContent = t.hold; return; }
+            status.textContent = t.photo;
+            navigator.share(only).then(function () { status.textContent = ''; }, function (error) { status.textContent = error.name === 'AbortError' ? '' : t.hold; });
+        }
         var shareButton = button(t.share, '', function () {
             var data = { files: [picture.file], text: message };
             if (navigator.canShare && navigator.canShare(data)) {
-                navigator.share(data).catch(function (error) { if (error.name !== 'AbortError') save(); });
+                navigator.share(data).catch(function (error) { if (error.name !== 'AbortError') { if (onApple()) status.textContent = t.hold; else save(); } });
                 return;
             }
             save();
-            copy(message).then(function () { status.textContent = t.copied; }, function () { status.textContent = t.saved; });
+            if (!onApple()) copy(message).then(function () { status.textContent = t.copied; }, function () { status.textContent = t.saved; });
         });
-        var saveButton = button(t.save, 'is-plain', function () { save(); status.textContent = t.saved; });
+        var saveButton = button(t.save, 'is-plain', save);
         shareButton.disabled = saveButton.disabled = true;
         drawing.then(function (made) { picture = made; img.src = made.url; shareButton.disabled = saveButton.disabled = false; },
             function (error) { console.warn('[GameBox] Recap picture:', error); status.textContent = t.noPicture; });

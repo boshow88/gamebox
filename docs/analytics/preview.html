@@ -153,15 +153,17 @@
         .recap-pick:focus-visible, .recap-thumb button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
         .recap-detail h3 { font-size: 1.1rem; outline: none; }
         .recap-detail .note { margin: 2px 0 var(--space-md); }
-        #recap-all { display: none; }
+        .recap-parts, .recap-choose, .recap-swipe { display: none; }
         /* Each slide is the real page at phone size, scaled down; a click opens it at full size. */
         .recap-slides { --wide: 180; display: flex; flex-wrap: wrap; gap: 14px; }
         .recap-thumb { position: relative; width: calc(var(--wide) * 1px); height: calc(var(--wide) * 1.9px); overflow: hidden; border-radius: 12px; background: var(--bg-hover); transition: transform var(--transition-fast), box-shadow var(--transition-fast); }
         .recap-thumb iframe { width: 360px; height: 684px; border: 0; transform: scale(calc(var(--wide) / 360)); transform-origin: 0 0; }
         .recap-thumb button { position: absolute; inset: 0; border: 0; border-radius: inherit; background: none; cursor: zoom-in; }
         @media (hover: hover) { .recap-thumb:hover { transform: translateY(-3px); box-shadow: 0 10px 26px rgba(0, 0, 0, .45); } }
-        .recap-words h4 { margin: var(--space-lg) 0 var(--space-sm); font-size: .95rem; }
-        .recap-words h4:first-child { margin-top: 0; }
+        .recap-words details { margin-bottom: var(--space-lg); }
+        .recap-words summary { padding: 4px 0; cursor: pointer; }
+        .recap-words summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+        .recap-words h4 { display: inline; font-size: .95rem; }
         .recap-words ul { list-style: none; border-top: 1px solid var(--border-light); }
         .recap-words li { padding: 9px 0; border-bottom: 1px solid var(--border-light); color: var(--text-secondary); font-size: .9rem; line-height: 1.6; overflow-wrap: anywhere; }
         .recap-words b { color: var(--text-primary); font-weight: 600; }
@@ -189,17 +191,31 @@
             .monitor-bar .tag-chip { flex: none; min-height: 40px; padding: 7px 11px; }
             .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: var(--space-md); }
             .filters .catalog-select { min-height: 44px; font-size: 1rem; }
-            .release-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); }
-            .release label:first-child, .release .account-btn { grid-column: 1 / -1; }
-            .release .catalog-select, .release .account-btn { width: 100%; min-height: 44px; font-size: 1rem; }
+            /* One setting a row. iPhone date fields keep their own width and centre their text unless told otherwise. */
+            .release-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-sm); }
+            .release label { grid-template-columns: 6.5em minmax(0, 1fr); align-items: center; gap: var(--space-sm); font-size: .9rem; }
+            .release .catalog-select, .release .account-btn { width: 100%; max-width: 100%; min-height: 44px; font-size: 1rem; }
+            .release input.catalog-select { -webkit-appearance: none; appearance: none; display: flex; align-items: center; }
+            .release input::-webkit-date-and-time-value { margin: 0; text-align: left; }
+            .release .account-btn { margin-top: var(--space-xs); }
             .member-tools { grid-template-columns: minmax(0, 1fr); }
             .member-tools .search-input, .member-tools .catalog-select, .member-role { min-height: 44px; font-size: 1rem; }
             .recap-view { grid-template-columns: minmax(0, 1fr); }
-            .recap-view.is-open .recap-list { display: none; }
-            #recap-samples { max-height: none; }
-            .recap-pick { min-height: 52px; }
-            #recap-all { display: inline-flex; min-height: 40px; margin-bottom: var(--space-md); }
-            .recap-slides { --wide: 146; justify-content: center; }
+            /* Three short parts instead of one long column; one sample at a time, its slides side by side. */
+            .recap-parts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: var(--space-md); padding: 3px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-chip); }
+            .recap-parts button { min-height: 44px; padding: 0 4px; border: 0; border-radius: calc(var(--radius-md) - 3px); background: none; color: var(--text-secondary); font: inherit; font-size: .9rem; }
+            .recap-parts button[aria-pressed="true"] { background: var(--bg-hover); color: var(--text-primary); font-weight: 600; }
+            .recap-parts button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+            #recaps:not([data-part="settings"]) :is(.release, .next-year), #recaps[data-part="settings"] :is(.recap-view, .recap-foot), #recaps[data-part="words"] :is(.recap-choose, .recap-foot), .recap-list, #recap-name { display: none; }
+            .next-year { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
+            .next-year summary, .recap-words summary { width: auto; padding: 12px 0; }
+            .next-year .header-action { min-height: 44px; }
+            .recap-choose { display: grid; gap: 4px; margin-bottom: var(--space-sm); color: var(--text-secondary); font-size: .8rem; }
+            .recap-choose select { width: 100%; min-height: 44px; font-size: 1rem; }
+            .recap-swipe:not([hidden]) { display: block; }
+            .recap-words details { margin: 0; border-bottom: 1px solid var(--border-light); }
+            .recap-slides { --wide: 230; flex-wrap: nowrap; margin: 0 calc(var(--space-md) * -1); padding: 0 var(--space-md) var(--space-sm); overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0 var(--space-md); scrollbar-width: none; }
+            .recap-thumb { flex: none; scroll-snap-align: start; }
             .quota { grid-template-columns: minmax(0, 1fr); }
             .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .split { grid-template-columns: minmax(0, 1fr); }
@@ -353,6 +369,9 @@
         <div class="view" id="view-recap" role="tabpanel" aria-labelledby="tab-recap" hidden>
             <section class="panel" id="recaps" aria-labelledby="recap-heading">
                 <h2 id="recap-heading" data-text="recap">2026 年度回顧</h2>
+                <div class="recap-parts" id="recap-parts">
+                    <button type="button" data-part="preview" data-text="partPreview">看回顧</button><button type="button" data-part="words" data-text="partWords">所有文字</button><button type="button" data-part="settings"><span data-text="partSettings">上線設定</span><b class="view-count number" id="next-count" hidden>1</b></button>
+                </div>
                 <form class="release" id="release" hidden>
                     <p class="release-now"><span class="badge" id="release-badge"></span> <span id="release-text"></span></p>
                     <div class="release-fields">
@@ -377,14 +396,15 @@
                         <div id="recap-samples"></div>
                     </div>
                     <div class="recap-detail" id="recap-detail" hidden>
-                        <button type="button" class="header-action" id="recap-all" data-text="recapAll">‹ 所有範例</button>
+                        <label class="recap-choose"><span data-text="recapChoose">範例</span><select class="catalog-select gb-select" id="recap-choose"></select></label>
                         <h3 id="recap-name" tabindex="-1"></h3>
                         <p class="note" id="recap-status"></p>
+                        <p class="note recap-swipe" id="recap-swipe"></p>
                         <div class="recap-slides" id="recap-slides"></div>
                         <div class="recap-words" id="recap-words" hidden></div>
                     </div>
                 </div>
-                <p class="note" data-text="recapNote"></p>
+                <p class="note recap-foot" data-text="recapNote"></p>
             </section>
         </div>
 
@@ -473,7 +493,7 @@
                 release_open: '上線中', release_open_text: '會員現在看得到，開放到 {to}，台北時間。', release_over: '已結束', release_over_text: '開放時間是 {from} 到 {to}，會員現在看不到。',
                 releaseFailed: '沒有儲存：{why}', releaseSaved: '已儲存。會員重新打開首頁就會照這個設定。', releaseSample: '示意模式，沒有真的儲存。', releaseOrder: '結束日期要在開始日期之後。',
                 releaseSpan: '這份是 {year} 年的內容，只能開放到 {to}。{next} 年的回顧要先照下面的清單做好。', releaseEarly: '最早可以從 {from} 開始。',
-                recapAll: '‹ 所有範例', recapPage: '放大第 {n} 頁', recapStats: '用會員數字拼出來的人', recapMade: '完全虛構的人', recapText: '文字', recapWords: '所有句子', recapWordsCount: '{n} 句',
+                partPreview: '看回顧', partWords: '所有文字', partSettings: '上線設定', recapChoose: '選一個範例', recapSwipe: '共 {n} 頁，左右滑著看，點一下放大。', recapPage: '放大第 {n} 頁', recapStats: '用會員數字拼出來的人', recapMade: '完全虛構的人', recapText: '文字', recapWords: '所有句子', recapWordsCount: '{n} 句',
                 recapStatsNote: '這個人是拼出來的，不是某一位會員。', recapMadeNote: '這位會員不存在，數字是編的。',
                 recapWordsNote: '回顧裡的話都從這裡挑，數字和遊戲名稱會照會員的紀錄換掉。', recapNobody: '還沒有會員玩過，所以沒有統計範例。',
                 recapNote: '會員自己的回顧只有本人看得到，這裡不會顯示。點一頁可以放大。',
@@ -540,7 +560,7 @@
                 release_open: 'Live', release_open_text: 'Members can open it until {to}, Taipei time.', release_over: 'Ended', release_over_text: 'It was open from {from} to {to}; members can’t see it now.',
                 releaseFailed: 'Not saved: {why}', releaseSaved: 'Saved. Members get it the next time they open the home page.', releaseSample: 'Sample mode: nothing was saved.', releaseOrder: 'The last day must not be before the first.',
                 releaseSpan: 'This is the {year} recap, so it can stay open until {to} at the latest. Finish the list below for {next} first.', releaseEarly: 'It can open from {from} at the earliest.',
-                recapAll: '‹ All samples', recapPage: 'Enlarge slide {n}', recapStats: 'Pieced together from members’ numbers', recapMade: 'Entirely made up', recapText: 'Wording', recapWords: 'Every sentence', recapWordsCount: '{n} sentences',
+                partPreview: 'Preview', partWords: 'Wording', partSettings: 'Settings', recapChoose: 'Sample', recapSwipe: '{n} slides. Swipe sideways; tap one to enlarge it.', recapPage: 'Enlarge slide {n}', recapStats: 'Pieced together from members’ numbers', recapMade: 'Entirely made up', recapText: 'Wording', recapWords: 'Every sentence', recapWordsCount: '{n} sentences',
                 recapStatsNote: 'Pieced together; not any one member.', recapMadeNote: 'This member doesn’t exist; the numbers are invented.',
                 recapWordsNote: 'Everything a recap can say. Numbers and game names follow each member’s own records.', recapNobody: 'No member has played yet, so there are no samples from statistics.',
                 recapNote: 'A member’s own recap is visible only to that member, never here. Pick a slide to enlarge it.',
@@ -1038,25 +1058,28 @@
                 return item;
             }));
             if (due && byId('recap-count').hidden) byId('next-year').open = true;
-            byId('recap-count').hidden = !due;
+            byId('recap-count').hidden = byId('next-count').hidden = !due;
             byId('recap-count').title = t('attention', { n: 1 });
         }
 
         // Samples on the left, the chosen one on the right; phones show one at a time. No
         // member's own recap is here: only they can read it.
-        const recapView = { id: null, picked: false, shown: '' }, WORDS = 'words';
+        const recapView = { id: null, picked: false, shown: '', part: 'preview' }, WORDS = 'words';
         const wide = matchMedia('(min-width: 761px)');
         function renderWords() {
             const all = window.GameBoxRecapSamples.sentences(state.lang);
             const list = (key, rows) => {
-                const heading = document.createElement('h4'), items = document.createElement('ul');
+                const group = document.createElement('details'), summary = document.createElement('summary'), heading = document.createElement('h4'), items = document.createElement('ul');
                 heading.textContent = t('words_' + key);
+                group.open = wide.matches;                    // on a phone, headings first
                 items.append(...rows.map(parts => { const item = document.createElement('li'); item.append(...parts); return item; }));
-                return [heading, items];
+                summary.append(heading);
+                group.append(summary, items);
+                return group;
             };
             const node = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
-            byId('recap-words').replaceChildren(...all.groups.flatMap(group => list(group.id, group.lines.map(line => [line]))),
-                ...list('titles', all.titles.map(row => [node('b', row.title), node('small', row.game), document.createElement('br'), row.line])));
+            byId('recap-words').replaceChildren(...all.groups.map(group => list(group.id, group.lines.map(line => [line]))),
+                list('titles', all.titles.map(row => [node('b', row.title), node('small', row.game), document.createElement('br'), row.line])));
         }
         function renderRecaps() {
             byId('recap-state').textContent = messages.recaps;
@@ -1076,7 +1099,18 @@
             ];
             const rows = groups.flatMap(([, list]) => list);
             // Until one is picked, the first shows; it changes once the statistics arrive.
-            if (!recapView.picked || !rows.some(row => row.id === recapView.id)) recapView.id = wide.matches ? rows[0].id : null;
+            if (!recapView.picked || !rows.some(row => row.id === recapView.id)) recapView.id = rows[0].id;
+            // A phone has a part for the sentences instead of an entry in the list.
+            const people = rows.filter(row => row.id !== WORDS);
+            const current = wide.matches ? recapView.id : recapView.part === 'words' ? WORDS : people.some(row => row.id === recapView.id) ? recapView.id : people[0].id;
+            byId('recaps').dataset.part = recapView.part;
+            byId('recap-parts').querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.part === recapView.part)));
+            byId('recap-choose').replaceChildren(...groups.slice(0, 2).filter(([, list]) => list.length).map(([key, list]) => {
+                const group = document.createElement('optgroup');
+                group.label = t(key);
+                group.append(...list.map(row => new Option(row.label, row.id, false, row.id === current)));
+                return group;
+            }));
             byId('recap-samples').replaceChildren(...groups.map(([key, list]) => {
                 const group = document.createElement('section'), heading = document.createElement('h3'), items = document.createElement('ul');
                 group.className = 'recap-group';
@@ -1093,26 +1127,24 @@
                     const item = document.createElement('li'), button = document.createElement('button'), small = document.createElement('small');
                     button.type = 'button';
                     button.className = 'recap-pick';
-                    button.setAttribute('aria-current', String(row.id === recapView.id));
+                    button.setAttribute('aria-current', String(row.id === current));
                     small.textContent = row.small;
                     button.append(row.label, small);
                     button.addEventListener('click', () => {
                         recapView.id = row.id;
                         recapView.picked = true;
                         renderRecaps();
-                        if (wide.matches) byId('recap-samples').querySelector('[aria-current="true"]')?.focus();
-                        else { byId('recap-name').focus({ preventScroll: true }); toTop(); }
+                        byId('recap-samples').querySelector('[aria-current="true"]')?.focus();
                     });
                     item.append(button);
                     return item;
                 }));
                 return group;
             }));
-            const row = rows.find(item => item.id === recapView.id), words = row?.id === WORDS;
-            byId('recap-view').classList.toggle('is-open', !!row);
+            const row = rows.find(item => item.id === current), words = row?.id === WORDS;
             byId('recap-detail').hidden = !row;
             byId('recap-words').hidden = !words;
-            byId('recap-slides').hidden = words;
+            byId('recap-slides').hidden = byId('recap-swipe').hidden = words;
             if (row) {
                 byId('recap-name').textContent = row.label;
                 byId('recap-status').textContent = row.note;
@@ -1126,6 +1158,8 @@
             const shown = state.lang + JSON.stringify(row.input);
             if (shown === recapView.shown) return;
             recapView.shown = shown;
+            byId('recap-slides').scrollLeft = 0;
+            byId('recap-swipe').textContent = t('recapSwipe', { n: window.GameBoxRecapStory.tell(row.input, state.lang).slides.length });
             const broken = error => { console.warn('[GameBox] Recap viewer:', error); recapView.shown = ''; byId('recap-status').textContent = t('recapBroken'); };
             try { window.GameBoxRecapViewer.show(byId('recap-slides'), row.input, state.lang, { page: n => t('recapPage', { n }), close: t('close') }).catch(broken); } catch (error) { broken(error); }
         }
@@ -1366,7 +1400,12 @@
         byId('member-filter').addEventListener('change', renderMembers);
         byId('role-cancel').addEventListener('click', () => byId('role-dialog').close());
         byId('role-confirm').addEventListener('click', saveRole);
-        byId('recap-all').addEventListener('click', () => { recapView.id = null; recapView.picked = false; renderRecaps(); toTop(); byId('recap-samples').querySelector('button').focus({ preventScroll: true }); });
+        byId('recap-choose').addEventListener('change', event => { recapView.id = event.target.value; recapView.picked = true; renderRecaps(); });
+        byId('recap-parts').addEventListener('click', event => {
+            const button = event.target.closest('button');
+            if (button) { recapView.part = button.dataset.part; renderRecaps(); }
+        });
+        wide.addEventListener('change', renderRecaps);
         byId('next-copy').addEventListener('click', async () => {
             const values = { year: YEAR, next: YEAR + 1 };
             const text = [t('nextPrompt', values), ...[1, 2, 3, 4, 5].map(n => n + '. ' + t('next' + n, values))].join('\n');
