@@ -1147,12 +1147,14 @@ the **final night**. Each night keeps its own starting points.
 
 - **Night two**, in a **blizzard** (driven snow, closer fog): the five districts again,
   thicker with flying things, each with its own boss — a bird squad (over the
-  countryside), the gingerbread man, the Yule Cat (over the town), a mech soldier
-  squad and a mech bird squad — and last the **Frost Phoenix** in an ice crystal
-  canyon. Its bosses mostly take longer to beat.
+  countryside), the gingerbread man, Krampus, a mech soldier squad and a mech bird
+  squad — and last the **Frost Phoenix** in an ice crystal canyon. Its bosses mostly
+  take longer to beat.
 - **Night three**, under the **aurora**: thicker still, with a treant, a flying
-  gingerbread man (over the forest village), Krampus, a mech teddy and a mech sleigh
-  (over downtown), and last the **Ice Queen** in her ice palace.
+  gingerbread man (over the forest village), the Yule Cat (over the town), a mech teddy
+  and a mech sleigh (over downtown), and last the **Ice Queen** in her ice palace.
+
+No birds or aircraft come during a boss fight, even one over a district's houses.
 - **The final night** has no districts: at the North Pole, **Santa No. 2**, then the
   dragon, phoenix and ice queen he calls up, made stronger, and last **Mad Santa No. 2**,
   with a heart between fights.
@@ -1165,21 +1167,32 @@ out of its way), and **V formations** whose point comes at you, arms spreading b
 them coming. Hurt, two clouds come from opposite sides.
 
 High over the forest village a little winged **gingerbread man** in a Santa hat hops
-about, sending little gingerbread men flitting every which way as they come; big wrapped
-**peppermints** that burst early into a tight ring of little peppermints whose edge
-passes right where you are (fly into the ring or out of it — staying put gets you hit);
-or big **candy canes** that fly in to spin like propellers about where you were (watch
-which way the cane will lie and get off its line — its curled crook hits too).
+about, sending swarms of little gingerbread men flitting every which way as they come;
+big wrapped **peppermints**, two at a time, that burst early into tight rings of little
+peppermints whose edges pass right where you are (fly into both rings or out of both —
+staying put gets you hit); or big **candy canes**, two or three in quick succession,
+that fly in to spin like propellers about where you were, either way (watch which way
+each cane will lie and get off its line — its curled crook hits too). Sometimes the
+little men come along with the peppermints or the canes.
 
-Over the town the black **Yule Cat** leaps nimbly from roof to roof, knocking pines
-over as it lands; its weak points are its brow, the bell on its collar and its front
-paws. Now and then it **pounces**: it crouches while yellow corners close in on where
-you are, then lunges in, reaches a long paw right out to that spot and swipes (be
-elsewhere), and backs off home. It bats **yarn balls** that bounce high like real balls,
-trailing their yarn (watch the bounce), **pushes a giant pine over** from one side to fall across
-your way (go above it or past its tip), and **swipes its claws**: three scratches near
-you at a slant, then more at other slants (slip between them or out to the side).
-Hurt, it sends more yarn, pushes pines from both sides and swipes once more.
+Next, on the snow outside the town, the horned **Krampus** stomps from side to side,
+hung with chains and cowbells; his weak points are his face and his three cowbells. He
+lets his **chains** swing down from above the sky like pendulums (watch the swing and be
+on the other side when it comes; hurt, two at once swinging opposite ways), hurls his
+**cowbells** one after another at where you are or a little ahead of where you're going
+(keep moving, and change direction), and **lashes his birch switch**: a fan of long rods
+from a corner of the sky (slip between two where they spread widest).
+
+On the third night, over the town, the black **Yule Cat** leaps nimbly from roof to
+roof, knocking pines over as it lands; its weak points are its brow, the bell on its
+collar and its front paws. Now and then it **pounces**: it crouches while yellow corners
+close in on where you are, then lunges in, reaches a long paw right out to that spot
+and swipes (be elsewhere), and backs off home. It bats **yarn balls** that bounce high,
+straight up and down, trailing their yarn (be out of their column, or under them when
+they're high), **pushes a giant pine over** from one side to fall across your way (go
+above it or past its tip), and **swipes its claws**: three scratches near you at a
+slant, then more at other slants (slip between them or out to the side). Hurt, it sends
+more yarn, pushes pines from both sides and swipes once more.
 
 The **mech soldier squad** is the nutcracker captain and two of his men, rebuilt with
 hydraulics and flying toy biplanes; its weak points are the captain's face, his popgun's
@@ -1191,15 +1204,16 @@ shuffle which ones are low, so follow the way to where it moves. In between, its
 fly at exactly those spots (move off them); they never arrive just as a rank does.
 Hurt, the low stretches get narrower and the volleys bigger.
 
-The **mech bird squad** is the bird squad rebuilt in tin and brass — keys turning on
-the owl's and cardinals' heads, rockets on the geese's backs — with the same weak
-points. Its **lanes** of tin birds fill the sky in three rows, each with two openings
-sliding across (be in an opening at your height when it arrives, or move to another
-one), and the geese fire **bird-rockets** that steer after you, aiming a little ahead
-and a little off, before flying straight in the last moment; orange corners show where
-each is heading while it steers (move off your line just before they arrive). One or
-two follow each wave of lanes once it has gone by. Hurt, two waves of lanes come with
-narrower, quicker openings, and the salvos grow.
+The **mech bird squad** is the bird squad cast in gleaming metal — glowing cyan eyes and
+cores, rockets on the geese's backs — with the same weak points. Its **lanes** of tin
+birds fill the sky in three rows, each with two openings sliding across (be in an
+opening at your height when it arrives, or move to another one); like the bird squad it
+sends **murmurations** and **V formations**, in metal; and the geese fire
+**bird-rockets**, each going off with a flash of flame at its goose, that steer after
+you, aiming a little ahead and a little off, before flying straight in the last moment
+(move off your line just before they arrive). One or two follow each wave of lanes once
+it has gone by. Hurt, two waves of lanes come with narrower, quicker openings, and the
+salvos grow.
 
 Last on night two comes the **Frost Phoenix**, with two bars of health, in the **ice
 crystal canyon** between towering cliffs of ice columns and frozen waterfalls.
@@ -1207,11 +1221,13 @@ Nothing it throws is aimed at you — each move covers the whole sky and leaves 
 through that you have to read: **frost-fire pinwheels**, spokes of cold flame out from
 around it that turn as they come layer after layer (keep in a gap between two spokes and
 turn with it); **crystal curtains**, walls of falling ice right across the sky with one
-opening between two glowing posts that drifts from wall to wall, sometimes changing
-direction (follow it); and sweeps of big ice feathers in long lines right across the
+wide opening between two glowing posts that sweeps across from wall to wall along a
+gentle curve (follow it); and sweeps of big ice feathers in long lines right across the
 sky. Glowing icicles drift in from every side throughout, each trailing a streak of light.
 When its first bar runs out it is reborn in a blaze of light, grander than before
-(crowned, more plumes), its pinwheels with more spokes and its icicles thicker. Watch the
+(crowned, more plumes), its pinwheels with more spokes and its icicles thicker, and it
+calls down **frost comets**: violet corners mark spots all over the sky, and a moment
+later great crystals strike them (get out from under the marks). Watch the
 sky over the countryside on the first night.
 
 ### Tuning

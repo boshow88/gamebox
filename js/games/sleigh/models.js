@@ -1273,44 +1273,53 @@
     }
 
     // ---------------- The mech bird squad ----------------
-    // A bird of the squad rebuilt in tin: its colours mostly steel (what glows, such as an
-    // owl's eyes, kept), a brass seam round its middle with rivets along it, and a riveted
-    // brass plate on each wing, edged dark.
-    const STEEL = hex('#a9b3c1');
-    function tinned(m, keep) {
+    // A bird of the squad cast in metal, its shape kept: its own colours a tint over
+    // polished steel, bright on top and dark beneath as chrome is (what glows, such as an
+    // owl's eyes, kept), eyes glowing cyan (MECH_EYES: where, how big), a glowing core in
+    // its breast, a little jet glowing at its tail, and wings of overlapping steel feathers
+    // edged with light.
+    const STEEL = hex('#a9b3c1'), CHROME_TOP = hex('#f2f6fb'), CHROME_LOW = hex('#3e4653'), MECH_GLOW = '#7ff6ff';
+    const MECH_EYES = { sparrow: [[0.1, 0.24, -0.5], 0.05], goose: [[0.11, 0.9, -1.13], 0.045], starling: [[0.09, 0.2, -0.53], 0.045] };
+    function chromed(m, keep) {
         for (let i = 0; i < m.v.length; i += 11) {
             if (m.v[i + 9] >= 0.9) continue;
-            for (let c = 0; c < 3; c++) m.v[i + 6 + c] = m.v[i + 6 + c] * keep + STEEL[c] * (1 - keep);
-            m.v[i + 9] = Math.max(m.v[i + 9], 0.35);
+            const ny = m.v[i + 4], lit = ny > 0.2 ? CHROME_TOP : ny < -0.2 ? CHROME_LOW : STEEL;
+            for (let c = 0; c < 3; c++) m.v[i + 6 + c] = m.v[i + 6 + c] * keep + lit[c] * (1 - keep);
+            m.v[i + 9] = Math.max(m.v[i + 9], 0.3);
         }
         return m;
     }
-    function mechBird(m, base) {
-        tinned(m, 0.5);
-        // The body's half-width and half-height where it crosses z = 0.
-        let rx = 0, ry = 0;
-        for (let i = 0; i < m.v.length; i += 11) if (Math.abs(m.v[i + 2]) < base * 0.15) { rx = Math.max(rx, Math.abs(m.v[i])); ry = Math.max(ry, Math.abs(m.v[i + 1])); }
-        const t = base * 0.05, at = a => [Math.cos(a) * rx * 1.02, Math.sin(a) * ry * 1.02, 0];
-        for (let i = 0; i < 18; i++) {
-            const a = i / 18 * Math.PI * 2, b = (i + 1) / 18 * Math.PI * 2, p = at(a);
-            m.limb(p, at(b), t, t, 4, '#d9a93e', 0.5);
-            if (i % 2 === 0) m.sphere(p[0] * 1.03, p[1] * 1.03, -t, t * 0.8, '#f2d27a', 0.6, null, null, 4, 3);
-        }
-        return m;
+    function mechBird(m, kind) {
+        chromed(m, 0.38);
+        // How far back its body goes, and how wide it is there; where the front of its
+        // breast is, a little below its middle.
+        let back = 0, w = 0, top = 0, front = 0;
+        for (let i = 0; i < m.v.length; i += 11) { top = Math.max(top, m.v[i + 1]); if (Math.abs(m.v[i + 1]) < 0.3) back = Math.max(back, m.v[i + 2]); }
+        for (let i = 0; i < m.v.length; i += 11) if (m.v[i + 2] > back * 0.6) w = Math.max(w, Math.abs(m.v[i]));
+        const low = -top * 0.3;
+        for (let i = 0; i < m.v.length; i += 11) if (Math.abs(m.v[i + 1] - low) < top * 0.15 && Math.abs(m.v[i]) < w) front = Math.min(front, m.v[i + 2]);
+        const eye = MECH_EYES[kind], r = Math.max(0.05, w * 0.35);
+        if (eye) [-1, 1].forEach(s => m.sphere(s * eye[0][0], eye[0][1], eye[0][2], eye[1], MECH_GLOW, 1, null, null, 6, 4));
+        // A glowing core in its breast, ringed in dark steel.
+        m.sphere(0, low, front - r * 0.05, r * 0.75, '#2f3540', 0.3, [1, 1, 0.4], null, 10, 5).sphere(0, low, front - r * 0.25, r * 0.45, MECH_GLOW, 1, [1, 1, 0.5], null, 8, 4);
+        m.tube(0, 0, back * 0.92, back * 1.12, r, r * 0.8, 8, '#59606c', 0.3);
+        return m.tube(0, 0, back * 1.12, back * 1.5, r * 0.75, 0.01, 8, MECH_GLOW, 1);
     }
     function mechWing(m) {
-        tinned(m, 0.45);
-        return m.box(0.12, 0.025, -0.1, 0.42, 0.05, 0.1, '#c9952f', 0.45).box(0.12, -0.05, -0.1, 0.42, -0.025, 0.1, '#c9952f', 0.45);
+        let x1 = 0, z0 = 0, z1 = 0, t = 0.02;
+        for (let i = 0; i < m.v.length; i += 11) { x1 = Math.max(x1, m.v[i]); z0 = Math.min(z0, m.v[i + 2]); z1 = Math.max(z1, m.v[i + 2]); t = Math.max(t, m.v[i + 1]); }
+        const col = [m.v[6], m.v[7], m.v[8]], wing = new Mesh();
+        for (let k = 0; k < 4; k++) {
+            const f = 1 - k * 0.15, lift = k * t * 0.3;
+            wing.box(x1 * k / 4, -t + lift, z0 * f, x1 * Math.min(1, (k + 1.3) / 4), t + lift, z1 * f, col, 0.35);
+        }
+        wing.box(x1 * 0.08, -t * 0.6, z1 * 0.86, x1 * 0.97, t * 1.6, z1 * 1.04, MECH_GLOW, 1);
+        return chromed(wing, 0.45);
     }
-    // A brass wind-up key (about 1 across), its shaft along +z from the origin; a pair of
-    // little rockets for a goose's back (about 1 across), flames out behind; and the geese's
-    // bird-rocket of radius 1: a tin body along z with a red band, a silver nose to the
-    // front (−z) ending in an orange beak, eyes at its sides, red fins and a flame behind.
-    function windKey() {
-        const m = new Mesh().bar([0, 0, 0], [0, 0, 0.7], 0.14, '#c99a3a', 0.4);
-        [-1, 1].forEach(s => m.sphere(s * 0.36, 0, 0.82, 0.32, '#e3be6a', 0.5, [1, 1.1, 0.35], null, 10, 5));
-        return m;
-    }
+    // A pair of little rockets for a goose's back (about 1 across), flames out behind; and
+    // the geese's bird-rocket of radius 1: a tin body along z with a red band, a silver
+    // nose to the front (−z) ending in an orange beak, eyes at its sides, red fins and a
+    // flame behind.
     function rocketPack() {
         const m = new Mesh();
         [-1, 1].forEach(s => {
@@ -1328,6 +1337,95 @@
             m.tri([c * 0.4, s * 0.4, 0.3], [c * 0.95, s * 0.95, 0.85], [c * 0.4, s * 0.4, 0.8], '#d8434b', 0.4, 0, [-s, c, 0]);
         }
         return m.tube(0, 0, 0.8, 1.7, 0.36, 0.02, 10, '#ffb347', 1);
+    }
+
+    // ---------------- Krampus ----------------
+    // A hulking beast about 21 tall facing −z, its hooves at the origin: shaggy dark fur on
+    // goat's legs bending back at the hock, long curling horns, a red face with glowing
+    // eyes, fangs and a lolling tongue, an iron chain slung across him hung with cowbells
+    // (a big one on his chest, one at each shoulder: where he is weak), claws, a birch
+    // switch in one hand (+x), a chain hanging from the other, and a wicker basket on his
+    // back with switches sticking out. His cowbell, birch rod and chain links are thrown.
+    const KR_FUR = '#3a2a24', KR_FUR2 = '#4d382e', KR_DARK = '#221714', KR_FACE = '#a02a2a', KR_HORN = '#dccaa4', KR_IRON = '#808894', KR_GOLD = '#d9a93e';
+    // An upright chain link centred at p, its ring square to x (or to z, `edge`).
+    function link(m, p, edge, s) {
+        const w = 0.24 * s, h = 0.42 * s, t = 0.12 * s, at = (u, v) => edge ? [p[0], p[1] + v, p[2] + u] : [p[0] + u, p[1] + v, p[2]];
+        return m.bar(at(-w, -h), at(w, -h), t, KR_IRON, 0.35).bar(at(w, -h), at(w, h), t, KR_IRON, 0.35).bar(at(w, h), at(-w, h), t, KR_IRON, 0.35).bar(at(-w, h), at(-w, -h), t, KR_IRON, 0.35);
+    }
+    // A cowbell `s` across hanging mouth down from (x, y + s, z).
+    function bellAt(m, x, y, z, s) {
+        m.cone(x, y - 0.9 * s, z, 0.95 * s, y + 0.7 * s, 10, KR_GOLD, 0.45, 0.55 * s);
+        m.cone(x, y - 1.0 * s, z, 1.02 * s, y - 0.82 * s, 10, '#b8862c', 0.45, 0.97 * s);
+        m.sphere(x, y - 1.05 * s, z, 0.28 * s, '#5a4120', 0.2, null, null, 6, 4);
+        return m.bar([x - 0.3 * s, y + 0.72 * s, z], [x, y + 1.05 * s, z], 0.12 * s, '#8a6a2a', 0.3).bar([x, y + 1.05 * s, z], [x + 0.3 * s, y + 0.72 * s, z], 0.12 * s, '#8a6a2a', 0.3);
+    }
+    function krampusBoss() {
+        const m = new Mesh(), rand = seeded(91);
+        [-1, 1].forEach(s => {
+            m.limb([s * 1.9, 8.2, 0.4], [s * 2.2, 5, -1.3], 1.25, 0.95, 8, KR_FUR, 0.12);
+            m.limb([s * 2.2, 5, -1.3], [s * 2.1, 2, 0.9], 0.9, 0.55, 8, KR_FUR2, 0.12);
+            m.limb([s * 2.1, 2, 0.9], [s * 2.1, 0.5, 0.1], 0.55, 0.5, 7, KR_FUR, 0.12);
+            m.blob(s * 2.1, 0.35, -0.2, 0.7, 0.4, 0.9, KR_DARK, 0.15, 0.6, 8, 5);
+        });
+        m.blob(0, 11.6, 0.2, 4.2, 4.4, 3.1, KR_FUR, 0.12, 0.7);
+        for (let i = 0; i < 46; i++) {
+            const a = rand() * Math.PI * 2, y = 8 + rand() * 7.5, rx = 4.1 * Math.cos(a), rz = 3 * Math.sin(a);
+            m.limb([rx * 0.9, y, rz * 0.9 + 0.2], [rx * 1.12, y - 0.8 - rand() * 0.7, rz * 1.12 + 0.2], 0.45, 0.02, 5, rand() < 0.5 ? KR_FUR2 : KR_FUR, 0.12);
+        }
+        for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; m.limb([Math.cos(a) * 3.4, 8.6, Math.sin(a) * 2.6], [Math.cos(a) * 3.8, 6.8, Math.sin(a) * 2.9], 0.55, 0.03, 5, i % 2 ? KR_FUR2 : KR_FUR, 0.12); }
+        [-1, 1].forEach(s => {
+            m.limb([s * 4, 14, 0], [s * 5.4, 10.6, -1.4], 1.1, 0.85, 8, KR_FUR, 0.12);
+            m.limb([s * 5.4, 10.6, -1.4], [s * 5, 7.8, -2.8], 0.85, 0.6, 8, KR_FUR2, 0.12);
+            m.blob(s * 5, 7.4, -3, 0.75, 0.6, 0.7, KR_DARK, 0.15, 0.7, 8, 5);
+            for (let c = -1; c <= 1; c++) m.limb([s * 5 + c * 0.35, 7, -3.4], [s * 5 + c * 0.45, 6.2, -3.9], 0.13, 0.02, 4, '#ece3cf', 0.3);
+        });
+        // The head, thrust forward.
+        m.blob(0, 16.8, -1.2, 2.1, 2.2, 2.1, KR_FUR, 0.12, 0.7);
+        m.blob(0, 16.7, -2.5, 1.6, 1.7, 1.0, KR_FACE, 0.22, 0.6);
+        m.blob(0, 15.6, -3.1, 1.1, 0.8, 0.7, KR_DARK, 0.15, 0.7);
+        [-1, 1].forEach(s => {
+            m.sphere(s * 0.7, 17.4, -3.45, 0.32, '#ffd23f', 1, [1, 0.8, 0.5]).sphere(s * 0.7, 17.4, -3.62, 0.12, '#2a0a00', 0.2, null, null, 6, 4);
+            m.limb([s * 0.2, 18.05, -3.55], [s * 1.25, 17.85, -3.3], 0.16, 0.1, 5, KR_DARK, 0.1);
+            m.sphere(s * 2.3, 17.2, -0.8, 0.9, KR_FUR2, 0.12, [0.9, 0.35, 0.5]);
+            m.cone(s * 0.45, 15.3, -3.75, 0.14, 14.6, 5, '#f4f1ea', 0.3);
+            const horn = [[1.1, 18.4, -0.8], [2.0, 20.2, -0.2], [3.3, 21.4, 0.9], [4.6, 21.2, 2.2], [5.3, 20, 3], [5.2, 18.8, 2.6]];
+            for (let i = 0; i + 1 < horn.length; i++) {
+                const r0 = 0.62 * (1 - i / horn.length) + 0.06, r1 = 0.62 * (1 - (i + 1) / horn.length) + 0.06;
+                m.limb([s * horn[i][0], horn[i][1], horn[i][2]], [s * horn[i + 1][0], horn[i + 1][1], horn[i + 1][2]], r0, r1, 7, i % 2 ? KR_HORN : '#c3b08a', 0.2);
+            }
+        });
+        m.limb([0, 15.2, -3.6], [0.2, 14.2, -3.95], 0.32, 0.28, 7, '#e0405a', 0.3).limb([0.2, 14.2, -3.95], [0.5, 13.1, -3.8], 0.28, 0.12, 7, '#e0405a', 0.3);
+        // The chain across him, its bells, and the one in his hand.
+        for (let i = 0; i <= 12; i++) { const f = i / 12; link(m, [-3.8 + 7.4 * f, 14.8 - 6.2 * f, -2.3 - 0.9 * Math.sin(Math.PI * f) - 0.3 * f], i % 2, 1); }
+        for (let i = 0; i < 7; i++) link(m, [-5.1, 6.6 - i * 0.78, -3.3], i % 2, 1);
+        bellAt(m, 0, 11.0, -3.8, 1.15);
+        [-1, 1].forEach(s => bellAt(m, s * 3.4, 13.4, -3.1, 0.75));
+        // The birch switch: a bundle of pale twigs tied with red.
+        for (let i = 0; i < 9; i++) { const f = (i - 4) / 4; m.bar([5 + f * 0.15, 7.6, -3.1], [6.7 + f * 1.3, 13.8 - Math.abs(f) * 0.8, -3.3 + f * 0.6], 0.13, i % 2 ? '#ece6d6' : '#c9b48f', 0.25); }
+        m.blob(5.3, 8.6, -3.1, 0.45, 0.35, 0.45, '#c8323a', 0.4, 0.8, 8, 5);
+        // The basket on his back, more switches in it.
+        for (let k = 0; k < 6; k++) m.cone(0, 9.6 + k, 3.9, 2.1 + k * 0.08, 10.6 + k, 12, k % 2 ? '#a77b45' : '#8d6236', 0.15, 2.18 + k * 0.08);
+        m.cone(0, 15.6, 3.9, 2.7, 16, 12, '#6e4a28', 0.15, 2.7);
+        for (let i = 0; i < 5; i++) m.bar([-1 + i * 0.5, 15.5, 3.6 + (i % 2) * 0.6], [-1.6 + i * 0.8, 19 + (i % 3) * 0.5, 4.4], 0.12, '#ece6d6', 0.2);
+        [-1, 1].forEach(s => m.bar([s * 1.6, 15.4, 2.2], [s * 2.6, 14.6, -1.2], 0.3, '#5a3a22', 0.12));
+        return m;
+    }
+    // A chain link lying along x, about 1.8 long and 1.1 across: its ring flat to z or
+    // (`edge`) to y.
+    function chainLinks() {
+        return [false, true].map(edge => {
+            const L = 0.8, W = 0.46, t = 0.24, at = (u, v) => edge ? [u, 0, v] : [u, v, 0];
+            return new Mesh().bar(at(-L, -W), at(L, -W), t, KR_IRON, 0.4).bar(at(L, -W), at(L, W), t, KR_IRON, 0.4).bar(at(L, W), at(-L, W), t, KR_IRON, 0.4).bar(at(-L, W), at(-L, -W), t, KR_IRON, 0.4);
+        });
+    }
+    function cowbell() { return bellAt(new Mesh(), 0, 0, 0, 1); }
+    // A birch rod `len` long along x through the origin, `w` either side: pale bark with
+    // dark marks, thin brown twigs splaying off its far end (+x).
+    function birchRod(len, w) {
+        const m = new Mesh().bar([-len / 2, 0, 0], [len / 2, 0, 0], w * 2, '#ece6d6', 0.35), rand = seeded(7);
+        for (let i = 0; i < len / 1.6; i++) { const x = -len / 2 + rand() * len; m.box(x, -w * 1.08, -w * 1.08, x + 0.2 + rand() * 0.3, w * 1.08, w * 1.08, '#3a302a', 0.1); }
+        for (let i = 0; i < 12; i++) { const x = len * (0.05 + 0.42 * rand()), s = i % 2 ? 1 : -1; m.bar([x, 0, 0], [x + 1.6, s * (0.8 + rand() * 0.6), 0], w * 0.7, '#8a5a3a', 0.2); }
+        return m;
     }
 
     // ---------------- The Yule Cat ----------------
@@ -1419,15 +1517,15 @@
     window.SleighModels = {
         Mesh, building, pillar, sleigh: () => sleigh(SANTA), sleighFront: () => sleigh(SANTA, false),
         birds: () => Object.fromEntries(Object.entries(BIRDS).map(([k, b]) => [k, { base: b.base, body: b.body(), wing: b.wing() }])),
-        mechBirds: () => Object.fromEntries(['owl', 'sparrow', 'goose'].map(k => ['mech' + k, { base: BIRDS[k].base, body: mechBird(BIRDS[k].body(), BIRDS[k].base), wing: mechWing(BIRDS[k].wing()) }])),
+        mechBirds: () => Object.fromEntries(['owl', 'sparrow', 'goose', 'starling'].map(k => ['mech' + k, { base: BIRDS[k].base, body: mechBird(BIRDS[k].body(), k), wing: mechWing(BIRDS[k].wing()) }])),
         plane, jet, balloon, blimp, snowball, coal, icicle, wisp, beam, ring, twister, slash, personBody, personArm, PERSON_SHOULDER, ledge, heart, stack, soldier: () => nutcracker(new Mesh(), 0, false),
         blocks: () => TOYS.map(toyBlock), aimedBlock,
-        ironball, lakeTile, canyonTile, flock, yarnBalls: () => YARN.map(yarnBall), yuleCatTail, catPaw, catLeg, CAT_TAIL_ROOT, yarnDots: () => YARN.map(yarnDot), giantPine, toyPlane, propeller, piston, hatch, walnut, windKey, rocketPack, birdRocket,
-        bosses: () => ({ snowman: snowmanBoss(), mechSnowman: mechSnowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss(), icebird: iceBird(), icebirdReborn: iceBirdReborn(), gingerbread: gingerBoss(), yuleCat: yuleCat(), mechSoldiers: mechSoldiersBoss() }),
+        ironball, lakeTile, canyonTile, flock, yarnBalls: () => YARN.map(yarnBall), yuleCatTail, catPaw, catLeg, CAT_TAIL_ROOT, yarnDots: () => YARN.map(yarnDot), giantPine, toyPlane, propeller, piston, hatch, walnut, rocketPack, birdRocket, chainLinks, cowbell, birchRod,
+        bosses: () => ({ snowman: snowmanBoss(), mechSnowman: mechSnowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss(), icebird: iceBird(), icebirdReborn: iceBirdReborn(), gingerbread: gingerBoss(), yuleCat: yuleCat(), mechSoldiers: mechSoldiersBoss(), krampus: krampusBoss() }),
         dragonWing, birdWing, birdWingFlare, iceFeather, streak, iceCrystal, curtain, CURTAIN_STEP, sheet, cuteWing, gingerling, candyCane, gumdrops: () => SWEETS.map(gumdrop), candies: () => SWEETS.map(candy), weakPoint, SNOW,
         debris: { birds: ['#ff8f2a', '#ffe2b0', '#ff3b3b', '#3d9bff', '#1fd1c1'], snowman: ['#f4f7fc', '#e1e8f2', '#1d1d1d', '#ff8a2f', '#d8343c'], mechSnowman: ['#edf2f8', '#c8f6ff', '#9aa6b4', '#ff8a2f', '#d8343c'], nutcracker: ['#d83a3a', '#f2ede0', '#e3be6a', '#1a1a1e'],
             bear: ['#a8703f', '#ecd3a8', '#e3be6a', '#d8343c'], dragon: ['#bfe1f0', '#9fcbe2', '#6ee7ff', '#e6f6fc', '#8fe8ff'], rival: ['#24222e', '#8a63ff', '#2b2420', '#ff3030'], icebird: ['#a9d8f0', '#f4fbff', '#8fe8ff', '#b9a3ff', '#ffd36e'], gingerbread: ['#b8743c', '#fffaf2', '#e0473f', '#4cb86a'],
             yuleCat: ['#34303f', '#454054', '#ffd23f', '#c8323a', '#f0c44c'], mechSoldiers: ['#b8262e', '#f2ede0', '#cfd6e0', '#e3be6a', '#ff3b3b'],
-            mechBirds: ['#ff8f2a', '#ff3b3b', '#9aa5b4', '#e3be6a', '#c9d2dd'] },
+            mechBirds: ['#ff8f2a', '#ff3b3b', '#9aa5b4', '#7ff6ff', '#c9d2dd'], krampus: ['#3a2a24', '#a02a2a', '#d9a93e', '#808894', '#dccaa4'] },
     };
 })();

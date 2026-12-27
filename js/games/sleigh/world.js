@@ -55,7 +55,7 @@
     // Health is a bar of HP. A knock costs DAMAGE by what did it, bigger things more, a
     // typical one a little under a third of the bar (as if it held three and a half);
     // later bosses hit no harder, they are only harder to dodge.
-    var HP = 100, DAMAGE = { tossed: 20, sparrow: 22, crystal: 22, candy: 22, crow: 25, flock: 25, squadbird: 25, yarn: 25, claw: 25, walnut: 25, rocket: 25, coal: 25, present: 25, feather: 25, gingerling: 25, icicle: 27, wisp: 27, goose: 27, slash: 27, cane: 27, spoke: 27, curtain: 30, gumdrop: 30,
+    var HP = 100, DAMAGE = { tossed: 20, sparrow: 22, crystal: 22, candy: 22, crow: 25, flock: 25, squadbird: 25, yarn: 25, claw: 25, walnut: 25, rocket: 25, coal: 25, present: 25, feather: 25, gingerling: 25, bell: 25, birch: 25, icicle: 27, chain: 30, comet: 33, wisp: 27, goose: 27, slash: 27, cane: 27, spoke: 27, curtain: 30, gumdrop: 30,
         owl: 30, block: 30, ironball: 30, fallentree: 33, mechsoldier: 33, yuleCat: 35, snowball: 33, stack: 33, rail: 33, soldier: 33, twister: 33, balloon: 33, roof: 33, dragon: 35, plane: 38, blimp: 40, pillar: 40, rival: 40, jet: 43 };
     function damageOf(kind, thing) { return thing && thing.thrown ? DAMAGE.tossed : DAMAGE[kind] || 30; }
     // Smoke clouds the view for SMOKE_HAZE seconds after the sleigh leaves it.
@@ -101,7 +101,7 @@
     // A night's `route` lists its fights in order (`run.route`, `run.fight` the one under
     // way or to come): the boss (`boss`, a kind in bosses.js) under its own name (`name`),
     // the district it comes after (`stage`), whether it fights over that district
-    // (`over`: its houses, towers and a few of its birds go on) or over open ground that
+    // (`over`: its houses and towers go on, but none of its birds) or over open ground that
     // keeps the district's look at a distance (`placeScenery`), an arena of its own
     // (`arena`, ARENAS) if it has one, its health (`hp`, and `first` for a first bar),
     // and whether it is still being built (`wip`: another boss stands in for it under its
@@ -119,14 +119,14 @@
         2: { mood: 'blizzard', route: [
             { name: 'birds', boss: 'birds', stage: 0, over: true, hp: 28 },
             { name: 'gingerbread', boss: 'gingerbread', stage: 1, hp: 30 },
-            { name: 'yuleCat', boss: 'yuleCat', stage: 2, over: true, hp: 26 },
+            { name: 'krampus', boss: 'krampus', stage: 2, hp: 26 },
             { name: 'mechSoldiers', boss: 'mechSoldiers', stage: 3, hp: 28 },
             { name: 'mechBirds', boss: 'mechBirds', stage: 4, hp: 32 },
             { name: 'icebird', boss: 'icebird', stage: 4, arena: 'canyon', first: 24, hp: 24 }] },
         3: { mood: 'aurora', route: [
             { name: 'treant', boss: 'snowman', stage: 0, hp: 31, wip: true },
             { name: 'flyingGinger', boss: 'gingerbread', stage: 1, over: true, hp: 34, wip: true },
-            { name: 'krampus', boss: 'bear', stage: 2, hp: 34, wip: true },
+            { name: 'yuleCat', boss: 'yuleCat', stage: 2, over: true, hp: 34 },
             { name: 'mechTeddy', boss: 'bear', stage: 3, hp: 36, wip: true },
             { name: 'mechSleigh', boss: 'rival', stage: 4, over: true, hp: 32, wip: true },
             { name: 'iceQueen', boss: 'dragon', stage: 4, arena: 'palace', first: 20, hp: 20, wip: true }] },
@@ -440,6 +440,8 @@
         if (j) { x += j.wx * Math.sin(j.freq * age + j.ph); y += j.wy * Math.cos(j.freq * age + j.ph); }
         return [x, y];
     }
+    // A pendulum's angle at `age`: `amp` either way of `mid`, at `freq`.
+    function swingAt(s, age) { return s.mid + s.amp * Math.sin(s.freq * age + s.ph); }
     // A ball falling under `g` from height `y` at `vy`, bouncing back up off `floor` as fast
     // as it came down: its height and speed `t` later.
     function bounceAt(floor, g, y, vy, t) {
@@ -558,20 +560,10 @@
         events.push({ type: 'hit', kind: kind, aimed: !!(thing && thing.aimed), damage: damage, hp: run.hp });
         if (run.hp <= 0) { run.over = true; run.dead = true; run.lock = null; events.push({ type: 'dead' }); }
     }
-    // A boss fighting over its district (the black sleigh over the city) still sees its
-    // birds, BOSS_BIRDS times rarer than in flight; no aircraft.
-    var BIRDS = ['sparrows', 'owl', 'geese'], BOSS_BIRDS = 2.5;
+    // Nothing of the district's own flies during a fight, even one over its houses.
     function spawn(run) {
         var r = run.rng, stage = STAGES[run.stage];
         while (run.built < run.z + AHEAD) { fillChunk(run, run.built); run.built += CHUNK; }
-        if (run.phase === 'boss' && run.boss && overDistrict(run)) {
-            BIRDS.forEach(function (k) {
-                var every = stage.hazards[k];
-                if (!every || run.phaseTime < run.spawnAt[k]) return;
-                spawnHazard(run, k);
-                run.spawnAt[k] = run.phaseTime + BOSS_BIRDS * range(r, every[0], every[1]);
-            });
-        }
         if (run.phase !== 'travel') return;
         Object.keys(stage.hazards).forEach(function (k) {
             if (run.phaseTime < run.spawnAt[k]) return;
@@ -652,9 +644,6 @@
         if (run.phase === 'rest' && !run.mend && run.time >= run.bossAt && (overDistrict(run) || run.z >= run.openFrom)) {
             run.phase = 'boss'; run.phaseTime = 0; run.bossTime = 0; run.lock = null;
             run.boss = Bosses.create(bossOf(run), run, mulberry32(run.seed * 31 + run.stage + (run.night - 1) * 977 + inStage(run) * 97), run.bar, fightOf(run));
-            if (overDistrict(run)) {
-                BIRDS.forEach(function (k) { var every = stage.hazards[k]; if (every) run.spawnAt[k] = range(run.rng, 2, BOSS_BIRDS * every[1]); });
-            }
             events.push({ type: 'boss', kind: run.boss.kind, name: run.boss.name, fight: run.fight, place: fightOf(run).at });
         }
         if (run.phase === 'boss' && run.boss) {
@@ -719,6 +708,13 @@
                 var f = h.fall, k = clamp(1 - (h.z - run.z - f.done) / f.span, 0, 1);
                 h.turn = f.from + (f.to - f.from) * k * k * (3 - 2 * k); h.ax = Math.cos(h.turn); h.ay = Math.sin(h.turn);
                 h.x = f.px + h.ax * h.len; h.y = f.py + h.ay * h.len;
+            }
+            // A `swing` (Krampus's chain) hangs from its `px`, `py` and swings to and fro as
+            // a pendulum does (`swingAt`).
+            if (h.swing) {
+                var s = h.swing;
+                h.age += dt; h.turn = swingAt(s, h.age); h.ax = Math.cos(h.turn); h.ay = Math.sin(h.turn);
+                h.x = s.px + h.ax * h.len; h.y = s.py + h.ay * h.len;
             }
         });
         // A `pop` (the gingerbread man's gumdrops) bursts `pop.at` short of the sleigh into a
@@ -897,7 +893,7 @@
         return Math.min(1, (run.stage + within) / STAGES.length);
     }
 
-    var api = { create: create, step: step, progress: progress, hookAt: hookAt, bounceAt: bounceAt, weaveAt: weaveAt, homingAim: homingAim, jumpTo: jumpTo, jumpToFight: jumpToFight, nights: NIGHTS, routeOf: routeOf, arenas: ARENAS, fightOf: fightOf, band: band, untilPerfect: untilPerfect, heightUnder: heightUnder, pillarHalfAt: pillarHalfAt, surfaceBelow: surfaceBelow,
+    var api = { create: create, step: step, progress: progress, hookAt: hookAt, bounceAt: bounceAt, weaveAt: weaveAt, swingAt: swingAt, homingAim: homingAim, jumpTo: jumpTo, jumpToFight: jumpToFight, nights: NIGHTS, routeOf: routeOf, arenas: ARENAS, fightOf: fightOf, band: band, untilPerfect: untilPerfect, heightUnder: heightUnder, pillarHalfAt: pillarHalfAt, surfaceBelow: surfaceBelow,
         roofAt: roofAt, muzzle: muzzle, hazardHits: hazardHits, blockedAt: blockedAt, tossAt: tossAt, stages: STAGES,
         constants: { QUOTA: QUOTA, FILL: FILL, X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, DRIFT: DRIFT, ACCEL: ACCEL, HALF_W: HALF_W, HALF_H: HALF_H, BACK: BACK, FRONT: FRONT, HP: HP, DAMAGE: DAMAGE,
             COOLDOWN: COOLDOWN, MISS_COOLDOWN: MISS_COOLDOWN, MISS_MAX: MISS_MAX, CHIMNEY: CHIMNEY, CHIMNEY_H: CHIMNEY_H, SMOKE_R: SMOKE_R, SMOKE_HAZE: SMOKE_HAZE, START_CLEAR: START_CLEAR, MEND: MEND, MEND_GONE: MEND_GONE, MEND_FAR: MEND_FAR, MEND_ARRIVE: MEND_ARRIVE, MEND_AHEAD: MEND_AHEAD, MEND_LIGHT: MEND_LIGHT, MEND_AFTER: MEND_AFTER,
