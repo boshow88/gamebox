@@ -17,7 +17,7 @@
             share: 'Share', save: 'Save', site: 'Share site', invited: 'Invitation and link copied. Paste it to a friend', again: 'Watch again', copied: 'Picture saved; text and link copied', saved: 'Picture saved to your downloads', photo: 'Tap “Save Image” to put it in your photos', hold: 'Press and hold the picture above to save it', noPicture: 'The picture didn’t work out. A screenshot will have to do', cardAlt: function (c) { return 'Share picture: ' + c.name + ', ' + c.award; } },
     };
     var INK = '#1b1033', PAPER = '#fff8e7';
-    var COLORS = { intro: ['#ffd23f', INK], time: ['#ff8a5c', INK], type: ['#5ce1c3', INK], mystery: ['#35215c', PAPER], records: ['#8fb8ff', INK], next: ['#f7e8c6', INK], share: ['#ffb3cf', INK], gate: ['#ffd23f', INK] };
+    var COLORS = { intro: ['#ffd23f', INK], time: ['#ff8a5c', INK], type: ['#5ce1c3', INK], mystery: ['#35215c', PAPER], records: ['#8fb8ff', INK], next: ['#f6eedc', INK], share: ['#ffb3cf', INK], gate: ['#ffd23f', INK] };
     var GAME_COLORS = { 'trash-toss': '#b9e34d' };      // its own grey reads as switched off at this size
     var ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
     var $ = function (id) { return document.getElementById(id); };
