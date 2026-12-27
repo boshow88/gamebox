@@ -1149,7 +1149,7 @@ the **final night**. Each night keeps its own starting points.
   thicker with flying things, each with its own boss — a bird squad (over the
   countryside), the gingerbread man, the Yule Cat (over the town), a mech soldier
   squad and a mech bird squad — and last the **Frost Phoenix** in an ice crystal
-  canyon. Its bosses take a fifth longer to beat.
+  canyon. Its bosses mostly take longer to beat.
 - **Night three**, under the **aurora**: thicker still, with a treant, a flying
   gingerbread man (over the forest village), Krampus, a mech teddy and a mech sleigh
   (over downtown), and last the **Ice Queen** in her ice palace.

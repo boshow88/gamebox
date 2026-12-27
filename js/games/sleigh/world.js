@@ -106,28 +106,36 @@
     // (`arena`, ARENAS) if it has one, its health (`hp`, and `first` for a first bar),
     // and whether it is still being built (`wip`: another boss stands in for it under its
     // name, and only a `preview` run meets it; others skip it). A night with `final` has
-    // no districts: fights only, each in its arena. Later nights' bosses take longer to
-    // beat (the second's 1.2 times the health of the first night's boss in the same
-    // place, the third's 1.4 times).
+    // no districts: fights only, each in its arena. Every fight's health is set here and
+    // only here.
     var NIGHTS = {
         1: { mood: 'clear', route: [
-            { name: 'snowman', boss: 'snowman', stage: 0 }, { name: 'nutcracker', boss: 'nutcracker', stage: 1 }, { name: 'bear', boss: 'bear', stage: 2 },
-            { name: 'rival', boss: 'rival', stage: 3, over: true }, { name: 'mechSnowman', boss: 'mechSnowman', stage: 4 },
-            { name: 'dragon', boss: 'dragon', stage: 4, arena: 'lake' }] },
+            { name: 'snowman', boss: 'snowman', stage: 0, hp: 16 },
+            { name: 'nutcracker', boss: 'nutcracker', stage: 1, hp: 24 },
+            { name: 'bear', boss: 'bear', stage: 2, hp: 28 },
+            { name: 'rival', boss: 'rival', stage: 3, over: true, hp: 22 },
+            { name: 'mechSnowman', boss: 'mechSnowman', stage: 4, hp: 28 },
+            { name: 'dragon', boss: 'dragon', stage: 4, arena: 'lake', first: 22, hp: 22 }] },
         2: { mood: 'blizzard', route: [
-            { name: 'birds', boss: 'birds', stage: 0, over: true, hp: 19 }, { name: 'gingerbread', boss: 'gingerbread', stage: 1, hp: 29 },
-            { name: 'yuleCat', boss: 'yuleCat', stage: 2, over: true, hp: 34 }, { name: 'mechSoldiers', boss: 'mechSoldiers', stage: 3, hp: 29 },
-            { name: 'mechBirds', boss: 'mechBirds', stage: 4, hp: 24 }, { name: 'icebird', boss: 'icebird', stage: 4, arena: 'canyon', first: 26, hp: 26 }] },
+            { name: 'birds', boss: 'birds', stage: 0, over: true, hp: 28 },
+            { name: 'gingerbread', boss: 'gingerbread', stage: 1, hp: 30 },
+            { name: 'yuleCat', boss: 'yuleCat', stage: 2, over: true, hp: 26 },
+            { name: 'mechSoldiers', boss: 'mechSoldiers', stage: 3, hp: 28 },
+            { name: 'mechBirds', boss: 'mechBirds', stage: 4, hp: 32 },
+            { name: 'icebird', boss: 'icebird', stage: 4, arena: 'canyon', first: 24, hp: 24 }] },
         3: { mood: 'aurora', route: [
-            { name: 'treant', boss: 'snowman', stage: 0, hp: 22, wip: true }, { name: 'flyingGinger', boss: 'gingerbread', stage: 1, over: true, hp: 34, wip: true },
-            { name: 'krampus', boss: 'bear', stage: 2, hp: 39, wip: true }, { name: 'mechTeddy', boss: 'bear', stage: 3, hp: 39, wip: true },
-            { name: 'mechSleigh', boss: 'rival', stage: 4, over: true, hp: 36, wip: true }, { name: 'iceQueen', boss: 'dragon', stage: 4, arena: 'palace', first: 31, hp: 31, wip: true }] },
+            { name: 'treant', boss: 'snowman', stage: 0, hp: 31, wip: true },
+            { name: 'flyingGinger', boss: 'gingerbread', stage: 1, over: true, hp: 34, wip: true },
+            { name: 'krampus', boss: 'bear', stage: 2, hp: 34, wip: true },
+            { name: 'mechTeddy', boss: 'bear', stage: 3, hp: 36, wip: true },
+            { name: 'mechSleigh', boss: 'rival', stage: 4, over: true, hp: 32, wip: true },
+            { name: 'iceQueen', boss: 'dragon', stage: 4, arena: 'palace', first: 20, hp: 20, wip: true }] },
         4: { mood: 'aurora', final: true, route: [
-            { name: 'santa2', boss: 'rival', stage: 4, arena: 'northpole', hp: 40, wip: true },
+            { name: 'santa2', boss: 'rival', stage: 4, arena: 'northpole', hp: 30, wip: true },
             { name: 'dragonPlus', boss: 'dragon', stage: 4, arena: 'northpole', first: 32, hp: 32, wip: true },
             { name: 'icebirdPlus', boss: 'icebird', stage: 4, arena: 'northpole', first: 32, hp: 32, wip: true },
-            { name: 'iceQueenPlus', boss: 'dragon', stage: 4, arena: 'northpole', first: 32, hp: 32, wip: true },
-            { name: 'crazySanta', boss: 'rival', stage: 4, arena: 'northpole', hp: 45, wip: true }] },
+            { name: 'iceQueenPlus', boss: 'dragon', stage: 4, arena: 'northpole', first: 26, hp: 26, wip: true },
+            { name: 'crazySanta', boss: 'rival', stage: 4, arena: 'northpole', hp: 60, wip: true }] },
     };
     // A night's fights, in order: all of them for a preview, else those built. Each keeps
     // its place on the whole route (`at`).

@@ -319,7 +319,7 @@
     // sleigh was, CANE_LEN either side of its middle, CANE_W thick, its crook a curl
     // CANE_HOOK round at one end (`hook`): watch which way it will lie when it gets there
     // and be off its line.
-    var GINGER_DIST = 44, GINGER_CALM = [2.6, 1.9];
+    var GINGER_DIST = 44, GINGER_CALM = [2.35, 1.75];
     var MINIS = 4, MINI_R = 0.8, MINI_CLOSING = 14, MINI_SWAY = [3.6, 2, 1.9];
     var GUMDROPS = 2, GUMDROP_R = 1.3, GUMDROP_CLOSING = 20, GUMDROP_POP = 26, GUMDROP_RING = 8, GUMDROP_CANDIES = 28, CANDY_R = 0.65;
     var GUMDROP_SPREAD = GUMDROP_RING * GUMDROP_CLOSING / GUMDROP_POP;
@@ -524,7 +524,7 @@
         // The second night's mech soldier squad (see MS_DIST .. MS_FLANK); its weak points
         // are the captain's face and his popgun's sight, and his two men's chests.
         mechSoldiers: {
-            hp: 24, dist: MS_DIST,
+            dist: MS_DIST,
             weak: scaled([[0, 15.5, -1.2], [2.4, 12.4, -5.6], [-MS_FLANK, 8.6, -1], [MS_FLANK, 8.6, -1]], MS_SCALE),
             move: function (b, run, dt) {
                 var k = Math.min(1, 2 * dt);
@@ -562,7 +562,7 @@
         // The second night's Yule Cat (see CAT_DIST .. TREE_DONE); its weak points are its
         // brow, the bell on its collar and its front paws.
         yuleCat: {
-            hp: 28, dist: CAT_DIST,
+            dist: CAT_DIST,
             weak: scaled([[0, 16.2, -8.5], [0, 10.2, -9.1], [-2.6, 1.4, -6.9], [2.6, 1.4, -6.9]], CAT_SCALE),
             move: function (b, run, dt) {
                 b.roofs = true; b.base = b.base || 0;
@@ -628,7 +628,7 @@
         // The second night's bird squad (see SQUAD_DIST .. V_EVERY); its weak points are the
         // owl's face, the cardinals' breasts and the geese's heads.
         birds: {
-            hp: 16, dist: SQUAD_DIST,
+            dist: SQUAD_DIST,
             weak: [[0, 0.9, -2.7], [-7, 2.6, 0.2], [7, 2.6, 0.2], [-4.5, -0.4, -2.4], [4.5, -0.4, -2.4]],
             move: function (b, run, dt) {
                 var k = Math.min(1, 3 * dt);
@@ -651,7 +651,7 @@
         // The second night's mech bird squad (see MB_CALM .. ROCKET_CLOSING), flying as the
         // bird squad does, with its weak points.
         mechBirds: {
-            hp: 16, dist: SQUAD_DIST,
+            dist: SQUAD_DIST,
             weak: [[0, 0.9, -2.7], [-7, 2.6, 0.2], [7, 2.6, 0.2], [-4.5, -0.4, -2.4], [4.5, -0.4, -2.4]],
             move: function (b, run, dt) {
                 var k = Math.min(1, 3 * dt);
@@ -677,7 +677,7 @@
         },
         // The second night's gingerbread man (see GINGER_DIST .. CANE_OUT).
         gingerbread: {
-            hp: 22, dist: GINGER_DIST,
+            dist: GINGER_DIST,
             weak: [[0, 2.4, -1.4], [-3.1, -0.4, -0.9], [3.1, -0.4, -0.9], [0, -1.0, -1.0]],
             move: function (b, run, dt) {
                 var k = Math.min(1, 3 * dt);
@@ -700,7 +700,7 @@
         },
         // The second night's last boss, the Frost Phoenix (see BIRD_DIST .. RAIN_RATE).
         icebird: {
-            first: 20, hp: 24, dist: BIRD_DIST,
+            dist: BIRD_DIST,
             weak: scaled([[0, -0.6, -2.2], [-6.2, 1.0, 0.6], [6.2, 1.0, 0.6], [0, 3.1, -4.7]], BIRD_SCALE),
             move: function (b, run, dt) {
                 var k = Math.min(1, 3 * dt);
@@ -745,7 +745,7 @@
         // time anywhere in the band, always leaving a spot to dodge to; once hurt, one
         // comes at the sleigh.
         snowman: {
-            hp: 16, dist: 59,
+            dist: 59,
             weak: [[-8, 17, -1.5], [8, 17, -1.5], [0, 22.5, -3.4], [0, 13, -4.6]],
             step: function (b, run, dt, events) {
                 if (b.time < b.attackAt) return;
@@ -773,7 +773,7 @@
         // (one line, a column or a row, sliding any of the four ways; once hurt, a column
         // and a row at once), with calm spells between.
         mechSnowman: {
-            hp: 20, dist: 55,
+            dist: 55,
             weak: [[-8.4, 16.4, -3.3], [8.4, 16.4, -3.3], [0, 22.8, -3.5], [0, 12.4, -4.9]],
             move: function (b, run) { b.x = 6 * Math.sin(b.time * 0.4); b.y = lo(run) - MECH_HOVER + 0.8 * Math.sin(b.time * 1.3); },
             step: function (b, run, dt, events) {
@@ -806,7 +806,7 @@
         // first from the sleigh when none is) than a pilot can cover at SIDESTEP in the time
         // between the two (less a moment to react), and never more than 16 across.
         nutcracker: {
-            hp: 24, dist: 55,
+            dist: 55,
             weak: [[0, 10, -1.8], [0, 21.5, -0.5], [-5.5, 14, -0.8], [5.5, 16.5, -0.8]],
             step: function (b, run, dt, events) {
                 if (b.time < b.attackAt) return;
@@ -847,7 +847,7 @@
         // (and, only for a bear given b.walls, a see-through wall of blocks, alone:
         // WALL_CALM).
         bear: {
-            hp: 28, dist: 58,
+            dist: 58,
             weak: [[0, 27.2, -0.3], [-7.4, 9.8, -3.6], [7.4, 9.8, -3.6], [0, 8.6, -6.2]],
             step: function (b, run, dt, events) {
                 if (b.rails && b.time >= b.rails) { b.rails = 0; rails(run, b); events.push({ type: 'throw', what: 'blocks' }); }
@@ -910,7 +910,7 @@
         // sleigh is as it leaves, or, less often and once worn a little, charges back
         // along the route at where the sleigh was.
         rival: {
-            hp: 26, dist: RIVAL_DIST,
+            dist: RIVAL_DIST,
             weak: scaled([[-1.1, 1.3, -0.6], [1.1, 1.3, -0.6], [0, 2.8, 0.4]], RIVAL_SCALE),
             move: function (b, run, dt) {
                 var aim = b.charge === 'warn' ? b.target : b.volley ? { x: run.x, y: clamp(run.y, lo(run) + 1, hi(run) - 1) } : null;
@@ -973,7 +973,7 @@
         // sends wisps of ice, one at a time, that steer after the sleigh until they are
         // close, then fly straight on.
         dragon: {
-            first: 22, hp: 22, dist: 50,
+            dist: 50,
             weak: [[0, -1.5, -2.2], [-7, 1.5, 0], [7, 1.5, 0], [0, 4, -6.5]],
             move: function (b, run, dt) {
                 var k = Math.min(1, 3 * dt);
@@ -1073,10 +1073,10 @@
 
     // `bar` (a debugging aid) starts a boss with more than one bar of health on a later one.
     // `fight` (its place on a night's route) names it (`name`; a boss still being built,
-    // `wip`, is another standing in for it) and may give it more health: `hp`, and
-    // `first` for a first bar.
+    // `wip`, is another standing in for it) and gives its health: `hp`, and `first` for
+    // a first bar.
     function create(kind, run, rng, bar, fight) {
-        var k = KINDS[kind], f = fight || {}, first = f.first || k.first, full = f.hp || k.hp;
+        var k = KINDS[kind], f = fight, first = f.first, full = f.hp;
         var bars = first ? 2 : 1, now = Math.min(bars, bar || 1), hp = now < bars ? first : full;
         var b = { kind: kind, name: f.name || kind, wip: !!f.wip, hp: hp, max: hp, full: full, bar: now, bars: bars, dist: k.dist, weak: k.weak, x: 0, y: 0, z: run.z + k.dist, rng: rng,
             time: 0, lit: -1, litAt: 0, nextLightAt: 1.2, attackAt: 2, crowAt: 4, chargeAt: 0, charge: null, target: null, lastLit: -1, aim: null, last: null,

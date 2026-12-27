@@ -299,8 +299,15 @@ A boss still being built has another standing in for it under its name ("(in the
 works)" beside it), and only a `preview` run meets it (administrators and VIPs:
 `insider` on the page); anyone else's route skips it (`routeOf`). The first and second
 nights are all built; the whole third night and the final night are stand-ins for now;
-the palace and North Pole are open snow until built. Later nights' bosses take longer to beat: the second's 1.2
-times the health of the first night's boss in the same place, the third's 1.4 times.
+the palace and North Pole are open snow until built. Every fight's health is set on its
+night's route and only there (`hp`, and `first` for a boss with two bars; `NIGHTS`):
+
+| Night | Fights' health, in order |
+|---|---|
+| 1 | 16, 24, 28, 22, 28, dragon 22 / 22 |
+| 2 | 28, 30, 26, 28, 32, phoenix 24 / 24 |
+| 3 | 31, 34, 34, 36, 32, ice queen 20 / 20 |
+| final | 30, 32 / 32, 32 / 32, 26 / 26, 60 |
 
 Open ground keeps its district's look at a distance (`placeScenery`): its houses, the
 town's churches and the city's towers, or the forest's pines, set back `SCENERY`
