@@ -20,7 +20,7 @@
 |---|---|
 | `v` 網頁瀏覽 | 頁面載入、重新整理、上一頁／下一頁回到該頁各算一次。 |
 | `n` 網站造訪 | 同一瀏覽器超過 30 分鐘沒有活動後重新起算，記在造訪開始的頁面。 |
-| `w` 造訪過此頁 | 同一次造訪對同一頁只算一次，是開玩率的分母。 |
+| `w` 造訪過此頁 | 同一次造訪對同一頁只算一次，是開玩率的分母。頁面一直開著、超過 30 分鐘後沒重新整理就開玩，也算這次新造訪看過此頁。 |
 | `s` 開玩局數 | 益智類從第一次有效操作、街機和多人從正式開局起算，接入點沿用各遊戲既有的 `GameBoxAnalytics`。 |
 | `c` 有開玩的造訪 | 同一次造訪看過並開玩這款遊戲，只算一次，是開玩率的分子。 |
 | `t`、`k` 有效時間 | `t` 是前景遊玩秒數，排除暫停、背景分頁和結果畫面；`k` 是有時間樣本的局數。平均每局時間是 `t ÷ k`。 |
@@ -51,7 +51,7 @@ Spark 方案的 Firestore 每天有 2 萬次寫入、5 萬次讀取，全站共�
 | 不花讀取 | 寫入規則不呼叫 `get()`／`exists()`，訪客送統計不消耗讀取額度。只有 `members/{uid}` 身分為 `admin` 的管理員能讀，一次查詢最多 31 份文件。 |
 | 合併寫入 | 頁面離開或切到背景時才把累加的數字寫一次，長時間遊玩每 5 分鐘補寫一次。平均每次頁面瀏覽約 1.5 次寫入；造訪細節每次造訪再多 1 次。以每 4 次瀏覽約 1 次造訪估計，平均約 1.75 次，每天約 4,500 次瀏覽以內不會停。 |
 | 造訪細節另寫 | 頁面統計的規則在最重的寫入下已接近每次 1,000 個運算式的上限，加一個指標就會超過，所以造訪細節用自己的小寫入和規則（`validVisit`），一樣算進 8,000 次上限，不影響其他功能的額度。 |
-| 每個瀏覽器 | 每天最多送 30 次統計、5 種錯誤，同一錯誤只送一次。寫入被拒（上限已滿）後暫停一小時再試。 |
+| 每個瀏覽器 | 每天最多送 30 次統計、5 種錯誤，同一錯誤只送一次。寫入被拒（上限已滿）後暫停一小時再試；這段時間的數字和被拒、撞到同時寫入、離線沒送出的數字留在這台裝置（`gamebox:stats-unsent`，最多 20 筆），由下一個能送的頁面補送。同一筆被拒 3 次或過了台北午夜就放棄。 |
 | 開發者模式 | 管理員選單的「開發者模式」開關存在這台裝置（`gamebox:dev-mode`）。開啟時這個瀏覽器不送遊玩統計和會員統計，管理員測試遊戲不會灌高數字；前端錯誤照常回報。開著時首頁標題下會顯示提醒。 |
 | 會員統計 | 登入會員離開或切到背景時另外寫一次自己的文件，規則限制每人每天 40 次。以目前每天幾十位會員估計，每天多約數十到一兩百次寫入，遠低於剩下的 3,000 次。 |
 | 面板讀取 | 只在打開或按「重新整理」時讀一次 31 天統計、7 天錯誤和會員資料（每位會員 2 次），約 40 次加上會員數×2 次讀取，另外用 REST 讀一次 RTDB 的熱門計數（31 天），不用即時監聽；切換日期區間和身分不會再讀。GitHub 狀態快取 5 分鐘。 |
@@ -86,7 +86,7 @@ Spark 方案的 Firestore 每天有 2 萬次寫入、5 萬次讀取，全站共�
 
 ## 首頁熱門排序
 
-首頁排序選單的「熱門」用另一份公開的開玩計數，不讀上面的私人統計。遊戲頁在一個瀏覽器當天第一次開玩某款遊戲時（記 `c` 的同一刻），把 Realtime Database 的 `plays/<日>/<遊戲>` 加 1；`<日>` 是台北當天 0 點的毫秒數，規則用伺服器時間算出同一個數字，只接受今天。首頁選了「熱門」才用一次 REST 讀最近 14 天，在瀏覽器算分，快取一小時。 [送出端](../../js/site-analytics.js) · [算分](../../js/game-popularity.js) · [規則](../../database.rules.json)
+首頁排序選單的「熱門」用另一份公開的開玩計數，不讀上面的私人統計。遊戲頁在一個瀏覽器當天第一次開玩某款遊戲時（每次開局都會檢查，所以分頁沒關、跨過午夜或上次沒送成功也會補上），把 Realtime Database 的 `plays/<日>/<遊戲>` 加 1；`<日>` 是台北當天 0 點的毫秒數，規則用伺服器時間算出同一個數字，只接受今天。首頁選了「熱門」才用一次 REST 讀最近 14 天，在瀏覽器算分，快取一小時。 [送出端](../../js/site-analytics.js) · [算分](../../js/game-popularity.js) · [規則](../../database.rules.json)
 
 | 項目 | 做法 |
 |---|---|
@@ -103,7 +103,7 @@ Spark 方案的 Firestore 每天有 2 萬次寫入、5 萬次讀取，全站共�
 
 1. 在 Firebase Console 的 Firestore「規則」分頁貼上完整的 `firestore.rules` 並發布，**先於**網站程式上線。規則沒發布前，瀏覽器的寫入只會被拒絕，不影響遊戲。
 2. 合併後 GitHub Pages 更新，從管理員選單開「監控面板」。資料從上線那天開始算。
-3. 新增遊戲時，同時更新 [資料格式](../../js/site-stats-model.js) 的 `GAMES`、Firestore 規則的 `statsPages()` 和 RTDB 規則 `plays` 的遊戲清單。`tools/analytics/check.cjs` 和 `tools/analytics/plays-check.cjs` 會檢查這三處和首頁卡片、遊戲頁一致，漏改任何一處 CI 就會失敗。
+3. 新增遊戲時，同時更新 [資料格式](../../js/site-stats-model.js) 的 `GAMES`、Firestore 規則的 `statsPages()` 和 RTDB 規則 `plays` 的遊戲清單。`tools/analytics/check.cjs` 和 `tools/analytics/plays-check.cjs` 會檢查這三處和首頁卡片、遊戲頁一致，漏改任何一處 CI 就會失敗。用街機外殼的遊戲要傳 `analytics: true`，沒有回報開局的遊戲頁 `check.cjs` 也會擋下。
 4. 熱門排序上線前，先在 Firebase Console 的 Realtime Database「規則」分頁貼上完整的 `database.rules.json` 並發布。規則沒發布前，投票只會被拒絕，首頁照預設順序排。
 
 ```text
@@ -112,11 +112,12 @@ node .cache/feedback-tests/node_modules/firebase-tools/lib/bin/firebase.js emula
 node tools/analytics/plays-check.cjs
 node .cache/feedback-tests/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --config firebase.json --only database,auth --project demo-gamebox "node tools/analytics/plays-rules-check.mjs"
 node tools/analytics/popular-browser-check.js "$(command -v google-chrome)"
+node tools/analytics/counting-browser-check.js "$(command -v google-chrome)"
 ```
 
 第二個檢查用 Firestore 模擬器，以瀏覽器相同的 REST 寫法驗證上限、只寫今天、每步上限、難度、會員只能寫自己且需登入、只有管理員能讀。測試依賴的安裝方式見 [DEBUG.md](../DEBUG.md)。要在本機看送出端，可在頁面載入前設定 `window.GAMEBOX_STATS_TARGET = { base: 'http://127.0.0.1:8088/v1/', projectId: 'demo-gamebox' }` 指向模擬器。
 
-`plays-rules-check.mjs` 用 RTDB 和 Auth 模擬器測只收今天、一帳號一票、只能加 1、最多讀 31 天、`voters` 不公開且只能刪前天以前的、已知遊戲、每日上限，並以真的匿名帳號和登入帳號跑一次送出端（含清理）、首頁和面板的讀取。`popular-browser-check.js` 在真的首頁用本機假資料檢查排序、開發中排最後、中英文選項，以及讀不到時退回預設順序。開玩計數要指向模擬器，在 `GAMEBOX_STATS_TARGET` 加上 `plays: { database: 'http://127.0.0.1:9008/', ns: 'demo-gamebox', auth: 'http://127.0.0.1:9099/' }`。
+`plays-rules-check.mjs` 用 RTDB 和 Auth 模擬器測只收今天、一帳號一票、只能加 1、最多讀 31 天、`voters` 不公開且只能刪前天以前的、已知遊戲、每日上限，並以真的匿名帳號和登入帳號跑一次送出端（含清理）、首頁和面板的讀取。`popular-browser-check.js` 在真的首頁用本機假資料檢查排序、開發中排最後、中英文選項，以及讀不到時退回預設順序。`counting-browser-check.js` 用假時鐘和假伺服器跑真的送出端，檢查分頁一直開著、跨午夜、失敗重試、被拒後補送、同機兩人和開發者模式。開玩計數要指向模擬器，在 `GAMEBOX_STATS_TARGET` 加上 `plays: { database: 'http://127.0.0.1:9008/', ns: 'demo-gamebox', auth: 'http://127.0.0.1:9099/' }`。
 
 ## 未來可做
 

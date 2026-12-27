@@ -1,0 +1,186 @@
+/**
+ * How a game page counts plays and statistics over a long life: a tab left open, a count
+ * that failed, statistics the server refused. The real js/site-analytics.js in Chrome,
+ * with its clock and every request faked (never touches Firebase).
+ *
+ *   node tools/analytics/counting-browser-check.js <chrome>
+ */
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const os = require('node:os');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+
+const root = path.resolve(__dirname, '../..');
+const chrome = process.argv[2] || 'google-chrome';
+
+// One game page. Its clock and the server's answers come from the page around it.
+const frame = page => `<!doctype html><script>
+const world = parent.world, RealDate = Date;
+window.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [world.now])); } static now() { return world.now; } };
+window.GAMEBOX_STATS_TARGET = { base: 'https://stats.test/', projectId: 'demo', plays: { database: 'https://plays.test/', auth: 'https://auth.test/' } };
+window.fetch = async (url, init) => {
+    url = String(url);
+    if (world.offline) throw new TypeError('offline');
+    if (url.startsWith('https://auth.test/')) {
+        world.accounts++;
+        return new Response(JSON.stringify({ localId: 'a' + world.accounts, idToken: 't', refreshToken: 'r', expiresIn: '3600000' }));
+    }
+    const body = JSON.parse(init.body);
+    if (url.startsWith('https://plays.test/')) {
+        const play = Object.keys(body).find(key => key.startsWith('plays/'));
+        if (play) world.plays.push(play.split('/')[2]);
+        return new Response(null, { status: 204 });
+    }
+    const added = body.writes[0].updateTransforms.filter(item => item.fieldPath !== 'writes');
+    if (world.status === 200) for (const item of added) world.stats[item.fieldPath] = (world.stats[item.fieldPath] || 0) + Number(item.increment.integerValue);
+    else world.refused++;
+    return new Response('{}', { status: world.status });
+};
+</script><script src="/js/site-analytics.js" data-analytics-page="${page}"></script>`;
+
+async function driver() {
+    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+    const MIN = 60_000, HOUR = 60 * MIN;
+    const results = {};
+    let view;
+    window.world = {};
+    async function open(page) {
+        if (view) view.remove();
+        view = document.createElement('iframe');
+        view.src = '/frame/' + page;
+        const loaded = new Promise(resolve => { view.onload = resolve; });
+        document.body.append(view);
+        await loaded;
+        await wait(50);
+    }
+    async function play(seats = 1) {
+        for (let seat = 0; seat < seats; seat++) view.contentWindow.GameBoxAnalytics.createRun({ outcomes: true }).start();
+        await wait(50);
+        view.contentWindow.GameBoxAnalytics.flush();
+        await wait(50);
+    }
+    async function scenario(name, run) {
+        if (view) { view.remove(); view = null; }
+        await wait(20);
+        localStorage.clear();
+        window.world = { now: Date.parse('2026-12-27T10:00:00+08:00'), status: 200, offline: false, accounts: 0, refused: 0, plays: [], stats: {} };
+        const steps = [];
+        await run(() => steps.push(JSON.parse(JSON.stringify(world))));
+        results[name] = steps;
+    }
+    // Statistics keep the account state apart; these checks only care about the sum.
+    await scenario('once', async note => { await open('sumbreak'); await play(); await play(); note(); });
+    await scenario('leftOpen', async note => {
+        await open('sumbreak'); await play(); note();
+        world.now += 40 * MIN; await play(); note();
+        world.now += 24 * HOUR; await play(); note();
+    });
+    await scenario('acrossMidnight', async note => {
+        world.now = Date.parse('2026-12-27T23:50:00+08:00');
+        await open('sumbreak'); await play();
+        world.now += 20 * MIN; await play(); note();
+    });
+    await scenario('retry', async note => {
+        await open('sumbreak'); world.offline = true; await play(); note();
+        world.offline = false; world.now += 5 * MIN; await play(); note();
+        world.now += 6 * MIN; await play(); note();
+    });
+    await scenario('twoSeats', async note => { await open('darts'); await play(2); note(); });
+    await scenario('refused', async note => {
+        await open('zip'); world.status = 403; await play(); note();
+        world.status = 200; await open('sumbreak'); await play(); note();
+        world.now += 61 * MIN; await open('hashi'); await play(); note();
+    });
+    await scenario('contention', async note => {
+        await open('zip'); world.status = 409; await play(); note();
+        world.status = 200; view.contentWindow.GameBoxAnalytics.flush(); await wait(50); note();
+    });
+    await scenario('alwaysRefused', async note => {
+        await open('zip'); world.status = 403; await play();
+        for (let hour = 0; hour < 6; hour++) { world.now += 61 * MIN; view.contentWindow.GameBoxAnalytics.flush(); await wait(50); }
+        note();
+    });
+    await scenario('nextDay', async note => {
+        world.now = Date.parse('2026-12-27T23:30:00+08:00');
+        await open('zip'); world.status = 403; await play(); world.status = 200;
+        world.now += 61 * MIN; await open('hashi'); view.contentWindow.GameBoxAnalytics.flush(); await wait(50); note();
+    });
+    await scenario('devMode', async note => {
+        localStorage.setItem('gamebox:dev-mode', 'true');
+        await open('zip'); await play(); note();
+    });
+    document.getElementById('results').textContent = JSON.stringify(results);
+}
+
+(async () => {
+    const server = http.createServer((request, response) => {
+        const url = new URL(request.url, 'http://localhost');
+        let body, type = 'text/html';
+        if (url.pathname === '/') body = '<!doctype html><body><pre id="results"></pre><script>(' + driver + ')().catch(error => { document.getElementById("results").textContent = "ERROR " + error.stack; });</script>';
+        else if (url.pathname.startsWith('/frame/')) body = frame(url.pathname.split('/')[2]);
+        else {
+            type = 'text/javascript';
+            if (url.pathname === '/js/net/analytics-auth.mjs') body = 'export async function getAnalyticsAuth() { return { currentUser: null }; }';
+            else if (['/js/site-analytics.js', '/js/firebase-config.js'].includes(url.pathname)) body = fs.readFileSync(path.join(root, url.pathname));
+            else { response.writeHead(404); response.end(); return; }
+        }
+        response.writeHead(200, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-store' });
+        response.end(body);
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gamebox-counting-browser-'));
+    let dom = '', diagnostics = '';
+    try {
+        const port = server.address().port;
+        const browser = spawn(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
+            '--user-data-dir=' + profile, '--explicitly-allowed-ports=' + port, '--dump-dom', '--virtual-time-budget=20000', 'http://127.0.0.1:' + port + '/'], { windowsHide: true });
+        browser.stdout.on('data', chunk => { dom += chunk; });
+        browser.stderr.on('data', chunk => { diagnostics += chunk; });
+        const timeout = setTimeout(() => browser.kill(), 40000);
+        try { await new Promise((resolve, reject) => { browser.on('error', reject); browser.on('exit', resolve); }); }
+        finally { clearTimeout(timeout); }
+    } finally {
+        server.close();
+        fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    }
+    const text = dom.match(/<pre id="results">([\s\S]*?)<\/pre>/)?.[1];
+    assert.ok(text?.startsWith('{'), (text || dom).slice(0, 1500) + diagnostics.slice(-1500));
+    const results = JSON.parse(text);
+    const sum = (step, page, metric) => Object.entries(step.stats)
+        .filter(([field]) => field.startsWith(page + '.') && field.endsWith('.' + metric)).reduce((total, [, value]) => total + value, 0);
+    const counts = (step, page) => ['w', 's', 'c'].map(metric => sum(step, page, metric)).join('/');
+
+    // Two games in one visit: one play, one visit that started it.
+    assert.deepEqual(results.once[0].plays, ['sumbreak']);
+    assert.equal(counts(results.once[0], 'sumbreak'), '1/2/1');
+    // A tab left open: a later visit counts as one without reloading, and a new day as a new play.
+    assert.deepEqual(results.leftOpen.map(step => step.plays.length), [1, 1, 2]);
+    assert.deepEqual(results.leftOpen.map(step => counts(step, 'sumbreak')), ['1/1/1', '2/2/2', '3/3/3']);
+    // One visit over midnight is a play on each day.
+    assert.equal(results.acrossMidnight[0].plays.length, 2);
+    assert.equal(counts(results.acrossMidnight[0], 'sumbreak'), '1/2/1');
+    // A failed play is tried again ten minutes later, in the same visit.
+    assert.deepEqual(results.retry.map(step => step.plays.length), [0, 0, 1]);
+    assert.equal(counts(results.retry[2], 'sumbreak'), '1/3/1', 'statistics made offline arrive once');
+    // Two local seats are one play under one account.
+    assert.equal(results.twoSeats[0].plays.length, 1);
+    assert.equal(results.twoSeats[0].accounts, 1);
+    // Refused statistics wait an hour on the device, then another page sends them all.
+    assert.deepEqual(results.refused[0].stats, {});
+    assert.deepEqual(results.refused[1].stats, {}, 'nothing is sent during the pause');
+    for (const page of ['zip', 'sumbreak', 'hashi']) assert.equal(counts(results.refused[2], page), '1/1/1', page);
+    assert.equal(sum(results.refused[2], 'zip', 'v'), 1);
+    // Losing to another write at the same moment only waits for the next send.
+    assert.deepEqual(results.contention[0].stats, {});
+    assert.equal(counts(results.contention[1], 'zip'), '1/1/1');
+    // A write that is always refused is given up, and yesterday's are never sent as today's.
+    const first = results.contention[0].refused;
+    assert.equal(results.alwaysRefused[0].refused, first * 3);
+    assert.equal(counts(results.nextDay[0], 'zip'), '0/0/0');
+    // Developer mode counts nothing.
+    assert.deepEqual([results.devMode[0].plays, results.devMode[0].stats], [[], {}]);
+    console.log('PASS: plays and statistics from a tab left open, over midnight, after a failure or a refusal, for two seats and in developer mode');
+})().catch(error => { console.error(error); process.exit(1); });

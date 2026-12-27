@@ -1535,6 +1535,7 @@
         reset();
         shell = AC.shell.create({
             gameId: GAME_ID,
+            analytics: true,
             step: 1 / 60,
             preventKeys: ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'],
             update, render, reset,

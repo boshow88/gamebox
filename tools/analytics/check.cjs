@@ -41,6 +41,13 @@ for (const filename of pages) {
     const named = page.match(/data-analytics-page="([^"]+)"/)?.[1];
     assert.ok(model.PAGES.includes(named), filename + ' names ' + named);
     if (id !== 'fuse' && id !== 'memory') assert.equal(named, id, filename);
+    // Loading the counter is not enough: the game has to report its starts. js/puzzle.js
+    // does for every puzzle, the arcade shell when asked, and the rest call it themselves.
+    if (page.includes('js/puzzle.js')) continue;
+    const scripts = [...page.matchAll(/src="\.\.\/(js\/games\/[^"?]+)/g)].map(match => readFileSync(resolve(root, match[1]), 'utf8'));
+    assert.ok(scripts.some(source => /GameBoxAnalytics\?*\.create(Run|Match)/.test(source)
+        || (source.includes('shell.create(') && /^\s*analytics: /m.test(source))),
+        filename + ' never counts a start: pass `analytics: true` to the arcade shell, or call GameBoxAnalytics');
 }
 assert.ok(readFileSync(resolve(root, 'index.html'), 'utf8').includes('data-analytics-page="home"'));
 assert.ok(!readFileSync(resolve(root, 'games', 'birthday.html'), 'utf8').includes('site-analytics.js'), 'The birthday page must not be counted');

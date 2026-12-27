@@ -123,6 +123,7 @@ export const CHECKS = [
     { group: 'browser', ms: 5500, cmd: ['tools/feedback-browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 2100, cmd: ['tools/announcements-browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 9000, cmd: ['tools/analytics/popular-browser-check.js', '$CHROME'] },
+    { group: 'browser', ms: 2000, cmd: ['tools/analytics/counting-browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 22400, cmd: ['tools/birthday-browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 20500, cmd: ['tools/birthday-browser-check.js', '$CHROME', '--reduced-motion'] },
     { group: 'browser', ms: 2300, cmd: ['tools/birthday-settings-browser-check.js', '$CHROME'] },

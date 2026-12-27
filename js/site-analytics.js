@@ -20,6 +20,8 @@
     const COHORT_KEYS = { 'signed-in': 'signed', guest: 'guest', unknown: 'unknown' };
     const PAUSE_MS = 3_600_000;
     const DAILY_WRITES_PER_BROWSER = 30;
+    const UNSENT_TRIES = 3;    // refusals before a write is given up
+    const UNSENT_MOST = 20;    // writes kept on the device
     const DAILY_ERRORS_PER_BROWSER = 5;
     const DAY_MS = 86_400_000;
 
@@ -266,7 +268,15 @@
         // Resolves to 'counted', 'already' (this browser counted it today), 'refused'
         // (by the rules), 'failed' (offline, or no account; tried again on a later start
         // after ten minutes) or 'later' (still waiting to try again). Never rejects.
-        async function count(page) {
+        // Starts at the same moment (two local seats) share one try, so a browser without an
+        // account never makes two and counts twice.
+        const counting = new Map();
+        function count(page) {
+            if (!counting.has(page)) counting.set(page, tryCount(page).finally(() => counting.delete(page)));
+            return counting.get(page);
+        }
+
+        async function tryCount(page) {
             const day = playsDay(now());
             const saved = storage(countedKey);
             const counted = saved?.day === day && Array.isArray(saved.games) ? saved : { day, games: [] };
@@ -338,6 +348,7 @@
     const browserKey = 'gamebox:stats-browser';
     const pauseKey = 'gamebox:stats-paused-until';
     const budgetKey = 'gamebox:stats-budget';
+    const unsentKey = 'gamebox:stats-unsent';
     const timeoutMs = 30 * 60_000;
     const runs = new Set();
     const pending = new Map();
@@ -579,10 +590,43 @@
             const response = await fetch(commitUrl, { method: 'POST', body: JSON.stringify(body), keepalive, headers });
             // Rejected by the rules: today's cap is full (or this clock is off).
             if (response.status === 403 && !token) storage(pauseKey, Date.now() + PAUSE_MS);
-            return response.ok ? 'sent' : 'rejected';
+            if (response.ok) return 'sent';
+            // Refused, lost to another write at the same moment, or over quota: none of
+            // these were applied. Other failures may have been, so they are not repeated.
+            return [403, 409, 429].includes(response.status) ? 'refused' : 'rejected';
         } catch (_) {
             return 'offline';
         }
+    }
+
+    // Counts that could not be sent wait on the device, for whichever page sends next: the
+    // rules take today's only, so they are dropped at midnight, or after UNSENT_TRIES
+    // refusals so that one bad write cannot hold up the rest.
+    function readUnsent(day) {
+        const saved = storage(unsentKey);
+        return saved?.day === day && Array.isArray(saved.items) ? saved.items : [];
+    }
+
+    function keepUnsent(day, item) {
+        if (item.tries >= UNSENT_TRIES) return;
+        const items = readUnsent(day);
+        const same = items.find(other => ['page', 'cohort', 'variant', 'tries'].every(name => other[name] === item[name]));
+        if (same) {
+            for (const part of ['counts', 'variantCounts']) {
+                Object.entries(item[part]).forEach(([metric, value]) => { same[part][metric] = (same[part][metric] || 0) + value; });
+            }
+        } else if (items.length < UNSENT_MOST) items.push(item);
+        storage(unsentKey, { day, items });
+    }
+
+    function sendItem(day, item, keepalive) {
+        const body = item.page === 'visit' ? visitCommit(projectId, day, item.cohort, item.counts)
+            : statsCommit(projectId, day, item.page, item.cohort, item.counts, item.variant, item.variantCounts);
+        if (!body || !allowance(budgetKey, DAILY_WRITES_PER_BROWSER)) return;
+        send(body, keepalive).then(result => {
+            if (result === 'offline') keepUnsent(day, item);
+            if (result === 'refused') keepUnsent(day, { ...item, tries: item.tries + 1 });
+        });
     }
 
     function flushMember(keepalive, day) {
@@ -615,34 +659,19 @@
         if (devMode()) { pending.clear(); pendingVisit.clear(); member = null; return; }
         const day = taipeiDay(Date.now());
         flushMember(keepalive, day);
-        if (!pending.size && !pendingVisit.size) return;
-        const batches = [...pending.entries()], visits = [...pendingVisit.entries()];
+        const items = [
+            ...[...pendingVisit].map(([cohort, counts]) => ({ page: 'visit', cohort, variant: '', counts, variantCounts: {}, tries: 0 })),
+            ...[...pending].map(([key, entry]) => {
+                const [cohort, variant] = key.split('|');
+                return { page, cohort, variant, counts: entry.counts, variantCounts: entry.variant, tries: 0 };
+            })
+        ];
         pending.clear();
         pendingVisit.clear();
-        if (paused()) return;
-        for (const [cohort, counts] of visits) {
-            const body = visitCommit(projectId, day, cohort, counts);
-            if (!body || !allowance(budgetKey, DAILY_WRITES_PER_BROWSER)) continue;
-            send(body, keepalive).then(result => {
-                if (result !== 'offline') return;
-                const back = pendingVisit.get(cohort) || {};
-                Object.entries(counts).forEach(([metric, value]) => { back[metric] = (back[metric] || 0) + value; });
-                pendingVisit.set(cohort, back);
-            });
-        }
-        for (const [key, entry] of batches) {
-            const [cohort, variant] = key.split('|');
-            const body = statsCommit(projectId, day, page, cohort, entry.counts, variant, entry.variant);
-            if (!body || !allowance(budgetKey, DAILY_WRITES_PER_BROWSER)) continue;
-            send(body, keepalive).then(result => {
-                // Only a request that never arrived is safe to retry later.
-                if (result !== 'offline') return;
-                const back = pending.get(key) || { counts: {}, variant: {} };
-                Object.entries(entry.counts).forEach(([metric, value]) => { back.counts[metric] = (back.counts[metric] || 0) + value; });
-                Object.entries(entry.variant).forEach(([metric, value]) => { back.variant[metric] = (back.variant[metric] || 0) + value; });
-                pending.set(key, back);
-            });
-        }
+        if (paused()) { items.forEach(item => keepUnsent(day, item)); return; }
+        const waiting = readUnsent(day);
+        if (waiting.length) storage(unsentKey, { day, items: [] });
+        for (const item of [...waiting, ...items]) sendItem(day, item, keepalive);
     }
 
     function reportError(message, file, line) {
@@ -730,12 +759,20 @@
                         add(capture.cohort, 's');
                         addVariant(capture.cohort, variant, 's');
                         addMember(capture.cohort, 's');
-                        if (visit.viewed.includes(page) && !visit.started.includes(page)) {
+                        // A visit can begin on a page that was already open (back after 30
+                        // minutes without reloading): it viewed this page all the same.
+                        if (!visit.viewed.includes(page)) {
+                            visit.viewed.push(page);
+                            add(visit.visitCohort, 'w');
+                        }
+                        if (!visit.started.includes(page)) {
                             visit.started.push(page);
                             add(visit.visitCohort, 'c');
-                            saveVisit(visit);
-                            if (playCounter && !devMode()) playCounter.count(page);
                         }
+                        saveVisit(visit);
+                        // Every start asks: the counter itself keeps to one a day, and a
+                        // visit can outlast midnight or a try that failed.
+                        if (playCounter && !devMode()) playCounter.count(page);
                     });
                 }
                 running = true;

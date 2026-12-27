@@ -18,7 +18,8 @@ const siteMaintenance = new Set([
     'Add GameBox home screen icon for iOS',
     'Parallel CI checks, one shared dialog component, shared shell core',
     'Smoother page entry: transitions, first-paint guards, dialog motion, faster boot',
-    'Rename stale i18n keys to match current game names'
+    'Rename stale i18n keys to match current game names',
+    'Popular counts: Sleigh Express, tabs left open, and refused statistics'
 ]);
 
 // The combined release changed Trash Toss gameplay and added telemetry to the other games.
