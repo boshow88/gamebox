@@ -221,7 +221,7 @@ async function driver() {
     assert.deepEqual([r.link, r.hash], ['../index.html#personalization', '']);
     assert.deepEqual(r.views, ['view-overview filters', 'view-games filters', 'view-members', 'view-system', 'view-recap']);
     assert.deepEqual(r.viewKey, ['view-system', '#system', '4'], 'One full quota, one failed deploy, two kinds of errors');
-    assert.deepEqual(r.panel, ['範例會員，這是你的年度回顧', true, true, '什麼都最多的人']); assert.match(r.fine, /只有你看得到.*AI/);
+    assert.deepEqual(r.panel, ['範例會員，這是你的年度回顧', true, true, '什麼都最多的人']); assert.match(r.fine, /自動產生.*偷看.*AI/);
     assert.match(r.how, /最大的數字.*不是某一位會員/);
     assert.deepEqual(r.list, [21, 3, true, false], 'Seven samples from statistics, thirteen made up, and the sentences; no member');
     assert.deepEqual(r.words, [true, 10, true, 0]);
