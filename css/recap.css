@@ -36,7 +36,7 @@ button { cursor: pointer; border: 0; background: none; }
 .recap-title { font-size: 24px; font-weight: 800; line-height: 1.4; text-wrap: pretty; }
 .recap-line { font-size: 17px; line-height: 1.65; text-wrap: pretty; }
 .recap-note { font-size: 14px; line-height: 1.6; }
-.recap-fine { font-size: 12px; line-height: 1.6; opacity: .75; }
+.recap-fine { font-size: 12px; line-height: 1.6; opacity: .75; text-wrap: pretty; }
 .recap-icon { width: 104px; height: 104px; display: grid; place-items: center; border-radius: 28px; background: var(--ink); color: var(--bg); font-size: 58px; }
 .recap-icon svg { width: 1em; height: 1em; }
 
