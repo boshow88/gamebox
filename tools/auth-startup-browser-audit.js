@@ -26,15 +26,8 @@ const account = window.ArcadeAuth = {
 window.dispatchEvent(new CustomEvent('arcade-auth-ready'));
 setTimeout(() => window.setTestUser({uid: 'admin-a', email: 'admin@example.test', name: 'Test Admin', photo: 'https://example.invalid/avatar.png', anon: false}), 2200);
 setTimeout(() => {
- const members = new Map([
-  ['admin-a', {uid:'admin-a', email:'admin@example.test', name:'Test Admin', role:'admin'}],
-  ['player', {uid:'player', email:'player@example.test', name:'Player', role:'member'}],
-  ['tester', {uid:'tester', email:'tester@example.test', name:'Tester', role:'vip'}],
- ]);
  window.ArcadeNet = { ...account,
   isAdmin: () => new Promise((resolve, reject) => { record('admin-query'); adminRequests.push({uid:user.uid,resolve,reject}); }),
-  getMemberDirectory: async () => [...members.values()].map(member => ({...member})),
-  setMemberRole: async (uid, role) => { members.get(uid).role = role; },
   profile: { get: async () => ({recordsMigratedAt: Date.now()}), save: async () => {} }, field: {delete: () => null},
  };
  record('net-ready'); window.dispatchEvent(new CustomEvent('arcade-net-ready'));
@@ -53,7 +46,7 @@ async function until(test, label) { for (let i = 0; i < 1800; i++) { if (test())
  const adminSection = d.getElementById('drawer-admin-section');
  const generalSection = d.getElementById('drawer-general-section');
  const settingsSection = d.getElementById('drawer-settings-section');
- const roster = () => !adminSection.hidden && !d.getElementById('drawer-admins').hidden;
+ const roster = () => !adminSection.hidden && !d.getElementById('drawer-analytics-admin').hidden;
  const labels = section => Array.from(section.querySelectorAll('.drawer-item'), item => item.textContent.trim()).join(' | ');
  const change = uid => w.setTestUser({uid, name:uid, email:uid+'@example.test', anon:false});
  const close = () => d.querySelector('.modal-head button').click();
@@ -88,7 +81,7 @@ async function until(test, label) { for (let i = 0; i < 1800; i++) { if (test())
  check(d.getElementById('drawer-admin-label').textContent === '管理員專區', 'The admin section must use the Chinese label');
  check(labels(settingsSection) === '個人化設定', 'Settings sit in their own section above the content items');
  check(labels(generalSection) === '公告欄 | 意見箱 | 我的意見 | 我的紀錄', 'General items keep their fixed order');
- check(labels(adminSection) === '意見箱（管理） | 公告管理 | 會員管理 | 監控面板 | 開發者模式', 'Admin items keep their fixed order');
+ check(labels(adminSection) === '意見箱（管理） | 公告管理 | 管理後台 | 開發者模式', 'Admin items keep their fixed order');
  const devSwitch = d.getElementById('drawer-dev-mode'), devBadge = d.getElementById('dev-mode-badge');
  check(devSwitch.getAttribute('aria-checked') === 'false' && devBadge.hidden, 'Developer mode starts off with no badge');
  devSwitch.click();
@@ -96,46 +89,16 @@ async function until(test, label) { for (let i = 0; i < 1800; i++) { if (test())
  devSwitch.click();
  check(devSwitch.getAttribute('aria-checked') === 'false' && devBadge.hidden && w.localStorage.getItem('gamebox:dev-mode') === null, 'Developer mode turns off and clears the flag');
  check(settingsSection.nextElementSibling === generalSection, 'Settings come right before the content items');
- for (const id of ['drawer-feedback-admin', 'drawer-announcements-admin', 'drawer-analytics-admin', 'drawer-admins']) {
+ for (const id of ['drawer-feedback-admin', 'drawer-announcements-admin', 'drawer-analytics-admin']) {
   check(adminSection.contains(d.getElementById(id)), id + ' must be grouped under Administration');
  }
  for (const id of ['drawer-personalization', 'drawer-announcements', 'drawer-records', 'drawer-feedback', 'drawer-feedback-mine']) {
   check(!adminSection.contains(d.getElementById(id)), id + ' must stay in the regular menu');
  }
- d.getElementById('drawer-admins').click();
- await until(() => d.querySelector('.wip-gate .member-role'), 'Chinese role picker');
- function checkRolePicker() {
-  const select = d.querySelector('.wip-gate .member-role');
-  const style = w.getComputedStyle(select), canvas = d.createElement('canvas').getContext('2d');
-  canvas.font = style.fontSize + ' ' + style.fontFamily;
-  const right = parseFloat(style.paddingRight), left = parseFloat(style.paddingLeft);
-  const textWidth = Math.max(...Array.from(select.options, option => canvas.measureText(option.textContent).width));
-  check(right >= 34 && style.backgroundImage !== 'none', 'The role picker must reserve room for the chevron');
-  check(select.clientWidth > left + textWidth + right, 'The longest role label must fit before the chevron');
-  check(select.offsetWidth + select.nextElementSibling.offsetWidth + 8 <= select.parentElement.clientWidth, 'The role picker and Add button must fit on one row');
- }
- for (const width of ['320px', '390px', '900px']) { f.style.width = width; checkRolePicker(); }
- close();
  d.querySelector('[data-lang="en"]').click();
  check(labels(generalSection) === 'Announcements | Feedback | My feedback | My records', 'General items keep their fixed order in English');
- check(labels(adminSection) === 'Feedback inbox | Manage announcements | Members | Monitoring | Developer mode', 'Admin items keep their fixed order in English');
+ check(labels(adminSection) === 'Feedback inbox | Manage announcements | Admin | Developer mode', 'Admin items keep their fixed order in English');
  check(w.adminRequests.length === 1, 'Verified locale redraw must not refetch');
- d.getElementById('drawer-admins').click();
- const groups = () => Array.from(d.querySelectorAll('.wip-gate .member-group'));
- await until(() => groups().length === 3, 'member directory');
- f.style.width = '320px'; checkRolePicker(); f.style.width = '';
- check(groups()[0].textContent.includes('Test Admin') && groups()[1].textContent.includes('Tester') && groups()[2].textContent.includes('Player'), 'Each member must appear in their role group');
- groups()[2].querySelector('button').click();
- await until(() => groups()[1].textContent.includes('Player'), 'VIP grant');
- const remove = groups()[1].querySelector('[aria-label$="player@example.test"]');
- remove.click(); remove.click();
- await until(() => groups()[2].textContent.includes('Player'), 'VIP removal');
- const form = () => d.querySelector('.wip-gate .admin-add');
- form().querySelector('input').value = 'nobody@example.test'; form().requestSubmit();
- await until(() => d.querySelector('.wip-gate [role="status"]').textContent.includes('sign in to GameBox once'), 'unknown email');
- form().querySelector('input').value = 'Tester@example.test'; form().querySelector('select').value = 'admin'; form().requestSubmit();
- await until(() => groups()[0].textContent.includes('Tester'), 'administrator grant by email');
- close();
  const click = new w.MouseEvent('click', {bubbles:true,cancelable:true});
  wip().addEventListener('click', e => e.preventDefault(), {once:true}); wip().dispatchEvent(click);
  check(!d.querySelector('.wip-gate'), 'Verified admin must enter without gate');

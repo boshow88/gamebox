@@ -1,4 +1,4 @@
-// Data sources for the admin monitoring dashboard (docs/analytics/preview.html).
+// Data sources for the admin panel (docs/analytics/preview.html).
 // Everything here uses the existing Firebase project and GitHub's public API:
 // no extra service, token or paid plan. Each call reads once; nothing listens.
 import { getAnalyticsAuth } from './analytics-auth.mjs';
@@ -65,10 +65,22 @@ export async function openMonitor() {
 
     async function readMembers(max = 300) {
         try {
-            const [stats, people] = await Promise.all(['memberStats', 'members'].map(name =>
-                fs.getDocs(fs.query(fs.collection(db, name), fs.limit(max)))));
+            // Every member entry, so any role can be changed; play totals for up to `max`.
+            const [stats, people] = await Promise.all([
+                fs.getDocs(fs.query(fs.collection(db, 'memberStats'), fs.limit(max))),
+                fs.getDocs(fs.collection(db, 'members'))
+            ]);
             const byId = snapshot => Object.fromEntries(snapshot.docs.map(doc => [doc.id, doc.data()]));
             return { stats: byId(stats), people: byId(people) };
+        } catch (error) {
+            throw firestoreError(error);
+        }
+    }
+
+    // The rules let administrators change any role but their own.
+    async function setMemberRole(uid, role) {
+        try {
+            await fs.updateDoc(fs.doc(db, 'members', uid), { role });
         } catch (error) {
             throw firestoreError(error);
         }
@@ -92,9 +104,9 @@ export async function openMonitor() {
     }
 
     return {
-        email: user.email,
+        uid: user.uid,
         readRecapRelease, saveRecapRelease,
-        readMembers,
+        readMembers, setMemberRole,
         readStats: (from, to, max) => readDays('siteStats', from, to, max),
         readErrors: (from, to, max) => readDays('siteErrors', from, to, max),
         readRooms

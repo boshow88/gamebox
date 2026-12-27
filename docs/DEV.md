@@ -737,7 +737,7 @@ Profile metadata lives alongside scores in `profiles/{uid}`:
 | `birthday` | `{ month: 11, day: 3 }`, or null when deleted |
 
 Administrators can't read the date. The launcher copies only whether one is set, as
-`members/{uid}.birthday` (true or false), which the monitoring dashboard shows.
+`members/{uid}.birthday` (true or false), which the admin panel shows.
 
 Only `birthday` is read or written by this feature. The earlier experimental
 `birthdayEnabled` and `birthdayUpdatedAt` fields are unused and are not cleaned
@@ -824,7 +824,7 @@ for testing only (see [DEBUG.md](DEBUG.md#seasonal-checks)).
 ## Year recap
 
 `games/recap.html` tells a signed-in member's year in a few slides and ends with a
-picture to share. Administrators decide in the monitoring panel (年度回顧) whether members can
+picture to share. Administrators decide in the admin panel (年度回顧) whether members can
 open it and on which Taipei days; the setting is `recaps/2026` (`on`, `from`, `to`), and
 without one the recap stays closed. The launcher shows its banner while it is open and
 remembers the last setting so the banner needs no wait. localStorage
@@ -854,7 +854,7 @@ point. Only the member can read the copy: administrators can't, in the panel or 
 rules (the project owner still can in the Firebase console). Publish `firestore.rules` before
 the site.
 
-The monitoring panel shows no member's recap. `js/games/recap/samples.js` gives it recaps made
+The admin panel shows no member's recap. `js/games/recap/samples.js` gives it recaps made
 from the statistics of all members (highest, lowest, middle and most common figures, never one
 member's row; with few members the extremes can still be guessed at, which is accepted),
 recaps of made-up members, and every sentence a recap can say. Records are private, so the
@@ -997,10 +997,10 @@ and statistics entries (step 8 of [Adding a new game](#adding-a-new-game)); CI c
 Each signed-in Google account has one entry, `members/{uid} = { email, name, role }`,
 with `role` one of `member`, `vip` or `admin`. The homepage creates the entry as
 `member` on sign-in and keeps the email and name current; it never writes the role.
-Administrators list every entry and change other accounts' roles in **Members**,
-by row or by email. The rules also let them add a plain member who hasn't been back since the
-list began, and set `birthday` (true or false). They cannot change their own role, and an email that has never
-signed in cannot be given a role in advance. Rules derive administrator access
+Administrators see every entry and change other accounts' roles in the admin panel
+(管理後台, `docs/analytics/preview.html#members`), where a dialog confirms each change.
+They cannot change their own role, and an email that has never signed in cannot be given a
+role in advance. Rules derive administrator access
 (`isOwner()`) from the same entry. Game records and personalization stay in each
 player's private `profiles/{uid}`, which administrators cannot read. The first
 administrator's role is set by hand in the Firebase console.

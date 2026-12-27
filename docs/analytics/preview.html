@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>監控面板 · GameBox</title>
+    <title>管理後台 · GameBox</title>
     <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
     <!-- Same cross-page transition as the launcher and games. -->
     <link rel="stylesheet" href="../../css/page-transition.css">
@@ -126,6 +126,19 @@
         .release .note { margin-top: var(--space-sm); }
         .release .note:empty { display: none; }
         .badge.off { border-color: var(--border-color); background: var(--bg-hover); color: var(--text-secondary); }
+        .member-tools { display: grid; grid-template-columns: minmax(0, 320px) auto; justify-content: start; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-md); }
+        .member-tools .search-bar { max-width: none; margin: 0; }
+        #member-status:empty { display: none; }
+        .member-name small { display: block; color: var(--text-muted); font-size: .76rem; font-weight: 400; }
+        .member-name { color: var(--text-primary); font-weight: 600; }
+        #member-rows td:nth-child(2), th.text-col { text-align: left; }
+        .member-role { min-height: 34px; font-size: .84rem; }
+        .role-dialog { width: min(420px, 100vw - 32px); margin: auto; padding: var(--space-lg); border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--bg-card); color: var(--text-primary); }
+        .role-dialog::backdrop { background: rgba(6, 8, 12, .7); }
+        .role-dialog h3 { font-size: 1.05rem; line-height: 1.5; overflow-wrap: anywhere; }
+        .role-dialog p { margin: var(--space-sm) 0 var(--space-lg); color: var(--text-secondary); font-size: .9rem; line-height: 1.6; }
+        .role-actions { display: flex; justify-content: flex-end; gap: var(--space-sm); }
+        .role-actions button { min-height: 44px; padding: 0 18px; }
         .recap-view { display: grid; grid-template-columns: 250px minmax(0, 1fr); align-items: start; gap: var(--space-lg); }
         /* Each kind of sample in its own box; its heading stays in view while the list scrolls. */
         #recap-samples { display: grid; gap: var(--space-md); max-height: 760px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border-color) transparent; }
@@ -179,6 +192,8 @@
             .release-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); }
             .release label:first-child, .release .account-btn { grid-column: 1 / -1; }
             .release .catalog-select, .release .account-btn { width: 100%; min-height: 44px; font-size: 1rem; }
+            .member-tools { grid-template-columns: minmax(0, 1fr); }
+            .member-tools .search-input, .member-tools .catalog-select, .member-role { min-height: 44px; font-size: 1rem; }
             .recap-view { grid-template-columns: minmax(0, 1fr); }
             .recap-view.is-open .recap-list { display: none; }
             #recap-samples { max-height: none; }
@@ -209,7 +224,7 @@
                 </div>
             </div>
             <h1 class="app-title"><span class="title-wordmark">Game<span class="title-accent">Box</span></span></h1>
-            <p class="app-subtitle" data-text="title">監控面板</p>
+            <p class="app-subtitle" data-text="title">管理後台</p>
             <p class="status-row"><span id="live-status" role="status"></span><span class="number" id="date-range"></span></p>
         </header>
 
@@ -308,17 +323,31 @@
             <section class="panel" aria-labelledby="members-heading">
                 <h2 id="members-heading" data-text="members">會員</h2>
                 <p class="state" id="members-state"></p>
+                <div class="member-tools" id="member-tools" hidden>
+                    <div class="search-bar">
+                        <svg class="search-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                        <input type="search" class="search-input" id="member-search" data-label="memberSearch" autocomplete="off" spellcheck="false">
+                    </div>
+                    <select class="catalog-select gb-select" id="member-filter" data-label="memberFilter"><option value=""></option><option value="admin"></option><option value="vip"></option><option value="member"></option></select>
+                </div>
+                <p class="note" id="member-status" role="status"></p>
                 <div class="table-wrap" id="members-wrap" hidden>
                     <table>
-                        <thead><tr><th scope="col" data-text="colMember">會員</th><th scope="col" data-text="colLastSeen">最後遊玩</th>
+                        <thead><tr><th scope="col" data-text="colMember">會員</th><th scope="col" class="text-col" data-text="colRole">身分</th><th scope="col" data-text="colLastSeen">最後遊玩</th>
                             <th scope="col" data-text="colActiveDays">活躍天數</th><th scope="col" data-text="colPlays">開玩</th>
                             <th scope="col" data-text="colPlayTime">遊玩時間</th><th scope="col" data-text="colFavourite">最常玩</th>
                             <th scope="col" data-text="colBirthday">生日</th></tr></thead>
                         <tbody id="member-rows"></tbody>
                     </table>
                 </div>
+                <p class="note" id="member-none" data-text="memberNone" hidden></p>
                 <p class="note" data-text="membersNote"></p>
             </section>
+            <dialog class="role-dialog" id="role-dialog" aria-labelledby="role-title">
+                <h3 id="role-title"></h3>
+                <p id="role-means"></p>
+                <div class="role-actions"><button type="button" class="header-action" id="role-cancel" data-text="roleCancel">取消</button><button type="button" class="account-btn primary" id="role-confirm" data-text="roleConfirm">確定更改</button></div>
+            </dialog>
         </div>
 
         <div class="view" id="view-recap" role="tabpanel" aria-labelledby="tab-recap" hidden>
@@ -417,7 +446,7 @@
         const TEXT = {
             zh: {
                 view_overview: '總覽', view_games: '遊戲', view_members: '會員', view_recap: '年度回顧', view_system: '系統', views: '資料類別', attention: '{n} 項要看一下',
-                back: '← GameBox', refresh: '重新整理', title: '監控面板', days7: '近 7 天', days30: '近 30 天', period: '期間', cohort: '玩家',
+                back: '← GameBox', refresh: '重新整理', title: '管理後台', days7: '近 7 天', days30: '近 30 天', period: '期間', cohort: '玩家',
                 gTraffic: '流量', gPlay: '遊玩', gPlayers: '玩家', close: '關閉',
                 all: '全部玩家', signedIn: '登入的', guest: '訪客', quota: '免費額度', quotaStats: '今日統計寫入', quotaErrors: '今日錯誤紀錄',
                 quotaRooms: '線上房間玩家（上限 100 條連線）', console: '全站實際用量（Firebase Console）', trend: '每日造訪',
@@ -432,6 +461,12 @@
                 errorsNote: '同一個瀏覽器每天同一個錯誤只回報一次，最多 5 種。', members: '會員',
                 colMember: '會員', colLastSeen: '最後遊玩', colActiveDays: '活躍天數', colPlays: '開玩', colPlayTime: '遊玩時間', colFavourite: '最常玩',
                 membersNote: '只記錄登入會員各遊戲的開玩次數、時間和完成次數，以及哪幾天有玩，不記逐局紀錄。生日只顯示有沒有設定，看不到日期；「—」是會員還沒在更新後打開過首頁。',
+                colRole: '身分', role_admin: '管理員', role_vip: 'VIP', role_member: '一般會員', roleSelf: '{role}（你）', roleOf: '{who} 的身分',
+                memberSearch: '搜尋名稱或 email', memberFilter: '依身分篩選', memberAll: '所有身分（{n}）', memberCount: '{role}（{n}）',
+                memberNone: '找不到符合的會員。對方要先登入 GameBox 一次，才會出現在這裡。',
+                roleAsk: '把 {who} 從「{from}」改成「{to}」？', roleConfirm: '確定更改', roleCancel: '取消',
+                roleMeans_admin: '管理員可以進這個後台、看會員資料、更改別人的身分，也能處理意見和公告。', roleMeans_vip: 'VIP 可以先玩開發中的遊戲，不能進這個後台。', roleMeans_member: '一般會員不能進這個後台，也不能玩開發中的遊戲。',
+                roleDone: '已把 {who} 改成「{to}」。', roleSample: '示意資料，沒有真的更改。', roleFailed: '身分沒有改成功：{why}',
                 colBirthday: '生日', birthdaySet: '已設定', birthdayUnset: '未設定',
                 recap: window.GameBoxRecap.YEAR + ' 年度回顧', releaseOn: '給會員看', releaseNo: '不上線', releaseYes: '上線', releaseFrom: '開始日期', releaseTo: '結束日期（含當天）', releaseSave: '儲存',
                 release_off: '未上線', release_off_text: '會員看不到，只有這裡看得到。', release_scheduled: '預計上線', release_scheduled_text: '{from} 到 {to} 開放給會員，台北時間。',
@@ -477,7 +512,7 @@
             },
             en: {
                 view_overview: 'Overview', view_games: 'Games', view_members: 'Members', view_recap: 'Recap', view_system: 'System', views: 'Sections', attention: '{n} to look at',
-                back: '← GameBox', refresh: 'Refresh', title: 'Monitoring', days7: 'Last 7 days', days30: 'Last 30 days', period: 'Period', cohort: 'Players',
+                back: '← GameBox', refresh: 'Refresh', title: 'Admin', days7: 'Last 7 days', days30: 'Last 30 days', period: 'Period', cohort: 'Players',
                 gTraffic: 'Traffic', gPlay: 'Play', gPlayers: 'Players', close: 'Close',
                 all: 'Everyone', signedIn: 'Signed in', guest: 'Guests', quota: 'Free quota', quotaStats: 'Statistics writes today',
                 quotaErrors: 'Error reports today', quotaRooms: 'Players in online rooms (100-connection limit)',
@@ -493,6 +528,12 @@
                 errorsNote: 'Each browser reports an error once a day, up to 5 kinds.', members: 'Members',
                 colMember: 'Member', colLastSeen: 'Last played', colActiveDays: 'Active days', colPlays: 'Plays', colPlayTime: 'Play time', colFavourite: 'Favourite',
                 membersNote: 'Only signed-in members’ plays, play time and completions per game, and which days they played; no per-game history. Birthdays show only whether one is set, never the date; “—” means the member hasn’t opened the home page since this was added.',
+                colRole: 'Role', role_admin: 'Administrator', role_vip: 'VIP', role_member: 'Member', roleSelf: '{role} (you)', roleOf: 'Role of {who}',
+                memberSearch: 'Search by name or email', memberFilter: 'Filter by role', memberAll: 'All roles ({n})', memberCount: '{role} ({n})',
+                memberNone: 'No matching member. People appear here once they have signed in to GameBox.',
+                roleAsk: 'Change {who} from {from} to {to}?', roleConfirm: 'Change role', roleCancel: 'Cancel',
+                roleMeans_admin: 'Administrators can open this page, see member data, change other people’s roles, and handle feedback and announcements.', roleMeans_vip: 'VIPs can play games still in development. They can’t open this page.', roleMeans_member: 'Members can’t open this page or play games still in development.',
+                roleDone: '{who} is now {to}.', roleSample: 'Sample data; nothing was changed.', roleFailed: 'The role wasn’t changed: {why}',
                 colBirthday: 'Birthday', birthdaySet: 'Set', birthdayUnset: 'Not set',
                 recap: window.GameBoxRecap.YEAR + ' recap', releaseOn: 'Members', releaseNo: 'Hidden', releaseYes: 'Can open it', releaseFrom: 'First day', releaseTo: 'Last day', releaseSave: 'Save',
                 release_off: 'Not live', release_off_text: 'Members can’t see it; it shows only here.', release_scheduled: 'Scheduled', release_scheduled_text: 'Open to members from {from} to {to}, Taipei time.',
@@ -527,7 +568,7 @@
                 ok: 'Normal', unreadable: 'Unavailable', high: 'Busy today; at this pace the cap is reached around {t}.', highNoEta: 'Busy today.',
                 full: 'Paused until midnight in Taipei; other features are unaffected.', errorsFull: 'Unusual error volume; a game may be broken.',
                 roomsHigh: 'Near the 100-connection limit; new players may not get into rooms.',
-                signedOut: 'Sign in with an admin account on the GameBox home page first.', denied: 'This account cannot read monitoring data.',
+                signedOut: 'Sign in with an admin account on the GameBox home page first.', denied: 'This account can’t read the admin data.',
                 offline: 'Can’t connect right now.',
                 quotaOut: 'Today’s free Firestore reads are used up; they reset at {t} Taipei time. Sections that don’t use Firestore still show.',
                 failed: '{what} unavailable: {why}', quotaWhy: 'today’s free Firestore reads are used up.',
@@ -885,14 +926,40 @@
             }));
         }
 
+        const ROLES = ['admin', 'vip', 'member'];
+        let roleChange = null, roleSaving = false;
         function renderMembers() {
             const rows = loaded.members ? model.summarizeMembers(loaded.members.stats, loaded.members.people) : [];
+            const find = byId('member-search').value.trim().toLowerCase(), only = byId('member-filter').value;
+            const shown = rows.filter(row => (!only || row.role === only) && (row.name + ' ' + row.email).toLowerCase().includes(find));
             byId('members-state').textContent = messages.members || (loaded.members && !rows.length ? t('noMembers') : '');
-            byId('members-wrap').hidden = !rows.length;
-            byId('member-rows').replaceChildren(...rows.map(row => {
-                const tr = document.createElement('tr');
-                const who = cell(tr, row.name || row.email || row.uid.slice(0, 8));
-                if (row.email) who.title = row.email;
+            byId('member-search').placeholder = t('memberSearch');
+            [...byId('member-filter').options].forEach(option => {
+                option.textContent = option.value ? t('memberCount', { role: t('role_' + option.value), n: rows.filter(row => row.role === option.value).length }) : t('memberAll', { n: rows.length });
+            });
+            byId('member-tools').hidden = !rows.length;
+            byId('members-wrap').hidden = !shown.length;
+            byId('member-none').hidden = !rows.length || !!shown.length;
+            byId('member-rows').replaceChildren(...shown.map(row => {
+                const tr = document.createElement('tr'), who = row.name || row.email || row.uid.slice(0, 8);
+                const name = cell(tr, who, 'member-name');
+                if (row.name && row.email) name.append(Object.assign(document.createElement('small'), { textContent: row.email }));
+                const role = tr.insertCell();
+                if (!row.role) role.textContent = '—';
+                else if (row.uid === loaded.me) role.textContent = t('roleSelf', { role: t('role_' + row.role) });   // nobody changes their own
+                else {
+                    const select = document.createElement('select');
+                    select.className = 'catalog-select gb-select member-role';
+                    select.setAttribute('aria-label', t('roleOf', { who }));
+                    select.append(...ROLES.map(value => new Option(t('role_' + value), value)));
+                    select.value = row.role;
+                    select.addEventListener('change', () => {
+                        const to = select.value;
+                        select.value = row.role;                      // until it is confirmed and saved
+                        askRole({ uid: row.uid, who, from: row.role, to, select });
+                    });
+                    role.append(select);
+                }
                 cell(tr, row.last ? stamp(row.last) : row.lastDay ? dayLabel(row.lastDay) : '—');
                 cell(tr, fmt(row.activeDays));
                 cell(tr, fmt(row.plays));
@@ -903,6 +970,32 @@
                 cell(tr, row.birthday === null ? '—' : t(row.birthday ? 'birthdaySet' : 'birthdayUnset'));
                 return tr;
             }));
+        }
+        function askRole(change) {
+            if (roleSaving) return;
+            roleChange = change;
+            byId('member-status').textContent = '';
+            byId('role-title').textContent = t('roleAsk', { who: change.who, from: t('role_' + change.from), to: t('role_' + change.to) });
+            byId('role-means').textContent = t('roleMeans_' + change.to);
+            byId('role-dialog').showModal();
+            byId('role-cancel').focus();
+        }
+        async function saveRole() {
+            const { uid, who, to } = roleChange;
+            byId('role-dialog').close();
+            roleSaving = true;
+            byId('member-rows').querySelectorAll('select').forEach(select => { select.disabled = true; });
+            let result;
+            try {
+                if (!sample) await (await monitorPromise).setMemberRole(uid, to);
+                loaded.members.people[uid].role = to;
+                result = t(sample ? 'roleSample' : 'roleDone', { who, to: t('role_' + to) });
+            } catch (error) {
+                result = t('roleFailed', { why: reason(error) });
+            }
+            roleSaving = false;
+            renderMembers();
+            byId('member-status').textContent = result;
         }
 
         // ---------- year recap ----------
@@ -1143,7 +1236,7 @@
             ]);
             if (version !== loadVersion) return;
             Object.assign(loaded, {
-                now,
+                now, me: monitor.uid,
                 stats: stats.value || {}, statsReady: stats.status === 'fulfilled',
                 errors: errors.value || {}, errorsReady: errors.status === 'fulfilled',
                 rooms: rooms.value || null, members: members.value || null, plays: plays.value || null,
@@ -1219,7 +1312,7 @@
                 plays[window.GameBoxPopularity.dayKey(Date.parse(day + 'T12:00:00+08:00'))] = games;
             });
             Object.assign(loaded, {
-                now, stats, statsReady: true, errorsReady: true, plays,
+                now, me: 'u1', stats, statsReady: true, errorsReady: true, plays,
                 errors: { [today]: { writes: 14,
                     e1a2b3c4d: { p: 'prime_zuma', m: "TypeError: Cannot read properties of undefined (reading 'x') @ game.js:812", n: 9, t: now - 600_000 },
                     e0badc0de: { p: 'darts', m: 'Unhandled rejection: FirebaseError: Missing or insufficient permissions.', n: 5, t: now - 3_600_000 } } },
@@ -1233,7 +1326,8 @@
                         u1: { d: { '2026-12-01': 3, '2026-12-08': 5, '2026-12-09': 2 }, last: now - 900_000, queens: { s: 14, t: 3900, e: 11 }, zip: { s: 6, t: 800, e: 6 } },
                         u2: { d: { '2026-11-20': 1 }, last: now - 19 * 86_400_000, darts: { s: 3, t: 600, e: 2 } }
                     },
-                    people: { u1: { name: 'Sample Admin', email: 'admin@example.com' }, u2: { email: 'player@example.com' } }
+                    people: { u1: { name: 'Sample Admin', email: 'admin@example.com', role: 'admin', birthday: true }, u2: { email: 'player@example.com', role: 'member' },
+                        u3: { name: 'Sample VIP', email: 'vip@example.com', role: 'vip', birthday: false } }
                 }
             });
             health = {
@@ -1268,6 +1362,10 @@
             saving = false;
             renderRelease();
         });
+        byId('member-search').addEventListener('input', renderMembers);
+        byId('member-filter').addEventListener('change', renderMembers);
+        byId('role-cancel').addEventListener('click', () => byId('role-dialog').close());
+        byId('role-confirm').addEventListener('click', saveRole);
         byId('recap-all').addEventListener('click', () => { recapView.id = null; recapView.picked = false; renderRecaps(); toTop(); byId('recap-samples').querySelector('button').focus({ preventScroll: true }); });
         byId('next-copy').addEventListener('click', async () => {
             const values = { year: YEAR, next: YEAR + 1 };

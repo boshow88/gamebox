@@ -1,5 +1,5 @@
 /*
- * Site statistics model shared by the monitoring dashboard and its checks.
+ * Site statistics model shared by the admin panel and its checks.
  *
  * Browsers add to one Firestore document per Taipei day (siteStats/YYYY-MM-DD):
  *   writes                          accepted writes that day (capped by rules)
@@ -309,6 +309,8 @@
                 uid, name: person.name || person.displayName || '', email: person.email || '',
                 // Whether a birthday is set; null until the member next opens the home page.
                 birthday: typeof person.birthday === 'boolean' ? person.birthday : null,
+                // Accounts that never got a members/{uid} entry have no role to change.
+                role: directory[uid] ? (person.role === 'admin' || person.role === 'vip' ? person.role : 'member') : null,
                 first: days[0] || null, lastDay: days[days.length - 1] || null, activeDays: days.length,
                 last: millis(data?.last),
                 plays, seconds, endings, favourite: favourite?.starts ? favourite : null

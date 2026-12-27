@@ -182,7 +182,7 @@ function dots(doc, active) {
  await until(()=>aw.testNoticeHub.state('feedback-admin').count===20&&aw.testNoticeHub.state('feedback').count===1,'bounded admin queue and personal reply');
  if(!aw.testNoticeHub.state('feedback-admin').atLeast)throw Error('Full admin queue must report a lower-bound count');
  if(w.calls.some(call=>call[0]==='adminWatch'))throw Error('Ordinary player subscribed to admin feedback');
- for(const id of ['drawer-announcements-admin','drawer-admins'])if(ad.getElementById(id).classList.contains('has-unread'))throw Error('Unrelated admin entry inherited a notification');
+ for(const id of ['drawer-announcements-admin','drawer-analytics-admin'])if(ad.getElementById(id).classList.contains('has-unread'))throw Error('Unrelated admin entry inherited a notification');
  const adminAnnouncements=aw.testNoticeHub.source('announcements','menu');adminAnnouncements.publish(1);
  ad.getElementById('menu-btn').click();await sleep(80);
  if(aw.calls.some(call=>call[0]==='adminRead'))throw Error('Opening menu acknowledged unseen submissions');

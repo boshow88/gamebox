@@ -225,26 +225,10 @@
             anonLabel: 'Guest',
             del: 'Delete',
             confirmDelete: 'Confirm?',
-            analyticsTitle: 'Monitoring',
+            analyticsTitle: 'Admin',
             adminSection: 'Administration',
             devMode: 'Developer mode',
             devModeBadge: 'Developer mode · plays not counted',
-            membersTitle: 'Members',
-            membersError: 'Couldn’t load members. Please try again.',
-            memberUpdateError: 'Couldn’t update the role. Please try again.',
-            membersEmpty: 'No members in this group yet.',
-            roleAdmin: 'Administrators',
-            roleVip: 'VIP',
-            roleMember: 'Registered members',
-            memberRole: 'Role',
-            grantVip: 'Make VIP',
-            removeRole: 'Remove role',
-            confirmRemoveRole: 'Confirm removal',
-            memberAlreadyAdmin: 'This member already has administrator access.',
-            memberNotFound: 'No member uses this email yet. They need to sign in to GameBox once first.',
-            adminEmailPh: 'email@example.com',
-            adminAddBtn: 'Add',
-            adminSelf: '(you)',
             soundOn: 'Sound on',
             soundOff: 'Muted',
             close: 'Close',
@@ -403,26 +387,10 @@
             anonLabel: '訪客',
             del: '刪除',
             confirmDelete: '確定刪除？',
-            analyticsTitle: '監控面板',
+            analyticsTitle: '管理後台',
             adminSection: '管理員專區',
             devMode: '開發者模式',
             devModeBadge: '開發者模式 · 遊玩不計入統計',
-            membersTitle: '會員管理',
-            membersError: '讀取會員資料失敗，請再試一次。',
-            memberUpdateError: '更新身分失敗，請再試一次。',
-            membersEmpty: '這個身分目前沒有會員。',
-            roleAdmin: '管理員',
-            roleVip: 'VIP',
-            roleMember: '一般會員',
-            memberRole: '身分',
-            grantVip: '設為 VIP',
-            removeRole: '移除身分',
-            confirmRemoveRole: '確認移除',
-            memberAlreadyAdmin: '這位會員已是管理員。',
-            memberNotFound: '還沒有會員使用這個 email。對方需要先登入 GameBox 一次。',
-            adminEmailPh: 'email@example.com',
-            adminAddBtn: '新增',
-            adminSelf: '（你）',
             soundOn: '音效開啟',
             soundOff: '已靜音',
             close: '關閉',
@@ -656,7 +624,7 @@
     var authFailed = false, authObserved = false;
     var loginAttempt = null, loginMessage = '';
     var roleState = 'loading', roleEpoch = 0, roleClient = null;
-    var pendingAccess = null, memberDialog = null;
+    var pendingAccess = null;
     var personalization = null;
     var feedback = null;
     var notifications = null;
@@ -729,12 +697,11 @@
         { id: 'drawer-feedback-admin', admin: true },
         { id: 'drawer-announcements-admin', admin: true },
         { id: 'drawer-analytics-admin', label: 'analyticsTitle', admin: true },
-        { id: 'drawer-admins', label: 'membersTitle', admin: true, open: function () { showMemberDirectory(); } },
         { id: 'drawer-dev-mode', admin: true, open: function () { setDevMode(!devMode()); } },
     ];
 
     // Developer mode: js/site-analytics.js reads this per-device flag and stops counting
-    // plays, so an admin testing games does not inflate Monitoring. Signing out
+    // plays, so an admin testing games does not inflate the statistics. Signing out
     // (js/net/net.js) clears it, and so does a settled role check that finds no admin.
     var DEV_MODE_KEY = 'gamebox:dev-mode';
     function devMode() {
@@ -1398,98 +1365,6 @@
     }
 
 
-    function showMemberDirectory() {
-        var N = window.ArcadeNet;
-        var m = openModal(t('membersTitle'));
-        memberDialog = m;
-        m.onClose = function () { if (memberDialog === m) memberDialog = null; };
-        var status = textEl('p', 'records-empty', '…');
-        status.setAttribute('role', 'status');
-        m.body.appendChild(status);
-        var updating = false;
-        function load() {
-            return N.getMemberDirectory().then(function (data) {
-                if (!m.ov.isConnected) return;
-                status.textContent = '';
-                renderMemberDirectory(m.body, status, data, update, N);
-            });
-        }
-        function update(button, operation) {
-            if (updating) return;
-            updating = true; button.disabled = true; status.textContent = '';
-            Promise.resolve().then(operation).then(load).catch(function () {
-                status.textContent = t('memberUpdateError');
-            }).finally(function () { updating = false; button.disabled = false; });
-        }
-        if (N && N.getMemberDirectory) load().catch(function () { status.textContent = t('membersError'); });
-        else status.textContent = t('membersError');
-    }
-
-    // members: [{ uid, email, name, role }], one entry per signed-in account.
-    function renderMemberDirectory(body, status, members, update, N) {
-        var me = accountUser.uid;
-        var groups = { admin: [], vip: [], member: [] };
-        members.forEach(function (member) { (groups[member.role] || groups.member).push(member); });
-        var byEmail = new Map(members.map(function (member) { return [member.email, member]; }));
-
-        // Roles go to accounts that have signed in, found by their Google email.
-        var add = document.createElement('form'); add.className = 'admin-add';
-        var emailIn = document.createElement('input'); emailIn.type = 'email'; emailIn.required = true; emailIn.className = 'admin-input';
-        emailIn.placeholder = t('adminEmailPh'); emailIn.setAttribute('aria-label', t('adminEmailPh'));
-        var roleIn = document.createElement('select'); roleIn.className = 'gb-select member-role'; roleIn.setAttribute('aria-label', t('memberRole'));
-        [['roleVip', 'vip'], ['roleAdmin', 'admin']].forEach(function (pair) {
-            var option = textEl('option', '', t(pair[0])); option.value = pair[1]; roleIn.appendChild(option);
-        });
-        var addBtn = textEl('button', 'account-btn primary', t('adminAddBtn')); addBtn.type = 'submit';
-        add.addEventListener('submit', function (e) {
-            e.preventDefault();
-            var member = byEmail.get(emailIn.value.trim().toLowerCase()), role = roleIn.value;
-            if (!member) { status.textContent = t('memberNotFound'); emailIn.focus(); return; }
-            if (member.role === 'admin' && role !== 'admin') { status.textContent = t('memberAlreadyAdmin'); return; }
-            update(addBtn, function () { return member.role === role ? null : N.setMemberRole(member.uid, role); });
-        });
-        var actions = document.createElement('div'); actions.className = 'admin-add-actions';
-        actions.append(roleIn, addBtn);
-        add.append(emailIn, actions);
-
-        function section(title, group, role, label, confirm) {
-            var section = document.createElement('section'); section.className = 'member-group';
-            section.appendChild(textEl('h3', 'rec-game-name', t(title) + ' (' + group.length + ')'));
-            if (!group.length) section.appendChild(textEl('p', 'records-empty', t('membersEmpty')));
-            group.sort(function (a, b) { return a.email.localeCompare(b.email); }).forEach(function (member) {
-                var row = document.createElement('div'); row.className = 'fb-item member-row';
-                var email = member.email, self = member.uid === me, info = document.createElement('div'); info.className = 'member-info';
-                info.appendChild(textEl('div', 'fb-text', (member.name || email) + (self ? ' ' + t('adminSelf') : '')));
-                if (member.name) info.appendChild(textEl('div', 'fb-meta', email));
-                row.appendChild(info);
-                if (!self) {
-                    var button = textEl('button', confirm ? 'fb-del' : 'account-btn member-action', t(label)); button.type = 'button';
-                    button.setAttribute('aria-label', t(label) + ' · ' + email);
-                    var timer;
-                    button.addEventListener('click', function () {
-                        if (confirm && !timer) {
-                            button.textContent = t('confirmRemoveRole'); button.classList.add('armed');
-                            timer = setTimeout(function () { timer = null; button.textContent = t(label); button.classList.remove('armed'); }, 3000);
-                            return;
-                        }
-                        clearTimeout(timer); timer = null; button.textContent = t(label); button.classList.remove('armed');
-                        update(button, function () { return N.setMemberRole(member.uid, role); });
-                    });
-                    row.appendChild(button);
-                }
-                section.appendChild(row);
-            });
-            return section;
-        }
-
-        var scroll = body.scrollTop;
-        body.replaceChildren(add, status,
-            section('roleAdmin', groups.admin, 'member', 'removeRole', true),
-            section('roleVip', groups.vip, 'member', 'removeRole', true),
-            section('roleMember', groups.member, 'vip', 'grantVip', false));
-        body.scrollTop = scroll;
-    }
-
     // --- Back button closes overlays ---------------------------------------------
     // While the menu or any dialog is open, one extra history entry sits on top of the
     // homepage. Back (Android button, browser ←, edge swipe) pops it and closes the
@@ -1843,7 +1718,6 @@
         if (state === 'ready' && !admin && devMode()) setDevMode(false);
         // Sign-out (net.signOut) may already have cleared the flag; repaint so its badge goes with it.
         paintDevMode();
-        if (!admin && memberDialog) memberDialog.close({ immediate: true });
         if (feedback && accountUser) feedback.setAdmin(admin, accountUser.uid);
         settleAccess();
     }

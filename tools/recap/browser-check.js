@@ -36,6 +36,15 @@ window.ArcadeNet = window.ArcadeAuth = { ok: true, authState: () => 'ready', cur
 window.dispatchEvent(new CustomEvent('arcade-auth-ready')); window.dispatchEvent(new CustomEvent('arcade-net-ready'));
 `;
 
+// The admin panel's data with an account, without Firebase: world.roles are the saved changes.
+const monitor = `
+window.FIREBASE_ROOMS = null;
+export async function openMonitor() { const world = parent.world; return { uid: 'boss', readStats: async () => ({}), readErrors: async () => ({}), readRooms: async () => [], readRecapRelease: async () => null,
+    readMembers: async () => ({ stats: {}, people: { boss: { name: 'Boss', email: 'boss@example.test', role: 'admin' }, p: { name: 'Pat <i>', email: 'pat@example.test', role: 'member' } } }),
+    setMemberRole: async (uid, role) => { if (world.fail) throw Object.assign(new Error('no'), { code: 'denied' }); world.roles.push([uid, role]); } }; }
+export async function readHealth() { return null; }
+`;
+
 async function driver() {
     const wait = ms => new Promise(resolve => setTimeout(resolve, ms)), out = {};
     const member = { uid: 'u1', name: 'Ann <b>', anon: false, photo: null, email: 'ann@example.test', joined: Date.UTC(2026, 9, 20) };
@@ -126,7 +135,7 @@ async function driver() {
     await last(); $('recap-back').click(); const link = doc().querySelector('.recap-tasks a'); out.link = link.getAttribute('href');
     await open('/index.html#personalization'); await until(() => doc().getElementById('birthday-manual-form'), 'birthday setting');
     out.hash = view.contentWindow.location.hash;
-    // The monitoring panel shows the same slides for any member, without their account.
+    // The admin panel shows the same slides for any member, without their account.
     reset(local(2026, 11, 30, 12)); await open('/docs/analytics/preview.html?sample'); await until(() => $('kpis')?.children.length, 'panel');
     // One kind of data at a time; the tab stays in the address, and the filters go where they do nothing.
     const views = () => [...doc().querySelectorAll('.view:not([hidden])')].map(v => v.id) + ($('controls').hidden ? '' : ' filters');
@@ -162,6 +171,19 @@ async function driver() {
     $('next-copy').click(); await until(() => $('next-note').textContent, 'instructions'); out.nextCopy = copied;
     reset(local(2027, 10, 2, 12)); await open('/docs/analytics/preview.html?sample#recap'); await until(() => $('kpis')?.children.length, 'panel later');
     out.next.push([$('next-year').open, $('recap-count').hidden]);
+
+    // Members and their roles. Nobody changes their own; a dialog confirms every change.
+    reset(local(2026, 11, 30, 12)); world.roles = [];
+    const rows = () => [...$('member-rows').rows].map(row => row.cells[0].firstChild.textContent + ':' + (row.querySelector('select')?.value || row.cells[1].textContent));
+    const type = (id, value, event) => { $(id).value = value; $(id).dispatchEvent(new view.contentWindow.Event(event)); return rows(); };
+    const ask = to => { const select = $('member-rows').querySelector('select'); select.value = to; select.dispatchEvent(new view.contentWindow.Event('change')); return [$('role-dialog').open, $('role-title').textContent, select.value]; };
+    await open('/docs/analytics/preview.html?sample#members'); await until(() => $('member-rows').rows.length, 'sample members');
+    out.members = [rows(), type('member-search', 'VIP@example', 'input'), type('member-search', 'nobody', 'input'), !$('member-none').hidden, type('member-search', '', 'input').length,
+        type('member-filter', 'admin', 'change'), [...$('member-filter').options].map(o => o.textContent)];
+    await open('/docs/analytics/preview.html#members'); await until(() => $('member-rows').rows.length, 'live members');
+    out.ask = ask('vip'); $('role-cancel').click(); out.cancelled = [$('role-dialog').open, rows(), world.roles.length];
+    ask('vip'); $('role-confirm').click(); await until(() => $('member-status').textContent, 'role saved'); out.role = [$('member-status').textContent, rows(), world.roles];
+    world.fail = true; ask('admin'); out.means = $('role-means').textContent; $('role-confirm').click(); await until(() => /沒有改成功/.test($('member-status').textContent), 'role refused'); out.refused = [rows(), world.roles.length];
     out.errors = world.errors;
     return out;
 }
@@ -172,6 +194,7 @@ async function driver() {
         let body, type = 'text/html';
         if (url.pathname === '/') body = `<!doctype html><meta charset="utf-8"><pre id="results">RUNNING</pre><script>(${driver})().then(r => { results.textContent = JSON.stringify(r).replace(/</g, '\\\\u003c'); }, e => { results.textContent = 'FAILED ' + e.stack; }).finally(() => { document.querySelectorAll('iframe').forEach(f => f.remove()); document.title = 'done'; });</script>`;
         else if (url.pathname === '/js/net/net.js') { body = net; type = 'text/javascript'; }
+        else if (url.pathname === '/js/net/monitor.mjs') { body = monitor; type = 'text/javascript'; }
         else if (/^\/(index\.html|games\/|js\/|css\/|docs\/analytics\/|favicon)/.test(url.pathname) && file.startsWith(root) && fs.existsSync(file)) {
             body = fs.readFileSync(file); type = TYPES[path.extname(file)] || 'application/octet-stream';
             if (type === 'text/html') body = body.toString().replace(/<head>/, '<head>' + clock).replace(/<link rel="(?:preconnect|modulepreload)"[^>]*>/g, '');
@@ -199,6 +222,12 @@ async function driver() {
     assert.ok(text?.startsWith('{'), (text || dom).slice(0, 1500) + diagnostics.slice(-800));
     const r = JSON.parse(text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
     assert.deepEqual(r.errors, []);
+    assert.deepEqual(r.members, [['Sample Admin:管理員（你）', 'player@example.com:member', 'Sample VIP:vip'], ['Sample VIP:vip'], [], true, 3, ['Sample Admin:管理員（你）'],
+        ['所有身分（3）', '管理員（1）', 'VIP（1）', '一般會員（1）']]);
+    assert.deepEqual(r.ask, [true, '把 Pat <i> 從「一般會員」改成「VIP」？', 'member'], 'Nothing changes before it is confirmed');
+    assert.deepEqual(r.cancelled, [false, ['Boss:管理員（你）', 'Pat <i>:member'], 0]);
+    assert.deepEqual(r.role, ['已把 Pat <i> 改成「VIP」。', ['Boss:管理員（你）', 'Pat <i>:vip'], [['p', 'vip']]]);
+    assert.match(r.means, /管理員可以/); assert.deepEqual(r.refused, [['Boss:管理員（你）', 'Pat <i>:vip'], 1], 'A refused change leaves the role as it was');
     assert.deepEqual(r.banner, [[false, 0, 0], [true, 0, 0], [false, 1, 1]]);
     assert.deepEqual([r.sameDay, r.off], [1, 1]); assert.equal(r.finalReads, 1);
     assert.deepEqual([r.birthday.at(-1), r.noBirthday], [{ birthday: true }, { birthday: false }], 'Only whether a birthday is set leaves the profile');
@@ -229,5 +258,5 @@ async function driver() {
     assert.deepEqual(r.release, [['未上線', true, true], [false, false], ['預計上線', '2026/12/31 到 2027/1/31 開放給會員，台北時間。', true], '2027-01-31', [false, '這份是 2026 年的內容，只能開放到 2027/6/30。2027 年的回顧要先照下面的清單做好。']]);
     assert.equal(r.framesBefore, 0, 'No slides are built before they are asked for');
     assert.deepEqual([r.large, r.back], [[2], [true, 0]]);
-    console.log('PASS: year recap banner dates, slides, language, sharing, new-year snapshot, sign-in, failure, closing, the birthday reminder and the monitoring panel');
+    console.log('PASS: year recap banner dates, slides, language, sharing, new-year snapshot, sign-in, failure, closing, the birthday reminder, the admin panel and member roles');
 })().catch(error => { console.error(error); process.exit(1); });

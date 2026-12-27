@@ -1,5 +1,5 @@
 /*
- * What the monitoring panel shows of the year recap instead of anyone's own: recaps made
+ * What the admin panel shows of the year recap instead of anyone's own: recaps made
  * from the members' statistics, recaps of made-up members, and every sentence there is.
  * Pure (no DOM, Firebase or clock).
  */

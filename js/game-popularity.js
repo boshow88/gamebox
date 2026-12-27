@@ -78,7 +78,7 @@
         return out;
     }
 
-    // For the monitoring dashboard: plays per game over the last `days` days, today included.
+    // For the admin panel: plays per game over the last `days` days, today included.
     function totals(plays, now, days) {
         const today = Number(dayKey(now));
         const out = {};

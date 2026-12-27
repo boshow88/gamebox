@@ -13,7 +13,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
     // What is true of one year only. The recap shown is the newest one here; what else a new
-    // year needs is in docs/DEV.md, "Next year's recap", and in the monitoring panel.
+    // year needs is in docs/DEV.md, "Next year's recap", and in the admin panel.
     var EDITIONS = {
         2026: {
             zh: { banner: '我們 10 月才開站，還是認真幫你回顧了一整年。',
@@ -46,7 +46,7 @@
             guest: 'Sign in to see yours. Without that, we honestly have no idea who you are.' },
     };
 
-    // recaps/{YEAR}: { on, from, to }, set in the monitoring panel. Dates are Taipei days, both
+    // recaps/{YEAR}: { on, from, to }, set in the admin panel. Dates are Taipei days, both
     // included. Without a setting the recap stays closed.
     function taipeiDay(ms) { return new Date(ms + 8 * 3600000).toISOString().slice(0, 10); }
     // 'off', 'scheduled', 'open' or 'over'.

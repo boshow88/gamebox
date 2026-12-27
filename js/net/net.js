@@ -136,7 +136,7 @@ function fail(err) {
         const loaded = await firestoreLoad;
         if (loaded.error) throw loaded.error;
         const fsMod = loaded.sdk;
-        const { getFirestore, collection, doc, getDoc, getDocFromServer, getDocsFromServer, setDoc, updateDoc, serverTimestamp, deleteField } = fsMod;
+        const { getFirestore, doc, getDoc, getDocFromServer, setDoc, updateDoc, serverTimestamp, deleteField } = fsMod;
         const db = getFirestore(app);
         // The signed-in account's own members/{uid} entry ({ email, name, role, birthday }), or null.
         function readMember(refresh = false) {
@@ -256,7 +256,7 @@ function fail(err) {
             memberStats(uid) { return getDoc(doc(db, 'memberStats', uid)).then((s) => (s.exists() ? s.data() : null)); },
             // One member's year recap (js/recap.js): theirs alone.
             recaps: {
-                // Whether and when members can open it; set in the monitoring panel, public.
+                // Whether and when members can open it; set in the admin panel, public.
                 release(year) { return getDocFromServer(doc(db, 'recaps', String(year))).then((s) => (s.exists() ? s.data() : null)); },
                 get(year, uid) { return getDocFromServer(doc(db, 'recaps', String(year), 'members', uid)).then((s) => (s.exists() ? s.data() : null)); },
                 save(year, uid, data) { return setDoc(doc(db, 'recaps', String(year), 'members', uid), { ...data, at: serverTimestamp() }); },
@@ -276,14 +276,6 @@ function fail(err) {
                 const run = memberSync.then(() => syncMember(details, epoch));
                 memberSync = run.catch(() => {});
                 return run;
-            },
-            // Every member entry, for administrators: [{ uid, email, name, role, birthday }].
-            async getMemberDirectory() {
-                const snapshot = await getDocsFromServer(collection(db, 'members'));
-                return snapshot.docs.map(s => ({ ...s.data(), uid: s.id }));
-            },
-            setMemberRole(uid, role) {
-                return updateDoc(doc(db, 'members', uid), { role });
             },
             field: { delete: deleteField, now: serverTimestamp },
             // Each game supplies its own matchmaking policy and initial match data.

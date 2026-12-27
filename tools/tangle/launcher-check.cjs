@@ -54,7 +54,7 @@ async function checkLauncher() {
     for (const role of ['vip', 'admin']) {
         await open('/index.html?testRole=' + role);
         await waitFor('document.querySelector(' + JSON.stringify(card) + ')', 'Tangle card');
-        assert.equal(await evaluate('document.getElementById("drawer-admins").hidden'), role !== 'admin');
+        assert.equal(await evaluate('document.getElementById("drawer-analytics-admin").hidden'), role !== 'admin');
         await follow(card);
         await waitFor('!!window.TanglePrototype', 'Tangle launch for ' + role);
         assert.equal(await evaluate('TanglePrototype.diagnostics().mode'), 'sliding');

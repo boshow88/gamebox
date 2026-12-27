@@ -1,4 +1,4 @@
-/* Every slide of one member's recap as small previews, for the monitoring panel. Each frame is the
+/* Every slide of one member's recap as small previews, for the admin panel. Each frame is the
    real recap page without its account scripts: this file hands it the numbers instead. */
 (function () {
     'use strict';

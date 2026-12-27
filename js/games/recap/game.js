@@ -143,7 +143,7 @@
     function show(state) { story = null; gate = state; render(); }
     function start(next, at) { clearTimeout(failTimer); input = next; index = at || 0; tell(); }
     function wait() { clearTimeout(failTimer); failTimer = setTimeout(function () { if (!story && gate === 'loading') show('failed'); }, 15000); }
-    // The monitoring panel (viewer.js) frames this page and hands it prepared numbers: no account, no reads.
+    // The admin panel (viewer.js) frames this page and hands it prepared numbers: no account, no reads.
     function reviewing() { try { return window.parent !== window && !!window.parent.GAMEBOX_RECAP_REVIEW; } catch (e) { return false; } }
 
     $('recap-back').innerHTML = ARROW.replace('<svg ', '<svg style="transform:scaleX(-1)" '); $('recap-next').innerHTML = ARROW;
