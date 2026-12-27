@@ -44,6 +44,8 @@ const assert = require('node:assert/strict');
                 value.create = function (canvas) {
                     const view = create(canvas), render = view.render; let flying = false;
                     view.render = function (model) {
+                        window.__model = model;
+                        if (window.__track && model.scene.truck) { const T = window.TrashTossRules, at = T.truckAt(model.scene, model.time); window.__track.push({ t: model.time, x: at.x, air: at.air, ball: model.ball && [model.ball.x, model.ball.y], points: model.result ? model.result.points : null }); }
                         window.__throwModel = { held: model.aiming, charging: model.charging, ball: !!model.ball };
                         if (window.__trackRelease) {
                             if (model.ball) window.__trackRelease = false;
@@ -57,7 +59,9 @@ const assert = require('node:assert/strict');
         })();` });
         await command('Emulation.setDeviceMetricsOverride', { width: preview ? 375 : perf ? 780 : 960, height: preview ? 812 : 900, deviceScaleFactor: perf ? 2 : 1, mobile: false });
         if(perf)await command('Emulation.setCPUThrottlingRate',{rate:throttle});
-        const report = await evaluate(async (preview,perf,legacy) => {
+        // --part=core or --part=truck runs one half, so the two can run side by side (two Chromes); default: both.
+        const only = process.argv.find(arg=>arg.startsWith('--part='))?.slice(7);
+        const run = async (preview,perf,legacy,part) => {
             const { createRoomService, createRoomPresence } = await import('/js/net/rooms.mjs');
             const { applyRoomPatch } = await import('/js/net/rtdb-values.mjs');
             const { createRoomLobby } = await import('/js/net/room-lobby.mjs');
@@ -81,7 +85,10 @@ const assert = require('node:assert/strict');
                             return change.result;
                         }); queue = task.catch(() => {}); return task;
                     },
-                    watch(code, fn) { if (!listeners.has(code)) listeners.set(code, new Set()); listeners.get(code).add(fn); queueMicrotask(() => fn(clone(rooms.get(code) || null))); return () => listeners.get(code).delete(fn); },
+                    watch(code, listener) { if (!listeners.has(code)) listeners.set(code, new Set());
+                        // A dropped connection hears nothing until it is back; then it gets the latest state, as the real service does.
+                        const fn = data => { if (control.deaf) control.missed = data; else listener(data); }; control.hear = () => { control.deaf = false; if (control.missed !== undefined) { listener(control.missed); control.missed = undefined; } };
+                        listeners.get(code).add(fn); queueMicrotask(() => fn(clone(rooms.get(code) || null))); return () => listeners.get(code).delete(fn); },
                     get: async code => clone(rooms.get(code) || null),
                     async update(code, patch) { rooms.set(code, applyRoomPatch(rooms.get(code), patch)); notify(code); },
                     async remove(code) { rooms.delete(code); notify(code); }, cleanup: async () => 0, isConnected: () => control.online,
@@ -116,6 +123,61 @@ const assert = require('node:assert/strict');
                 if (w.document.querySelectorAll('#lobby').length !== 1) throw new Error('Duplicate lobby from a double tap');
             }
             const a = frames[0], b = frames[1];
+            // The garbage-truck map, played for real by a (host) and b. Both pages log what they draw; the logs must agree.
+            async function truckMatch() {
+                const game = () => rooms.get('ABCD').game, rules = a.w.TrashTossRules, report = { throws: [] };
+                const begin = async scene => {
+                    changeScene(a, scene); await waitFor(() => rooms.get('ABCD').options.scene === scene && b.document.getElementById('tt-room-scene')?.value === scene, scene + ' chosen on both pages');
+                    await waitFor(() => !b.document.querySelector('[data-lobby-action="primary"]').disabled, 'guest can ready'); click(b, 'primary');
+                    await waitFor(() => !a.document.querySelector('[data-lobby-action="primary"]').disabled, 'host can start'); click(a, 'primary');
+                    await waitFor(() => game().status === 'aim' && frames.every(f => f.w.__model && f.w.__model.scene.scene === scene), scene + ' plays on both pages');
+                };
+                latency = 200; await begin('truck');
+                const pages = game().seats[0] === seatOf(b) ? [b, a] : [a, b], pause = ms => new Promise(r => setTimeout(r, ms));
+                const key = (f, type) => f.document.body.dispatchEvent(new f.w.KeyboardEvent(type, { key: ' ', code: 'Space', bubbles: true })), world = () => (Date.now() - game().originAt) / 1000;
+                async function toss(angle, power, wanted, trouble) {
+                    const f = pages[game().active], other = pages[1 - game().active], player = game().active; await waitFor(() => !f.document.getElementById('tt-throw').disabled, 'truck turn');
+                    const slider = f.document.getElementById('tt-angle'); slider.value = angle; slider.dispatchEvent(new f.w.Event('input', { bubbles: true }));
+                    const scene = f.w.__model.scene; let hold = power / 100 * rules.WORLD.chargeSeconds, release = null; const asked = world();
+                    if (!wanted) release = world() + hold + .15;
+                    // Like a player, a little more or less power for this trash and this wind, and the middle of a good moment.
+                    else for (const [margin, change] of [.3, .15, .08].flatMap(margin => [0, -1, 1, -2, 2, 3, -3].map(change => [margin, change]))) {
+                        const earns = (t, more) => wanted(rules.simulate(scene, angle, power + change + more, t).result); hold = (power + change) / 100 * rules.WORLD.chargeSeconds; await pause(0);
+                        for (let t = world() + hold + .6; t < world() + 9 && release == null; t += .06) if (earns(t, 0) && [-margin, margin].every(off => [-.6, .6].every(more => earns(t + off, more)))) release = t;
+                        if (release != null) break;
+                    }
+                    const searched = world(); if (release == null) throw Error('No good moment this turn: ' + JSON.stringify({ angle, power, item: scene.item, wind: scene.wind }));
+                    let heard = 0, deafGap = 0; for (const page of frames) page.w.__track = []; const before = game().match.scores.slice(), seq = game().seq, until = async t => { while (world() < t) await pause(Math.max(0, Math.min(8, (t - world()) * 1000 - 2))); };
+                    if (trouble === 'drop') { await until(release - hold - .15); other.control.online = false; other.control.deaf = true; setTimeout(() => { other.control.online = true; other.control.hear(); heard = world() + .1; }, 1500); }
+                    if (trouble === 'resend') { f.control.failNext = true; key(f, 'keydown'); await pause(200); key(f, 'keyup'); await waitFor(() => !f.document.getElementById('tt-throw').disabled && f.document.getElementById('tt-status').textContent.includes('synchronization'), 'a lost throw is still in the hand'); if (game().seq !== seq) throw Error('A failed throw counted'); return toss(angle, power, wanted); }
+                    if (world() > release - hold) throw Error('The check itself was too slow to throw in time: ' + JSON.stringify({ now: world(), begin: release - hold, asked, searched })); await until(release - hold); key(f, 'keydown'); await until(release); key(f, 'keyup');
+                    await waitFor(() => game().status === 'flight', 'truck throw accepted'); const flight = clone(game()), result = flight.outcome.result; if (wanted && !wanted(result)) throw Error('Got ' + JSON.stringify({ result, power: flight.shot.power, planned: hold / rules.WORLD.chargeSeconds * 100, lateBy: world() - release, item: scene.item, wind: scene.wind }));
+                    await waitFor(() => game().seq === flight.seq + 1, 'next truck turn'); await pause(latency + 120);
+                    // Every frame either page drew from the launch on, against where the rules say everything is at that moment.
+                    const at = (flight.shot.at - flight.originAt) / 1000, end = flight.outcome.world.tick / 60, truth = t => rules.truckAt({ ...scene, truck: (t < end ? flight : flight.outcome).world.truck }, t).x;
+                    const [one, two] = [f, other].map(page => page.w.__track.filter(s => s.t >= at - .001)); let compared = 0, truckGap = 0, trashGap = 0; const flew = [one, two].map(log => log.filter(s => s.air).length);
+                    for (const log of [one, two]) for (const s of log) {
+                        const gap = Math.abs(s.x - truth(s.t));
+                        // While it was cut off, a page cannot know of the throw; from the moment it is back it has to agree again.
+                        if (log === two && s.t < heard) { deafGap = Math.max(deafGap, gap); continue; }
+                        compared++; truckGap = Math.max(truckGap, gap); const point = flight.outcome.path[Math.round((s.t - at) * 60) - 1]; if (s.ball && point) trashGap = Math.max(trashGap, Math.hypot(point[0] - s.ball[0], point[1] - s.ball[1]));
+                    }
+                    const shown = frames.map(page => ['a', 'b'].map(side => page.document.getElementById('tt-score-' + side).textContent).join(':')); const expected = before.slice(); expected[player] += result.points;
+                    if (game().match.scores.join() !== expected.join() || shown[0] !== shown[1] || shown[0] !== expected.join(':')) throw Error('Scores differ: ' + JSON.stringify({ expected, shown }));
+                    if (one.some(s => s.points != null && s.points !== result.points) || two.some(s => s.points != null && s.points !== result.points)) throw Error('The pages showed different results');
+                    report.throws.push({ angle, power: +flight.shot.power.toFixed(1), points: result.points, grade: result.grade || null, reason: result.chain ? 'pile-up' : result.kind === 'load' ? 'load' : result.reason || null, trouble: trouble || null, framesCompared: compared, truckGap: +truckGap.toFixed(2), trashGap: +trashGap.toFixed(2), ...(heard ? { truckGapWhileCutOff: +deafGap.toFixed(1) } : null), airborneFrames: flew }); return result;
+                }
+                const blast = r => r.grade === 3, shell = r => r.reason === 'shell', easy = r => r.grade === 1;
+                // What is on the road differs every match, so each wish has a second choice.
+                const load = r => r.kind === 'load', pile = r => !!r.chain, first = async (...wishes) => { for (const wish of wishes) try { return await toss(...wish); } catch (error) { if (!/No good moment/.test(error.message)) throw error; } throw Error('Nothing to throw at this turn'); };
+                await first([15, 96, pile], [15, 96, blast]); await first([15, 96, load], [80, 93, shell]); await first([45, 44, easy, 'drop'], [45, 50, easy, 'drop'], [15, 65, easy, 'drop']); await first([15, 96, blast, 'resend'], [15, 80, r => r.grade === 2, 'resend']);
+                while (game().status !== 'over') await toss(20, 25, null);
+                await waitFor(() => frames.every(f => !f.document.getElementById('overlay').hidden), 'both see the final result'); report.final = frames.map(f => f.document.getElementById('overlay-title').textContent); report.rounds = game().match.round; report.scores = game().match.scores.slice();
+                if (report.final[0] !== report.final[1]) throw Error('Different winners: ' + report.final);
+                a.document.getElementById('overlay-btn').click(); await waitFor(() => !game().matchId && !a.document.getElementById('lobby').hidden && !a.document.getElementById('tt-room-scene').disabled, 'rematch room');
+                await begin('park'); if (game().world.truck || frames.some(f => f.w.__model.scene.truck)) throw Error('The truck followed the players to another map'); return report;
+            }
+            const seatOf = f => Object.keys(rooms.get('ABCD').players).find(uid => rooms.get('ABCD').players[uid].name === (f === a ? 'Browser P1' : 'Browser P2'));
             async function sample(label,action) {
                 frames.forEach(f=>f.w.__ttPerf.clear());const at=performance.now();
                 if(action)await action();
@@ -135,6 +197,7 @@ const assert = require('node:assert/strict');
             };
             changeScene(a, 'park'); await waitFor(() => rooms.get('ABCD').options.scene === 'park' && b.document.getElementById('tt-room-scene').value === 'park', 'room map synchronization');
             changeScene(a, 'arena'); await waitFor(() => rooms.get('ABCD').options.scene === 'arena' && b.document.getElementById('tt-room-scene').value === 'arena', 'second map selection');
+            if (part === 'truck') { const truck = await truckMatch(); frames.forEach(f => f.w.frameElement.remove()); return { errors, truck }; }
             if (preview) {
                 a.w.frameElement.remove(); b.w.frameElement.width = 375; b.w.frameElement.height = 812;
                 b.w.frameElement.style.left = '0';
@@ -213,7 +276,16 @@ const assert = require('node:assert/strict');
             }
             const result = { firstVisible: b.w.__throwStarts[0], readySize: { width: primaryBox.width, height: primaryBox.height }, leaveSize: { width: leaveBox.width, height: leaveBox.height }, shot, scene: 'park', errors, guest: b.document.getElementById('tt-scene').value, roomPlayers: retainedPlayers,samples };
             frames.forEach(f => f.w.frameElement.remove()); return result;
-        }, preview,perf,legacy);
+        };
+        if (only !== 'core' && !preview && !perf && !legacy) {
+            const { errors, truck } = await evaluate(run, false, false, false, 'truck'); assert.deepEqual(errors, []);
+            assert.equal(truck.rounds, 5); assert.equal(truck.throws.length, 10);
+            for (const toss of truck.throws) { assert.ok(toss.framesCompared > 20, 'Both pages drew this throw: ' + JSON.stringify(toss)); assert.ok(toss.truckGap < 1 && toss.trashGap < 3, 'Both pages show the same truck and trash at the same moment: ' + JSON.stringify(toss)); assert.equal(toss.airborneFrames.every(n => n > 10), toss.grade === 3); }
+            console.log('Truck match (local simulation, two real pages, 200 ms snapshot delay):'); for (const toss of truck.throws) console.log('  ' + JSON.stringify(toss)); console.log('  final', truck.scores.join(':'), truck.final[0]);
+            console.log('PASS: a whole garbage-truck match on two real pages with a dropped and a resent throw: same truck, trash, knock-out, score and winner, then a rematch on another map.');
+            if (only === 'truck') return;
+        }
+        const report = await evaluate(run, preview, perf, legacy, 'core');
         if (report.preview) {
             const shot = await command('Page.captureScreenshot', { format: 'png' });
             require('node:fs').writeFileSync('/tmp/trash-toss-lobby-preview.png', Buffer.from(shot.data, 'base64'));

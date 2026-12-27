@@ -252,7 +252,7 @@
             'trash-toss_name': 'Trash Toss',
             'trash-toss_tagline': 'Find your angle. Make the toss.',
             'trash-toss_body': 'Aim, hold to charge, and toss past moving obstacles.',
-            ttRecArena: 'Street arena', ttRecCpu: 'Vs CPU', ttRecOffice: 'Office', ttRecPark: 'Park', ttRecConstruction: 'Construction', ttRecLiving: 'Living room',
+            ttRecTruck: 'Wait for me!', ttRecArena: 'Street arena', ttRecCpu: 'Vs CPU', ttRecOffice: 'Office', ttRecPark: 'Park', ttRecConstruction: 'Construction', ttRecLiving: 'Living room',
             'night-market_name': 'Night Market Dash',
             'night-market_tagline': 'Swipe, jump, slide, keep running.',
             'night-market_body': 'A three-lane run through a night market: dodge scooters and stalls, grab snacks, and do not let the stall owner catch you.',
@@ -414,7 +414,7 @@
             'trash-toss_name': '丟垃圾',
             'trash-toss_tagline': '找準角度，蓄力入桶。',
             'trash-toss_body': '調整角度，按住蓄力，避開人物與飛鳥，把垃圾丟進桶裡。',
-            ttRecArena: '街頭競技場', ttRecCpu: '挑戰電腦', ttRecOffice: '辦公室', ttRecPark: '公園', ttRecConstruction: '工地', ttRecLiving: '客廳',
+            ttRecTruck: '等等我啦！', ttRecArena: '街頭競技場', ttRecCpu: '挑戰電腦', ttRecOffice: '辦公室', ttRecPark: '公園', ttRecConstruction: '工地', ttRecLiving: '客廳',
             'night-market_name': '夜市快跑',
             'night-market_tagline': '換道、跳躍、滑鏟，一路跑下去。',
             'night-market_body': '在三線道的夜市裡狂奔：閃過機車和攤車、沿路拿小吃，別被攤販老闆追上。',
@@ -1128,7 +1128,7 @@
                 sort: function (a, b) { var order = Object.keys(t('sleighAchs')); return order.indexOf(a.slice(4)) - order.indexOf(b.slice(4)); } },
         ],
         'trash-toss': [
-            { title: 'ttRecCpu', match: function (k) { return k.indexOf('cpu-') === 0; }, label: function (k) { var p = k.split('-'); return t(p[1] === 'arena' ? 'ttRecArena' : p[1] === 'living' ? 'ttRecLiving' : p[1] === 'construction' ? 'ttRecConstruction' : p[1] === 'park' ? 'ttRecPark' : 'ttRecOffice') + ' · ' + diffLabel(p[2]); } },
+            { title: 'ttRecCpu', match: function (k) { return k.indexOf('cpu-') === 0; }, label: function (k) { var p = k.split('-'); return t(p[1] === 'truck' ? 'ttRecTruck' : p[1] === 'arena' ? 'ttRecArena' : p[1] === 'living' ? 'ttRecLiving' : p[1] === 'construction' ? 'ttRecConstruction' : p[1] === 'park' ? 'ttRecPark' : 'ttRecOffice') + ' · ' + diffLabel(p[2]); } },
         ],
         'prime-zuma': [
             { title: 'pzrec_levels', compact: true, match: function (k) { return k.charAt(0) === 'L'; }, label: function (k) { return k.slice(1); } },
@@ -1145,7 +1145,7 @@
         var d = rdLocal(P + ':scores:' + g.id), best = d && d.best;
         if (!best) return [];
         var keys = Object.keys(best).filter(function (m) { return typeof best[m] === 'number'; }), schema = REC_SCHEMA[g.id];
-        if (g.id === 'trash-toss') keys = keys.filter(function (key) { return /^cpu-(office|living|park|arena|construction)-(easy|normal|hard)$/.test(key); });
+        if (g.id === 'trash-toss') keys = keys.filter(function (key) { return /^cpu-(office|living|park|arena|construction|truck)-(easy|normal|hard)$/.test(key); });
         // Sleigh Express dropped its scores: the old bests stay stored, but only achievements
         // show (its starting points are kept for the game page alone).
         if (g.id === 'sleigh') keys = keys.filter(function (key) { return key.indexOf('ach_') === 0; });

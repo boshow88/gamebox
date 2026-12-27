@@ -60,6 +60,13 @@ try {
 let cleanerTrips = 0;
 for (const name of Object.keys(R.SCENES)) {
     const scene = { ...R.scenario({ scene: name }, 1, 42), cleaning: R.createCleaning() };
+    if (R.SCENES[name].truck) {
+        // The truck takes its own load away: a pile in the hopper never calls a cleaner.
+        const pile = Array.from({ length: 10 }, () => ({ x: scene.bins[0].x, y: 60, radius: 8, item: 'paper', resting: true }));
+        for (let time = 0; time < 30; time += .5) { R.advanceCleaning(scene, scene.cleaning, pile, time); assert.equal(R.cleaner(scene, time), null); }
+        assert.equal(R.obstacles(scene, 0).length, 0, 'Nobody runs across the road on the truck map');
+        continue;
+    }
     for (const bin of [scene.bins[0], scene.bins[scene.bins.length - 1]]) {
         scene.cleaning = R.createCleaning();
         const pile = Array.from({ length: 10 }, (_, i) => ({ x: bin.x, y: (bin.y || 0) + 12, radius: 8, item: 'paper', resting: true }));

@@ -40,7 +40,7 @@
     <link rel="stylesheet" href="../css/page-transition.css">
     <link rel="stylesheet" href="../css/common.css">
     <link rel="stylesheet" href="../css/arcade.css">
-    <link rel="stylesheet" href="../css/trash-toss.css?v=4">
+    <link rel="stylesheet" href="../css/trash-toss.css?v=5">
     <link rel="stylesheet" href="../css/room-lobby.css">
 </head>
 <body class="tt-page">
@@ -61,6 +61,7 @@
                 <option value="office" data-i18n="ttOffice">Office · medium</option>
                 <option value="construction" data-i18n="ttConstruction">Construction · long</option>
                 <option value="arena" data-i18n="ttArena">Street arena · multi-level</option>
+                <option value="truck" data-i18n="ttTruck">Wait for me! · garbage truck</option>
             </select></label>
             <label id="tt-difficulty-field" hidden><span data-i18n="ttStrength">CPU strength</span><select id="tt-difficulty"><option value="easy" data-i18n="ttEasy">Easy</option><option value="normal" data-i18n="ttNormal">Normal</option><option value="hard" data-i18n="ttHard">Hard</option></select></label>
             <button class="btn" type="button" id="tt-apply" data-i18n="ttNew">New game</button>
@@ -106,13 +107,13 @@
         <section id="tt-normal-controls" class="tt-console" data-i18n-aria-label="ttControls" aria-label="Throwing controls">
             <div class="tt-angle-control"><div class="tt-control-title"><label for="tt-angle" data-i18n="ttAngle">Angle</label><output id="tt-angle-value" for="tt-angle">45°</output></div>
                 <div class="tt-angle-input"><button class="btn" id="tt-angle-down" type="button" data-i18n-aria-label="ttLower" aria-label="Lower angle">−</button><input id="tt-angle" type="range" min="15" max="80" step="1" value="45"><button class="btn" id="tt-angle-up" type="button" data-i18n-aria-label="ttRaise" aria-label="Raise angle">＋</button></div>
-                <p class="tt-control-note" data-i18n="ttAngleHint">Arrow keys to adjust</p>
+                <p class="tt-control-note tt-key-hint" data-i18n="ttAngleHint">Arrow keys to adjust</p>
             </div>
             <div class="tt-power-control"><div class="tt-control-title"><span id="tt-power-label" data-i18n="ttPower">Power</span><output id="tt-power-value">0</output></div>
-                <div id="tt-power-meter" class="tt-power-meter" role="meter" aria-labelledby="tt-power-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="tt-power-fill"></span><i id="tt-last-mark" hidden></i></div>
+                <div id="tt-power-meter" class="tt-power-meter" role="meter" aria-labelledby="tt-power-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="tt-power-fill"></span><i class="tt-power-zone is-strong" aria-hidden="true"></i><i class="tt-power-zone is-mighty" aria-hidden="true"></i><i id="tt-last-mark" hidden></i></div>
                 <p class="tt-control-note" id="tt-last" data-i18n="ttNoLast">Your last throw appears here</p>
             </div>
-            <button class="btn btn-primary tt-throw" id="tt-throw" type="button" disabled><span data-icon="arrow-up-right" aria-hidden="true"></span><span id="tt-throw-label" data-i18n="ttHold">Hold to charge</span><small data-i18n="ttRelease">Release to throw · Space</small></button>
+            <button class="btn btn-primary tt-throw" id="tt-throw" type="button" disabled><span data-icon="arrow-up-right" aria-hidden="true"></span><span id="tt-throw-label" data-i18n="ttHold">Hold to charge</span><small><span data-i18n="ttRelease">Release to throw</span><span class="tt-key-hint" data-i18n="ttReleaseKey"> · Space</span></small></button>
         </section>
         <section class="tt-qa" id="tt-qa-panel" hidden>
             <h3 data-i18n="ttQaName">Physics QA</h3>
@@ -138,6 +139,7 @@
             <li data-i18n="ttHelp1">Set the angle, hold Space or the throw button to charge, then release. Drag the scene to look around.</li>
             <li data-i18n="ttHelp2">Each bin shows its points; narrower openings score more. Hitting a person, animal or cleaner costs 5.</li>
             <li data-i18n="ttHelp3">In calm air every object flies the same way. Wind pushes light trash far and barely moves heavy trash; the arrows beside the trash show how far this wind will carry it. Rain is only weather. In a round, both players get the same trash and weather.</li>
+            <li data-i18n="ttHelpTruck">Wait for me!: get it into the big dark opening at the back of the garbage truck; anywhere in the opening counts for 10, and 70+ power makes it 15. Smash it in flat with 90+ power and the whole truck goes flying down the road: 30! Pickups come the other way, piled up with boxes, melons or fireworks. One in front of you: burst its load for 10 to 20, or let it pass. One still ahead of the truck: knock the truck into it and the load pays double. While the truck is driving it rolls with the blow and takes nearly full power, so go when it stops. Try 15°: start charging as its brake lights come on and let go at about 96 power.</li>
             <li data-i18n="ttHelp4">Matches have five rounds and 12 seconds per throw (no limit against the easy CPU); ties play up to three extra rounds. P pauses, R returns to ready, M mutes.</li>
         </ul></section>
     </main>
@@ -148,6 +150,7 @@
     <script src="../js/cloud-sync.js"></script>
     <script src="../js/games/trash-toss/rules.js"></script>
     <script src="../js/games/trash-toss/cpu.js"></script>
+    <script src="../js/games/trash-toss/street.js"></script>
     <script src="../js/games/trash-toss/view.js"></script>
     <script src="../js/games/trash-toss/fx.js"></script>
     <script src="../js/games/trash-toss/qa.js"></script>

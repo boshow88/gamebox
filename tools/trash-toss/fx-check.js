@@ -129,5 +129,17 @@ for (const [id, struck, owner, voice] of [['office', 'files', 'boss', 330], ['of
     assert.equal(audio.calls.filter(c => c.f === voice).length, 1, 'one hit, one reaction');
     assert.deepEqual(fx.reactions(3), {}, 'reactions end');
 }
+// A busy page (online, a slow phone) can be shown the last moment of a flight twice. Browsers throw on a sound of zero
+// volume, and it has to sound like the same landing as on a page that kept up.
+for (const id of Object.keys(R.SCENES)) {
+    const land = repeat => {
+        const audio = recorder(), fx = FX.create(audio), scene = { ...base(id), item: 'peel' }, ball = R.launch(scene, 20, 12, 0); let time = 0;
+        if (id === 'truck') scene.truck = R.createTruck();
+        while (!ball.result) { R.advance(scene, ball, 1 / 60); time += 1 / 60; fx.observe(scene, ball, null, time, 'k'); }
+        for (let i = 0; i < repeat; i++) fx.observe(scene, ball, null, time + i / 60, 'k');
+        fx.observe(scene, null, ball.result, time, 'k', { nearMiss: 'NEAR' }, { x: ball.x, y: ball.y }); return audio.calls.map(call => call.o.volume);
+    };
+    const once = land(0), twice = land(1); assert.ok(once.length && [...once, ...twice, ...land(2)].every(volume => volume > 0), id + ': no sound of zero volume: ' + twice); assert.deepEqual(twice, once, id + ': the same landing');
+}
 console.log('PASS: hit reactions (carriers react for their props; boss/mom snap, baby cries, birds squawk and shed feathers, others grunt).');
 console.log('PASS: basket tiers (top: arpeggio, 40 confetti, flash, 1.25 s hold; lowest: pling, 8 confetti), one celebration per throw, heavy thud/dust/shake vs light puff, rim spark/wobble with metal clang, rim-out near miss, no false impacts in hurricanes or tornado flings.');

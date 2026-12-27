@@ -52,7 +52,8 @@ if (!isMainThread) {
 (async () => {
     const outputArg = process.argv.find(arg => arg.startsWith('--output='));
     const only = (process.argv.find(arg => arg.startsWith('--scene=')) || '').slice(8);
-    const scenes = Object.keys(R.SCENES).filter(id => !only || id === only);
+    // The truck's one hopper moves; truck-check.js measures how long its chances last.
+    const scenes = Object.keys(R.SCENES).filter(id => !R.SCENES[id].truck && (!only || id === only));
     const jobs = [];
     for (const scene of scenes) for (const item of R.SCENES[scene].items) for (const [weather, sign] of [...conditions(scene), ['hurricane', 1]]) jobs.push({ scene, item, weather, sign });
     const results = new Array(jobs.length), threads = Math.max(1, require('node:os').availableParallelism() - 1);

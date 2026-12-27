@@ -39,7 +39,8 @@ function window(env, angle, bin) {
 }
 const centre = w => (w.lo + w.hi) / 2;
 const failures = [];
-for (const scene of Object.keys(R.SCENES).filter(id => !only || id === only)) {
+// The truck map is left out: its hopper moves, so there is no fixed target to compare (see truck-check.js).
+for (const scene of Object.keys(R.SCENES).filter(id => !R.SCENES[id].truck && (!only || id === only))) {
     const layout = R.SCENES[scene];
     const strongest = Math.round((layout.outdoor ? R.WEATHER.strong.wind : R.WEATHER.breeze.wind) * layout.windScale);
     const sample = {};

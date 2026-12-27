@@ -14,7 +14,7 @@ const R = require('../../js/games/trash-toss/rules.js');
 const ctx = new Proxy({ createLinearGradient: () => ({ addColorStop() {} }) }, { get: (target, key) => key in target ? target[key] : () => {} });
 const canvas = { getContext: () => ctx, getBoundingClientRect: () => ({ width: 960, height: 540, top: 0, left: 0 }), parentElement: { clientWidth: 960, style: { setProperty() {} }, classList: { toggle() {} } } };
 const window = { TrashTossRules: R, innerWidth: 1280, innerHeight: 900, devicePixelRatio: 1, matchMedia: () => ({ matches: false }) };
-vm.runInNewContext(fs.readFileSync(require.resolve('../../js/games/trash-toss/view.js'), 'utf8'), { window });
+for (const file of ['street', 'view']) vm.runInNewContext(fs.readFileSync(require.resolve('../../js/games/trash-toss/' + file + '.js'), 'utf8'), { window });
 const { rig } = window.TrashTossView.create(canvas);
 const { BONES } = rig, EPS = 1e-6;
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -48,6 +48,7 @@ for (const role of looks) for (let t = 0; t < 4; t += 1 / 60) {
     // Struck (hit reaction): knocked back mid-recoil, still holding what they carry.
     for (const react of [.05, .12, .3, .7, 1.1]) variants.push({ id: role, x: 0, react }, { id: role, x: 0, react, umbrella: true });
     for (const box of variants) {
+        if (box.umbrella && role === 'chaser') continue;   // nobody runs after a truck holding an umbrella up
         const bones = rig.skeleton(box, t);
         check(role + JSON.stringify(Object.keys(box)), bones);
         if (bones.pose !== 'rest') reaches(role + ' ' + bones.pose, bones, 'handNear');
@@ -79,5 +80,5 @@ for (const id of Object.keys(R.SCENES)) {
         }
     }
 }
-console.log('PASS: ' + frames + ' frames across ' + looks.length + ' roles and five throwers: fixed bone lengths (arm ' +
+console.log('PASS: ' + frames + ' frames across ' + looks.length + ' roles and six throwers: fixed bone lengths (arm ' +
     BONES.upperArm + '+' + BONES.forearm + ', leg ' + BONES.thigh + '+' + BONES.shin + '), anatomical elbows and knees, hands on every held prop and object, also while knocked back by a hit.');

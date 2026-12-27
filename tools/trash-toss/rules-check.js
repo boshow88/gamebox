@@ -259,8 +259,8 @@ R.advanceCleaning(cleaningScene, cleaningScene.cleaning, pile, job.endAt);
 assert.equal(cleaningScene.cleaning.active, null); assert.equal(R.cleaner(cleaningScene, job.endAt), null);
 const construction = R.scenario({ scene: 'construction' }, 1, 42);
 const allSceneItems = Object.values(R.SCENES).flatMap(s => s.items);
-assert.equal(allSceneItems.length, 50); assert.equal(new Set(allSceneItems).size, 50, 'All four ten-item pools are disjoint');
-assert.equal(Object.keys(R.ITEMS).length, 50);
+assert.equal(allSceneItems.length, 60); assert.equal(new Set(allSceneItems).size, 60, 'All six ten-item pools are disjoint');
+assert.equal(Object.keys(R.ITEMS).length, 60);
 for (const [name, layout] of Object.entries(R.SCENES)) {
     assert.equal(layout.launchScale, 1, name + ' uses the shared throwing multiplier');
     const cycle = Array.from({ length: 10 }, (_, i) => R.scenario({ scene: name }, i + 1, 42));
@@ -429,4 +429,4 @@ assert.equal(driftOf('paper', 12).level, 2); assert.deepEqual(driftOf('paper', -
     const shift = (item, wind) => Math.abs(R.traceFlight({ ...base, item, wind }, 50, 72).range - R.traceFlight({ ...base, item, wind: 0 }, 50, 72).range);
     assert.ok(shift('paper', 3) < 25 && shift('paper', 12) > 40 && shift('paper', 20) > 90, 'Arrow steps match real drift: ' + [3, 12, 20].map(w => shift('paper', w).toFixed(0)));
 }
-console.log('PASS: five exclusive ten-item pools, living-room blockers, five construction targets, collection lifecycle, deterministic physics, rim/ricochet scoring, QA collision modes, rare hurricane/tornado rounds and match rules.');
+console.log('PASS: six exclusive ten-item pools, living-room blockers, five construction targets, collection lifecycle, deterministic physics, rim/ricochet scoring, QA collision modes, rare hurricane/tornado rounds and match rules.');

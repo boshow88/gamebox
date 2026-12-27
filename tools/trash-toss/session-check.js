@@ -51,7 +51,7 @@ function fixture(mobile = false, savedPrefs = { mode: 'local', scene: 'park', it
             i18n, prefs: { get: () => prefs, set: (id, value) => { prefs = Object.assign(prefs || {}, value); } }, audio: { unlock() {}, play() {}, tone() {} },
             shell: { create(opts) {
                 options = opts;
-                assert.match(opts.mode(), /^(practice|cpu|local|online|qa)-(office|living|park|arena|construction)-(standard|easy|normal|hard)$/, 'Record modes use stable scene/difficulty keys without rule-version suffixes');
+                assert.match(opts.mode(), /^(practice|cpu|local|online|qa)-(office|living|park|arena|construction|truck)-(standard|easy|normal|hard)$/, 'Record modes use stable scene/difficulty keys without rule-version suffixes');
                 shell = { state: 'idle', keyboard: { isDown: (...keys) => keys.some(key => heldKeys.has(key)) }, isPlaying: () => shell.state === 'playing', refreshBest() {}, refreshOverlay() {},
                     start() { shell.state = 'playing'; opts.onStart(); opts.render(); },
                     pause() { shell.state = 'paused'; opts.onPause(); opts.render(); },
@@ -340,4 +340,40 @@ assert.ok(swept.get('tt-clock').textContent.includes('11'), 'The turn clock runs
 const skipped = fixture(false, { mode: 'cpu', scene: 'office', difficulty: 'normal', version: 4 }, 2);
 skipped.get('tt-difficulty').value = 'normal'; skipped.get('tt-apply').fire('click'); skipped.shell.start(); skipped.tick(.2); skipped.key('keydown', 'ArrowUp'); skipped.key('keyup', 'ArrowUp'); skipped.tick(1.2);
 assert.ok(skipped.get('tt-clock').textContent.includes('11'), 'A key press skips the sweep and starts the clock: ' + skipped.get('tt-clock').textContent);
+// The truck map through the real controller: one truck drives through the match; a knock-out is seen out before the
+// next player's turn; pausing freezes it in the air; a restart puts it back at the start.
+{
+    const chase = fixture(); chase.get('tt-mode').value = 'local'; chase.get('tt-scene').value = 'truck'; chase.get('tt-apply').fire('click'); chase.shell.start(); chase.tick(.1);
+    const truckX = () => R.truckAt(chase.model().scene, chase.model().time), power = 96;
+    // Throws at the first comfortable moment for these inputs to earn the wanted grade.
+    function throwFor(grade, angle, wanted) {
+        chase.get('tt-angle').value = angle; chase.get('tt-angle').fire('input');
+        const steps = Math.round(wanted / 100 * R.WORLD.chargeSeconds * 60), now = chase.model().time;
+        const earns = (wait, held) => R.simulate(chase.model().scene, angle, R.chargePower(held / 60), now + (wait + steps) / 60).result.grade === grade;
+        // The middle of a window: a tenth of a second early or late, or one step more charge, still earns it.
+        for (let wait = 8; wait < 500; wait += 2) if ([-6, 0, 6].every(off => earns(wait + off, steps) && earns(wait + off, steps + 1))) {
+            chase.tick(wait / 60); chase.pointer('pointerdown'); chase.tick(steps / 60); chase.pointer('pointerup'); chase.tick(1 / 60); assert.ok(chase.model().ball, 'The throw left the hand'); return;
+        }
+        assert.fail('No moment for grade ' + grade);
+    }
+    assert.equal(chase.get('tt-debris').hidden, true, 'Nothing stays on this field, so there is no litter count');
+    const start = JSON.stringify(chase.model().scene.truck); throwFor(3, 15, power);
+    for (let i = 0; i < 400 && chase.model().ball; i++) chase.tick(1 / 60);
+    const paid = chase.model().result.points; assert.ok([30, 50, 70].includes(paid), 'A knock-out, with or without a load: ' + paid); assert.equal(chase.get('tt-score-a').textContent, paid); assert.match(chase.get('tt-status').textContent, /SMASHED/);
+    chase.tick(.25); assert.ok(truckX().air > 0, 'The truck is in the air'); assert.equal(chase.model().active, 0, 'and it is still the same turn');
+    const frozen = truckX().x; chase.shell.pause(); chase.tick(3); assert.equal(truckX().x, frozen, 'Pausing holds the truck in the air'); chase.shell.resume();
+    chase.tick(1.4); assert.equal(truckX().air, 0); assert.equal(chase.model().active, 0, 'The next player waits until it has been caught up'); assert.equal(chase.get('tt-score-a').textContent, paid, 'It scored once');
+    chase.tick(1.2); assert.equal(chase.model().active, 1); assert.equal(chase.get('tt-ready').hidden, false, 'Two players still hand the device over'); chase.get('tt-ready').fire('click');
+    throwFor(1, 45, 42); for (let i = 0; i < 400 && chase.model().ball; i++) chase.tick(1 / 60);
+    assert.equal(chase.model().result.points, 10, 'The truck is chaseable again right after a knock-out'); chase.tick(3);
+    chase.get('tt-apply').fire('click'); chase.shell.start(); chase.tick(1 / 60); assert.equal(JSON.stringify(chase.model().scene.truck), start, 'A new game starts with the truck where it always starts');
+    assert.equal(chase.get('tt-power-meter').classList.contains('has-zones'), true); chase.get('tt-scene').value = 'park'; chase.get('tt-apply').fire('click'); chase.shell.start(); chase.tick(.1);
+    assert.equal(chase.get('tt-power-meter').classList.contains('has-zones'), false, 'Other maps keep the plain power bar'); assert.equal(chase.get('tt-debris').hidden, false); assert.equal(chase.model().scene.truck, undefined);
+}
+// A CPU match on the truck map runs to its end by itself, whoever wins.
+{
+    const chase = fixture(false, null); chase.get('tt-mode').value = 'cpu'; chase.get('tt-scene').value = 'truck'; chase.get('tt-difficulty').value = 'hard'; chase.get('tt-apply').fire('click'); chase.shell.start();
+    for (let i = 0; i < 300 && chase.shell.state === 'playing'; i++) chase.tick(1);
+    assert.equal(chase.shell.state, 'over'); assert.ok(Number(chase.get('tt-score-b').textContent) >= 30, 'The hard CPU scored: ' + chase.get('tt-score-b').textContent); assert.equal(chase.result().meta.scene, 'truck');
+}
 console.log('PASS: controller clock continuity, collection lifecycle, separate penalty/basket feedback, construction CPU turn, handoff/pause/cancel, alternating first thrower, per-player wind and flight references, aiming while charging and numeric QA.');

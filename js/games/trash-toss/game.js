@@ -36,7 +36,7 @@
             ttStrength: 'CPU strength', ttEasy: 'Easy', ttNormal: 'Normal', ttHard: 'Hard', ttNew: 'New game', ttRound: 'Round', ttBestFive: 'Best five rounds',
             ttYou: 'You', ttPlayer: n => 'Player ' + n, ttComputer: 'CPU', ttControls: 'Throwing controls', ttCanvas: 'Throwing field. Drag sideways to inspect the field or overview; release a throw to return to the thrower and follow the trash.',
             ttAngle: 'Angle', ttPower: 'Power', ttLower: 'Lower angle', ttRaise: 'Raise angle', ttAngleHint: '← / → to adjust',
-            ttHold: 'Hold to charge', ttRelease: 'Release to throw · Space', ttCharging: 'Release to throw', ttWait: 'Watch the throw',
+            ttHold: 'Hold to charge', ttRelease: 'Release to throw', ttReleaseKey: ' · Space', ttCharging: 'Release to throw', ttWait: 'Watch the throw',
             ttNoLast: 'Your last throw appears here', ttLast: (a, p) => 'Last: ' + a + '° / ' + p + ' power',
             ttPoints: values => 'Bins ' + values.join(' / ') + ' · Contact −5', ttReady: "I'm ready", ttHandoff: name => 'Pass the device to ' + name + '.',
             ttAim: 'Choose an angle. Hold, then release.', ttCpuAim: 'CPU is lining up a throw…', ttFlying: 'In flight…',
@@ -47,6 +47,18 @@
             ttTurn: name => name + ' to throw', ttReadyTitle: 'Find your angle.', ttIntro: 'Set an angle. Hold to charge. Release to land it.',
             ttStart: 'Start throwing', ttAgain: 'Play again', ttWinner: name => name + ' wins!', ttDraw: 'A draw!',
             ttFinal: (a, b) => a + ' : ' + b, ttExtra: n => 'Extra ' + n, ttPending: (a, b) => a + ' → ' + b + ' · Apply with New game',
+            ttTruck: 'Wait for me! · garbage truck', ttTrashbag: 'Knotted trash bag', ttCitybag: 'Official city trash bag', ttRedbag: 'Striped market bag', ttWovenbag: 'Grandma’s woven bag', ttClearbag: 'Recycling bag', ttScrapbag: 'Bag of leftovers',
+            ttRicecooker: 'Retired rice cooker', ttFan: 'Wobbly electric fan', ttPomelo: 'Pomelo rind hat', ttBreakfast: 'Breakfast-shop milk tea',
+            ttTruckPoints: 'In the opening 10 · Power 70+ 15 · Flat smash at power 90+ 30 · Burst an oncoming load 10–20, double if the garbage truck does it',
+            ttTruckIn: ['Swallowed! +10', 'Slammed in! The truck rocks. +15'],
+            ttTruckKnock: (metres, points) => 'SMASHED! The truck went flying ' + metres + ' metres! +' + points,
+            ttTruckLoad: { boxes: points => 'Boxes everywhere! +' + points, melons: points => 'Watermelon rain! +' + points, fireworks: points => 'You set off all the fireworks! +' + points },
+            ttTruckBowl: { boxes: points => 'SMASHED, and straight through a load of boxes! +' + points, melons: points => 'SMASHED, and into a truck full of melons! +' + points, fireworks: points => 'SMASHED into the fireworks! What a show! +' + points },
+            ttTruckLob: points => 'Hard enough! +' + points + '. Throw it in flat and the truck goes flying.', ttTruckMoving: points => 'Smashed in! +' + points + '. The truck was rolling away with it: wait for the brake lights, or go for full power.', ttTruckBounced: points => 'In off the bodywork: +' + points + '. Straight in would have sent it flying!',
+            ttTruckShell: 'Clang! That was the truck’s body. Aim for the big dark opening.', ttTruckRim: 'Off the lip of the hopper. So close!',
+            ttTruckShort: 'Did not catch up. Throw harder, or wait until the truck is closer.', ttTruckLong: 'Flew past the truck. Ease off, or throw while it pulls away.',
+            ttTruckAim: 'Something coming ahead of the truck? Knock the truck into it!',
+            ttHelpTruck: 'Wait for me!: get it into the big dark opening at the back of the garbage truck; anywhere in the opening counts for 10, and 70+ power makes it 15. Smash it in flat with 90+ power and the whole truck goes flying down the road: 30! Pickups come the other way, piled up with boxes, melons or fireworks. One in front of you: burst its load for 10 to 20, or let it pass. One still ahead of the truck: knock the truck into it and the load pays double. While the truck is driving it rolls with the blow and takes nearly full power, so go when it stops. Try 15°: start charging as its brake lights come on and let go at about 96 power.',
             ttHelp1: 'Set the angle, hold Space or the throw button to charge, then release. Drag the scene to look around.',
             ttHelp2: 'Each bin shows its points; narrower openings score more. Hitting a person, animal or cleaner costs 5.',
             ttDrift: n => ['Wind barely moves it', 'Wind moves it a little', 'Wind moves it a fair way', 'Wind carries it far'][n], ttHelp3: 'In calm air every object flies the same way. Wind pushes light trash far and barely moves heavy trash; the arrows beside the trash show how far this wind will carry it. Rain is only weather. In a round, both players get the same trash and weather.',
@@ -85,7 +97,7 @@
             ttStrength: '電腦強度', ttEasy: '簡單', ttNormal: '普通', ttHard: '困難', ttNew: '新遊戲', ttRound: '回合', ttBestFive: '五回合最佳',
             ttYou: '你', ttPlayer: n => '玩家' + n, ttComputer: '電腦', ttControls: '投擲控制', ttCanvas: '投擲場地：可左右拖曳場景或全場小圖查看，出手時切回投擲者並跟隨垃圾。',
             ttAngle: '角度', ttPower: '力度', ttLower: '降低角度', ttRaise: '提高角度', ttAngleHint: '←／→調整角度',
-            ttHold: '按住蓄力', ttRelease: '放開投擲・空白鍵', ttCharging: '放開投擲', ttWait: '觀看投擲',
+            ttHold: '按住蓄力', ttRelease: '放開投擲', ttReleaseKey: '・空白鍵', ttCharging: '放開投擲', ttWait: '觀看投擲',
             ttNoLast: '上一投的角度與力度會留在這裡', ttLast: (a, p) => '上一投：' + a + '°／力度' + p,
             ttPoints: values => '桶分：' + values.join('／') + '・碰撞扣５分', ttReady: '準備好了', ttHandoff: name => '請把裝置交給' + name + '。',
             ttAim: '調整角度，按住蓄力後放開。', ttCpuAim: '電腦正在瞄準…', ttFlying: '飛行中…',
@@ -96,6 +108,18 @@
             ttTurn: name => '輪到' + name, ttReadyTitle: '找準角度，丟進去。', ttIntro: '調整角度，按住蓄力，放開投擲。',
             ttStart: '開始投擲', ttAgain: '再來一場', ttWinner: name => name + '獲勝！', ttDraw: '平手！',
             ttFinal: (a, b) => a + '：' + b, ttExtra: n => '加賽' + n, ttPending: (a, b) => a + ' → ' + b + '；按「新遊戲」套用',
+            ttTruck: '等等我啦！・追垃圾車', ttTrashbag: '打死結的垃圾袋', ttCitybag: '專用垃圾袋', ttRedbag: '紅白塑膠袋', ttWovenbag: '阿嬤的茄芷袋', ttClearbag: '回收透明袋', ttScrapbag: '滴湯的廚餘袋',
+            ttRicecooker: '退休電鍋', ttFan: '搖頭電風扇', ttPomelo: '柚子皮帽', ttBreakfast: '喝完的早餐店奶茶',
+            ttTruckPoints: '進洞10・力度70以上15・平平地用90以上砸進去30・砸爆對向來車10～20，垃圾車撞爆的加倍',
+            ttTruckIn: ['被吃進去了！加10分', '大力灌進去，整台車都在晃！加15分'],
+            ttTruckKnock: (metres, points) => '轟飛！垃圾車噴出去' + metres + '公尺！加' + points + '分',
+            ttTruckLoad: { boxes: points => '紙箱滿天飛！加' + points + '分', melons: points => '西瓜雨！滿地開花，加' + points + '分', fireworks: points => '整車煙火被你點著了！加' + points + '分' },
+            ttTruckBowl: { boxes: points => '轟飛！還撞爆一整車紙箱！加' + points + '分', melons: points => '轟飛！還撞爛一整車西瓜！加' + points + '分', fireworks: points => '轟飛！撞進煙火車，全炸了！加' + points + '分' },
+            ttTruckLob: points => '夠大力！加' + points + '分，平平地砸進去就能轟飛', ttTruckMoving: points => '砸進去了！加' + points + '分。車在跑會卸掉力道，等煞車燈亮再砸，或蓄到全滿', ttTruckBounced: points => '撞一下才進！加' + points + '分，直接砸進洞就能轟飛',
+            ttTruckShell: '哐！撞到車殼了，瞄準後面那個大黑洞。', ttTruckRim: '擦到斗緣彈走，差一點！',
+            ttTruckShort: '沒追上車！再大力一點，或等車靠近再丟。', ttTruckLong: '飛過頭了！收一點力，或趁車開遠時再丟。',
+            ttTruckAim: '前方有來車？把垃圾車轟過去一起撞爆！',
+            ttHelpTruck: '「等等我啦！」丟進垃圾車後面的大黑洞就算進，洞裡哪個位置都可以，10分；力度70以上15分。平平地用90以上的力度砸進去，整台車會往前轟飛，30分！對向會有發財車開過來，載著紙箱、西瓜或煙火：擋在你前面時，可以直接砸爆它拿10到20分，也可以等它過去；還在垃圾車前方時，把垃圾車轟過去一起撞爆，貨的分數加倍。車在跑的時候會卸掉力道，要接近全滿才轟得動，所以最好趁它停下來。可以先試15°：煞車燈一亮就開始蓄力，力度到96左右放開。',
             ttHelp1: '調整角度，按住空白鍵或投擲鈕蓄力，放開出手。拖曳場景可查看各處。',
             ttHelp2: '各桶標示分數，桶口越窄分數越高；撞到人物、動物或清潔人員扣５分。',
             ttDrift: n => ['幾乎不會被吹偏', '會被吹偏一點', '會被吹偏不少', '會被吹偏很多'][n], ttHelp3: '無風時每種垃圾飛法都一樣；風會把輕的垃圾吹很遠，重的幾乎吹不動，垃圾旁的箭頭亮越多格，代表這陣風會把它吹得越偏。下雨只是天氣。同一回合雙方的垃圾與天氣相同。',
@@ -113,11 +137,9 @@
     const devHost = !window.location || ['localhost', '127.0.0.1', ''].includes(window.location.hostname);
     if (!devHost) { const option = fields.mode.querySelector('option[value="qa"]'); if (option) option.remove(); }
     const prefs = AC.prefs.get('trash-toss');
-    // A first visit starts a match against an easy CPU in the office: a clear, winnable goal in the simplest,
-    // most familiar scene (practice has no end; the arena's twelve bins are a lot to take in). After that the
-    // page reopens on whatever mode, scene and difficulty were last chosen.
     // Every page opens on a match against the easy CPU: a clear, winnable goal (practice has no end and
-    // records only count CPU matches). Only the scene is remembered; a first visit starts in the office.
+    // records only count CPU matches). Only the scene is remembered; a first visit starts in the
+    // office, the simplest and most familiar one.
     // Scenes saved before version 4 came from the old forced-arena rule, so they are not kept.
     const kept = prefs && prefs.version >= 4 ? prefs.scene : null;
     const saved = R.config({ mode: 'cpu', difficulty: 'easy', scene: kept || 'office', item: 'mixed' });
@@ -136,7 +158,7 @@
     let angleHold = null;
     let angleDirection = 0, angleHeldSeconds = 0;
     let worldTime = 0, debris = [], resultPosition = null, releaseAt = null, intro = 0;
-    let visualRain = 0, previousThrow = null, cleaning = R.createCleaning(), feedback = [], drag = null;
+    let visualRain = 0, previousThrow = null, cleaning = R.createCleaning(), truck = R.createTruck(), feedback = [], drag = null;
     let previousFrame = null, updateStamp = null;
     const fx = window.TrashTossFX.create(AC.audio);
     let throwSerial = 0;
@@ -199,6 +221,8 @@
         if (!isQa()) ghost = ghosts[match.active] || [];
         scene = R.scenario(match.config, match.round, match.seed);
         scene.cleaning = cleaning;
+        // One truck drives through the whole match; a knock-out changes its timetable (R.truckHit).
+        if (scene.truck) scene.truck = truck;
         if (isQa()) { qa.configureScene(scene); scene = qa.environment(scene); }
         if (worldTime === 0 || isQa()) visualRain = scene.rain;
         angle = last[match.active] ? last[match.active].angle : 45;
@@ -226,7 +250,7 @@
         pendingRelease = null; sending = false; inputMessage = '';
         if (isOnline()) { applyOnline(); return; }
         match = R.createMatch(chosen(), Date.now()); last = [null, null]; ghost = []; ghosts = [null, null]; debris = []; worldTime = 0;
-        cleaning = R.createCleaning(); feedback = []; drag = null; fx.reset();
+        cleaning = R.createCleaning(); truck = R.createTruck(match.seed); feedback = []; drag = null; fx.reset();
         view.follow();
         qa.clear();
         resultPosition = null; beginTurn(false); syncSettings();
@@ -288,6 +312,7 @@
         scene = qa.environment(scene); visualRain = scene.rain; sync(); render();
     }
     function finish(value) {
+        R.truckHit(scene.truck, value, worldTime);
         result = value; resultTime = 0; phase = 'result'; charging = null; pointerId = null; throwSerial++;
         const controls = value.kind === 'timeout' ? {} : { angle, power, releaseAt: ball.time - ball.age };
         pendingMatch = isQa() ? null : R.settle(match, value, controls);
@@ -305,6 +330,12 @@
         if (!result) return '';
         if (isQa()) return scene.freeFlight ? t('ttQaFreeComplete') : result.kind === 'basket' ? t('ttQaBasket', result.points) : t('ttQaComplete');
         if (result.flung) return result.kind === 'basket' ? t('ttFlungBasket', result.points) : t('ttFlungMiss');
+        if (scene.truck && result.kind !== 'timeout') {
+            if (result.kind === 'load') return t('ttTruckLoad')[result.load](result.points);
+            if (result.grade === 3) { const { blast } = scene.truck, metres = Math.round((blast.far - blast.x + R.TRUCK.run) / R.TRUCK.blast.metre); return result.chain ? t('ttTruckBowl')[result.chain.load](result.points) : t('ttTruckKnock', metres, result.points); }
+            if (result.kind === 'basket') return result.almost ? t({ lob: 'ttTruckLob', moving: 'ttTruckMoving', bounced: 'ttTruckBounced' }[result.almost], result.points) : t('ttTruckIn')[result.grade - 1];
+            return t({ shell: 'ttTruckShell', rim: 'ttTruckRim', short: 'ttTruckShort', long: 'ttTruckLong' }[result.reason]);
+        }
         if (result.kind === 'basket') return result.penalty ? t('ttBasketAfterHit', result.basketPoints) : t('ttBasket', result.points);
         if (result.kind === 'timeout') return t('ttTimeout');
         if (result.kind === 'obstacle') return t('ttObstacle', t(OBSTACLE_NAMES[result.obstacle]));
@@ -336,6 +367,9 @@
         if (force || Math.round(hudPower) !== Math.round(power)) $('tt-power-meter').setAttribute('aria-valuenow', Math.round(power));
         hudPower = power; putText('tt-power-value', Math.round(power));
         $('tt-power-fill').style.transform = 'scaleX(' + power / 100 + ')';
+        // On the truck map the bar says when this throw enters the strong and the knock-out zone.
+        const zone = scene && scene.truck ? ['', 'strong', 'mighty'][R.promise(scene, worldTime, angle, power) - 1] : '';
+        putOnce('power-zone', zone, value => $('tt-power-meter').setAttribute('data-zone', value));
     }
     function syncAngle(force) {
         const shownAngle = Math.round(angle);
@@ -381,11 +415,14 @@
         arrows.setAttribute('data-level', drift.level);
         putClass(arrows, 'is-left', drift.direction < 0);
         arrows.setAttribute('aria-label', t('ttDrift', drift.level)); arrows.title = t('ttDrift', drift.level);
-        putText('tt-points', t('ttPoints', scene.bins.map(bin => bin.points)));
+        putText('tt-points', scene.truck ? t('ttTruckPoints') : t('ttPoints', scene.bins.map(bin => bin.points)));
+        putClass($('tt-power-meter'), 'has-zones', !!scene.truck);
         const nextRound = isFree() || match.turn === 1 ? match.round + 1 : match.round;
         const nextKey = [match.seed, match.config.mode, match.config.scene, match.config.item, nextRound].join(':');
         if (nextKey !== nextScenarioKey) { nextScenarioKey = nextKey; nextScenario = R.scenario(match.config, nextRound, match.seed); }
         putText('tt-next', t('ttNext', materialWithClass(nextScenario)));
+        // On the truck map nothing stays on the field: litter leaves with the road, the truck keeps what it swallowed.
+        putHidden('tt-debris', !!scene.truck);
         putText('tt-debris', t('ttDebris', debris.length));
         putHidden('tt-cleaning', !job || isQa());
         putText('tt-cleaning', job ? t(job.cleared ? 'ttCleaned' : worldTime >= job.arriveAt ? 'ttCleaningWork' : 'ttCleaning', job.points) : '');
@@ -439,7 +476,7 @@
         if (phase === 'handoff') return t('ttHandoff', playerName(match.active));
         if (phase === 'launch') return t('ttLaunching');
         if (phase === 'flight') return t(ball && ball.hits.length ? 'ttHitContinue' : 'ttFlying');
-        return isCpu() ? t('ttCpuAim') : t('ttAim');
+        return isCpu() ? t('ttCpuAim') : t(scene.truck ? 'ttTruckAim' : 'ttAim');
     }
     function syncStatus() {
         const clock = timed() && ['aim', 'charge'].includes(phase) ? Math.max(0, Math.ceil(R.WORLD.turnSeconds - time)) : null;
@@ -482,6 +519,7 @@
         visualRain += R.clamp(scene.rain - visualRain, -.011, .011);
         debris = netCache.world.debris; ball = netCache.ball; trail = netCache.trail; feedback = netCache.feedback;
         result = netCache.result; resultPosition = g.outcome && g.outcome.position;
+        if (scene.truck) fx.street(scene, worldTime);
         observeFx();
         pendingMatch = result && g.outcome ? g.outcome.match : null;
         time = Math.max(0, (now - g.turnStartedAt) / 1000);
@@ -534,6 +572,7 @@
         }
         rememberFrame(); updateStamp = stamp();
         worldTime += dt;
+        if (scene.truck) fx.street(scene, worldTime);
         const rainStep = dt * .65;
         visualRain += R.clamp(scene.rain - visualRain, -rainStep, rainStep);
         for (const scrap of debris) if (!scrap.resting) R.advance(scene, scrap, dt, debris, true);
@@ -643,6 +682,12 @@
         if (e.key && e.key.startsWith('Arrow')) resetAngleRepeat();
         if (charging === 'key:' + e.code) { e.preventDefault(); release(true); }
     }, true);
+    // A slider or button used with the pointer hands the keyboard back, so Space charges a throw instead of pressing it
+    // again. Keyboard clicks (detail 0) keep their focus.
+    window.addEventListener('click', e => {
+        const focused = document.activeElement;
+        if (e.detail && shell.isPlaying() && focused && focused.matches('button, input[type="range"]')) focused.blur();
+    });
     shell = AC.shell.create({ gameId: 'trash-toss', mode: modeKey, step: 1 / 60, restartToReady: true,
         analytics: () => isQa() || match.config.mode === 'online' && !isOnline() ? 0 : match.config.mode === 'local' ? 2 : 1,
         canRecord: () => match.config.mode === 'cpu',
@@ -654,7 +699,7 @@
             intro = isQa() ? 0 : view.sweep(scene);
             if (intro && isCpu()) { cpu.cancel(); plan = null; }
             sync();
-            if (view.isPortrait() && !isQa()) $('tt-playfield').scrollIntoView({ block: 'start', behavior: 'smooth' });
+            if ((view.isPortrait() || window.innerWidth > window.innerHeight && window.innerHeight <= 480) && !isQa()) $('tt-playfield').scrollIntoView({ block: 'start', behavior: 'smooth' });
         },
         onPause() { cancelCharge(); sync(); }, onResume: sync,
         overlayContent(state) {

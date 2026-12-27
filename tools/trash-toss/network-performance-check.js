@@ -31,10 +31,13 @@ function run(policy,g,times) {
     for(const milliseconds of times)cache=policy.project(g,g.originAt+milliseconds,cache);
     return {cache,ms:performance.now()-start,cleaningCalls,physicsCalls};
 }
+// The reference policy predates the garbage truck, so it can only judge the maps it knows. room-check.js compares
+// frame-by-frame, late and cold replays of the truck map; here it only has to stay as cheap while nothing moves.
+const known=Object.keys(R.SCENES).filter(id=>!R.SCENES[id].truck);
 const output=process.argv.find(arg=>arg.startsWith('--output='))?.slice(9)||'/tmp/trash-toss-network-performance.json';
 try {
     let comparisons=0;const rows=[];
-    for(const sceneId of Object.keys(R.SCENES))for(const kind of ['empty','resting','full','moving','boundary']) {
+    for(const sceneId of known)for(const kind of ['empty','resting','full','moving','boundary']) {
         const g=game(sceneId,kind),original=JSON.stringify(g);
         const times=[0,1000/60,400,1234,8000,30000,30100,30100+1000/60,60000];
         let a,b;
@@ -49,7 +52,7 @@ try {
         if(kind==='empty'||kind==='resting')assert(next.cleaningCalls<old.cleaningCalls/100,'Stable fields must not replay every empty tick');
     }
     // After a ball is launched, collision stepping and trail samples stay exact.
-    for(const sceneId of Object.keys(R.SCENES)) {
+    for(const sceneId of known) {
         const g=game(sceneId,'empty'),scene=R.scenario(g.match.config,1,42);
         const ball=R.simulate(scene,65,85,.4,[]);
         Object.assign(g,{status:'flight',shot:{angle:65,power:85,at:g.originAt+400,timeout:false},outcome:{result:ball.result,duration:ball.age}});
@@ -61,6 +64,9 @@ try {
         const old=run(before,g,[60000]),next=run(after,g,[60000]);
         assert.equal(next.physicsCalls,old.physicsCalls,'Flight and aftermath keep every collision step');
     }
+    const chase=game('truck','empty');chase.world.truck=R.createTruck();
+    const idle=run(after,chase,[60000]);rows.push({scene:'truck',kind:'empty',after:{ms:idle.ms,cleaningCalls:idle.cleaningCalls,physicsCalls:idle.physicsCalls}});
+    assert(idle.cache.world.tick===3600&&idle.cleaningCalls<10&&idle.physicsCalls===0,'A minute of the truck driving by costs no replayed steps');
     fs.writeFileSync(output,JSON.stringify({reference:'7f094e8',environment:'Node.js, same-process VM policies; timings are diagnostic, not phone power',comparisons,rows},null,2)+'\n');
     console.log('PASS:',comparisons,'reference comparisons across all five scenes, empty/resting/full/moving bodies and exact cleaning boundaries');
     console.log('Office idle catch-up:',JSON.stringify(rows.find(row=>row.scene==='office'&&row.kind==='empty')));

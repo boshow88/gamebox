@@ -9,7 +9,7 @@ fixtures.transformSource = (file, body) => file.endsWith(require('node:path').jo
 fixtures.runner = `<!doctype html><meta charset="utf-8"><pre id="result">RUNNING</pre><script>
 (async()=>{
  const key='arcadeGames:scores:trash-toss',best={},expected={};let score=10;
- for(const scene of ['living','office','park','construction','arena'])for(const difficulty of ['easy','normal','hard']){
+ for(const scene of ['living','office','park','construction','arena','truck'])for(const difficulty of ['easy','normal','hard']){
   const modeKey='cpu-'+scene+'-'+difficulty;best[modeKey]=score;expected[modeKey]=score++;
  }
  // Older data is ignored by the list; on a store already past every migration, loading pages must not change it.
@@ -27,8 +27,8 @@ fixtures.runner = `<!doctype html><meta charset="utf-8"><pre id="result">RUNNING
   const game=[...doc.querySelectorAll('.rec-game')].find(node=>node.querySelector('.rec-game-name').textContent===(lang==='zh'?'丟垃圾':'Trash Toss'));
   if(!game)throw Error('CPU records disappeared');
   const rows=[...game.querySelectorAll('.rec-line')],values=rows.map(row=>Number(row.querySelector('.v').textContent)).sort((a,b)=>a-b);
-  if(rows.length!==15||JSON.stringify(values)!==JSON.stringify(Object.values(expected).sort((a,b)=>a-b)))throw Error('Per-scene/per-difficulty CPU highs were lost or duplicated');
-  if(new Set(rows.map(row=>row.querySelector('.k').textContent)).size!==15)throw Error('Duplicate record labels');
+  if(rows.length!==18||JSON.stringify(values)!==JSON.stringify(Object.values(expected).sort((a,b)=>a-b)))throw Error('Per-scene/per-difficulty CPU highs were lost or duplicated');
+  if(new Set(rows.map(row=>row.querySelector('.k').textContent)).size!==18)throw Error('Duplicate record labels');
   if(game.querySelectorAll('.rec-group').length!==1||game.textContent.includes('舊版規則')||game.textContent.includes('Earlier rules')||game.textContent.includes('v8'))throw Error('Retired groups or version labels remain');
   rowsChecked+=rows.length;doc.querySelector('.modal-card .drawer-close').click();
  }

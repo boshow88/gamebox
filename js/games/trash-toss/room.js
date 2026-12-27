@@ -11,7 +11,12 @@
     const tickAt = (game, now) => Math.max(game.world.tick, Math.floor((now - game.originAt) * .06 + 1e-7));
     function environment(game, world) {
         const scene = R.scenario(game.match.config, game.match.round, game.match.seed);
-        scene.cleaning = world.cleaning; return scene;
+        return attach(scene, world);
+    }
+    // The scene reads the parts of the field that change between throws from the world it belongs to.
+    function attach(scene, world) {
+        scene.cleaning = world.cleaning; if (world.truck) scene.truck = world.truck;
+        return scene;
     }
     function step(scene, world, ball) {
         world.tick++;
@@ -54,9 +59,11 @@
         }
         return true;
     }
-    function accept(game, angle, power, now, timeout) {
+    // releasedAt: when the player let go, by the shared clock; now: when the room accepts it.
+    function accept(game, angle, power, now, timeout, releasedAt = now) {
         const start = advance(game, clone(game.world), tickAt(game, now));
         const launchTick = timeout ? start.tick : Math.max(start.tick, Math.ceil((now + LAUNCH_LEAD_MS - game.originAt) * .06));
+        if (start.truck && !timeout) R.truckWait(start.truck, start.tick / 60, launchTick / 60, launchTick / 60 - (releasedAt - game.originAt) / 1000);
         const world = advance(game, clone(start), launchTick), scene = environment(game, world);
         const ball = timeout ? null : R.launch(scene, angle, power, world.tick / 60);
         // The accepted flight, one point per tick, so other devices play back exactly this path
@@ -69,6 +76,7 @@
             if (hitAt < 0 && ball.hits.length) hitAt = path.length - 1;
         }
         const result = timeout ? { kind: 'timeout', points: 0 } : ball.result;
+        R.truckHit(world.truck, result, world.tick / 60);
         const position = ball ? { x: ball.x, y: ball.y } : null;
         if (ball && !ball.removed) world.debris.push(ball);
         world.debris = world.debris.slice(-R.WORLD.debrisLimit);
@@ -76,12 +84,16 @@
         const duration = (world.tick - launchTick) / 60;
         return clone(Object.assign({}, game, { status: 'flight', seq: game.seq + 1, world: start,
             shot: { angle, power, at: game.originAt + launchTick / 60 * 1000, timeout: !!timeout },
-            outcome: { match, world, result, position, duration, path: timeout ? null : path, hitAt }, readyAt: game.originAt + (world.tick / 60 + R.WORLD.resultSeconds) * 1000 }));
+            outcome: { match, world, result, position, duration, path: timeout ? null : path, hitAt }, readyAt: game.originAt + (world.tick / 60 + R.resultHold(result)) * 1000 }));
     }
     // Keep the world moving during the shared launch lead, then replay identical fixed steps.
     function project(game, now, cache) {
         if (!cache || cache.matchId !== game.matchId || cache.seq !== game.seq) {
-            const world = clone(game.world), scene = environment(game, world);
+            const world = clone(game.world), { wait } = world.truck || {};
+            // This device hears of the throw later than the room took it. Its street gives way from then on, not from
+            // the middle: only the way there looks different, at the launch every device shows the same again.
+            if (wait) wait.from = Math.max(wait.from, Math.min(tickAt(game, now) / 60, wait.to));
+            const scene = environment(game, world);
             cache = { matchId: game.matchId, seq: game.seq, world, scene, trail: [], feedback: [], ball: null, result: null, launched: false };
         }
         const flight = game.status === 'flight' && !game.shot.timeout;
@@ -114,8 +126,9 @@
                 if (ball.result) {
                     cache.result = clone(game.outcome.result);
                     // At impact the field is the accepted outcome, whatever this device computed.
-                    if (recorded) cache.world = clone(game.outcome.world);
+                    if (recorded) { cache.world = clone(game.outcome.world); attach(cache.scene, cache.world); }
                     else {
+                        R.truckHit(cache.world.truck, ball.result, cache.world.tick / 60);
                         if (!ball.removed) cache.world.debris.push(ball);
                         cache.world.debris = cache.world.debris.slice(-R.WORLD.debrisLimit);
                     }
@@ -150,7 +163,7 @@
                 const at = now();
                 return { status: 'playing', game: { match, seats, names: seats.map(uid => data.players[uid].name || 'P' + (seats.indexOf(uid) + 1)),
                     status: 'aim', round: 1, active: 0, seq: 0, originAt: at, turnStartedAt: at,
-                    last: [null, null], world: { tick: 0, debris: [], cleaning: R.createCleaning() } } };
+                    last: [null, null], world: Object.assign({ tick: 0, debris: [], cleaning: R.createCleaning() }, R.SCENES[match.config.scene].truck ? { truck: R.createTruck(match.seed) } : null) } };
             },
         });
         const session = service.session({
@@ -195,7 +208,7 @@
             return guarded(game, (data, uid) => {
                 const g = data.game;
                 if (g.seats[g.active] !== uid || at >= g.turnStartedAt + R.WORLD.turnSeconds * 1000) return null;
-                return { game: accept(g, angle, power, now(), false) };
+                return { game: accept(g, angle, power, now(), false, at) };
             });
         }
         async function poll() {

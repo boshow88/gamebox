@@ -63,6 +63,16 @@
         wrench: Object.freeze({ grams: 350, wind: 'heavy', radius: 14 }),
         helmet: Object.freeze({ grams: 320, wind: 'normal', radius: 16 }),
         brick: Object.freeze({ grams: 1800, wind: 'heavy', radius: 17 }),
+        trashbag: Object.freeze({ grams: 2600, wind: 'normal', radius: 16 }),
+        citybag: Object.freeze({ grams: 1500, wind: 'normal', radius: 14 }),
+        redbag: Object.freeze({ grams: 220, wind: 'light', radius: 12 }),
+        wovenbag: Object.freeze({ grams: 900, wind: 'normal', radius: 15 }),
+        clearbag: Object.freeze({ grams: 260, wind: 'light', radius: 16 }),
+        scrapbag: Object.freeze({ grams: 3200, wind: 'heavy', radius: 13 }),
+        ricecooker: Object.freeze({ grams: 2300, wind: 'heavy', radius: 14 }),
+        fan: Object.freeze({ grams: 1900, wind: 'normal', radius: 15 }),
+        pomelo: Object.freeze({ grams: 300, wind: 'normal', radius: 12 }),
+        breakfast: Object.freeze({ grams: 40, wind: 'light', radius: 11 }),
     });
     // Wind sensitivity per class: light objects take the full push, heavy ones barely notice it.
     const WIND_CLASSES = Object.freeze({ light: 1, normal: .5, heavy: .15 });
@@ -177,7 +187,196 @@
                     y: 0, width: 64, height: 50 },
             ]),
             items: Object.freeze(['screwdriver', 'screw', 'wrench', 'bento', 'notice', 'bolt', 'offcut', 'tape', 'helmet', 'brick']) }),
+        // The chase (see TRUCK and ROAD): one moving hopper, oncoming loads instead of passers-by, no cleaner, and weather mild enough that
+        // reading the truck stays the point. openers: a knotted rubbish bag always comes first.
+        truck: Object.freeze({ width: 1440, viewWidth: 960, phoneWidth: 720, launchScale: 1, launchY: 102, outdoor: true, windScale: .15, thrower: 'chaser', truck: true, events: false,
+            weathers: Object.freeze(['calm', 'breeze', 'calm', 'drizzle', 'breeze', 'rain', 'drizzle', 'breeze']),
+            bins: Object.freeze([
+                { id: 'hopper', x: 500, y: 46, width: 120, height: 36, points: 10, metal: true },
+            ]),
+            actors: Object.freeze([]),
+            openers: Object.freeze(['trashbag', 'citybag', 'wovenbag', 'redbag']),
+            items: Object.freeze(['trashbag', 'citybag', 'redbag', 'wovenbag', 'clearbag', 'scrapbag', 'ricecooker', 'fan', 'pomelo', 'breakfast']) }),
     });
+    // 等等我啦！The thrower runs after a garbage truck, and everything is measured from the runner: the runner stays
+    // at launchX, the road slides back at `run`, and the truck drifts nearer while it is stopped and away while it
+    // drives. The run never changes speed, so a throw flies exactly as it does on every other map.
+    // One cycle is stop → pullAway → cruise → brake (seconds). stops: where the hopper is each time it comes to a stop,
+    // one after the other; in between it drives as fast as it takes to be at the next one on time.
+    // shell: the truck's solid parts, relative to the hopper's centre. The hopper itself is the scene's only bin.
+    // mouth: the opening runs from the sill's outer tip up to this front edge of the roof. What passes through it is in.
+    const TRUCK = Object.freeze({
+        run: 155, stops: Object.freeze([660, 573, 700, 530, 760, 600, 520, 740]), stop: 1, pullAway: 1.4, cruise: 2.7, brake: .9, opening: 5.3,
+        shell: Object.freeze([
+            { id: 'body', x: 136, y: 40, width: 152, height: 160 },
+            { id: 'cab', x: 254, y: 36, width: 76, height: 128 },
+        ]), axles: Object.freeze([92, 250]), roofSlide: 420, spring: .85,
+        mouth: Object.freeze({ x: 60, y: 200, slack: .05 }),
+        // What a throw into the hopper is worth: its power, and for the top grade a flat smash. A standing truck takes the
+        // whole blow; one driving away rolls with it, so at full speed it takes `chase` more power to shift it.
+        points: Object.freeze([10, 15, 30]), strong: 70, mighty: 90, chase: 7,
+        swallow: .55,
+        // The knock-out, in seconds after the trash is in: shot forward at `lift`, wheels down at `down`, skidded to a
+        // standstill at `stop`, somewhere from `least` to `most` along the field. How far is up to the blow: `push`,
+        // `harder` for each point of power over `mighty`, and `rolling` of the speed it already had. There it waits,
+        // stunned, until the runner has caught up. metre: field units to the metre, for the distance players read.
+        blast: Object.freeze({ lift: .07, down: .5, stop: 1.05, push: 250, harder: 8, rolling: .3, least: 640, most: 1100, metre: 8 }),
+        hold: Object.freeze({ 1: .9, 2: 1.2, 3: 2.6, load: 1.7, shell: .85 }),
+    });
+    const CYCLE = (() => {
+        // drive: a whole cycle's driving, as seconds at top speed. top: its top speed when two stops are equally far away.
+        const t = TRUCK, period = t.stop + t.pullAway + t.cruise + t.brake, drive = t.cruise + (t.pullAway + t.brake) / 2;
+        return Object.freeze({ period, drive, top: t.run * period / drive });
+    })();
+    function stopAt(n) { const { stops } = TRUCK; return stops[(n % stops.length + stops.length) % stops.length]; }
+    // The truck's place in its cycle: x is the hopper's centre and v its speed, both seen by the runner;
+    // speed and accel are over the road, which is what the wheels, brake lights and suspension show.
+    function cycleAt(clock, out) {
+        const t = TRUCK, n = Math.floor(clock / CYCLE.period), u = clock - n * CYCLE.period, from = stopAt(n);
+        const top = (t.run * CYCLE.period + stopAt(n + 1) - from) / CYCLE.drive;
+        let ground = 0, speed = 0, accel = 0, w = u - t.stop;
+        if (w >= 0) {
+            const up = Math.min(w, t.pullAway); accel = w < t.pullAway ? top / t.pullAway : 0;
+            speed = top * up / t.pullAway; ground = speed * up / 2;
+            if ((w -= t.pullAway) > 0) ground += top * Math.min(w, t.cruise);
+            if ((w -= t.cruise) > 0) { accel = -top / t.brake; speed = top * (1 - w / t.brake); ground += (top + speed) / 2 * w; }
+        }
+        out.x = from + ground - t.run * u; out.v = speed - t.run; out.speed = speed; out.accel = accel; out.cycle = u; out.air = 0;
+        return out;
+    }
+    // The other side of the road: a little blue pickup comes the other way every few seconds, piled up with something.
+    // Trash that hits it bursts the load, and so does the garbage truck when it is knocked down the road into it; either
+    // way the load pays its number, double when the truck does it. It drives in the far lane, so it passes behind the truck and only the part of the
+    // road on either side of the truck is where it can be hit. Tall loads stand in the way of a flat throw.
+    // enter/exit: where it comes and goes; speed: towards the runner; gap and drift: seconds between one and the next.
+    const ROAD = Object.freeze({
+        speed: 330, gap: 4.8, drift: Object.freeze([0, .7, -.5, .9, -.8, .3, -.2, .6]), enter: 1600, exit: -140,
+        front: -98, bed: -40, back: 98, low: 18, cab: 112,
+        loads: Object.freeze({
+            boxes: Object.freeze({ points: 10, height: 186 }), melons: Object.freeze({ points: 10, height: 118 }), fireworks: Object.freeze({ points: 20, height: 160 }),
+        }),
+        order: Object.freeze(['boxes', 'boxes', 'melons', 'fireworks', 'boxes', 'melons', 'fireworks']),
+    });
+    // The truck's timetable never changes but for a knock-out, which throws it out ahead of its cycle and starts that over
+    // once the runner is back. So the state is two clock shifts (truck and oncoming lane), the knock-out in progress and
+    // the last loads burst; everything's place stays a pure function of state and time for physics, CPU, drawing and
+    // online replay alike. seed: where in its round of stops and loads a match begins.
+    function createTruck(seed = 0) {
+        return { shift: TRUCK.opening + CYCLE.period * (seed % TRUCK.stops.length), road: seed % 26880 / 100 };   // hundredths of the lane's whole pattern
+    }
+    // Online, a throw leaves the hand a moment after it was let go, so that both devices can show it (room.js). On a
+    // field where the target drives on, that would turn a well-timed release into a miss. So the truck and the traffic
+    // ease off for that long while the trash is on its way: they are where they would have been had the throw left at
+    // once. A flat smash meets the nearest load almost at once, so it is made up by the launch, at an even rate: everything
+    // stands nearly still for that moment instead of slipping back.
+    // from: when the wait starts; launch: when the trash leaves; by: how long after the release that is (seconds).
+    function truckWait(state, from, launch, by) {
+        by = clamp(by, 0, .7); state.shift -= by; if (state.road != null) state.road -= by;
+        if (state.blast && from < state.blast.at + state.blast.back) state.blast = { ...state.blast, at: state.blast.at + by };   // thrown while it still stands stunned
+        state.wait = { from, to: launch, by };
+    }
+    // How far ahead of its new timetable everything still is while it eases off.
+    function slack(state, time) {
+        const { wait } = state; if (!wait || time >= wait.to) return 0;
+        return wait.by * (1 - clamp((time - wait.from) / (wait.to - wait.from), 0, 1));
+    }
+    // How long ago the truck was knocked out, Infinity if it never was.
+    function blastAge(state, time) { return state.blast ? time + slack(state, time) - state.blast.at : Infinity; }
+    function truckAt(scene, time, out = {}) {
+        // The physics lab parks the truck.
+        if (scene.qa || !scene.truck) { out.x = scene.bins[0].x; out.v = out.speed = out.accel = out.cycle = out.air = 0; return out; }
+        const state = scene.truck, { blast, wait } = state, t = TRUCK.blast, age = blastAge(state, time);
+        if (!blast || age >= blast.back) {
+            cycleAt(time + state.shift + slack(state, time), out);
+            if (wait && time > wait.from && time < wait.to) out.v *= 1 - wait.by / (wait.to - wait.from);
+            return out;
+        }
+        out.x = blast.x + blast.v * Math.min(age, t.lift); out.v = blast.v; out.speed = blast.v + TRUCK.run; out.accel = out.cycle = out.air = 0;
+        if (age < t.lift) return out;
+        // Over the road it leaves at once and slows evenly to a stop; the runner's own speed does the rest.
+        const span = t.stop - t.lift, gone = age - t.lift, u = Math.min(1, gone / span), push = blast.far - out.x + TRUCK.run * span;
+        out.x += push * u * (2 - u) - TRUCK.run * gone; out.speed = 2 * push * (1 - u) / span; out.v = out.speed - TRUCK.run;
+        out.accel = -1; out.air = age < t.down ? gone / (t.down - t.lift) : 0;
+        return out;
+    }
+    // The oncoming pickups on the field at this moment, to visit(pickup): x is its middle, burst how it lost its load
+    // ({ at, by }) if it has. The object is reused; copy what has to last.
+    const pickup = {};
+    function eachPickup(scene, time, visit) {
+        const state = scene.truck; if (scene.qa || scene.freeFlight || !state || state.road == null) return;
+        const clock = time + state.road + slack(state, time), latest = Math.floor(clock / ROAD.gap) + 1;
+        for (let pass = latest; pass > latest - 3; pass--) {
+            const turn = (n, list) => list[(n % list.length + list.length) % list.length];
+            const x = ROAD.enter - ROAD.speed * (clock - pass * ROAD.gap - turn(pass, ROAD.drift));
+            if (x > ROAD.enter || x < ROAD.exit) continue;
+            const load = turn(pass, ROAD.order), burst = state.bursts && state.bursts.find(b => b.pass === pass);
+            pickup.pass = pass; pickup.x = x; pickup.load = load; pickup.points = ROAD.loads[load].points; pickup.height = ROAD.loads[load].height;
+            pickup.burst = burst && time >= burst.at ? burst : null; visit(pickup);
+        }
+    }
+    // Is it out in the open, clear of the truck and still ahead of the runner?
+    function exposed(p, truck) { return p.x + ROAD.front > WORLD.launchX + 30 && (p.x < truck.x - 60 || p.x + ROAD.front > truck.x + TRUCK.shell[1].x + TRUCK.shell[1].width / 2); }
+    // The load this trash is touching, if any.
+    function loadHit(scene, ball, truck) {
+        let hit = null;
+        eachPickup(scene, ball.time, p => {
+            if (hit || p.burst || ball.y < ROAD.low || Math.abs(ball.x - p.x) > ROAD.back + ball.radius || !exposed(p, truck)) return;
+            const touches = (left, right, top) => { const dx = ball.x - clamp(ball.x, p.x + left, p.x + right), dy = ball.y - clamp(ball.y, ROAD.low, top); return dx * dx + dy * dy < ball.radius * ball.radius; };
+            if (touches(ROAD.front, ROAD.bed, ROAD.cab) || touches(ROAD.bed, ROAD.back, p.height)) hit = { pass: p.pass, load: p.load, points: p.points };
+        });
+        return hit;
+    }
+    // Is something tall standing between the runner and the hopper?
+    function blocked(scene, time) {
+        const truck = truckAt(scene, time, {}); let tall = false;
+        eachPickup(scene, time, p => { if (!p.burst && p.height > 150 && p.x < truck.x - 60 && exposed(p, truck)) tall = true; });
+        return tall;
+    }
+    // How hard this blow shoves a truck doing `speed`.
+    function shove(power, speed) { const t = TRUCK.blast; return Math.round(t.push + t.harder * (power - TRUCK.mighty) + t.rolling * speed); }
+    function knock(state, time, push) {
+        const t = TRUCK.blast, at = truckAt({ truck: state }, time, {}), far = clamp(at.x + push, t.least, t.most);
+        // It picks up its round again at the next stop that is a short run back from there.
+        let n = Math.floor((time + state.shift) / CYCLE.period) + 1;
+        for (let tries = 0; tries < TRUCK.stops.length && (stopAt(n) > far - 100 || stopAt(n) < far - 340); tries++) n++;
+        const back = t.stop + (far - stopAt(n)) / TRUCK.run;
+        state.blast = { at: time, x: at.x, v: at.v, far, back }; state.shift = n * CYCLE.period - time - back;
+    }
+    // Knocked down the road at this moment, does the truck plough into an oncoming load? Then which, and how soon.
+    function bowl(scene, time, push) {
+        const state = Object.assign({}, scene.truck), trial = Object.assign({}, scene, { truck: state }), nose = TRUCK.shell[1].x + TRUCK.shell[1].width / 2, ahead = [];
+        const from = truckAt(trial, time, {}).x + nose; eachPickup(trial, time, p => { if (!p.burst && p.x + ROAD.front > from) ahead.push(p.pass); });
+        if (!ahead.length) return null;
+        knock(state, time, push); let hit = null;
+        for (let after = TRUCK.blast.lift; after <= TRUCK.blast.stop && !hit; after += 1 / 60) {
+            const front = truckAt(trial, time + after, {}).x + nose;
+            eachPickup(trial, time + after, p => { if (ahead.includes(p.pass) && p.x + ROAD.front <= front) hit = { pass: p.pass, load: p.load, points: p.points * 2, after }; });
+        }
+        return hit;
+    }
+    function truckHit(state, result, time) {
+        if (!state || !result) return;
+        const burst = (pass, at, by) => { state.bursts = [...(state.bursts || []), { pass, at, by }].slice(-3); };
+        if (result.kind === 'load') burst(result.pass, time, 'bag');
+        if (result.grade !== 3) return;
+        knock(state, time, result.push || shove(TRUCK.mighty, 0));
+        if (result.chain) burst(result.chain.pass, time + result.chain.after, 'truck');
+    }
+    // The power that knocks the truck out right now, and what a throw let go now is good for (for the bar and the truck).
+    function smashPower(truck) { return TRUCK.mighty + TRUCK.chase * clamp(truck.speed / CYCLE.top, 0, 1); }
+    function promise(scene, time, angle, power) {
+        const full = Math.round(power);
+        return full < TRUCK.strong ? 1 : angle <= 45 && full >= smashPower(truckAt(scene, time + .35, {})) ? 3 : 2;
+    }
+    // The points behind that promise: a knock-out that would take an oncoming load along is worth that load more.
+    function prize(scene, time, angle, power) {
+        const grade = promise(scene, time, angle, power), chain = grade === 3 && !scene.qa ? bowl(scene, time + .35, shove(Math.round(power), truckAt(scene, time + .35, {}).speed)) : null;
+        return TRUCK.points[grade - 1] + (chain ? chain.points : 0);
+    }
+    // The bins as they stand at this moment: only the truck's hopper moves.
+    function binsAt(scene, time) { return scene.truck ? [Object.assign({}, scene.bins[0], { x: truckAt(scene, time).x })] : scene.bins; }
+    // How long a result stays on screen before the next turn. Shared, so both online players see a whole knock-out.
+    function resultHold(result) { return result && (TRUCK.hold[result.grade] || TRUCK.hold[result.kind] || TRUCK.hold[result.reason]) || WORLD.resultSeconds; }
     function fieldWidth(scene) { return scene.width || SCENES[scene.scene].width; }
     // Where a flight may go before it counts as gone: the field, or the whole desktop view when the field is
     // narrower (the living room's 720 units sit in a 960-unit view, so its back wall area must keep trash visible).
@@ -215,8 +414,9 @@
         const c = config(settings), rng = random((seed + round * 7919) >>> 0);
         const layout = SCENES[c.scene], order = layout.items.slice(), orderRng = random(seed ^ 0x71ab);
         for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(orderRng() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+        if (layout.openers) { const first = order.findIndex(id => layout.openers.includes(id)); [order[0], order[first]] = [order[first], order[0]]; }
         const item = c.mode === 'practice' && c.item !== 'mixed' ? c.item : order[(round - 1) % order.length];
-        const weatherOrder = layout.outdoor ? ['calm', 'breeze', 'strong', 'drizzle', 'rain', 'storm', 'rain', 'drizzle'] : ['calm', 'breeze'];
+        const weatherOrder = layout.weathers ? layout.weathers : layout.outdoor ? ['calm', 'breeze', 'strong', 'drizzle', 'rain', 'storm', 'rain', 'drizzle'] : ['calm', 'breeze'];
         const weather = weatherOrder[(round - 1 + (seed >>> 0) % weatherOrder.length) % weatherOrder.length];
         const strength = WEATHER[weather].wind * layout.windScale;
         // Reserve the former weight draw so seeded wind keeps its existing values.
@@ -225,9 +425,10 @@
             rain: WEATHER[weather].rain, wind: Math.round((rng() < .5 ? -1 : 1) * strength * (.75 + rng() * .25)),
             phase: random(seed ^ 0x182f)() * Math.PI * 2,
             bins: layout.bins.map(bin => Object.assign({}, bin)), event: null };
+        if (layout.truck) out.truck = createTruck();
         // The opening round never has a rare event, so a first throw is never a hurricane or tornado.
         // Later rounds keep their own seeded roll unchanged.
-        const roll = round > 1 ? random(((seed ^ 0x7e57ab1e) + round * 104729) >>> 0)() : 1;
+        const roll = round > 1 && layout.events !== false ? random(((seed ^ 0x7e57ab1e) + round * 104729) >>> 0)() : 1;
         if (roll < EVENTS.chance) Object.assign(out, { event: 'hurricane', weather: 'hurricane', wind: EVENTS.hurricaneWind, rain: layout.outdoor ? EVENTS.hurricaneRain : 0 });
         else if (roll < EVENTS.chance * 2) out.event = 'tornado';
         return out;
@@ -325,9 +526,12 @@
     function launch(scene, angle, power, releaseAt) {
         const item = properties(scene), radians = clamp(angle, 15, 80) * Math.PI / 180;
         const speed = (100 + clamp(power, 0, 100) * 4.8) * item.speed * 1.64 * (scene.launchScale || SCENES[scene.scene].launchScale);
-        return { x: WORLD.launchX, y: scene.launchY || SCENES[scene.scene].launchY, vx: Math.cos(radians) * speed, vy: Math.sin(radians) * speed,
+        const ball = { x: WORLD.launchX, y: scene.launchY || SCENES[scene.scene].launchY, vx: Math.cos(radians) * speed, vy: Math.sin(radians) * speed,
             time: releaseAt || 0, age: 0, rotation: 0, radius: item.radius, item: scene.item, grams: item.grams,
             rim: false, blocked: false, quiet: 0, supported: false, supportAt: -1e9, hits: [], entries: {}, resting: false, result: null, crossing: null };
+        // The truck scores by how hard the throw was; shell: touched the truck's bodywork; offset: from the mouth's centre.
+        if (scene.truck) Object.assign(ball, { power: clamp(power, 0, 100), shell: false, offset: null, slide: 0 });
+        return ball;
     }
     function acceleration(scene, ball) {
         const item = itemProperties(ball.item);
@@ -384,7 +588,93 @@
         binEdge.x = x; binEdge.y = y; binEdge.width = width; binEdge.height = height; binEdge.support = support;
         return binEdge;
     }
+    // The truck's bodywork, bounced off in the truck's own frame: a truck driving away gives, one closing in bats.
+    function hitTruck(scene, ball, truck, dt) {
+        // On the runner's side of the roof's edge and above the sill there is nothing to hit, only the way in.
+        const bin = scene.bins[0], m = TRUCK.mouth, rim = bin.y + bin.height, spare = m.slack * (m.y - rim);
+        const open = ball.y > rim - spare && ball.x < truck.x + m.x;
+        ball.vx -= truck.v;
+        if (!open) wall(ball, edge(truck.x - bin.width / 2 + 3, bin.y, 6, bin.height, false));
+        wall(ball, edge(truck.x, bin.y, bin.width, WORLD.binFloor, true), .2, false);
+        for (const part of TRUCK.shell) {
+            if (open && part.id === 'body') continue;
+            const above = ball.y > part.y + part.height;
+            if (!wall(ball, edge(truck.x + part.x, part.y, part.width, part.height, true), above ? .35 : TRUCK.spring, false)) continue;
+            ball.shell = true;
+            // Nothing stays on a roof: it skids off over the cab.
+            if (above) ball.vx += TRUCK.roofSlide * dt;
+        }
+        ball.vx += truck.v;
+    }
+    // Did it pass through the opening in this step? Both points are seen from the truck, y above the road.
+    function entersMouth(bin, fromX, fromY, toX, toY) {
+        const m = TRUCK.mouth, left = -bin.width / 2, low = bin.y + bin.height, dx = m.x - left, dy = m.y - low;
+        const from = dx * (fromY - low) - dy * (fromX - left), to = dx * (toY - low) - dy * (toX - left);
+        if (from < 0 || to >= 0) return false;
+        const along = (fromX + (toX - fromX) * from / (from - to) - left) / dx;
+        return along >= -m.slack && along <= 1 + m.slack;
+    }
+    // sideways: its speed as the truck sees it. Flat and hard enough it shoves the truck away; from above it only rocks it.
+    function basketGrade(ball, sideways, truck) {
+        const power = Math.round(ball.power), flat = Math.abs(sideways) >= -ball.vy;
+        const grade = power < TRUCK.strong ? 1 : flat && !ball.shell && power >= smashPower(truck) ? 3 : 2;
+        return { grade, almost: power < TRUCK.mighty || grade === 3 ? null : !flat ? 'lob' : ball.shell ? 'bounced' : 'moving' };
+    }
+    const place = {};
+    // One step of the chase. Same air, same gravity; the hopper, the bodywork and the road are what move.
+    function tickTruck(scene, ball, dt, aftermath) {
+        const bin = scene.bins[0], road = scene.qa ? 0 : TRUCK.run, rim = bin.y + bin.height;
+        ball.time += dt; ball.age += dt;
+        const truck = truckAt(scene, ball.time, place);
+        if (aftermath && ball.result && ball.result.kind === 'basket') {
+            // Swallowed: it keeps its speed, knocks about inside, settles at the sill and is gone once the blade has passed.
+            const side = bin.width / 2 - ball.radius;
+            ball.vy -= WORLD.gravity * dt; ball.y = Math.max(rim - 6, ball.y + ball.vy * dt);
+            ball.offset += ball.slide * dt; ball.slide *= Math.exp(-dt * 4);
+            if (Math.abs(ball.offset) > side) ball.slide = -Math.sign(ball.offset) * Math.max(60, Math.abs(ball.slide) * .25);
+            ball.x = truck.x + ball.offset;
+            if (ball.time - ball.caughtAt >= TRUCK.swallow) ball.removed = true;
+            return;
+        }
+        const force = acceleration(scene, ball), fromX = ball.x - truck.x + truck.v * dt, fromY = ball.y;
+        ball.vx += force.x * dt; ball.vy += force.y * dt;
+        ball.x += ball.vx * dt; ball.y += ball.vy * dt;
+        ball.rotation += ball.vx * dt / 40;
+        if (!scene.freeFlight) {
+            const offset = ball.x - truck.x, load = !aftermath && !ball.result && loadHit(scene, ball, truck);
+            if (load) {
+                // The load goes up; the bag that did it drops back into the road.
+                ball.result = Object.assign({ kind: 'load', penalty: 0, flung: false }, load); ball.crossing = ball.x; ball.vx = -160; ball.vy = 170; return;
+            }
+            if (!aftermath && !ball.result && entersMouth(bin, fromX, fromY, offset, ball.y)) {
+                const { grade, almost } = basketGrade(ball, ball.vx - truck.v, truck), push = grade === 3 ? shove(Math.round(ball.power), truck.speed) : 0;
+                const chain = push && !scene.qa ? bowl(scene, ball.time, push) : null, points = TRUCK.points[grade - 1] + (chain ? chain.points : 0);
+                ball.crossing = ball.x; ball.offset = offset; ball.slide = ball.vx - truck.v; ball.caughtAt = ball.time;
+                ball.result = { kind: 'basket', bin: bin.id, points, basketPoints: points, penalty: 0, flung: false, grade, almost };
+                if (push) { ball.result.push = push; if (chain) ball.result.chain = chain; }
+                return;
+            }
+            hitTruck(scene, ball, truck, dt);
+        }
+        if (ball.y <= ball.radius) {
+            // The road drags it backwards: litter leaves with the street instead of hanging beside the runner.
+            ball.y = ball.radius;
+            if (ball.vy < 0) { ball.vy = Math.abs(ball.vy) < 45 ? 0 : -ball.vy * .2; ball.vx = (ball.vx + road) * .65 - road; }
+            if (!ball.result) ball.result = truckMiss(ball, truck);
+            if (scene.qa && !ball.vy && Math.abs(ball.vx) < 18) { ball.resting = true; ball.vx = 0; }
+        }
+        if (!scene.freeFlight && (ball.x < -40 || ball.x > playLimit(scene) + 40) || ball.age >= (aftermath ? 14 : scene.freeFlight ? 20 : 7)) {
+            if (!ball.result) ball.result = truckMiss(ball, truck);
+            ball.removed = true;
+        }
+    }
+    // Why it missed: off the bodywork, off the lip, fell behind the truck, or flew past it.
+    function truckMiss(ball, truck) {
+        return { kind: 'miss', points: 0, rim: ball.rim, blocked: false, flung: false,
+            reason: ball.shell ? 'shell' : ball.rim ? 'rim' : ball.x < truck.x ? 'short' : 'long' };
+    }
     function tick(scene, ball, dt, debris, aftermath) {
+        if (scene.truck) { tickTruck(scene, ball, dt, aftermath); return; }
         const previous = { x: ball.x, y: ball.y }, force = acceleration(scene, ball);
         ball.supported = false;
         ball.time += dt; ball.age += dt;
@@ -483,6 +773,7 @@
         return { initial, ball, points, peak, range: ball.x - initial.x, seconds: ball.age, force: acceleration(environment, initial) };
     }
     function binContents(scene, debris) {
+        if (scene.truck) return { [scene.bins[0].id]: { count: 0, fill: 0 } };   // the truck presses its load away
         return Object.fromEntries(scene.bins.map(bin => {
             const inside = debris.filter(b => !b.removed && Math.abs(b.x - bin.x) <= bin.width / 2 - 6 && b.y >= (bin.y || 0) && b.y <= (bin.y || 0) + bin.height);
             return [bin.id, { count: inside.length, fill: Math.min(1, inside.reduce((top, b) => Math.max(top, b.y + b.radius - (bin.y || 0)), 0) / bin.height) }];
@@ -499,7 +790,7 @@
             y: 0, width: CLEANER_SETTINGS.width, height: CLEANER_SETTINGS.height, working: time >= job.arriveAt && time < job.leaveAt, reach: job.height || 0, carrying: time >= job.clearAt });
     }
     function advanceCleaning(scene, state, debris, time) {
-        if (scene.qa) return;
+        if (scene.qa || scene.truck) return;
         const job = state.active;
         if (job) {
             if (!job.cleared && time >= job.clearAt) {
@@ -519,7 +810,43 @@
         const startAt = time + CLEANER_SETTINGS.warningSeconds, arriveAt = startAt + travel, clearAt = arriveAt + CLEANER_SETTINGS.clearSeconds, leaveAt = clearAt + CLEANER_SETTINGS.exitDelaySeconds;
         state.active = { height: full.y || 0, bin: full.id, points: full.points, from, to, travel, startAt, arriveAt, clearAt, leaveAt, endAt: leaveAt + travel, cleared: false };
     }
+    // The CPU chases by the same timetable the player can see: pick a throw, work out where it comes down and
+    // when, and let go so the hopper is there. Skill is how high it dares to aim and how well its hand keeps time.
+    const CHASER = Object.freeze({
+        easy: { grades: [1, 1, 1, 2], angle: 9, power: 12, time: 1.3 },
+        normal: { grades: [1, 2, 2, 3], angle: 4, power: 7, time: .6 },
+        hard: { grades: [2, 3, 3, 3, 3], angle: 1.2, power: 8, time: .6 },
+    });
+    const THROWS = Object.freeze({ 1: { angle: [42, 60, 3], power: [38, 66, 2] }, 2: { angle: [75, 79, 1], power: [71, 86, 2] }, 3: { angle: [15, 18, 1], power: 96 } });
+    // Where and when a throw comes back down to the middle of the hopper's mouth, wherever the truck is.
+    function descent(scene, angle, power) {
+        const flight = Object.assign({}, scene, { freeFlight: true }), ball = launch(flight, angle, power, 0), level = (scene.bins[0].y + scene.bins[0].height + TRUCK.mouth.y) / 2;
+        while (ball.age < 6) { const y = ball.y; advance(flight, ball, 1 / 60); if (ball.vy < 0 && y >= level && ball.y < level) return { x: ball.x, seconds: ball.age }; }
+        return null;
+    }
+    function* truckPlanSteps(scene, difficulty, seed, worldTime) {
+        const rng = random(seed), skill = CHASER[difficulty] || CHASER.normal, grade = skill.grades[Math.floor(rng() * skill.grades.length)], range = THROWS[grade], now = worldTime || 0;
+        let best = null;
+        // The smash: flat, near full power, timed for the moment the truck gives way least.
+        if (grade === 3) for (let angle = range.angle[0]; angle <= range.angle[1]; angle += range.angle[2]) for (let at = 1.5; at < 1.5 + CYCLE.period; at += .1) {
+            const shot = simulate(scene, angle, range.power, now + at), value = (shot.result.grade || 0) * 100 - truckAt(scene, shot.time, place).speed * .3 - at * 3; yield;
+            if (!best || value > best.value) best = { angle, power: range.power, releaseAt: at, value };
+        }
+        else for (let angle = range.angle[0]; angle <= range.angle[1]; angle += range.angle[2]) for (let power = range.power[0]; power <= range.power[1]; power += range.power[2]) {
+            const fall = descent(scene, angle, power); yield;
+            if (!fall) continue;
+            for (let at = 1.5; at < 1.5 + CYCLE.period; at += .1) {
+                const truck = truckAt(scene, now + at + fall.seconds, place), miss = Math.abs(fall.x - truck.x);
+                // Dead centre, then a moment when the truck is not racing past, then the sooner the better.
+                const value = -miss - Math.abs(truck.v) * .06 - at * 3;
+                if (!best || value > best.value) best = { angle, power, releaseAt: at, value };
+            }
+        }
+        const off = size => (rng() * 2 - 1) * size;
+        return { angle: clamp(best.angle + off(skill.angle), 15, 80), power: clamp(best.power + off(skill.power), 1, 100), releaseAt: Math.max(1.4, best.releaseAt + off(skill.time)) };
+    }
     function* cpuPlanSteps(scene, difficulty, seed, worldTime, debris) {
+        if (scene.truck) return yield* truckPlanSteps(scene, difficulty, seed, worldTime);
         const rng = random(seed), target = difficulty === 'easy' ? scene.bins[0] : rng() < .25 ? scene.bins[Math.floor(rng() * scene.bins.length)] : scene.bins.reduce((best, bin) => bin.points > best.points ? bin : best);
         let best = null;
         function evaluate(angle, power, releaseAt) {
@@ -571,5 +898,5 @@
         }
         return next;
     }
-    return { WORLD, ITEMS, WIND_CLASSES, FLIGHT, SCENES, CLEANER_SETTINGS, WEATHER, EVENTS, tornadoAt, fieldWidth, playLimit, createCleaning, advanceCleaning, cleaner, clamp, random, config, chargePower, scenario, properties, obstacles, launch, acceleration, advance, drift, simulate, traceFlight, binContents, cpuPlanSteps, cpuPlan, createMatch, settle };
+    return { WORLD, ITEMS, WIND_CLASSES, FLIGHT, SCENES, TRUCK, CYCLE, ROAD, createTruck, truckWait, truckAt, blastAge, truckHit, eachPickup, blocked, promise, prize, binsAt, resultHold, CLEANER_SETTINGS, WEATHER, EVENTS, tornadoAt, fieldWidth, playLimit, createCleaning, advanceCleaning, cleaner, clamp, random, config, chargePower, scenario, properties, obstacles, launch, acceleration, advance, drift, simulate, traceFlight, binContents, cpuPlanSteps, cpuPlan, createMatch, settle };
 });

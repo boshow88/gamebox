@@ -22,7 +22,7 @@ const window = { TrashTossRules: R, innerWidth: 375, innerHeight: 812, devicePix
         layers.push(layer); return layer;
     } },
 };
-vm.runInNewContext(fs.readFileSync(require.resolve('../../js/games/trash-toss/view.js'), 'utf8'), { window });
+for (const file of ['street', 'view']) vm.runInNewContext(fs.readFileSync(require.resolve('../../js/games/trash-toss/' + file + '.js'), 'utf8'), { window });
 const view = window.TrashTossView.create(canvas);
 assert.equal(view.isPortrait(), true); assert.ok(classes.has('is-portrait'));
 assert.equal(canvas.width, 698); assert.equal(canvas.height, 589);

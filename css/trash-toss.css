@@ -79,6 +79,13 @@ body { --game-color: #92969e; }
 .tt-control-note { color: var(--text-muted); font-size: .72rem; margin-top: 9px; min-height: 18px; }
 .tt-power-meter { position: relative; height: 22px; margin: 7px 0; border-radius: 5px; background: repeating-linear-gradient(90deg, transparent 0, transparent calc(10% - 1px), #ffffff18 calc(10% - 1px), #ffffff18 10%), var(--bg-tertiary); }
 #tt-power-fill { display: block; height: 100%; width: 100%; transform: scaleX(0); transform-origin: left; border-radius: inherit; background: linear-gradient(90deg, #59c6ad, #e9c371); }
+/* The truck map pays by power: the bar shows where 15 and 30 points begin, and lights up inside them. */
+.tt-power-zone { display: none; position: absolute; top: 0; bottom: 0; pointer-events: none; }
+.has-zones .tt-power-zone { display: block; }
+.tt-power-zone.is-strong { left: 70%; width: 20%; border-left: 2px solid #e9a13baa; background: #e9a13b26; }
+.tt-power-zone.is-mighty { left: 90%; width: 10%; border-left: 2px solid #ff7a4d; border-radius: 0 5px 5px 0; background: #ff7a4d40; }
+.tt-power-meter[data-zone="strong"] { box-shadow: 0 0 0 2px #e9a13b; }
+.tt-power-meter[data-zone="mighty"] { box-shadow: 0 0 0 3px #ff7a4d, 0 0 14px #ff7a4d99; }
 #tt-last-mark { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #fff; opacity: .65; }
 .tt-page .game-shell :is(button, button *, input[type="range"], .stage-wrap, .stage-wrap *) {
     -webkit-touch-callout: none;
@@ -88,6 +95,8 @@ body { --game-color: #92969e; }
 .tt-throw { display: flex; flex-direction: column; justify-content: center; gap: 4px; height: 92px; touch-action: none; }
 .tt-throw .icon { width: 22px; height: 22px; }
 .tt-throw small { font-size: .68rem; font-weight: 400; opacity: .8; }
+/* No keyboard, no keyboard hints. */
+@media (hover: none) and (pointer: coarse) { .tt-key-hint { display: none; } }
 .tt-throw.is-charging { background: #e9c371; border-color: #e9c371; color: #173b34; }
 .tt-actions { margin-top: 14px; }
 .tt-rules-summary { color: var(--text-muted); font-size: .76rem; }
@@ -192,6 +201,25 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .tt-field-cleaning { position: absolute; left: 8px; bottom: 6px; max-width: 64%; padding: 3px 6px; color: #365e6c; background: #e9f4e2e8; border-radius: 4px; font-size: .62rem; pointer-events: none; }
 @media (max-width: 360px) {
     .game-topbar { gap: 4px; }
+}
+/* A phone held sideways: the whole field fits the screen's height, with the controls beside it instead of below the fold. */
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 621px) {
+    .game-shell { display: grid; grid-template-columns: min((100dvh - 14px) * 1.575, 100% - 206px) minmax(0, 1fr); grid-template-rows: repeat(6, auto) 1fr; column-gap: 12px; align-items: start; }
+    .game-shell > * { grid-column: 1 / -1; min-width: 0; }
+    .game-shell > .tt-playfield { grid-column: 1; grid-row: 5 / span 3; width: 100%; scroll-margin-top: 6px; }
+    .game-shell > .tt-status-row { grid-column: 2; grid-row: 5; min-height: 40px; flex-wrap: wrap; padding: 0; font-size: .75rem; line-height: 1.35; }
+    .game-shell > .tt-console { grid-column: 2; grid-row: 6; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px; }
+    .game-shell > .tt-actions { grid-column: 2; grid-row: 7; margin-top: 8px; gap: 6px; }
+    .tt-actions .btn { flex: 1 1 0; min-width: 0; padding-inline: 6px; font-size: .75rem; }
+    .tt-actions .spacer, .tt-console .tt-control-note { display: none; }
+    .tt-rules-summary { flex-basis: 100%; font-size: .68rem; }
+    .tt-control-title { margin-bottom: 4px; }
+    .tt-power-meter { height: 18px; margin: 4px 0; }
+    .tt-throw { height: 74px; }
+    .tt-field-info > div { padding: 5px 8px; font-size: .7rem; }
+    .overlay { padding: 10px; }
+    .overlay-card { padding: 14px; }
+    .overlay-badge, .overlay-hint { display: none; }
 }
 
 .tt-field-material small { display: block; font-size: .65rem; font-weight: 400; opacity: .6; line-height: 1.4; }

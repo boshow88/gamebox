@@ -1,5 +1,7 @@
 // Local real-canvas benchmark. Test-only instrumentation; no Firebase or shipping hooks.
 // node tools/trash-toss/performance-check.js [--revision=7f094e8] [--output=/tmp/report.json]
+// --baseline=DIR measures a whole older checkout; --scenes measures aiming and a flight on every map it has.
+// --raster times whole frames including the pixels (reading one back forces them out), which the per-function timings leave out.
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), http = require('node:http');
 const devtoolsPort=require('../helpers/devtools-port.js');
@@ -49,7 +51,7 @@ function instrument(relative, body) {
     window.__ttPerf.setup = function(id, mode) {
         fields.scene.value=id; fields.mode.value=mode==='cpu-flight'?'cpu':'practice'; shell.goIdle();
         if(mode==='cpu-flight') { match=R.createMatch(chosen(),42); match.active=1; match.turn=1; beginTurn(false); }
-        scene=R.scenario(match.config,1,42); scene.cleaning=cleaning; visualRain=scene.rain;
+        scene=R.scenario(match.config,1,42); scene.cleaning=cleaning; if(R.createTruck&&scene.scene==='truck') scene.truck=R.createTruck(); visualRain=scene.rain;
         if(mode==='debris') for(let i=0;i<40;i++) { const b=R.launch(scene,45,30,0); b.x=120+i*(R.fieldWidth(scene)-200)/40; b.y=b.radius; b.resting=true; debris.push(b); }
         if(mode!=='idle') shell.start();
         if(mode==='charge') beginCharge('benchmark');
@@ -110,7 +112,25 @@ function instrument(relative, body) {
         await command('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/games/trash-toss.html'});
         for(let i=0;i<150;i++){if(await evaluate('!!window.__ttPerf?.setup')) break;if(i===149)throw Error('Game did not initialize');await pause(100);}
         const rows=[];
-        const cases = cpuMode ? [['office','cpu-flight'],['construction','cpu-flight']] : args.includes('--motion') ? [['office','flight'],['construction','flight']] :
+        if(args.includes('--raster')) {
+            const raster=await evaluate(`(()=>{
+                const R=TrashTossRules,wrap=document.createElement('div'),canvas=document.createElement('canvas');wrap.style.width='${desktop?962:366}px';wrap.append(canvas);document.body.append(wrap);
+                const V=TrashTossView.create(canvas),c=canvas.getContext('2d'),rows=[];
+                for(const id of Object.keys(R.SCENES))for(const flying of [false,true]){
+                    const scene=R.scenario({scene:id},1,42);scene.wind=12;scene.rain=0;if(R.createTruck&&id==='truck')scene.truck=R.createTruck();
+                    const m={scene,time:3,angle:60,power:50,trail:flying?Array.from({length:90},(_,i)=>({x:96+i*3,y:118+i*4-i*i*.03})):[],ghost:[],debris:[],binContents:R.binContents(scene,[]),players:2,active:0,playerLabels:['P1','P2'],effects:[],feedback:[],reactions:{},qa:false,aiming:!flying,releaseAt:1,
+                        ball:flying?{x:366,y:230,vx:90,vy:-60,age:1.5,rotation:1,item:scene.item,radius:12,hits:[],power:50}:null};
+                    const run=n=>{const t=performance.now();for(let i=0;i<n;i++){m.time+=1/60;V.render(m);c.getImageData(0,0,1,1);}return(performance.now()-t)/n;};
+                    V.follow();run(12);rows.push({scene:id,mode:flying?'flight':'aim',msPerFrame:+Array.from({length:5},()=>run(24)).sort((a,b)=>a-b)[2].toFixed(2)});
+                }
+                return rows;
+            })()`);
+            for(const row of raster)console.log(row.scene,row.mode,row.msPerFrame+' ms/frame');
+            fs.writeFileSync(output,JSON.stringify({baseline:revision||baseline||'working tree',viewport:desktop?'desktop':'phone',dpr,throttle,raster},null,2)+'\n');
+            return;
+        }
+        const scenes = args.includes('--scenes') && await evaluate('Object.keys(TrashTossRules.SCENES)');
+        const cases = scenes ? scenes.flatMap(id => [[id,'aim'],[id,'flight']]) : cpuMode ? [['office','cpu-flight'],['construction','cpu-flight']] : args.includes('--motion') ? [['office','flight'],['construction','flight']] :
             [['office','idle'],['office','aim'],['office','charge'],['office','flight'],['arena','debris'],['construction','debris']];
         for(const [scene,mode] of cases) {
             await evaluate(`__ttPerf.clear(); __ttPerf.setup('${scene}','${mode}')`);

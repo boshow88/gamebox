@@ -9,7 +9,7 @@ fixtures.transformSource = (file, body) => file.endsWith(require('node:path').jo
 fixtures.runner = `<!doctype html><meta charset="utf-8"><pre id="result">RUNNING</pre>
 <script src="/js/games/trash-toss/rules.js"></script><script>
 (async()=>{
- const source=await(await fetch('/js/games/trash-toss/view.js')).text(), R=TrashTossRules;
+ const source=(await Promise.all(['street','view'].map(async name=>(await fetch('/js/games/trash-toss/'+name+'.js')).text()))).join(';'), R=TrashTossRules;
  const make=(cached,code=source)=>{
   const parent=document.createElement('div');parent.style.width='351px';
   const canvas=document.createElement('canvas');parent.append(canvas);document.body.append(parent);
@@ -18,8 +18,9 @@ fixtures.runner = `<!doctype html><meta charset="utf-8"><pre id="result">RUNNING
   new Function('window',code)(root);
   return {root,canvas,view:root.TrashTossView.create(canvas)};
  };
- const cached=make(true), direct=make(false);let checks=0,maxMae=0,maxDifferent=0;
+ const cached=make(true), direct=make(false);let checks=0,maxMae=0,maxDifferent=0,maxSeam=0;
  function compare(model,label){
+  document.getElementById('result').textContent='RUNNING '+label;
   cached.view.render(model);direct.view.render(model);
   const a=cached.canvas.getContext('2d').getImageData(0,0,cached.canvas.width,cached.canvas.height).data;
   const b=direct.canvas.getContext('2d').getImageData(0,0,direct.canvas.width,direct.canvas.height).data;
@@ -43,11 +44,28 @@ fixtures.runner = `<!doctype html><meta charset="utf-8"><pre id="result">RUNNING
   compare(model,id+' panned');
   model.qa=true;compare(model,id+' resized QA');
  }
+ // The street repeats: where one lap meets the next there is no hairline, at phone widths whose laps are not whole pixels.
+ for(const width of [368,338,392,429]){
+  for(const item of [cached,direct]){item.canvas.parentElement.style.width=width+'px';item.view.fit();}
+  const scene=R.scenario({scene:'truck'},1,42);scene.truck=R.createTruck();scene.wind=0;scene.rain=0;
+  const model={scene,time:(1680-250)/R.TRUCK.run,visualRain:0,angle:45,ball:null,trail:[],ghost:[],debris:[],binContents:{},players:1,active:0,playerLabels:['P1'],aiming:true,practice:true,qa:false};
+  const columns=[cached,direct].map(item=>{item.view.follow();item.view.render(model);const k=item.canvas.width/720;return item.canvas.getContext('2d').getImageData(Math.round(250*k)-4,Math.round(225*k),9,Math.round(60*k));});
+  let worst=0;for(let x=0;x<9;x++){let sum=0;for(let y=0;y<columns[0].height;y++)for(let j=0;j<3;j++)sum+=Math.abs(columns[0].data[(y*9+x)*4+j]-columns[1].data[(y*9+x)*4+j]);worst=Math.max(worst,sum/columns[0].height/3);}
+  if(worst>9)throw Error('truck: a hairline where the street repeats at '+width+'px: '+worst.toFixed(1));maxSeam=Math.max(maxSeam,worst);
+ }
  // Sample the actual sprite above and below every rim, including raised arena bins.
  let rimChecks=0;
  for(const renderer of [cached,direct]){
   renderer.canvas.parentElement.style.width='962px';renderer.root.innerWidth=1200;renderer.root.innerHeight=900;renderer.view.fit();
-  for(const id of Object.keys(R.SCENES))for(const bin of R.SCENES[id].bins){
+  {
+   // The truck's hopper is part of the truck: trash shows above its lip and goes behind it.
+   const scene={...R.scenario({scene:'truck'},1,42),wind:0,rain:0},bin=scene.bins[0],top=bin.y+bin.height;scene.truck=R.createTruck();
+   const model={scene,time:2,visualRain:0,angle:45,trail:[],ghost:[],debris:[],binContents:{},players:1,active:0,playerLabels:['P1'],aiming:false,practice:true,qa:false,resultPosition:null};
+   const at=R.truckAt(scene,2).x+44,x=at-R.clamp(at-960*.42,0,R.fieldWidth(scene)-960),scale=renderer.canvas.width/960,shot=ball=>{renderer.view.follow();renderer.view.render({...model,ball});return [8,-1].map(up=>Array.from(renderer.canvas.getContext('2d').getImageData(Math.round(x*scale),Math.round((R.WORLD.floor-top-up)*scale),1,1).data));};
+   const ball=item=>({x:at,y:top+2,vx:0,vy:0,item,radius:16,rotation:0,age:1,power:50,hits:[]}),dark=shot(ball('trashbag')),pale=shot(ball('clearbag')),delta=i=>Math.max(...dark[i].map((v,j)=>Math.abs(v-pale[i][j])));
+   if(delta(0)<12)throw Error('truck: the lip hides trash that is still above it');if(delta(1)>3)throw Error('truck: the lip must stay in front of entering trash');rimChecks++;
+  }
+  for(const id of Object.keys(R.SCENES).filter(id=>!R.SCENES[id].truck))for(const bin of R.SCENES[id].bins){
    const scene={...R.scenario({scene:id},1,42),qa:true,wind:0,rain:0,bins:[]};
    const ball={x:bin.x,y:(bin.y||0)+bin.height,item:'receipt',radius:8,rotation:0};
    const model={scene,time:0,visualRain:0,angle:45,ball,trail:[],ghost:[],debris:[],binContents:{},players:1,active:0,playerLabels:['P1'],aiming:false,practice:true,qa:true};
@@ -149,7 +167,24 @@ fixtures.runner = `<!doctype html><meta charset="utf-8"><pre id="result">RUNNING
    expected=size;
   }
  }
- document.getElementById('result').textContent='PASS: '+checks+' real-canvas comparisons, '+rimChecks+' rim occlusion checks and '+facingChecks+' actor reflection checks across five scenes, all 50 resting item sprites, cache reuse/invalidation, players/poses, panning and QA resize; max pixel MAE='+maxMae.toFixed(3)+', pixels differing >32='+(maxDifferent*100).toFixed(2)+'%; real CPU worker with responsive main thread, charge/flight, retired FPS preference removal, mobile layout and stable frame dimensions across scene switches at phone/desktop widths';
+ // Sideways phones: the field and the throw button are on screen together on every map.
+ for(const [width,height] of [[844,390],[844,340],[667,375]]){
+  frame.style.width=width+'px';frame.style.height=height+'px';await until(()=>w().innerWidth===width&&w().innerHeight===height,'turn frame');
+  for(const scene of Object.keys(R.SCENES)){
+   const select=d().getElementById('tt-scene');select.value=scene;select.dispatchEvent(new (w().Event)('change',{bubbles:true}));d().getElementById('tt-apply').click();
+   d().getElementById('tt-playfield').scrollIntoView({block:'start'});
+   for(const id of ['stage','tt-throw','tt-angle','tt-power-meter']){const box=d().getElementById(id).getBoundingClientRect();if(box.top<-1||box.bottom>height+1||box.right>width+1)throw Error(scene+': #'+id+' is off a '+width+'x'+height+' screen: '+Math.round(box.top)+'–'+Math.round(box.bottom));}
+  }
+ }
+ // A slider or button used with the pointer gives the keyboard back, so Space throws instead of pressing it again.
+ for(const id of ['tt-angle','sound-toggle']){
+  d().getElementById('tt-mode').value='practice';d().getElementById('tt-mode').dispatchEvent(new (w().Event)('input',{bubbles:true}));d().getElementById('tt-apply').click();d().getElementById('overlay-btn').click();
+  const control=d().getElementById(id);control.focus();control.dispatchEvent(new (w().MouseEvent)('click',{detail:1,bubbles:true}));
+  (d().activeElement||d().body).dispatchEvent(new (w().KeyboardEvent)('keydown',{key:' ',code:'Space',bubbles:true,cancelable:true}));
+  await until(()=>w().__ttTestState().phase==='charge','Space does not charge after using #'+id);
+  w().dispatchEvent(new (w().KeyboardEvent)('keyup',{key:' ',code:'Space'}));
+ }
+ document.getElementById('result').textContent='PASS: '+checks+' real-canvas comparisons, '+rimChecks+' rim occlusion checks and '+facingChecks+' actor reflection checks across six scenes, all 60 resting item sprites, cache reuse/invalidation, players/poses, panning and QA resize; max pixel MAE='+maxMae.toFixed(3)+', worst street join='+maxSeam.toFixed(1)+', pixels differing >32='+(maxDifferent*100).toFixed(2)+'%; real CPU worker with responsive main thread, charge/flight, retired FPS preference removal, mobile layout and stable frame dimensions across scene switches at phone/desktop widths, sideways phones showing field and controls together, keyboard throws after pointer clicks';
 })().catch(error=>document.getElementById('result').textContent='FAIL: '+error.stack);
 </script>`;
 require('../birthday-browser-check.js');
