@@ -55,8 +55,8 @@
     // Health is a bar of HP. A knock costs DAMAGE by what did it, bigger things more, a
     // typical one a little under a third of the bar (as if it held three and a half);
     // later bosses hit no harder, they are only harder to dodge.
-    var HP = 100, DAMAGE = { tossed: 20, sparrow: 22, crystal: 22, candy: 22, crow: 25, flock: 25, squadbird: 25, coal: 25, present: 25, feather: 25, gingerling: 25, icicle: 27, wisp: 27, goose: 27, slash: 27, cane: 27, flamering: 27, curtain: 30, gumdrop: 30,
-        owl: 30, block: 30, ironball: 30, snowball: 33, stack: 33, rail: 33, soldier: 33, twister: 33, balloon: 33, roof: 33, dragon: 35, plane: 38, blimp: 40, pillar: 40, rival: 40, jet: 43 };
+    var HP = 100, DAMAGE = { tossed: 20, sparrow: 22, crystal: 22, candy: 22, crow: 25, flock: 25, squadbird: 25, yarn: 25, claw: 25, coal: 25, present: 25, feather: 25, gingerling: 25, icicle: 27, wisp: 27, goose: 27, slash: 27, cane: 27, flamering: 27, curtain: 30, gumdrop: 30,
+        owl: 30, block: 30, ironball: 30, fallentree: 33, yuleCat: 35, snowball: 33, stack: 33, rail: 33, soldier: 33, twister: 33, balloon: 33, roof: 33, dragon: 35, plane: 38, blimp: 40, pillar: 40, rival: 40, jet: 43 };
     function damageOf(kind, thing) { return thing && thing.thrown ? DAMAGE.tossed : DAMAGE[kind] || 30; }
     // Smoke clouds the view for SMOKE_HAZE seconds after the sleigh leaves it.
     var CHIMNEY = 0.55, CHIMNEY_H = 1.4, SMOKE_R = 1.2, SMOKE_HAZE = 1.1;
@@ -116,7 +116,7 @@
             { name: 'dragon', boss: 'dragon', stage: 4, arena: 'lake' }] },
         2: { mood: 'blizzard', route: [
             { name: 'birds', boss: 'birds', stage: 0, over: true, hp: 19 }, { name: 'gingerbread', boss: 'gingerbread', stage: 1, hp: 29 },
-            { name: 'yuleCat', boss: 'bear', stage: 2, over: true, hp: 34, wip: true }, { name: 'mechSoldiers', boss: 'nutcracker', stage: 3, hp: 29, wip: true },
+            { name: 'yuleCat', boss: 'yuleCat', stage: 2, over: true, hp: 34 }, { name: 'mechSoldiers', boss: 'nutcracker', stage: 3, hp: 29, wip: true },
             { name: 'mechBirds', boss: 'rival', stage: 4, hp: 31, wip: true }, { name: 'icebird', boss: 'icebird', stage: 4, arena: 'canyon', first: 26, hp: 26 }] },
         3: { mood: 'aurora', route: [
             { name: 'treant', boss: 'snowman', stage: 0, hp: 22, wip: true }, { name: 'flyingGinger', boss: 'gingerbread', stage: 1, over: true, hp: 34, wip: true },
@@ -632,6 +632,10 @@
         if (run.phase === 'boss' && run.boss) {
             var thrown = run.hazards.length;
             run.bossTime += dt;
+            // One that walks the rooftops (the Yule Cat) learns how high they are under it,
+            // looking a little behind it for the houses coming.
+            var bb = run.boss;
+            if (bb.roofs) { bb.ground = 0; run.buildings.forEach(function (o) { bb.ground = Math.max(bb.ground, heightUnder(o, bb.x - 4, bb.x + 4, bb.z - 7, bb.z + 10)); }); }
             Bosses.step(run.boss, run, dt, events);
             for (var i = thrown; i < run.hazards.length; i++) run.hazards[i].boss = true;
         }
@@ -662,6 +666,20 @@
             else if (h.glide) { h.x += h.vx * dt; h.y += h.vy * dt; }
             else if (h.weave) { h.age += dt; h.x = h.cx + h.wx * Math.sin(h.freq * h.age + h.ph); h.y = h.cy + h.wy * Math.cos(h.freq * h.age + h.ph); }
             if (h.twirl) { h.turn += h.twirl * dt; h.ax = Math.cos(h.turn); h.ay = Math.sin(h.turn); }
+            // A `bounce` (the Yule Cat's yarn balls) glides, and bounces off the floor and
+            // the top of the band it was thrown in (`band`) like a ball off a wall.
+            if (h.bounce) {
+                if (h.y < h.band[0] + h.r && h.vy < 0) { h.y = 2 * (h.band[0] + h.r) - h.y; h.vy = -h.vy; }
+                else if (h.y > h.band[1] - h.r && h.vy > 0) { h.y = 2 * (h.band[1] - h.r) - h.y; h.vy = -h.vy; }
+            }
+            // A `fall` (a tree the Yule Cat pushes over) turns about its foot (`px`, `py`)
+            // from `from` to `to` as it comes, by how near it is: down `done` short of the
+            // sleigh, starting `span` before that.
+            if (h.fall) {
+                var f = h.fall, k = clamp(1 - (h.z - run.z - f.done) / f.span, 0, 1);
+                h.turn = f.from + (f.to - f.from) * k * k * (3 - 2 * k); h.ax = Math.cos(h.turn); h.ay = Math.sin(h.turn);
+                h.x = f.px + h.ax * h.len; h.y = f.py + h.ay * h.len;
+            }
         });
         // A `pop` (the gingerbread man's gumdrops) bursts `pop.at` short of the sleigh into a
         // ring of `pop.n` candies flying out from it as it went on.

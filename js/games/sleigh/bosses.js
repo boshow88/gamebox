@@ -392,7 +392,116 @@
         events.push({ type: 'throw', what: 'vee' });
     }
 
+    // The second night's Yule Cat, a huge black cat bounding along the town's rooftops (a
+    // hop CAT_HOP long and CAT_JUMP high, rising and falling with the roofs under it at
+    // CAT_SETTLE, landing hard enough to knock the pines near it over). In turn, never the same twice running, with calm spells between (CAT_CALM):
+    // a pounce (a warning as it crouches and eyes where the sleigh is, then a leap back
+    // along the route at POUNCE_SPEED in an arc POUNCE_ARC high, straight at where the
+    // sleigh was, its body CAT_HALF either way of CAT_MID above its feet; twice running
+    // once hurt); yarn balls (YARNS, more once hurt), YARN_R across, bouncing off the
+    // floor and top of the band as they roll across it, closing at YARN_CLOSING; a giant
+    // pine pushed over from one side of the band (once hurt, one from each), falling
+    // about its foot as it comes to lie anywhere from TREE_LIE across, TREE_LEN long and
+    // TREE_W thick, so the way past is above its line or beyond its tip; or a swipe of
+    // its claws, CLAW_LINES parallel scratches CLAW_GAP apart at any slant, the middle one
+    // within CLAW_NEAR of the sleigh, closing at CLAW_CLOSING (once hurt, a second swipe
+    // CLAW_AGAIN after it at another slant).
+    var CAT_DIST = 52, CAT_CALM = [1.3, 0.95], CAT_HOP = 1.6, CAT_JUMP = 4.5, CAT_MID = 9, CAT_HALF = [3.8, 4.4], CAT_BODY = [-8, 7], CAT_SETTLE = 5;
+    var POUNCE_SPEED = 60, POUNCE_ARC = 4, POUNCE_WARN = 0.9;
+    var YARNS = [6, 8], YARN_R = 3, YARN_CLOSING = 21, YARN_SPEED = [[7, 12], [11, 16]], YARN_GAP = 3;
+    var TREE_LEN = 17, TREE_W = 1.5, TREE_CLOSING = 16, TREE_LIE = [0.2, 0.9], TREE_DONE = 9;
+    var CLAW_LINES = 4, CLAW_GAP = 3.2, CLAW_W = 0.45, CLAW_LEN = 26, CLAW_NEAR = 2.5, CLAW_CLOSING = 34, CLAW_AGAIN = 0.55, CLAW_SWIPES = [2, 3];
+    function claw(b, run, events) {
+        var a = range(b.rng, 0, Math.PI);
+        if (b.clawSlant !== undefined) { for (var tries = 0; tries < 8 && Math.abs(Math.sin(a - b.clawSlant)) < 0.6; tries++) a = range(b.rng, 0, Math.PI); }
+        b.clawSlant = a;
+        var d = range(b.rng, -CLAW_NEAR, CLAW_NEAR), x = clamp(run.x, -X_MAX, X_MAX), y = clamp(run.y, lo(run), hi(run));
+        for (var i = 0; i < CLAW_LINES; i++) {
+            var off = d + (i - (CLAW_LINES - 1) / 2) * CLAW_GAP;
+            run.hazards.push({ kind: 'claw', shape: 'line', x: x - Math.sin(a) * off, y: y + Math.cos(a) * off, ax: Math.cos(a), ay: Math.sin(a), len: CLAW_LEN, w: CLAW_W,
+                z: b.z - 6 - Math.abs(i - (CLAW_LINES - 1) / 2) * 0.6, vz: run.speed - CLAW_CLOSING, hz: 0.3, aimed: true });
+        }
+        events.push({ type: 'throw', what: 'claw' });
+    }
+    function yarns(b, run, events) {
+        var n = YARNS[b.hp <= b.max / 2 ? 1 : 0];
+        for (var i = 0; i < n; i++) {
+            var vx = (b.rng() < 0.5 ? -1 : 1) * range(b.rng, YARN_SPEED[0][0], YARN_SPEED[0][1]), vy = (b.rng() < 0.5 ? -1 : 1) * range(b.rng, YARN_SPEED[1][0], YARN_SPEED[1][1]);
+            run.hazards.push({ kind: 'yarn', shape: 'sphere', x: range(b.rng, -X_MAX + 4, X_MAX - 4), y: range(b.rng, lo(run) + YARN_R, hi(run) - YARN_R), z: b.z - 6 - i * YARN_GAP, vz: run.speed - YARN_CLOSING, r: YARN_R,
+                glide: true, bounce: true, band: [lo(run), hi(run)], vx: vx, vy: vy, tint: Math.floor(b.rng() * 4), spin: b.rng() * 6 });
+        }
+        events.push({ type: 'throw', what: 'yarn' });
+    }
+    function fallTree(b, run, side, events) {
+        var px = side * (X_MAX + 2), py = lo(run) - 1, lie = range(b.rng, TREE_LIE[0], TREE_LIE[1]), z = b.z - 6, from = Math.PI / 2, to = side < 0 ? lie : Math.PI - lie;
+        run.hazards.push({ kind: 'fallentree', shape: 'line', x: px, y: py + TREE_LEN, z: z, vz: run.speed - TREE_CLOSING, hz: TREE_W, len: TREE_LEN, w: TREE_W, turn: from, ax: 0, ay: 1,
+            fall: { px: px, py: py, from: from, to: to, done: TREE_DONE, span: z - run.z - TREE_DONE - 6 }, side: side });
+        events.push({ type: 'throw', what: 'tree' });
+    }
     var KINDS = {
+        // The second night's Yule Cat (see CAT_DIST .. TREE_DONE); its weak points are its
+        // brow, the bell on its collar and its front paws.
+        yuleCat: {
+            hp: 28, dist: CAT_DIST,
+            weak: [[0, 16.2, -8.5], [0, 10.2, -9.1], [-2.6, 1.4, -6.9], [2.6, 1.4, -6.9]],
+            move: function (b, run, dt) {
+                if (b.charge === 'rush') {
+                    var p = clamp((b.from.dist - b.dist) / b.from.dist, 0, 1);
+                    b.x = b.from.x + (b.target.x - b.from.x) * p; b.y = b.from.y + (b.target.y - CAT_MID - b.from.y) * p + POUNCE_ARC * Math.sin(Math.PI * p);
+                    return;
+                }
+                b.roofs = true; b.base = b.base || 0;
+                b.base += ((b.ground || 0) - b.base) * Math.min(1, CAT_SETTLE * dt);
+                if (b.charge) { b.y = b.base; return; }
+                if (!b.hop || b.time >= b.hop.end) { b.hop = { from: b.x, to: clamp(b.x + range(b.rng, -12, 12), -14, 14), start: b.time, end: b.time + CAT_HOP, landed: !!b.hop }; }
+                var k = (b.time - b.hop.start) / CAT_HOP;
+                b.x = b.hop.from + (b.hop.to - b.hop.from) * k; b.y = b.base + CAT_JUMP * Math.sin(Math.PI * k);
+            },
+            step: function (b, run, dt, events) {
+                var hurt = b.hp <= b.max / 2;
+                // Landing: the pines near where it lands go over.
+                if (b.hop && b.hop.landed) {
+                    b.hop.landed = false;
+                    run.decor.forEach(function (d) { if (!d.fallAt && Math.abs(d.z - b.z) < 16 && Math.abs(d.x - b.x) < 26) { d.fallAt = run.time; d.fallWay = d.x < b.x ? -1 : 1; } });
+                    events.push({ type: 'stomp', at: [b.x, b.y, b.z - 5] });
+                }
+                if (b.charge === 'warn' && b.time >= b.chargeAt) {
+                    b.charge = 'rush'; b.from = { x: b.x, y: b.y, dist: b.dist };
+                    events.push({ type: 'throw', what: 'pounce' });
+                } else if (b.charge === 'rush') { b.dist -= POUNCE_SPEED * dt; if (b.dist < -22) { b.charge = 'return'; b.dist = 95; b.y = b.base; } }
+                else if (b.charge === 'return') {
+                    b.dist = Math.max(CAT_DIST, b.dist - 30 * dt);
+                    if (b.dist === CAT_DIST) {
+                        b.charge = null; b.hop = null;
+                        if (b.again) { b.again = false; b.follow = true; b.nextAt = b.time + 0.4; } else b.nextAt = b.time + ramp(b, CAT_CALM[0], CAT_CALM[1]);
+                    }
+                }
+                if (b.claws && b.time >= b.clawAt) { b.claws--; b.clawAt = b.time + CLAW_AGAIN; claw(b, run, events); }
+                if (b.charge || b.time < b.nextAt) return;
+                var pick;
+                if (b.follow) { pick = 'pounce'; b.follow = false; }
+                else {
+                    var moves = ['pounce', 'yarn', 'tree', 'claw'].filter(function (m) { return m !== b.last; });
+                    pick = moves[Math.floor(b.rng() * moves.length)];
+                    b.again = pick === 'pounce' && hurt;
+                }
+                b.last = pick;
+                if (pick === 'pounce') {
+                    b.charge = 'warn'; b.target = { x: clamp(run.x, -X_MAX, X_MAX), y: clamp(run.y, lo(run), hi(run)) }; b.chargeAt = b.time + POUNCE_WARN; b.lit = -1;
+                    events.push({ type: 'charge' });
+                    return;
+                }
+                if (pick === 'yarn') yarns(b, run, events);
+                else if (pick === 'claw') { b.clawSlant = undefined; claw(b, run, events); b.claws = CLAW_SWIPES[hurt ? 1 : 0] - 1; b.clawAt = b.time + CLAW_AGAIN; }
+                else if (hurt) { fallTree(b, run, -1, events); fallTree(b, run, 1, events); }
+                else fallTree(b, run, b.rng() < 0.5 ? -1 : 1, events);
+                b.nextAt = b.time + ramp(b, CAT_CALM[0], CAT_CALM[1]);
+            },
+            hits: function (b, box) {
+                return b.charge === 'rush' && box.x1 > b.x - CAT_HALF[0] && box.x0 < b.x + CAT_HALF[0] && box.y1 > b.y + CAT_MID - CAT_HALF[1] && box.y0 < b.y + CAT_MID + CAT_HALF[1]
+                    && box.z1 > b.z + CAT_BODY[0] && box.z0 < b.z + CAT_BODY[1];
+            },
+        },
         // The second night's bird squad (see SQUAD_DIST .. V_EVERY); its weak points are the
         // owl's face, the cardinals' breasts and the geese's heads.
         birds: {
@@ -877,6 +986,9 @@
             RINGS: RINGS, RING_EVERY: RING_EVERY, RING_R0: RING_R0, RING_STEP: RING_STEP, RING_W: RING_W, RING_OPEN: RING_OPEN, RING_CLOSING: RING_CLOSING,
             CURTAIN_WAVES: CURTAIN_WAVES, CURTAIN_EVERY: CURTAIN_EVERY, CURTAIN_GAP: CURTAIN_GAP, CURTAIN_DRIFT: CURTAIN_DRIFT, CURTAIN_CLOSING: CURTAIN_CLOSING, CURTAIN_SPAN: CURTAIN_SPAN,
             RAIN_RATE: RAIN_RATE, RAIN_CLOSING: RAIN_CLOSING, CRYSTAL_R: CRYSTAL_R,
+            CAT_DIST: CAT_DIST, CAT_HOP: CAT_HOP, CAT_JUMP: CAT_JUMP, CAT_MID: CAT_MID, CAT_HALF: CAT_HALF, CAT_BODY: CAT_BODY, CAT_SETTLE: CAT_SETTLE, POUNCE_SPEED: POUNCE_SPEED, POUNCE_ARC: POUNCE_ARC, POUNCE_WARN: POUNCE_WARN,
+            YARNS: YARNS, YARN_R: YARN_R, YARN_CLOSING: YARN_CLOSING, YARN_SPEED: YARN_SPEED, TREE_LEN: TREE_LEN, TREE_W: TREE_W, TREE_CLOSING: TREE_CLOSING, TREE_LIE: TREE_LIE, TREE_DONE: TREE_DONE,
+            YARN_GAP: YARN_GAP, CLAW_LINES: CLAW_LINES, CLAW_GAP: CLAW_GAP, CLAW_W: CLAW_W, CLAW_LEN: CLAW_LEN, CLAW_NEAR: CLAW_NEAR, CLAW_CLOSING: CLAW_CLOSING, CLAW_AGAIN: CLAW_AGAIN, CLAW_SWIPES: CLAW_SWIPES,
             SQUAD: SQUAD, SQUAD_DIST: SQUAD_DIST, LANES: LANES, LANE_HOLE: LANE_HOLE, LANE_SLIDE: LANE_SLIDE, LANE_CLOSING: LANE_CLOSING, LANE_AGAIN: LANE_AGAIN,
             V_BIRDS: V_BIRDS, V_SPACING: V_SPACING, V_SPREAD: V_SPREAD, V_R: V_R, V_CLOSING: V_CLOSING, V_EVERY: V_EVERY,
             MECH_HOVER: MECH_HOVER, GRID_CELL: GRID_CELL, GRID_FILL: GRID_FILL, GRID_CLOSING: GRID_CLOSING, GRID_CLEAR: GRID_CLEAR, SWEEP_R: SWEEP_R, SWEEP_STEP: SWEEP_STEP, SWEEP_SPEED: SWEEP_SPEED, SWEEP_CLOSING: SWEEP_CLOSING,

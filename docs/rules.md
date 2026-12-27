@@ -1169,6 +1169,17 @@ about, sending little gingerbread men weaving towards you; gumdrops that burst e
 into a tight ring of candies whose edge passes right where you are (fly into the ring
 or out of it — staying put gets you hit); or big candy canes that fly in to spin like
 propellers about where you were (watch which way the cane will lie and get off its line).
+
+Over the town the huge black **Yule Cat** bounds along the rooftops, knocking pines over
+as it lands; its weak points are its brow, the bell on its collar and its front paws.
+It **pounces** (it crouches while yellow corners close in on where you are, then leaps
+straight at that spot — be elsewhere when it lands), sends **yarn balls** bouncing off
+the ground and the top of the sky as they roll across, **pushes a giant pine over**
+from one side to fall across your way (go above it or past its tip), and **swipes its
+claws**: parallel scratches near you at a slant, then another at a different slant (slip
+between them or out to the side). Hurt, it pounces twice running, sends more yarn,
+pushes pines from both sides and swipes once more.
+
 Last on night two comes the **Frost Phoenix**, with two bars of health.
 Nothing it throws is aimed at you — each move covers the whole sky and leaves a way
 through that you have to read: bursts of **frost-fire rings** that sweep outward from

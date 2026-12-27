@@ -298,7 +298,7 @@ boss; the last (`final`) has no districts, only its fights, each in its arena:
 A boss still being built has another standing in for it under its name ("(in the
 works)" beside it), and only a `preview` run meets it (administrators and VIPs:
 `insider` on the page); anyone else's route skips it (`routeOf`). The first night is
-all built; the second night's Yule Cat, mech soldiers and mech birds, the whole third
+all built; the second night's mech soldiers and mech birds, the whole third
 night and the final night are stand-ins for now; the canyon, palace and North Pole are
 open snow until built. Later nights' bosses take longer to beat: the second's 1.2
 times the health of the first night's boss in the same place, the third's 1.4 times.
@@ -333,8 +333,8 @@ hard as the dragon's first bar did before the first night was eased (`NIGHT2_MAR
 the casual and sloppy dodgers together) and hit a sleigh that never moves, parked
 anywhere, at least `STILL_FLOOR` (14) times a minute, as every first-night boss does,
 so standing still is never the answer (`STRONG` in the check; `--night2` prints the
-whole route against both, stand-ins included). The Frost Phoenix (on both its bars)
-and the gingerbread man meet it.
+whole route against both, stand-ins included). The Frost Phoenix (on both its bars),
+the bird squad, the gingerbread man and the Yule Cat meet it.
 
 The Frost Phoenix (`icebird`) hovers high and sways, drawn and hitting at
 `BIRD_SCALE`: wings spread wide facing forward, a crest of three long plumes and a fan
@@ -385,6 +385,34 @@ where the sleigh is as each leaves and the arms spreading back from it any of th
 ways, `V_SPACING` apart and arriving one after another, so the way out is past the point
 rather than across an arm (two, three once hurt, `V_EVERY` apart). It meets the second
 night's standard.
+
+The Yule Cat (`yuleCat`), third on the second night, fights over the town: a huge black
+cat sitting up about 20 tall (`yuleCat` in `models.js`), glowing yellow eyes with slit
+pupils, pink ears and nose, white whiskers, a red collar with a gold bell, its tail
+curling up one side. The town is built right across the route, so it bounds along the
+rooftops: a hop `CAT_HOP` long and `CAT_JUMP` high, its footing following the roofs
+under it (`roofs`: the world looks up the height of the buildings under and just behind
+it each step, `ground`, which it settles toward at `CAT_SETTLE`). Each landing is a
+`stomp` (a puff of snow, a thud and its bell, a little shake) and knocks the pines near
+it over, toppling away from it. Its weak points are its brow, its bell and its front
+paws. In turn, never the same twice running, with calm spells between (`CAT_CALM`):
+a pounce (a `charge`: it crouches for `POUNCE_WARN` while yellow corners close in on
+where the sleigh was, then leaps back along the route at `POUNCE_SPEED` in an arc
+`POUNCE_ARC` high, straight at that spot with no steering, its body `CAT_HALF` either
+way of `CAT_MID` above its feet; twice running once hurt); yarn balls (`yarn`, `YARNS`,
+more once hurt, `YARN_R` across, `YARN_GAP` apart in depth), each a `glide` that also
+`bounce`s off the floor and top of the band it was thrown in like a ball off a wall,
+closing at `YARN_CLOSING`; a giant pine pushed over (`fallentree`, a `line` hazard with
+a `fall`: it turns about its foot, just outside the band at one side and below it, by how
+near it is, from upright to lying anywhere from `TREE_LIE` across, down `TREE_DONE` short
+of the sleigh; `TREE_LEN` either side of its middle, `TREE_W` thick; drawn as a slender
+pine in flared, snow-edged tiers; one from each side once hurt), the way past above its
+line or beyond its tip; or a swipe of its claws (`claw`, `CLAW_LINES` parallel scratches
+`CLAW_GAP` apart at any slant, the middle one within `CLAW_NEAR` of the sleigh, closing
+at `CLAW_CLOSING`; `CLAW_SWIPES` swipes `CLAW_AGAIN` apart at well different slants, more
+once hurt), drawn as white scratches with a pink glow. The claws hit most, then the
+pounce and the yarn. It meets the second night's standard, pressing about as hard as
+the bird squad and the gingerbread man.
 
 The gingerbread man, high over the forest village's houses (his feet well clear of
 the rooftops), is drawn chibi, about 8.5 tall: a big round head on a small body with

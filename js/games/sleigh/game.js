@@ -661,10 +661,15 @@
             if (s.visible) corners(s.x, s.y, 16 + left * 36, '#7ff6ff');
             b.beam.shafts.forEach(f => { const p = view.project([f.x, f.y, run.z + MARK_AHEAD]); if (p.visible) corners(p.x, p.y, 10 + left * 24, '#d4bdff'); });
         }
+        // The Yule Cat crouching to pounce: yellow corners close in on where it will land.
+        if (b && b.kind === 'yuleCat' && b.charge === 'warn') {
+            const s = view.project([b.target.x, b.target.y, run.z + MARK_AHEAD]);
+            if (s.visible) corners(s.x, s.y, 16 + Math.max(0, b.chargeAt - b.time) * 36, '#ffd23f');
+        }
         if (Math.floor(run.time * 5) % 2) return;
         run.hazards.forEach(h => { if ((h.kind === 'plane' || h.kind === 'jet') && h.z - run.z > 35) warning([h.x, h.y, h.z]); });
         // The black sleigh lining up to charge or to fire its presents; the dragon to lunge.
-        if (b && (b.charge === 'warn' || (b.volley && b.time < b.volley.fire))) warning([b.x, b.y + (b.kind === 'dragon' ? 7.5 : 3.2 * B.constants.RIVAL_SCALE), b.z]);
+        if (b && (b.charge === 'warn' || (b.volley && b.time < b.volley.fire))) warning([b.x, b.y + (b.kind === 'dragon' ? 7.5 : b.kind === 'yuleCat' ? B.constants.CAT_MID : 3.2 * B.constants.RIVAL_SCALE), b.z]);
     }
     // A boss by its name on the route; one still being built (a stand-in) says so.
     function bossName(name, wip) { const n = tx('sleighBosses')[name] || name; return wip ? tx('sleighWip')(n) : n; }
@@ -843,6 +848,8 @@
         rival() { jingle(0.05); later(150, () => jingle(0.05)); A.tone(65, 0.9, { type: 'sawtooth', slideTo: 98, detune: 20, volume: 0.09, filter: { type: 'lowpass', freq: 500, to: 1200 } }); later(350, () => brass([110, 131, 165], 0.06, 0.9)); },
         dragon() { A.noise(1.3, { volume: 0.2, attack: 0.3, filter: { type: 'bandpass', freq: 500, to: 140 } }); A.tone(82, 1.3, { type: 'sawtooth', slideTo: 52, detune: 30, volume: 0.1, attack: 0.25, filter: { type: 'lowpass', freq: 900, to: 260 } }); later(900, () => [2637, 3136, 3951].forEach((f, i) => later(i * 70, () => A.tone(f, 0.3, { type: 'sine', volume: 0.03 })))); },
         gingerbread() { [1568, 1319, 1568, 2093, 1760, 1568].forEach((f, i) => later(i * 110, () => bell(f, 0.06, 0.25))); later(700, () => jingle(0.05)); },
+        // A deep rumbling purr, a long low meow, its collar bell.
+        yuleCat() { A.tone(55, 1.1, { type: 'sawtooth', detune: 20, volume: 0.07, attack: 0.2, filter: { type: 'lowpass', freq: 260 } }); A.noise(1.1, { volume: 0.06, attack: 0.2, filter: { type: 'lowpass', freq: 220 } }); later(650, () => A.tone(330, 0.9, { type: 'sawtooth', slideTo: 220, attack: 0.12, volume: 0.06, filter: { type: 'bandpass', freq: 900, to: 600 } })); later(1250, () => bell(1760, 0.05, 0.4)); },
         icebird() { [0, 260].forEach(ms => later(ms, () => A.tone(1400, 0.5, { type: 'sawtooth', slideTo: 2300, detune: 30, attack: 0.04, volume: 0.05, filter: { type: 'bandpass', freq: 2200 } }))); whoosh(0.1, 300, 1400, 0.9); later(700, () => [2093, 2637, 3136].forEach((f, i) => later(i * 80, () => A.tone(f, 0.35, { type: 'sine', volume: 0.03 })))); },
     };
     // What each boss throws sounds like what it is.
@@ -876,6 +883,12 @@
         // through it; a crystal curtain: a long glassy rustle of falling ice.
         rings() { A.noise(1.4, { volume: 0.12, attack: 0.2, filter: { type: 'bandpass', freq: 700, to: 2600 } }); [0, 180, 360, 540].forEach((ms, i) => later(ms, () => A.tone(1320 + i * 330, 0.35, { type: 'sine', volume: 0.03, detune: 12 }))); },
         curtain() { A.noise(2.2, { volume: 0.06, attack: 0.4, filter: { type: 'highpass', freq: 5200 } }); for (let i = 0; i < 10; i++) later(i * 170 + Math.random() * 80, () => A.tone(2800 + Math.random() * 2000, 0.12, { type: 'sine', volume: 0.018 })); },
+        // The Yule Cat: a hiss and a rush as it pounces; soft bounces of yarn; a pine's
+        // creak and crash; the rake of its claws.
+        pounce() { A.noise(0.35, { volume: 0.09, filter: { type: 'highpass', freq: 3000 } }); later(200, () => whoosh(0.12, 300, 1200, 0.7)); },
+        yarn() { for (let i = 0; i < 4; i++) later(i * 90 + Math.random() * 40, () => A.tone(240 + Math.random() * 120, 0.14, { type: 'sine', slideTo: 420, volume: 0.05 })); },
+        tree() { A.tone(140, 0.6, { type: 'sawtooth', slideTo: 90, volume: 0.035, filter: { type: 'lowpass', freq: 500 } }); later(500, () => { A.noise(0.6, { volume: 0.12, filter: { type: 'lowpass', freq: 1200, to: 200 } }); kick(60, 0.15, 0.4); }); },
+        claw() { [0, 40, 80, 120].forEach(ms => later(ms, () => A.noise(0.1, { volume: 0.045, filter: { type: 'bandpass', freq: 3200, to: 1600 } }))); A.tone(1900, 0.12, { type: 'sawtooth', slideTo: 1100, volume: 0.015 }); },
         lunge() { A.noise(0.9, { volume: 0.16, attack: 0.05, filter: { type: 'bandpass', freq: 700, to: 200 } }); A.tone(90, 0.9, { type: 'sawtooth', slideTo: 55, detune: 30, volume: 0.09, filter: { type: 'lowpass', freq: 800, to: 300 } }); },
     };
     let whooshAt = 0;
@@ -899,6 +912,7 @@
             whooshAt = run.time; whoosh(0.07, 450 + Math.random() * 200, 2600, 0.24);
         }
         else if (name === 'stage') arpeggio([659, 659, 659], 150, 0.06, 'sine');
+        else if (name === 'stomp') { kick(55, 0.07, 0.25); later(60, () => bell(1760, 0.015, 0.25)); }
         else if (name === 'boss') { (BOSS_CALLS[e.kind] || BOSS_CALLS.snowman)(); }
         else if (name === 'throw') { if (THROWS[e.what]) THROWS[e.what](); }
         else if (name === 'bossHit') {
@@ -1020,6 +1034,8 @@
             if (!hurtAt && due('hurt')) hurtAt = run.time + 0.6;
         }
         else if (e.type === 'smoke') sound('smoke');
+        // The Yule Cat landing on the roofs: a soft thud, its bell, a puff of snow.
+        else if (e.type === 'stomp') { burst(e.at, '#eef4ff', 10); quake = Math.max(quake, 0.06); sound('stomp'); }
         else if (e.type === 'pop') { burst(e.at, '#ffd1dc', 14); sound('throw', { what: 'pop' }); }
         else if (e.type === 'charge') { banner = { text: t('sleighCharge'), color: '#ff8a7a', t: 0, life: 1.2 }; sound('charge'); }
         else if (e.type === 'aim') sound('aim');

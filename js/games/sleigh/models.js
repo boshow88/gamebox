@@ -1124,15 +1124,85 @@
     }
     function weakPoint(color, emi) { return new Mesh().sphere(0, 0, 0, 0.6, color, emi, null, null, 8, 6); }
 
+    // ---------------- The Yule Cat ----------------
+    // A huge black cat sitting up about 20 tall, facing −z, its feet at the origin: glowing
+    // yellow eyes with slit pupils, a pink nose, white whiskers, a red collar with a gold
+    // bell, its tail curling up one side. Its fur is a deep blue-black, lit a little so it
+    // shows against the night.
+    const CAT_FUR = '#34303f', CAT_LIGHT = '#454054', CAT_DARK = '#25222d';
+    function yuleCat() {
+        const m = new Mesh();
+        m.blob(0, 6.2, 0.6, 5.4, 6, 5.4, CAT_FUR, 0.22, 0.85, 16, 10);
+        m.blob(0, 8, -3.4, 3.9, 4.6, 3, CAT_LIGHT, 0.24, 0.85, 14, 9);
+        [-1, 1].forEach(s => {
+            // Haunches and hind feet; front legs and paws, claws out.
+            m.blob(s * 4.3, 3.3, 1.6, 2.3, 3.3, 3.6, CAT_FUR, 0.22, 0.8, 12, 8);
+            m.blob(s * 4.4, 0.75, -1.4, 1.4, 0.75, 1.8, CAT_DARK, 0.2, 0.7, 10, 6);
+            m.limb([s * 2.6, 7.4, -3.6], [s * 2.6, 1.4, -4.9], 1.25, 1.05, 10, CAT_FUR, 0.22);
+            m.blob(s * 2.6, 0.9, -5.1, 1.45, 0.9, 1.6, CAT_DARK, 0.2, 0.7, 10, 6);
+            [-0.8, -0.27, 0.27, 0.8].forEach(dx => m.limb([s * 2.6 + dx, 0.7, -6.4], [s * 2.6 + dx, 0.35, -7.1], 0.14, 0.02, 5, '#f4f1ea', 0.6));
+            // Ears, pink inside.
+            m.limb([s * 2.2, 16.4, -5.2], [s * 2.9, 20, -5.4], 1.5, 0.1, 4, CAT_FUR, 0.22);
+            m.tri([s * 1.55, 16.7, -6.55], [s * 2.85, 19.4, -6.15], [s * 3.1, 16.7, -6.35], '#ff9fb4', 0.4, 0, [0, 0, -1]);
+            // Eyes: a glowing yellow almond with a slit pupil, a glint.
+            m.sphere(s * 1.5, 14.9, -8.15, 0.85, '#ffd23f', 1, [1, 0.8, 0.45], null, 12, 7);
+            m.box(s * 1.5 - 0.11, 14.3, -8.6, s * 1.5 + 0.11, 15.5, -8.45, '#141018', 0.2);
+            m.sphere(s * 1.5 + 0.3, 15.2, -8.62, 0.14, '#ffffff', 1, null, null, 6, 4);
+            // Whiskers.
+            [[0.5, 13.6], [0, 13.2], [-0.5, 12.8]].forEach(([dy, y]) => m.bar([s * 1.4, y + 0.1, -8.8], [s * 6, y + dy * 1.6, -8.3], 0.07, '#f4f1ea', 0.8));
+        });
+        m.blob(0, 14.4, -5.3, 3.9, 3.4, 3.4, CAT_FUR, 0.24, 0.8, 16, 10);
+        m.blob(0, 13, -8.1, 1.9, 1.15, 1.05, CAT_LIGHT, 0.26, 0.8, 10, 6);
+        m.sphere(0, 13.6, -9.05, 0.38, '#ff8fa8', 0.6, [1.2, 0.8, 0.7], null, 8, 5);
+        // The collar round its neck, and the bell hanging at the front.
+        for (let i = 0; i < 20; i++) {
+            const a = i / 20 * Math.PI * 2, b = (i + 1) / 20 * Math.PI * 2, r = 3.4;
+            m.limb([Math.sin(a) * r, 11, -4.7 - Math.cos(a) * r], [Math.sin(b) * r, 11, -4.7 - Math.cos(b) * r], 0.42, 0.42, 6, '#c8323a', 0.4);
+        }
+        m.sphere(0, 10.2, -8.35, 0.95, '#f0c44c', 0.6, null, null, 12, 8).box(-0.7, 10.1, -9.3, 0.7, 10.3, -9.2, '#8a6a1e', 0.3).sphere(0, 9.75, -9.2, 0.18, '#4a3a12', 0.2, null, null, 6, 4);
+        // The tail, curling up its right side.
+        const tail = [[0, 1.2, 5.4], [3.2, 1.4, 6.6], [6.4, 3, 6.2], [7.6, 6.4, 5], [7.2, 9.8, 4], [6, 12.2, 3.4]];
+        for (let i = 0; i + 1 < tail.length; i++) m.limb(tail[i], tail[i + 1], 1.1 - i * 0.12, 1 - (i + 1) * 0.12, 8, CAT_FUR, 0.22);
+        m.sphere(6, 12.2, 3.4, 0.4, CAT_FUR, 0.22, null, null, 8, 5);
+        return m;
+    }
+    // A ball of yarn of radius 1: wound strands round it every which way, a loose end.
+    const YARN = [['#d8434b', '#f07a7f'], ['#47a866', '#7fd197'], ['#4f7bd9', '#89a9ef'], ['#e9c46a', '#f7e2a6']];
+    function yarnBall([color, strand]) {
+        const m = new Mesh().sphere(0, 0, 0, 0.97, color, 0.4, null, null, 14, 9), rand = seeded(color.charCodeAt(2) * 13 + 5);
+        for (let k = 0; k < 7; k++) {
+            const u = norm([rand() - 0.5, rand() - 0.5, rand() - 0.5]), up = Math.abs(u[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], a = norm(cross(u, up)), b = cross(u, a);
+            const at = t => [(a[0] * Math.cos(t) + b[0] * Math.sin(t)) * 1.0, (a[1] * Math.cos(t) + b[1] * Math.sin(t)) * 1.0, (a[2] * Math.cos(t) + b[2] * Math.sin(t)) * 1.0];
+            for (let i = 0; i < 18; i++) m.limb(at(i / 18 * Math.PI * 2), at((i + 1) / 18 * Math.PI * 2), 0.05, 0.05, 4, k % 2 ? strand : color, 0.5);
+        }
+        const end = [[0.7, -0.7, 0], [1.2, -1.0, 0.2], [1.6, -0.9, 0.5], [1.9, -1.2, 0.7]];
+        for (let i = 0; i + 1 < end.length; i++) m.limb(end[i], end[i + 1], 0.06, 0.06, 4, strand, 0.5);
+        return m;
+    }
+    // A giant pine `len` tall from its foot at the origin: a bare trunk, then tiers of
+    // branches flaring out and tapering toward the top, about as wide on average as what
+    // hurts (`w` either side), snow along each tier's edge and a star of snow on top.
+    function giantPine(len, w) {
+        const m = new Mesh().cone(0, 0, 0, w * 0.4, len * 0.96, 7, '#5a3d28', 0.12, 0.1);
+        const tiers = 8, from = 0.16, step = (0.97 - from) / tiers;
+        for (let t = 0; t < tiers; t++) {
+            const y0 = len * (from + step * t), y1 = y0 + len * step * 1.45, r = w * (1.55 - 1.05 * t / (tiers - 1));
+            m.cone(0, y0, 0, r, y1, 9, t % 2 ? '#2a6447' : '#1f4d3a', 0.18);
+            m.cone(0, y0 - 0.05, 0, r * 1.04, y0 + len * 0.012, 9, SNOW, 0.35, r * 0.82);
+        }
+        return m.cone(0, len * 0.95, 0, w * 0.32, len * 1.02, 7, SNOW, 0.4);
+    }
+
     window.SleighModels = {
         Mesh, building, pillar, sleigh: () => sleigh(SANTA), sleighFront: () => sleigh(SANTA, false),
         birds: () => Object.fromEntries(Object.entries(BIRDS).map(([k, b]) => [k, { base: b.base, body: b.body(), wing: b.wing() }])),
         plane, jet, balloon, blimp, snowball, coal, icicle, wisp, beam, ring, twister, slash, personBody, personArm, PERSON_SHOULDER, ledge, heart, stack, soldier: () => nutcracker(new Mesh(), 0, false),
         blocks: () => TOYS.map(toyBlock), aimedBlock,
-        ironball, lakeTile, flock,
-        bosses: () => ({ snowman: snowmanBoss(), mechSnowman: mechSnowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss(), icebird: iceBird(), gingerbread: gingerBoss() }),
+        ironball, lakeTile, flock, yarnBalls: () => YARN.map(yarnBall), giantPine,
+        bosses: () => ({ snowman: snowmanBoss(), mechSnowman: mechSnowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss(), icebird: iceBird(), gingerbread: gingerBoss(), yuleCat: yuleCat() }),
         dragonWing, birdWing, iceFeather, iceCrystal, flameRing, curtain, CURTAIN_STEP, sheet, cuteWing, gingerling, candyCane, gumdrops: () => SWEETS.map(gumdrop), candies: () => SWEETS.map(candy), weakPoint, SNOW,
         debris: { birds: ['#ff8f2a', '#ffe2b0', '#ff3b3b', '#3d9bff', '#1fd1c1'], snowman: ['#f4f7fc', '#e1e8f2', '#1d1d1d', '#ff8a2f', '#d8343c'], mechSnowman: ['#edf2f8', '#c8f6ff', '#9aa6b4', '#ff8a2f', '#d8343c'], nutcracker: ['#d83a3a', '#f2ede0', '#e3be6a', '#1a1a1e'],
-            bear: ['#a8703f', '#ecd3a8', '#e3be6a', '#d8343c'], dragon: ['#bfe1f0', '#9fcbe2', '#6ee7ff', '#e6f6fc', '#8fe8ff'], rival: ['#24222e', '#8a63ff', '#2b2420', '#ff3030'], icebird: ['#a9d8f0', '#f4fbff', '#8fe8ff', '#b9a3ff', '#ffd36e'], gingerbread: ['#b8743c', '#fffaf2', '#e0473f', '#4cb86a'] },
+            bear: ['#a8703f', '#ecd3a8', '#e3be6a', '#d8343c'], dragon: ['#bfe1f0', '#9fcbe2', '#6ee7ff', '#e6f6fc', '#8fe8ff'], rival: ['#24222e', '#8a63ff', '#2b2420', '#ff3030'], icebird: ['#a9d8f0', '#f4fbff', '#8fe8ff', '#b9a3ff', '#ffd36e'], gingerbread: ['#b8743c', '#fffaf2', '#e0473f', '#4cb86a'],
+            yuleCat: ['#34303f', '#454054', '#ffd23f', '#c8323a', '#f0c44c'] },
     };
 })();

@@ -120,6 +120,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             wing: upload(M.dragonWing()), birdWing: upload(M.birdWing()), feather: upload(M.iceFeather()), crystal: upload(M.iceCrystal()), curtainSheet: upload(M.sheet('#bff6ff')), curtainEdge: upload(M.sheet('#ffffff')),
             cuteWing: upload(M.cuteWing()), gingerling: upload(M.gingerling()), cane: upload(M.candyCane()), gumdrops: M.gumdrops().map(upload), candies: M.candies().map(upload), weakOn: upload(M.weakPoint('#ffd54a', 1)), weakOff: upload(M.weakPoint('#3a3f55', 0.2)),
             eye: upload(M.weakPoint('#ff2a2a', 1)), blocks: M.blocks().map(upload), aimedBlock: upload(M.aimedBlock()), ironball: upload(M.ironball()),
+            yarns: M.yarnBalls().map(upload), pine: upload(M.giantPine(2 * B.constants.TREE_LEN, B.constants.TREE_W)), claw: upload(M.slash('#fff4f8')), clawGlow: upload(M.slash('#ff8fbf')),
         };
         Object.keys(birds).forEach(k => { up[k] = { base: birds[k].base, body: upload(birds[k].body), wing: upload(birds[k].wing) }; });
         const bosses = M.bosses();
@@ -222,6 +223,11 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             else if (h.kind === 'present') draw(rivalGift, model([h.x, h.y, h.z], h.spin + time * 7, time * 5, 0, h.hx));
             // A slash's blade, along its line (with a glow among the see-through things).
             else if (h.kind === 'slash') draw(up.slash, model([h.x, h.y, h.z], 0, 0, Math.atan2(h.ay, h.ax), [h.len, h.w, 1]));
+            // The Yule Cat's claw marks (with a pink glow among the see-through things); its
+            // yarn balls rolling the way they go; a pine it pushes over, about its foot.
+            else if (h.kind === 'claw') draw(up.claw, model([h.x, h.y, h.z], 0, 0, Math.atan2(h.ay, h.ax), [h.len, h.w, 1]));
+            else if (h.kind === 'yarn') draw(up.yarns[h.tint || 0], model([h.x, h.y, h.z], h.spin, time * 2.5, -Math.sign(h.vx) * time * 4, h.r));
+            else if (h.kind === 'fallentree') draw(up.pine, model([h.fall.px, h.fall.py, h.z], 0, 0, h.turn - Math.PI / 2));
             // A frost-fire ring grows from the phoenix to its full size as it closes in,
             // turned to its gap.
             else if (h.kind === 'flamering') {
@@ -294,7 +300,12 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
 
             draw(up.ground, model([0, 0, eye[2] - 40]));
             if (run.arena === 'lake') for (let z = Math.floor((eye[2] - 40) / ICE_TILE) * ICE_TILE, k = 0; k < 8; k++) draw(up.ice, model([0, 0.02, z + k * ICE_TILE]));
-            run.decor.forEach(d => draw(up.tree, model([d.x, 0, d.z], d.spin, 0, 0, d.size)));
+            // A pine the Yule Cat's landing knocks over topples away from it.
+            run.decor.forEach(d => {
+                if (!d.fallAt) return draw(up.tree, model([d.x, 0, d.z], d.spin, 0, 0, d.size));
+                const k = Math.min(1, (run.time - d.fallAt) / 0.7), tip = 1.45 * k * k;
+                draw(up.tree, model([d.x, 0, d.z], 0, 0, -d.fallWay * (tip + (k === 1 ? 0 : Math.sin(k * 20) * 0.03)), d.size));
+            });
             const pillarOf = cached(pillars, run.pillars, M.pillar);
             run.pillars.forEach(p => draw(pillarOf(p)));
             const buildingOf = cached(buildings, run.buildings, M.building), smoky = [];
@@ -393,9 +404,9 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             // so it never passes for falling snow; a twister, two funnels turning
             // opposite ways; a slash's cyan glow.
             run.hazards.forEach(h => {
-                if (h.kind === 'slash') {
+                if (h.kind === 'slash' || h.kind === 'claw') {
                     gl.uniform1f(uni.uAlpha, 0.3);
-                    draw(up.slashGlow, model([h.x, h.y, h.z + 0.05], 0, 0, Math.atan2(h.ay, h.ax), [h.len * 1.05, h.w * 1.7, 1]));
+                    draw(h.kind === 'claw' ? up.clawGlow : up.slashGlow, model([h.x, h.y, h.z + 0.05], 0, 0, Math.atan2(h.ay, h.ax), [h.len * 1.05, h.w * 1.7, 1]));
                 } else if (h.kind === 'curtain') {
                     // A frosted sheet, and a glowing post at the edge of the opening.
                     gl.uniform1f(uni.uAlpha, 0.2 + 0.04 * Math.sin(time * 5 + h.x));
