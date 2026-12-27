@@ -764,6 +764,7 @@
             if (!outcomes || !attempt || ended || attempt.abandoned || attempt.completed) return;
             const capture = attempt;
             capture.abandoned = true;
+            if (running) tick(!document.hidden); // Up to now, not to the last minute's checkpoint.
             const bucket = quitBucket(playedSeconds());
             record(() => add(capture.cohort, bucket));
         }

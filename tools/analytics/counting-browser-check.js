@@ -118,6 +118,16 @@ async function driver() {
         world.now += 2 * HOUR; touch();
         world.now += 60_000; await send(); note();
     });
+    await scenario('quits', async note => {
+        await open('zip');
+        for (const seconds of [20, 40, 200]) {
+            const run = view.contentWindow.GameBoxAnalytics.createRun({ outcomes: true });
+            run.start();
+            world.now += seconds * 1000 / 2; view.contentWindow.dispatchEvent(new Event('pointerdown'));
+            world.now += seconds * 1000 / 2; run.finish();
+        }
+        view.contentWindow.GameBoxAnalytics.flush(); await wait(50); note();
+    });
     await scenario('manyGames', async note => {
         for (let round = 0; round < 25; round++) { await open(['queens', 'zip', 'hashi'][round % 3]); await play(); }
         note();
@@ -196,6 +206,8 @@ async function driver() {
     assert.equal(counts(results.nextDay[0], 'zip'), '0/0/0');
     // Two hours away from an open game add only the three minutes before the clock stops.
     assert.equal(sum(results.idle[0], 'zip', 't'), 60 + 180 + 60);
+    // A game given up goes by the time played up to that moment.
+    assert.deepEqual(['q1', 'q2', 'q3', 't'].map(metric => sum(results.quits[0], 'zip', metric)), [1, 1, 1, 260]);
     // A long evening of games is counted to the end.
     assert.equal(['queens', 'zip', 'hashi'].reduce((total, page) => total + sum(results.manyGames[0], page, 's'), 0), 25);
     // Developer mode counts nothing.
