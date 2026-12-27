@@ -144,12 +144,12 @@
     }
     // The mech snowman hovers MECH_HOVER below the band's floor, so its body stands across
     // the band at any height. Its grid barrage: machined snowballs on every other point
-    // of a checkerboard, each wave's drawn afresh (`gridWave`): its squares GRID_CELL
+    // of a checkerboard drawn afresh for each barrage (`gridWave`): its squares GRID_CELL
     // across and high, shifted by any amount, and spread a square past the band on every
     // side so it always covers the band whole; the balls GRID_FILL of the squares'
-    // smaller side, closing at GRID_CLOSING. Wave follows wave with GRID_CLEAR between
-    // the back of one and the front of the next as they reach the sleigh (so the gap
-    // allows for how thick they are). Its sweep: a line of them SWEEP_STEP apart (SWEEP_R,
+    // smaller side, closing at GRID_CLOSING. Each wave of a barrage is on the points the
+    // last left empty, with GRID_CLEAR between the back of one and the front of the next
+    // as they reach the sleigh (so the gap allows for how thick they are). Its sweep: a line of them SWEEP_STEP apart (SWEEP_R,
     // too close to slip between), a column up the whole band and past it sliding across,
     // or a row right across it sliding up or down, at SWEEP_SPEED as it closes at
     // SWEEP_CLOSING, so it ends up where it was aimed (`end`), anywhere in the band.
@@ -447,8 +447,9 @@
             },
         },
         // After downtown: a mech snowman hovering on a jet (MECH_HOVER) and swaying side to
-        // side. It takes turns between its grid barrage (two waves, three once hurt, each
-        // a checkerboard of its own, so where was clear before may not be) and its sweep
+        // side. It takes turns between its grid barrage (two waves, three once hurt, on a
+        // checkerboard of its own each time, each wave on the points the last left empty,
+        // so the way through is to step across to a neighbouring point) and its sweep
         // (one line, a column or a row, sliding any of the four ways; once hurt, a column
         // and a row at once), with calm spells between.
         mechSnowman: {
@@ -463,8 +464,9 @@
                     grid(run, b, g);
                     events.push({ type: 'throw', what: 'grid' });
                     if (!--b.wave.left) { b.wave = null; b.attackAt = b.time + ramp(b, 1.8, 1.3); return; }
-                    b.wave.grid = gridWave(b);
-                    b.wave.next = b.time + GRID_CLEAR + (g.r + b.wave.grid.r) / GRID_CLOSING;
+                    // The next wave: the same checkerboard, on the points this one left empty.
+                    b.wave.grid = Object.assign({}, g, { parity: 1 - g.parity, id: Math.floor(b.rng() * 1e9) });
+                    b.wave.next = b.time + GRID_CLEAR + 2 * g.r / GRID_CLOSING;
                     return;
                 }
                 if (b.time < b.attackAt) return;

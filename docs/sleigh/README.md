@@ -222,12 +222,13 @@ buttons, a power core where belly meets chest and arms ending in cannons. It hov
 body stands across the band at downtown's height, swaying side to side. It takes turns
 (calm spells between) between a grid barrage, machined snowballs (`ironball`, white and
 faceted like it, light showing through seams round and over them) on every other point
-of a checkerboard drawn afresh for each wave (`gridWave`: squares of any size in
+of a checkerboard drawn afresh for each barrage (`gridWave`: squares of any size in
 `GRID_CELL`, shifted anywhere, spread a square past the band on every side so it
 covers the band whole), the balls `GRID_FILL` of the squares' smaller side, closing at
-`GRID_CLOSING`; two waves, three once hurt, each `GRID_CLEAR` clear of the last as they
-reach the sleigh (the gap allowing for how thick both are), so no spot is safe wave
-after wave and each has to be read; and a sweep, a line of them `SWEEP_STEP` apart
+`GRID_CLOSING`; two waves, three once hurt, each on the points the last left empty and
+`GRID_CLEAR` clear of it as they reach the sleigh (the gap allowing for how thick they
+are), so the way through is to step across to a neighbouring point as each comes, and
+no spot is safe barrage after barrage; and a sweep, a line of them `SWEEP_STEP` apart
 (`SWEEP_R`, too close to slip between): a column up the whole band sliding across, or
 a row right across it sliding up or down, any of the four ways at `SWEEP_SPEED`
 (`glide`) as it closes in at `SWEEP_CLOSING`, to end up where it was aimed (`end`),
@@ -311,9 +312,12 @@ fight's heart is taken (`onward`, `enterArena`, an `arena` event) the screen whi
 for `ARENA_SWAP`, at its height the world ahead is swapped for the arena's
 (`swapArena`: the band at the arena's height, the sleigh kept at its place in it) and
 the arena's name comes up as it clears, the boss `ARENA_AFTER` later. A start at a
-fight in an arena starts there. The frozen lake is pale blue ice either side of the
-route, crazed with cracks and streaked with the dawn (tiles fixed to the ground, so
-the cracks slide by), pines only on its far shores (`arenaChunk`).
+fight in an arena starts there. The frozen lake (`lakeTile` in `models.js`, tiles fixed
+to the ground so it slides by) is ice in patches of a few close blues, a long streak of
+dawn light reflected down it (pale outside, warm and bright in the middle), drifts of
+snow, cracks that wander and branch, bubbles frozen in it, and at either side a low,
+lumpy bank of snow with dry reeds at its foot; beyond, a thick pine wood of all sizes,
+a few tall ones standing out (`arenaChunk`).
 
 Each night's look (`MOODS` in `game.js`): the first is clear, darkest at dusk and
 brightening toward dawn; the second a blizzard (a grey sky, the stars and moon

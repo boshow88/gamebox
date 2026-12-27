@@ -1015,11 +1015,11 @@ function setUp(seed, minZ = 60) {
         && ys.some(y => Math.abs(y) < 1e-6 || Math.abs(y - (C.Y_MAX - C.Y_MIN)) < 1e-6), 'Rails lie along the grid’s rows (outermost ones astride the band’s edges), whole blocks long');
 }
 // The mech snowman (after downtown) hovers MECH_HOVER under the band, so its body stands
-// across the band at any height. Its grid barrage: two waves (three once hurt), each on
-// every other point of a checkerboard of its own (squares of any size in GRID_CELL,
-// shifted anywhere) covering the band whole and past it, its balls GRID_FILL of the
-// squares, with room at an empty point, each GRID_CLEAR clear of the last as they reach
-// the sleigh however thick; its sweep: one line (a column sliding across or a row
+// across the band at any height. Its grid barrage: two waves (three once hurt) on a
+// checkerboard of its own each barrage (squares of any size in GRID_CELL, shifted
+// anywhere) covering the band whole and past it, its balls GRID_FILL of the squares,
+// with room at an empty point, each wave on the points the last left empty and
+// GRID_CLEAR clear of it as they reach the sleigh however thick; its sweep: one line (a column sliding across or a row
 // sliding up or down), too close to slip between, at SWEEP_SPEED as it closes in to end
 // up where it was aimed, anywhere in the band; once hurt, a column and a row at once.
 {
@@ -1060,10 +1060,16 @@ function setUp(seed, minZ = 60) {
     const volleys = [];
     waves.forEach((w, i) => {
         const prev = waves[i - 1], gap = prev && T.GRID_CLEAR + (prev.balls[0].r + w.balls[0].r) / T.GRID_CLOSING;
-        if (prev && Math.abs(w.t - prev.t - gap) < 0.03) volleys[volleys.length - 1].push(w); else volleys.push([w]);
+        if (prev && Math.abs(w.t - prev.t - gap) < 0.03) {
+            const same = near(sizes[i][0], sizes[i - 1][0]) && near(sizes[i][1], sizes[i - 1][1]) && near(w.balls[0].r, prev.balls[0].r);
+            const parity = h => (h.cell[0] + h.cell[1]) % 2, grid = new Set(prev.balls.map(h => h.x.toFixed(3))), shifted = w.balls.every(h => !prev.balls.some(p => near(p.x, h.x) && near(p.y, h.y)));
+            assert(same && parity(w.balls[0]) !== parity(prev.balls[0]) && shifted && w.balls.some(h => grid.has(h.x.toFixed(3))), 'Each wave of a barrage on the same checkerboard, on the points the last left empty');
+            volleys[volleys.length - 1].push(w);
+        } else volleys.push([w]);
     });
     assert(volleys.slice(0, -1).every(v => v.length === (v[0].hurt ? 3 : 2)) && volleys.some(v => v[0].hurt),
         'Two waves at a time, three once hurt, each GRID_CLEAR clear of the last however thick (' + volleys.map(v => v.length).join(' ') + ', the last perhaps cut short)');
+    assert(new Set(volleys.map(v => sizes[waves.indexOf(v[0])][0].toFixed(2))).size >= 3, 'a checkerboard of its own each barrage');
     const lines = [...columns.values()], byTime = new Map();
     lines.forEach(c => byTime.set(c.t.toFixed(4), [...(byTime.get(c.t.toFixed(4)) || []), c]));
     assert(lines.length >= 4 && lines.every(c => {

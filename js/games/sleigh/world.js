@@ -327,11 +327,11 @@
             if (!blocked(run, tx - 1.4, tx + 1.4, tz - 1.4, tz + 1.4, 0.5)) run.decor.push({ x: tx, z: tz, size: range(r, 1, 1.8), spin: r() * 6 });
         }
     }
-    // An arena's ground: the frozen lake ringed with pines on its far shores; the others
-    // are open snow for now.
+    // An arena's ground: the frozen lake ringed with a pine wood on its far shores, thick
+    // and of all sizes, a few tall ones standing out; the others are open snow for now.
     function arenaChunk(run, z0) {
-        var r = run.rng, n = run.arena === 'lake' ? 5 : 3;
-        for (var t = 0; t < n; t++) run.decor.push({ x: (r() < 0.5 ? -1 : 1) * range(r, run.arena === 'lake' ? 48 : 30, 72), z: z0 + range(r, 0, CHUNK), size: range(r, 1, 1.9), spin: r() * 6 });
+        var r = run.rng, lake = run.arena === 'lake', n = lake ? 10 : 3;
+        for (var t = 0; t < n; t++) run.decor.push({ x: (r() < 0.5 ? -1 : 1) * range(r, lake ? 52 : 30, lake ? 84 : 72), z: z0 + range(r, 0, CHUNK), size: lake && r() < 0.2 ? range(r, 2.2, 3) : range(r, 1, 1.9), spin: r() * 6 });
     }
     function heightUnder(b, xa, xb, za, zb) {
         var h = -Infinity;

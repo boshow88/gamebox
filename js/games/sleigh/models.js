@@ -534,6 +534,53 @@
         });
         return m;
     }
+    // A stretch `len` long of the frozen lake (the dragon's arena), `half` either side of
+    // the route, made to tile end to end: ice in patches of a few close blues, a long
+    // streak of dawn light reflected down it (widest and palest outside, warm and bright
+    // in the middle), drifts of snow on it, cracks that wander and branch, bubbles frozen
+    // in the ice, and at either side a low bank of snow, lumpy, with dry reeds poking out.
+    function lakeTile(half, len) {
+        const m = new Mesh(), rand = seeded(17), up = [0, 1, 0], flat = (x0, z0, x1, z1, y, c, e) => m.quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], c, e, 0, up);
+        const ice = ['#bcd9e8', '#c5dfec', '#b3d3e5', '#cbe4ef', '#b8d6e7'], nx = 12, nz = 8;
+        for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+            const x0 = -half + 2 * half * i / nx, z0 = len * j / nz;
+            flat(x0, z0, x0 + 2 * half / nx, z0 + len / nz, 0, ice[Math.floor(rand() * ice.length)], 0.18);
+        }
+        [[11, '#d6e6f1', 0.3, 0.006], [6, '#ead9d6', 0.45, 0.009], [2.6, '#f8e2cf', 0.65, 0.012]].forEach(([w, c, e, y]) => flat(9 - w, 0, 9 + w, len, y, c, e));
+        // Snow drifts: soft-edged blobs (a fan of jittered points).
+        const blob = (cx, cz, r, y, c, e) => {
+            const pts = [];
+            for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, rr = r * (0.65 + 0.35 * rand()); pts.push([cx + Math.cos(a) * rr * 1.6, y, cz + Math.sin(a) * rr]); }
+            for (let k = 0; k < 9; k++) m.tri([cx, y, cz], pts[k], pts[(k + 1) % 9], c, e, 0, up);
+        };
+        for (let k = 0; k < 7; k++) blob((rand() * 2 - 1) * (half - 6), rand() * len, 1.2 + rand() * 2.6, 0.02, '#f2f6fb', 0.22);
+        for (let k = 0; k < 14; k++) blob((rand() * 2 - 1) * (half - 3), rand() * len, 0.18 + rand() * 0.22, 0.016, '#e4f3fb', 0.5);
+        // Cracks: a few wandering lines, each with a branch or two.
+        const crack = (x, z, a, n, w) => {
+            for (let s = 0; s < n; s++) {
+                const len1 = 1.5 + rand() * 3, b = a + (rand() - 0.5) * 1.1, x1 = x + Math.cos(b) * len1, z1 = z + Math.sin(b) * len1, nX = -Math.sin(b) * w, nZ = Math.cos(b) * w;
+                m.quad([x - nX, 0.025, z - nZ], [x1 - nX, 0.025, z1 - nZ], [x1 + nX, 0.025, z1 + nZ], [x + nX, 0.025, z + nZ], '#7da4ba', 0.1, 0, up);
+                if (rand() < 0.3 && w > 0.05) crack(x1, z1, b + (rand() < 0.5 ? 0.9 : -0.9), 2 + Math.floor(rand() * 2), w * 0.6);
+                x = x1; z = z1; a = b;
+            }
+        };
+        for (let k = 0; k < 9; k++) crack((rand() * 2 - 1) * (half - 8), rand() * (len - 8) + 4, rand() * Math.PI * 2, 3 + Math.floor(rand() * 3), 0.09);
+        // The banks: snow rising from the ice's edge, lumpy, reeds poking out at the foot.
+        [-1, 1].forEach(s => {
+            const steps = 10;
+            for (let k = 0; k < steps; k++) {
+                const z0 = len * k / steps, z1 = len * (k + 1) / steps, h0 = 1.2 + 0.8 * Math.sin(k * 1.7 + s), h1 = 1.2 + 0.8 * Math.sin((k + 1) * 1.7 + s);
+                const a0 = [s * half, 0, z0], a1 = [s * half, 0, z1], t0 = [s * (half + 3), h0, z0], t1 = [s * (half + 3), h1, z1], f0 = [s * (half + 9), h0 * 0.6, z0], f1 = [s * (half + 9), h1 * 0.6, z1];
+                m.quad(a0, a1, t1, t0, '#eef3f8', 0.18, 0, norm([-s, 1.2, 0])).quad(t0, t1, f1, f0, '#f4f7fb', 0.18, 0, up);
+            }
+            for (let k = 0; k < 6; k++) { const z = rand() * len; m.sphere(s * (half + 2 + rand() * 4), 0.8, z, 1.2 + rand(), '#f2f6fa', 0.18, [1.4, 0.55, 1.2], null, 8, 4); }
+            for (let k = 0; k < 5; k++) {
+                const z = rand() * len, x = s * (half - 0.6 - rand() * 1.2);
+                for (let r = 0; r < 4; r++) { const lean = (rand() - 0.5) * 0.5; m.bar([x + r * 0.2 * s, 0, z + r * 0.15], [x + r * 0.2 * s + lean, 1.4 + rand() * 1.2, z + r * 0.15 + lean * 0.5], 0.06, '#8a7558', 0.1); }
+            }
+        });
+        return m;
+    }
     // A tower of toy blocks from the ground to its collision height (2 × hy), 4.4 across.
     // Counted in whole blocks (a running sum of 4.4s can fall a hair short of the height
     // and add a sliver of a block on top).
@@ -1062,7 +1109,7 @@
         birds: () => Object.fromEntries(Object.entries(BIRDS).map(([k, b]) => [k, { base: b.base, body: b.body(), wing: b.wing() }])),
         plane, jet, balloon, blimp, snowball, coal, icicle, wisp, beam, ring, twister, slash, personBody, personArm, PERSON_SHOULDER, ledge, heart, stack, soldier: () => nutcracker(new Mesh(), 0, false),
         blocks: () => TOYS.map(toyBlock), aimedBlock,
-        ironball,
+        ironball, lakeTile,
         bosses: () => ({ snowman: snowmanBoss(), mechSnowman: mechSnowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss(), icebird: iceBird(), gingerbread: gingerBoss() }),
         dragonWing, birdWing, iceFeather, iceCrystal, flameRing, curtain, CURTAIN_STEP, sheet, cuteWing, gingerling, candyCane, gumdrops: () => SWEETS.map(gumdrop), candies: () => SWEETS.map(candy), weakPoint, SNOW,
         debris: { snowman: ['#f4f7fc', '#e1e8f2', '#1d1d1d', '#ff8a2f', '#d8343c'], mechSnowman: ['#edf2f8', '#c8f6ff', '#9aa6b4', '#ff8a2f', '#d8343c'], nutcracker: ['#d83a3a', '#f2ede0', '#e3be6a', '#1a1a1e'],

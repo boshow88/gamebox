@@ -1101,8 +1101,8 @@ cleared while the camera looks back at Santa.
 - **Mech Snowman** (after downtown): a snowman built like a model kit, its white balls
   faceted with light showing through the seams, hovering on a jet and firing from cannon
   arms. It takes turns between a **grid barrage**, machined snowballs on every other point of a
-  checkerboard across the sky, each wave a checkerboard of its own size and place (read
-  each one and move to a gap), and a **sweep**: a line of them, a column from top to
+  checkerboard across the sky, of a new size and place each time, then on the points the
+  first wave left empty (step across to a neighbouring gap as each wave comes), and a **sweep**: a line of them, a column from top to
   bottom sliding sideways or a row right across sliding up or down, as it comes (be away
   from where it will end up); hurt, it fires three waves, and a column and a row at once.
 - **Ice Dragon** (two bars of health): on the first, ice twisters set down where you
