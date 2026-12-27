@@ -3,13 +3,13 @@
     'use strict';
     var R = window.GameBoxRecap, S = window.GameBoxRecapStory;
     var TEXT = {
-        zh: { page: R.YEAR + ' 年度回顧 · GameBox', home: '返回首頁', lang: 'EN', next: '下一頁', back: '上一頁',
+        zh: { page: R.YEAR + ' 年度回顧 · GameBox', home: '返回首頁', panel: '返回後台', lang: 'EN', next: '下一頁', back: '上一頁',
             loading: ['正在幫你回顧這一年', '別緊張，馬上就好。'],
             signin: ['先登入，我們才知道你是誰', '回顧是用你帳號裡的遊玩紀錄做的，只有你看得到。'], signinButton: '以 Google 登入',
             failed: ['紀錄暫時拿不到', '可能是網路不順，等一下再試一次。'], retry: '再試一次',
             closed: ['現在沒有年度回顧', '開放的時候，首頁會通知你。'],
             share: '分享圖片', save: '存圖片', site: '分享網站', invited: '邀請文字和網址複製好了，貼給朋友吧', again: '再看一次', copied: '圖片已存，文字和網址也複製好了', saved: '圖片已存到下載項目', photo: '點「儲存影像」就會存進相簿', hold: '長按上面的圖片就能存', noPicture: '圖片做不出來，先截圖頂著用吧', cardAlt: function (c) { return '分享圖片：' + c.name + '，' + c.award; } },
-        en: { page: R.YEAR + ' Recap · GameBox', home: 'Home', lang: '中文', next: 'Next', back: 'Back',
+        en: { page: R.YEAR + ' Recap · GameBox', home: 'Home', panel: 'Admin', lang: '中文', next: 'Next', back: 'Back',
             loading: ['Looking back at your year', 'Don’t be nervous. Almost done.'],
             signin: ['Sign in so we know who you are', 'The recap is made from your own account’s play records. Only you can see it.'], signinButton: 'Sign in with Google',
             failed: ['We couldn’t get your records', 'The connection may be unstable. Try again in a moment.'], retry: 'Try again',
@@ -23,6 +23,7 @@
     var $ = function (id) { return document.getElementById(id); };
     var root = $('recap'), slide = $('recap-slide');
     var locale = 'en', input = null, story = null, index = 0, gate = 'loading', picture = null, drawing = null, failTimer = null;
+    var OWN = /[?&]own\b/.test(location.search), fromPanel = false;
     // What gets shared is always the public site, also when this page runs somewhere else.
     var SITE = 'https://boshow88.github.io/gamebox/';
 
@@ -101,7 +102,7 @@
     function render(focus) {
         var t = TEXT[locale];
         document.title = t.page; document.documentElement.lang = locale === 'zh' ? 'zh-Hant' : 'en';
-        $('recap-home').textContent = t.home; $('recap-lang').textContent = t.lang;
+        $('recap-home').textContent = fromPanel ? t.panel : t.home; $('recap-lang').textContent = t.lang;
         if (!story) { renderGate(); return; }
         var s = story.slides[index], last = index === story.slides.length - 1, g = s.game && game(s.game);
         var own = g && (GAME_COLORS[g.id] || g.color);
@@ -184,10 +185,18 @@
     window.GameBoxRecapPage = { start: start };
     if (reviewing()) { render(); return; }
     render(); wait();
+    // recap.html?own, from the admin panel: administrators see their own recap whether or not it is open.
+    function isAdmin(N) {
+        return new Promise(function (resolve) { N.onAuth(resolve); }).then(function (user) { return !!user && !user.anon && N.isAdmin(); });
+    }
     function connect(N) {
         if (!N || !N.ok) { clearTimeout(failTimer); show('failed'); return; }
         N.recaps.release(R.YEAR).then(function (release) {
-            if (R.isOpen(release, Date.now())) begin(N); else { clearTimeout(failTimer); show('closed'); }
+            var open = R.isOpen(release, Date.now());
+            return Promise.resolve(OWN && isAdmin(N)).then(function (admin) {
+                if (admin) { fromPanel = true; $('recap-home').href = '../docs/analytics/preview.html#recap'; }
+                if (open || admin) begin(N); else { clearTimeout(failTimer); show('closed'); }
+            });
         }).catch(function (error) {
             console.warn('[GameBox] Recap dates:', error);
             if (R.previewing()) begin(N); else { clearTimeout(failTimer); show('failed'); }

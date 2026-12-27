@@ -128,6 +128,7 @@
         /* Whether members can open the recap: one solid colour per state, beside the heading. */
         .recap-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: var(--space-md); }
         .recap-head h2 { margin: 0; }
+        .recap-head .header-action { min-height: 36px; margin-left: auto; }
         .release-badge { padding: 4px 14px; border-radius: var(--radius-pill); color: #10141c; font-size: .92rem; font-weight: 700; }
         .release-badge.is-off { background: #f5a623; }
         .release-badge.is-scheduled { background: #6ea8fe; }
@@ -219,7 +220,7 @@
             #recaps:not([data-part="settings"]) :is(.release, .next-year), #recaps[data-part="settings"] :is(.recap-view, .recap-foot), #recaps[data-part="words"] :is(.recap-choose, .recap-foot), .recap-list, #recap-name { display: none; }
             .next-year { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
             .next-year summary, .recap-words summary { width: auto; padding: 12px 0; }
-            .next-year .header-action { min-height: 44px; }
+            .next-year .header-action, .recap-head .header-action { min-height: 44px; }
             .recap-choose { display: grid; gap: 4px; margin-bottom: var(--space-sm); color: var(--text-secondary); font-size: .8rem; }
             .recap-choose select { width: 100%; min-height: 44px; font-size: 1rem; }
             .recap-swipe:not([hidden]) { display: block; }
@@ -378,7 +379,7 @@
 
         <div class="view" id="view-recap" role="tabpanel" aria-labelledby="tab-recap" hidden>
             <section class="panel" id="recaps" aria-labelledby="recap-heading">
-                <div class="recap-head"><h2 id="recap-heading" data-text="recap">2026 年度回顧</h2><span class="release-badge" id="release-badge" hidden></span></div>
+                <div class="recap-head"><h2 id="recap-heading" data-text="recap">2026 年度回顧</h2><span class="release-badge" id="release-badge" hidden></span><a class="header-action" id="recap-own" href="../../games/recap.html?own" hidden></a></div>
                 <div class="recap-parts" id="recap-parts">
                     <button type="button" data-part="preview" data-text="partPreview">看回顧</button><button type="button" data-part="words" data-text="partWords">所有文字</button><button type="button" data-part="settings"><span data-text="partSettings">上線設定</span><b class="view-count number" id="next-count" hidden>1</b></button>
                 </div>
@@ -503,7 +504,7 @@
                 release_open: '上線中', release_open_text: '會員現在看得到，開放到 {to}，台北時間。', release_over: '已結束', release_over_text: '開放時間是 {from} 到 {to}，會員現在看不到。',
                 releaseFailed: '沒有儲存：{why}', releaseSaved: '已儲存。會員重新打開首頁就會照這個設定。', releaseSample: '示意模式，沒有真的儲存。', releaseOrder: '結束日期要在開始日期之後。',
                 releaseSpan: '這份是 {year} 年的內容，只能開放到 {to}。{next} 年的回顧要先照下面的清單做好。', releaseEarly: '最早可以從 {from} 開始。',
-                partPreview: '看回顧', partWords: '所有文字', partSettings: '上線設定', recapChoose: '選一個範例', recapSwipe: '共 {n} 頁，左右滑著看，點一下放大。', recapPage: '放大第 {n} 頁', recapStats: '用會員數字拼出來的人', recapMade: '完全虛構的人', recapText: '文字', recapWords: '所有句子', recapWordsCount: '{n} 句',
+                recapOwn: '先看我的回顧', recapOwnOpen: '看我的回顧', partPreview: '看回顧', partWords: '所有文字', partSettings: '上線設定', recapChoose: '選一個範例', recapSwipe: '共 {n} 頁，左右滑著看，點一下放大。', recapPage: '放大第 {n} 頁', recapStats: '用會員數字拼出來的人', recapMade: '完全虛構的人', recapText: '文字', recapWords: '所有句子', recapWordsCount: '{n} 句',
                 recapStatsNote: '這個人是拼出來的，不是某一位會員。', recapMadeNote: '這位會員不存在，數字是編的。',
                 recapWordsNote: '回顧裡的話都從這裡挑，數字和遊戲名稱會照會員的紀錄換掉。', recapNobody: '還沒有會員玩過，所以沒有統計範例。',
                 recapNote: '會員自己的回顧只有本人看得到，這裡不會顯示。點一頁可以放大。',
@@ -570,7 +571,7 @@
                 release_open: 'Live', release_open_text: 'Members can open it until {to}, Taipei time.', release_over: 'Ended', release_over_text: 'It was open from {from} to {to}; members can’t see it now.',
                 releaseFailed: 'Not saved: {why}', releaseSaved: 'Saved. Members get it the next time they open the home page.', releaseSample: 'Sample mode: nothing was saved.', releaseOrder: 'The last day must not be before the first.',
                 releaseSpan: 'This is the {year} recap, so it can stay open until {to} at the latest. Finish the list below for {next} first.', releaseEarly: 'It can open from {from} at the earliest.',
-                partPreview: 'Preview', partWords: 'Wording', partSettings: 'Settings', recapChoose: 'Sample', recapSwipe: '{n} slides. Swipe sideways; tap one to enlarge it.', recapPage: 'Enlarge slide {n}', recapStats: 'Pieced together from members’ numbers', recapMade: 'Entirely made up', recapText: 'Wording', recapWords: 'Every sentence', recapWordsCount: '{n} sentences',
+                recapOwn: 'See mine early', recapOwnOpen: 'See mine', partPreview: 'Preview', partWords: 'Wording', partSettings: 'Settings', recapChoose: 'Sample', recapSwipe: '{n} slides. Swipe sideways; tap one to enlarge it.', recapPage: 'Enlarge slide {n}', recapStats: 'Pieced together from members’ numbers', recapMade: 'Entirely made up', recapText: 'Wording', recapWords: 'Every sentence', recapWordsCount: '{n} sentences',
                 recapStatsNote: 'Pieced together; not any one member.', recapMadeNote: 'This member doesn’t exist; the numbers are invented.',
                 recapWordsNote: 'Everything a recap can say. Numbers and game names follow each member’s own records.', recapNobody: 'No member has played yet, so there are no samples from statistics.',
                 recapNote: 'A member’s own recap is visible only to that member, never here. Pick a slide to enlarge it.',
@@ -1059,6 +1060,8 @@
             const release = loaded.release, form = releaseForm(), phase = window.GameBoxRecap.phase(release, loaded.now);
             byId('release').hidden = byId('release-badge').hidden = release === undefined;
             byId('release-badge').className = 'release-badge is-' + phase;
+            byId('recap-own').hidden = sample || !loaded.me;      // only the real panel has an account
+            byId('recap-own').textContent = t(phase === 'open' ? 'recapOwnOpen' : 'recapOwn');
             byId('release-badge').textContent = t('release_' + phase);
             byId('release-text').textContent = t('release_' + phase + '_text', release ? { from: dateLabel(release.from), to: dateLabel(release.to) } : {});
             byId('release-from').disabled = byId('release-to').disabled = !form.on;

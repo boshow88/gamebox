@@ -828,7 +828,9 @@ picture to share. Administrators decide in the admin panel (年度回顧) whethe
 open it and on which Taipei days; the setting is `recaps/2026` (`on`, `from`, `to`), and
 without one the recap stays closed. The launcher shows its banner while it is open and
 remembers the last setting so the banner needs no wait. localStorage
-`gamebox:season-preview` = `recap` opens it at any time, for testing only.
+`gamebox:season-preview` = `recap` opens it at any time, for testing only. Administrators can
+open their own at any time from the panel (先看我的回顧, `games/recap.html?own`); for anyone else
+that address behaves like the plain one.
 
 It reads what the site already keeps: the member's own `memberStats/{uid}` (plays, time
 and days since 9 December 2026) and `profiles/{uid}` (records). It never mentions other

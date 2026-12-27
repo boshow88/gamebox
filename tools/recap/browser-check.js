@@ -27,7 +27,7 @@ const world = parent.world, callbacks = [];
 const user = () => world.user;
 window.ArcadeNet = window.ArcadeAuth = { ok: true, authState: () => 'ready', currentUser: user, onAuth(fn) { callbacks.push(fn); queueMicrotask(() => fn(user())); return () => {}; },
     signInGoogle: async () => { world.user = world.member; callbacks.forEach(fn => fn(user())); }, signOut: async () => {}, field: { delete: () => null },
-    isAdmin: async () => false, isVip: async () => false, applyNickname() {}, cleanNickname: v => v || null,
+    isAdmin: async () => !!world.admin, isVip: async () => false, applyNickname() {}, cleanNickname: v => v || null,
     registerMember: async details => { world.registered.push(details || null); },
     memberStats: async uid => { world.reads++; if (world.fail) throw new Error('offline'); return world.stats; },
     recaps: { release: async () => { if (world.fail) throw new Error('offline'); return world.release; }, get: async () => world.recap, save: async (year, uid, copy) => { world.saved.push([year, uid, copy.final]); world.recap = structuredClone(copy); } },
@@ -63,7 +63,7 @@ async function driver() {
     }
     function reset(now, more) {
         localStorage.clear(); localStorage.setItem('gamebox:lang', '"zh"');
-        Object.assign(world, { now, user: member, member, reads: 0, saved: [], recap: null, release: { on: true, from: '2026-12-29', to: '2027-01-31' }, registered: [], fail: false,
+        Object.assign(world, { now, user: member, member, reads: 0, saved: [], recap: null, release: { on: true, from: '2026-12-29', to: '2027-01-31' }, registered: [], fail: false, admin: false,
             profile: { recordsMigratedAt: 9e15, birthday: { month: 1, day: 22 }, games: { fuse: { solves: { '0x0:hard': 3 }, fastest: { '0x0:hard': 9000 } } } },
             stats: { page: 'zip', zip: { s: 9, t: 600, e: 4 }, d: { '2026-12-10': 1, '2027-01-02': 1 }, m: { '2027-01': { zip: { s: 2, t: 100 } } } } }, more);
     }
@@ -136,6 +136,12 @@ async function driver() {
     reset(local(2027, 1, 2, 12)); await open('/games/recap.html'); await until(() => /沒有年度回顧/.test($('recap-slide').textContent), 'closed');
     out.closed = [$('recap-slide').textContent.includes('沒有年度回顧'), world.reads];
 
+    // ?own: closed or not, an administrator sees their own; nobody else gets in early.
+    const closed = { release: null };
+    for (const more of [{}, { user: null }]) { reset(local(2026, 11, 30, 12), { ...closed, ...more }); await open('/games/recap.html?own'); await until(() => /沒有年度回顧/.test($('recap-slide').textContent), 'own refused'); (out.refusedOwn ||= []).push(world.reads); }
+    reset(local(2026, 11, 30, 12), { ...closed, admin: true }); await open('/games/recap.html'); await until(() => /沒有年度回顧/.test($('recap-slide').textContent), 'plain address');
+    await open('/games/recap.html?own'); await slides(); out.own = [doc().querySelector('.recap-title').textContent.includes('Ann'), $('recap-home').textContent, $('recap-home').getAttribute('href'), world.reads, world.saved.length];
+
     // The birthday reminder opens the setting on the home page.
     reset(local(2026, 11, 30, 12), { stats: null }); delete world.profile.birthday; await open('/games/recap.html'); await slides();
     await last(); $('recap-back').click(); const link = doc().querySelector('.recap-tasks a'); out.link = link.getAttribute('href');
@@ -191,6 +197,7 @@ async function driver() {
     out.members = [rows(), type('member-search', 'VIP@example', 'input'), type('member-search', 'nobody', 'input'), !$('member-none').hidden, type('member-search', '', 'input').length,
         type('member-filter', 'admin', 'change'), [...$('member-filter').options].map(o => o.textContent)];
     await open('/docs/analytics/preview.html#members'); await until(() => $('member-rows').rows.length, 'live members');
+    out.ownLink = [$('recap-own').hidden, $('recap-own').textContent, $('recap-own').getAttribute('href')];
     out.ask = ask('vip'); $('role-cancel').click(); out.cancelled = [$('role-dialog').open, rows(), world.roles.length];
     ask('vip'); $('role-confirm').click(); await until(() => $('member-status').textContent, 'role saved'); out.role = [$('member-status').textContent, rows(), world.roles];
     world.fail = true; ask('admin'); out.means = $('role-means').textContent; $('role-confirm').click(); await until(() => /沒有改成功/.test($('member-status').textContent), 'role refused'); out.refused = [rows(), world.roles.length];
@@ -258,6 +265,9 @@ async function driver() {
     assert.equal(r.solves, '3');
     assert.equal(r.reads, 0, 'Nothing is read before signing in');
     assert.deepEqual(r.closed, [true, 0]);
+    assert.deepEqual(r.refusedOwn, [0, 0], 'Members and guests are not let in early');
+    assert.deepEqual(r.own, [true, '返回後台', '../docs/analytics/preview.html#recap', 1, 0]);
+    assert.deepEqual(r.ownLink, [false, '先看我的回顧', '../../games/recap.html?own']);
     assert.deepEqual([r.link, r.hash], ['../index.html#personalization', '']);
     assert.deepEqual(r.views, ['view-overview filters', 'view-games filters', 'view-members', 'view-system', 'view-recap']);
     assert.deepEqual(r.viewKey, ['view-system', '#system', '4'], 'One full quota, one failed deploy, two kinds of errors');
