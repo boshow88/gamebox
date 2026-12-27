@@ -25,7 +25,10 @@ button { cursor: pointer; border: 0; background: none; }
 .recap-progress { display: flex; gap: 5px; }
 .recap-progress i { flex: 1; height: 4px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 24%, transparent); }
 .recap-progress i.is-done { background: var(--ink); }
-.recap-tools { display: flex; justify-content: space-between; margin: 6px -10px 0; }
+.recap-tools { display: flex; margin: 6px -10px 0; }
+#recap-home { margin-right: auto; }
+#recap-sound { min-width: 44px; justify-content: center; }
+#recap-sound[hidden], #recap-sound.is-muted .on, #recap-sound:not(.is-muted) .off { display: none; }
 .recap-tool { min-height: 44px; padding: 0 10px; display: inline-flex; align-items: center; font-size: 15px; font-weight: 600; text-decoration: none; }
 
 .recap-slide { position: relative; z-index: 1; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: safe center; gap: 18px; padding: 8px 0; outline: none; }

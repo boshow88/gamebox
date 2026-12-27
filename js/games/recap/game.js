@@ -3,13 +3,13 @@
     'use strict';
     var R = window.GameBoxRecap, S = window.GameBoxRecapStory;
     var TEXT = {
-        zh: { page: R.YEAR + ' 年度回顧 · GameBox', home: '返回首頁', panel: '返回後台', lang: 'EN', next: '下一頁', back: '上一頁',
+        zh: { page: R.YEAR + ' 年度回顧 · GameBox', home: '返回首頁', panel: '返回後台', lang: 'EN', mute: '關掉音樂', unmute: '打開音樂', next: '下一頁', back: '上一頁',
             loading: ['正在幫你回顧這一年', '別緊張，馬上就好。'],
             signin: ['先登入，我們才知道你是誰', '回顧是用你帳號裡的遊玩紀錄做的，只有你看得到。'], signinButton: '以 Google 登入',
             failed: ['紀錄暫時拿不到', '可能是網路不順，等一下再試一次。'], retry: '再試一次',
             closed: ['現在沒有年度回顧', '開放的時候，首頁會通知你。'],
             share: '分享圖片', save: '存圖片', site: '分享網站', invited: '邀請文字和網址複製好了，貼給朋友吧', again: '再看一次', copied: '圖片已存，文字和網址也複製好了', saved: '圖片已存到下載項目', photo: '點「儲存影像」就會存進相簿', hold: '長按上面的圖片就能存', noPicture: '圖片做不出來，先截圖頂著用吧', cardAlt: function (c) { return '分享圖片：' + c.name + '，' + c.award; } },
-        en: { page: R.YEAR + ' Recap · GameBox', home: 'Home', panel: 'Admin', lang: '中文', next: 'Next', back: 'Back',
+        en: { page: R.YEAR + ' Recap · GameBox', home: 'Home', panel: 'Admin', lang: '中文', mute: 'Turn the music off', unmute: 'Turn the music on', next: 'Next', back: 'Back',
             loading: ['Looking back at your year', 'Don’t be nervous. Almost done.'],
             signin: ['Sign in so we know who you are', 'The recap is made from your own account’s play records. Only you can see it.'], signinButton: 'Sign in with Google',
             failed: ['We couldn’t get your records', 'The connection may be unstable. Try again in a moment.'], retry: 'Try again',
@@ -103,6 +103,7 @@
         var t = TEXT[locale];
         document.title = t.page; document.documentElement.lang = locale === 'zh' ? 'zh-Hant' : 'en';
         $('recap-home').textContent = fromPanel ? t.panel : t.home; $('recap-lang').textContent = t.lang;
+        paintSound();
         if (!story) { renderGate(); return; }
         var s = story.slides[index], last = index === story.slides.length - 1, g = s.game && game(s.game);
         var own = g && (GAME_COLORS[g.id] || g.color);
@@ -164,6 +165,22 @@
         locale = locale === 'zh' ? 'en' : 'zh';
         try { localStorage.setItem('gamebox:lang', JSON.stringify(locale)); } catch (e) { /* no storage */ }
         if (story) tell(); else render();
+    });
+    // Music starts with the first tap once the slides are up: a phone allows no sound before one.
+    // The switch is the site's own, so turning it off here silences the games too.
+    var MUTE_KEY = 'gamebox:muted', music = window.GameBoxRecapMusic;
+    function muted() { try { return /^(1|true)$/.test(localStorage.getItem(MUTE_KEY)); } catch (e) { return false; } }
+    function paintSound() {
+        var button = $('recap-sound'), off = muted(), label = TEXT[locale][off ? 'unmute' : 'mute'];
+        button.hidden = !story; button.classList.toggle('is-muted', off); button.setAttribute('aria-label', label); button.title = label;
+    }
+    function sing(event) { if (story && !muted() && !(event.target.closest && event.target.closest('a, #recap-sound'))) music.start(); }
+    ['pointerup', 'click', 'keydown'].forEach(function (type) { document.addEventListener(type, sing); });
+    $('recap-sound').addEventListener('click', function () {
+        var off = !muted();
+        try { localStorage.setItem(MUTE_KEY, String(off)); } catch (e) { /* no storage */ }
+        if (off) music.stop(); else music.start();
+        paintSound();
     });
     // Tap the slide to move on, its left third to go back; swipes work too.
     var down = null;

@@ -837,6 +837,10 @@ and days since 9 December 2026) and `profiles/{uid}` (records). It never mention
 members, how many there are, or how the site is made. Unfinished games stay out: only games in
 `js/site-stats-model.js` appear, and those in `UNRELEASED` (`story.js`) are never recommended.
 
+`js/games/recap/music.js` is the background tune: synthesised, written a second ahead while it
+plays. It starts with the first tap, because phones allow no sound before one, and follows
+`gamebox:muted` like every game. The shared picture has no sound.
+
 The to-do slide and the last slide also invite friends to the site. Everything shared (picture,
 message, link) carries the public address, `SITE` in `game.js`, wherever the page runs.
 

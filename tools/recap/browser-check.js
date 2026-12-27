@@ -92,6 +92,10 @@ async function driver() {
     const box = $('recap-slide').getBoundingClientRect(), PE = view.contentWindow.PointerEvent;
     const tap = x => ['pointerdown', 'pointerup'].forEach(type => $('recap-slide').dispatchEvent(new PE(type, { bubbles: true, isPrimary: true, clientX: x, clientY: box.top + 300 })));
     const at = () => doc().querySelectorAll('.recap-progress .is-done').length;
+    // Music: silent until the first tap, off and on with the site's own switch.
+    const tune = () => view.contentWindow.GameBoxRecapMusic.isPlaying(), sound = $('recap-sound'), heard = [sound.hidden, tune()];
+    tap(box.right - 40); heard.push(tune()); sound.click(); heard.push(tune(), localStorage.getItem('gamebox:muted'), sound.getAttribute('aria-label')); tap(box.left + 20); heard.push(tune());
+    sound.click(); heard.push(tune(), localStorage.getItem('gamebox:muted')); out.heard = heard;
     tap(box.right - 40); out.taps = [at()]; tap(box.left + 20); out.taps.push(at());
     $('recap-lang').click(); out.english = doc().querySelector('.recap-title').textContent; $('recap-lang').click();
     await last();
@@ -128,9 +132,9 @@ async function driver() {
     out.solves = doc().querySelector('.recap-records b').textContent;
 
     // Signed out, no numbers, and outside the dates.
-    reset(local(2026, 11, 30, 12), { user: null }); await open('/games/recap.html');
-    await until(() => doc().querySelector('.recap-button'), 'sign-in'); out.reads = world.reads;
-    [...doc().querySelectorAll('#recap-slide .recap-button')].at(-1).click(); await slides();
+    reset(local(2026, 11, 30, 12), { user: null }); localStorage.setItem('gamebox:muted', '1'); await open('/games/recap.html');
+    await until(() => doc().querySelector('.recap-button'), 'sign-in'); out.reads = world.reads; out.quiet = [$('recap-sound').hidden];
+    [...doc().querySelectorAll('#recap-slide .recap-button')].at(-1).click(); await slides(); $('recap-next').click(); out.quiet.push($('recap-sound').hidden, view.contentWindow.GameBoxRecapMusic.isPlaying());
     reset(local(2026, 11, 30, 12), { fail: true }); await open('/games/recap.html');
     await until(() => /拿不到/.test($('recap-slide').textContent), 'failure');
     reset(local(2027, 1, 2, 12)); await open('/games/recap.html'); await until(() => /沒有年度回顧/.test($('recap-slide').textContent), 'closed');
@@ -264,6 +268,8 @@ async function driver() {
     assert.deepEqual(r.kept, [1, 1], 'The final copy is written once');
     assert.equal(r.solves, '3');
     assert.equal(r.reads, 0, 'Nothing is read before signing in');
+    assert.deepEqual(r.heard, [false, false, true, false, 'true', '打開音樂', false, true, 'false']);
+    assert.deepEqual(r.quiet, [true, false, false], 'No switch before the slides, and a muted site stays silent');
     assert.deepEqual(r.closed, [true, 0]);
     assert.deepEqual(r.refusedOwn, [0, 0], 'Members and guests are not let in early');
     assert.deepEqual(r.own, [true, '返回後台', '../docs/analytics/preview.html#recap', 1, 0]);
@@ -280,5 +286,5 @@ async function driver() {
     assert.deepEqual(r.release, [['未上線', true, true], [false, false], ['預計上線', '2026/12/31 到 2027/1/31 開放給會員，台北時間。', true], '2027-01-31', [false, '這份是 2026 年的內容，只能開放到 2027/6/30。2027 年的回顧要先照下面的清單做好。']]);
     assert.equal(r.framesBefore, 0, 'No slides are built before they are asked for');
     assert.deepEqual([r.large, r.back], [[2], [true, true]]);
-    console.log('PASS: year recap banner dates, slides, language, sharing, new-year snapshot, sign-in, failure, closing, the birthday reminder, the admin panel and member roles');
+    console.log('PASS: year recap banner dates, slides, language, music, sharing, new-year snapshot, sign-in, failure, closing, the birthday reminder, the admin panel and member roles');
 })().catch(error => { console.error(error); process.exit(1); });

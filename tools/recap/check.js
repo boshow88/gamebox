@@ -3,6 +3,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path');
+const music = require('../../js/games/recap/music.js');
 const R = require('../../js/recap.js'), S = require('../../js/games/recap/story.js'), P = require('../../js/games/recap/samples.js'), model = require('../../js/site-stats-model.js');
 const root = path.join(__dirname, '../..');
 
@@ -108,6 +109,14 @@ for (const none of [null, undefined, {}, { ...release, on: false }, { on: true }
         for (const [, text] of source.matchAll(/'((?:[^'\\]|\\.)*)'/g)) for (const [words] of text.matchAll(piece)) if (locale === 'zh' || / \w+ /.test(words)) assert.ok(shown.includes(clean(words)), locale + ' sentence not listed: ' + words);
         assert.ok(list.count > 80 && list.groups.every(g => g.lines.length));
     }
+
+    // The tune: every bar is full, and every chord and note is one it can play.
+    assert.equal(music.BARS.length, 16);
+    music.BARS.forEach(([chords, line], i) => {
+        const notes = line.split(' ').map(token => token.split('/'));
+        assert.equal(notes.reduce((sum, [, length]) => sum + Number(length), 0), 16, 'bar ' + (i + 1));
+        assert.ok(chords.split(' ').every(name => music.CHORDS[name]) && notes.every(([note]) => note === '-' || music.midi(note) >= 60), 'bar ' + (i + 1));
+    });
 
     // A new year: the wording is only in EDITIONS, and the rest of the list must be done first.
     assert.equal(R.YEAR, 2026, 'A new edition: finish "Next year’s recap" in docs/DEV.md, then change this line');
