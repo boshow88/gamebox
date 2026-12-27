@@ -199,7 +199,7 @@
                 .concat(f.solves ? { value: String(f.solves), label: zh ? '題解開' : 'solved' } : { value: String(f.kinds), label: zh ? '款遊戲' : 'games' }) : [].concat(f.solves ? { value: String(f.solves), label: zh ? '題解開' : 'solved' } : [], f.kinds ? { value: String(f.kinds), label: zh ? '款遊戲' : 'games' } : []),
             text: zh ? '我在 GameBox 的 ' + YEAR + ' 年度頭銜是「' + award + '」。你也來玩，看看你會拿到什麼：' : 'GameBox named me ' + award + ' for ' + YEAR + '. Come and play, and see what it calls you:',
             invite: zh ? '來玩 GameBox，一堆免費小遊戲，打開網頁就能玩：' : 'Come and play GameBox: free little games, right in the browser:',
-            call: zh ? '免費，打開網頁就能玩' : 'Free, right in your browser' };
+            call: zh ? '打開網頁就能玩' : 'Play right in your browser' };
         slides.push({ id: 'share', kicker: zh ? '拿去跟朋友炫耀' : 'Go on, show it off', title: '', lines: [], note: zh ? '也歡迎把整個網站推薦給朋友，一起浪費時間。' : 'Feel free to recommend the whole site too. Time is best wasted together.',
             fine: zh ? '這份回顧是用你自己的紀錄自動產生的，沒有工作人員偷看，因為我們根本沒有工作人員。笑話是 AI 事先寫的，它自己覺得很好笑。'
                 : 'This recap made itself from your own records. No staff peeked, because we have no staff. An AI wrote the jokes in advance and finds them hilarious.' });
