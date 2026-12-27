@@ -313,8 +313,9 @@ for `ARENA_SWAP`, at its height the world ahead is swapped for the arena's
 (`swapArena`: the band at the arena's height, the sleigh kept at its place in it) and
 the arena's name comes up as it clears, the boss `ARENA_AFTER` later. A start at a
 fight in an arena starts there. The frozen lake (`lakeTile` in `models.js`, tiles fixed
-to the ground so it slides by) is ice in patches of a few close blues, a long streak of
-dawn light reflected down it (pale outside, warm and bright in the middle), drifts of
+to the ground so it slides by) is ice in patches of a few close blues (warmer where the dawn falls on it) with the
+dawn's reflection scattered over it in glints and patches of all lengths, warmest and
+thickest in one broad stretch (never a line, which looked like a road), drifts of
 snow, cracks that wander and branch, bubbles frozen in it, and at either side a low,
 lumpy bank of snow with dry reeds at its foot; beyond, a thick pine wood of all sizes,
 a few tall ones standing out (`arenaChunk`).

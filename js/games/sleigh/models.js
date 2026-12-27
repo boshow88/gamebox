@@ -541,18 +541,25 @@
     // in the ice, and at either side a low bank of snow, lumpy, with dry reeds poking out.
     function lakeTile(half, len) {
         const m = new Mesh(), rand = seeded(17), up = [0, 1, 0], flat = (x0, z0, x1, z1, y, c, e) => m.quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], c, e, 0, up);
-        const ice = ['#bcd9e8', '#c5dfec', '#b3d3e5', '#cbe4ef', '#b8d6e7'], nx = 12, nz = 8;
+        // Where the dawn's light falls on it: around GLOW across, warmer the nearer.
+        const GLOW = 9, warm = ['#d3dde6', '#dcd9dc', '#e6d8d3'], ice = ['#bcd9e8', '#c5dfec', '#b3d3e5', '#cbe4ef', '#b8d6e7'], nx = 12, nz = 8;
         for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
-            const x0 = -half + 2 * half * i / nx, z0 = len * j / nz;
-            flat(x0, z0, x0 + 2 * half / nx, z0 + len / nz, 0, ice[Math.floor(rand() * ice.length)], 0.18);
+            const x0 = -half + 2 * half * i / nx, z0 = len * j / nz, near = Math.abs(x0 + half / nx - GLOW) < 2 * half / nx && rand() < 0.6;
+            flat(x0, z0, x0 + 2 * half / nx, z0 + len / nz, 0, near ? warm[Math.floor(rand() * warm.length)] : ice[Math.floor(rand() * ice.length)], near ? 0.26 : 0.18);
         }
-        [[11, '#d6e6f1', 0.3, 0.006], [6, '#ead9d6', 0.45, 0.009], [2.6, '#f8e2cf', 0.65, 0.012]].forEach(([w, c, e, y]) => flat(9 - w, 0, 9 + w, len, y, c, e));
-        // Snow drifts: soft-edged blobs (a fan of jittered points).
-        const blob = (cx, cz, r, y, c, e) => {
-            const pts = [];
-            for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, rr = r * (0.65 + 0.35 * rand()); pts.push([cx + Math.cos(a) * rr * 1.6, y, cz + Math.sin(a) * rr]); }
+        // Soft-edged blobs (a fan of jittered points), `stretch` times as long as wide.
+        const blob = (cx, cz, r, y, c, e, stretch) => {
+            const pts = [], sx = stretch ? 1 : 1.6, sz = stretch || 1;
+            for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, rr = r * (0.65 + 0.35 * rand()); pts.push([cx + Math.cos(a) * rr * sx, y, cz + Math.sin(a) * rr * sz]); }
             for (let k = 0; k < 9; k++) m.tri([cx, y, cz], pts[k], pts[(k + 1) % 9], c, e, 0, up);
         };
+        // The dawn's reflection: scattered glints and patches of light of all lengths, not
+        // a line, thickest and warmest near GLOW and thinning out either side.
+        for (let k = 0; k < 22; k++) {
+            const off = (rand() + rand() + rand() - 1.5) * 9, near = 1 - Math.min(1, Math.abs(off) / 12);
+            blob(GLOW + off, rand() * len, 0.4 + rand() * 1.2 * near + 0.2, 0.008 + rand() * 0.004, near > 0.6 ? '#f6e0cf' : near > 0.3 ? '#ecdcd6' : '#dfe9f1', 0.3 + 0.35 * near, 2 + rand() * 4);
+        }
+        // Snow drifts.
         for (let k = 0; k < 7; k++) blob((rand() * 2 - 1) * (half - 6), rand() * len, 1.2 + rand() * 2.6, 0.02, '#f2f6fb', 0.22);
         for (let k = 0; k < 14; k++) blob((rand() * 2 - 1) * (half - 3), rand() * len, 0.18 + rand() * 0.22, 0.016, '#e4f3fb', 0.5);
         // Cracks: a few wandering lines, each with a branch or two.
