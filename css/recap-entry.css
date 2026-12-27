@@ -1,0 +1,14 @@
+/* Launcher banner for the year recap (js/recap.js). Layout comes from the shared
+   holiday banner in css/christmas.css; only the colours and the year differ. */
+.recap-entry {
+    border-color: transparent; color: #1b1033;
+    background: linear-gradient(100deg, #ffd23f, #ff8a5c 55%, #ff5d8f) border-box;
+}
+.recap-entry .christmas-entry-link:focus-visible { outline-color: #1b1033; }
+.recap-entry .christmas-entry-body { color: #1b1033; }
+.recap-entry .christmas-entry-cta { border-color: transparent; background: #1b1033; color: #fff; }
+.recap-entry .christmas-entry-link:hover .christmas-entry-cta,
+.recap-entry .christmas-entry-link:focus-visible .christmas-entry-cta { background: #35215c; }
+.recap-entry-art { flex: none; display: grid; margin-right: 8px; font-size: 58px; line-height: .82; letter-spacing: -.05em; }
+.recap-entry-art b { font-weight: 900; }
+@media (max-width: 700px) { .recap-entry-art { margin-right: 0; font-size: 42px; } }

@@ -34,8 +34,8 @@ assert.ok(rules.includes('nextWrite(' + model.ERRORS_CAP + ')'));
 const pages = readdirSync(resolve(root, 'games')).filter(name => name.endsWith('.html'));
 for (const filename of pages) {
     const page = readFileSync(resolve(root, 'games', filename), 'utf8');
-    // The birthday page is a private celebration, not a game: never counted.
-    if (!page.includes('page-transition.css') || filename === 'birthday.html') continue;
+    // The birthday and year recap pages are not games: never counted.
+    if (!page.includes('page-transition.css') || ['birthday.html', 'recap.html'].includes(filename)) continue;
     const id = filename.slice(0, -5);
     assert.equal((page.match(/js\/site-analytics\.js/g) || []).length, 1, filename);
     const named = page.match(/data-analytics-page="([^"]+)"/)?.[1];
@@ -176,7 +176,10 @@ assert.deepEqual(member.updateTransforms, [
     { fieldPath: 'last', setToServerValue: 'REQUEST_TIME' },
     { fieldPath: 'prime_zuma.s', increment: { integerValue: '2' } },
     { fieldPath: 'prime_zuma.t', increment: { integerValue: '7200' } },
-    { fieldPath: 'prime_zuma.e', increment: { integerValue: '1' } }
+    { fieldPath: 'prime_zuma.e', increment: { integerValue: '1' } },
+    { fieldPath: 'm.`2026-12`.prime_zuma.s', increment: { integerValue: '2' } },
+    { fieldPath: 'm.`2026-12`.prime_zuma.t', increment: { integerValue: '7200' } },
+    { fieldPath: 'm.`2026-12`.prime_zuma.e', increment: { integerValue: '1' } }
 ]);
 assert.equal(client.memberCommit('demo', 'uid1', '2026-12-09', 'queens', {}), null);
 
@@ -228,9 +231,11 @@ assert.equal(model.summarize(rich, { days: 7, cohort: 'guest', now }).games.find
 const members = model.summarizeMembers({
     a: { d: { '2026-12-01': 2, '2026-12-09': 1 }, last: { toMillis: () => 50 }, queens: { s: 3, t: 100, e: 2 }, zip: { s: 5, t: 50, e: 5 } },
     b: { d: { '2026-11-30': 1 }, last: 10, darts: { s: 1, t: 30 } }
-}, { a: { name: 'Ann', email: 'ann@example.com' } });
+}, { a: { name: 'Ann', email: 'ann@example.com', birthday: true }, c: { name: 'Cat', birthday: false } });
 assert.deepEqual(members.map(row => [row.uid, row.name, row.first, row.lastDay, row.activeDays, row.plays, row.seconds, row.favourite?.id]),
-    [['a', 'Ann', '2026-12-01', '2026-12-09', 2, 8, 150, 'zip'], ['b', '', '2026-11-30', '2026-11-30', 1, 1, 30, 'darts']]);
+    [['a', 'Ann', '2026-12-01', '2026-12-09', 2, 8, 150, 'zip'], ['b', '', '2026-11-30', '2026-11-30', 1, 1, 30, 'darts'],
+        ['c', 'Cat', null, null, 0, 0, 0, undefined]]);
+assert.deepEqual(members.map(row => row.birthday), [true, null, false], 'Only whether a birthday is set; unknown stays unknown');
 
 // Game colours and icons mirror the launcher cards.
 const launcher = readFileSync(resolve(root, 'js/launcher.js'), 'utf8');

@@ -208,6 +208,7 @@ try {
     data = await read('memberStats/ann');
     assert.deepEqual(data.d, { [today]: 2 });
     assert.deepEqual([data.queens, data.zip], [{ s: 1, t: 30 }, { s: 1, e: 1 }]);
+    assert.deepEqual(data.m, { [today.slice(0, 7)]: { queens: { s: 1, t: 30 }, zip: { s: 1, e: 1 } } });
     assert.ok(data.last.toMillis() > Date.now() - 60_000);
     const okMember = mine({ s: 1 });
     for (const [label, body, token] of [
@@ -218,11 +219,17 @@ try {
         ['home page', mine({ s: 1 }, 'home'), ann],
         ['step too large', edit(okMember, w => { w.updateTransforms[2] = increment('queens.s', 21); }), ann],
         ['unknown metric', edit(okMember, w => { w.updateTransforms[2] = increment('queens.v', 1); }), ann],
+        ['another month', edit(okMember, w => { w.updateTransforms[3].fieldPath = 'm.`2020-01`.queens.s'; }), ann],
+        ['another page this month', edit(okMember, w => { w.updateTransforms[3].fieldPath = w.updateTransforms[3].fieldPath.replace('queens', 'zip'); }), ann],
+        ['month step too large', edit(okMember, w => { w.updateTransforms[3] = increment(w.updateTransforms[3].fieldPath, 21); }), ann],
+        ['unknown month metric', edit(okMember, w => { w.updateTransforms[3].fieldPath = w.updateTransforms[3].fieldPath.replace(/s$/, 'v'); }), ann],
         ['page mismatch', edit(okMember, w => { w.updateTransforms[2] = increment('zip.s', 1); }), ann],
         ['day + 2', edit(okMember, w => { w.updateTransforms[0] = increment('d.`' + today + '`', 2); }), ann],
         ['client time', edit(okMember, w => { w.updateTransforms.splice(1, 1); }), ann],
         ['extra field', edit(okMember, w => { w.update.fields.name = { stringValue: 'x' }; w.updateMask.fieldPaths.push('name'); }), ann],
     ]) assert.equal(await commit(body, token), 403, label);
+    // Pages loaded before the monthly counters existed.
+    assert.equal(await commit(edit(okMember, w => { w.updateTransforms.splice(3, 1); }), ann), 200, 'without months');
     await seeded('memberStats/ann', { d: { [today]: 39 } });
     assert.equal(await commit(okMember, ann), 200);
     assert.equal(await commit(okMember, ann), 403, 'member daily cap');
@@ -233,6 +240,36 @@ try {
     await assertFails(sdk.getDocs(sdk.query(sdk.collection(admin, 'memberStats'), sdk.limit(301))));
     await assertFails(sdk.getDocs(sdk.query(sdk.collection(annDb, 'memberStats'), sdk.limit(10))));
     await assertFails(sdk.deleteDoc(sdk.doc(annDb, 'memberStats', 'ann')));
+
+    // Year recap copies: the member's own, live during the year and final after it.
+    const year = Number(today.slice(0, 4)), recap = (db, uid, y = year) => sdk.doc(db, 'recaps', String(y), 'members', uid);
+    const copy = (more = {}) => ({ stats: { queens: { s: 1, t: 30, e: 1 } }, days: 1, games: { fuse: { solves: { '0x0:hard': 2 } } }, joined: 1790000000000, final: false, at: sdk.serverTimestamp(), ...more });
+    await assertSucceeds(sdk.getDoc(recap(annDb, 'ann')));
+    await assertSucceeds(sdk.setDoc(recap(annDb, 'ann'), copy()));
+    await assertSucceeds(sdk.setDoc(recap(annDb, 'ann'), copy({ days: 2, joined: null })));
+    await assertFails(sdk.setDoc(recap(annDb, 'ann'), copy({ final: true })), 'not final before the year ends');
+    await assertSucceeds(sdk.setDoc(recap(annDb, 'ann', year - 1), copy({ final: true })));
+    await assertFails(sdk.setDoc(recap(annDb, 'ann', year - 1), copy({ final: true, days: 3 })), 'final stays final');
+    await assertFails(sdk.deleteDoc(recap(annDb, 'ann', year - 1)));
+    await assertFails(sdk.setDoc(recap(annDb, 'bob'), copy()));
+    const anon = env.authenticatedContext('anon', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+    await assertFails(sdk.setDoc(recap(anon, 'anon'), copy()));
+    for (const more of [{ birthday: { month: 1, day: 2 } }, { days: 400 }, { stats: 'x' }, { joined: 'x' }, { at: new Date(0) }]) await assertFails(sdk.setDoc(recap(annDb, 'ann'), copy(more)));
+    for (const y of [year + 1, year - 2, 'x']) await assertFails(sdk.setDoc(recap(annDb, 'ann', y), copy({ final: y < year })));
+    const recaps = (db, most) => sdk.getDocs(sdk.query(sdk.collection(db, 'recaps', String(year), 'members'), sdk.limit(most)));
+    await assertFails(sdk.getDoc(recap(player, 'ann')));
+    await assertFails(recaps(annDb, 10)); await assertFails(recaps(admin, 301));
+    assert.equal((await assertSucceeds(recaps(admin, 300))).size, 1);
+
+    // When members can open it: public to read, set by admins only.
+    const dates = (db, y = year) => sdk.doc(db, 'recaps', String(y)), open = (more = {}) => ({ on: true, from: '2026-12-29', to: '2027-01-31', at: sdk.serverTimestamp(), ...more });
+    await assertFails(sdk.setDoc(dates(annDb), open()));
+    await assertSucceeds(sdk.setDoc(dates(admin), open()));
+    await assertSucceeds(sdk.setDoc(dates(admin), open({ on: false })));
+    for (const more of [{ on: 'yes' }, { from: '2027-02-01' }, { to: '' }, { to: '2027/01/31' }, { by: 'admin' }, { at: new Date(0) }]) await assertFails(sdk.setDoc(dates(admin), open(more)));
+    await assertFails(sdk.setDoc(dates(admin, 'x'), open())); await assertFails(sdk.deleteDoc(dates(admin)));
+    assert.equal((await assertSucceeds(sdk.getDoc(dates(env.unauthenticatedContext().firestore())))).data().on, false);
+    await assertFails(sdk.getDocs(sdk.query(sdk.collection(admin, 'recaps'), sdk.limit(5))));
 
     console.log('site statistics rules passed');
 } finally {

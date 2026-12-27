@@ -9,7 +9,7 @@
  *   visit.<cohort>.<metric>         visit details (VISIT_LIMITS), their own write once per visit
  * Cohorts: guest, signed, unknown. Metrics are listed in METRICS below.
  * Front-end errors use siteErrors/YYYY-MM-DD: { writes, key, e<hash>: { p, m, n, t } }.
- * Signed-in members add their own totals to memberStats/{uid}.
+ * Signed-in members add their own totals to memberStats/{uid}, and the same per month under `m`.
  * firestore.rules enforces the same pages, metrics and caps.
  */
 (function (root, factory) {
@@ -286,9 +286,11 @@
         return [...merged.values()].sort((a, b) => b.count - a.count || (b.last || 0) - (a.last || 0));
     }
 
-    // stats: { uid: memberStats data }, directory: { uid: members data }.
+    // stats: { uid: memberStats data }, directory: { uid: members data }. Members who have
+    // not played yet are listed too, last.
     function summarizeMembers(stats, directory = {}) {
-        return Object.entries(stats).map(([uid, data]) => {
+        return [...new Set([...Object.keys(stats), ...Object.keys(directory)])].map(uid => {
+            const data = stats[uid];
             let plays = 0, seconds = 0, endings = 0, favourite = null;
             for (const game of GAMES) {
                 const entry = data?.[game.key];
@@ -304,6 +306,8 @@
             const days = Object.keys(data?.d || {}).filter(day => /^\d{4}-\d{2}-\d{2}$/.test(day)).sort();
             return {
                 uid, name: person.name || person.displayName || '', email: person.email || '',
+                // Whether a birthday is set; null until the member next opens the home page.
+                birthday: typeof person.birthday === 'boolean' ? person.birthday : null,
                 first: days[0] || null, lastDay: days[days.length - 1] || null, activeDays: days.length,
                 last: millis(data?.last),
                 plays, seconds, endings, favourite: favourite?.starts ? favourite : null

@@ -122,7 +122,8 @@ function fail(err) {
             authEpoch++; memberPromise = null; authError = null;
             const googleName = u ? u.displayName || null : null;
             user = u ? { uid: u.uid, name: (!u.isAnonymous && cachedNickname(u.uid)) || googleName, googleName,
-                email: u.email || null, photo: u.photoURL || null, anon: u.isAnonymous } : null;
+                email: u.email || null, photo: u.photoURL || null, anon: u.isAnonymous,
+                joined: Date.parse(u.metadata?.creationTime) || null } : null;
             rememberName();
             [...authCbs].forEach(fn => { if (!authCbs.has(fn)) return; try { fn(user); } catch (err) { console.warn('[ArcadeNet] auth subscriber:', err); } });
         }, (error) => {
@@ -137,7 +138,7 @@ function fail(err) {
         const fsMod = loaded.sdk;
         const { getFirestore, collection, doc, getDoc, getDocFromServer, getDocsFromServer, setDoc, updateDoc, serverTimestamp, deleteField } = fsMod;
         const db = getFirestore(app);
-        // The signed-in account's own members/{uid} entry ({ email, name, role }), or null.
+        // The signed-in account's own members/{uid} entry ({ email, name, role, birthday }), or null.
         function readMember(refresh = false) {
             if (refresh) memberPromise = null;
             if (!memberPromise) {
@@ -219,6 +220,20 @@ function fail(err) {
             }, Object.assign({}, options, { codeLength: 4 }));
         }
 
+        // One at a time, so a sign-in and the profile that follows it can't overwrite each other.
+        let memberSync = Promise.resolve();
+        async function syncMember(details, epoch) {
+            if (epoch !== authEpoch || !user || user.anon || !user.email) return;
+            const entry = { email: user.email.toLowerCase(), name: (user.name || '').trim().slice(0, 160) || null };
+            if (details && typeof details.birthday === 'boolean') entry.birthday = details.birthday;
+            const ref = doc(db, 'members', user.uid);
+            const previous = await readMember();
+            if (epoch !== authEpoch || (previous && Object.keys(entry).every(key => previous[key] === entry[key]))) return;
+            const next = previous ? { ...previous, ...entry } : { ...entry, role: 'member' };
+            await (previous ? updateDoc(ref, entry) : setDoc(ref, next));
+            if (epoch === authEpoch) memberPromise = Promise.resolve(next);
+        }
+
         const feedback = createFeedbackService({ sdk: fsMod, db, getUser: () => user });
         window.ArcadeNet = {
             ok: true,
@@ -237,6 +252,15 @@ function fail(err) {
                     return setDoc(doc(db, 'profiles', uid), patch, { mergeFields: Object.keys(patch) });
                 },
             },
+            // The account's own play totals (written by js/site-analytics.js), or null.
+            memberStats(uid) { return getDoc(doc(db, 'memberStats', uid)).then((s) => (s.exists() ? s.data() : null)); },
+            // One member's year recap (js/recap.js): theirs to write, readable by administrators.
+            recaps: {
+                // Whether and when members can open it; set in the monitoring panel, public.
+                release(year) { return getDocFromServer(doc(db, 'recaps', String(year))).then((s) => (s.exists() ? s.data() : null)); },
+                get(year, uid) { return getDocFromServer(doc(db, 'recaps', String(year), 'members', uid)).then((s) => (s.exists() ? s.data() : null)); },
+                save(year, uid, data) { return setDoc(doc(db, 'recaps', String(year), 'members', uid), { ...data, at: serverTimestamp() }); },
+            },
             feedbackBox: feedback,
             announcements: createAnnouncementService({ sdk: fsMod, db, getUser: () => user }),
             feedback(data) { return feedback.send(data); },
@@ -246,18 +270,14 @@ function fail(err) {
             isVip() { return hasRole('vip'); },
             // Create this account's entry as a member, or bring its email and name up to
             // date. The role is never written here: only administrators change it.
-            async registerMember() {
-                if (!user || user.anon || !user.email) return;
+            // `birthday` (once the profile is loaded) says only whether one is set, never the date.
+            registerMember(details) {
                 const epoch = authEpoch;
-                const entry = { email: user.email.toLowerCase(), name: (user.name || '').trim().slice(0, 160) || null };
-                const ref = doc(db, 'members', user.uid);
-                const previous = await readMember();
-                if (epoch !== authEpoch || (previous && previous.email === entry.email && previous.name === entry.name)) return;
-                const next = previous ? { ...previous, ...entry } : { ...entry, role: 'member' };
-                await (previous ? updateDoc(ref, entry) : setDoc(ref, next));
-                if (epoch === authEpoch) memberPromise = Promise.resolve(next);
+                const run = memberSync.then(() => syncMember(details, epoch));
+                memberSync = run.catch(() => {});
+                return run;
             },
-            // Every member entry, for administrators: [{ uid, email, name, role }].
+            // Every member entry, for administrators: [{ uid, email, name, role, birthday }].
             async getMemberDirectory() {
                 const snapshot = await getDocsFromServer(collection(db, 'members'));
                 return snapshot.docs.map(s => ({ ...s.data(), uid: s.id }));

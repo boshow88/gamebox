@@ -59,6 +59,9 @@ js/birthday-settings.js      Optional manual birthday account settings
 css/birthday-settings.css    Account settings modal styling
 js/games/birthday.js         Bilingual birthday-only ceremony and replayable candle game
 css/birthday.css             Birthday ceremony and homepage entry visuals
+js/recap.js                  Year recap: open dates, one year's numbers, year-end snapshot, launcher banner
+js/games/recap/              Recap page: story.js (all wording, pure), card.js (share picture), game.js
+css/recap.css, css/recap-entry.css  Recap page and its launcher banner
 css/seasonal.css             Holiday chrome for every page (light string, hats); loaded by shell-core
 js/christmas.js              Launcher-only Christmas banner and falling snow
 css/christmas.css            Launcher-only Christmas theme and banner
@@ -733,6 +736,9 @@ Profile metadata lives alongside scores in `profiles/{uid}`:
 | --- | --- |
 | `birthday` | `{ month: 11, day: 3 }`, or null when deleted |
 
+Administrators can't read the date. The launcher copies only whether one is set, as
+`members/{uid}.birthday` (true or false), which the monitoring dashboard shows.
+
 Only `birthday` is read or written by this feature. The earlier experimental
 `birthdayEnabled` and `birthdayUpdatedAt` fields are unused and are not cleaned
 up automatically; they may be removed manually from the test profile.
@@ -814,6 +820,44 @@ To add a holiday:
 
 Setting localStorage `gamebox:season-preview` to a season id shows it at any time,
 for testing only (see [DEBUG.md](DEBUG.md#seasonal-checks)).
+
+## Year recap
+
+`games/recap.html` tells a signed-in member's year in a few slides and ends with a
+picture to share. Administrators decide in the monitoring panel (年度回顧) whether members can
+open it and on which Taipei days; the setting is `recaps/2026` (`on`, `from`, `to`), and
+without one the recap stays closed. The launcher shows its banner while it is open and
+remembers the last setting so the banner needs no wait. localStorage
+`gamebox:season-preview` = `recap` opens it at any time, for testing only.
+
+It reads what the site already keeps: the member's own `memberStats/{uid}` (plays, time
+and days since 9 December 2026) and `profiles/{uid}` (records). It never mentions other
+members, how many there are, or how the site is made. Unfinished games stay out: only games in
+`js/site-stats-model.js` appear, and those in `UNRELEASED` (`story.js`) are never recommended.
+
+The to-do slide and the last slide also invite friends to the site. Everything shared (picture,
+message, link) carries the public address, `SITE` in `game.js`, wherever the page runs.
+
+`memberStats` keeps running totals, plus the same counters per Taipei month under `m`.
+2026 is the totals less every 2027 month; a later year is the sum of its own months.
+
+Whether or not it is open, the launcher saves each member's numbers, records and joining date to
+`recaps/2026/members/{uid}` once a day per device (the recap page does on every visit). The first visit after New Year marks
+that copy final (`final: true`); the rules refuse any later change, and the recap uses it from
+then on. Publish `firestore.rules` before the site.
+
+The monitoring panel lists every member and shows the slides they get, from that copy
+(`js/games/recap/viewer.js`). Members who haven't opened the updated site yet have only their
+play totals there. Whether a birthday is set comes from `members/{uid}`; the date never leaves
+the profile. The sign-in screen says that administrators can see the recap.
+
+To review a recap before it goes live, put real numbers in `.cache/recap-review/members.js`
+(never committed), serve the repository root and open
+`docs/analytics/preview.html?sample=recap`; only the member and recap sections are real there.
+
+For the next year: change `YEAR` and the banner text in `js/recap.js`, the panel's
+`recap` heading and first suggested dates, and the opening and "since 9 December" note in `story.js`.
+Checks: `tools/recap/check.js`, `tools/recap/browser-check.js`, `tools/analytics/rules-check.mjs`.
 
 ## Sleigh Express
 

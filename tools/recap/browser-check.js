@@ -1,0 +1,222 @@
+/**
+ * The year recap from the home page banner to the share picture, in Chrome with a
+ * stand-in account and clock (never touches Firebase).
+ *
+ *   node tools/recap/browser-check.js <chrome>
+ */
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const os = require('node:os');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+
+const root = path.resolve(__dirname, '../..');
+const chrome = process.argv[2] || 'google-chrome';
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+
+const clock = `<script>
+const RealDate = Date, world = top.world, started = performance.now();
+const clockNow = () => world.now + performance.now() - started;
+window.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [clockNow()])); } static now() { return clockNow(); } };
+addEventListener('error', e => world.errors.push(e.message)); addEventListener('unhandledrejection', e => world.errors.push(String(e.reason)));
+</script>`;
+const net = `
+const world = parent.world, callbacks = [];
+const user = () => world.user;
+window.ArcadeNet = window.ArcadeAuth = { ok: true, authState: () => 'ready', currentUser: user, onAuth(fn) { callbacks.push(fn); queueMicrotask(() => fn(user())); return () => {}; },
+    signInGoogle: async () => { world.user = world.member; callbacks.forEach(fn => fn(user())); }, signOut: async () => {}, field: { delete: () => null },
+    isAdmin: async () => false, isVip: async () => false, applyNickname() {}, cleanNickname: v => v || null,
+    registerMember: async details => { world.registered.push(details || null); },
+    memberStats: async uid => { world.reads++; if (world.fail) throw new Error('offline'); return world.stats; },
+    recaps: { release: async () => { if (world.fail) throw new Error('offline'); return world.release; }, get: async () => world.recap, save: async (year, uid, copy) => { world.saved.push([year, uid, copy.final]); world.recap = structuredClone(copy); } },
+    profile: { get: async () => world.profile, save: async (uid, data) => { Object.assign(world.profile, data); },
+        saveFields: async (uid, data) => { Object.assign(world.profile, structuredClone(data)); } } };
+window.dispatchEvent(new CustomEvent('arcade-auth-ready')); window.dispatchEvent(new CustomEvent('arcade-net-ready'));
+`;
+
+async function driver() {
+    const wait = ms => new Promise(resolve => setTimeout(resolve, ms)), out = {};
+    const member = { uid: 'u1', name: 'Ann <b>', anon: false, photo: null, email: 'ann@example.test', joined: Date.UTC(2026, 9, 20) };
+    let view;
+    window.world = { errors: [] };
+    async function until(check, label) {
+        for (let i = 0; i < 400; i++) { if (check()) return; await wait(20); }
+        throw new Error('timed out: ' + label + ' ' + world.errors.join('; '));
+    }
+    const doc = () => view.contentDocument, $ = id => doc().getElementById(id);
+    async function open(path) {
+        if (view) view.remove();
+        view = document.createElement('iframe'); view.width = 390; view.height = 664; view.src = path;
+        const loaded = new Promise(resolve => { view.onload = resolve; });
+        document.body.append(view); await loaded; await wait(120);
+    }
+    function reset(now, more) {
+        localStorage.clear(); localStorage.setItem('gamebox:lang', '"zh"');
+        Object.assign(world, { now, user: member, member, reads: 0, saved: [], recap: null, release: { on: true, from: '2026-12-29', to: '2027-01-31' }, registered: [], fail: false,
+            profile: { recordsMigratedAt: 9e15, birthday: { month: 1, day: 22 }, games: { fuse: { solves: { '0x0:hard': 3 }, fastest: { '0x0:hard': 9000 } } } },
+            stats: { page: 'zip', zip: { s: 9, t: 600, e: 4 }, d: { '2026-12-10': 1, '2027-01-02': 1 }, m: { '2027-01': { zip: { s: 2, t: 100 } } } } }, more);
+    }
+    const slides = async () => { await until(() => doc().querySelector('.is-intro'), 'intro'); };
+    const last = async () => { while (!doc().querySelector('.is-share')) { $('recap-next').click(); await wait(5); } };
+    const local = (...p) => new Date(...p).getTime();
+
+    // The banner is up only while the recap is open; the copy is kept either way, once a day.
+    out.banner = [];
+    for (const now of [local(2026, 11, 28, 12), local(2026, 11, 30, 12), local(2027, 1, 1, 12)]) {
+        reset(now); await open('/index.html'); await until(() => world.registered.length > 1, 'registered'); await wait(30);
+        out.banner.push([!$('recap-entry').hidden, world.reads, world.saved.length]);
+    }
+    await open('/index.html'); await until(() => world.registered.length > 3, 'again'); await wait(30); out.sameDay = world.saved.length;
+    reset(local(2026, 11, 30, 12), { release: null }); localStorage.setItem('gamebox:recap-release', JSON.stringify({ on: true, from: '2026-12-29', to: '2027-01-31' }));
+    await open('/index.html'); await until(() => $('recap-entry').hidden, 'switched off'); await until(() => world.saved.length, 'copy while off'); out.off = world.saved.length;
+    await until(() => world.registered.length > 1, 'registered');
+    out.birthday = world.registered.slice();
+    reset(local(2026, 11, 30, 12)); delete world.profile.birthday; await open('/index.html'); await until(() => world.registered.length > 1, 'no birthday');
+    out.noBirthday = world.registered.at(-1);
+
+    // The whole recap in December.
+    reset(local(2026, 11, 30, 12)); await open('/games/recap.html'); await slides();
+    out.name = [doc().querySelector('.recap-title').textContent, doc().querySelectorAll('.recap-slide b').length];
+    out.december = [world.reads, world.saved.length];
+    const box = $('recap-slide').getBoundingClientRect(), PE = view.contentWindow.PointerEvent;
+    const tap = x => ['pointerdown', 'pointerup'].forEach(type => $('recap-slide').dispatchEvent(new PE(type, { bubbles: true, isPrimary: true, clientX: x, clientY: box.top + 300 })));
+    const at = () => doc().querySelectorAll('.recap-progress .is-done').length;
+    tap(box.right - 40); out.taps = [at()]; tap(box.left + 20); out.taps.push(at());
+    $('recap-lang').click(); out.english = doc().querySelector('.recap-title').textContent; $('recap-lang').click();
+    await last();
+    await until(() => doc().querySelector('.recap-card').naturalWidth, 'picture');
+    out.picture = [doc().querySelector('.recap-card').naturalWidth, doc().querySelector('.recap-card').naturalHeight];
+    const w = view.contentWindow; let shared = null;
+    Object.defineProperty(w.navigator, 'canShare', { configurable: true, value: () => true });
+    Object.defineProperty(w.navigator, 'share', { configurable: true, value: async data => { shared = data; } });
+    doc().querySelector('.recap-actions button').click(); await wait(10);
+    out.shared = [shared.files[0].type, shared.files[0].size > 5000, shared.text];
+    // Recommending the site: the system's share sheet, or a copied message where there is none.
+    shared = null; [...doc().querySelectorAll('.recap-actions button')].at(-1).click(); await wait(10);
+    out.siteShared = [shared, doc().querySelector('.is-share [role=status]').textContent];
+    Object.defineProperty(w.navigator, 'share', { configurable: true, value: undefined });
+    let copied = null; Object.defineProperty(w.navigator, 'clipboard', { configurable: true, value: { writeText: async text => { copied = text; } } });
+    [...doc().querySelectorAll('.recap-actions button')].at(-1).click(); await wait(10);
+    out.invite = [copied, doc().querySelector('.is-share [role=status]').textContent];
+    $('recap-back').click(); copied = null; [...doc().querySelectorAll('.recap-tasks button')].at(-1).click(); await wait(10);
+    out.inviteTask = [copied, doc().querySelector('.recap-tasks [role=status]').textContent]; $('recap-next').click();
+    $('recap-again').click(); out.again = at();
+
+    // New year: opening the home page is enough to keep 2026 as it was; later play and records don't count.
+    reset(local(2027, 0, 5, 12)); await open('/index.html'); await until(() => world.saved.length, 'snapshot');
+    out.snapshot = [world.saved, world.recap.stats, world.recap.days, world.recap.joined, world.reads];
+    world.stats.zip.s = 500; world.profile.games.fuse.solves['0x0:hard'] = 77;
+    await open('/index.html'); await wait(200); out.finalReads = world.reads; await open('/games/recap.html'); await slides();
+    out.kept = [world.reads, world.saved.length]; await last(); $('recap-back').click(); $('recap-back').click();
+    out.solves = doc().querySelector('.recap-records b').textContent;
+
+    // Signed out, no numbers, and outside the dates.
+    reset(local(2026, 11, 30, 12), { user: null }); await open('/games/recap.html');
+    await until(() => doc().querySelector('.recap-button'), 'sign-in'); out.reads = world.reads;
+    [...doc().querySelectorAll('#recap-slide .recap-button')].at(-1).click(); await slides();
+    reset(local(2026, 11, 30, 12), { fail: true }); await open('/games/recap.html');
+    await until(() => /拿不到/.test($('recap-slide').textContent), 'failure');
+    reset(local(2027, 1, 2, 12)); await open('/games/recap.html'); await until(() => /沒有年度回顧/.test($('recap-slide').textContent), 'closed');
+    out.closed = [$('recap-slide').textContent.includes('沒有年度回顧'), world.reads];
+
+    // The birthday reminder opens the setting on the home page.
+    reset(local(2026, 11, 30, 12), { stats: null }); delete world.profile.birthday; await open('/games/recap.html'); await slides();
+    await last(); $('recap-back').click(); const link = doc().querySelector('.recap-tasks a'); out.link = link.getAttribute('href');
+    await open('/index.html#personalization'); await until(() => doc().getElementById('birthday-manual-form'), 'birthday setting');
+    out.hash = view.contentWindow.location.hash;
+    // The monitoring panel shows the same slides for any member, without their account.
+    reset(local(2026, 11, 30, 12)); await open('/docs/analytics/preview.html?sample'); await until(() => $('kpis')?.children.length, 'panel');
+    // One kind of data at a time; the tab stays in the address, and the filters go where they do nothing.
+    const views = () => [...doc().querySelectorAll('.view:not([hidden])')].map(v => v.id) + ($('controls').hidden ? '' : ' filters');
+    out.framesBefore = doc().querySelectorAll('iframe').length;
+    out.views = [views()]; for (const id of ['games', 'members', 'system', 'recap']) { $('tab-' + id).click(); out.views.push(views()); }
+    $('tab-recap').dispatchEvent(new view.contentWindow.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    out.viewKey = [views(), view.contentWindow.location.hash, $('system-count').textContent]; $('tab-recap').click();
+    // Going live is set right here.
+    const set = (id, value) => { $(id).value = value; $(id).dispatchEvent(new view.contentWindow.Event('input')); };
+    out.release = [[$('release-badge').textContent, $('release-save').disabled, $('release-from').disabled]];
+    set('release-on', 'on'); set('release-from', '2027-02-10'); out.release.push([$('release').checkValidity(), $('release-save').disabled]);
+    set('release-from', '2026-12-31'); $('release-save').click(); await until(() => $('release-note').textContent, 'saved');
+    out.release.push([$('release-badge').textContent, $('release-text').textContent, $('release-save').disabled]);
+    set('release-to', ''); set('release-on', 'off'); $('release-save').click(); await until(() => $('release-badge').textContent === '未上線', 'off again'); out.release.push($('release-to').value);
+    // On a phone the list comes first, then one member with a way back.
+    const names = () => [...$('recap-people').querySelectorAll('button')].map(b => b.firstChild.textContent);
+    const search = text => { $('recap-search').value = text; $('recap-search').dispatchEvent(new view.contentWindow.Event('input')); return names(); };
+    out.people = [names(), search('PLAYER@'), search('nobody'), !$('recap-none').hidden, search('').length, $('recap-detail').hidden];
+    $('recap-people').querySelector('button').click(); const frames = () => [...$('recap-slides').querySelectorAll('iframe')];
+    await until(() => frames().length && frames().every(f => f.dataset.ready), 'panel slides');
+    out.panel = [frames()[0].contentDocument.querySelector('.recap-title').textContent, frames().at(-1).contentDocument.querySelector('.is-share') !== null,
+        frames().every(f => !f.contentWindow.ArcadeNet), $('recap-status').textContent];
+    $('recap-slides').querySelectorAll('button')[1].click(); const large = () => doc().querySelector('.recap-dialog');
+    await until(() => large()?.querySelector('iframe').dataset.ready, 'enlarged');
+    out.large = [large().querySelector('iframe').contentDocument.querySelectorAll('.recap-progress .is-done').length]; large().querySelector('button').click(); await until(() => !large(), 'closed');
+    $('recap-all').click(); out.back = [$('recap-detail').hidden, frames().length];
+    $('recap-people').querySelectorAll('button')[1].click(); await until(() => /還沒打開過/.test($('recap-status').textContent) && frames().length && frames().every(f => f.dataset.ready), 'partial');
+    out.errors = world.errors;
+    return out;
+}
+
+(async () => {
+    const server = http.createServer((request, response) => {
+        const url = new URL(request.url, 'http://localhost'), file = path.join(root, url.pathname);
+        let body, type = 'text/html';
+        if (url.pathname === '/') body = `<!doctype html><meta charset="utf-8"><pre id="results">RUNNING</pre><script>(${driver})().then(r => { results.textContent = JSON.stringify(r).replace(/</g, '\\\\u003c'); }, e => { results.textContent = 'FAILED ' + e.stack; }).finally(() => { document.querySelectorAll('iframe').forEach(f => f.remove()); document.title = 'done'; });</script>`;
+        else if (url.pathname === '/js/net/net.js') { body = net; type = 'text/javascript'; }
+        else if (/^\/(index\.html|games\/|js\/|css\/|docs\/analytics\/|favicon)/.test(url.pathname) && file.startsWith(root) && fs.existsSync(file)) {
+            body = fs.readFileSync(file); type = TYPES[path.extname(file)] || 'application/octet-stream';
+            if (type === 'text/html') body = body.toString().replace(/<head>/, '<head>' + clock).replace(/<link rel="(?:preconnect|modulepreload)"[^>]*>/g, '');
+        } else { response.writeHead(404); response.end(); return; }
+        response.writeHead(200, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-store' });
+        response.end(body);
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gamebox-recap-browser-'));
+    let dom = '', diagnostics = '';
+    try {
+        const port = server.address().port;
+        const browser = spawn(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
+            '--user-data-dir=' + profile, '--explicitly-allowed-ports=' + port, '--dump-dom', '--virtual-time-budget=60000', 'http://127.0.0.1:' + port + '/'], { windowsHide: true });
+        browser.stdout.on('data', chunk => { dom += chunk; });
+        browser.stderr.on('data', chunk => { diagnostics += chunk; });
+        const timeout = setTimeout(() => browser.kill(), 50000);
+        try { await new Promise((resolve, reject) => { browser.on('error', reject); browser.on('exit', resolve); }); }
+        finally { clearTimeout(timeout); }
+    } finally {
+        server.close();
+        fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    }
+    const text = dom.match(/<pre id="results">([\s\S]*?)<\/pre>/)?.[1];
+    assert.ok(text?.startsWith('{'), (text || dom).slice(0, 1500) + diagnostics.slice(-800));
+    const r = JSON.parse(text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
+    assert.deepEqual(r.errors, []);
+    assert.deepEqual(r.banner, [[false, 1, 1], [true, 1, 1], [false, 1, 1]]);
+    assert.deepEqual([r.sameDay, r.off], [1, 1]); assert.equal(r.finalReads, 1);
+    assert.deepEqual([r.birthday.at(-1), r.noBirthday], [{ birthday: true }, { birthday: false }], 'Only whether a birthday is set leaves the profile');
+    assert.deepEqual(r.name, ['Ann <b>，這是你的年度回顧', 0], 'The name is text, never markup');
+    assert.deepEqual(r.december, [1, 1], 'Live numbers while the year runs');
+    assert.deepEqual(r.taps, [2, 1]);
+    assert.match(r.english, /year in review/);
+    assert.deepEqual(r.picture, [1080, 1350]);
+    assert.deepEqual(r.shared.slice(0, 2), ['image/png', true]);
+    assert.match(r.shared[2], /一筆畫職人[\s\S]*https:\/\/boshow88\.github\.io\/gamebox\/$/);
+    assert.equal(r.again, 1);
+    assert.deepEqual([Object.keys(r.siteShared[0]), r.siteShared[0].url, r.siteShared[1]], [['text', 'url'], 'https://boshow88.github.io/gamebox/', '']);
+    assert.match(r.invite[0], /GameBox[\s\S]*https:\/\/boshow88\.github\.io\/gamebox\/$/);
+    assert.ok(r.invite[1].includes('複製好了')); assert.deepEqual(r.inviteTask, r.invite);
+    assert.deepEqual(r.snapshot, [[[2026, 'u1', true]], { zip: { s: 7, t: 500, e: 4 } }, 1, Date.UTC(2026, 9, 20), 1]);
+    assert.deepEqual(r.kept, [1, 1], 'The final copy is written once');
+    assert.equal(r.solves, '3');
+    assert.equal(r.reads, 0, 'Nothing is read before signing in');
+    assert.deepEqual(r.closed, [true, 0]);
+    assert.deepEqual([r.link, r.hash], ['../index.html#personalization', '']);
+    assert.deepEqual(r.views, ['view-overview filters', 'view-games filters', 'view-members', 'view-system', 'view-recap']);
+    assert.deepEqual(r.viewKey, ['view-system', '#system', '4'], 'One full quota, one failed deploy, two kinds of errors');
+    assert.deepEqual(r.panel.slice(0, 3), ['Sample Admin，這是你的年度回顧', true, true]); assert.match(r.panel[3], /更新，跨年後第一次打開才定版/);
+    assert.deepEqual(r.release, [['未上線', true, true], [false, false], ['預計上線', '2026/12/31 到 2027/1/31 開放給會員，台北時間。', true], '2027-01-31']);
+    assert.equal(r.framesBefore, 0, 'No slides are built before they are asked for');
+    assert.deepEqual(r.people, [['Sample Admin', 'player@example.com'], ['player@example.com'], [], true, 2, true]);
+    assert.deepEqual([r.large, r.back], [[2], [true, 0]]);
+    console.log('PASS: year recap banner dates, slides, language, sharing, new-year snapshot, sign-in, failure, closing, the birthday reminder and the monitoring panel');
+})().catch(error => { console.error(error); process.exit(1); });

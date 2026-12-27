@@ -170,6 +170,12 @@ function fixture({ delayed, initial = admin, failed, holdAuth = false, legacyMod
         await N.registerMember();
         assert.deepEqual(reg.writes()[1], ['update', ref, { email: admin.email, name: 'Admin' }]);
         assert.equal(await N.isVip(), true, 'Registration keeps the granted role');
+        await Promise.all([N.registerMember(), N.registerMember({ birthday: true })]);
+        await N.registerMember({ birthday: true });
+        assert.deepEqual(reg.writes().slice(2), [['update', ref, { email: admin.email, name: 'Admin', birthday: true }]], 'One write says a birthday is set');
+        const late = N.registerMember({ birthday: false }); reg.emit({ ...admin, uid: 'someone-else' }); await late;
+        assert.equal(reg.writes().length, 3, 'A birthday answer never reaches the next account');
+        reg.emit(admin);
         assert.equal(reg.reads(), 2);
         console.log('PASS: member registration shares the role read, starts as member and never writes a role');
     }

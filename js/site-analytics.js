@@ -128,18 +128,19 @@
         return browser.webdriver === true || /HeadlessChrome|Lighthouse|bot\/|crawl|spider/i.test(browser.userAgent || '');
     }
 
-    // A signed-in member's own totals for one game (memberStats/{uid}).
+    // A signed-in member's own totals for one game (memberStats/{uid}), ever and this month.
     function memberCommit(projectId, uid, day, page, counts) {
         const key = statsKey(page);
         const added = increments(key + '.', counts, MEMBER_LIMITS);
         if (!added.length) return null;
+        const month = increments('m.`' + day.slice(0, 7) + '`.' + key + '.', counts, MEMBER_LIMITS);
         return { writes: [{
             update: { name: documentsPath(projectId) + '/memberStats/' + uid, fields: { page: { stringValue: key } } },
             updateMask: { fieldPaths: ['page'] },
             updateTransforms: [
                 { fieldPath: 'd.`' + day + '`', increment: { integerValue: '1' } },
                 { fieldPath: 'last', setToServerValue: 'REQUEST_TIME' },
-                ...added
+                ...added, ...month
             ]
         }] };
     }

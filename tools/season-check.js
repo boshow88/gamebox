@@ -41,7 +41,7 @@ assert(fs.readFileSync(path.join(__dirname, '../games/sleigh.html'), 'utf8').inc
 const games = fs.readdirSync(path.join(__dirname, '../games')).filter(f => f.endsWith('.html'));
 for (const file of games) {
     const html = fs.readFileSync(path.join(__dirname, '../games', file), 'utf8');
-    if (/<script>\s*location\.replace\(/.test(html) || file === 'birthday.html') continue;
+    if (/<script>\s*location\.replace\(/.test(html) || ['birthday.html', 'recap.html'].includes(file)) continue;
     assert(html.includes('js/shell-core.js') && html.includes('class="game-topbar'), file + ' loads the shell and has a topbar');
 }
 assert(fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8').includes('js/shell-core.js'), 'The launcher shares the season check');

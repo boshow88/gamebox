@@ -167,10 +167,23 @@ service cloud.firestore {
              && nd.get(today, 0) == od.get(today, 0) + 1 && nd.get(today, 0) <= 40
              && n.last == request.time
              && p in statsPages() && p != 'home'
-             && n.diff(o).affectedKeys().hasOnly(['d', 'last', 'page', p])
+             && n.diff(o).affectedKeys().hasOnly(['d', 'm', 'last', 'page', p])
+             && validMemberMonth(n.get('m', {}), o.get('m', {}), today[0:7], p)
              && n.get(p, {}) is map && n.get(p, {}).keys().hasOnly(['s', 't', 'e'])
              && grows(n.get(p, {}), o.get(p, {}), 's', 20) && grows(n.get(p, {}), o.get(p, {}), 't', 7200)
              && grows(n.get(p, {}), o.get(p, {}), 'e', 20);
+    }
+    // `m` holds the same counters per Taipei month (m.2027-01.queens.s) for the yearly
+    // recap. Pages loaded before it existed write without it.
+    function validMemberMonth(nm, om, month, p) {
+      let n = nm.get(month, {});
+      let o = om.get(month, {});
+      return nm == om
+             || (nm is map && nm.diff(om).affectedKeys().hasOnly([month])
+                 && n is map && n.diff(o).affectedKeys().hasOnly([p])
+                 && n.get(p, {}) is map && n.get(p, {}).keys().hasOnly(['s', 't', 'e'])
+                 && grows(n.get(p, {}), o.get(p, {}), 's', 20) && grows(n.get(p, {}), o.get(p, {}), 't', 7200)
+                 && grows(n.get(p, {}), o.get(p, {}), 'e', 20));
     }
     function validError(day) {
       let n = request.resource.data;
@@ -196,6 +209,37 @@ service cloud.firestore {
       allow get: if isOwner() || (request.auth != null && request.auth.uid == uid);
       allow list: if request.query.limit != null && request.query.limit <= 300 && isOwner();
     }
+    // A member's year recap (js/recap.js): play totals, records and joining date, never the
+    // birthday. Written by the member and readable by admins. Copies made during the year
+    // may be replaced; the one made after it is final.
+    function validRecap(year) {
+      let n = request.resource.data;
+      let now = (request.time + duration.value(8, 'h')).year();
+      return year.matches('^20[0-9]{2}$') && int(year) in [now, now - 1]
+             && (resource == null || resource.data.final == false)
+             && n.keys().hasOnly(['stats', 'days', 'games', 'joined', 'final', 'at'])
+             && n.stats is map && n.stats.size() <= 60 && n.games is map && n.games.size() <= 80
+             && n.days is int && n.days >= 0 && n.days <= 366
+             && (n.joined == null || n.joined is int)
+             && n.final == (int(year) < now) && n.at == request.time;
+    }
+    // Whether members can open that year's recap, and on which Taipei days. Everyone reads
+    // it, since the home page needs it before sign-in; admins set it in the monitoring panel.
+    function validRecapRelease() {
+      let n = request.resource.data;
+      return n.keys().hasOnly(['on', 'from', 'to', 'at']) && n.on is bool && n.at == request.time
+             && n.from is string && n.from.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$')
+             && n.to is string && n.to.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$') && n.from <= n.to;
+    }
+    match /recaps/{year} {
+      allow get: if true;
+      allow create, update: if year.matches('^20[0-9]{2}$') && isOwner() && validRecapRelease();
+    }
+    match /recaps/{year}/members/{uid} {
+      allow create, update: if signedAccount() && request.auth.uid == uid && validRecap(year);
+      allow get: if isOwner() || (request.auth != null && request.auth.uid == uid);
+      allow list: if request.query.limit != null && request.query.limit <= 300 && isOwner();
+    }
     match /siteErrors/{day} {
       allow create, update: if validError(day);
       allow get: if isOwner();
@@ -213,7 +257,8 @@ service cloud.firestore {
 
     // ---- Members and roles ----
     // One entry per signed-in Google account, separate from the private profile:
-    //   members/{uid} = { email, name, role: 'member' | 'vip' | 'admin' }
+    //   members/{uid} = { email, name, role: 'member' | 'vip' | 'admin', birthday }
+    // `birthday` is only true or false (one is set); the date stays in the private profile.
     // A member creates their own entry as 'member' and keeps its email and name
     // current. Only administrators change roles, and never their own. No identifiers
     // sit in source: set the first administrator's role in the Firebase console.
@@ -233,7 +278,8 @@ service cloud.firestore {
              && request.resource.data.email == request.auth.token.email.lower();
     }
     function validMember(data) {
-      return data.keys().hasOnly(['email', 'name', 'role'])
+      return data.keys().hasOnly(['email', 'name', 'role', 'birthday'])
+             && data.get('birthday', false) is bool
              && data.email is string
              && (data.get('name', null) == null || (data.name is string && data.name.size() <= 160))
              && data.role in ['member', 'vip', 'admin'];

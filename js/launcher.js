@@ -1917,7 +1917,7 @@
         tog.addEventListener('click', function (ev) {
             var btn = ev.target.closest ? ev.target.closest('button[data-lang]') : null;
             if (!btn) return;
-            setLang(btn.getAttribute('data-lang'), function () { if (birthday) birthday.refreshLocale(); if (christmas) christmas.refreshLocale(); });
+            setLang(btn.getAttribute('data-lang'), function () { if (birthday) birthday.refreshLocale(); if (christmas) christmas.refreshLocale(); if (recap) recap.refreshLocale(); });
         });
 
         var menuBtn = document.getElementById('menu-btn'); if (menuBtn) menuBtn.addEventListener('click', function () { openDrawer(); });
@@ -1993,6 +1993,7 @@
 
         var birthday = window.GameBoxBirthday && window.GameBoxBirthday.create({ getLocale: function () { return lang; } });
         var christmas = window.GameBoxChristmas && window.GameBoxChristmas.create({ getLocale: function () { return lang; } });
+        var recap = window.GameBoxRecap && window.GameBoxRecap.create({ getLocale: function () { return lang; } });
         personalization = window.GameBoxBirthdaySettings && window.GameBoxBirthdaySettings.create({ getLocale: function () { return lang; }, openModal: openModal });
         notifications = window.GameBoxNotifications.create({ getLocale: function () { return lang; } });
         notifications.bind(document.getElementById('menu-btn'), 'menu', function (state) { return t('menu') + (state.unread ? ' · ' + notifications.describe(state) : ''); });
@@ -2006,8 +2007,9 @@
         whenNet(function (N) {
             if (!authObserved) observeAccount(window.ArcadeAuth || N);
             else if (roleClient !== N) refreshRoles();
+            if (recap && N && N.ok) recap.connect(N);
             if (N && N.ok && N.onAuth) {
-                N.onAuth(function (u) { notifications.setScope(u ? u.uid : null); if (birthday) birthday.setUser(u); if (personalization) personalization.setUser(u); if (feedback) feedback.setUser(u); announcements.setUser(u); });
+                N.onAuth(function (u) { notifications.setScope(u ? u.uid : null); if (birthday) birthday.setUser(u); if (recap) recap.setUser(u); if (personalization) personalization.setUser(u); if (feedback) feedback.setUser(u); announcements.setUser(u); });
                 if (N.registerMember) N.onAuth(function (u) {
                     if (u && !u.anon) N.registerMember().catch(function (error) { console.warn('[GameBox] Member directory:', error); });
                 });
@@ -2025,6 +2027,10 @@
                         if (u && u.uid === uid) {
                             notifications.setScope(u.uid);
                             if (birthday) birthday.update(u, profile);
+                            if (recap) recap.update(u, profile);
+                            // Administrators see only whether a birthday is set.
+                            if (!u.anon && birthday && N.registerMember) N.registerMember({ birthday: !!window.GameBoxBirthday.normalizeBirthday(profile && profile.birthday) })
+                                .catch(function (error) { console.warn('[GameBox] Member directory:', error); });
                             if (personalization) { personalization.setUser(u); personalization.update(profile, uid); }
                             announcements.setUser(u); announcements.update(profile, uid);
                         }
@@ -2034,6 +2040,12 @@
         });
         // Offer to claim this device's guest scores into the account just signed in.
         if (window.CloudSync) window.CloudSync.onClaimOffer(showClaimPrompt);
+
+        // The year recap links here for members who haven't set a birthday.
+        if (location.hash === '#personalization' && personalization) {
+            history.replaceState(history.state, '', location.pathname + location.search);
+            personalization.show();
+        }
 
         renderAll();
         // The page-load entrance (css: html.intro) plays once; afterwards a search,

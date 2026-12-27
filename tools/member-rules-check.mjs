@@ -42,6 +42,12 @@ try {
     await assertSucceeds(setDoc(entry(player, 'player'), identity));
     await assertSucceeds(setDoc(entry(other, 'other'), { email: 'other@example.test', name: null, role: 'member' }));
 
+    // Whether a birthday is set is a plain yes or no, never the date.
+    await assertSucceeds(updateDoc(entry(player, 'player'), { birthday: true }));
+    await assertSucceeds(updateDoc(entry(player, 'player'), { birthday: false }));
+    await assertFails(updateDoc(entry(player, 'player'), { birthday: { month: 1, day: 22 } }));
+    await assertFails(updateDoc(entry(other, 'player'), { birthday: true }));
+
     // Members keep their name and email current but never change their role.
     await assertSucceeds(updateDoc(entry(player, 'player'), { name: 'Renamed' }));
     await assertFails(updateDoc(entry(player, 'player'), { role: 'vip' }));
@@ -67,7 +73,7 @@ try {
     await assertFails(updateDoc(entry(unverifiedAdmin, 'player'), { role: 'vip' }));
     await assertSucceeds(updateDoc(entry(admin, 'player'), { role: 'vip' }));
     await assertSucceeds(updateDoc(entry(player, 'player'), { name: 'Player' }));
-    assert.deepEqual((await getDoc(entry(player, 'player'))).data(), { ...identity, role: 'vip' }, 'A name update keeps the granted role');
+    assert.deepEqual((await getDoc(entry(player, 'player'))).data(), { ...identity, role: 'vip', birthday: false }, 'A name update keeps the granted role');
     await assertFails(getDocs(collection(player, 'members')));
     await assertFails(updateDoc(entry(player, 'other'), { role: 'vip' }));
 
