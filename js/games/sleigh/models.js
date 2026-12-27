@@ -1159,12 +1159,23 @@
         m.bar([-0.95, w * 0.75, -w * 0.45], [0.95, w * 0.75, -w * 0.45], w * 0.22, '#ffffff', 0.95);
         return m;
     }
-    // The phoenix's feather: a long blade of ice along z (its flight) with a spine,
-    // about 1.6 long; and its crystal: a small glowing octahedron with spikes.
+    // The phoenix's feather: a long blade of ice along y, facing z, with a spine, about 1.8
+    // long; and its crystal: a small glowing octahedron with spikes.
     function iceFeather() {
         const m = new Mesh();
-        [1, -1].forEach(n => m.tri([0, 0, -0.9], [0.32, 0, 0.1], [0, 0, 0.8], '#bfefff', 0.8, 0, [0, n, 0]).tri([0, 0, -0.9], [0, 0, 0.8], [-0.32, 0, 0.1], '#9fe3ff', 0.8, 0, [0, n, 0]));
-        return m.bar([0, 0, -0.9], [0, 0, 0.9], 0.07, '#ffffff', 1);
+        [1, -1].forEach(n => m.tri([0, -0.9, 0], [0.36, 0.1, 0], [0, 0.85, 0], '#bfefff', 0.8, 0, [0, 0, n]).tri([0, -0.9, 0], [0, 0.85, 0], [-0.36, 0.1, 0], '#9fe3ff', 0.8, 0, [0, 0, n]));
+        return m.bar([0, -0.9, 0], [0, 0.9, 0], 0.07, '#ffffff', 1);
+    }
+    // A streak of light behind something drifting along +x: a fine sliver from its head (the
+    // origin, 1 either side) tapering back to a point at x = -1, a brighter core down the
+    // middle.
+    function streak() {
+        const m = new Mesh();
+        [-1, 1].forEach(f => {
+            m.tri([0, 1, 0], [-1, 0, 0], [0, -1, 0], '#9fe8ff', 1, 0, [0, 0, f]);
+            m.tri([0.05, 0.35, f * 0.01], [-0.8, 0, f * 0.01], [0.05, -0.35, f * 0.01], '#f2fdff', 1, 0, [0, 0, f]);
+        });
+        return m;
     }
     function iceCrystal() {
         const m = new Mesh(), r = 0.5, p = [[r, 0, 0], [0, 0, r], [-r, 0, 0], [0, 0, -r]];
@@ -1355,12 +1366,27 @@
             m.limb([Math.sin(a) * r, 11, -4.7 - Math.cos(a) * r], [Math.sin(b) * r, 11, -4.7 - Math.cos(b) * r], 0.42, 0.42, 6, '#c8323a', 0.4);
         }
         m.sphere(0, 10.2, -8.35, 0.95, '#f0c44c', 0.6, null, null, 12, 8).box(-0.7, 10.1, -9.3, 0.7, 10.3, -9.2, '#8a6a1e', 0.3).sphere(0, 9.75, -9.2, 0.18, '#4a3a12', 0.2, null, null, 6, 4);
-        // The tail, curling up its right side.
-        const tail = [[0, 1.2, 5.4], [3.2, 1.4, 6.6], [6.4, 3, 6.2], [7.6, 6.4, 5], [7.2, 9.8, 4], [6, 12.2, 3.4]];
-        for (let i = 0; i + 1 < tail.length; i++) m.limb(tail[i], tail[i + 1], 1.1 - i * 0.12, 1 - (i + 1) * 0.12, 8, CAT_FUR, 0.22);
-        m.sphere(6, 12.2, 3.4, 0.4, CAT_FUR, 0.22, null, null, 8, 5);
         return m;
     }
+    // Its tail, from its root (the origin, at the back of the cat) curling up its right
+    // side; drawn swishing.
+    const CAT_TAIL_ROOT = [0, 1.2, 5.4];
+    function yuleCatTail() {
+        const m = new Mesh(), tail = [[0, 0, 0], [3.2, 0.2, 1.2], [6.4, 1.8, 0.8], [7.6, 5.2, -0.4], [7.2, 8.6, -1.4], [6, 11, -2]];
+        for (let i = 0; i + 1 < tail.length; i++) m.limb(tail[i], tail[i + 1], 1.1 - i * 0.12, 1 - (i + 1) * 0.12, 8, CAT_FUR, 0.22);
+        return m.sphere(6, 11, -2, 0.4, CAT_FUR, 0.22, null, null, 8, 5);
+    }
+    // A paw it reaches out to grab with: a round dark paw, pink pads and four hooked white
+    // claws, facing −z (toward the sleigh), about 3 across; and a bead of its foreleg.
+    function catPaw() {
+        const m = new Mesh().blob(0, 0, 0, 1.5, 1.1, 1.2, CAT_DARK, 0.25, 0.7, 10, 6);
+        [-0.75, -0.25, 0.25, 0.75].forEach(x => {
+            m.sphere(x, 0.35, -1.05, 0.26, '#ff9fb4', 0.4, [1, 1, 0.5], null, 6, 4);
+            m.limb([x, 0.15, -1.1], [x * 1.1, -0.35, -2], 0.14, 0.03, 5, '#f4f1ea', 0.6);
+        });
+        return m.sphere(0, -0.2, -1.05, 0.45, '#ff9fb4', 0.4, [1.2, 0.8, 0.5], null, 8, 4);
+    }
+    function catLeg() { return new Mesh().sphere(0, 0, 0, 1, CAT_FUR, 0.22, null, null, 8, 6); }
     // A ball of yarn of radius 1: wound strands round it every which way, a loose end.
     const YARN = [['#d8434b', '#f07a7f'], ['#47a866', '#7fd197'], ['#4f7bd9', '#89a9ef'], ['#e9c46a', '#f7e2a6']];
     function yarnBall([color, strand]) {
@@ -1396,9 +1422,9 @@
         mechBirds: () => Object.fromEntries(['owl', 'sparrow', 'goose'].map(k => ['mech' + k, { base: BIRDS[k].base, body: mechBird(BIRDS[k].body(), BIRDS[k].base), wing: mechWing(BIRDS[k].wing()) }])),
         plane, jet, balloon, blimp, snowball, coal, icicle, wisp, beam, ring, twister, slash, personBody, personArm, PERSON_SHOULDER, ledge, heart, stack, soldier: () => nutcracker(new Mesh(), 0, false),
         blocks: () => TOYS.map(toyBlock), aimedBlock,
-        ironball, lakeTile, canyonTile, flock, yarnBalls: () => YARN.map(yarnBall), yarnDots: () => YARN.map(yarnDot), giantPine, toyPlane, propeller, piston, hatch, walnut, windKey, rocketPack, birdRocket,
+        ironball, lakeTile, canyonTile, flock, yarnBalls: () => YARN.map(yarnBall), yuleCatTail, catPaw, catLeg, CAT_TAIL_ROOT, yarnDots: () => YARN.map(yarnDot), giantPine, toyPlane, propeller, piston, hatch, walnut, windKey, rocketPack, birdRocket,
         bosses: () => ({ snowman: snowmanBoss(), mechSnowman: mechSnowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss(), icebird: iceBird(), icebirdReborn: iceBirdReborn(), gingerbread: gingerBoss(), yuleCat: yuleCat(), mechSoldiers: mechSoldiersBoss() }),
-        dragonWing, birdWing, birdWingFlare, iceFeather, iceCrystal, curtain, CURTAIN_STEP, sheet, cuteWing, gingerling, candyCane, gumdrops: () => SWEETS.map(gumdrop), candies: () => SWEETS.map(candy), weakPoint, SNOW,
+        dragonWing, birdWing, birdWingFlare, iceFeather, streak, iceCrystal, curtain, CURTAIN_STEP, sheet, cuteWing, gingerling, candyCane, gumdrops: () => SWEETS.map(gumdrop), candies: () => SWEETS.map(candy), weakPoint, SNOW,
         debris: { birds: ['#ff8f2a', '#ffe2b0', '#ff3b3b', '#3d9bff', '#1fd1c1'], snowman: ['#f4f7fc', '#e1e8f2', '#1d1d1d', '#ff8a2f', '#d8343c'], mechSnowman: ['#edf2f8', '#c8f6ff', '#9aa6b4', '#ff8a2f', '#d8343c'], nutcracker: ['#d83a3a', '#f2ede0', '#e3be6a', '#1a1a1e'],
             bear: ['#a8703f', '#ecd3a8', '#e3be6a', '#d8343c'], dragon: ['#bfe1f0', '#9fcbe2', '#6ee7ff', '#e6f6fc', '#8fe8ff'], rival: ['#24222e', '#8a63ff', '#2b2420', '#ff3030'], icebird: ['#a9d8f0', '#f4fbff', '#8fe8ff', '#b9a3ff', '#ffd36e'], gingerbread: ['#b8743c', '#fffaf2', '#e0473f', '#4cb86a'],
             yuleCat: ['#34303f', '#454054', '#ffd23f', '#c8323a', '#f0c44c'], mechSoldiers: ['#b8262e', '#f2ede0', '#cfd6e0', '#e3be6a', '#ff3b3b'],

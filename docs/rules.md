@@ -1158,45 +1158,48 @@ the **final night**. Each night keeps its own starting points.
   with a heart between fights.
 
 Over the countryside the **bird squad** comes first: an owl leading two cardinals and
-two geese, its weak points on each bird. It sends **murmurations**, loose clouds of
+two geese, its weak points on each bird. It sends **murmurations**, dense clouds of
 starlings drifting across the sky as they come (watch where a cloud is heading and get
 out of its way), and **V formations** whose point comes at you, arms spreading back
-(move past the point, not across an arm). Hurt, two clouds come from opposite sides.
+(move past the point, not across an arm). Its birds fly in from far off, so you can see
+them coming. Hurt, two clouds come from opposite sides.
 
 High over the forest village a little winged **gingerbread man** in a Santa hat hops
-about, sending little gingerbread men weaving slowly towards you; big wrapped
+about, sending little gingerbread men flitting every which way as they come; big wrapped
 **peppermints** that burst early into a tight ring of little peppermints whose edge
 passes right where you are (fly into the ring or out of it — staying put gets you hit);
 or big **candy canes** that fly in to spin like propellers about where you were (watch
 which way the cane will lie and get off its line — its curled crook hits too).
 
-Over the town the black **Yule Cat** bounds nimbly along the rooftops, knocking pines
+Over the town the black **Yule Cat** leaps nimbly from roof to roof, knocking pines
 over as it lands; its weak points are its brow, the bell on its collar and its front
 paws. Now and then it **pounces**: it crouches while yellow corners close in on where
-you are, then lunges up right in front of you and grabs at that spot (be elsewhere),
-and backs off home. It bats **yarn balls** that bounce along like real balls, trailing
-their yarn (watch the bounce), **pushes a giant pine over** from one side to fall across
+you are, then lunges in, reaches a long paw right out to that spot and swipes (be
+elsewhere), and backs off home. It bats **yarn balls** that bounce high like real balls,
+trailing their yarn (watch the bounce), **pushes a giant pine over** from one side to fall across
 your way (go above it or past its tip), and **swipes its claws**: three scratches near
 you at a slant, then more at other slants (slip between them or out to the side).
 Hurt, it sends more yarn, pushes pines from both sides and swipes once more.
 
 The **mech soldier squad** is the nutcracker captain and two of his men, rebuilt with
 hydraulics and flying toy biplanes; its weak points are the captain's face, his popgun's
-red sight and his men's chests. Its **ranks** march at you right across the sky, each
-soldier on a piston: all are pushed up out of reach except a few sunk into the snow,
-and the way is over those — but as a rank comes, its pistons move the low stretch along,
-so follow it. In between, its **popguns** take aim: red corners close in on you and the
-spots around you, then walnuts fly at exactly those spots (move off them); they never
-arrive just as a rank does. Hurt, the low stretch gets narrower and the volleys bigger.
+red sight and his men's chests. Its **ranks** march at you right across the sky, stout
+and slim soldiers each on a piston: all are pushed up out of reach except a stretch or
+two sunk into the snow, and the way is over those — but as a rank comes, its pistons
+shuffle which ones are low, so follow the way to where it moves. In between, its
+**popguns** take aim: red corners close in on you and the spots around you, then walnuts
+fly at exactly those spots (move off them); they never arrive just as a rank does.
+Hurt, the low stretches get narrower and the volleys bigger.
 
 The **mech bird squad** is the bird squad rebuilt in tin and brass — keys turning on
 the owl's and cardinals' heads, rockets on the geese's backs — with the same weak
-points. Its **lanes** of tin birds fill the sky in three rows, each with one wide opening
-sliding across (be in the opening at your height when it arrives, or move to another
-lane's), and the geese fire **bird-rockets** that steer after you before flying
-straight in the last moment (move off your line just before they arrive), one or two of
-them after each wave of lanes. Hurt, two waves of lanes come with narrower, quicker
-openings, and the salvos grow.
+points. Its **lanes** of tin birds fill the sky in three rows, each with two openings
+sliding across (be in an opening at your height when it arrives, or move to another
+one), and the geese fire **bird-rockets** that steer after you, aiming a little ahead
+and a little off, before flying straight in the last moment; orange corners show where
+each is heading while it steers (move off your line just before they arrive). One or
+two follow each wave of lanes once it has gone by. Hurt, two waves of lanes come with
+narrower, quicker openings, and the salvos grow.
 
 Last on night two comes the **Frost Phoenix**, with two bars of health, in the **ice
 crystal canyon** between towering cliffs of ice columns and frozen waterfalls.
@@ -1205,8 +1208,8 @@ through that you have to read: **frost-fire pinwheels**, spokes of cold flame ou
 around it that turn as they come layer after layer (keep in a gap between two spokes and
 turn with it); **crystal curtains**, walls of falling ice right across the sky with one
 opening between two glowing posts that drifts from wall to wall, sometimes changing
-direction (follow it); and sweeps of big glowing ice feathers in long lines right across
-the sky. Glowing icicles fall throughout, each streaking along the line it falls on.
+direction (follow it); and sweeps of big ice feathers in long lines right across the
+sky. Glowing icicles drift in from every side throughout, each trailing a streak of light.
 When its first bar runs out it is reborn in a blaze of light, grander than before
 (crowned, more plumes), its pinwheels with more spokes and its icicles thicker. Watch the
 sky over the countryside on the first night.

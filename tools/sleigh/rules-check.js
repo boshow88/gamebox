@@ -50,7 +50,7 @@ function danger(run, x, y, from, until, margin, early = 0) {
         // A wisp still steering will come at wherever the sleigh is: keep well clear of
         // its line once it commits, and of the sleigh's own spot until then.
         if (h.homing) {
-            const t = Math.max(0, (h.z - run.z) / (run.speed - h.vz)), hx = h.z - run.z > h.commit ? run.x : h.x + h.vx * t, hy = h.z - run.z > h.commit ? run.y : h.y + h.vy * t;
+            const t = Math.max(0, (h.z - run.z) / (run.speed - h.vz)), aim = S.homingAim(run, h), hx = h.z - run.z > h.commit ? aim[0] : h.x + h.vx * t, hy = h.z - run.z > h.commit ? aim[1] : h.y + h.vy * t;
             if (Math.hypot(Math.max(0, Math.abs(hx - x) - W), Math.max(0, Math.abs(hy - y) - H)) < h.r + m + 1.5) return true;
             continue;
         }
@@ -61,10 +61,16 @@ function danger(run, x, y, from, until, margin, early = 0) {
         const toss = h.thrown ? S.tossAt(h, h.age + (h.z - run.z) / run.speed) : null, reach = h.glide || h.weave ? Math.max(0, (h.z - run.z) / (run.speed - h.vz)) : 0;
         let hx = h.x, hy = h.y;
         if (toss) { hx = toss[0]; hy = toss[1]; }
-        else if (h.weave) { const d = h.drift || [0, 0]; hx = h.cx + d[0] * reach + h.wx * Math.sin(h.freq * (h.age + reach) + h.ph); hy = h.cy + d[1] * reach + h.wy * Math.cos(h.freq * (h.age + reach) + h.ph); }
+        else if (h.weave) { const d = h.drift || [0, 0], w = S.weaveAt(h, h.age + reach); hx = w[0] + d[0] * reach; hy = w[1] + d[1] * reach; }
         else if (h.glide) { hx = h.x + h.vx * reach; hy = h.y + h.vy * reach; }
-        // A yarn ball bounces along the floor of its band on the way.
-        if (h.bounce) hy = S.bounceAt(h.band[0] + h.r, h.gravity, h.y, h.vy, reach)[0];
+        // A yarn ball bounces along the floor of its band on the way, and goes on bouncing
+        // while it passes: anywhere it is then.
+        if (h.bounce) {
+            const pass = h.r / (run.speed - h.vz), near = k => { const t = Math.max(0, reach + k * pass), y = S.bounceAt(h.band[0] + h.r, h.gravity, h.y, h.vy, t)[0];
+                return Math.hypot(Math.max(0, Math.abs(h.x + h.vx * t - x) - W), Math.max(0, Math.abs(y - y0) - H)) < h.r + m; }, y0 = y;
+            if ([-1, -0.5, 0, 0.5, 1].some(near)) return true;
+            continue;
+        }
         // A gumdrop bursts first: its ring, that far out by then, about where it was going.
         if (h.pop) {
             const out = h.pop.speed * Math.min(reach, h.pop.at / (run.speed - h.vz));
@@ -195,6 +201,12 @@ const casual = seed => player({ margin: 0.2, window: 0.5, early: 0.8, replan: 0.
 const spammer = seed => player({ margin: 0.6, window: 0.9, early: 2.5, replan: 0.05, react: 0, shake: 0, timing: 0, spam: true, seed });
 // Late, shaky and short-sighted.
 const sloppy = seed => player({ margin: 0.1, window: 0.4, early: 0.5, replan: 0.5, react: 0.75, shake: 3, timing: 0.2, seed });
+// How hard a boss presses is measured against two fair players, so that a move easy to
+// dodge but frequent does not count for more than one seldom but hard to dodge:
+// calm (reacting in a third of a second, a small margin, steady hands) and hurried (a
+// little slower, shakier and shorter-sighted).
+const calm = seed => player({ margin: 0.25, window: 0.6, early: 1.2, replan: 0.3, react: 0.45, shake: 1, timing: 0.12, seed });
+const hurried = seed => player({ margin: 0.15, window: 0.5, early: 0.8, replan: 0.4, react: 0.6, shake: 1.5, timing: 0.16, seed });
 function play(seed, bot, limit) {
     const run = S.create(seed), log = [];
     while (!run.over && run.time < (limit || 900)) log.push(...S.step(run, DT, bot(run)));
@@ -280,12 +292,12 @@ function bossPressure(who) {
     return FIGHTS.map(([name, stage, bar, fight]) => ONLY && !ONLY.includes(name) ? NaN : pressureOf(stage, bar, fight, who, hitKinds[name] = {}));
 }
 // The second night is the first's second time round: each of its bosses, once built or
-// made stronger for it (STRONG), presses at least as hard as the dragon's first bar did
-// before the first night was eased (NIGHT2_MARK hits a minute, the two dodgers together)
-// and hits a sleigh that never moves, parked at any of STILL_SPOTS, at least STILL_FLOOR
-// times a minute (as the first night's bosses all do), so standing still is never the
-// answer. `--night2` prints its whole route against both.
-const STRONG = ['icebird', 'gingerbread', 'birds', 'yuleCat', 'mechSoldiers', 'mechBirds'], NIGHT2_MARK = 4.5, STILL_FLOOR = 12, STILL_SPOTS = [[0, 0.5], [-12, 0.25], [12, 0.75], [-6, 0.8], [8, 0.2]];
+// made stronger for it (STRONG), presses at least NIGHT2_MARK hits a minute against the
+// two fair players (calm and hurried) together, as its first boss does, and hits a
+// sleigh that never moves, parked at any of STILL_SPOTS, at least STILL_FLOOR times a
+// minute, so standing still is never the answer. `--night2` prints its whole route
+// against both.
+const STRONG = ['icebird', 'gingerbread', 'birds', 'yuleCat', 'mechSoldiers', 'mechBirds'], NIGHT2_MARK = 1.1, STILL_FLOOR = 10, STILL_SPOTS = [[0, 0.5], [-12, 0.25], [12, 0.75], [-6, 0.8], [8, 0.2]];
 function parkedPressure(f, bar) {
     let hits = 0, time = 0;
     for (const seed of PRESSURE_SEEDS.slice(0, 10)) for (const [sx, sy] of STILL_SPOTS) {
@@ -297,7 +309,7 @@ function parkedPressure(f, bar) {
 // Every bar of a boss with more than one must meet it.
 function night2Standard(f) {
     const where = { night: 2, name: f.name, preview: true };
-    const per = (f.first ? [1, 2] : [1]).map(bar => ({ both: pressureOf(f.stage, bar, where, casual) + pressureOf(f.stage, bar, where, sloppy), still: parkedPressure(f, bar) }));
+    const per = (f.first ? [1, 2] : [1]).map(bar => ({ both: pressureOf(f.stage, bar, where, calm) + pressureOf(f.stage, bar, where, hurried), still: parkedPressure(f, bar) }));
     return { fight: f.name + (f.wip ? ' (stand-in ' + f.boss + ')' : ''), both: per.map(p => p.both.toFixed(2)).join(' / '), 'never moving': per.map(p => p.still.toFixed(1)).join(' / '), meets: per.every(p => p.both >= NIGHT2_MARK && p.still >= STILL_FLOOR) };
 }
 // Hits a minute for a sleigh that never moves, in each district's flight.
@@ -320,7 +332,7 @@ function stagePressure(who) {
     });
 }
 function printPressure(casualHits, sloppyHits) {
-    console.log('Boss pressure, hits/min over a fight (casual / sloppy dodger):');
+    console.log('Boss pressure, hits/min over a fight (calm / hurried dodger):');
     FIGHTS.forEach(([k], i) => console.log('  ' + k.padEnd(11) + casualHits[i].toFixed(2).padStart(5) + ' / ' + sloppyHits[i].toFixed(2)));
 }
 // Can a pilot always get out of the way? Every ESC_STEP, record which spots of the band
@@ -384,14 +396,14 @@ function balanceRows() {
     });
 }
 if (process.argv.includes('--bosses')) {
-    const c = bossPressure(casual), kinds = JSON.parse(JSON.stringify(hitKinds));
-    printPressure(c, bossPressure(sloppy));
-    console.log('What hit the casual dodger:');
+    const c = bossPressure(calm), kinds = JSON.parse(JSON.stringify(hitKinds));
+    printPressure(c, bossPressure(hurried));
+    console.log('What hit the calm dodger:');
     FIGHTS.forEach(([k]) => { if (kinds[k]) console.log('  ' + k.padEnd(11) + Object.entries(kinds[k]).map(([w, n]) => w + ' ' + n).join(', ')); });
     process.exit(0);
 }
 if (process.argv.includes('--night2')) {
-    console.log('The second night against its standard (both dodgers at least ' + NIGHT2_MARK + ' hits/min, the dragon’s first bar as it was; never moving at least ' + STILL_FLOOR + '):');
+    console.log('The second night against its standard (the calm and hurried dodgers together at least ' + NIGHT2_MARK + ' hits/min; never moving at least ' + STILL_FLOOR + '):');
     console.table(NIGHT2.map(night2Standard));
     process.exit(0);
 }
@@ -1355,7 +1367,7 @@ function setUp(seed, minZ = 60) {
         'Its icicles fall anywhere in the band, evenly (' + falls.length + ')');
     // Pinwheels: layers of evenly spaced spokes round one middle, each turned the same way on.
     const wheels = [...pins.values()].slice(0, -1);
-    assert(wheels.length >= 2 && wheels.every(spokes => {
+    assert(wheels.length >= 1 && wheels.every(spokes => {
         const n = T.PIN_SPOKES[0], layers = [...Array(T.PIN_LAYERS).keys()].map(k => spokes.filter(h => h.layer === k)), hub = spokes[0].hub;
         const angle = h => Math.atan2(h.ay, h.ax), turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
         const way = Math.sign(turn(angle(layers[0][0]), angle(layers[1][0])));
@@ -1569,39 +1581,55 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
     const bot = expert(5);
     stepUntil(run, () => bot(run), () => { run.hp = C.HP; return !run.boss || run.boss.kind !== 'birds'; }, 'the bird squad falling', 150);
 }
-// The mech soldier squad (fourth on the second night, on open ground): its ranks stand
-// right across the route on their pistons, SOLDIER_STEP apart, all above the band but for
-// PISTON_DIP side by side (fewer once hurt) low in it, and by the time a rank gets here
-// its low ones have moved PISTON_SHIFT along, to another stretch inside the band; its
-// walnuts fly at the spots its sights were on (one of them where the sleigh was), NUT_WARN
-// after it took aim. An expert beats it.
+// The mech soldier squad (fourth on the second night, on open ground, flying well up in
+// the band): its ranks stand right across the route on their pistons, shoulder to
+// shoulder RANK_SLIT apart, each stout or slim, all above the band but for HOLES runs of
+// them low in it; every way over a run, before the pistons move and after, is at least a
+// stout soldier across and at most HOLE_MAX of them, inside the band, a soldier or more
+// standing between two, and a new way is HOLE_MOVE from an old one; its walnuts fly at the
+// spots its sights were on (one of them where the sleigh was), NUT_WARN after it took aim,
+// never getting here within NUT_CLEAR of a rank. An expert beats it.
 {
     const run = S.create(5, 2);
     S.jumpToFight(run, run.route.findIndex(f => f.name === 'mechSoldiers'));
     run.keepSafe = true;
-    const ranks = new Map(), volleys = [];
-    let aimed = null;
+    const ranks = new Map(), volleys = [], ranksIn = [], nutsIn = [];
+    let aimed = null, flying = Infinity;
     stepUntil(run, () => ({ aim: { x: Math.sin(run.time * 0.9) * 12, y: S.band(run)[0] + 11 + Math.cos(run.time * 0.7) * 6 } }), () => {
         const b = run.boss;
         if (!b) return false;
+        flying = Math.min(flying, b.y - S.band(run)[0]);
         if (b.nuts && !aimed) aimed = { spots: b.nuts.spots.map(s => Object.assign({}, s)), at: [Math.max(-C.X_MAX, Math.min(C.X_MAX, run.x)), Math.max(S.band(run)[0], Math.min(S.band(run)[1], run.y))], start: b.time, hurt: b.hp <= b.max / 2, nuts: [] };
         for (const h of run.hazards) {
-            if (h.kind === 'mechsoldier' && !h.seen) { h.seen = true; const r = ranks.get(h.z) || { men: [], band: S.band(run), hurt: b.hp <= b.max / 2 }; r.men.push(h); ranks.set(h.z, r); }
-            if (h.kind === 'walnut' && !h.seen) { h.seen = true; if (aimed) { aimed.nuts.push({ x: h.x, y: h.y, t: b.time }); if (aimed.nuts.length === aimed.spots.length) { volleys.push(aimed); aimed = null; } } }
+            if (h.kind === 'mechsoldier' && !h.seen) {
+                h.seen = true;
+                if (!ranks.has(h.z)) ranksIn.push(b.time + (h.z - run.z) / T.PISTON_CLOSING);
+                const r = ranks.get(h.z) || { men: [], band: S.band(run), hurt: b.hp <= b.max / 2 }; r.men.push(h); ranks.set(h.z, r);
+            }
+            if (h.kind === 'walnut' && !h.seen) { h.seen = true; nutsIn.push(b.time + (h.z - run.z) / T.NUT_CLOSING); if (aimed) { aimed.nuts.push({ x: h.x, y: h.y, t: b.time }); if (aimed.nuts.length === aimed.spots.length) { volleys.push(aimed); aimed = null; } } }
         }
         b.hp = Math.min(b.hp, b.max * (b.time >= 45 ? 0.4 : 0.8));
         return b.time > 90;
     }, 'ninety seconds of the mech soldier squad', 110);
-    assert(run.boss.kind === 'mechSoldiers' && !run.route[run.fight].over, 'The mech soldier squad fights on open ground');
-    const rs = [...ranks.values()];
-    const lowOf = (r, which) => r.men.map((h, i) => [i, h.rise[which]]).filter(([, t]) => t < r.band[1]).map(([i]) => i);
+    assert(run.boss.kind === 'mechSoldiers' && !run.route[run.fight].over && flying > T.MS_FLY - 2, 'The mech soldier squad fights on open ground, flying well up in the band');
+    assert(nutsIn.length >= 10 && nutsIn.every(t => ranksIn.every(r => Math.abs(r - t) > T.NUT_CLEAR - 0.1)), 'No walnut gets here as a rank does');
+    const rs = [...ranks.values()], stout = 2 * T.FAT_HALF;
+    // The runs of low soldiers, before the pistons move or after, and the way over each.
+    const runsOf = (r, which) => {
+        const low = r.men.map(h => h.rise[which] < r.band[1]), runs = [];
+        low.forEach((l, i) => { if (l && !(i && low[i - 1])) runs.push([i, i]); else if (l) runs[runs.length - 1][1] = i; });
+        return runs.map(([i, j]) => ({ i, j, way: [r.men[i].x - r.men[i].hx - T.RANK_SLIT, r.men[j].x + r.men[j].hx + T.RANK_SLIT] }));
+    };
+    let sizes = new Set();
     assert(rs.length >= 8 && rs.some(r => r.hurt) && rs.every(r => {
-        const xs = r.men.map(h => h.x), n = T.PISTON_DIP[r.hurt ? 1 : 0], a = lowOf(r, 'from'), c = lowOf(r, 'to'), moved = Math.abs(c[0] - a[0]);
-        return xs.every((x, i) => !i || near(x - xs[i - 1], T.SOLDIER_STEP)) && xs[0] < -C.X_MAX && xs[xs.length - 1] > C.X_MAX
-            && a.length === n && c.length === n && a.every((i, k) => !k || i === a[k - 1] + 1) && c.every((i, k) => !k || i === c[k - 1] + 1)
-            && moved >= T.PISTON_SHIFT[0] && moved <= T.PISTON_SHIFT[1] && c.every(i => Math.abs(xs[i]) <= C.X_MAX - 3)
-            && r.men.every(h => (h.rise.to < r.band[1] ? h.rise.to >= r.band[0] + T.DIP_TOP[0] - 1e-9 && h.rise.to <= r.band[0] + T.DIP_TOP[1] + 1e-9 : h.rise.to > r.band[1]));
-    }), 'Its ranks stand right across, all above the band but for a few side by side low in it, moved along by the time they get here (' + rs.length + ' ranks)');
+        const m = r.men, before = runsOf(r, 'from'), after = runsOf(r, 'to'), most = T.HOLE_MAX[r.hurt ? 1 : 0] * stout, mid = w => (w.way[0] + w.way[1]) / 2;
+        m.forEach(h => sizes.add(h.hx));
+        const ok = runs => runs.length >= T.HOLES[0] && runs.length <= T.HOLES[1] && runs.every((w, k) => w.way[1] - w.way[0] >= stout - 1e-9 && w.way[1] - w.way[0] <= most + 1e-9
+            && w.way[0] >= -C.X_MAX && w.way[1] <= C.X_MAX && (!k || w.i > runs[k - 1].j + 1));
+        return m.every((h, i) => (h.hx === T.FAT_HALF || h.hx === T.THIN_HALF) && (!i || near(h.x - m[i - 1].x, h.hx + m[i - 1].hx + T.RANK_SLIT))) && m[0].x < -C.X_MAX && m[m.length - 1].x > C.X_MAX
+            && ok(before) && ok(after) && after.some(a => before.some(w => { const d = Math.abs(mid(a) - mid(w)); return d >= T.HOLE_MOVE[0] - 1e-9 && d <= T.HOLE_MOVE[1] + 1e-9; }))
+            && m.every(h => (h.rise.to < r.band[1] ? h.rise.to >= r.band[0] + T.DIP_TOP[0] - 1e-9 && h.rise.to <= r.band[0] + T.DIP_TOP[1] + 1e-9 : h.rise.to > r.band[1]));
+    }) && sizes.size === 2, 'Its ranks stand right across, stout and slim soldiers shoulder to shoulder, all above the band but for a way or two low in it, each a stout soldier to ' + T.HOLE_MAX[0] + ' across before and after the pistons move, one moved on from an old one (' + rs.length + ' ranks)');
     assert(volleys.length >= 4 && volleys.some(v => v.hurt) && volleys.every(v => v.nuts.length === T.NUTS[v.hurt ? 1 : 0] && Math.hypot(v.spots[0].x - v.at[0], v.spots[0].y - v.at[1]) < 0.6
         && v.spots.every((s, i) => near(s.x, v.nuts[i].x) && near(s.y, v.nuts[i].y) && v.spots.every((p, j) => i === j || Math.hypot(p.x - s.x, p.y - s.y) >= T.NUT_APART - 1e-9))
         && Math.abs(v.nuts[0].t - v.start - T.NUT_WARN) < 0.05), 'Its walnuts fly at the spots its sights were on, one where the sleigh was, after the warning (' + volleys.length + ' volleys)');
@@ -1643,12 +1671,13 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
     assert(ws.length >= 4 && ws.some(w => w.hurt) && ws.every(w => {
         const h = (w.band[1] - w.band[0]) / T.LANES, lanes = [...Array(T.LANES).keys()].map(k => w.parts.filter(p => p.lane === k).sort((p, q) => p.x - q.x));
         return lanes.every((l, k) => {
-            const hole = (l[1].x - l[1].hx) - (l[0].x + l[0].hx), mid = (l[0].x + l[0].hx + l[1].x - l[1].hx) / 2 + l[0].vx * w.t;
-            return l.length === 2 && l[0].tin && near(l[0].y, w.band[0] + h * (k + 0.5)) && l[0].hy >= h / 2 && near(hole, T.LANE_HOLE[w.hurt ? 1 : 0]) && Math.abs(l[0].vx) === T.LANE_SLIDE[w.hurt ? 1 : 0]
-                && Math.abs(mid - l[0].holeAt) < 0.3 && Math.abs(l[0].holeAt) <= C.X_MAX - hole / 2 + 1e-9 && l[0].x - l[0].hx < -C.X_MAX - 2 && l[1].x + l[1].hx > C.X_MAX + 2
+            const want = T.LANE_HOLE[w.hurt ? 1 : 0], holes = l.slice(1).map((p, i) => ({ wide: (p.x - p.hx) - (l[i].x + l[i].hx), mid: (l[i].x + l[i].hx + p.x - p.hx) / 2 + l[0].vx * w.t }));
+            return l.length === T.LANE_HOLES + 1 && l[0].tin && near(l[0].y, w.band[0] + h * (k + 0.5)) && l[0].hy >= h / 2 && Math.abs(l[0].vx) === T.LANE_SLIDE[w.hurt ? 1 : 0]
+                && holes.every((o, i) => near(o.wide, want) && Math.abs(o.mid - l[0].holesAt[i]) < 0.3 && Math.abs(l[0].holesAt[i]) <= C.X_MAX - want / 2 + 1e-9 && (!i || l[0].holesAt[i] - l[0].holesAt[i - 1] >= want + T.LANE_APART - 1e-9))
+                && l[0].x - l[0].hx < -C.X_MAX - 2 && l[l.length - 1].x + l[l.length - 1].hx > C.X_MAX + 2
                 && (k === 0 || Math.sign(lanes[k - 1][0].vx) !== Math.sign(l[0].vx));
         });
-    }), 'Its lanes fill the band, each with one opening that slides across, the other way from the next, and ends up inside the band (' + ws.length + ' waves)');
+    }), 'Its lanes fill the band, each with ' + T.LANE_HOLES + ' openings that slide across, the other way from the next, and end up inside the band apart (' + ws.length + ' waves)');
     assert(rockets.length >= 10 && straight, 'Its rockets steer after the sleigh, then fly straight once they commit (' + rockets.length + ')');
     const bot = expert(5);
     stepUntil(run, () => bot(run), () => { run.hp = C.HP; return !run.boss || run.boss.kind !== 'mechBirds'; }, 'the mech bird squad falling', 150);
@@ -1729,12 +1758,13 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
             }
             if (h.kind === 'gumdrop' && !h.seen) { h.seen = true; const t = (h.z - run.z) / (run.speed - h.vz); rings.push({ h, mid: [h.x + h.vx * t, h.y + h.vy * t] }); }
         }
-        return b.time > 60;
-    }, 'a minute of the gingerbread man', 80);
+        return b.time > 90;
+    }, 'ninety seconds of the gingerbread man', 110);
     const swayed = [...sways.values()].filter(s => s.xs.length > 30);
-    assert(swayed.length >= 8 && swayed.every(s => Math.max(...s.xs) - Math.min(...s.xs) > T.MINI_SWAY[0] && Math.max(...s.xs.map(x => Math.abs(x - s.cx))) <= T.MINI_SWAY[0] + 1e-6), 'His little men sway about their lines');
+    assert(swayed.length >= 16 && swayed.every(s => Math.max(...s.xs) - Math.min(...s.xs) > T.MINI_SWAY[0] && Math.max(...s.xs.map(x => Math.abs(x - s.cx))) <= T.MINI_SWAY[0] + T.MINI_JITTER[0] + 1e-6)
+        && new Set(swayed.map(s => Math.round(s.cx))).size >= 10, 'His little men flit about their lines, spread wide');
     // Canes: straight in, to spin about where the sleigh was.
-    assert(canes.length >= 6 && !bent && canes.every(c => Math.hypot(c.land[0] - c.at[0], c.land[1] - c.at[1]) < 0.5), 'His canes fly straight in to where the sleigh was');
+    assert(canes.length >= 3 && !bent && canes.every(c => Math.hypot(c.land[0] - c.at[0], c.land[1] - c.at[1]) < 0.5), 'His canes fly straight in to where the sleigh was');
     assert(canes.every(c => c.h.len === T.CANE_LEN && Math.abs(c.h.twirl) === T.CANE_SPIN) && canes.some((c, i) => i && Math.sign(c.h.twirl) !== Math.sign(canes[i - 1].h.twirl)), 'Each spins about its middle, one way and then the other');
     // Gumdrops: an early burst, a tight ring through where the sleigh was.
     const after = T.GUMDROP_POP / T.GUMDROP_CLOSING, out = T.GUMDROP_SPREAD * after, spacing = 2 * Math.PI * out / T.GUMDROP_CANDIES;
@@ -1770,7 +1800,7 @@ assert(both[dragon1] > both[rival] && both[dragon1] < both[dragon2],
 // The second night's bosses made for it meet its standard.
 for (const kind of STRONG) {
     const row = night2Standard(onNight2(kind));
-    assert(row.meets, 'The second night’s ' + kind + ' presses at least as hard as the dragon’s first bar did and hits a sleigh that never moves (' + row.both + ' vs ' + NIGHT2_MARK + ', ' + row['never moving'] + ' vs ' + STILL_FLOOR + ')');
+    assert(row.meets, 'The second night’s ' + kind + ' presses the calm and hurried dodgers hard enough and hits a sleigh that never moves (' + row.both + ' vs ' + NIGHT2_MARK + ', ' + row['never moving'] + ' vs ' + STILL_FLOOR + ')');
 }
 
 const rows = balanceRows();

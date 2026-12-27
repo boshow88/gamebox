@@ -498,7 +498,7 @@
             if (h.pop) return;
             const toss = h.thrown ? S.tossAt(h, h.age + t) : null;
             const drift = h.drift || [0, 0], path = h.glide ? [h.x + h.vx * t, h.y + h.vy * t]
-                : h.weave ? [h.cx + drift[0] * t + h.wx * Math.sin(h.freq * (h.age + t) + h.ph), h.cy + drift[1] * t + h.wy * Math.cos(h.freq * (h.age + t) + h.ph)] : null;
+                : h.weave ? S.weaveAt(h, h.age + t).map((v, i) => v + drift[i] * t) : null;
             const hx = h.homing && h.z - run.z <= h.commit ? h.x + h.vx * t : path ? path[0] : toss ? toss[0] : h.x;
             let hy = h.homing && h.z - run.z <= h.commit ? h.y + h.vy * t : path ? path[1] : toss ? toss[1] : h.y;
             // A yarn ball bounces along the floor of its band; a mech soldier's piston has it
@@ -668,6 +668,13 @@
             const left = Math.max(0, b.nuts.fire - b.time);
             b.nuts.spots.forEach(p => { const s = view.project([p.x, p.y, run.z + MARK_AHEAD]); if (s.visible) corners(s.x, s.y, 7 + left * 22, '#ff3b3b'); });
         }
+        // The mech birds' rockets, while they still steer: orange corners on where each is
+        // going, closing in as it comes.
+        run.hazards.forEach(h => {
+            if (h.kind !== 'rocket' || h.z - run.z <= h.commit) return;
+            const aim = S.homingAim(run, h), s = view.project([aim[0], aim[1], run.z + MARK_AHEAD]);
+            if (s.visible) corners(s.x, s.y, 6 + (h.z - run.z - h.commit) * 0.6, '#ffb347');
+        });
         // The Yule Cat crouching to pounce: yellow corners close in on where it will land.
         if (b && b.kind === 'yuleCat' && b.charge === 'warn') {
             const s = view.project([b.target.x, b.target.y, run.z + MARK_AHEAD]);

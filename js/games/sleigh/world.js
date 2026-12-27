@@ -426,6 +426,20 @@
     // A `line` (the dragon's slash, a flat blade) is `w` thick and `len` either way from
     // (x, y) along (ax, ay); it hits what its middle line passes within w of, from the
     // blade back over its `trail` (the cut lingering where it passed).
+    // Where a homing thing steers for: the sleigh, or (the mech birds' rockets) where it
+    // will be `lead` seconds on at its speed, `off` to one side.
+    function homingAim(run, h) {
+        if (!h.lead && !h.off) return [run.x, run.y];
+        var o = h.off || [0, 0], k = h.lead || 0;
+        return [run.x + run.vx * k + o[0], run.y + run.vy * k + o[1]];
+    }
+    // Where a `weave` is at `age` about its line (cx, cy): its sway (`wx`, `wy` at `freq`)
+    // and any quicker flutter on top (`jitter`).
+    function weaveAt(h, age) {
+        var x = h.cx + h.wx * Math.sin(h.freq * age + h.ph), y = h.cy + h.wy * Math.cos(h.freq * age + h.ph), j = h.jitter;
+        if (j) { x += j.wx * Math.sin(j.freq * age + j.ph); y += j.wy * Math.cos(j.freq * age + j.ph); }
+        return [x, y];
+    }
     // A ball falling under `g` from height `y` at `vy`, bouncing back up off `floor` as fast
     // as it came down: its height and speed `t` later.
     function bounceAt(floor, g, y, vy, t) {
@@ -668,18 +682,19 @@
             // `level` one the same, only across.
             if (h.homing) {
                 if (h.z - run.z > h.commit) {
-                    h.vx += clamp(clamp((run.x - h.x) * 2, -h.lat, h.lat) - h.vx, -h.turn * dt, h.turn * dt);
-                    if (!h.level) h.vy += clamp(clamp((run.y - h.y) * 2, -h.lat, h.lat) - h.vy, -h.turn * dt, h.turn * dt);
+                    var aim = homingAim(run, h);
+                    h.vx += clamp(clamp((aim[0] - h.x) * 2, -h.lat, h.lat) - h.vx, -h.turn * dt, h.turn * dt);
+                    if (!h.level) h.vy += clamp(clamp((aim[1] - h.y) * 2, -h.lat, h.lat) - h.vy, -h.turn * dt, h.turn * dt);
                 }
                 h.x += h.vx * dt; h.y += h.vy * dt;
             }
             // A `glide` (the phoenix's feathers and embers, the gingerbread man's gumdrops
             // and canes) keeps a straight slant; a `weave` (his little gingerbread men) sways
-            // across and up and down about its line, which may itself `drift` (the bird
-            // squad's murmurations). A `twirl` (his canes) turns its line (`turn`, `ax`/`ay`)
-            // about its middle as it goes.
+            // across and up and down about its line (`weaveAt`), which may itself `drift`
+            // (the bird squad's murmurations). A `twirl` (his canes) turns its line (`turn`,
+            // `ax`/`ay`) about its middle as it goes.
             else if (h.glide) { h.x += h.vx * dt; h.y += h.vy * dt; }
-            else if (h.weave) { h.age += dt; if (h.drift) { h.cx += h.drift[0] * dt; h.cy += h.drift[1] * dt; } h.x = h.cx + h.wx * Math.sin(h.freq * h.age + h.ph); h.y = h.cy + h.wy * Math.cos(h.freq * h.age + h.ph); }
+            else if (h.weave) { h.age += dt; if (h.drift) { h.cx += h.drift[0] * dt; h.cy += h.drift[1] * dt; } var wv = weaveAt(h, h.age); h.x = wv[0]; h.y = wv[1]; }
             if (h.twirl) { h.turn += h.twirl * dt; h.ax = Math.cos(h.turn); h.ay = Math.sin(h.turn); }
             // A `bounce` (the Yule Cat's yarn balls) glides, falling under its `gravity`, and
             // bounces off the floor of the band it was thrown in (`band`) as a ball does
@@ -882,7 +897,7 @@
         return Math.min(1, (run.stage + within) / STAGES.length);
     }
 
-    var api = { create: create, step: step, progress: progress, hookAt: hookAt, bounceAt: bounceAt, jumpTo: jumpTo, jumpToFight: jumpToFight, nights: NIGHTS, routeOf: routeOf, arenas: ARENAS, fightOf: fightOf, band: band, untilPerfect: untilPerfect, heightUnder: heightUnder, pillarHalfAt: pillarHalfAt, surfaceBelow: surfaceBelow,
+    var api = { create: create, step: step, progress: progress, hookAt: hookAt, bounceAt: bounceAt, weaveAt: weaveAt, homingAim: homingAim, jumpTo: jumpTo, jumpToFight: jumpToFight, nights: NIGHTS, routeOf: routeOf, arenas: ARENAS, fightOf: fightOf, band: band, untilPerfect: untilPerfect, heightUnder: heightUnder, pillarHalfAt: pillarHalfAt, surfaceBelow: surfaceBelow,
         roofAt: roofAt, muzzle: muzzle, hazardHits: hazardHits, blockedAt: blockedAt, tossAt: tossAt, stages: STAGES,
         constants: { QUOTA: QUOTA, FILL: FILL, X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, DRIFT: DRIFT, ACCEL: ACCEL, HALF_W: HALF_W, HALF_H: HALF_H, BACK: BACK, FRONT: FRONT, HP: HP, DAMAGE: DAMAGE,
             COOLDOWN: COOLDOWN, MISS_COOLDOWN: MISS_COOLDOWN, MISS_MAX: MISS_MAX, CHIMNEY: CHIMNEY, CHIMNEY_H: CHIMNEY_H, SMOKE_R: SMOKE_R, SMOKE_HAZE: SMOKE_HAZE, START_CLEAR: START_CLEAR, MEND: MEND, MEND_GONE: MEND_GONE, MEND_FAR: MEND_FAR, MEND_ARRIVE: MEND_ARRIVE, MEND_AHEAD: MEND_AHEAD, MEND_LIGHT: MEND_LIGHT, MEND_AFTER: MEND_AFTER,
