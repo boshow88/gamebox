@@ -48,10 +48,28 @@
 
         if (card.stats.length) {
             g.fillRect(PAD, 966, room, 6);
-            var column = room / card.stats.length;
-            card.stats.forEach(function (stat, i) {
-                fit(stat.value, 84, 900, column - 48); g.fillText(stat.value, PAD + column * i, 1078);
-                fit(stat.label, 38, 600, column - 48); g.fillText(stat.label, PAD + column * i, 1132);
+            // Every number is the same size with its units small beside it ("123 小時 45 分鐘");
+            // a column is as wide as what it holds, and the room left over is shared out.
+            var big = 88, columns;
+            do {
+                big -= 4;
+                columns = card.stats.map(function (stat) {
+                    var x = 0, parts = (stat.value.match(/[\d.,]+|[^\d.,\s]+/g) || []).map(function (text, i) {
+                        var unit = !/\d/.test(text), part = { text: text, size: unit ? big / 2 : big, weight: unit ? 800 : 900 };
+                        if (i) x += big * (unit ? .1 : .2);
+                        font(part.size, part.weight); part.x = x; x += g.measureText(text).width;
+                        return part;
+                    });
+                    font(38, 600);
+                    return { label: stat.label, parts: parts, width: Math.max(x, g.measureText(stat.label).width) };
+                });
+                var free = room - columns.reduce(function (sum, column) { return sum + column.width; }, 0);
+            } while (big > 48 && free < 48 * (columns.length - 1));
+            var left = PAD;
+            columns.forEach(function (column) {
+                column.parts.forEach(function (part) { font(part.size, part.weight); g.fillText(part.text, left + part.x, 1078); });
+                font(38, 600); g.fillText(column.label, left, 1132);
+                left += column.width + free / columns.length;
             });
         }
         fit(host, 44, 800, room); g.fillText(host, PAD, H - 62);
