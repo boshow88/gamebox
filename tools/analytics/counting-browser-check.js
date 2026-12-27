@@ -20,6 +20,7 @@ const chrome = process.argv[2] || 'google-chrome';
 const frame = page => `<!doctype html><script>
 const world = parent.world, RealDate = Date;
 window.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [world.now])); } static now() { return world.now; } };
+performance.now = () => world.now - world.start;
 window.GAMEBOX_STATS_TARGET = { base: 'https://stats.test/', projectId: 'demo', plays: { database: 'https://plays.test/', auth: 'https://auth.test/' } };
 window.fetch = async (url, init) => {
     url = String(url);
@@ -66,7 +67,8 @@ async function driver() {
         if (view) { view.remove(); view = null; }
         await wait(20);
         localStorage.clear();
-        window.world = { now: Date.parse('2026-12-27T10:00:00+08:00'), status: 200, offline: false, accounts: 0, refused: 0, plays: [], stats: {} };
+        const at = Date.parse('2026-12-27T10:00:00+08:00');
+        window.world = { now: at, start: at - HOUR, status: 200, offline: false, accounts: 0, refused: 0, plays: [], stats: {} };
         const steps = [];
         await run(() => steps.push(JSON.parse(JSON.stringify(world))));
         results[name] = steps;
@@ -107,6 +109,18 @@ async function driver() {
         world.now = Date.parse('2026-12-27T23:30:00+08:00');
         await open('zip'); world.status = 403; await play(); world.status = 200;
         world.now += 61 * MIN; await open('hashi'); view.contentWindow.GameBoxAnalytics.flush(); await wait(50); note();
+    });
+    await scenario('idle', async note => {
+        await open('zip'); await play();
+        const touch = () => view.contentWindow.dispatchEvent(new Event('pointerdown'));
+        const send = async () => { view.contentWindow.dispatchEvent(new Event('pagehide')); await wait(50); };
+        world.now += 60_000; touch();
+        world.now += 2 * HOUR; touch();
+        world.now += 60_000; await send(); note();
+    });
+    await scenario('manyGames', async note => {
+        for (let round = 0; round < 25; round++) { await open(['queens', 'zip', 'hashi'][round % 3]); await play(); }
+        note();
     });
     await scenario('devMode', async note => {
         localStorage.setItem('gamebox:dev-mode', 'true');
@@ -180,7 +194,11 @@ async function driver() {
     const first = results.contention[0].refused;
     assert.equal(results.alwaysRefused[0].refused, first * 3);
     assert.equal(counts(results.nextDay[0], 'zip'), '0/0/0');
+    // Two hours away from an open game add only the three minutes before the clock stops.
+    assert.equal(sum(results.idle[0], 'zip', 't'), 60 + 180 + 60);
+    // A long evening of games is counted to the end.
+    assert.equal(['queens', 'zip', 'hashi'].reduce((total, page) => total + sum(results.manyGames[0], page, 's'), 0), 25);
     // Developer mode counts nothing.
     assert.deepEqual([results.devMode[0].plays, results.devMode[0].stats], [[], {}]);
-    console.log('PASS: plays and statistics from a tab left open, over midnight, after a failure or a refusal, for two seats and in developer mode');
+    console.log('PASS: plays and statistics from a tab left open, over midnight, after a failure or a refusal, for two seats, left idle, over many games and in developer mode');
 })().catch(error => { console.error(error); process.exit(1); });

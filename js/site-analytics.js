@@ -19,11 +19,13 @@
     const MEMBER_LIMITS = { s: 20, t: 7200, e: 20 };
     const COHORT_KEYS = { 'signed-in': 'signed', guest: 'guest', unknown: 'unknown' };
     const PAUSE_MS = 3_600_000;
-    const DAILY_WRITES_PER_BROWSER = 30;
+    // About three writes per game page played, so 40 pages a day; the site's daily cap is 8,000.
+    const DAILY_WRITES_PER_BROWSER = 120;
     const UNSENT_TRIES = 3;    // refusals before a write is given up
     const UNSENT_MOST = 20;    // writes kept on the device
     const DAILY_ERRORS_PER_BROWSER = 5;
     const DAY_MS = 86_400_000;
+    const IDLE_MS = 180_000;   // untouched this long, a game left open stops counting as played
 
     function statsKey(page) {
         return page.replace(/-/g, '_');
@@ -119,6 +121,11 @@
     // An app's built-in browser (LINE, Facebook, Instagram, WeChat, Android WebViews).
     function inAppBrowser(userAgent) {
         return /\bLine\/|FBAN|FBAV|FB_IAB|Instagram|MicroMessenger|; wv\)/i.test(userAgent);
+    }
+
+    // Test scripts, AI agents and crawlers that run the page's scripts are not visitors.
+    function automated(browser) {
+        return browser.webdriver === true || /HeadlessChrome|Lighthouse|bot\/|crawl|spider/i.test(browser.userAgent || '');
     }
 
     // A signed-in member's own totals for one game (memberStats/{uid}).
@@ -310,7 +317,7 @@
     if (typeof document === 'undefined') {
         module.exports = {
             STEP_LIMITS, VARIANT_LIMITS, VISIT_LIMITS, MEMBER_LIMITS, statsKey, variantKey, taipeiDay,
-            statsCommit, visitCommit, visitSource, visitDevice, inAppBrowser,
+            statsCommit, visitCommit, visitSource, visitDevice, inAppBrowser, automated,
             memberCommit, errorKey, errorCommit, quitBucket, browserVisit, playsDay, playsUpdate, createPlayCounter
         };
         return;
@@ -340,7 +347,7 @@
     // Only the published site counts. Checks point the counters at an emulator.
     const target = window.GAMEBOX_STATS_TARGET
         || (location.hostname === 'boshow88.github.io' ? { base: 'https://firestore.googleapis.com/v1/' } : null);
-    if (!target) return;
+    if (!target || (!window.GAMEBOX_STATS_TARGET && automated(navigator))) return;
     // Play counts go to production from the published site; a check names its emulators.
     const playsTarget = window.GAMEBOX_STATS_TARGET ? window.GAMEBOX_STATS_TARGET.plays || null : {};
 
@@ -676,6 +683,8 @@
 
     function reportError(message, file, line) {
         if (!message || message === 'Script error.' || !commitUrl || paused()) return;
+        // The browser put off a resize notice to the next frame: nothing went wrong.
+        if (/^ResizeObserver loop/.test(message)) return;
         if (file) {
             try {
                 const source = new URL(file);
@@ -693,6 +702,18 @@
         send(errorCommit(projectId, day, page, message), false);
     }
 
+    // The last touch, mouse movement or key anywhere on the page. Time played stops
+    // IDLE_MS after it, so a game left open on a screen does not keep counting.
+    let lastInput = performance.now();
+    const isIdle = () => performance.now() - lastInput > IDLE_MS;
+    function noteInput() {
+        if (isIdle()) runs.forEach(run => run.settleIdle());
+        lastInput = performance.now();
+    }
+    for (const type of ['pointerdown', 'pointermove', 'touchmove', 'wheel', 'keydown']) {
+        window.addEventListener(type, noteInput, { capture: true, passive: true });
+    }
+
     // options.outcomes: the caller reports endings with settle(), so attempts
     // finished without one count as abandoned. options.variant: difficulty or size.
     function createRun(options = {}) {
@@ -703,7 +724,7 @@
 
         function tick(canCount) {
             const now = performance.now();
-            if (countingSince !== null) elapsed += now - countingSince;
+            if (countingSince !== null) elapsed += Math.max(0, Math.min(now, lastInput + IDLE_MS) - countingSince);
             countingSince = canCount ? now : null;
         }
 
@@ -730,6 +751,7 @@
         }
 
         function touchVisit(capture) {
+            if (isIdle()) return;
             // A foreground run remains active. A checkpoint for an older
             // visit must never replace a newer session from another tab.
             const visit = readVisit();
@@ -775,6 +797,7 @@
                         if (playCounter && !devMode()) playCounter.count(page);
                     });
                 }
+                noteInput();
                 running = true;
                 ended = false;
                 runs.add(run);
@@ -815,6 +838,10 @@
                 if (!running || document.hidden) return;
                 tick(true);
                 update();
+            },
+            // Someone is back after a while away: the time in between does not count.
+            settleIdle() {
+                if (countingSince !== null) tick(true);
             },
             visibility(visible) {
                 if (!running) return;

@@ -178,7 +178,8 @@ function connect(wsUrl) {
     const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gamebox-sumbreak-browser-'));
     let browser, cdp;
     try {
-        browser = spawn(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
+        // Newer Chrome gives no WebGL without a GPU unless asked; Tangle, opened from the launcher, needs it.
+        browser = spawn(chrome, ['--headless=new', '--disable-gpu', '--enable-unsafe-swiftshader', '--no-first-run', '--no-default-browser-check',
             '--disable-background-networking', '--user-data-dir=' + profile, '--window-size=1100,1000', '--lang=en-US',
             '--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1', 'about:blank'], { windowsHide: true });
         let diagnostics = '';

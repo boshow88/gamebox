@@ -197,8 +197,25 @@ const rich = {
 };
 const totals = model.summarize(rich, { days: 7, cohort: 'all', now });
 assert.deepEqual([totals.totals.mobileShare, totals.totals.chineseShare, totals.totals.loadMs], [3 / 14, 2 / 14, 1000]);
-assert.deepEqual(totals.totals.d1, { back: 3, base: 10, rate: 0.3 });
+assert.deepEqual(totals.totals.d1, { back: 0, base: 0, rate: null }); // yesterday's newcomers have until midnight
 assert.equal(totals.totals.d7.rate, null);
+// Return rates: a day nobody came still counts its newcomers as not back, and today waits.
+const homeDay = counts => ({ writes: 1, home: { guest: counts } });
+const returns = model.summarize({
+    '2026-12-04': homeDay({ n: 10, f: 10 }), '2026-12-06': homeDay({ n: 1, f: 1 }), '2026-12-07': homeDay({ n: 1, b1: 1 }),
+    '2026-12-08': homeDay({ n: 5, f: 5 }), '2026-12-09': homeDay({ n: 1, b1: 1 })
+}, { days: 7, now }).totals.d1;
+assert.deepEqual(returns, { back: 1, base: 11, rate: 1 / 11 });
+
+// Scripts and crawlers are not visitors; people's browsers are.
+assert.equal(client.automated({ webdriver: true, userAgent: 'Mozilla/5.0 Chrome/161.0.0.0 Safari/537.36' }), true);
+for (const userAgent of ['Mozilla/5.0 HeadlessChrome/161.0.0.0', 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)']) {
+    assert.equal(client.automated({ webdriver: false, userAgent }), true, userAgent);
+}
+for (const userAgent of ['Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 Version/26.0 Mobile/15E148 Safari/604.1',
+    'Mozilla/5.0 (Linux; Android 16; CUBOT X70) AppleWebKit/537.36 Chrome/161.0.0.0 Mobile Safari/537.36', 'Mozilla/5.0 (iPhone) Mobile Line/15.0.0']) {
+    assert.equal(client.automated({ webdriver: false, userAgent }), false, userAgent);
+}
 const richQueens = totals.games.find(game => game.id === 'queens');
 assert.equal(richQueens.completion, 0.5);
 assert.deepEqual([richQueens.quitEarly, richQueens.quitMid, richQueens.quitLate], [1, 1, 1]);

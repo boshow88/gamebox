@@ -178,12 +178,14 @@
         const total = (page, metric) => inRange.reduce((sum, data) => sum + count(data, page, cohorts, metric), 0);
         const site = metric => PAGES.reduce((sum, page) => sum + total(page, metric), 0);
 
-        // Return rates compare a day's returning browsers with the new browsers of 1 or 7 days before.
+        // Return rates compare a day's returning browsers with the new browsers of 1 or 7 days
+        // before. A day without a document had no visits, so nobody returned; today is not
+        // over, so it waits until tomorrow.
         const returning = (metric, offset) => {
             let back = 0, base = 0;
             for (const day of range) {
                 const earlier = docs[shiftDay(day, -offset)];
-                if (!earlier || !docs[day] || day > taipeiDay(now)) continue;
+                if (!earlier || day >= taipeiDay(now)) continue;
                 back += sitewide(docs[day], cohorts, metric);
                 base += sitewide(earlier, cohorts, 'f');
             }

@@ -19,7 +19,8 @@ const siteMaintenance = new Set([
     'Parallel CI checks, one shared dialog component, shared shell core',
     'Smoother page entry: transitions, first-paint guards, dialog motion, faster boot',
     'Rename stale i18n keys to match current game names',
-    'Popular counts: Sleigh Express, tabs left open, and refused statistics'
+    'Popular counts: Sleigh Express, tabs left open, and refused statistics',
+    'Monitoring: fairer visitor, return and play-time numbers; WebGL in the launcher check'
 ]);
 
 // The combined release changed Trash Toss gameplay and added telemetry to the other games.

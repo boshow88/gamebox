@@ -632,7 +632,7 @@
                 if (om.local) { soloMatchOver(data); }
                 else { om.over = true; openLobby(); if (g.endReason === 'left' && AC.toast) AC.toast.show(t('beamEndLeft')); }   // online: show standings once
             }
-            if (!om.local) renderLobby();
+            if (om && !om.local) renderLobby();           // a finished solo match has just ended itself (om is null)
         } else if (!om.local) {                       // online room reset to lobby (rematch)
             exitMatch(true); openLobby(); renderLobby();
         }
