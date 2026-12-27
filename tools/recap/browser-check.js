@@ -184,7 +184,7 @@ async function driver() {
 
     // Members and their roles. Nobody changes their own; a dialog confirms every change.
     reset(local(2026, 11, 30, 12)); world.roles = [];
-    const rows = () => [...$('member-rows').rows].map(row => row.cells[0].firstChild.textContent + ':' + (row.querySelector('select')?.value || row.cells[1].textContent));
+    const rows = () => [...$('member-rows').rows].map(row => row.className ? '# ' + row.textContent : row.cells[0].firstChild.textContent + ':' + (row.querySelector('select')?.value || row.cells[1].textContent));
     const type = (id, value, event) => { $(id).value = value; $(id).dispatchEvent(new view.contentWindow.Event(event)); return rows(); };
     const ask = to => { const select = $('member-rows').querySelector('select'); select.value = to; select.dispatchEvent(new view.contentWindow.Event('change')); return [$('role-dialog').open, $('role-title').textContent, select.value]; };
     await open('/docs/analytics/preview.html?sample#members'); await until(() => $('member-rows').rows.length, 'sample members');
@@ -232,12 +232,12 @@ async function driver() {
     assert.ok(text?.startsWith('{'), (text || dom).slice(0, 1500) + diagnostics.slice(-800));
     const r = JSON.parse(text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
     assert.deepEqual(r.errors, []);
-    assert.deepEqual(r.members, [['Sample Admin:管理員（你）', 'player@example.com:member', 'Sample VIP:vip'], ['Sample VIP:vip'], [], true, 3, ['Sample Admin:管理員（你）'],
+    assert.deepEqual(r.members, [['# 管理員（1）', 'Sample Admin:管理員（你）', '# VIP（1）', 'Sample VIP:vip', '# 一般會員（1）', 'player@example.com:member'], ['# VIP（1）', 'Sample VIP:vip'], [], true, 6, ['# 管理員（1）', 'Sample Admin:管理員（你）'],
         ['所有身分（3）', '管理員（1）', 'VIP（1）', '一般會員（1）']]);
     assert.deepEqual(r.ask, [true, '把 Pat <i> 從「一般會員」改成「VIP」？', 'member'], 'Nothing changes before it is confirmed');
-    assert.deepEqual(r.cancelled, [false, ['Boss:管理員（你）', 'Pat <i>:member'], 0]);
-    assert.deepEqual(r.role, ['已把 Pat <i> 改成「VIP」。', ['Boss:管理員（你）', 'Pat <i>:vip'], [['p', 'vip']]]);
-    assert.match(r.means, /管理員可以/); assert.deepEqual(r.refused, [['Boss:管理員（你）', 'Pat <i>:vip'], 1], 'A refused change leaves the role as it was');
+    assert.deepEqual(r.cancelled, [false, ['# 管理員（1）', 'Boss:管理員（你）', '# 一般會員（1）', 'Pat <i>:member'], 0]);
+    assert.deepEqual(r.role, ['已把 Pat <i> 改成「VIP」。', ['# 管理員（1）', 'Boss:管理員（你）', '# VIP（1）', 'Pat <i>:vip'], [['p', 'vip']]]);
+    assert.match(r.means, /管理員可以/); assert.deepEqual(r.refused, [['# 管理員（1）', 'Boss:管理員（你）', '# VIP（1）', 'Pat <i>:vip'], 1], 'A refused change leaves the role as it was');
     assert.deepEqual(r.banner, [[false, 0, 0], [true, 0, 0], [false, 1, 1]]);
     assert.deepEqual([r.sameDay, r.off], [1, 1]); assert.equal(r.finalReads, 1);
     assert.deepEqual([r.birthday.at(-1), r.noBirthday], [{ birthday: true }, { birthday: false }], 'Only whether a birthday is set leaves the profile');

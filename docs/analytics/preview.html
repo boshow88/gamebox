@@ -132,6 +132,9 @@
         .member-name small { display: block; color: var(--text-muted); font-size: .76rem; font-weight: 400; }
         .member-name { color: var(--text-primary); font-weight: 600; }
         #member-rows td:nth-child(2), th.text-col { text-align: left; }
+        .role-head, .role-head:hover { background: var(--bg-hover); }
+        .role-head th { text-align: left; color: var(--text-primary); font-size: .88rem; font-weight: 600; }
+        .role-head span { position: sticky; left: var(--space-md); }
         .member-role { min-height: 34px; font-size: .84rem; }
         .role-dialog { width: min(420px, 100vw - 32px); margin: auto; padding: var(--space-lg); border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--bg-card); color: var(--text-primary); }
         .role-dialog::backdrop { background: rgba(6, 8, 12, .7); }
@@ -481,7 +484,7 @@
                 errorsNote: '同一個瀏覽器每天同一個錯誤只回報一次，最多 5 種。', members: '會員',
                 colMember: '會員', colLastSeen: '最後遊玩', colActiveDays: '活躍天數', colPlays: '開玩', colPlayTime: '遊玩時間', colFavourite: '最常玩',
                 membersNote: '只記錄登入會員各遊戲的開玩次數、時間和完成次數，以及哪幾天有玩，不記逐局紀錄。生日只顯示有沒有設定，看不到日期；「—」是會員還沒在更新後打開過首頁。',
-                colRole: '身分', role_admin: '管理員', role_vip: 'VIP', role_member: '一般會員', roleSelf: '{role}（你）', roleOf: '{who} 的身分',
+                colRole: '身分', role_admin: '管理員', role_vip: 'VIP', role_member: '一般會員', role_none: '沒有身分資料', roleSelf: '{role}（你）', roleOf: '{who} 的身分',
                 memberSearch: '搜尋名稱或 email', memberFilter: '依身分篩選', memberAll: '所有身分（{n}）', memberCount: '{role}（{n}）',
                 memberNone: '找不到符合的會員。對方要先登入 GameBox 一次，才會出現在這裡。',
                 roleAsk: '把 {who} 從「{from}」改成「{to}」？', roleConfirm: '確定更改', roleCancel: '取消',
@@ -548,7 +551,7 @@
                 errorsNote: 'Each browser reports an error once a day, up to 5 kinds.', members: 'Members',
                 colMember: 'Member', colLastSeen: 'Last played', colActiveDays: 'Active days', colPlays: 'Plays', colPlayTime: 'Play time', colFavourite: 'Favourite',
                 membersNote: 'Only signed-in members’ plays, play time and completions per game, and which days they played; no per-game history. Birthdays show only whether one is set, never the date; “—” means the member hasn’t opened the home page since this was added.',
-                colRole: 'Role', role_admin: 'Administrator', role_vip: 'VIP', role_member: 'Member', roleSelf: '{role} (you)', roleOf: 'Role of {who}',
+                colRole: 'Role', role_admin: 'Administrator', role_vip: 'VIP', role_member: 'Member', role_none: 'No role on record', roleSelf: '{role} (you)', roleOf: 'Role of {who}',
                 memberSearch: 'Search by name or email', memberFilter: 'Filter by role', memberAll: 'All roles ({n})', memberCount: '{role} ({n})',
                 memberNone: 'No matching member. People appear here once they have signed in to GameBox.',
                 roleAsk: 'Change {who} from {from} to {to}?', roleConfirm: 'Change role', roleCancel: 'Cancel',
@@ -960,7 +963,7 @@
             byId('member-tools').hidden = !rows.length;
             byId('members-wrap').hidden = !shown.length;
             byId('member-none').hidden = !rows.length || !!shown.length;
-            byId('member-rows').replaceChildren(...shown.map(row => {
+            const line = row => {
                 const tr = document.createElement('tr'), who = row.name || row.email || row.uid.slice(0, 8);
                 const name = cell(tr, who, 'member-name');
                 if (row.name && row.email) name.append(Object.assign(document.createElement('small'), { textContent: row.email }));
@@ -989,6 +992,19 @@
                 if (game) favourite.append(gameCell(game)); else favourite.textContent = '—';
                 cell(tr, row.birthday === null ? '—' : t(row.birthday ? 'birthdaySet' : 'birthdayUnset'));
                 return tr;
+            };
+            // One group per role, each with the latest players first; accounts without an entry come last.
+            byId('member-rows').replaceChildren(...[...ROLES, null].flatMap(role => {
+                const group = shown.filter(row => row.role === role);
+                if (!group.length) return [];
+                const tr = document.createElement('tr'), heading = document.createElement('th'), label = document.createElement('span');
+                tr.className = 'role-head';
+                heading.scope = 'rowgroup';
+                heading.colSpan = byId('member-rows').parentElement.tHead.rows[0].cells.length;
+                label.textContent = t('memberCount', { role: t('role_' + (role || 'none')), n: group.length });
+                heading.append(label);
+                tr.append(heading);
+                return [tr, ...group.map(line)];
             }));
         }
         function askRole(change) {
