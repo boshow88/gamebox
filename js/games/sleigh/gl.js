@@ -117,22 +117,25 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             arms: [false, true].map(holding => [0, 1, 2, 3].map(c => upload(M.personArm(c, holding)))), twister: upload(M.twister()),
             slash: upload(M.slash()), slashGlow: upload(M.slash('#7ff6ff')),
             ledge: upload(M.ledge()), thrownBall: upload(new Mesh().sphere(0, 0, 0, 1, '#fff8f0', 0.5, null, null, 8, 6)),
-            thrownGlow: upload(new Mesh().sphere(0, 0, 0, 1, '#ffc58a', 1, null, null, 10, 7)),
+            thrownGlow: upload(new Mesh().sphere(0, 0, 0, 1, '#ffc58a', 1, null, null, 10, 7)), iceGlow: upload(new Mesh().sphere(0, 0, 0, 1, '#9fefff', 1, null, null, 10, 7)),
             plane: upload(M.plane()), jet: upload(M.jet()), blimp: upload(M.blimp()), balloons: [0, 1, 2].map(i => upload(M.balloon(i))),
             snowball: upload(M.snowball()), coal: upload(M.coal()), icicle: upload(M.icicle()), soldier: upload(M.soldier()), heart: upload(M.heart()),
-            wing: upload(M.dragonWing()), birdWing: upload(M.birdWing()), feather: upload(M.iceFeather()), crystal: upload(M.iceCrystal()), curtainSheet: upload(M.sheet('#bff6ff')), curtainEdge: upload(M.sheet('#ffffff')),
-            cuteWing: upload(M.cuteWing()), gingerling: upload(M.gingerling()), cane: upload(M.candyCane()), gumdrops: M.gumdrops().map(upload), candies: M.candies().map(upload), weakOn: upload(M.weakPoint('#ffd54a', 1)), weakOff: upload(M.weakPoint('#3a3f55', 0.2)),
+            wing: upload(M.dragonWing()), birdWing: upload(M.birdWing()), birdWingFlare: upload(M.birdWingFlare()), feather: upload(M.iceFeather()), crystal: upload(M.iceCrystal()), curtainSheet: upload(M.sheet('#bff6ff')), curtainEdge: upload(M.sheet('#ffffff')),
+            cuteWing: upload(M.cuteWing()), gingerling: upload(M.gingerling()), cane: upload(M.candyCane(B.constants.CANE_W / B.constants.CANE_LEN, B.constants.CANE_HOOK / B.constants.CANE_LEN)), gumdrops: M.gumdrops().map(upload), candies: M.candies().map(upload), weakOn: upload(M.weakPoint('#ffd54a', 1)), weakOff: upload(M.weakPoint('#3a3f55', 0.2)),
             eye: upload(M.weakPoint('#ff2a2a', 1)), blocks: M.blocks().map(upload), aimedBlock: upload(M.aimedBlock()), ironball: upload(M.ironball()),
-            yarns: M.yarnBalls().map(upload), pine: upload(M.giantPine(2 * B.constants.TREE_LEN, B.constants.TREE_W)), claw: upload(M.slash('#fff4f8')), clawGlow: upload(M.slash('#ff8fbf')),
-            piston: upload(M.piston()), hatch: upload(M.hatch()), cork: upload(M.cork()),
+            yarns: M.yarnBalls().map(upload), yarnDots: M.yarnDots().map(upload), pine: upload(M.giantPine(2 * B.constants.TREE_LEN, B.constants.TREE_W)), claw: upload(M.slash('#fff4f8')), clawGlow: upload(M.slash('#ff8fbf')), spoke: upload(new Mesh().box(-1, -1, -0.04, 1, 1, 0.04, '#9ff0ff', 1)), spokeGlow: upload(new Mesh().box(-1, -1, -0.02, 1, 1, 0.02, '#a98bff', 1)),
+            piston: upload(M.piston()), hatch: upload(M.hatch()), walnut: upload(M.walnut()),
+            planeRed: upload(M.toyPlane('#d83a3a')), planeBlue: upload(M.toyPlane('#3f6fd8')), propeller: upload(M.propeller()),
             windKey: upload(M.windKey()), rocketPack: upload(M.rocketPack()), rocket: upload(M.birdRocket()),
         };
         Object.keys(birds).forEach(k => { up[k] = { base: birds[k].base, body: upload(birds[k].body), wing: upload(birds[k].wing) }; });
+        const tin = M.mechBirds();
+        Object.keys(tin).forEach(k => { up[k] = { base: tin[k].base, body: upload(tin[k].body), wing: upload(tin[k].wing) }; });
         const bosses = M.bosses();
         Object.keys(bosses).forEach(k => { bosses[k] = upload(bosses[k]); });
         const chips = {};
         Object.keys(M.debris).forEach(k => { chips[k] = M.debris[k].map(c => upload(new Mesh().box(-0.5, -0.5, -0.5, 0.5, 0.5, 0.5, c, 0.2))); });
-        const buildings = new Map(), pillars = new Map(), stacks = new Map(), flameRings = new Map(), curtains = new Map(), flocks = new Map();
+        const buildings = new Map(), pillars = new Map(), stacks = new Map(), curtains = new Map(), flocks = new Map();
         let bound = null, debris = [], lastTime = 0;
 
         function draw(m, matrix, lit) {
@@ -184,7 +187,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
         }
         // A bird by its kind (or, for one of the bird squad's, the kind it is, `bird`).
         function drawBird(h, time) {
-            const kind = h.bird || h.kind, b = up[kind], s = h.r / b.base, flap = Math.sin(time * (kind === 'owl' ? 6 : 12) + (h.phase || 0)) * 0.6;
+            const kind = h.bird || h.kind, b = up[kind], s = h.r / b.base, flap = Math.sin(time * (kind.endsWith('owl') ? 6 : 12) + (h.phase || 0)) * 0.6;
             draw(b.body, model([h.x, h.y, h.z], 0, 0, 0, s));
             draw(b.wing, model([h.x + 0.12 * s, h.y, h.z], 0, 0, flap, s));
             draw(b.wing, model([h.x - 0.12 * s, h.y, h.z], 0, 0, -flap, [-s, s, s]));
@@ -208,12 +211,12 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                     draw(up.icicle, model([h.x + Math.cos(a) * h.hx * 1.05, y, h.z + Math.sin(a) * h.hx * 1.05], a, 0.6, 0, [0.45, 0.45, 0.25]));
                 }
             }
-            else if (h.kind === 'feather') draw(up.feather, model([h.x, h.y, h.z], 0, 0, h.spin, 1));
+            else if (h.kind === 'feather') draw(up.feather, model([h.x, h.y, h.z], 0, 0, h.spin, h.r / 0.6));
             else if (h.kind === 'gingerling') draw(up.gingerling, model([h.x, h.y - 0.4, h.z], Math.sin(time * 3 + h.ph) * 0.4, 0, Math.sin(time * 9 + h.ph) * 0.25, 1));
-            else if (h.kind === 'gumdrop') draw(up.gumdrops[h.tint || 0], model([h.x, h.y, h.z], time * 2, Math.sin(time * 3) * 0.3, 0, h.r));
-            else if (h.kind === 'candy') draw(up.candies[h.tint || 0], model([h.x, h.y, h.z], h.spin + time * 6, 0, time * 4, h.r / 0.5));
+            else if (h.kind === 'gumdrop') draw(up.gumdrops[h.tint || 0], model([h.x, h.y, h.z], Math.sin(time * 2.2) * 0.35, Math.sin(time * 3) * 0.2, time * 3, h.r));
+            else if (h.kind === 'candy') draw(up.candies[h.tint || 0], model([h.x, h.y, h.z], Math.sin(h.spin + time * 3) * 0.6, 0, h.spin + time * 6, h.r / 0.5));
             else if (h.kind === 'cane') draw(up.cane, model([h.x, h.y, h.z], 0, 0, h.turn, h.len));
-            else if (h.kind === 'crystal') draw(up.crystal, model([h.x, h.y, h.z], h.spin + time * 3, time * 2, 0, 1.1));
+            else if (h.kind === 'crystal') draw(up.crystal, model([h.x, h.y, h.z], h.spin + time * 3, time * 2, 0, h.r * 2));
             else if (h.kind === 'ironball') draw(up.ironball, model([h.x, h.y, h.z], h.spin + time * 2.2, 0, 0, h.r));
             else if (h.kind === 'coal') draw(up.coal, model([h.x, h.y, h.z], h.spin + time * 4, time * 3, 0, h.r));
             else if (h.kind === 'icicle') draw(up.icicle, model([h.x, h.y, h.z], 0, 0, time * 2, [h.hx / 0.5, h.hy / 0.5, 1]));
@@ -226,7 +229,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             }
             // A mech goose's bird-rocket, spinning, turned a little the way it steers.
             else if (h.kind === 'rocket') draw(up.rocket, model([h.x, h.y, h.z], -h.vx * 0.04, h.vy * 0.04, time * 6, h.r));
-            else if (h.kind === 'cork') draw(up.cork, model([h.x, h.y, h.z], 0, 0, h.spin + time * 5, h.r));
+            else if (h.kind === 'walnut') draw(up.walnut, model([h.x, h.y, h.z], h.spin + time * 3, 0, h.spin + time * 5, h.r));
             else if (h.kind === 'soldier') draw(up.soldier, model([h.x, 0, h.z], 0, 0, Math.sin(time * 6 + h.x) * 0.03, [1, h.h / 20, 1]));
             // The teddy's aimed blocks turn face-on, their target toward the sleigh.
             else if (h.kind === 'block' && h.aimed) draw(up.aimedBlock, model([h.x, h.y, h.z], 0, 0, h.spin + time * 3, h.hx));
@@ -243,37 +246,38 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             else if (h.kind === 'claw') draw(up.claw, model([h.x, h.y, h.z], 0, 0, Math.atan2(h.ay, h.ax), [h.len, h.w, 1]));
             else if (h.kind === 'yarn') draw(up.yarns[h.tint || 0], model([h.x, h.y, h.z], h.spin, time * 2.5, -Math.sign(h.vx) * time * 4, h.r));
             else if (h.kind === 'fallentree') draw(up.pine, model([h.fall.px, h.fall.py, h.z], 0, 0, h.turn - Math.PI / 2));
-            // A frost-fire ring grows from the phoenix to its full size as it closes in,
-            // turned to its gap.
-            else if (h.kind === 'flamering') {
-                const near = Math.min(1, Math.max(0.12, 1 - (h.z - eye[2] - 10) / Math.max(1, h.from - 10)));
-                draw(ringOf(h), model([h.x, h.y, h.z], 0, 0, h.gap + Math.sin(time * 9 + h.R) * 0.004, near));
-            }
+            // A spoke of the phoenix's frost-fire pinwheel is drawn among the see-through
+            // things.
+            else if (h.kind === 'spoke') return;
             // A crystal curtain's wall, its crystals sliding down as they fall (one row's
             // height at a time, so it seems endless).
             else if (h.kind === 'curtain') draw(curtainOf(h), model([h.x, -((time * 2.4 + h.seed % 7) % M.CURTAIN_STEP), h.z]));
         }
-        let stackOf = null, ringOf = null, curtainOf = null, flockOf = null;
+        let stackOf = null, curtainOf = null, flockOf = null;
         // `hit` (1 → 0 just after a present lands): the boss flashes white, is knocked
         // back and shudders.
+        const REBIRTH = 1.6;
         function drawBoss(b, time, hit) {
             const shake = (b.charge === 'warn' || (b.volley && b.time < b.volley.fire) ? Math.sin(time * 60) * 0.2 : 0) + Math.sin(time * 90) * 0.35 * hit;
             const x = b.x + shake, y = b.y + Math.cos(time * 77) * 0.2 * hit, z = b.z + 1.6 * hit * hit;
             const flash = 0.7 * hit * hit;
             gl.uniform1f(uni.uFlash, flash);
+            // Reborn, the phoenix swells and blazes with light for REBIRTH, a ring of it
+            // spreading out.
+            const reborn = b.kind === 'icebird' && b.barAt !== undefined ? b.time - b.barAt : 99, flare = reborn < REBIRTH ? Math.sin(Math.PI * reborn / REBIRTH) : 0, swell = 1 + 0.25 * flare;
             // The dragon glows brighter on its second bar, the phoenix reborn brighter still.
-            gl.uniform1f(uni.uGlow, b.bar > 1 ? (b.kind === 'icebird' ? 0.35 + 0.08 * Math.sin(time * 7) : 0.25) : b.kind === 'icebird' ? 0.12 : 0);
+            gl.uniform1f(uni.uGlow, (b.bar > 1 ? (b.kind === 'icebird' ? 0.35 + 0.08 * Math.sin(time * 7) : 0.25) : b.kind === 'icebird' ? 0.12 : 0) + 0.9 * flare);
             // The bird squad: its birds in formation, each bobbing and flapping on its own.
             // The mech bird squad is the same, wound up: a brass key turning on top of the
             // owl's and the cardinals' heads, a pair of rockets on each goose's back.
             if (b.kind === 'birds' || b.kind === 'mechBirds') B.constants.SQUAD.forEach(([bird, at, r], i) => {
-                const p = { bird, r, x: x + at[0], y: y + at[1] + Math.sin(time * 2.2 + i * 1.3) * 0.35, z: z + at[2], phase: i * 1.7 };
+                const p = { bird: b.kind === 'mechBirds' ? 'mech' + bird : bird, r, x: x + at[0], y: y + at[1] + Math.sin(time * 2.2 + i * 1.3) * 0.35, z: z + at[2], phase: i * 1.7 };
                 drawBird(p, time);
                 if (b.kind !== 'mechBirds') return;
                 if (bird === 'goose') draw(up.rocketPack, model([p.x, p.y + r * 0.35, p.z + r * 0.4], 0, 0, 0, r * 0.6));
                 else draw(up.windKey, model([p.x, p.y + r * 0.8, p.z + r * 0.15], 0, -Math.PI / 2, time * 4 + i, r * 0.7));
             });
-            else draw(bosses[b.kind], model([x, y, z], 0, 0, (b.kind === 'dragon' ? Math.sin(b.time * 0.45) * -0.12 : 0) + Math.sin(time * 70) * 0.04 * hit, b.kind === 'rival' ? B.constants.RIVAL_SCALE : b.kind === 'icebird' ? B.constants.BIRD_SCALE : 1));
+            else draw(bosses[b.kind], model([x, y, z], 0, 0, (b.kind === 'dragon' ? Math.sin(b.time * 0.45) * -0.12 : 0) + Math.sin(time * 70) * 0.04 * hit, b.kind === 'rival' ? B.constants.RIVAL_SCALE : b.kind === 'icebird' ? B.constants.BIRD_SCALE * swell : b.kind === 'yuleCat' ? B.constants.CAT_SCALE : b.kind === 'mechSoldiers' ? B.constants.MS_SCALE : 1));
             if (b.kind === 'dragon') {
                 // Lunging, it folds its wings back; a slash flashes from one wing as it
                 // sweeps down.
@@ -285,17 +289,32 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                     draw(up.wing, model([x + s * 2, y + 1, z], -s * fold, 0, s * (flap - (lit ? 1.1 * swing : 0)), s > 0 ? 1 : [-1, 1, 1]));
                 });
             }
-            // The mech captain's two men stand at his sides.
-            if (b.kind === 'mechSoldiers') [-1, 1].forEach(s => draw(up.soldier, model([x + s * B.constants.MS_FLANK, y, z + 0.5], 0, 0, 0, 0.75)));
+            // The mech captain and his two men each fly a toy biplane, propellers turning.
+            if (b.kind === 'mechSoldiers') {
+                const k = B.constants.MS_SCALE;
+                [[0, 1, up.planeRed], [-1, 0.75, up.planeBlue], [1, 0.75, up.planeBlue]].forEach(([s, size, plane]) => {
+                    const px = x + s * B.constants.MS_FLANK * k, pz = z + (s ? 0.5 * k : 0), bank = Math.sin(time * 1.1 + s) * 0.06;
+                    if (s) draw(up.soldier, model([px, y, pz], 0, 0, bank, 0.75 * k));
+                    draw(plane, model([px, y, pz], 0, 0, bank, size * k * 1.4));
+                    draw(up.propeller, model([px, y + 3.5 * size * k * 1.4, pz - 4.15 * size * k * 1.4], 0, 0, time * 30 + s, size * k * 1.4));
+                });
+            }
             if (b.kind === 'gingerbread') {
                 // Little wings, fluttering fast.
                 const flap = Math.sin(time * 16) * 0.35;
                 [1, -1].forEach(s => draw(up.cuteWing, model([x + s * 1.3, y + 0.2, z + 0.9], 0, 0, s * (0.45 + flap), s > 0 ? 1.3 : [-1.3, 1.3, 1.3])));
             }
             if (b.kind === 'icebird') {
-                // Spread wide and beating slowly and strongly, quicker once reborn.
-                const k = B.constants.BIRD_SCALE, flap = 0.15 + Math.sin(time * (b.bar > 1 ? 3.6 : 2.6)) * 0.4;
-                [1, -1].forEach(s => draw(up.birdWing, model([x + s * 1.2 * k, y + 0.9 * k, z - 0.6 * k], 0, 0, s * flap, s > 0 ? k : [-k, k, k])));
+                // Spread wide and beating slowly and strongly, quicker once reborn, when it
+                // wears a crown of crystals, an outer fan of plumes and flames at its wingtips.
+                const k = B.constants.BIRD_SCALE * swell, flap = 0.15 + Math.sin(time * (flare ? 9 : b.bar > 1 ? 3.6 : 2.6)) * 0.4;
+                if (b.bar > 1) draw(bosses.icebirdReborn, model([x, y, z], 0, 0, Math.sin(time * 70) * 0.04 * hit, k));
+                [1, -1].forEach(s => {
+                    const at = model([x + s * 1.2 * k, y + 0.9 * k, z - 0.6 * k], 0, 0, s * flap, s > 0 ? k : [-k, k, k]);
+                    draw(up.birdWing, at);
+                    if (b.bar > 1) draw(up.birdWingFlare, at);
+                });
+                if (reborn < REBIRTH * 0.75) draw(up.ring, model([x, y + 0.5 * k, z], 0, 0, 0, 2 + reborn * 24));
             }
             gl.uniform1f(uni.uFlash, 0);
             gl.uniform1f(uni.uGlow, 0);
@@ -372,12 +391,13 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                 gl.uniform1f(uni.uGlow, 0);
             }
             stackOf = cached(stacks, run.hazards.filter(h => h.kind === 'stack' || h.kind === 'rail'), h => M.stack(h.kind === 'rail' ? { seed: h.seed, hy: h.hx } : h));
-            ringOf = cached(flameRings, run.hazards.filter(h => h.kind === 'flamering'), h => M.flameRing(h.R, h.w, h.open));
             curtainOf = cached(curtains, run.hazards.filter(h => h.kind === 'curtain'), h => M.curtain(h.hx, h.h, h.seed));
             flockOf = cached(flocks, run.hazards.filter(h => h.kind === 'flock'), h => M.flock(h.hx, h.hy, h.hz, h.seed, h.tin));
             // While the camera shows Santa, whatever sits right on the sleigh (what hit it)
             // is left out so it does not hide him.
             run.hazards.forEach(h => { if (!(scene.spotlight && Math.hypot(h.x - run.x, h.y - run.y, h.z - run.z) < 4.5)) drawHazard(h, time); });
+            // A yarn ball's strand, dotted back along where it has been.
+            run.hazards.forEach(h => { if (h.path) h.path.forEach(p => draw(up.yarnDots[h.tint || 0], model([p[0], p[1], run.z + p[2]]))); });
             if (run.boss) drawBoss(run.boss, time, scene.bossHit || 0);
             // A glimpse of the second night's phoenix crossing the far sky (scene.cameo),
             // flying along x (dir), its wings beating.
@@ -430,7 +450,15 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             // so it never passes for falling snow; a twister, two funnels turning
             // opposite ways; a slash's cyan glow.
             run.hazards.forEach(h => {
-                if (h.kind === 'slash' || h.kind === 'claw') {
+                if (h.kind === 'spoke') {
+                    // A frost-fire spoke, see-through so the layers behind show: clear as it
+                    // comes near, faint further off, a violet glow about its icy core.
+                    const near = Math.min(1, Math.max(0, 1 - (h.z - run.z - 4) / 36)), a = Math.atan2(h.ay, h.ax);
+                    gl.uniform1f(uni.uAlpha, 0.03 + 0.2 * near);
+                    draw(up.spokeGlow, model([h.x, h.y, h.z + 0.05], 0, 0, a, [h.len * 1.02, h.w * 1.9, 1]));
+                    gl.uniform1f(uni.uAlpha, 0.06 + 0.62 * near);
+                    draw(up.spoke, model([h.x, h.y, h.z], 0, 0, a, [h.len, h.w, 1]));
+                } else if (h.kind === 'slash' || h.kind === 'claw') {
                     gl.uniform1f(uni.uAlpha, 0.3);
                     draw(h.kind === 'claw' ? up.clawGlow : up.slashGlow, model([h.x, h.y, h.z + 0.05], 0, 0, Math.atan2(h.ay, h.ax), [h.len * 1.05, h.w * 1.7, 1]));
                 } else if (h.kind === 'curtain') {
@@ -442,6 +470,16 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                 } else if (h.thrown) {
                     gl.uniform1f(uni.uAlpha, 0.08);
                     draw(up.thrownGlow, model([h.x, h.y, h.z], 0, 0, 0, h.r * 1.35));
+                } else if (h.kind === 'feather' || h.kind === 'crystal') {
+                    // The phoenix's feathers glow; its icicles leave a streak of light back
+                    // along the line they fall on.
+                    gl.uniform1f(uni.uAlpha, 0.28);
+                    draw(up.iceGlow, model([h.x, h.y, h.z], 0, 0, 0, h.r * 1.9));
+                    if (h.kind === 'crystal') {
+                        const a = Math.atan2(h.vy, h.vx), len = 2.6;
+                        gl.uniform1f(uni.uAlpha, 0.4);
+                        draw(up.spokeGlow, model([h.x - Math.cos(a) * len, h.y - Math.sin(a) * len, h.z + 0.3], 0, 0, a, [len, h.r * 0.45, 1]));
+                    }
                 } else if (h.kind === 'twister') {
                     const base = [h.x, h.y - h.hy, h.z];
                     gl.uniform1f(uni.uAlpha, 0.5);

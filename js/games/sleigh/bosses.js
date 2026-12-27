@@ -254,30 +254,29 @@
     // covers the whole band and leaves a way through that has to be read. In turn, never
     // the same twice running, with calm spells between (BIRD_CALM, per bar, unhurt to
     // nearly beaten):
-    // - a burst of frost-fire rings (RINGS, RING_EVERY apart): circles round where it is
-    //   (RING_W either side of their line), each wider than the last by RING_STEP from
-    //   RING_R0, closing at RING_CLOSING, so where they pass the sleigh a circle sweeps out
-    //   over the band; all share one gap (RING_OPEN either side of its direction), a wedge
-    //   out from the middle that is the way through;
+    // - a frost-fire pinwheel: PIN_LAYERS layers PIN_EVERY apart, each PIN_SPOKES spokes
+    //   (`spoke`, lines PIN_W either side) from where it is out past the band, evenly round,
+    //   closing at PIN_CLOSING, each layer turned PIN_TURN on from the last (one way or the
+    //   other), so where they pass the sleigh the spokes sweep round and the way through is
+    //   to keep in a gap between two as it turns (more spokes once reborn);
     // - a crystal curtain: CURTAIN_WAVES walls of falling ice crystals CURTAIN_EVERY apart,
     //   taller than the band and right across it, closing at CURTAIN_CLOSING, each with one
     //   opening CURTAIN_GAP across that drifts from wall to wall at CURTAIN_DRIFT, turning
-    //   at the band's sides, so the way through snakes and has to be followed;
-    // - FANS sweeps of ice feathers FAN_EVERY apart, each FAN_FEATHERS feathers fanning out
-    //   from its breast to land FAN_GAP apart along a line right across the band (flat,
-    //   standing or slanted, never the same way twice running) through anywhere in it,
-    //   not where the sleigh is, closing at FAN_CLOSING.
-    // Reborn, its calms shorten, its rings come closer together and their gap narrows
-    // (RING_EVERY, RING_OPEN per bar), its curtains run longer and drift faster, and a
-    // light fall of ice embers (RAIN_RATE a second) slants down across the band anywhere,
-    // evenly, so no spot is a haven. It is drawn and hits at BIRD_SCALE times its model.
-    var BIRD_DIST = 46, BIRD_CALM = [[1.55, 1.15], [1.3, 0.95]], BIRD_SCALE = 1.7;
-    // The rings sweep with no holes: each covers at least the step to the next (RING_STEP
-    // ≤ 2 × RING_W plus the sleigh), the first the very middle.
-    var RINGS = 14, RING_EVERY = [0.11, 0.09], RING_R0 = 0.6, RING_STEP = 2.2, RING_W = 0.9, RING_OPEN = [0.42, 0.37], RING_CLOSING = 30;
-    var CURTAIN_WAVES = [7, 7], CURTAIN_EVERY = 0.6, CURTAIN_GAP = [6.5, 8], CURTAIN_DRIFT = [3, 4], CURTAIN_CLOSING = 20, CURTAIN_SPAN = 26;
-    var FANS = 4, FAN_EVERY = 0.6, FAN_FEATHERS = 15, FAN_GAP = 3.4, FAN_CLOSING = 30, FEATHER_R = 0.6;
-    var RAIN_RATE = [[4, 6], [9, 13]], RAIN_CLOSING = 26, CRYSTAL_R = 0.55, BIRD_MOVES = { rings: 1, curtain: 1.5, fans: 0.8 };
+    //   at the band's sides and now and then of its own accord (CURTAIN_TURN), so the way
+    //   through snakes from side to side and has to be followed;
+    // - FANS sweeps of big glowing ice feathers FAN_EVERY apart, each FAN_FEATHERS feathers
+    //   fanning out from its breast to land FAN_GAP apart along a line right across the
+    //   band (flat, standing or slanted, never the same way twice running) through anywhere
+    //   in it, not where the sleigh is, closing at FAN_CLOSING.
+    // Throughout, a light fall of big glowing icicles (`crystal`, RAIN_RATE a second, more
+    // once reborn) slants down to cross the band anywhere, every spot of it (and a margin
+    // round it) as likely as any other, so no spot is a haven. Reborn, its calms shorten
+    // and its curtains drift faster. It is drawn and hits at BIRD_SCALE times its model.
+    var BIRD_DIST = 46, BIRD_CALM = [[1.8, 1.4], [1.75, 1.35]], BIRD_SCALE = 1.7;
+    var PIN_LAYERS = 12, PIN_EVERY = 0.45, PIN_SPOKES = [4, 5], PIN_W = 0.75, PIN_LEN = 40, PIN_TURN = 0.2, PIN_CLOSING = 24;
+    var CURTAIN_WAVES = [7, 6], CURTAIN_EVERY = 0.6, CURTAIN_GAP = [6.5, 8], CURTAIN_DRIFT = [3.2, 3.5], CURTAIN_TURN = 0.15, CURTAIN_CLOSING = 20, CURTAIN_SPAN = 26;
+    var FANS = 3, FAN_EVERY = 0.75, FAN_FEATHERS = 11, FAN_GAP = 4.6, FAN_CLOSING = 24, FEATHER_R = 0.95;
+    var RAIN_RATE = [[3, 4], [4.5, 6]], RAIN_CLOSING = 22, CRYSTAL_R = 0.8, BIRD_MOVES = { pinwheel: 1, curtain: 1.2, fans: 1 };
     var FAN_WAYS = [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4];
     function featherSweep(b, run, events) {
         var ways = FAN_WAYS.filter(function (a) { return a !== b.fanWay; }), a = b.fanWay = ways[Math.floor(b.rng() * ways.length)];
@@ -290,10 +289,13 @@
         }
         events.push({ type: 'throw', what: 'feathers' });
     }
-    function frostRing(b, run, k) {
-        var s = b.burst;
-        run.hazards.push({ kind: 'flamering', shape: 'ring', x: s.x, y: s.y, z: b.z - 6, vz: run.speed - RING_CLOSING, hz: 0.5,
-            R: RING_R0 + k * RING_STEP, w: RING_W, gap: s.gap, open: RING_OPEN[b.bar - 1], from: b.dist - 6, burst: s.id });
+    function pinwheel(b, run, k) {
+        var p = b.pin, n = PIN_SPOKES[b.bar - 1];
+        for (var i = 0; i < n; i++) {
+            var a = p.turn + p.dir * k * PIN_TURN + i * Math.PI * 2 / n, half = PIN_LEN / 2;
+            run.hazards.push({ kind: 'spoke', shape: 'line', x: p.x + Math.cos(a) * half, y: p.y + Math.sin(a) * half, z: b.z - 6, vz: run.speed - PIN_CLOSING, hz: 0.4,
+                ax: Math.cos(a), ay: Math.sin(a), len: half, w: PIN_W, hub: [p.x, p.y], pin: p.id, layer: k });
+        }
     }
     function curtainWall(b, run) {
         var c = b.curtain, h = hi(run) + 2, half = CURTAIN_GAP[0] / 2 + (CURTAIN_GAP[1] - CURTAIN_GAP[0]) / 2 * c.wide;
@@ -314,13 +316,14 @@
     // through where the sleigh was, so the way out is into the ring or out of it, never
     // staying put; or CANES big candy canes one after another, each flying straight in to
     // spin like a propeller (CANE_SPIN, turning one way and then the other) about where the
-    // sleigh was, CANE_LEN either side of its middle, CANE_W thick: watch which way it
-    // will lie when it gets there and be off its line.
-    var GINGER_DIST = 44, GINGER_CALM = [1.8, 1.2];
-    var MINIS = 5, MINI_R = 0.8, MINI_CLOSING = 20, MINI_SWAY = [4.5, 2.4, 2.8];
-    var GUMDROPS = 3, GUMDROP_R = 1.3, GUMDROP_CLOSING = 20, GUMDROP_POP = 26, GUMDROP_RING = 8, GUMDROP_CANDIES = 28, CANDY_R = 0.65;
+    // sleigh was, CANE_LEN either side of its middle, CANE_W thick, its crook a curl
+    // CANE_HOOK round at one end (`hook`): watch which way it will lie when it gets there
+    // and be off its line.
+    var GINGER_DIST = 44, GINGER_CALM = [2.6, 1.9];
+    var MINIS = 4, MINI_R = 0.8, MINI_CLOSING = 14, MINI_SWAY = [3.6, 2, 1.9];
+    var GUMDROPS = 2, GUMDROP_R = 1.3, GUMDROP_CLOSING = 20, GUMDROP_POP = 26, GUMDROP_RING = 8, GUMDROP_CANDIES = 28, CANDY_R = 0.65;
     var GUMDROP_SPREAD = GUMDROP_RING * GUMDROP_CLOSING / GUMDROP_POP;
-    var CANES = 3, CANE_LEN = 6.5, CANE_W = 0.7, CANE_SPIN = 1.2, CANE_CLOSING = 20, CANE_EVERY = 0.9;
+    var CANES = [2, 3], CANE_LEN = 8, CANE_W = 0.9, CANE_HOOK = 2.4, CANE_SPIN = 0.85, CANE_CLOSING = 17, CANE_EVERY = 1.2;
     function gingerlings(b, run, events) {
         for (var i = 0; i < MINIS; i++) {
             var cx = clamp(run.x + range(b.rng, -6, 6), -X_MAX, X_MAX), cy = clamp(run.y + range(b.rng, -4, 4), lo(run), hi(run)), ph = b.rng() * 6.28;
@@ -345,7 +348,7 @@
         var tx = clamp(run.x, -X_MAX, X_MAX), ty = clamp(run.y, lo(run), hi(run)), from = [b.x, b.y, b.z - 3], t = (from[2] - run.z) / CANE_CLOSING, a = b.rng() * Math.PI;
         b.caneWay = -(b.caneWay || 1);
         run.hazards.push({ kind: 'cane', shape: 'line', x: from[0], y: from[1], z: from[2], vz: run.speed - CANE_CLOSING, hz: CANE_W, glide: true, vx: (tx - from[0]) / t, vy: (ty - from[1]) / t,
-            len: CANE_LEN, w: CANE_W, turn: a, twirl: b.caneWay * CANE_SPIN, ax: Math.cos(a), ay: Math.sin(a), aimed: true });
+            len: CANE_LEN, w: CANE_W, hook: CANE_HOOK, turn: a, twirl: b.caneWay * CANE_SPIN, ax: Math.cos(a), ay: Math.sin(a), aimed: true });
         events.push({ type: 'throw', what: 'canes' });
     }
     function iceCrystal(b, run) {
@@ -357,30 +360,49 @@
     // The second night's bird squad, over the countryside: an owl leading, two cardinals
     // and two geese on its wings (SQUAD: kind, place, size), all of the country's own
     // birds, grown big. In turn, never the same twice running, with calm spells between
-    // (SQUAD_CALM): lanes of little birds (`flock`) stacked LANES high to fill the band,
-    // each with one opening LANE_HOLE across, sliding across at LANE_SLIDE (each lane the
-    // other way from the one under it) as they close at LANE_CLOSING, the openings ending
-    // up anywhere in the band, so the way through is into the opening at your height or
-    // across to another's (two waves once hurt, LANE_AGAIN apart); and V formations of
-    // birds (`squadbird`), V_BIRDS each, the point at where the sleigh is as each leaves
-    // and the arms spreading back from it any of the four ways, V_SPACING apart and
-    // arriving one after another, so the way out is past the point rather than across an
-    // arm (two, three once hurt, V_EVERY apart).
-    var SQUAD_DIST = 46, SQUAD_CALM = [2.8, 2];
+    // (SQUAD_CALM): a murmuration, a loose cloud of CLOUD_BIRDS little birds (`squadbird`,
+    // `weave` hazards each fluttering CLOUD_SWAY about its own place in an ellipse
+    // CLOUD_RX by CLOUD_RY, spread CLOUD_DEPTH deep) drifting across the band at
+    // CLOUD_DRIFT (its middle a `drift`) as it closes at CLOUD_CLOSING, so it ends up
+    // anywhere in the band and the way out is away from where it is heading (two, from
+    // either side, once hurt, CLOUD_AGAIN apart); and V formations of birds (`squadbird`),
+    // V_BIRDS each, the point at where the sleigh is as each leaves and the arms spreading
+    // back from it any of the four ways, V_SPACING apart and arriving one after another,
+    // so the way out is past the point rather than across an arm (two, three once hurt,
+    // V_EVERY apart).
+    var SQUAD_DIST = 46, SQUAD_CALM = [2.4, 1.8];
     var SQUAD = [['owl', [0, 0, 0], 3.5], ['sparrow', [-7, 2.6, 1.5], 1.6], ['sparrow', [7, 2.6, 1.5], 1.6], ['goose', [-4.5, -3.2, 1], 2], ['goose', [4.5, -3.2, 1], 2]];
-    var LANES = 4, LANE_HOLE = [11, 9.5], LANE_SLIDE = [4, 5.5], LANE_CLOSING = 16, LANE_AGAIN = 2;
+    var CLOUD_BIRDS = 18, CLOUD_RX = 5, CLOUD_RY = 3.5, CLOUD_SWAY = 0.8, CLOUD_FREQ = [2, 3.2], CLOUD_DRIFT = 6, CLOUD_R = 0.6, CLOUD_CLOSING = 15, CLOUD_DEPTH = 3, CLOUD_AGAIN = 1.6;
     var V_BIRDS = 9, V_SPACING = 2.6, V_SPREAD = 0.6, V_R = 1, V_CLOSING = 22, V_EVERY = 1.1;
+    // The mech bird squad's lanes (LANES high, LANE_HOLE, LANE_SLIDE, LANE_CLOSING): see
+    // MB_CALM.
+    var LANES = 3, LANE_HOLE = [12, 10.5], LANE_SLIDE = [4, 5], LANE_CLOSING = 16, LANE_AGAIN = 2;
     function lanes(b, run, events) {
         var hurt = b.hp <= b.max / 2, h = (hi(run) - lo(run)) / LANES, t = (b.z - 6 - run.z) / LANE_CLOSING, dir = b.rng() < 0.5 ? -1 : 1, id = Math.floor(b.rng() * 1e9);
         var slide = LANE_SLIDE[hurt ? 1 : 0], hole = LANE_HOLE[hurt ? 1 : 0], far = X_MAX + slide * t + 12;
         for (var k = 0; k < LANES; k++, dir = -dir) {
             var end = range(b.rng, -X_MAX + hole / 2, X_MAX - hole / 2), at = end - dir * slide * t, y = lo(run) + h * (k + 0.5);
             [[-far, at - hole / 2], [at + hole / 2, far]].forEach(function (p) {
-                run.hazards.push({ kind: 'flock', shape: 'box', x: (p[0] + p[1]) / 2, y: y, z: b.z - 6, vz: run.speed - LANE_CLOSING, hx: (p[1] - p[0]) / 2, hy: h / 2 + 0.02, hz: 1.2,
+                run.hazards.push({ kind: 'flock', tin: true, shape: 'box', x: (p[0] + p[1]) / 2, y: y, z: b.z - 6, vz: run.speed - LANE_CLOSING, hx: (p[1] - p[0]) / 2, hy: h / 2 + 0.02, hz: 1.2,
                     glide: true, vx: dir * slide, vy: 0, lane: k, wave: id, holeAt: end, seed: Math.floor(b.rng() * 1e6) });
             });
         }
         events.push({ type: 'throw', what: 'lanes' });
+    }
+    function cloud(b, run, events, side) {
+        var t = (b.z - 6 - run.z) / CLOUD_CLOSING, id = Math.floor(b.rng() * 1e9);
+        var ex = range(b.rng, -X_MAX + CLOUD_RX, X_MAX - CLOUD_RX), ey = range(b.rng, lo(run) + CLOUD_RY, hi(run) - CLOUD_RY), a = range(b.rng, -0.5, 0.5);
+        var vx = side * CLOUD_DRIFT * Math.cos(a), vy = CLOUD_DRIFT * Math.sin(a);
+        for (var i = 0; i < CLOUD_BIRDS; i++) {
+            var r = Math.sqrt(b.rng()), q = b.rng() * Math.PI * 2, ox = Math.cos(q) * r * CLOUD_RX, oy = Math.sin(q) * r * CLOUD_RY, dz = range(b.rng, -CLOUD_DEPTH / 2, CLOUD_DEPTH / 2);
+            var tt = t + dz / CLOUD_CLOSING;
+            run.hazards.push({ kind: 'squadbird', bird: 'starling', shape: 'sphere', z: b.z - 6 + dz, vz: run.speed - CLOUD_CLOSING, r: CLOUD_R, cloud: id,
+                weave: true, age: 0, cx: ex - vx * tt + ox, cy: ey - vy * tt + oy, wx: CLOUD_SWAY, wy: CLOUD_SWAY, freq: range(b.rng, CLOUD_FREQ[0], CLOUD_FREQ[1]), ph: b.rng() * 6.28,
+                drift: [vx, vy], x: 0, y: 0, phase: b.rng() * 6, heading: [ex, ey] });
+            var h = run.hazards[run.hazards.length - 1];
+            h.x = h.cx + h.wx * Math.sin(h.ph); h.y = h.cy + h.wy * Math.cos(h.ph);
+        }
+        events.push({ type: 'throw', what: 'cloud' });
     }
     function vee(b, run, events) {
         var ax = clamp(run.x, -X_MAX, X_MAX), ay = clamp(run.y, lo(run), hi(run)), way = Math.floor(b.rng() * 4) * Math.PI / 2, id = Math.floor(b.rng() * 1e9);
@@ -392,25 +414,30 @@
         events.push({ type: 'throw', what: 'vee' });
     }
 
-    // The second night's Yule Cat, a huge black cat bounding along the town's rooftops (a
-    // hop CAT_HOP long and CAT_JUMP high, rising and falling with the roofs under it at
-    // CAT_SETTLE, landing hard enough to knock the pines near it over). In turn, never
-    // the same twice running, with calm spells between (CAT_CALM): a pounce (a warning as it crouches and eyes where the sleigh is, then a leap back
-    // along the route at POUNCE_SPEED in an arc POUNCE_ARC high, straight at where the
-    // sleigh was, its body CAT_HALF either way of CAT_MID above its feet; twice running
-    // once hurt); yarn balls (YARNS, more once hurt), YARN_R across, bouncing off the
-    // floor and top of the band as they roll across it, closing at YARN_CLOSING; a giant
-    // pine pushed over from one side of the band (once hurt, one from each), falling
-    // about its foot as it comes to lie anywhere from TREE_LIE across, TREE_LEN long and
-    // TREE_W thick, so the way past is above its line or beyond its tip; or a swipe of
-    // its claws, CLAW_LINES parallel scratches CLAW_GAP apart at any slant, the middle one
-    // within CLAW_NEAR of the sleigh, closing at CLAW_CLOSING, CLAW_SWIPES of them (more
-    // once hurt) CLAW_AGAIN apart at well different slants.
-    var CAT_DIST = 52, CAT_CALM = [1.3, 0.95], CAT_HOP = 1.6, CAT_JUMP = 4.5, CAT_MID = 9, CAT_HALF = [3.8, 4.4], CAT_BODY = [-8, 7], CAT_SETTLE = 5;
-    var POUNCE_SPEED = 60, POUNCE_ARC = 4, POUNCE_WARN = 0.9;
-    var YARNS = [6, 8], YARN_R = 3, YARN_CLOSING = 21, YARN_SPEED = [[7, 12], [11, 16]], YARN_GAP = 3;
+    // The second night's Yule Cat, a black cat (drawn at CAT_SCALE) bounding nimbly along
+    // the town's rooftops (a hop CAT_HOP long and CAT_JUMP high, rising and falling with
+    // the roofs under it at CAT_SETTLE, landing hard enough to knock the pines near it
+    // over). In turn, never the same twice running and seldom a pounce (CAT_MOVES), with
+    // calm spells between (CAT_CALM): a pounce (a warning, POUNCE_WARN, as it crouches
+    // and eyes where the sleigh is, then a lunge back along the route at POUNCE_SPEED in an
+    // arc POUNCE_ARC high, to GRAB_DIST in front of where the sleigh was; there its paws
+    // grab for GRAB_TIME, GRAB_HALF either way of that spot, and it backs off home at
+    // BACK_SPEED); yarn balls (YARNS, more once hurt) batted from its paws, YARN_R round,
+    // `bounce`ing off the floor of the band under YARN_G as balls do (never higher than
+    // the band) and rolling to within YARN_SPREAD across of the sleigh, closing at
+    // YARN_CLOSING YARN_GAP apart; a giant pine pushed over from one side of the band
+    // (once hurt, one from each), falling about its foot as it comes to lie anywhere from
+    // TREE_LIE across, TREE_LEN long and TREE_W thick, so the way past is above its line or
+    // beyond its tip; or a swipe of its claws, CLAW_LINES parallel scratches CLAW_GAP
+    // apart at any slant, the middle one within CLAW_NEAR of the sleigh, closing at
+    // CLAW_CLOSING, CLAW_SWIPES of them (more once hurt) CLAW_AGAIN apart at well
+    // different slants.
+    var CAT_SCALE = 0.62, CAT_DIST = 46, CAT_CALM = [1.35, 1], CAT_HOP = 1, CAT_JUMP = 3, CAT_MID = 9 * CAT_SCALE, CAT_SETTLE = 6;
+    var CAT_MOVES = [['pounce', 0.5], ['yarn', 1], ['tree', 1], ['claw', 1]];
+    var POUNCE_SPEED = 48, POUNCE_ARC = 3, POUNCE_WARN = 1, GRAB_DIST = 7, GRAB_TIME = 0.35, GRAB_HALF = [2.8, 2.8], BACK_SPEED = 30;
+    var YARNS = [5, 7], YARN_R = 2.2, YARN_CLOSING = 16, YARN_G = 26, YARN_SPREAD = 9, YARN_GAP = 4;
     var TREE_LEN = 17, TREE_W = 1.5, TREE_CLOSING = 16, TREE_LIE = [0.2, 0.9], TREE_DONE = 9;
-    var CLAW_LINES = 4, CLAW_GAP = 3.2, CLAW_W = 0.45, CLAW_LEN = 26, CLAW_NEAR = 2.5, CLAW_CLOSING = 34, CLAW_AGAIN = 0.55, CLAW_SWIPES = [2, 3];
+    var CLAW_LINES = 3, CLAW_GAP = 4.6, CLAW_W = 0.45, CLAW_LEN = 26, CLAW_NEAR = 2.5, CLAW_CLOSING = 30, CLAW_AGAIN = 0.6, CLAW_SWIPES = [2, 3];
     function claw(b, run, events) {
         var a = range(b.rng, 0, Math.PI);
         if (b.clawSlant !== undefined) { for (var tries = 0; tries < 8 && Math.abs(Math.sin(a - b.clawSlant)) < 0.6; tries++) a = range(b.rng, 0, Math.PI); }
@@ -423,12 +450,14 @@
         }
         events.push({ type: 'throw', what: 'claw' });
     }
+    // Each yarn ball leaves its paws at most as high as a bounce can reach inside the band.
     function yarns(b, run, events) {
-        var n = YARNS[b.hp <= b.max / 2 ? 1 : 0];
+        var n = YARNS[b.hp <= b.max / 2 ? 1 : 0], floor = lo(run) + YARN_R, top = hi(run) - YARN_R;
         for (var i = 0; i < n; i++) {
-            var vx = (b.rng() < 0.5 ? -1 : 1) * range(b.rng, YARN_SPEED[0][0], YARN_SPEED[0][1]), vy = (b.rng() < 0.5 ? -1 : 1) * range(b.rng, YARN_SPEED[1][0], YARN_SPEED[1][1]);
-            run.hazards.push({ kind: 'yarn', shape: 'sphere', x: range(b.rng, -X_MAX + 4, X_MAX - 4), y: range(b.rng, lo(run) + YARN_R, hi(run) - YARN_R), z: b.z - 6 - i * YARN_GAP, vz: run.speed - YARN_CLOSING, r: YARN_R,
-                glide: true, bounce: true, band: [lo(run), hi(run)], vx: vx, vy: vy, tint: Math.floor(b.rng() * 4), spin: b.rng() * 6 });
+            var z = b.z - 4 - i * YARN_GAP, t = (z - run.z) / YARN_CLOSING, tx = clamp(run.x + range(b.rng, -YARN_SPREAD, YARN_SPREAD), -X_MAX, X_MAX);
+            var y = clamp(b.y + CAT_MID * 0.5, floor + 1, top), up = range(b.rng, -3, 7), most = Math.sqrt(Math.max(0, 2 * YARN_G * (top - y)));
+            run.hazards.push({ kind: 'yarn', shape: 'sphere', x: b.x, y: y, z: z, vz: run.speed - YARN_CLOSING, r: YARN_R,
+                glide: true, bounce: true, gravity: YARN_G, band: [lo(run), hi(run)], vx: (tx - b.x) / t, vy: Math.min(up, most), tint: Math.floor(b.rng() * 4), spin: b.rng() * 6, path: [] });
         }
         events.push({ type: 'throw', what: 'yarn' });
     }
@@ -438,33 +467,19 @@
             fall: { px: px, py: py, from: from, to: to, done: TREE_DONE, span: z - run.z - TREE_DONE - 6 }, side: side });
         events.push({ type: 'throw', what: 'tree' });
     }
-    // The second night's mech bird squad: the bird squad wound up, its look kept but for
-    // what drives the attacks. In turn, with calm spells between (MB_CALM): clockwork lanes
-    // of tin birds (`flock`, `tin`), stacked LANES high and touching like the squad's, each
-    // with one opening CLOCK_HOLE across that ticks along by CLOCK_STEP every CLOCK_EVERY
-    // (a `clock`: each lane the other way from the one under it; timed so the lane reaches
-    // the sleigh halfway between ticks, its opening then anywhere in the band) as they
-    // close at CLOCK_CLOSING (two waves once hurt, LANE_AGAIN apart, the openings narrower
-    // and ticking quicker); or a salvo of the geese's rockets (`rocket`, ROCKETS, more once
-    // hurt, ROCKET_EVERY apart), each steering after the sleigh at up to ROCKET_LAT until
-    // ROCKET_COMMIT short of it, then flying straight, closing at ROCKET_CLOSING. The geese
-    // also see each wave of lanes in with ESCORT rockets, ESCORT_AFTER it.
-    var MB_CALM = [1.3, 0.95], CLOCK_HOLE = [7, 6], CLOCK_STEP = [3.8, 4.2], CLOCK_EVERY = [0.55, 0.45], CLOCK_CLOSING = 16;
-    var ROCKETS = [4, 6], ROCKET_R = 0.9, ROCKET_EVERY = 0.32, ROCKET_LAT = 8, ROCKET_TURN = 12, ROCKET_COMMIT = 13, ROCKET_CLOSING = 24, ESCORT = [2, 3], ESCORT_AFTER = 1;
-    function clockLanes(b, run, events) {
-        var hurt = b.hp <= b.max / 2, h = (hi(run) - lo(run)) / LANES, t = (b.z - 6 - run.z) / CLOCK_CLOSING, dir = b.rng() < 0.5 ? -1 : 1, id = Math.floor(b.rng() * 1e9);
-        var step = CLOCK_STEP[hurt ? 1 : 0], every = CLOCK_EVERY[hurt ? 1 : 0], hole = CLOCK_HOLE[hurt ? 1 : 0];
-        var clock = ((every / 2 - t) % every + every) % every, ticks = Math.floor((clock + t) / every), far = X_MAX + step * ticks + 12;
-        for (var k = 0; k < LANES; k++, dir = -dir) {
-            var end = range(b.rng, -X_MAX + hole / 2, X_MAX - hole / 2), at = end - dir * step * ticks, y = lo(run) + h * (k + 0.5);
-            [[-far, at - hole / 2], [at + hole / 2, far]].forEach(function (p) {
-                var x = (p[0] + p[1]) / 2;
-                run.hazards.push({ kind: 'flock', tin: true, shape: 'box', x: x, y: y, z: b.z - 6, vz: run.speed - CLOCK_CLOSING, hx: (p[1] - p[0]) / 2, hy: h / 2 + 0.02, hz: 1.2,
-                    clock: clock, tick: { x0: x, step: dir * step, every: every }, lane: k, wave: id, holeAt: end, seed: Math.floor(b.rng() * 1e6) });
-            });
-        }
-        events.push({ type: 'throw', what: 'clock' });
-    }
+    // The second night's mech bird squad: the bird squad rebuilt in tin and brass. In turn,
+    // with calm spells between (MB_CALM): lanes of tin birds (`flock`, `tin`) stacked LANES
+    // high and touching to fill the band, each with one opening LANE_HOLE across, sliding
+    // across at LANE_SLIDE (each lane the other way from the one under it) as they close
+    // at LANE_CLOSING, the openings ending up anywhere in the band, so the way through is
+    // into the opening at your height or across to another's (two waves once hurt,
+    // LANE_AGAIN apart, narrower and quicker); or a salvo of the geese's rockets (`rocket`,
+    // ROCKETS, more once hurt, ROCKET_EVERY apart), each steering after the sleigh at up to
+    // ROCKET_LAT until ROCKET_COMMIT short of it, then flying straight, closing at
+    // ROCKET_CLOSING. The geese also see each wave of lanes in with ESCORT rockets,
+    // ESCORT_AFTER it.
+    var MB_CALM = [1.15, 0.87];
+    var ROCKETS = [4, 6], ROCKET_R = 0.9, ROCKET_EVERY = 0.4, ROCKET_LAT = 8, ROCKET_TURN = 12, ROCKET_COMMIT = 14, ROCKET_CLOSING = 22, ESCORT = [1, 2], ESCORT_AFTER = 1.2;
     function rocket(b, run, events, side) {
         var g = SQUAD[side < 0 ? 3 : 4][1];
         run.hazards.push({ kind: 'rocket', shape: 'sphere', x: b.x + g[0], y: b.y + g[1], z: b.z + g[2] - 2, vz: run.speed - ROCKET_CLOSING, r: ROCKET_R,
@@ -480,12 +495,14 @@
     // its pistons move the low ones PISTON_SHIFT soldiers along (a `rise`: each top moving
     // by how near it is, done PISTON_DONE short of the sleigh, starting PISTON_SPAN before
     // that), so the way follows them. Between them, with calm spells (MS_CALM), volleys
-    // from their popguns: red laser dots fixed on the sleigh and about it (CORKS, more once
-    // hurt, within CORK_SPREAD and CORK_APART apart), CORK_WARN later corks of CORK_R fire
-    // at each at CORK_CLOSING.
-    var MS_DIST = 55, MS_CALM = [1.8, 1.35], PISTON_CLOSING = 15, PISTON_DIP = [3, 2], DIP_TOP = [2, 5], PISTON_SHIFT = [2, 4], PISTON_DONE = 22, PISTON_SPAN = 10, RANK_EVERY = [2.5, 1.95];
-    var CORKS = [9, 12], CORK_R = 0.75, CORK_SPREAD = 5.5, CORK_APART = 2, CORK_WARN = 0.75, CORK_CLOSING = 40;
-    var MS_FLANK = 6.5;
+    // from their popguns: red laser dots fixed on the sleigh and about it (NUTS, more once
+    // hurt, within NUT_SPREAD and NUT_APART apart), NUT_WARN later walnuts of NUT_R fire
+    // at each at NUT_CLOSING, never landing within NUT_CLEAR of a rank getting there. The
+    // captain and his men (drawn at MS_SCALE, his men MS_FLANK either side) fly toy
+    // biplanes MS_FLY above the floor of the band.
+    var MS_DIST = 55, MS_CALM = [1.4, 1.05], PISTON_CLOSING = 15, PISTON_DIP = [3, 2], DIP_TOP = [2, 5], PISTON_SHIFT = [2, 4], PISTON_DONE = 22, PISTON_SPAN = 10, RANK_EVERY = [2.25, 1.8];
+    var NUTS = [6, 8], NUT_R = 0.9, NUT_SPREAD = 5.5, NUT_APART = 2.6, NUT_WARN = 1, NUT_CLOSING = 34, NUT_CLEAR = 1.1;
+    var MS_SCALE = 0.65, MS_FLANK = 6.5, MS_FLY = 7;
     function pistonRank(b, run, z, around, hurt) {
         var xs = [], n = PISTON_DIP[hurt ? 1 : 0], top = hi(run) + 2, low = lo(run) + range(b.rng, DIP_TOP[0], DIP_TOP[1]);
         for (var x = -X_MAX - 3; x <= X_MAX + 3; x += SOLDIER_STEP) xs.push(x);
@@ -508,28 +525,37 @@
         // are the captain's face and his popgun's sight, and his two men's chests.
         mechSoldiers: {
             hp: 24, dist: MS_DIST,
-            weak: [[0, 15.5, -1.2], [2.4, 12.4, -5.6], [-MS_FLANK, 8.6, -1], [MS_FLANK, 8.6, -1]],
+            weak: scaled([[0, 15.5, -1.2], [2.4, 12.4, -5.6], [-MS_FLANK, 8.6, -1], [MS_FLANK, 8.6, -1]], MS_SCALE),
+            move: function (b, run, dt) {
+                var k = Math.min(1, 2 * dt);
+                b.x += (7 * Math.sin(b.time * 0.4) - b.x) * (dt ? k : 1);
+                b.y += (lo(run) + MS_FLY + 1.2 * Math.sin(b.time * 1.3) - b.y) * (dt ? k : 1);
+            },
             step: function (b, run, dt, events) {
                 var hurt = b.hp <= b.max / 2;
-                if (b.corks && b.time >= b.corks.fire) {
-                    b.corks.spots.forEach(function (s, i) {
-                        run.hazards.push({ kind: 'cork', shape: 'sphere', x: s.x, y: s.y, z: b.z - 6 - i * 0.4, vz: run.speed - CORK_CLOSING, r: CORK_R, spin: b.rng() * 6, aimed: true });
+                if (b.nuts && b.time >= b.nuts.fire) {
+                    b.nuts.spots.forEach(function (s, i) {
+                        run.hazards.push({ kind: 'walnut', shape: 'sphere', x: s.x, y: s.y, z: b.z - 6 - i * 0.4, vz: run.speed - NUT_CLOSING, r: NUT_R, spin: b.rng() * 6, aimed: true });
                     });
-                    events.push({ type: 'throw', what: 'corks' });
-                    b.corks = null; b.nextAt = b.time + ramp(b, MS_CALM[0], MS_CALM[1]);
+                    events.push({ type: 'throw', what: 'walnuts' });
+                    b.nuts = null; b.nextAt = b.time + ramp(b, MS_CALM[0], MS_CALM[1]);
                 }
                 if (b.time >= b.attackAt) {
                     b.rankEnd = pistonRank(b, run, b.z - 6, b.rankEnd === undefined ? clamp(run.x, -X_MAX, X_MAX) : b.rankEnd, hurt);
+                    b.ranks = (b.ranks || []).filter(function (t) { return t > b.time; }).concat(b.time + (b.z - 6 - run.z) / PISTON_CLOSING);
                     events.push({ type: 'throw', what: 'pistons' });
                     b.attackAt = b.time + ramp(b, RANK_EVERY[0], RANK_EVERY[1]) * range(b.rng, 0.8, 1.2);
                 }
-                if (b.corks || b.time < b.nextAt) return;
-                var x0 = clamp(run.x, -X_MAX, X_MAX), y0 = clamp(run.y, lo(run), hi(run)), spots = [{ x: x0, y: y0 }], n = CORKS[hurt ? 1 : 0];
+                if (b.nuts || b.time < b.nextAt) return;
+                // Not while a rank is getting there (nor one that will set out meanwhile).
+                var lands = b.time + NUT_WARN + (b.dist - 6) / NUT_CLOSING, next = b.attackAt + (b.z - 6 - run.z) / PISTON_CLOSING;
+                if ((b.ranks || []).concat(next).some(function (t) { return Math.abs(t - lands) < NUT_CLEAR; })) return;
+                var x0 = clamp(run.x, -X_MAX, X_MAX), y0 = clamp(run.y, lo(run), hi(run)), spots = [{ x: x0, y: y0 }], n = NUTS[hurt ? 1 : 0];
                 for (var tries = 0; spots.length < n && tries < 200; tries++) {
-                    var a = b.rng() * Math.PI * 2, d = Math.sqrt(b.rng()) * CORK_SPREAD, s = { x: clamp(x0 + Math.cos(a) * d, -X_MAX, X_MAX), y: clamp(y0 + Math.sin(a) * d, lo(run), hi(run)) };
-                    if (spots.every(function (p) { return Math.hypot(p.x - s.x, p.y - s.y) >= CORK_APART; })) spots.push(s);
+                    var a = b.rng() * Math.PI * 2, d = Math.sqrt(b.rng()) * NUT_SPREAD, s = { x: clamp(x0 + Math.cos(a) * d, -X_MAX, X_MAX), y: clamp(y0 + Math.sin(a) * d, lo(run), hi(run)) };
+                    if (spots.every(function (p) { return Math.hypot(p.x - s.x, p.y - s.y) >= NUT_APART; })) spots.push(s);
                 }
-                b.corks = { fire: b.time + CORK_WARN, spots: spots };
+                b.nuts = { fire: b.time + NUT_WARN, spots: spots };
                 events.push({ type: 'aim', laser: true });
             },
         },
@@ -537,17 +563,25 @@
         // brow, the bell on its collar and its front paws.
         yuleCat: {
             hp: 28, dist: CAT_DIST,
-            weak: [[0, 16.2, -8.5], [0, 10.2, -9.1], [-2.6, 1.4, -6.9], [2.6, 1.4, -6.9]],
+            weak: scaled([[0, 16.2, -8.5], [0, 10.2, -9.1], [-2.6, 1.4, -6.9], [2.6, 1.4, -6.9]], CAT_SCALE),
             move: function (b, run, dt) {
-                if (b.charge === 'rush') {
-                    var p = clamp((b.from.dist - b.dist) / b.from.dist, 0, 1);
+                b.roofs = true; b.base = b.base || 0;
+                b.base += ((b.ground || 0) - b.base) * Math.min(1, CAT_SETTLE * dt);
+                if (b.charge === 'rush' || b.charge === 'grab') {
+                    var p = clamp((b.from.dist - b.dist) / (b.from.dist - GRAB_DIST), 0, 1);
                     b.x = b.from.x + (b.target.x - b.from.x) * p; b.y = b.from.y + (b.target.y - CAT_MID - b.from.y) * p + POUNCE_ARC * Math.sin(Math.PI * p);
                     return;
                 }
-                b.roofs = true; b.base = b.base || 0;
-                b.base += ((b.ground || 0) - b.base) * Math.min(1, CAT_SETTLE * dt);
+                if (b.charge === 'back') {
+                    var q = clamp((b.dist - GRAB_DIST) / (CAT_DIST - GRAB_DIST), 0, 1);
+                    b.y = b.base + (b.target.y - CAT_MID - b.base) * (1 - q) + POUNCE_ARC * Math.sin(Math.PI * q);
+                    return;
+                }
                 if (b.charge) { b.y = b.base; return; }
-                if (!b.hop || b.time >= b.hop.end) { b.hop = { from: b.x, to: clamp(b.x + range(b.rng, -12, 12), -14, 14), start: b.time, end: b.time + CAT_HOP, landed: !!b.hop }; }
+                if (!b.hop || b.time >= b.hop.end) {
+                    var dx = (b.rng() < 0.5 ? -1 : 1) * range(b.rng, 5, 13);
+                    b.hop = { from: b.x, to: clamp(b.x + dx, -16, 16), start: b.time, end: b.time + CAT_HOP, landed: !!b.hop };
+                }
                 var k = (b.time - b.hop.start) / CAT_HOP;
                 b.x = b.hop.from + (b.hop.to - b.hop.from) * k; b.y = b.base + CAT_JUMP * Math.sin(Math.PI * k);
             },
@@ -556,29 +590,24 @@
                 // Landing: the pines near where it lands go over.
                 if (b.hop && b.hop.landed) {
                     b.hop.landed = false;
-                    run.decor.forEach(function (d) { if (!d.fallAt && Math.abs(d.z - b.z) < 16 && Math.abs(d.x - b.x) < 26) { d.fallAt = run.time; d.fallWay = d.x < b.x ? -1 : 1; } });
-                    events.push({ type: 'stomp', at: [b.x, b.y, b.z - 5] });
+                    run.decor.forEach(function (d) { if (!d.fallAt && Math.abs(d.z - b.z) < 12 && Math.abs(d.x - b.x) < 20) { d.fallAt = run.time; d.fallWay = d.x < b.x ? -1 : 1; } });
+                    events.push({ type: 'stomp', at: [b.x, b.y, b.z - 3] });
                 }
                 if (b.charge === 'warn' && b.time >= b.chargeAt) {
                     b.charge = 'rush'; b.from = { x: b.x, y: b.y, dist: b.dist };
                     events.push({ type: 'throw', what: 'pounce' });
-                } else if (b.charge === 'rush') { b.dist -= POUNCE_SPEED * dt; if (b.dist < -22) { b.charge = 'return'; b.dist = 95; b.y = b.base; } }
-                else if (b.charge === 'return') {
-                    b.dist = Math.max(CAT_DIST, b.dist - 30 * dt);
-                    if (b.dist === CAT_DIST) {
-                        b.charge = null; b.hop = null;
-                        if (b.again) { b.again = false; b.follow = true; b.nextAt = b.time + 0.4; } else b.nextAt = b.time + ramp(b, CAT_CALM[0], CAT_CALM[1]);
-                    }
+                } else if (b.charge === 'rush') {
+                    b.dist = Math.max(GRAB_DIST, b.dist - POUNCE_SPEED * dt);
+                    if (b.dist === GRAB_DIST) { b.charge = 'grab'; b.grabEnd = b.time + GRAB_TIME; b.x = b.target.x; b.y = b.target.y - CAT_MID; events.push({ type: 'throw', what: 'grab' }); }
+                } else if (b.charge === 'grab') { if (b.time >= b.grabEnd) b.charge = 'back'; }
+                else if (b.charge === 'back') {
+                    b.dist = Math.min(CAT_DIST, b.dist + BACK_SPEED * dt);
+                    if (b.dist === CAT_DIST) { b.charge = null; b.hop = null; b.nextAt = b.time + ramp(b, CAT_CALM[0], CAT_CALM[1]); }
                 }
                 if (b.claws && b.time >= b.clawAt) { b.claws--; b.clawAt = b.time + CLAW_AGAIN; claw(b, run, events); }
                 if (b.charge || b.time < b.nextAt) return;
-                var pick;
-                if (b.follow) { pick = 'pounce'; b.follow = false; }
-                else {
-                    var moves = ['pounce', 'yarn', 'tree', 'claw'].filter(function (m) { return m !== b.last; });
-                    pick = moves[Math.floor(b.rng() * moves.length)];
-                    b.again = pick === 'pounce' && hurt;
-                }
+                var moves = CAT_MOVES.filter(function (m) { return m[0] !== b.last; }), total = moves.reduce(function (s, m) { return s + m[1]; }, 0), roll = b.rng() * total, pick = moves[moves.length - 1][0];
+                for (var i = 0; i < moves.length; i++) { roll -= moves[i][1]; if (roll < 0) { pick = moves[i][0]; break; } }
                 b.last = pick;
                 if (pick === 'pounce') {
                     b.charge = 'warn'; b.target = { x: clamp(run.x, -X_MAX, X_MAX), y: clamp(run.y, lo(run), hi(run)) }; b.chargeAt = b.time + POUNCE_WARN; b.lit = -1;
@@ -591,9 +620,9 @@
                 else fallTree(b, run, b.rng() < 0.5 ? -1 : 1, events);
                 b.nextAt = b.time + ramp(b, CAT_CALM[0], CAT_CALM[1]);
             },
+            // Its grab reaches the spot it pounced at, right in front of it.
             hits: function (b, box) {
-                return b.charge === 'rush' && box.x1 > b.x - CAT_HALF[0] && box.x0 < b.x + CAT_HALF[0] && box.y1 > b.y + CAT_MID - CAT_HALF[1] && box.y0 < b.y + CAT_MID + CAT_HALF[1]
-                    && box.z1 > b.z + CAT_BODY[0] && box.z0 < b.z + CAT_BODY[1];
+                return b.charge === 'grab' && box.x1 > b.target.x - GRAB_HALF[0] && box.x0 < b.target.x + GRAB_HALF[0] && box.y1 > b.target.y - GRAB_HALF[1] && box.y0 < b.target.y + GRAB_HALF[1];
             },
         },
         // The second night's bird squad (see SQUAD_DIST .. V_EVERY); its weak points are the
@@ -609,13 +638,13 @@
             step: function (b, run, dt, events) {
                 var hurt = b.hp <= b.max / 2;
                 if (b.doing && b.time >= b.next) {
-                    if (b.doing === 'lanes') lanes(b, run, events); else vee(b, run, events);
-                    if (--b.left) b.next = b.time + (b.doing === 'lanes' ? LANE_AGAIN : V_EVERY); else { b.doing = null; b.nextAt = b.time + ramp(b, SQUAD_CALM[0], SQUAD_CALM[1]); }
+                    if (b.doing === 'cloud') cloud(b, run, events, b.side = -b.side); else vee(b, run, events);
+                    if (--b.left) b.next = b.time + (b.doing === 'cloud' ? CLOUD_AGAIN : V_EVERY); else { b.doing = null; b.nextAt = b.time + ramp(b, SQUAD_CALM[0], SQUAD_CALM[1]); }
                 }
                 if (!b.doing && b.time >= b.nextAt) {
-                    var pick = b.last === 'lanes' ? 'vee' : b.last === 'vee' ? 'lanes' : b.rng() < 0.5 ? 'lanes' : 'vee';
-                    b.last = pick; b.doing = pick; b.next = b.time + 0.3;
-                    b.left = pick === 'lanes' ? (hurt ? 2 : 1) : (hurt ? 3 : 2);
+                    var pick = b.last === 'cloud' ? 'vee' : b.last === 'vee' ? 'cloud' : b.rng() < 0.5 ? 'cloud' : 'vee';
+                    b.last = pick; b.doing = pick; b.next = b.time + 0.3; b.side = b.rng() < 0.5 ? -1 : 1;
+                    b.left = pick === 'cloud' ? (hurt ? 2 : 1) : (hurt ? 3 : 2);
                 }
             },
         },
@@ -636,13 +665,13 @@
                     b.escort = --b.escort.left ? { left: b.escort.left, next: b.time + ROCKET_EVERY } : null;
                 }
                 if (b.doing && b.time >= b.next) {
-                    if (b.doing === 'clock') { clockLanes(b, run, events); b.escort = { left: ESCORT[hurt ? 1 : 0], next: b.time + ESCORT_AFTER }; } else rocket(b, run, events, b.left % 2 ? 1 : -1);
-                    if (--b.left) b.next = b.time + (b.doing === 'clock' ? LANE_AGAIN : ROCKET_EVERY); else { b.doing = null; b.nextAt = b.time + ramp(b, MB_CALM[0], MB_CALM[1]); }
+                    if (b.doing === 'lanes') { lanes(b, run, events); b.escort = { left: ESCORT[hurt ? 1 : 0], next: b.time + ESCORT_AFTER }; } else rocket(b, run, events, b.left % 2 ? 1 : -1);
+                    if (--b.left) b.next = b.time + (b.doing === 'lanes' ? LANE_AGAIN : ROCKET_EVERY); else { b.doing = null; b.nextAt = b.time + ramp(b, MB_CALM[0], MB_CALM[1]); }
                 }
                 if (!b.doing && b.time >= b.nextAt) {
-                    var pick = b.last === 'clock' ? 'rockets' : b.last === 'rockets' ? 'clock' : b.rng() < 0.5 ? 'clock' : 'rockets';
+                    var pick = b.last === 'lanes' ? 'rockets' : b.last === 'rockets' ? 'lanes' : b.rng() < 0.5 ? 'lanes' : 'rockets';
                     b.last = pick; b.doing = pick; b.next = b.time + 0.3;
-                    b.left = pick === 'clock' ? (hurt ? 2 : 1) : ROCKETS[hurt ? 1 : 0];
+                    b.left = pick === 'lanes' ? (hurt ? 2 : 1) : ROCKETS[hurt ? 1 : 0];
                 }
             },
         },
@@ -665,7 +694,7 @@
                     var moves = ['minis', 'gumdrops', 'canes'].filter(function (m) { return m !== b.last; }), pick = moves[Math.floor(b.rng() * moves.length)];
                     b.last = pick;
                     if (pick === 'minis') { gingerlings(b, run, events); b.nextAt = b.time + calm + 1; }
-                    else { b.doing = pick; b.left = pick === 'gumdrops' ? GUMDROPS : CANES; b.next = b.time + 0.3; }
+                    else { b.doing = pick; b.left = pick === 'gumdrops' ? GUMDROPS : CANES[b.hp <= b.max / 2 ? 1 : 0]; b.next = b.time + 0.3; }
                 }
             },
         },
@@ -683,26 +712,27 @@
                 b.flow += dt * ramp(b, RAIN_RATE[bar][0], RAIN_RATE[bar][1]);
                 for (; b.flow >= 1; b.flow--) iceCrystal(b, run);
                 if (b.doing && b.time >= b.next) {
-                    if (b.doing === 'rings') { frostRing(b, run, RINGS - b.left); b.next = b.time + RING_EVERY[bar]; }
+                    if (b.doing === 'pinwheel') { pinwheel(b, run, PIN_LAYERS - b.left); b.next = b.time + PIN_EVERY; }
                     else if (b.doing === 'curtain') {
                         var c = b.curtain, room = CURTAIN_SPAN - 3 - CURTAIN_GAP[1] / 2;
                         curtainWall(b, run);
-                        c.gap += c.dir * CURTAIN_DRIFT[bar] * CURTAIN_EVERY * range(b.rng, 0.6, 1);
+                        if (c.id && b.rng() < CURTAIN_TURN) c.dir = -c.dir;
+                        c.gap += c.dir * CURTAIN_DRIFT[bar] * CURTAIN_EVERY * range(b.rng, 0.7, 1);
                         if (Math.abs(c.gap) > Math.min(room, X_MAX - 4)) { c.gap = clamp(c.gap, -X_MAX + 4, X_MAX - 4); c.dir = -c.dir; }
                         c.id++; c.wide = b.rng(); b.next = b.time + CURTAIN_EVERY;
                     } else { featherSweep(b, run, events); b.next = b.time + FAN_EVERY; }
-                    if (!--b.left) { b.doing = null; b.nextAt = b.time + calm + (b.last === 'rings' ? 0.6 : 0); }
+                    if (!--b.left) { b.doing = null; b.nextAt = b.time + calm + (b.last === 'pinwheel' ? 0.6 : 0); }
                 }
                 if (!b.doing && b.time >= b.nextAt) {
                     // Each move reaches the sleigh only once the last has gone by.
                     var moves = Object.keys(BIRD_MOVES).filter(function (m) { return m !== b.last; }), total = moves.reduce(function (s, m) { return s + BIRD_MOVES[m]; }, 0);
                     var roll = b.rng() * total, pick = moves.find(function (m) { roll -= BIRD_MOVES[m]; return roll < 0; }) || moves[moves.length - 1];
                     b.last = b.doing = pick;
-                    b.next = Math.max(b.time + 0.3, clearAt(run, b) + 0.4 - (b.dist - 6) / (pick === 'curtain' ? CURTAIN_CLOSING : RING_CLOSING));
-                    if (pick === 'rings') {
-                        b.left = RINGS;
-                        b.burst = { x: clamp(b.x, -X_MAX + 6, X_MAX - 6), y: clamp(b.y - 1, lo(run) + 4, hi(run) - 4), gap: range(b.rng, -Math.PI, Math.PI), id: (b.burst ? b.burst.id : 0) + 1 };
-                        events.push({ type: 'throw', what: 'rings' });
+                    b.next = Math.max(b.time + 0.3, clearAt(run, b) + 0.4 - (b.dist - 6) / (pick === 'curtain' ? CURTAIN_CLOSING : pick === 'pinwheel' ? PIN_CLOSING : FAN_CLOSING));
+                    if (pick === 'pinwheel') {
+                        b.left = PIN_LAYERS;
+                        b.pin = { x: clamp(b.x, -X_MAX + 6, X_MAX - 6), y: clamp(b.y - 1, lo(run) + 4, hi(run) - 4), turn: b.rng() * Math.PI * 2, dir: b.rng() < 0.5 ? -1 : 1, id: (b.pin ? b.pin.id : 0) + 1 };
+                        events.push({ type: 'throw', what: 'pinwheel' });
                     } else if (pick === 'curtain') {
                         b.left = CURTAIN_WAVES[bar];
                         b.curtain = { gap: range(b.rng, -X_MAX + 6, X_MAX - 6), dir: b.rng() < 0.5 ? -1 : 1, n: (b.curtain ? b.curtain.n : 0) + 1, id: 0, wide: b.rng() };
@@ -1060,7 +1090,7 @@
     function nextBar(b) {
         if (b.bar >= b.bars) return false;
         var k = KINDS[b.kind];
-        b.bar++; b.hp = b.max = b.full;
+        b.bar++; b.hp = b.max = b.full; b.barAt = b.time;
         b.charge = null; b.dist = k.dist; b.doing = null; b.left = 0; b.lit = -1; b.flow = 0;
         b.nextLightAt = b.attackAt = b.time + BAR_REST; b.wispAt = b.time + BAR_REST + 1.5; b.beamAt = b.time + BAR_REST + 4.5; b.slashAt = b.time + BAR_REST + 1;
         return true;
@@ -1102,19 +1132,19 @@
             LUNGE_SPEED: LUNGE_SPEED, LUNGE_TURN: LUNGE_TURN, LUNGE_COMMIT: LUNGE_COMMIT, DRAGON_HALF: DRAGON_HALF, DRAGON_MID: DRAGON_MID, DRAGON_BODY: DRAGON_BODY, BAR_REST: BAR_REST, ICICLE_RATE: ICICLE_RATE, ICICLE_FIRST: ICICLE_FIRST,
             GINGER_DIST: GINGER_DIST, GINGER_CALM: GINGER_CALM, MINIS: MINIS, MINI_R: MINI_R, MINI_CLOSING: MINI_CLOSING, MINI_SWAY: MINI_SWAY,
             GUMDROPS: GUMDROPS, GUMDROP_R: GUMDROP_R, GUMDROP_CLOSING: GUMDROP_CLOSING, GUMDROP_POP: GUMDROP_POP, GUMDROP_RING: GUMDROP_RING, GUMDROP_CANDIES: GUMDROP_CANDIES, GUMDROP_SPREAD: GUMDROP_SPREAD, CANDY_R: CANDY_R,
-            CANES: CANES, CANE_LEN: CANE_LEN, CANE_W: CANE_W, CANE_SPIN: CANE_SPIN, CANE_CLOSING: CANE_CLOSING, CANE_EVERY: CANE_EVERY,
+            CANES: CANES, CANE_LEN: CANE_LEN, CANE_W: CANE_W, CANE_HOOK: CANE_HOOK, CANE_SPIN: CANE_SPIN, CANE_CLOSING: CANE_CLOSING, CANE_EVERY: CANE_EVERY,
             BIRD_SCALE: BIRD_SCALE, BIRD_DIST: BIRD_DIST, BIRD_CALM: BIRD_CALM, FANS: FANS, FAN_EVERY: FAN_EVERY, FAN_FEATHERS: FAN_FEATHERS, FAN_GAP: FAN_GAP, FAN_CLOSING: FAN_CLOSING, FEATHER_R: FEATHER_R,
-            RINGS: RINGS, RING_EVERY: RING_EVERY, RING_R0: RING_R0, RING_STEP: RING_STEP, RING_W: RING_W, RING_OPEN: RING_OPEN, RING_CLOSING: RING_CLOSING,
+            PIN_LAYERS: PIN_LAYERS, PIN_EVERY: PIN_EVERY, PIN_SPOKES: PIN_SPOKES, PIN_W: PIN_W, PIN_LEN: PIN_LEN, PIN_TURN: PIN_TURN, PIN_CLOSING: PIN_CLOSING, CURTAIN_TURN: CURTAIN_TURN,
             CURTAIN_WAVES: CURTAIN_WAVES, CURTAIN_EVERY: CURTAIN_EVERY, CURTAIN_GAP: CURTAIN_GAP, CURTAIN_DRIFT: CURTAIN_DRIFT, CURTAIN_CLOSING: CURTAIN_CLOSING, CURTAIN_SPAN: CURTAIN_SPAN,
             RAIN_RATE: RAIN_RATE, RAIN_CLOSING: RAIN_CLOSING, CRYSTAL_R: CRYSTAL_R,
-            MB_CALM: MB_CALM, CLOCK_HOLE: CLOCK_HOLE, CLOCK_STEP: CLOCK_STEP, CLOCK_EVERY: CLOCK_EVERY, CLOCK_CLOSING: CLOCK_CLOSING,
+            MB_CALM: MB_CALM,
             ROCKETS: ROCKETS, ROCKET_R: ROCKET_R, ROCKET_EVERY: ROCKET_EVERY, ROCKET_LAT: ROCKET_LAT, ROCKET_TURN: ROCKET_TURN, ROCKET_COMMIT: ROCKET_COMMIT, ROCKET_CLOSING: ROCKET_CLOSING, ESCORT: ESCORT, ESCORT_AFTER: ESCORT_AFTER,
             MS_DIST: MS_DIST, MS_CALM: MS_CALM, PISTON_CLOSING: PISTON_CLOSING, PISTON_DIP: PISTON_DIP, DIP_TOP: DIP_TOP, PISTON_SHIFT: PISTON_SHIFT, PISTON_DONE: PISTON_DONE, PISTON_SPAN: PISTON_SPAN, RANK_EVERY: RANK_EVERY,
-            CORKS: CORKS, CORK_R: CORK_R, CORK_SPREAD: CORK_SPREAD, CORK_APART: CORK_APART, CORK_WARN: CORK_WARN, CORK_CLOSING: CORK_CLOSING, MS_FLANK: MS_FLANK, SOLDIER_STEP: SOLDIER_STEP,
-            CAT_DIST: CAT_DIST, CAT_HOP: CAT_HOP, CAT_JUMP: CAT_JUMP, CAT_MID: CAT_MID, CAT_HALF: CAT_HALF, CAT_BODY: CAT_BODY, CAT_SETTLE: CAT_SETTLE, POUNCE_SPEED: POUNCE_SPEED, POUNCE_ARC: POUNCE_ARC, POUNCE_WARN: POUNCE_WARN,
-            YARNS: YARNS, YARN_R: YARN_R, YARN_CLOSING: YARN_CLOSING, YARN_SPEED: YARN_SPEED, TREE_LEN: TREE_LEN, TREE_W: TREE_W, TREE_CLOSING: TREE_CLOSING, TREE_LIE: TREE_LIE, TREE_DONE: TREE_DONE,
+            NUTS: NUTS, NUT_R: NUT_R, NUT_SPREAD: NUT_SPREAD, NUT_APART: NUT_APART, NUT_WARN: NUT_WARN, NUT_CLOSING: NUT_CLOSING, NUT_CLEAR: NUT_CLEAR, MS_SCALE: MS_SCALE, MS_FLY: MS_FLY, MS_FLANK: MS_FLANK, SOLDIER_STEP: SOLDIER_STEP,
+            CAT_SCALE: CAT_SCALE, CAT_DIST: CAT_DIST, CAT_HOP: CAT_HOP, CAT_JUMP: CAT_JUMP, CAT_MID: CAT_MID, CAT_SETTLE: CAT_SETTLE, CAT_MOVES: CAT_MOVES, POUNCE_SPEED: POUNCE_SPEED, POUNCE_ARC: POUNCE_ARC, POUNCE_WARN: POUNCE_WARN, GRAB_DIST: GRAB_DIST, GRAB_TIME: GRAB_TIME, GRAB_HALF: GRAB_HALF, BACK_SPEED: BACK_SPEED,
+            YARNS: YARNS, YARN_R: YARN_R, YARN_CLOSING: YARN_CLOSING, YARN_G: YARN_G, YARN_SPREAD: YARN_SPREAD, TREE_LEN: TREE_LEN, TREE_W: TREE_W, TREE_CLOSING: TREE_CLOSING, TREE_LIE: TREE_LIE, TREE_DONE: TREE_DONE,
             YARN_GAP: YARN_GAP, CLAW_LINES: CLAW_LINES, CLAW_GAP: CLAW_GAP, CLAW_W: CLAW_W, CLAW_LEN: CLAW_LEN, CLAW_NEAR: CLAW_NEAR, CLAW_CLOSING: CLAW_CLOSING, CLAW_AGAIN: CLAW_AGAIN, CLAW_SWIPES: CLAW_SWIPES,
-            SQUAD: SQUAD, SQUAD_DIST: SQUAD_DIST, LANES: LANES, LANE_HOLE: LANE_HOLE, LANE_SLIDE: LANE_SLIDE, LANE_CLOSING: LANE_CLOSING, LANE_AGAIN: LANE_AGAIN,
+            SQUAD: SQUAD, SQUAD_DIST: SQUAD_DIST, CLOUD_BIRDS: CLOUD_BIRDS, CLOUD_RX: CLOUD_RX, CLOUD_RY: CLOUD_RY, CLOUD_SWAY: CLOUD_SWAY, CLOUD_DRIFT: CLOUD_DRIFT, CLOUD_R: CLOUD_R, CLOUD_CLOSING: CLOUD_CLOSING, CLOUD_DEPTH: CLOUD_DEPTH, CLOUD_AGAIN: CLOUD_AGAIN, LANES: LANES, LANE_HOLE: LANE_HOLE, LANE_SLIDE: LANE_SLIDE, LANE_CLOSING: LANE_CLOSING, LANE_AGAIN: LANE_AGAIN,
             V_BIRDS: V_BIRDS, V_SPACING: V_SPACING, V_SPREAD: V_SPREAD, V_R: V_R, V_CLOSING: V_CLOSING, V_EVERY: V_EVERY,
             MECH_HOVER: MECH_HOVER, GRID_CELL: GRID_CELL, GRID_FILL: GRID_FILL, GRID_CLOSING: GRID_CLOSING, GRID_CLEAR: GRID_CLEAR, SWEEP_R: SWEEP_R, SWEEP_STEP: SWEEP_STEP, SWEEP_SPEED: SWEEP_SPEED, SWEEP_CLOSING: SWEEP_CLOSING,
             LATTICE_X: LATTICE_X, LATTICE_Y: LATTICE_Y, LATTICE_HALF: LATTICE_HALF, LATTICE_NX: LATTICE_NX, LATTICE_NY: LATTICE_NY, OPENINGS: OPENINGS.length } };

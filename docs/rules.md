@@ -1157,58 +1157,59 @@ the **final night**. Each night keeps its own starting points.
   dragon, phoenix and ice queen he calls up, made stronger, and last **Mad Santa No. 2**,
   with a heart between fights.
 
-Over the countryside the **bird squad** comes first: an owl leading two cardinals and
-two geese, its weak points on each bird. It sends **lanes of little birds** stacked to
-fill the sky, each lane with one opening and sliding the other way from the next (be in
-the opening at your height when it arrives, or move to another lane's), and **V
-formations** whose point comes at you, arms spreading back (move past the point, not
-across an arm).
-
-High over the forest village a little winged **gingerbread man** in a Santa hat hops
-about, sending little gingerbread men weaving towards you; gumdrops that burst early
-into a tight ring of candies whose edge passes right where you are (fly into the ring
-or out of it — staying put gets you hit); or big candy canes that fly in to spin like
-propellers about where you were (watch which way the cane will lie and get off its line).
-
-Over the town the huge black **Yule Cat** bounds along the rooftops, knocking pines over
-as it lands; its weak points are its brow, the bell on its collar and its front paws.
-It **pounces** (it crouches while yellow corners close in on where you are, then leaps
-straight at that spot — be elsewhere when it lands), sends **yarn balls** bouncing off
-the ground and the top of the sky as they roll across, **pushes a giant pine over**
-from one side to fall across your way (go above it or past its tip), and **swipes its
-claws**: parallel scratches near you at a slant, then another at a different slant (slip
-between them or out to the side). Hurt, it pounces twice running, sends more yarn,
-pushes pines from both sides and swipes once more.
-
-The **mech soldier squad** is the nutcracker captain and two of his men, rebuilt with
-hydraulics; its weak points are the captain's face, his popgun's red sight and his
-men's chests. Its **ranks** march at you right across the sky, each soldier on a
-piston: all are pushed up out of reach except a few sunk into the snow, and the way is
-over those — but as a rank comes, its pistons move the low stretch along, so follow it.
-In between, its **popguns** take aim: red corners close in on you and the spots around
-you, then corks fly at exactly those spots (move off them). Hurt, the low stretch gets
-narrower and the volleys bigger.
-
-The **mech bird squad** is the bird squad wound up — keys turning on the owl's and
-cardinals' heads, rockets on the geese's backs — with the same weak points. Its
-**clockwork lanes** of tin birds fill the sky like the bird squad's, but each opening
-moves in jumps, tick by tick (watch where it will be when the lane reaches you), and
-the geese fire **bird-rockets** that steer after you before flying straight in the last
-moment (move off your line just before they arrive), a few of them while a lane is
-coming. Hurt, two waves of lanes come with narrower, quicker openings, and the salvos
-grow.
-
-Last on night two comes the **Frost Phoenix**, with two bars of health, in the **ice
-crystal canyon** between towering cliffs of ice columns and frozen waterfalls.
-Nothing it throws is aimed at you — each move covers the whole sky and leaves a way
-through that you have to read: bursts of **frost-fire rings** that sweep outward from
-around it, all sharing one gap (marked by two bright beads; fly into the wedge out
-from the middle through it); **crystal curtains**, walls of falling ice right across
-the sky with one opening between two glowing posts that drifts from wall to wall (follow
-it); and sweeps of ice feathers in long lines right across the sky. Ice embers fall
-throughout. When its first bar runs out it is **reborn in ice fire**: brighter, quicker,
-its rings' gap narrower and its embers thicker. Watch the sky over the countryside on
-the first night.
+Over the countryside the **bird squad** comes first: an owl leading two cardinals and
+two geese, its weak points on each bird. It sends **murmurations**, loose clouds of
+starlings drifting across the sky as they come (watch where a cloud is heading and get
+out of its way), and **V formations** whose point comes at you, arms spreading back
+(move past the point, not across an arm). Hurt, two clouds come from opposite sides.
+
+High over the forest village a little winged **gingerbread man** in a Santa hat hops
+about, sending little gingerbread men weaving slowly towards you; big wrapped
+**peppermints** that burst early into a tight ring of little peppermints whose edge
+passes right where you are (fly into the ring or out of it — staying put gets you hit);
+or big **candy canes** that fly in to spin like propellers about where you were (watch
+which way the cane will lie and get off its line — its curled crook hits too).
+
+Over the town the black **Yule Cat** bounds nimbly along the rooftops, knocking pines
+over as it lands; its weak points are its brow, the bell on its collar and its front
+paws. Now and then it **pounces**: it crouches while yellow corners close in on where
+you are, then lunges up right in front of you and grabs at that spot (be elsewhere),
+and backs off home. It bats **yarn balls** that bounce along like real balls, trailing
+their yarn (watch the bounce), **pushes a giant pine over** from one side to fall across
+your way (go above it or past its tip), and **swipes its claws**: three scratches near
+you at a slant, then more at other slants (slip between them or out to the side).
+Hurt, it sends more yarn, pushes pines from both sides and swipes once more.
+
+The **mech soldier squad** is the nutcracker captain and two of his men, rebuilt with
+hydraulics and flying toy biplanes; its weak points are the captain's face, his popgun's
+red sight and his men's chests. Its **ranks** march at you right across the sky, each
+soldier on a piston: all are pushed up out of reach except a few sunk into the snow,
+and the way is over those — but as a rank comes, its pistons move the low stretch along,
+so follow it. In between, its **popguns** take aim: red corners close in on you and the
+spots around you, then walnuts fly at exactly those spots (move off them); they never
+arrive just as a rank does. Hurt, the low stretch gets narrower and the volleys bigger.
+
+The **mech bird squad** is the bird squad rebuilt in tin and brass — keys turning on
+the owl's and cardinals' heads, rockets on the geese's backs — with the same weak
+points. Its **lanes** of tin birds fill the sky in three rows, each with one wide opening
+sliding across (be in the opening at your height when it arrives, or move to another
+lane's), and the geese fire **bird-rockets** that steer after you before flying
+straight in the last moment (move off your line just before they arrive), one or two of
+them after each wave of lanes. Hurt, two waves of lanes come with narrower, quicker
+openings, and the salvos grow.
+
+Last on night two comes the **Frost Phoenix**, with two bars of health, in the **ice
+crystal canyon** between towering cliffs of ice columns and frozen waterfalls.
+Nothing it throws is aimed at you — each move covers the whole sky and leaves a way
+through that you have to read: **frost-fire pinwheels**, spokes of cold flame out from
+around it that turn as they come layer after layer (keep in a gap between two spokes and
+turn with it); **crystal curtains**, walls of falling ice right across the sky with one
+opening between two glowing posts that drifts from wall to wall, sometimes changing
+direction (follow it); and sweeps of big glowing ice feathers in long lines right across
+the sky. Glowing icicles fall throughout, each streaking along the line it falls on.
+When its first bar runs out it is reborn in a blaze of light, grander than before
+(crowned, more plumes), its pinwheels with more spokes and its icicles thicker. Watch the
+sky over the countryside on the first night.
 
 ### Tuning
 

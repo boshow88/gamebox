@@ -55,7 +55,7 @@
     // Health is a bar of HP. A knock costs DAMAGE by what did it, bigger things more, a
     // typical one a little under a third of the bar (as if it held three and a half);
     // later bosses hit no harder, they are only harder to dodge.
-    var HP = 100, DAMAGE = { tossed: 20, sparrow: 22, crystal: 22, candy: 22, crow: 25, flock: 25, squadbird: 25, yarn: 25, claw: 25, cork: 25, rocket: 25, coal: 25, present: 25, feather: 25, gingerling: 25, icicle: 27, wisp: 27, goose: 27, slash: 27, cane: 27, flamering: 27, curtain: 30, gumdrop: 30,
+    var HP = 100, DAMAGE = { tossed: 20, sparrow: 22, crystal: 22, candy: 22, crow: 25, flock: 25, squadbird: 25, yarn: 25, claw: 25, walnut: 25, rocket: 25, coal: 25, present: 25, feather: 25, gingerling: 25, icicle: 27, wisp: 27, goose: 27, slash: 27, cane: 27, spoke: 27, curtain: 30, gumdrop: 30,
         owl: 30, block: 30, ironball: 30, fallentree: 33, mechsoldier: 33, yuleCat: 35, snowball: 33, stack: 33, rail: 33, soldier: 33, twister: 33, balloon: 33, roof: 33, dragon: 35, plane: 38, blimp: 40, pillar: 40, rival: 40, jet: 43 };
     function damageOf(kind, thing) { return thing && thing.thrown ? DAMAGE.tossed : DAMAGE[kind] || 30; }
     // Smoke clouds the view for SMOKE_HAZE seconds after the sleigh leaves it.
@@ -417,24 +417,29 @@
     }
     // A `line` (the dragon's slash, a flat blade) is `w` thick and `len` either way from
     // (x, y) along (ax, ay); it hits what its middle line passes within w of, from the
-    // blade back over its `trail` (the cut lingering where it passed). A `ring` (the
-    // phoenix's frost-fire) is a circle `R` round (x, y), `w` either side of its line,
-    // but for its gap: `open` either side of the direction `gap`.
-    function inGap(h, a, narrow) {
-        var off = Math.abs(((a - h.gap) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI);
-        return off < h.open - (narrow || 0);
+    // blade back over its `trail` (the cut lingering where it passed).
+    // A ball falling under `g` from height `y` at `vy`, bouncing back up off `floor` as fast
+    // as it came down: its height and speed `t` later.
+    function bounceAt(floor, g, y, vy, t) {
+        for (var i = 0; i < 16; i++) {
+            var hit = (vy + Math.sqrt(Math.max(0, vy * vy + 2 * g * (y - floor)))) / g;
+            if (hit >= t) return [y + vy * t - g * t * t / 2, vy - g * t];
+            t -= hit; vy = Math.sqrt(Math.max(0, vy * vy + 2 * g * (y - floor))); y = floor;
+        }
+        return [y, vy];
     }
+    // A line's `hook` (a candy cane's crook): a curl of radius `hook` beyond the `len` end,
+    // to the left of its line, hitting along the curl (by its middle, from the line's).
+    function hookAt(ax, ay, len, r) { return [ax * len - ay * r, ay * len + ax * r]; }
     function hazardHits(h, box) {
         if (h.shape === 'sphere') return boxSphere(box, h.x, h.y, h.z, h.r);
-        if (h.shape === 'ring') {
-            if (!overlap(box.z0, box.z1, h.z - h.hz, h.z + h.hz)) return false;
-            var rx = (box.x0 + box.x1) / 2 - h.x, ry = (box.y0 + box.y1) / 2 - h.y;
-            return Math.abs(Math.hypot(rx, ry) - h.R) <= h.w + (box.x1 - box.x0) / 2 && !inGap(h, Math.atan2(ry, rx));
-        }
         if (h.shape === 'line') {
             if (!overlap(box.z0, box.z1, h.z - h.hz, h.z + h.hz + (h.trail || 0))) return false;
-            var cx = (box.x0 + box.x1) / 2 - h.x, cy = (box.y0 + box.y1) / 2 - h.y, along = cx * h.ax + cy * h.ay;
-            return Math.abs(along) <= h.len && Math.abs(cx * h.ay - cy * h.ax) <= h.w + (box.x1 - box.x0) / 2;
+            var cx = (box.x0 + box.x1) / 2 - h.x, cy = (box.y0 + box.y1) / 2 - h.y, along = cx * h.ax + cy * h.ay, half = (box.x1 - box.x0) / 2;
+            if (Math.abs(along) <= h.len && Math.abs(cx * h.ay - cy * h.ax) <= h.w + half) return true;
+            if (!h.hook) return false;
+            var k = hookAt(h.ax, h.ay, h.len, h.hook);
+            return Math.abs(Math.hypot(cx - k[0], cy - k[1]) - h.hook) <= h.w + half;
         }
         return overlap(box.x0, box.x1, h.x - h.hx, h.x + h.hx) && overlap(box.y0, box.y1, h.y - h.hy, h.y + h.hy) && overlap(box.z0, box.z1, h.z - h.hz, h.z + h.hz);
     }
@@ -662,29 +667,31 @@
             }
             // A `glide` (the phoenix's feathers and embers, the gingerbread man's gumdrops
             // and canes) keeps a straight slant; a `weave` (his little gingerbread men) sways
-            // across and up and down about its line. A `twirl` (his canes) turns its line
-            // (`turn`, `ax`/`ay`) about its middle as it goes.
+            // across and up and down about its line, which may itself `drift` (the bird
+            // squad's murmurations). A `twirl` (his canes) turns its line (`turn`, `ax`/`ay`)
+            // about its middle as it goes.
             else if (h.glide) { h.x += h.vx * dt; h.y += h.vy * dt; }
-            else if (h.weave) { h.age += dt; h.x = h.cx + h.wx * Math.sin(h.freq * h.age + h.ph); h.y = h.cy + h.wy * Math.cos(h.freq * h.age + h.ph); }
+            else if (h.weave) { h.age += dt; if (h.drift) { h.cx += h.drift[0] * dt; h.cy += h.drift[1] * dt; } h.x = h.cx + h.wx * Math.sin(h.freq * h.age + h.ph); h.y = h.cy + h.wy * Math.cos(h.freq * h.age + h.ph); }
             if (h.twirl) { h.turn += h.twirl * dt; h.ax = Math.cos(h.turn); h.ay = Math.sin(h.turn); }
-            // A `bounce` (the Yule Cat's yarn balls) glides, and bounces off the floor and
-            // the top of the band it was thrown in (`band`) like a ball off a wall.
+            // A `bounce` (the Yule Cat's yarn balls) glides, falling under its `gravity`, and
+            // bounces off the floor of the band it was thrown in (`band`) as a ball does
+            // (exactly, from where it is and how fast it goes: `bounceAt`); it leaves a
+            // `path` of where it has been as the sleigh sees it (how far ahead it then was), a
+            // strand of yarn trailing behind it.
             if (h.bounce) {
-                if (h.y < h.band[0] + h.r && h.vy < 0) { h.y = 2 * (h.band[0] + h.r) - h.y; h.vy = -h.vy; }
-                else if (h.y > h.band[1] - h.r && h.vy > 0) { h.y = 2 * (h.band[1] - h.r) - h.y; h.vy = -h.vy; }
+                var by = bounceAt(h.band[0] + h.r, h.gravity, h.y - h.vy * dt, h.vy, dt), ahead = h.z - run.z;
+                h.y = by[0]; h.vy = by[1];
+                if (!h.path.length || h.path[h.path.length - 1][2] - ahead >= 1.2) { h.path.push([h.x, h.y, ahead]); if (h.path.length > 12) h.path.shift(); }
             }
-            // A `fall` (a tree the Yule Cat pushes over) turns about its foot (`px`, `py`)
-            // from `from` to `to` as it comes, by how near it is: down `done` short of the
-            // sleigh, starting `span` before that.
-            // A `tick` (a lane of the mech birds' clockwork) jumps `step` along every `every`
-            // seconds by its `clock`.
-            if (h.tick) { h.clock += dt; h.x = h.tick.x0 + h.tick.step * Math.floor(h.clock / h.tick.every); }
             // A `rise` (a mech soldier on its piston) stands from the ground to its `top`,
             // which moves from `from` to `to` by how near it is, as a `fall` turns.
             if (h.rise) {
                 var q = h.rise, u = clamp(1 - (h.z - run.z - q.done) / q.span, 0, 1);
                 h.top = q.from + (q.to - q.from) * u * u * (3 - 2 * u); h.hy = h.top / 2; h.y = h.top / 2;
             }
+            // A `fall` (a tree the Yule Cat pushes over) turns about its foot (`px`, `py`)
+            // from `from` to `to` as it comes, by how near it is: down `done` short of the
+            // sleigh, starting `span` before that.
             if (h.fall) {
                 var f = h.fall, k = clamp(1 - (h.z - run.z - f.done) / f.span, 0, 1);
                 h.turn = f.from + (f.to - f.from) * k * k * (3 - 2 * k); h.ax = Math.cos(h.turn); h.ay = Math.sin(h.turn);
@@ -867,8 +874,8 @@
         return Math.min(1, (run.stage + within) / STAGES.length);
     }
 
-    var api = { create: create, step: step, progress: progress, jumpTo: jumpTo, jumpToFight: jumpToFight, nights: NIGHTS, routeOf: routeOf, arenas: ARENAS, fightOf: fightOf, band: band, untilPerfect: untilPerfect, heightUnder: heightUnder, pillarHalfAt: pillarHalfAt, surfaceBelow: surfaceBelow,
-        roofAt: roofAt, muzzle: muzzle, hazardHits: hazardHits, inGap: inGap, blockedAt: blockedAt, tossAt: tossAt, stages: STAGES,
+    var api = { create: create, step: step, progress: progress, hookAt: hookAt, bounceAt: bounceAt, jumpTo: jumpTo, jumpToFight: jumpToFight, nights: NIGHTS, routeOf: routeOf, arenas: ARENAS, fightOf: fightOf, band: band, untilPerfect: untilPerfect, heightUnder: heightUnder, pillarHalfAt: pillarHalfAt, surfaceBelow: surfaceBelow,
+        roofAt: roofAt, muzzle: muzzle, hazardHits: hazardHits, blockedAt: blockedAt, tossAt: tossAt, stages: STAGES,
         constants: { QUOTA: QUOTA, FILL: FILL, X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, DRIFT: DRIFT, ACCEL: ACCEL, HALF_W: HALF_W, HALF_H: HALF_H, BACK: BACK, FRONT: FRONT, HP: HP, DAMAGE: DAMAGE,
             COOLDOWN: COOLDOWN, MISS_COOLDOWN: MISS_COOLDOWN, MISS_MAX: MISS_MAX, CHIMNEY: CHIMNEY, CHIMNEY_H: CHIMNEY_H, SMOKE_R: SMOKE_R, SMOKE_HAZE: SMOKE_HAZE, START_CLEAR: START_CLEAR, MEND: MEND, MEND_GONE: MEND_GONE, MEND_FAR: MEND_FAR, MEND_ARRIVE: MEND_ARRIVE, MEND_AHEAD: MEND_AHEAD, MEND_LIGHT: MEND_LIGHT, MEND_AFTER: MEND_AFTER,
             LEAD: LEAD, THROW_AT: THROW_AT, THROW_RISE: THROW_RISE, THROW_HANG: THROW_HANG, THROW_SPREAD: THROW_SPREAD, SHOWN: SHOWN, PERFECT_DZ: PERFECT_DZ, RING_SIDE: RING_SIDE, RING_GAP: RING_GAP, AHEAD: AHEAD,

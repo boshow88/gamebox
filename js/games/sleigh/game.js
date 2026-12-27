@@ -54,7 +54,6 @@
         sleighIntro3: 'The third night: five districts under the aurora, each with its boss, and the Ice Queen waiting in her palace at the end.',
         sleighIntro4: 'The final night: no districts. Santa No. 2 and the foes he calls up, five fights at the North Pole.',
         sleighClearTitles: ['Dawn: every district delivered!', 'Dawn after the blizzard: night two done!', 'Dawn under the aurora: night three done!', 'Santa No. 2 is beaten: every night done!'],
-        sleighReborn: 'Reborn in ice fire!',
         sleighNightOpenHtml: name => `<strong>${name} unlocked!</strong>`,
         sleighAchShort: 'Achievements',
         sleighAchTitle: 'Achievements',
@@ -139,7 +138,6 @@
         sleighIntro3: '第三夜：極光下的五個地區，每區都有王，最後在冰之宮殿等著你的是冰女。',
         sleighIntro4: '最終夜：沒有地區，只有聖誕老人2號和他召喚來的強敵，在北極連打五戰。',
         sleighClearTitles: ['天亮了：全部地區送達！', '暴風雪過去了：第二夜完成！', '極光下天亮了：第三夜完成！', '打倒聖誕老人2號：全部完成！'],
-        sleighReborn: '浴火重生！',
         sleighNightOpenHtml: name => `<strong>${name}解鎖！</strong>`,
         sleighAchShort: '成就',
         sleighAchTitle: '成就',
@@ -489,26 +487,23 @@
             if (h.shape === 'line') {
                 const a = h.fall ? h.fall.to : h.twirl ? h.turn + h.twirl * t : Math.atan2(h.ay, h.ax), ax = Math.cos(a), ay = Math.sin(a);
                 const cx = h.fall ? x - h.fall.px - ax * h.len : x - h.x - (h.glide ? h.vx * t : 0), cy = h.fall ? y - h.fall.py - ay * h.len : y - h.y - (h.glide ? h.vy * t : 0);
-                if (Math.abs(cx * ax + cy * ay) <= h.len && Math.abs(cx * ay - cy * ax) <= h.w + hw) mark([x, y, h.z], 1.2, t);
+                const k = h.hook ? S.hookAt(ax, ay, h.len, h.hook) : null;
+                if ((Math.abs(cx * ax + cy * ay) <= h.len && Math.abs(cx * ay - cy * ax) <= h.w + hw) || (k && Math.abs(Math.hypot(cx - k[0], cy - k[1]) - h.hook) <= h.w + hw)) mark([x, y, h.z], 1.2, t);
                 return;
             }
             // A frost-fire ring: marked where it would cross the sleigh, outside its gap.
-            if (h.shape === 'ring') {
-                if (Math.abs(Math.hypot(x - h.x, y - h.y) - h.R) <= h.w + hw && !S.inGap(h, Math.atan2(y - h.y, x - h.x))) mark([x, y, h.z], 1.2, t);
-                return;
-            }
             // A wisp where it will be; a tossed snowball where it will hang by then; a glide
             // or a weave where its slant or sway has taken it. A gumdrop bursts first
             // (its candies are marked).
             if (h.pop) return;
             const toss = h.thrown ? S.tossAt(h, h.age + t) : null;
-            const path = h.glide ? [h.x + h.vx * t, h.y + h.vy * t] : h.tick ? [h.tick.x0 + h.tick.step * Math.floor((h.clock + t) / h.tick.every), h.y]
-                : h.weave ? [h.cx + h.wx * Math.sin(h.freq * (h.age + t) + h.ph), h.cy + h.wy * Math.cos(h.freq * (h.age + t) + h.ph)] : null;
+            const drift = h.drift || [0, 0], path = h.glide ? [h.x + h.vx * t, h.y + h.vy * t]
+                : h.weave ? [h.cx + drift[0] * t + h.wx * Math.sin(h.freq * (h.age + t) + h.ph), h.cy + drift[1] * t + h.wy * Math.cos(h.freq * (h.age + t) + h.ph)] : null;
             const hx = h.homing && h.z - run.z <= h.commit ? h.x + h.vx * t : path ? path[0] : toss ? toss[0] : h.x;
             let hy = h.homing && h.z - run.z <= h.commit ? h.y + h.vy * t : path ? path[1] : toss ? toss[1] : h.y;
-            // A yarn ball bounces off the floor and top of its band; a mech soldier's piston
-            // has it at its last height by the time it gets here.
-            if (h.bounce) { const bot = h.band[0] + h.r, span = h.band[1] - h.r - bot, u = ((hy - bot) % (2 * span) + 2 * span) % (2 * span); hy = bot + (u > span ? 2 * span - u : u); }
+            // A yarn ball bounces along the floor of its band; a mech soldier's piston has it
+            // at its last height by the time it gets here.
+            if (h.bounce) hy = S.bounceAt(h.band[0] + h.r, h.gravity, h.y, h.vy, t)[0];
             const hit = h.shape === 'sphere' ? Math.hypot(Math.max(0, Math.abs(hx - x) - hw), Math.max(0, Math.abs(hy - y) - hh)) < h.r
                 : h.rise ? Math.abs(hx - x) < h.hx + hw && y - hh < h.rise.to
                 : Math.abs(hx - x) < h.hx + hw && Math.abs(hy - y) < h.hy + hh;
@@ -667,11 +662,11 @@
             if (s.visible) corners(s.x, s.y, 16 + left * 36, '#7ff6ff');
             b.beam.shafts.forEach(f => { const p = view.project([f.x, f.y, run.z + MARK_AHEAD]); if (p.visible) corners(p.x, p.y, 10 + left * 24, '#d4bdff'); });
         }
-        // The mech soldiers' laser sights: red corners close in on each spot their corks
+        // The mech soldiers' laser sights: red corners close in on each spot their walnuts
         // will fly at.
-        if (b && b.corks) {
-            const left = Math.max(0, b.corks.fire - b.time);
-            b.corks.spots.forEach(p => { const s = view.project([p.x, p.y, run.z + MARK_AHEAD]); if (s.visible) corners(s.x, s.y, 7 + left * 22, '#ff3b3b'); });
+        if (b && b.nuts) {
+            const left = Math.max(0, b.nuts.fire - b.time);
+            b.nuts.spots.forEach(p => { const s = view.project([p.x, p.y, run.z + MARK_AHEAD]); if (s.visible) corners(s.x, s.y, 7 + left * 22, '#ff3b3b'); });
         }
         // The Yule Cat crouching to pounce: yellow corners close in on where it will land.
         if (b && b.kind === 'yuleCat' && b.charge === 'warn') {
@@ -872,8 +867,10 @@
     const THROWS = {
         snowballs() { whoosh(0.09, 250, 900, 0.45); kick(90, 0.12, 0.3); },
         snowball() { whoosh(0.035, 500, 1500, 0.22); },
-        // The bird squad's lanes: a rush of wings; its V: a swoop and a cry.
-        lanes() { A.noise(0.9, { volume: 0.09, attack: 0.15, filter: { type: 'bandpass', freq: 1800, to: 900 } }); for (let i = 0; i < 6; i++) later(i * 60, () => A.tone(2600 + Math.random() * 900, 0.06, { type: 'sine', volume: 0.025 })); },
+        // The bird squad's murmuration: a soft rush of many wings and chirps; its V: a swoop
+        // and a cry. The mech birds' lanes: tin wings rattling.
+        cloud() { A.noise(1.2, { volume: 0.08, attack: 0.3, filter: { type: 'bandpass', freq: 1400, to: 2200 } }); for (let i = 0; i < 9; i++) later(i * 90 + Math.random() * 60, () => A.tone(2800 + Math.random() * 1200, 0.05, { type: 'sine', volume: 0.02 })); },
+        lanes() { A.noise(0.9, { volume: 0.07, attack: 0.15, filter: { type: 'bandpass', freq: 2400, to: 1200 } }); for (let i = 0; i < 8; i++) later(i * 50, () => clack(0.025)); },
         vee() { whoosh(0.08, 600, 2400, 0.4); A.tone(1800, 0.18, { type: 'triangle', slideTo: 2600, volume: 0.04 }); },
         // The mech snowman's grid barrage: a cannon thump and a clank; its sweeping
         // column: a rising mechanical whirr.
@@ -895,19 +892,19 @@
         pop() { A.noise(0.12, { volume: 0.08, filter: { type: 'bandpass', freq: 2600 } }); A.tone(900, 0.08, { type: 'sine', slideTo: 1500, volume: 0.05 }); },
         canes() { whoosh(0.08, 700, 2600, 0.5); A.tone(1500, 0.4, { type: 'triangle', slideTo: 1100, volume: 0.025 }); },
         feathers() { whoosh(0.07, 1200, 4200, 0.3); for (let i = 0; i < 3; i++) later(i * 40, () => A.tone(2600 + i * 400, 0.1, { type: 'sine', volume: 0.02 })); },
-        // Frost-fire rings: a rushing roar of cold flame with a ringing shimmer rising
-        // through it; a crystal curtain: a long glassy rustle of falling ice.
-        rings() { A.noise(1.4, { volume: 0.12, attack: 0.2, filter: { type: 'bandpass', freq: 700, to: 2600 } }); [0, 180, 360, 540].forEach((ms, i) => later(ms, () => A.tone(1320 + i * 330, 0.35, { type: 'sine', volume: 0.03, detune: 12 }))); },
+        // A frost-fire pinwheel: a roar of cold flame, each spoke whooshing round, a high
+        // shimmer over it; a crystal curtain: a long glassy rustle of falling ice.
+        pinwheel() { A.noise(2.6, { volume: 0.1, attack: 0.3, filter: { type: 'bandpass', freq: 600, to: 1800 } }); for (let i = 0; i < 8; i++) later(i * 320, () => whoosh(0.05, 500, 1600, 0.25)); A.tone(1320, 2.4, { type: 'sine', volume: 0.015, detune: 20 }); },
         curtain() { A.noise(2.2, { volume: 0.06, attack: 0.4, filter: { type: 'highpass', freq: 5200 } }); for (let i = 0; i < 10; i++) later(i * 170 + Math.random() * 80, () => A.tone(2800 + Math.random() * 2000, 0.12, { type: 'sine', volume: 0.018 })); },
-        // The mech birds: a clockwork ticking; a rocket's whoosh.
-        clock() { for (let i = 0; i < 5; i++) later(i * 110, () => A.tone(i % 2 ? 1500 : 1900, 0.03, { type: 'square', volume: 0.035 })); A.noise(0.6, { volume: 0.05, attack: 0.15, filter: { type: 'bandpass', freq: 1600, to: 900 } }); },
+        // The mech birds' rocket: a whoosh.
         rocket() { A.noise(0.45, { volume: 0.07, attack: 0.03, filter: { type: 'bandpass', freq: 1200, to: 400 } }); A.tone(500, 0.3, { type: 'sawtooth', slideTo: 900, volume: 0.02, filter: { type: 'lowpass', freq: 1500 } }); },
         // The mech soldiers: a march beat over hissing pistons; a ripple of popgun pops.
         pistons() { kick(78, 0.12); later(110, () => snare(0.05)); A.noise(0.6, { volume: 0.05, attack: 0.2, filter: { type: 'highpass', freq: 2800 } }); },
-        corks() { for (let i = 0; i < 6; i++) later(i * 35 + Math.random() * 20, () => { A.tone(700 + Math.random() * 300, 0.06, { type: 'sine', slideTo: 300, volume: 0.05 }); A.noise(0.04, { volume: 0.05, filter: { type: 'bandpass', freq: 1800 } }); }); },
+        walnuts() { for (let i = 0; i < 6; i++) later(i * 35 + Math.random() * 20, () => { A.tone(700 + Math.random() * 300, 0.06, { type: 'sine', slideTo: 300, volume: 0.05 }); A.noise(0.04, { volume: 0.05, filter: { type: 'bandpass', freq: 1800 } }); }); },
         // The Yule Cat: a hiss and a rush as it pounces; soft bounces of yarn; a pine's
         // creak and crash; the rake of its claws.
         pounce() { A.noise(0.35, { volume: 0.09, filter: { type: 'highpass', freq: 3000 } }); later(200, () => whoosh(0.12, 300, 1200, 0.7)); },
+        grab() { [0, 70].forEach(ms => later(ms, () => A.noise(0.12, { volume: 0.07, filter: { type: 'bandpass', freq: 2600, to: 1300 } }))); A.tone(420, 0.25, { type: 'sawtooth', slideTo: 300, volume: 0.03, filter: { type: 'lowpass', freq: 1200 } }); },
         yarn() { for (let i = 0; i < 4; i++) later(i * 90 + Math.random() * 40, () => A.tone(240 + Math.random() * 120, 0.14, { type: 'sine', slideTo: 420, volume: 0.05 })); },
         tree() { A.tone(140, 0.6, { type: 'sawtooth', slideTo: 90, volume: 0.035, filter: { type: 'lowpass', freq: 500 } }); later(500, () => { A.noise(0.6, { volume: 0.12, filter: { type: 'lowpass', freq: 1200, to: 200 } }); kick(60, 0.15, 0.4); }); },
         claw() { [0, 40, 80, 120].forEach(ms => later(ms, () => A.noise(0.1, { volume: 0.045, filter: { type: 'bandpass', freq: 3200, to: 1600 } }))); A.tone(1900, 0.12, { type: 'sawtooth', slideTo: 1100, volume: 0.015 }); },
@@ -1033,7 +1030,9 @@
         } else if (e.type === 'bossBar') {
             e.debris.slice(0, 30).forEach(p => burst(p, '#bff6ff', 5));
             burst(e.at, '#8ff3ff', 30); whiteout = 0.35; quake = 0.4; barFill = 0; barTrail = 0;
-            if (e.kind === 'icebird') { burst(e.at, '#b9a3ff', 30); burst(e.at, '#ffffff', 16); whiteout = 0.55; banner = { text: t('sleighReborn'), color: '#b9a3ff', t: 0, life: 2.4 }; }
+            // The phoenix is reborn without a word: its own blaze of light (gl.js) and a
+            // shower of violet and white.
+            if (e.kind === 'icebird') { burst(e.at, '#b9a3ff', 30); burst(e.at, '#ffffff', 16); whiteout = 0.2; }
             sound('bossBar', e);
         } else if (e.type === 'boss') {
             // Reaching a boss, or (beating it) the next district, makes it a starting point.
