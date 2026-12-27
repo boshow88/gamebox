@@ -88,8 +88,9 @@
     }
 
     // The numbers to show, also kept in recaps/{YEAR}/members/{uid} for the member and the
-    // administrators, whether or not the recap is open yet. While the year runs they are live and the copy follows; the first visit
-    // after it ends makes the copy final, so later play can't change it.
+    // administrators, whether or not the recap is open yet. While the year runs they are live
+    // and the copy follows; the first visit after it ends makes the copy final, so later play
+    // can't change it.
     function load(options) {
         var user = options.user, over = taipeiYear(options.now) > YEAR;
         return Promise.resolve(over ? options.store.get(YEAR, user.uid) : null).then(function (saved) {
@@ -104,10 +105,11 @@
             });
         });
     }
-    // What an administrator can show for one member: their saved copy, or else only the play
-    // totals, when they haven't opened the updated site yet.
+    // What an administrator can show for one member: records and joining date from the saved
+    // copy, with live play totals until it is final. Without a copy, only the play totals.
     function review(saved, stats) {
-        if (saved && saved.stats) return { numbers: { stats: saved.stats, days: count(saved.days), games: records(saved.games) }, joined: count(saved.joined) || null, final: saved.final === true, at: saved.at || null, partial: false };
+        var live = saved && saved.stats && !saved.final && stats ? yearOf(stats, YEAR) : saved;
+        if (saved && saved.stats) return { numbers: { stats: live.stats, days: count(live.days), games: records(saved.games) }, joined: count(saved.joined) || null, final: saved.final === true, at: saved.at || null, partial: false };
         return { numbers: build(null, stats), joined: null, final: false, at: null, partial: true };
     }
 

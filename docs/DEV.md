@@ -847,8 +847,10 @@ that copy final (`final: true`); the rules refuse any later change, and the reca
 then on. Publish `firestore.rules` before the site.
 
 The monitoring panel lists every member and shows the slides they get, from that copy
-(`js/games/recap/viewer.js`). Members who haven't opened the updated site yet have only their
-play totals there. Whether a birthday is set comes from `members/{uid}`; the date never leaves
+(`js/games/recap/viewer.js`) with live play totals. Records and the joining date are only in the
+member's own profile and account, so a member who hasn't opened the updated site has no copy;
+during the year an administrator may add one (rules: create only, never final), taken from the
+Firebase console. The member's next visit replaces it. Whether a birthday is set comes from `members/{uid}`; the date never leaves
 the profile. The sign-in screen says that administrators can see the recap.
 
 To review a recap before it goes live, put real numbers in `.cache/recap-review/members.js`
@@ -971,7 +973,8 @@ Each signed-in Google account has one entry, `members/{uid} = { email, name, rol
 with `role` one of `member`, `vip` or `admin`. The homepage creates the entry as
 `member` on sign-in and keeps the email and name current; it never writes the role.
 Administrators list every entry and change other accounts' roles in **Members**,
-by row or by email. They cannot change their own role, and an email that has never
+by row or by email. The rules also let them add a plain member who hasn't been back since the
+list began, and set `birthday` (true or false). They cannot change their own role, and an email that has never
 signed in cannot be given a role in advance. Rules derive administrator access
 (`isOwner()`) from the same entry. Game records and personalization stay in each
 player's private `profiles/{uid}`, which administrators cannot read. The first

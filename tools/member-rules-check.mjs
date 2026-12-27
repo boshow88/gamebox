@@ -67,6 +67,12 @@ try {
 
     // Only administrators change roles: other members' roles, nothing else, never their own.
     await assertFails(updateDoc(entry(admin, 'player'), { name: 'Forged' }));
+    // Admins may add a member who hasn't been back, as a plain member, and note a birthday.
+    const away = { email: 'away@example.test', name: 'Away', role: 'member', birthday: false };
+    await assertFails(setDoc(entry(player, 'away'), away)); await assertFails(setDoc(entry(unverifiedAdmin, 'away'), away));
+    await assertFails(setDoc(entry(admin, 'away'), { ...away, role: 'admin' })); await assertFails(setDoc(entry(admin, 'away'), { ...away, birthday: 'x' }));
+    await assertSucceeds(setDoc(entry(admin, 'away'), away)); await assertSucceeds(deleteDoc(entry(admin, 'away')));
+    await assertSucceeds(updateDoc(entry(admin, 'player'), { birthday: true })); await assertSucceeds(updateDoc(entry(admin, 'player'), { birthday: false })); await assertFails(updateDoc(entry(player, 'other'), { birthday: true }));
     await assertFails(updateDoc(entry(admin, 'player'), { role: 'owner' }));
     await assertFails(updateDoc(entry(admin, 'admin'), { role: 'member' }));
     await assertFails(deleteDoc(entry(admin, 'admin')));

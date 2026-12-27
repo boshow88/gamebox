@@ -261,6 +261,13 @@ try {
     await assertFails(recaps(annDb, 10)); await assertFails(recaps(admin, 301));
     assert.equal((await assertSucceeds(recaps(admin, 300))).size, 1);
 
+    // Admins may add a copy a member doesn't have yet, never a final one, and never change one.
+    await assertSucceeds(sdk.setDoc(recap(admin, 'bob'), copy()));
+    await assertFails(sdk.setDoc(recap(admin, 'bob'), copy({ days: 2 }))); await assertFails(sdk.setDoc(recap(admin, 'ann'), copy()));
+    await assertFails(sdk.setDoc(recap(admin, 'bob', year - 1), copy({ final: true }))); await assertFails(sdk.setDoc(recap(admin, 'cat'), copy({ days: 400 })));
+    await assertFails(sdk.setDoc(recap(annDb, 'cat'), copy()));
+    await assertSucceeds(sdk.setDoc(recap(env.authenticatedContext('bob', { firebase: { sign_in_provider: 'google.com' } }).firestore(), 'bob'), copy({ days: 3 })));
+
     // When members can open it: public to read, set by admins only.
     const dates = (db, y = year) => sdk.doc(db, 'recaps', String(y)), open = (more = {}) => ({ on: true, from: '2026-12-29', to: '2027-01-31', at: sdk.serverTimestamp(), ...more });
     await assertFails(sdk.setDoc(dates(annDb), open()));

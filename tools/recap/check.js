@@ -44,6 +44,9 @@ for (const none of [null, undefined, {}, { ...release, on: false }, { on: true }
     // What administrators see: the copy, or only the play totals.
     const copy = R.review({ ...saves[1][2], at: 7 }, data);
     assert.deepEqual(copy, { numbers: first, joined: 5, final: true, at: 7, partial: false });
+    // Until it is final, play since the copy was saved counts too.
+    const early = R.review({ stats: {}, days: 0, games: { fuse: { solves: { '0x0:hard': 2 } } }, joined: 5, final: false, at: 7 }, data);
+    assert.deepEqual([early.numbers.stats, early.numbers.days, early.numbers.games, early.partial], [first.stats, first.days, { fuse: { solves: { '0x0:hard': 2 } } }, false]);
     assert.deepEqual(R.review(undefined, data), { numbers: { ...first, games: {} }, joined: null, final: false, at: null, partial: true });
     assert.deepEqual(R.review(undefined, undefined).numbers, { stats: {}, days: 0, games: {} });
 
