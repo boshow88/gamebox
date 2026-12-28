@@ -41,7 +41,7 @@
         sleighStages: ['Countryside', 'Forest village', 'Town', 'City', 'Downtown at dawn'],
         sleighBosses: { snowman: 'Giant Snowman', nutcracker: 'Nutcracker Regiment', bear: 'Wind-up Teddy', rival: 'The Black Sleigh', mechSnowman: 'Mech Snowman', dragon: 'Ice Dragon',
             birds: 'Bird Squad', gingerbread: 'Gingerbread Man', yuleCat: 'Yule Cat', mechSoldiers: 'Mech Soldier Squad', mechBirds: 'Mech Bird Squad', icebird: 'Frost Phoenix',
-            treant: 'Treant', flyingGinger: 'Flying Gingerbread Man', krampus: 'Krampus', mechTeddy: 'Mech Teddy', mechSleigh: 'Mech Sleigh', iceQueen: 'Ice Queen',
+            treant: 'Treant', krampus: 'Krampus', rageCat: 'Raging Yule Cat', mechTeddy: 'Mech Teddy', mechSleigh: 'Mech Sleigh', iceQueen: 'Ice Queen',
             santa2: 'Santa No. 2', dragonPlus: 'Ice Dragon Unleashed', icebirdPlus: 'Frost Phoenix Unleashed', iceQueenPlus: 'Ice Queen Unleashed', crazySanta: 'Mad Santa No. 2' },
         sleighWip: name => `${name} (in the works)`,
         sleighArenas: { lake: 'The frozen lake', canyon: 'The ice crystal canyon', palace: 'The ice palace', northpole: 'The North Pole' },
@@ -50,10 +50,10 @@
         sleighNight2: 'Night two',
         sleighNight3: 'Night three',
         sleighNight4: 'Final night',
-        sleighIntro2: 'The second night: five districts in a blizzard, each with its boss, and the Frost Phoenix waiting in its canyon at the end.',
-        sleighIntro3: 'The third night: five districts under the aurora, each with its boss, and the Ice Queen waiting in her palace at the end.',
+        sleighIntro2: 'The second night: five districts under the aurora, each with its boss, and the Frost Phoenix waiting in its canyon at the end.',
+        sleighIntro3: 'The third night: five districts in a blizzard, each with its boss, and the Ice Queen waiting in her palace at the end.',
         sleighIntro4: 'The final night: no districts. Santa No. 2 and the foes he calls up, five fights at the North Pole.',
-        sleighClearTitles: ['Dawn: every district delivered!', 'Dawn after the blizzard: night two done!', 'Dawn under the aurora: night three done!', 'Santa No. 2 is beaten: every night done!'],
+        sleighClearTitles: ['Dawn: every district delivered!', 'Dawn under the aurora: night two done!', 'Dawn after the blizzard: night three done!', 'Santa No. 2 is beaten: every night done!'],
         sleighNightOpenHtml: name => `<strong>${name} unlocked!</strong>`,
         sleighAchShort: 'Achievements',
         sleighAchTitle: 'Achievements',
@@ -125,7 +125,7 @@
         sleighStages: ['鄉間', '森林小村', '小鎮', '城市', '黎明市中心'],
         sleighBosses: { snowman: '巨型雪人', nutcracker: '胡桃鉗士兵隊', bear: '發條泰迪熊', rival: '黑色雪橇', mechSnowman: '機械雪人', dragon: '冰龍',
             birds: '鳥隊', gingerbread: '薑餅人', yuleCat: '聖誕貓', mechSoldiers: '機械士兵隊', mechBirds: '機械鳥隊', icebird: '冰鳳凰',
-            treant: '樹妖', flyingGinger: '飛行薑餅人', krampus: '坎卜斯', mechTeddy: '機械泰迪熊', mechSleigh: '機械雪橇', iceQueen: '冰女',
+            treant: '樹妖', krampus: '坎卜斯', rageCat: '狂暴聖誕貓', mechTeddy: '機械泰迪熊', mechSleigh: '機械雪橇', iceQueen: '冰女',
             santa2: '聖誕老人2號', dragonPlus: '強化冰龍', icebirdPlus: '強化冰鳳凰', iceQueenPlus: '強化冰女', crazySanta: '瘋狂聖誕老人2號' },
         sleighWip: name => `${name}（施工中）`,
         sleighArenas: { lake: '冰封湖面', canyon: '冰晶峽谷', palace: '冰之宮殿', northpole: '北極聖誕村' },
@@ -134,10 +134,10 @@
         sleighNight2: '第二夜',
         sleighNight3: '第三夜',
         sleighNight4: '最終夜',
-        sleighIntro2: '第二夜：暴風雪中的五個地區，每區都有王，最後在冰晶峽谷等著你的是冰鳳凰。',
-        sleighIntro3: '第三夜：極光下的五個地區，每區都有王，最後在冰之宮殿等著你的是冰女。',
+        sleighIntro2: '第二夜：極光下的五個地區，每區都有王，最後在冰晶峽谷等著你的是冰鳳凰。',
+        sleighIntro3: '第三夜：暴風雪中的五個地區，每區都有王，最後在冰之宮殿等著你的是冰女。',
         sleighIntro4: '最終夜：沒有地區，只有聖誕老人2號和他召喚來的強敵，在北極連打五戰。',
-        sleighClearTitles: ['天亮了：全部地區送達！', '暴風雪過去了：第二夜完成！', '極光下天亮了：第三夜完成！', '打倒聖誕老人2號：全部完成！'],
+        sleighClearTitles: ['天亮了：全部地區送達！', '極光下天亮了：第二夜完成！', '暴風雪過去了：第三夜完成！', '打倒聖誕老人2號：全部完成！'],
         sleighNightOpenHtml: name => `<strong>${name}解鎖！</strong>`,
         sleighAchShort: '成就',
         sleighAchTitle: '成就',
@@ -676,14 +676,14 @@
             b.comets.spots.forEach(p => { const s = view.project([p.x, p.y, run.z + MARK_AHEAD]); if (s.visible) corners(s.x, s.y, 12 + left * 26, '#7c4dff'); });
         }
         // The Yule Cat crouching to pounce: yellow corners close in on where it will land.
-        if (b && b.kind === 'yuleCat' && b.charge === 'warn') {
+        if (b && b.kind === 'rageCat' && b.charge === 'warn') {
             const s = view.project([b.target.x, b.target.y, run.z + MARK_AHEAD]);
             if (s.visible) corners(s.x, s.y, 16 + Math.max(0, b.chargeAt - b.time) * 36, '#ffd23f');
         }
         if (Math.floor(run.time * 5) % 2) return;
         run.hazards.forEach(h => { if ((h.kind === 'plane' || h.kind === 'jet') && h.z - run.z > 35) warning([h.x, h.y, h.z]); });
         // The black sleigh lining up to charge or to fire its presents; the dragon to lunge.
-        if (b && (b.charge === 'warn' || (b.volley && b.time < b.volley.fire))) warning([b.x, b.y + (b.kind === 'dragon' ? 7.5 : b.kind === 'yuleCat' ? B.constants.CAT_MID : 3.2 * B.constants.RIVAL_SCALE), b.z]);
+        if (b && (b.charge === 'warn' || (b.volley && b.time < b.volley.fire))) warning([b.x, b.y + (b.kind === 'dragon' ? 7.5 : b.kind === 'rageCat' ? B.constants.CAT_MID : 3.2 * B.constants.RIVAL_SCALE), b.z]);
     }
     // A boss by its name on the route; one still being built (a stand-in) says so.
     function bossName(name, wip) { const n = tx('sleighBosses')[name] || name; return wip ? tx('sleighWip')(n) : n; }
@@ -869,7 +869,9 @@
         // Cowbells clanging and chains rattling, then a deep snarling growl.
         krampus() { for (let i = 0; i < 6; i++) later(i * 110 + Math.random() * 40, () => { bell(520 + Math.random() * 180, 0.05, 0.3); clack(0.04); }); later(650, () => { A.tone(70, 1.1, { type: 'sawtooth', slideTo: 52, detune: 35, volume: 0.09, attack: 0.08, filter: { type: 'lowpass', freq: 520 } }); A.noise(1, { volume: 0.07, attack: 0.1, filter: { type: 'bandpass', freq: 380, to: 160 } }); }); },
         // A deep rumbling purr, a long low meow, its collar bell.
-        yuleCat() { A.tone(55, 1.1, { type: 'sawtooth', detune: 20, volume: 0.07, attack: 0.2, filter: { type: 'lowpass', freq: 260 } }); A.noise(1.1, { volume: 0.06, attack: 0.2, filter: { type: 'lowpass', freq: 220 } }); later(650, () => A.tone(330, 0.9, { type: 'sawtooth', slideTo: 220, attack: 0.12, volume: 0.06, filter: { type: 'bandpass', freq: 900, to: 600 } })); later(1250, () => bell(1760, 0.05, 0.4)); },
+        // The playful one: a bright meow, a purr and its bell jingling.
+        yuleCat() { A.tone(620, 0.5, { type: 'triangle', slideTo: 880, attack: 0.05, volume: 0.05 }); later(260, () => A.tone(900, 0.4, { type: 'triangle', slideTo: 520, volume: 0.05 })); later(500, () => A.noise(0.7, { volume: 0.04, attack: 0.1, filter: { type: 'lowpass', freq: 240 } })); later(700, () => { bell(1760, 0.05, 0.3); later(120, () => bell(2093, 0.04, 0.3)); }); },
+        rageCat() { A.tone(55, 1.1, { type: 'sawtooth', detune: 20, volume: 0.07, attack: 0.2, filter: { type: 'lowpass', freq: 260 } }); A.noise(1.1, { volume: 0.06, attack: 0.2, filter: { type: 'lowpass', freq: 220 } }); later(650, () => A.tone(330, 0.9, { type: 'sawtooth', slideTo: 220, attack: 0.12, volume: 0.06, filter: { type: 'bandpass', freq: 900, to: 600 } })); later(1250, () => bell(1760, 0.05, 0.4)); },
         icebird() { [0, 260].forEach(ms => later(ms, () => A.tone(1400, 0.5, { type: 'sawtooth', slideTo: 2300, detune: 30, attack: 0.04, volume: 0.05, filter: { type: 'bandpass', freq: 2200 } }))); whoosh(0.1, 300, 1400, 0.9); later(700, () => [2093, 2637, 3136].forEach((f, i) => later(i * 80, () => A.tone(f, 0.35, { type: 'sine', volume: 0.03 })))); },
     };
     // What each boss throws sounds like what it is.
@@ -881,6 +883,10 @@
         cloud() { A.noise(1.2, { volume: 0.08, attack: 0.3, filter: { type: 'bandpass', freq: 1400, to: 2200 } }); for (let i = 0; i < 9; i++) later(i * 90 + Math.random() * 60, () => A.tone(2800 + Math.random() * 1200, 0.05, { type: 'sine', volume: 0.02 })); },
         lanes() { A.noise(0.9, { volume: 0.07, attack: 0.15, filter: { type: 'bandpass', freq: 2400, to: 1200 } }); for (let i = 0; i < 8; i++) later(i * 50, () => clack(0.025)); },
         vee() { whoosh(0.08, 600, 2400, 0.4); A.tone(1800, 0.18, { type: 'triangle', slideTo: 2600, volume: 0.04 }); },
+        // A mob of birds: a burst of angry cries.
+        mob() { for (let i = 0; i < 8; i++) later(i * 55 + Math.random() * 30, () => A.tone(1500 + Math.random() * 900, 0.1, { type: 'sawtooth', slideTo: 2600, volume: 0.025, filter: { type: 'lowpass', freq: 3200 } })); },
+        // The Yule Cat's web of yarn: soft twangs as the strands pull taut.
+        web() { [0, 90, 180].forEach((ms, i) => later(ms, () => A.tone(330 + i * 110, 0.25, { type: 'triangle', slideTo: 260 + i * 110, volume: 0.04 }))); },
         // The mech snowman's grid barrage: a cannon thump and a clank; its sweeping
         // column: a rising mechanical whirr.
         grid() { kick(70, 0.14, 0.25); A.tone(320, 0.14, { type: 'square', slideTo: 160, volume: 0.04 }); A.noise(0.18, { volume: 0.05, filter: { type: 'bandpass', freq: 900 } }); },

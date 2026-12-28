@@ -1168,12 +1168,12 @@
     }
     // A streak of light behind something drifting along +x: a fine sliver from its head (the
     // origin, 1 either side) tapering back to a point at x = -1, a brighter core down the
-    // middle.
-    function streak() {
+    // middle (cyan and white unless given other colours).
+    function streak(color, core) {
         const m = new Mesh();
         [-1, 1].forEach(f => {
-            m.tri([0, 1, 0], [-1, 0, 0], [0, -1, 0], '#9fe8ff', 1, 0, [0, 0, f]);
-            m.tri([0.05, 0.35, f * 0.01], [-0.8, 0, f * 0.01], [0.05, -0.35, f * 0.01], '#f2fdff', 1, 0, [0, 0, f]);
+            m.tri([0, 1, 0], [-1, 0, 0], [0, -1, 0], color || '#9fe8ff', 1, 0, [0, 0, f]);
+            m.tri([0.05, 0.35, f * 0.01], [-0.8, 0, f * 0.01], [0.05, -0.35, f * 0.01], core || '#f2fdff', 1, 0, [0, 0, f]);
         });
         return m;
     }
@@ -1485,6 +1485,23 @@
         return m.sphere(0, -0.2, -1.05, 0.45, '#ff9fb4', 0.4, [1.2, 0.8, 0.5], null, 8, 4);
     }
     function catLeg() { return new Mesh().sphere(0, 0, 0, 1, CAT_FUR, 0.22, null, null, 8, 6); }
+    // A little Santa hat for the playful Yule Cat, in the cat's own model space, perched
+    // between its ears and flopping over to one side, a white brim and pompom.
+    function catHat() {
+        const m = new Mesh().blob(-0.4, 17.5, -5.6, 2.1, 0.6, 2.1, '#f4f1ea', 0.4, 0.8, 12, 6);
+        m.limb([-0.4, 17.7, -5.6], [0.5, 20.8, -5.2], 1.8, 0.55, 10, '#d8343c', 0.35);
+        m.limb([0.5, 20.8, -5.2], [1.9, 21.1, -4.8], 0.55, 0.25, 8, '#d8343c', 0.35).limb([1.9, 21.1, -4.8], [2.6, 20.3, -4.5], 0.25, 0.18, 6, '#d8343c', 0.35);
+        return m.sphere(2.7, 20, -4.5, 0.65, '#ffffff', 0.5, null, null, 10, 6);
+    }
+    // A strand of yarn along x from −1 to 1 (drawn stretched to its length and width), in
+    // each of the yarn's colours, twisted in stripes of its lighter shade.
+    function strands() {
+        return YARN.map(([color, light]) => {
+            const m = new Mesh();
+            for (let i = 0; i < 24; i++) m.box(-1 + i / 12, -1, -0.15, -1 + (i + 1) / 12, 1, 0.15, i % 2 ? light : color, 0.5);
+            return m;
+        });
+    }
     // A ball of yarn of radius 1: wound strands round it every which way, a loose end.
     const YARN = [['#d8434b', '#f07a7f'], ['#47a866', '#7fd197'], ['#4f7bd9', '#89a9ef'], ['#e9c46a', '#f7e2a6']];
     function yarnBall([color, strand]) {
@@ -1520,12 +1537,12 @@
         mechBirds: () => Object.fromEntries(['owl', 'sparrow', 'goose', 'starling'].map(k => ['mech' + k, { base: BIRDS[k].base, body: mechBird(BIRDS[k].body(), k), wing: mechWing(BIRDS[k].wing()) }])),
         plane, jet, balloon, blimp, snowball, coal, icicle, wisp, beam, ring, twister, slash, personBody, personArm, PERSON_SHOULDER, ledge, heart, stack, soldier: () => nutcracker(new Mesh(), 0, false),
         blocks: () => TOYS.map(toyBlock), aimedBlock,
-        ironball, lakeTile, canyonTile, flock, yarnBalls: () => YARN.map(yarnBall), yuleCatTail, catPaw, catLeg, CAT_TAIL_ROOT, yarnDots: () => YARN.map(yarnDot), giantPine, toyPlane, propeller, piston, hatch, walnut, rocketPack, birdRocket, chainLinks, cowbell, birchRod,
+        ironball, lakeTile, canyonTile, flock, yarnBalls: () => YARN.map(yarnBall), yuleCatTail, catPaw, catLeg, catHat, strands, CAT_TAIL_ROOT, yarnDots: () => YARN.map(yarnDot), giantPine, toyPlane, propeller, piston, hatch, walnut, rocketPack, birdRocket, chainLinks, cowbell, birchRod,
         bosses: () => ({ snowman: snowmanBoss(), mechSnowman: mechSnowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss(), icebird: iceBird(), icebirdReborn: iceBirdReborn(), gingerbread: gingerBoss(), yuleCat: yuleCat(), mechSoldiers: mechSoldiersBoss(), krampus: krampusBoss() }),
         dragonWing, birdWing, birdWingFlare, iceFeather, streak, iceCrystal, curtain, CURTAIN_STEP, sheet, cuteWing, gingerling, candyCane, gumdrops: () => SWEETS.map(gumdrop), candies: () => SWEETS.map(candy), weakPoint, SNOW,
         debris: { birds: ['#ff8f2a', '#ffe2b0', '#ff3b3b', '#3d9bff', '#1fd1c1'], snowman: ['#f4f7fc', '#e1e8f2', '#1d1d1d', '#ff8a2f', '#d8343c'], mechSnowman: ['#edf2f8', '#c8f6ff', '#9aa6b4', '#ff8a2f', '#d8343c'], nutcracker: ['#d83a3a', '#f2ede0', '#e3be6a', '#1a1a1e'],
             bear: ['#a8703f', '#ecd3a8', '#e3be6a', '#d8343c'], dragon: ['#bfe1f0', '#9fcbe2', '#6ee7ff', '#e6f6fc', '#8fe8ff'], rival: ['#24222e', '#8a63ff', '#2b2420', '#ff3030'], icebird: ['#a9d8f0', '#f4fbff', '#8fe8ff', '#b9a3ff', '#ffd36e'], gingerbread: ['#b8743c', '#fffaf2', '#e0473f', '#4cb86a'],
-            yuleCat: ['#34303f', '#454054', '#ffd23f', '#c8323a', '#f0c44c'], mechSoldiers: ['#b8262e', '#f2ede0', '#cfd6e0', '#e3be6a', '#ff3b3b'],
+            yuleCat: ['#34303f', '#454054', '#ffd23f', '#c8323a', '#f0c44c'], rageCat: ['#34303f', '#454054', '#ffd23f', '#c8323a', '#f0c44c'], mechSoldiers: ['#b8262e', '#f2ede0', '#cfd6e0', '#e3be6a', '#ff3b3b'],
             mechBirds: ['#ff8f2a', '#ff3b3b', '#9aa5b4', '#7ff6ff', '#c9d2dd'], krampus: ['#3a2a24', '#a02a2a', '#d9a93e', '#808894', '#dccaa4'] },
     };
 })();

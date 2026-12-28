@@ -96,7 +96,7 @@ function danger(run, x, y, from, until, margin, early = 0) {
     // The lunge may steer after this spot a little until it commits. The Yule Cat's
     // pounce stops short and grabs at where the sleigh was, for a moment.
     const boss = run.boss;
-    if (boss && boss.kind === 'yuleCat' && (boss.charge === 'warn' || boss.charge === 'rush' || boss.charge === 'grab')) {
+    if (boss && boss.kind === 'rageCat' && (boss.charge === 'warn' || boss.charge === 'rush' || boss.charge === 'grab')) {
         const wait = boss.charge === 'warn' ? Math.max(0, boss.chargeAt - boss.time) : 0;
         const enter = boss.charge === 'grab' ? 0 : wait + (boss.dist - T.GRAB_DIST) / T.POUNCE_SPEED, leave = boss.charge === 'grab' ? boss.grabEnd - boss.time : enter + T.GRAB_TIME;
         if (enter <= until && leave >= from && Math.abs(boss.target.x - x) < T.GRAB_HALF[0] + W + m + 0.5 && Math.abs(boss.target.y - y) < T.GRAB_HALF[1] + H + m + 0.5) return true;
@@ -288,7 +288,7 @@ function slab(run) {
 const NIGHT2 = S.nights[2].route, onNight2 = name => NIGHT2.find(f => f.name === name);
 const onRoute = (name, kind, bar) => [name, onNight2(kind).stage, bar || 1, { night: 2, name: kind }];
 const DRAGON = { night: 1, name: 'dragon' };
-const FIGHTS = [['snowman', 0, 1], ['nutcracker', 1, 1], ['bear', 2, 1], ['rival', 3, 1], ['mech snowman', 4, 1], ['dragon 1', 4, 1, DRAGON], ['dragon 2', 4, 2, DRAGON], onRoute('phoenix 1', 'icebird'), onRoute('phoenix 2', 'icebird', 2), onRoute('gingerbread', 'gingerbread'), onRoute('bird squad', 'birds'), onRoute('krampus', 'krampus'), onRoute('mech soldiers', 'mechSoldiers'), onRoute('mech birds', 'mechBirds')];
+const FIGHTS = [['snowman', 0, 1], ['nutcracker', 1, 1], ['bear', 2, 1], ['rival', 3, 1], ['mech snowman', 4, 1], ['dragon 1', 4, 1, DRAGON], ['dragon 2', 4, 2, DRAGON], onRoute('phoenix 1', 'icebird'), onRoute('phoenix 2', 'icebird', 2), onRoute('gingerbread', 'gingerbread'), onRoute('bird squad', 'birds'), onRoute('yule cat', 'yuleCat'), onRoute('mech soldiers', 'mechSoldiers'), onRoute('mech birds', 'mechBirds')];
 const fight = name => FIGHTS.findIndex(f => f[0] === name);
 // How hard each fight presses over both halves of it, hits per minute over thirty seeds
 // (fewer swing too much to tell close fights apart; --seeds=N for more while tuning,
@@ -311,7 +311,7 @@ function bossPressure(who) {
 // sleigh that never moves, parked at any of STILL_SPOTS, at least STILL_FLOOR times a
 // minute, so standing still is never the answer. `--night2` prints its whole route
 // against both.
-const STRONG = ['icebird', 'gingerbread', 'birds', 'krampus', 'mechSoldiers', 'mechBirds'], NIGHT2_MARK = 1.1, STILL_FLOOR = 10, STILL_SPOTS = [[0, 0.5], [-12, 0.25], [12, 0.75], [-6, 0.8], [8, 0.2]];
+const STRONG = ['icebird', 'gingerbread', 'birds', 'yuleCat', 'mechSoldiers', 'mechBirds'], NIGHT2_MARK = 1.1, STILL_FLOOR = 10, STILL_SPOTS = [[0, 0.5], [-12, 0.25], [12, 0.75], [-6, 0.8], [8, 0.2]];
 function parkedPressure(f, bar) {
     let hits = 0, time = 0;
     for (const seed of PRESSURE_SEEDS.slice(0, 10)) for (const [sx, sy] of STILL_SPOTS) {
@@ -1445,7 +1445,7 @@ function setUp(seed, minZ = 60) {
         layer.forEach(n => { if (n === T.PIN_SPOKES[1]) more++; });
         return b.time > 60;
     }, 'a minute of the phoenix reborn', 80);
-    assert(reborn.boss.bar === 2 && fallen / 60 > embers / 80 * 1.4 && more > 0 && T.PIN_SPOKES[1] > T.PIN_SPOKES[0], 'Reborn, its icicles fall thicker and its pinwheels have more spokes (' + (fallen / 60).toFixed(1) + ' against ' + (embers / 80).toFixed(1) + ' a second)');
+    assert(reborn.boss.bar === 2 && fallen / 60 > embers / 80 * 1.25 && more > 0 && T.PIN_SPOKES[1] > T.PIN_SPOKES[0], 'Reborn, its icicles fall thicker and its pinwheels have more spokes (' + (fallen / 60).toFixed(1) + ' against ' + (embers / 80).toFixed(1) + ' a second)');
     // Reborn only, its comets: marked spots spread over the band, struck COMET_WARN later.
     const struck = comets.filter(c => c.landed.length);
     assert(!seenComet && struck.length >= 3 && struck.every(c => c.spots.length === T.COMETS && c.spots.every((s, i) => s.x >= -C.X_MAX && s.x <= C.X_MAX && c.spots.every((p, j) => i === j || Math.hypot(p.x - s.x, p.y - s.y) >= T.COMET_APART - 1e-9))
@@ -1454,18 +1454,18 @@ function setUp(seed, minZ = 60) {
     const bot = expert(12);
     stepUntil(run, () => bot(run), () => { run.hp = C.HP; return run.cleared; }, 'the phoenix falling, and dawn', 200);
 }
-// The nights: the first three fly the five districts, the second in a blizzard and the
-// third under the aurora, each district thicker with flying things the later the night,
+// The nights: the first three fly the five districts, the second under the aurora and the
+// third in a blizzard, each district thicker with flying things the later the night,
 // and end with a great boss in its own arena; the last is fights only, all in its arena.
 // Bosses still being built stand in under their own names, and only a preview meets them.
 {
     assert.deepEqual([1, 2, 3, 4].map(n => S.nights[n].route.length), [6, 6, 6, 5], 'Six fights a night, five on the last');
-    assert.deepEqual([1, 2, 3, 4].map(n => S.nights[n].mood), ['clear', 'blizzard', 'aurora', 'aurora'], 'A clear night, a blizzard, the aurora, and the aurora again at the end');
+    assert.deepEqual([1, 2, 3, 4].map(n => S.nights[n].mood), ['clear', 'aurora', 'blizzard', 'aurora'], 'A clear night, the aurora, a blizzard, and the aurora again at the end');
     assert([1, 2, 3].every(n => S.nights[n].route.map(f => f.stage).join() === '0,1,2,3,4,4' && !S.nights[n].final) && S.nights[4].final,
         'One boss after each district and a great boss after the last; the last night has no districts');
     assert.deepEqual([1, 2, 3].map(n => S.nights[n].route[5].arena), ['lake', 'canyon', 'palace'], 'The great bosses: the dragon on its frozen lake, the phoenix in its canyon, the ice queen in her palace');
     assert(S.nights[4].route.every(f => f.arena === 'northpole') && S.nights[4].route.map(f => f.name).join() === 'santa2,dragonPlus,icebirdPlus,iceQueenPlus,crazySanta', 'The last night: Santa 2, the three great bosses made stronger, then Crazy Santa 2, all at the North Pole');
-    assert.deepEqual([1, 2, 3].map(n => S.nights[n].route.filter(f => f.over).map(f => f.name)), [['rival'], ['birds'], ['flyingGinger', 'yuleCat', 'mechSleigh']], 'Those that fight over their district');
+    assert.deepEqual([1, 2, 3].map(n => S.nights[n].route.filter(f => f.over).map(f => f.name)), [['rival'], ['birds', 'yuleCat'], ['rageCat', 'mechSleigh']], 'Those that fight over their district');
     assert(C.FLIGHT[1] > 1 && C.FLIGHT[2] < 1 && C.FLIGHT[3] < C.FLIGHT[2] && C.AIMED[3] > C.AIMED[2], 'Later nights’ districts are thicker with flying things, more of them aimed');
     assert([1, 2].every(n => S.routeOf(n).length === 6 && S.routeOf(n, true).every(f => !f.wip)), 'The first two nights are all built');
     assert(S.routeOf(3).every(f => !f.wip) && S.routeOf(3, true).some(f => f.wip) && S.routeOf(3, true).length === 6, 'Only a preview meets the bosses still being built');
@@ -1569,23 +1569,25 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
     assert(log.some(e => e.type === 'heartLost') && !log.some(e => e.type === 'heart') && run.hp <= hp, 'Thrown at too early, it flies away with nothing given back');
     stepUntil(run, () => ({ aim: { x: 0, y: 14 } }), () => !!run.boss, 'the next fight after a lost heart', 20);
 }
-// The bird squad (first on the second night, over the countryside, its own birds still
-// about): its murmurations are clouds of CLOUD_BIRDS little birds, each fluttering about
-// its place in an ellipse CLOUD_RX by CLOUD_RY, the whole cloud drifting across at
-// CLOUD_DRIFT and arriving inside the band (two from opposite sides once hurt); its V
+// The bird squad (first on the second night, over the countryside, none of its own birds
+// about): its murmurations are small clouds of CLOUD_BIRDS little birds, each fluttering
+// about its place in an ellipse CLOUD_RX by CLOUD_RY, the whole cloud drifting across at
+// CLOUD_DRIFT and arriving inside the band, one after another from opposite sides; its V
 // formations of V_BIRDS have their point at where the sleigh was as each left and their
-// arms spreading back from it V_SPACING apart, the point first, any of the four ways. An
-// expert beats it.
+// arms spreading back from it V_SPACING apart, the point first, any of the four ways; its
+// mobs are birds after the sleigh, steering until they commit. An expert beats it.
 {
     const run = S.create(5, 2);
     S.jumpToFight(run, run.route.findIndex(f => f.name === 'birds'));
     run.keepSafe = true;
-    const clouds = new Map(), vees = new Map();
+    const clouds = new Map(), vees = new Map(), mobs = [];
+    let mobSteers = false;
     stepUntil(run, () => ({ aim: { x: Math.sin(run.time * 0.9) * 12, y: S.band(run)[0] + 11 + Math.cos(run.time * 0.7) * 6 } }), () => {
         const b = run.boss;
         if (!b) return false;
         const hurt = b.hp <= b.max / 2;
         for (const h of run.hazards) {
+            if (h.mob && h.vx) mobSteers = true;
             if (h.seen) continue;
             h.seen = true;
             const t = (h.z - run.z) / (run.speed - h.vz);
@@ -1593,7 +1595,8 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
                 const c = clouds.get(h.cloud) || { birds: [], hurt, band: S.band(run), at: b.time };
                 c.birds.push({ x: h.cx + h.drift[0] * t, y: h.cy + h.drift[1] * t, drift: h.drift, heading: h.heading, sway: h.wx });
                 clouds.set(h.cloud, c);
-            } else if (h.kind === 'squadbird') { const v = vees.get(h.vee) || { birds: [], at: [Math.max(-C.X_MAX, Math.min(C.X_MAX, run.x)), Math.max(S.band(run)[0], Math.min(S.band(run)[1], run.y))] }; v.birds.push(h); vees.set(h.vee, v); }
+            } else if (h.mob) mobs.push(h);
+            else if (h.kind === 'squadbird') { const v = vees.get(h.vee) || { birds: [], at: [Math.max(-C.X_MAX, Math.min(C.X_MAX, run.x)), Math.max(S.band(run)[0], Math.min(S.band(run)[1], run.y))] }; v.birds.push(h); vees.set(h.vee, v); }
         }
         b.hp = Math.min(b.hp, b.max * (b.time >= 45 ? 0.4 : 0.8));
         return b.time > 90;
@@ -1604,8 +1607,9 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
         const [ex, ey] = c.birds[0].heading, d = c.birds[0].drift;
         return c.birds.length === T.CLOUD_BIRDS && near(Math.hypot(d[0], d[1]), T.CLOUD_DRIFT) && Math.abs(ex) <= C.X_MAX - T.CLOUD_RX + 1e-9 && ey >= c.band[0] + T.CLOUD_RY - 1e-9 && ey <= c.band[1] - T.CLOUD_RY + 1e-9
             && c.birds.every(p => p.drift[0] === d[0] && p.drift[1] === d[1] && p.sway === T.CLOUD_SWAY && ((p.x - ex) / T.CLOUD_RX) ** 2 + ((p.y - ey) / T.CLOUD_RY) ** 2 <= 1.1);
-    }) && cs.some((c, i) => c.hurt && cs[i + 1] && cs[i + 1].hurt && cs[i + 1].at - c.at < T.CLOUD_AGAIN + 0.1 && Math.sign(c.birds[0].drift[0]) !== Math.sign(cs[i + 1].birds[0].drift[0])),
-    'Its murmurations drift across as one, each bird in its place about the middle, arriving inside the band; hurt, two come from opposite sides (' + cs.length + ' clouds)');
+    }) && cs.some((c, i) => cs[i + 1] && cs[i + 1].at - c.at < T.CLOUD_AGAIN + 0.1 && Math.sign(c.birds[0].drift[0]) !== Math.sign(cs[i + 1].birds[0].drift[0])),
+    'Its murmurations drift across as one, each bird in its place about the middle, arriving inside the band, one after another from opposite sides (' + cs.length + ' clouds)');
+    assert(mobs.length >= 2 * T.SQUAD_COUNT.mob[0] && mobSteers && mobs.every(h => h.homing && h.aimed && h.commit === T.MOB_COMMIT), 'Its mobs of birds steer after the sleigh (' + mobs.length + ' birds)');
     const vs = [...vees.values()];
     assert(vs.length >= 6 && vs.every(v => {
         const apex = v.birds.find(h => h.rank === 0);
@@ -1646,7 +1650,7 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
         return b.time > 90;
     }, 'ninety seconds of the mech soldier squad', 110);
     assert(run.boss.kind === 'mechSoldiers' && !run.route[run.fight].over && flying > T.MS_FLY - 2, 'The mech soldier squad fights on open ground, flying well up in the band');
-    assert(nutsIn.length >= 10 && nutsIn.every(t => ranksIn.every(r => Math.abs(r - t) > T.NUT_CLEAR - 0.1)), 'No walnut gets here as a rank does');
+    assert(nutsIn.length >= 10 && nutsIn.every(t => ranksIn.every(r => t > r ? t - r > T.NUT_AFTER - 0.1 : r - t > T.NUT_CLEAR - 0.1)), 'No walnut gets here as a rank does, nor just after one (out from behind it)');
     const rs = [...ranks.values()], stout = 2 * T.FAT_HALF;
     // The runs of low soldiers, before the pistons move or after, and the way over each.
     const runsOf = (r, which) => {
@@ -1659,7 +1663,7 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
         const m = r.men, before = runsOf(r, 'from'), after = runsOf(r, 'to'), most = T.HOLE_MAX[r.hurt ? 1 : 0] * stout, mid = w => (w.way[0] + w.way[1]) / 2;
         m.forEach(h => sizes.add(h.hx));
         const ok = runs => runs.length >= T.HOLES[0] && runs.length <= T.HOLES[1] && runs.every((w, k) => w.way[1] - w.way[0] >= stout - 1e-9 && w.way[1] - w.way[0] <= most + 1e-9
-            && w.way[0] >= -C.X_MAX && w.way[1] <= C.X_MAX && (!k || w.i > runs[k - 1].j + 1));
+            && w.way[0] >= -C.X_MAX + T.HOLE_EDGE - 1e-9 && w.way[1] <= C.X_MAX - T.HOLE_EDGE + 1e-9 && (!k || w.i > runs[k - 1].j + 1));
         return m.every((h, i) => (h.hx === T.FAT_HALF || h.hx === T.THIN_HALF) && (!i || near(h.x - m[i - 1].x, h.hx + m[i - 1].hx + T.RANK_SLIT))) && m[0].x < -C.X_MAX && m[m.length - 1].x > C.X_MAX
             && ok(before) && ok(after) && after.some(a => before.some(w => { const d = Math.abs(mid(a) - mid(w)); return d >= T.HOLE_MOVE[0] - 1e-9 && d <= T.HOLE_MOVE[1] + 1e-9; }))
             && m.every(h => (h.rise.to < r.band[1] ? h.rise.to >= r.band[0] + T.DIP_TOP[0] - 1e-9 && h.rise.to <= r.band[0] + T.DIP_TOP[1] + 1e-9 : h.rise.to > r.band[1]));
@@ -1682,7 +1686,7 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
     S.jumpToFight(run, run.route.findIndex(f => f.name === 'mechBirds'));
     run.keepSafe = true;
     const waves = new Map(), rockets = [], flights = new Set();
-    let straight = true;
+    let straight = true, loose = false;
     stepUntil(run, () => ({ aim: { x: Math.sin(run.time * 0.9) * 12, y: S.band(run)[0] + 11 + Math.cos(run.time * 0.7) * 6 } }), () => {
         const b = run.boss;
         if (!b) return false;
@@ -1693,7 +1697,7 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
                 const w = waves.get(h.wave) || { parts: [], hurt, band: S.band(run), t: (h.z - run.z) / (run.speed - h.vz) };
                 w.parts.push(Object.assign({}, h)); waves.set(h.wave, w);
             }
-            if (h.kind === 'squadbird' && !h.seen) { h.seen = true; flights.add((h.cloud ? 'cloud ' : 'vee ') + h.bird); }
+            if (h.kind === 'squadbird' && !h.seen) { h.seen = true; flights.add((h.cloud ? 'cloud ' : 'vee ') + h.bird); if (h.cloud && (h.wx || !h.lattice)) loose = true; }
             if (h.kind === 'rocket') {
                 if (!h.seen) { h.seen = true; rockets.push(h); }
                 if (h.z - run.z <= h.commit) { if (!h.line) h.line = [h.vx, h.vy]; else if (h.line[0] !== h.vx || h.line[1] !== h.vy) straight = false; }
@@ -1704,8 +1708,8 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
     }, 'ninety seconds of the mech bird squad', 110);
     assert(run.boss.kind === 'mechBirds' && !run.route[run.fight].over, 'The mech bird squad fights on open ground');
     const ws = [...waves.values()];
-    assert(['cloud mechstarling', 'vee mechowl', 'vee mechsparrow', 'vee mechgoose'].every(k => flights.has(k)) && [...flights].every(k => k.includes(' mech')),
-        'Like the bird squad, it sends murmurations and V formations, in tin (' + [...flights].join(', ') + ')');
+    assert(['cloud mechstarling', 'vee mechowl', 'vee mechsparrow', 'vee mechgoose'].every(k => flights.has(k)) && [...flights].every(k => k.includes(' mech')) && !loose,
+        'Like the bird squad, it sends murmurations (a rigid lattice of tin birds) and V formations, in tin (' + [...flights].join(', ') + ')');
     assert(ws.length >= 3 && ws.some(w => w.hurt) && ws.every(w => {
         const h = (w.band[1] - w.band[0]) / T.LANES, lanes = [...Array(T.LANES).keys()].map(k => w.parts.filter(p => p.lane === k).sort((p, q) => p.x - q.x));
         return lanes.every((l, k) => {
@@ -1720,14 +1724,14 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
     const bot = expert(5);
     stepUntil(run, () => bot(run), () => { run.hp = C.HP; return !run.boss || run.boss.kind !== 'mechBirds'; }, 'the mech bird squad falling', 150);
 }
-// Krampus (third on the second night, on open ground with the town at a distance): his
+// Krampus (second on the third night, on open ground with the forest village at a distance): his
 // chains hang from above the band, long enough to sweep all of it, swinging CHAIN_AMP
 // either way of straight down (two at once once hurt, swinging opposite ways); his
 // cowbells fly at where the sleigh was as each left, or a little along its way; his birch switch lashes RODS rods
 // fanned evenly over a quarter turn from a corner just outside the band, right across
 // it, never the same corner twice running. An expert beats him.
 {
-    const run = S.create(6, 2);
+    const run = S.create(6, 3);
     S.jumpToFight(run, run.route.findIndex(f => f.name === 'krampus'));
     run.keepSafe = true;
     const chains = [], bells = [], lashes = new Map();
@@ -1746,7 +1750,7 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
         b.hp = Math.min(b.hp, b.max * (b.time >= 45 ? 0.4 : 0.8));
         return b.time > 90;
     }, 'ninety seconds of Krampus', 110);
-    assert(run.boss.kind === 'krampus' && !run.route[run.fight].over && S.stages[run.stage].id === 'town', 'Krampus fights on open ground, after the town');
+    assert(run.boss.kind === 'krampus' && !run.route[run.fight].over && S.stages[run.stage].id === 'forest', 'Krampus fights on open ground, after the forest village');
     assert(chains.length >= 4 && !swingOut && chains.every(({ h, band }) => h.swing.py > band[1] && h.swing.py - 2 * h.len < band[0] && Math.abs(h.swing.mid + Math.PI / 2) < 1e-9 && h.swing.amp === T.CHAIN_AMP)
         && chains.filter(c => c.hurt).some((c, i, all) => all.some(o => o !== c && o.at === c.at && near(Math.abs(o.h.swing.ph - c.h.swing.ph), Math.PI))),
         'His chains hang from above the band, sweeping all of it, swinging either way of straight down; two at once, opposite ways, once hurt (' + chains.length + ')');
@@ -1761,17 +1765,17 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
     const bot = expert(6);
     stepUntil(run, () => bot(run), () => { run.hp = C.HP; return !run.boss || run.boss.kind !== 'krampus'; }, 'Krampus falling', 150);
 }
-// The Yule Cat (third on the third night, over the town): it bounds along the rooftops;
+// The raging Yule Cat (third on the third night, over the town): it bounds along the rooftops;
 // its pounce stops GRAB_DIST short and grabs right at where the sleigh was as it
 // crouched, never reaching past it, then backs off home; it pounces less often than it
 // does anything else; its yarn balls never leave the band, bouncing up off its floor
 // straight up and down; a pine it pushes over turns about its foot, outside the band,
-// and is down before it gets here; a swipe is CLAW_LINES parallel scratches CLAW_GAP
-// apart, the middle one near the sleigh, two swipes at different slants (three once
+// and is down before it gets here; a swipe is its lines parallel scratches its gap
+// apart (CATS), the middle one near the sleigh, two swipes at different slants (three once
 // hurt). An expert beats it.
 {
-    const run = S.create(5, 3);
-    S.jumpToFight(run, run.route.findIndex(f => f.name === 'yuleCat'));
+    const run = S.create(5, 3), claws = T.CATS.rageCat.claw;
+    S.jumpToFight(run, run.route.findIndex(f => f.name === 'rageCat'));
     run.keepSafe = true;
     const pounces = [], swipes = new Map(), trees = [], picks = {};
     let yarnOut = false, bounced = false, roofs = 0, pounce = null, closest = Infinity, homeAgain = 0;
@@ -1795,8 +1799,8 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
             }
         }
         return b.time > 90;
-    }, 'ninety seconds of the Yule Cat', 110);
-    assert(run.boss.kind === 'yuleCat' && run.route[run.fight].over && S.stages[run.stage].id === 'town', 'The Yule Cat fights over the town');
+    }, 'ninety seconds of the raging Yule Cat', 110);
+    assert(run.boss.kind === 'rageCat' && run.route[run.fight].over && S.stages[run.stage].id === 'town', 'The raging Yule Cat fights over the town');
     assert(roofs > 3, 'It bounds along the rooftops (up to ' + roofs.toFixed(1) + ')');
     assert(pounces.length >= 2 && pounces.every(p => p.off < 0.5 && near(p.grab.dist, T.GRAB_DIST) && Math.abs(p.grab.x - p.at.x) < 1e-6 && Math.abs(p.grab.y - p.at.y) < 1e-6)
         && closest >= T.GRAB_DIST - 1e-9 && homeAgain >= pounces.length - 1, 'Its pounce grabs at where the sleigh was as it crouched, from just in front, then it backs off home (' + pounces.length + ')');
@@ -1807,17 +1811,51 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
     const ss = [...swipes.values()];
     assert(ss.length >= 4 && ss.every(s => {
         const a = s.lines[0], offs = s.lines.map(l => (l.y - s.at[1]) * a.ax - (l.x - s.at[0]) * a.ay).sort((p, q) => p - q), mid = (offs[0] + offs[offs.length - 1]) / 2;
-        return s.lines.length === T.CLAW_LINES && s.lines.every(l => l.ax === a.ax && l.ay === a.ay) && offs.every((o, i) => !i || near(o - offs[i - 1], T.CLAW_GAP)) && Math.abs(mid) <= T.CLAW_NEAR + 1e-9;
+        return s.lines.length === claws.lines && s.lines.every(l => l.ax === a.ax && l.ay === a.ay) && offs.every((o, i) => !i || near(o - offs[i - 1], claws.gap)) && Math.abs(mid) <= T.CLAW_NEAR + 1e-9;
     }), 'A swipe is parallel scratches evenly apart, the middle one near the sleigh (' + ss.length + ')');
     const bot = expert(5);
+    stepUntil(run, () => bot(run), () => { run.hp = C.HP; return !run.boss || run.boss.kind !== 'rageCat'; }, 'the raging Yule Cat falling', 150);
+}
+// The playful Yule Cat (second on the second night, over the forest village): it never
+// pounces; mostly yarn, bouncing straight up and down, and webs of yarn, strands at well
+// different slants each pulled across near the sleigh; its swipes are fewer, wider-set
+// claws. An expert beats it.
+{
+    const run = S.create(7, 2), c = T.CATS.yuleCat, webs = new Map(), swipes = new Map(), picks = {};
+    S.jumpToFight(run, run.route.findIndex(f => f.name === 'yuleCat'));
+    run.keepSafe = true;
+    let charged = false, bounced = false, sideways = false;
+    stepUntil(run, () => ({ aim: { x: Math.sin(run.time * 0.9) * 12, y: S.band(run)[0] + 11 + Math.cos(run.time * 0.7) * 6 } }), () => {
+        const b = run.boss;
+        if (!b) return false;
+        b.hp = Math.min(b.hp, b.max * (b.time >= 45 ? 0.4 : 0.8));
+        if (b.charge) charged = true;
+        if (b.last && b.last !== picks.was) { picks[b.last] = (picks[b.last] || 0) + 1; picks.was = b.last; }
+        const at = [Math.max(-C.X_MAX, Math.min(C.X_MAX, run.x)), Math.max(S.band(run)[0], Math.min(S.band(run)[1], run.y))];
+        for (const h of run.hazards) {
+            if (h.kind === 'yarn') { if (h.vx) sideways = true; if (h.lastVy < 0 && h.vy > 0) bounced = true; h.lastVy = h.vy; }
+            if (h.seen) continue;
+            if (h.kind === 'strand') { h.seen = true; const k = Math.round(b.time * 10), w = webs.get(k) || { strands: [], at, hurt: b.hp <= b.max / 2 }; w.strands.push(Object.assign({}, h)); webs.set(k, w); }
+            if (h.kind === 'claw') { h.seen = true; const k = Math.atan2(h.ay, h.ax).toFixed(6) + ':' + Math.round(b.time * 10); swipes.set(k, (swipes.get(k) || []).concat(h)); }
+        }
+        return b.time > 90;
+    }, 'ninety seconds of the Yule Cat', 110);
+    assert(run.boss.kind === 'yuleCat' && run.route[run.fight].over && S.stages[run.stage].id === 'forest', 'The Yule Cat fights over the forest village');
+    assert(!charged && !picks.pounce && (picks.yarn || 0) >= (picks.claw || 0) && bounced && !sideways, 'Playful, it never pounces; its yarn bounces straight up and down, and comes most (' + JSON.stringify(picks) + ')');
+    const ws = [...webs.values()];
+    assert(ws.length >= 3 && ws.every(w => w.strands.length === c.webs[w.hurt ? 1 : 0] && w.strands.every((s, i) => Math.abs(s.x * s.ay - s.y * s.ax - (w.at[0] * s.ay - w.at[1] * s.ax)) <= Math.SQRT2 * T.WEB_NEAR + 1e-6
+        && w.strands.every((o, j) => i === j || Math.abs(o.ax * s.ay - o.ay * s.ax) >= 0.45))), 'Its webs of yarn: strands at well different slants, each near the sleigh (' + ws.length + ')');
+    assert([...swipes.values()].length >= 2 && [...swipes.values()].every(l => l.length === c.claw.lines), 'Its swipes are ' + c.claw.lines + ' claws');
+    const bot = expert(7);
     stepUntil(run, () => bot(run), () => { run.hp = C.HP; return !run.boss || run.boss.kind !== 'yuleCat'; }, 'the Yule Cat falling', 150);
 }
-// The gingerbread man (second on the second night, high over the forest village): his
-// little men sway about their lines as they come; his gumdrops, in pairs, burst early,
-// in plain sight (more than a second out), into a ring of candies too close together to
-// slip between, whose line passes right through where the sleigh was when it reaches
-// it, with clear room inside and out; his canes fly in straight to spin about where the
-// sleigh was, either way, their line turning steadily.
+// The gingerbread man (third on the second night, over open snow): his three sweets come
+// each on its own clock, so they cross one another; his little men sway about their lines
+// as they come; his gumdrops, several at once, burst early, in plain sight (more than a
+// second out), into rings of candies too close together to slip between, the first's
+// line right through where the sleigh was when it reaches it, the others' through spots
+// near it; his canes, two or three at once, fly in straight to spin, either way, about
+// spots around where the sleigh was rather than at it.
 {
     const run = S.create(8, 2);
     S.jumpToFight(run, run.route.findIndex(f => f.name === 'gingerbread'));
@@ -1834,9 +1872,9 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
                 if (h.seen) { if (h.seen.vx !== h.vx || h.seen.vy !== h.vy) bent = true; continue; }
                 const t = (h.z - run.z) / (run.speed - h.vz);
                 h.seen = { vx: h.vx, vy: h.vy };
-                canes.push({ h, land: [h.x + h.vx * t, h.y + h.vy * t], at: [Math.max(-C.X_MAX, Math.min(C.X_MAX, run.x)), Math.max(S.band(run)[0], Math.min(S.band(run)[1], run.y))], turn0: h.turn, t });
+                canes.push({ h, land: [h.x + h.vx * t, h.y + h.vy * t], turn0: h.turn, t, seen: b.time });
             }
-            if (h.kind === 'gumdrop' && !h.seen) { h.seen = true; const t = (h.z - run.z) / (run.speed - h.vz); rings.push({ h, mid: [h.x + h.vx * t, h.y + h.vy * t] }); }
+            if (h.kind === 'gumdrop' && !h.seen) { h.seen = true; const t = (h.z - run.z) / (run.speed - h.vz); rings.push({ h, mid: [h.x + h.vx * t, h.y + h.vy * t], seen: b.time }); }
         }
         return b.time > 90;
     }, 'ninety seconds of the gingerbread man', 110);
@@ -1844,14 +1882,23 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
     assert(swayed.length >= 16 && swayed.every(s => Math.max(...s.xs.map(x => Math.abs(x - s.cx))) <= T.MINI_SWAY[0] + T.MINI_JITTER[0] + 1e-6)
         && swayed.filter(s => Math.max(...s.xs) - Math.min(...s.xs) > T.MINI_SWAY[0]).length >= swayed.length * 0.9
         && new Set(swayed.map(s => Math.round(s.cx))).size >= 10, 'His little men flit about their lines, spread wide');
-    // Canes: straight in, to spin about where the sleigh was.
-    assert(canes.length >= 3 && !bent && canes.every(c => Math.hypot(c.land[0] - c.at[0], c.land[1] - c.at[1]) < 0.5), 'His canes fly straight in to where the sleigh was');
+    // Canes: two or three at once, straight in, to spin about spots around where the sleigh
+    // was, apart from each other, not all at it.
+    const volleys = new Map();
+    canes.forEach(c => { const k = c.h.at.join(); volleys.set(k, (volleys.get(k) || []).concat(c)); });
+    const cv = [...volleys.values()];
+    assert(cv.length >= 4 && !bent && cv.every(v => v.length >= T.CANES[0] && v.length <= T.CANES[1] && v.every((c, i) => Math.hypot(c.land[0] - c.h.at[0], c.land[1] - c.h.at[1]) < T.CANE_SPREAD + 0.5
+        && v.every((o, j) => i === j || Math.hypot(o.land[0] - c.land[0], o.land[1] - c.land[1]) > T.CANE_APART - 0.5))) && canes.some(c => Math.hypot(c.land[0] - c.h.at[0], c.land[1] - c.h.at[1]) > 3),
+        'His canes come two or three at once, straight in, to spots around where the sleigh was (' + cv.length + ' volleys)');
     assert(canes.every(c => c.h.len === T.CANE_LEN && Math.abs(c.h.twirl) === T.CANE_SPIN) && canes.some(c => c.h.twirl > 0) && canes.some(c => c.h.twirl < 0), 'Each spins about its middle, either way');
-    // Gumdrops come in pairs, flung at once at the same spot, their rings from different sides.
-    const pairs = new Map();
-    rings.forEach(r => { const k = r.h.at.join(); pairs.set(k, (pairs.get(k) || []).concat(r)); });
-    assert([...pairs.values()].every(p => p.length === 2 && Math.abs(Math.atan2(p[0].mid[1] - p[0].h.at[1], p[0].mid[0] - p[0].h.at[0]) - Math.atan2(p[1].mid[1] - p[1].h.at[1], p[1].mid[0] - p[1].h.at[0])) > 1),
-        'His gumdrops come in pairs, their rings through the same spot from different sides');
+    // Gumdrops: several at once, the first's ring through where the sleigh was, the others near.
+    const throws = [];
+    rings.forEach(r => { if (r.h.first) throws.push([r]); else if (throws.length) throws[throws.length - 1].push(r); });
+    assert(throws.length >= 4 && throws.every(v => v.length >= T.GUMDROPS[0] && v.length <= T.GUMDROPS[1] && v.slice(1).every(r => Math.hypot(r.h.at[0] - v[0].h.at[0], r.h.at[1] - v[0].h.at[1]) <= Math.SQRT2 * T.GUMDROP_SCATTER + 1e-6)),
+        'His gumdrops come several at once, the first through where the sleigh was, the rest near it (' + throws.length + ' volleys)');
+    // His sweets cross one another rather than taking turns.
+    const starts = [...cv.map(v => ['canes', v[0].seen]), ...throws.map(v => ['gumdrops', v[0].seen])].sort((p, q) => p[1] - q[1]);
+    assert(starts.filter((s, i) => i && s[0] !== starts[i - 1][0] && s[1] - starts[i - 1][1] < 1.2).length >= 3, 'His sweets come on their own clocks, crossing one another');
     // Gumdrops: an early burst, a tight ring through where the sleigh was.
     const after = T.GUMDROP_POP / T.GUMDROP_CLOSING, out = T.GUMDROP_SPREAD * after, spacing = 2 * Math.PI * out / T.GUMDROP_CANDIES;
     assert(rings.length >= 4 && after > 1.1, 'His gumdrops burst early, in plain sight (' + after.toFixed(2) + ' s out)');
@@ -1911,4 +1958,4 @@ if (process.argv.includes('--table')) {
 }
 assert(cleared >= 4, 'An expert clears the night on most seeds (' + cleared + '/6)');
 assert(casualDied >= 3, 'A casual player falls before dawn at least half the time (' + casualDied + '/6 died)');
-console.log('PASS: sleigh stages and bosses in order, each district flown till its presents bar fills (by grade), a heart after each district and boss, straight-line hazards, steering, the band rising with the rooftops, no safe height, always a way out, rings now and then from afar and from anywhere, misses reload longer, smoke, health and death, block walls, weak points, the beam, beaten bosses take their attacks down, four nights (six fights a night and five on the last, each over its district, open ground with the district at a distance or its arena, reached through a whiteout; stand-ins only on a preview; whole nights flown through), the dragon on its frozen lake, the second night’s bird squad (drifting murmurations, V formations), gingerbread man (little men, gumdrops in pairs and canes), Krampus (swinging chains, cowbells, birch lashes), mech soldier squad (ranks on pistons, the way over them moving; popgun volleys at their laser sights), mech bird squad (sliding lanes of tin birds, homing rockets, tin murmurations and V formations) and Frost Phoenix (two bars, nothing aimed: frost-fire pinwheels turning, crystal curtains with an opening sweeping along a curve, big feather sweeps right across, icicles falling evenly, reborn quicker, with comets) up to its standard, the third night’s Yule Cat (on the rooftops: pounces that grab from just in front, yarn bouncing straight up and down, pines pushed over, claw swipes), only the night’s first heart forgives a miss, every boss beatable, the dragon hardest, expert survives, casual falls at least half the time, holding the button does not pay.');
+console.log('PASS: sleigh stages and bosses in order, each district flown till its presents bar fills (by grade), a heart after each district and boss, straight-line hazards, steering, the band rising with the rooftops, no safe height, always a way out, rings now and then from afar and from anywhere, misses reload longer, smoke, health and death, block walls, weak points, the beam, beaten bosses take their attacks down, four nights (six fights a night and five on the last, each over its district, open ground with the district at a distance or its arena, reached through a whiteout; stand-ins only on a preview; whole nights flown through), the dragon on its frozen lake, the second night’s bird squad (runs of small drifting murmurations, V formations, mobs after the sleigh), playful Yule Cat (over the forest village: yarn bouncing straight up and down, webs of yarn, never a pounce), gingerbread man (little men, gumdrops and canes each on its own clock, crossing), mech soldier squad (ranks on pistons, the way over them moving and in sight; popgun volleys at their laser sights, never from behind a rank just passed), mech bird squad (sliding lanes of tin birds, homing rockets, lattices of tin birds and V formations) and Frost Phoenix (two bars, nothing aimed: frost-fire pinwheels turning, crystal curtains with an opening sweeping along a curve, big feather sweeps right across, icicles falling evenly, reborn quicker, with comets) up to its standard, the third night’s Krampus (swinging chains, cowbells, birch lashes) and raging Yule Cat (on the rooftops: pounces that grab from just in front, yarn bouncing straight up and down, pines pushed over, claw swipes), only the night’s first heart forgives a miss, every boss beatable, the dragon hardest, expert survives, casual falls at least half the time, holding the button does not pay.');

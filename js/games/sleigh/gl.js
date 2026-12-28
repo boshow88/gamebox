@@ -125,11 +125,12 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             eye: upload(M.weakPoint('#ff2a2a', 1)), blocks: M.blocks().map(upload), aimedBlock: upload(M.aimedBlock()), ironball: upload(M.ironball()),
             catTail: upload(M.yuleCatTail()), catPaw: upload(M.catPaw()), catLeg: upload(M.catLeg()),
             yarns: M.yarnBalls().map(upload), yarnDots: M.yarnDots().map(upload), pine: upload(M.giantPine(2 * B.constants.TREE_LEN, B.constants.TREE_W)), claw: upload(M.slash('#fff4f8')), clawGlow: upload(M.slash('#ff8fbf')), spoke: upload(new Mesh().box(-1, -1, -0.04, 1, 1, 0.04, '#7fe6ff', 1)), spokeCore: upload(new Mesh().box(-1, -1, -0.05, 1, 1, 0.05, '#f4fdff', 1)),
-            spokeHaze: upload(new Mesh().box(-1, -1, -0.02, 1, 1, 0.02, '#a98bff', 1)), streak: upload(M.streak()),
+            spokeHaze: upload(new Mesh().box(-1, -1, -0.02, 1, 1, 0.02, '#a98bff', 1)), streak: upload(M.streak()), frostStreak: upload(M.streak('#b98bff', '#f0e6ff')),
+            frostGlow: upload(new Mesh().sphere(0, 0, 0, 1, '#b9a3ff', 1, null, null, 10, 7)),
             piston: upload(M.piston()), hatch: upload(M.hatch()), walnut: upload(M.walnut()),
             planeRed: upload(M.toyPlane('#d83a3a')), planeBlue: upload(M.toyPlane('#3f6fd8')), propeller: upload(M.propeller()),
             rocketPack: upload(M.rocketPack()), rocket: upload(M.birdRocket()), cowbell: upload(M.cowbell()), birch: upload(M.birchRod(B.constants.ROD_LEN, B.constants.ROD_W)),
-            chainLinks: M.chainLinks().map(upload),
+            chainLinks: M.chainLinks().map(upload), laser: upload(new Mesh().box(-0.5, -0.5, 0, 0.5, 0.5, 1, '#ff3030', 1)), strands: M.strands().map(upload), catHat: upload(M.catHat()),
         };
         Object.keys(birds).forEach(k => { up[k] = { base: birds[k].base, body: upload(birds[k].body), wing: upload(birds[k].wing) }; });
         const tin = M.mechBirds();
@@ -260,6 +261,8 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             // The Yule Cat's claw marks (with a pink glow among the see-through things); its
             // yarn balls rolling the way they go; a pine it pushes over, about its foot.
             else if (h.kind === 'claw') draw(up.claw, model([h.x, h.y, h.z], 0, 0, Math.atan2(h.ay, h.ax), [h.len, h.w, 1]));
+            // A strand of the Yule Cat's yarn, pulled taut right across.
+            else if (h.kind === 'strand') draw(up.strands[h.tint || 0], model([h.x, h.y, h.z], 0, 0, Math.atan2(h.ay, h.ax), [h.len, h.w, 1]));
             else if (h.kind === 'yarn') draw(up.yarns[h.tint || 0], model([h.x, h.y, h.z], h.spin, time * 2.5, -Math.sign(h.vx) * time * 4, h.r));
             else if (h.kind === 'fallentree') draw(up.pine, model([h.fall.px, h.fall.py, h.z], 0, 0, h.turn - Math.PI / 2));
             // A spoke of the phoenix's frost-fire pinwheel is drawn among the see-through
@@ -288,6 +291,8 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             else if (b.charge === 'rush') { sy = 0.9; sz = 1.3; pitch = -0.25; }
             const s = [k * sx, k * sy, k * sz];
             draw(bosses.yuleCat, model([x, y, z], 0, pitch, lean + roll, s));
+            // The playful one wears a little Santa hat.
+            if (b.kind === 'yuleCat') draw(up.catHat, model([x, y, z], 0, pitch, lean + roll, s));
             const root = M.CAT_TAIL_ROOT;
             draw(up.catTail, model([x + root[0] * k * sx, y + root[1] * k * sy, z + root[2] * k * sz], Math.sin(time * 3.2) * 0.45, pitch, lean + roll, s));
             if (b.charge !== 'grab') return;
@@ -314,7 +319,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                 drawBird(p, time);
                 if (b.kind === 'mechBirds' && bird === 'goose') draw(up.rocketPack, model([p.x, p.y + r * 0.35, p.z + r * 0.4], 0, 0, 0, r * 0.6));
             });
-            else if (b.kind === 'yuleCat') drawCat(b, x, y, z, time, hit);
+            else if (b.kind === 'yuleCat' || b.kind === 'rageCat') drawCat(b, x, y, z, time, hit);
             else draw(bosses[b.kind], model([x, y, z], 0, 0, (b.kind === 'dragon' ? Math.sin(b.time * 0.45) * -0.12 : 0) + Math.sin(time * 70) * 0.04 * hit, b.kind === 'rival' ? B.constants.RIVAL_SCALE : b.kind === 'icebird' ? B.constants.BIRD_SCALE * swell : b.kind === 'mechSoldiers' ? B.constants.MS_SCALE : 1));
             if (b.kind === 'dragon') {
                 // Lunging, it folds its wings back; a slash flashes from one wing as it
@@ -484,6 +489,17 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                     draw(puff, model([c.x + Math.sin(u * 19 + k) * 0.25, c.top + 0.4 + u * rise, c.z + Math.cos(u * 13 + k) * 0.25], u * 3, u * 2, 0, 1.8 + Math.sin(u * 11 + k) * 0.25));
                 }
             });
+            // The mech soldiers taking aim: a red laser beam from the captain's popgun to each
+            // spot their walnuts will fly at, brightening as they are about to fire.
+            const nb = run.boss;
+            if (nb && nb.nuts) {
+                const gun = B.weakPos(nb, 1), hot = 1 - Math.max(0, Math.min(1, (nb.nuts.fire - nb.time) / B.constants.NUT_WARN));
+                nb.nuts.spots.forEach(s => {
+                    const d = [s.x - gun[0], s.y - gun[1], run.z + 3 - gun[2]], len = Math.hypot(d[0], d[1], d[2]);
+                    gl.uniform1f(uni.uAlpha, 0.25 + 0.45 * hot + 0.1 * Math.sin(time * 40));
+                    draw(up.laser, model(gun, Math.atan2(d[0], d[2]), Math.asin(-d[1] / len), 0, [0.12, 0.12, len]));
+                });
+            }
             // A wisp's fading trail, back along its path; a thrown snowball's warm halo,
             // so it never passes for falling snow; a twister, two funnels turning
             // opposite ways; a slash's cyan glow.
@@ -527,6 +543,25 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                         const a = Math.atan2(h.vy, h.vx), k = h.r / B.constants.CRYSTAL_R, len = (Math.min(3, Math.hypot(h.vx, h.vy) * 0.7) + 0.4) * k;
                         gl.uniform1f(uni.uAlpha, 0.45);
                         draw(up.streak, model([h.x, h.y, h.z + 0.3 * k], 0, 0, a, [len, h.r * 0.32, 1]));
+                    }
+                    // Reborn, its icicles wear a faint violet halo of frost-fire; a comet trails
+                    // a long violet tail behind its cyan one and three bright shards circle it.
+                    const reborn = run.boss && run.boss.kind === 'icebird' && run.boss.bar > 1;
+                    if (h.kind === 'crystal' && reborn) {
+                        gl.uniform1f(uni.uAlpha, 0.12);
+                        draw(up.frostGlow, model([h.x, h.y, h.z + 0.1], 0, 0, 0, h.r * 1.5));
+                    }
+                    if (h.kind === 'comet') {
+                        const a = Math.atan2(h.vy, h.vx);
+                        gl.uniform1f(uni.uAlpha, 0.3);
+                        draw(up.frostStreak, model([h.x, h.y, h.z + 0.6], 0, 0, a, [h.r * 4.5, h.r * 0.6, 1]));
+                        gl.uniform1f(uni.uAlpha, 0.16);
+                        draw(up.frostGlow, model([h.x, h.y, h.z + 0.2], 0, 0, 0, h.r * 1.7));
+                        gl.uniform1f(uni.uAlpha, 0.85);
+                        for (let i = 0; i < 3; i++) {
+                            const t = time * 4 + i * 2.1 + h.spin;
+                            draw(up.crystal, model([h.x + Math.cos(t) * h.r * 1.4, h.y + Math.sin(t) * h.r * 1.4, h.z], t, t * 0.7, 0, h.r * 0.35));
+                        }
                     }
                 } else if (h.kind === 'twister') {
                     const base = [h.x, h.y - h.hy, h.z];

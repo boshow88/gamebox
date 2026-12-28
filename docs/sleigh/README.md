@@ -290,14 +290,14 @@ boss; the last (`final`) has no districts, only its fights, each in its arena:
 | Night | Mood | Fights (`over`: in the district; else open ground) | Great boss and arena |
 |---|---|---|---|
 | 1 | clear, dusk to dawn | snowman, nutcracker regiment, wind-up teddy, black sleigh (over the city), mech snowman | ice dragon, frozen lake |
-| 2 | blizzard | bird squad (over the countryside), gingerbread man, Krampus, mech soldier squad, mech bird squad | Frost Phoenix, ice crystal canyon |
-| 3 | aurora | treant, flying gingerbread man (over the forest village), Yule Cat (over the town), mech teddy, mech sleigh (over downtown) | Ice Queen, ice palace |
+| 2 | aurora | bird squad (over the countryside), Yule Cat (over the forest village), gingerbread man, mech soldier squad, mech bird squad | Frost Phoenix, ice crystal canyon |
+| 3 | blizzard | treant, Krampus, raging Yule Cat (over the town), mech teddy, mech sleigh (over downtown) | Ice Queen, ice palace |
 | final | aurora, North Pole | Santa No. 2, then (summoned) the ice dragon, Frost Phoenix and Ice Queen unleashed, then Mad Santa No. 2 | all at the North Pole |
 
 A boss still being built has another standing in for it under its name ("(in the
 works)" beside it), and only a `preview` run meets it (administrators and VIPs:
 `insider` on the page); anyone else's route skips it (`routeOf`). The first and second
-nights are all built; of the third only the Yule Cat is so far, and the final night is
+nights are all built; of the third Krampus and the raging Yule Cat are so far, and the final night is
 all stand-ins;
 the palace and North Pole are open snow until built. Every fight's health is set on its
 night's route and only there (`hp`, and `first` for a boss with two bars; `NIGHTS`):
@@ -334,10 +334,11 @@ at the cliffs' feet. Nothing grows in it (`arenaChunk` places nothing); the clif
 only drawn, well outside the band.
 
 Each night's look (`MOODS` in `game.js`): the first is clear, darkest at dusk and
-brightening toward dawn; the second a blizzard (a grey sky, the stars and moon
-hidden, snow driven in streaks along the wind, closer fog); the third and the final
-under the aurora (curtains of green, cyan and violet waving across the upper sky,
-fading toward dawn). Later nights' districts are thicker with flying things: they come
+brightening toward dawn; the second and the final under the aurora (curtains of green,
+cyan and violet waving across the upper sky, fading toward dawn), which suits the
+second's gentler bosses and the phoenix's frost-fire; the third a blizzard (a grey sky,
+the stars and moon hidden, snow driven in streaks along the wind, closer fog), for its
+fiercer ones and the Ice Queen. Later nights' districts are thicker with flying things: they come
 `FLIGHT[night]` times as far apart as listed (1.12, 0.9, 0.8; snowball throwers as
 many times rarer), with a share `AIMED[night]` more of them aimed at the sleigh.
 
@@ -346,11 +347,11 @@ hurried one (`calm` and `hurried` in the check): both quick to react and steady 
 so an attack that is rare but hard to dodge counts for as much as it should, rather than
 one that is easy but comes often. Even so the bots read some attacks far better than a
 person does and some far worse, so the numbers were set from how hard each boss felt in
-play (a climb from the bird squad, the gingerbread man, Krampus and the mech soldier
-squad to the mech bird squad and the phoenix), not from one curve in hits a minute:
-about 1.2 (bird squad), 2.6 (gingerbread man), 1.9 (Krampus), 1.9 (mech soldier squad),
-3.0 (mech bird squad), and 2.7 and 3.2 on the phoenix's two bars (300 seeds), leaving
-room for the third night to climb. Every second-night boss, once built or made
+play (a climb from the bird squad, the playful Yule Cat, the gingerbread man and the
+mech soldier squad to the mech bird squad and the phoenix), not from one curve in hits
+a minute: about 1.75 (bird squad), 1.4 (Yule Cat), 3.5 (gingerbread man), 1.7 (mech
+soldier squad), 3.4 (mech bird squad), and 2.8 and 3.1 on the phoenix's two bars (300
+seeds), leaving room for the third night to climb. Every second-night boss, once built or made
 stronger for it, must press them at least `NIGHT2_MARK` (1.1) and hit a sleigh that
 never moves, parked anywhere, at least `STILL_FLOOR` (10) times a minute, so standing
 still is never the answer (`STRONG` in the check; `--night2` prints the whole route
@@ -388,7 +389,8 @@ band), so the way through sweeps across and has to be followed (drawn as sparse 
 crystals on a frosted see-through sheet, with a glowing post at each side of the
 opening); once reborn, frost comets (`COMET_VOLLEYS` volleys: violet corners close in on
 `COMETS` spots anywhere in the band, picked without regard to the sleigh and
-`COMET_APART` apart, and `COMET_WARN` later great crystals of `COMET_R` (`comet`) fly at
+`COMET_APART` apart, and `COMET_WARN` later great crystals of `COMET_R` (`comet`, each
+trailing a long violet tail behind its cyan one, three bright shards circling it) fly at
 them, closing at `COMET_CLOSING`, `COMET_AGAIN` between volleys); or `FANS` sweeps of `FAN_FEATHERS` big ice feathers (`FEATHER_R`, drawn face
 on and pointing the way they fly, with a soft glow about as big as what hits) landing
 `FAN_GAP` apart along lines right across the band (flat, standing or slanted, never the
@@ -396,7 +398,7 @@ same way twice running) through anywhere in it, not at the sleigh, closing slowl
 (`FAN_CLOSING`). Throughout, big glowing icicles (`crystal`, `CRYSTAL_R`, each with a
 fine streak of light tapering back along the way it drifts) drift slowly in from any
 side (`RAIN_DRIFT` across over their way) to cross the band anywhere (`RAIN_RATE`, per
-bar, thicker once reborn): each picks its spot evenly over the band and a margin round it, so
+bar, thicker once reborn, when they wear a faint violet halo): each picks its spot evenly over the band and a margin round it, so
 every spot is as likely as any other (checked: each half, side to side and top to
 bottom, gets about half). Feathers and icicles are `glide` hazards, flying a straight
 slant. On the first night it crosses the far sky partway through the countryside
@@ -406,53 +408,68 @@ The bird squad (`birds`), first on the second night, fights over the countryside
 of its own birds about): an owl leading, two cardinals and two geese on its wings
 (`SQUAD`), the country's own birds grown big, in formation and each bobbing and flapping
 on its own; its weak points are the owl's face, the cardinals' breasts and the geese's
-heads. In turn, never the same twice running, with calm spells between (`SQUAD_CALM`):
-a murmuration, a dense cloud of `CLOUD_BIRDS` starlings (`squadbird` drawn as `starling`:
+heads. In turn, never the same twice running (weighted by `SQUAD_MOVES`, `SQUAD_COUNT`
+of each, the more once hurt), with calm spells between (`SQUAD_CALM`): murmurations, a
+run of small clouds of `CLOUD_BIRDS` starlings each (`squadbird` drawn as `starling`:
 glossy blue-black, white-speckled, a yellow beak; each a `weave` fluttering `CLOUD_SWAY`
 about its own place in an ellipse `CLOUD_RX` by `CLOUD_RY`, spread `CLOUD_DEPTH` deep)
-drifting across the band at `CLOUD_DRIFT` (the middle of each bird's weave a `drift`) as
-it closes at `CLOUD_CLOSING`, arriving anywhere in the band, so the way out is away from
-where it is heading (two, from opposite sides, once hurt, `CLOUD_AGAIN` apart); and V
-formations (`squadbird`, drawn as owl, cardinals and geese), `V_BIRDS` each, the point at
-where the sleigh is as each leaves and the arms spreading back from it any of the four
-ways, `V_SPACING` apart and arriving one after another, so the way out is past the point
-rather than across an arm (two, three once hurt, `V_EVERY` apart). Its birds fly in from
-`SQUAD_FAR` ahead, out of the haze like any bird rather than appearing close by, a cloud
-taking `CLOUD_TIME` to get here and a V `V_TIME`.
+`CLOUD_AGAIN` apart and from either side in turn, each drifting across the band at
+`CLOUD_DRIFT` (the middle of each bird's weave a `drift`) as it closes, arriving
+anywhere in the band, so the way out is away from where each is heading; V formations
+(`squadbird`, drawn as owl, cardinals and geese), `V_BIRDS` each, the point at where the
+sleigh is as each leaves and the arms spreading back from it any of the four ways,
+`V_SPACING` apart and arriving one after another, so the way out is past the point
+rather than across an arm (`V_EVERY` apart); or a mob (`mob`), birds as a flock would go
+for an intruder: `MOB_R` cardinals and starlings set off one after another `MOB_EVERY`
+apart and steer after the sleigh (`homing`, up to `MOB_LAT`, turning at `MOB_TURN`)
+until `MOB_COMMIT` short of it, then fly straight, closing at `MOB_CLOSING`, each leading
+it a little and aiming a little off (`MOB_LEAD`, `MOB_OFF`), so they come from every side
+and neither keeping still nor flying steadily is an escape; the mob comes most often.
+Clouds and Vs fly in from `SQUAD_FAR` ahead, out of the haze like any bird rather than
+appearing close by, a cloud taking `CLOUD_TIME` to get here and a V `V_TIME`.
 
-The Yule Cat (`yuleCat`), third on the third night, fights over the town: a black cat
-(`yuleCat` in `models.js`, drawn at `CAT_SCALE`, about 12 tall), glowing yellow eyes with
-slit pupils, pink ears and nose, white whiskers, a red collar with a gold bell, its
-tail curling up one side. The town is built right across the route, so it bounds
-nimbly from roof to roof: a hop `CAT_HOP` long and `CAT_JUMP` high, `CAT_HOP_X` across
-and up to `CAT_HOP_Z` nearer or further (it crouches and squashes to spring and on
-landing, stretches out in the air leaning the way it leaps, its tail swishing), its footing
-following the roofs under it (`roofs`: the world looks up the height of the buildings
-under and just behind it each step, `ground`, which it settles toward at
-`CAT_SETTLE`). Each landing is a `stomp` (a puff of snow, a thud and its bell, a little
-shake) and knocks the pines near it over, toppling away from it. Its weak points are its
-brow, its bell and its front paws. In turn, never the same twice running and seldom a
-pounce (weighted by `CAT_MOVES`), with calm spells between (`CAT_CALM`): a pounce (a
+The Yule Cat comes in two tempers (`CATS` in `bosses.js`): playful on the second night
+(`yuleCat`, over the forest village, in a little Santa hat, `catHat`) and raging on the
+third (`rageCat`, over the town). Either is a black cat (`yuleCat` in `models.js`, drawn
+at `CAT_SCALE`, about 12 tall), glowing yellow eyes with slit pupils, pink ears and
+nose, white whiskers, a red collar with a gold bell, its tail curling up one side. The
+houses are built right across the route, so it bounds nimbly from roof to roof: a hop
+`CAT_HOP` long and `CAT_JUMP` high, `CAT_HOP_X` across and up to `CAT_HOP_Z` nearer or
+further (it crouches and squashes to spring and on landing, stretches out in the air
+leaning the way it leaps, its tail swishing), its footing following the roofs under it
+(`roofs`: the world looks up the height of the buildings under and just behind it each
+step, `ground`, which it settles toward at `CAT_SETTLE`). Each landing is a `stomp` (a
+puff of snow, a thud and its bell, a little shake) and knocks the pines near it over,
+toppling away from it. Its weak points are its brow, its bell and its front paws. In
+turn, never the same twice running (weighted by its temper's `moves`), with calm spells
+between (`calm`): yarn balls (`yarn`, a few, more once hurt, `YARN_R` round, `YARN_GAP`
+apart in depth) batted from its paws, each out over a spot within `YARN_SPREAD` across
+of the sleigh and flung up to top out within `YARN_TOP` of the top of the band,
+`bounce`-ing off its floor under `gravity` (`YARN_G`) as a ball does, as high every
+time, only ever straight up and down (so where it will be is easy to read), never
+higher than the band (`bounceAt` gives where it will be, for the check and the threat
+marks), trailing a dotted strand of its own colour behind it (`path`), closing at
+`YARN_CLOSING`; a giant pine pushed over (`fallentree`, a `line` hazard with a `fall`:
+it turns about its foot, just outside the band at one side and below it, by how near it
+is, from upright to lying anywhere from `TREE_LIE` across, down `TREE_DONE` short of the
+sleigh; `TREE_LEN` either side of its middle, `TREE_W` thick; drawn as a slender pine
+in flared, snow-edged tiers; one from each side once hurt), the way past above its line
+or beyond its tip; or a swipe of its claws (`claw`, its temper's `lines` parallel
+scratches `gap` apart at any slant, the middle one within `CLAW_NEAR` of the sleigh,
+closing at `CLAW_CLOSING`; `swipes` of them `CLAW_AGAIN` apart at well different
+slants, more once hurt), drawn as white scratches with a pink glow. The playful one
+mostly plays with yarn: besides the balls, webs of it (`yarnWeb`: two or three
+`strand`s, lines `STRAND_W` either side striped in the yarn's colours, pulled right
+across the band at well different slants, each through a spot within `WEB_NEAR` of the
+sleigh, closing at `WEB_CLOSING`, so the way is through a gap between them); its claws
+are two, wider apart, and it never pounces. The raging one pounces now and then (a
 `charge`: it crouches for `POUNCE_WARN` while yellow corners close in on where the
 sleigh was, then lunges back along the route at `POUNCE_SPEED` in an arc `POUNCE_ARC`
 high, stopping `GRAB_DIST` in front of that spot, and there it reaches a long foreleg
 right out to it and swipes its claws down through it, grabbing for `GRAB_TIME`,
-`GRAB_HALF` either way of it, before it backs off home at `BACK_SPEED`); yarn balls
-(`yarn`, `YARNS`: a couple, more once hurt, `YARN_R` round, `YARN_GAP` apart in depth)
-batted from its paws, each out over a spot within `YARN_SPREAD` across of the sleigh
-and flung up to top out within `YARN_TOP` of the top of the band, `bounce`-ing off its
-floor under `gravity` (`YARN_G`) as a ball does, as high every time, only ever straight
-up and down (so where it will be is easy to read), never higher than the band (`bounceAt` gives where it will be, for the check and the
-threat marks), trailing a dotted strand of its own colour behind it (`path`), closing at
-`YARN_CLOSING`; a giant pine pushed over (`fallentree`, a `line` hazard with a `fall`: it
-turns about its foot, just outside the band at one side and below it, by how near it
-is, from upright to lying anywhere from `TREE_LIE` across, down `TREE_DONE` short of the
-sleigh; `TREE_LEN` either side of its middle, `TREE_W` thick; drawn as a slender pine in
-flared, snow-edged tiers; one from each side once hurt), the way past above its line or
-beyond its tip; or a swipe of its claws (`claw`, `CLAW_LINES` parallel scratches
-`CLAW_GAP` apart at any slant, the middle one within `CLAW_NEAR` of the sleigh, closing
-at `CLAW_CLOSING`; `CLAW_SWIPES` swipes `CLAW_AGAIN` apart at well different slants, more
-once hurt), drawn as white scratches with a pink glow. The claws hit most.
+`GRAB_HALF` either way of it, before it backs off home at `BACK_SPEED`), and its swipes
+are three claws closer set; its claws hit most. It is still the playful one's model
+for now; it is to look and fight fiercer once the third night is built.
 
 The mech soldier squad (`mechSoldiers`), fourth on the second night, on open ground
 with the city at a distance: the nutcracker captain built anew (`mechSoldiersBoss` in
@@ -469,7 +486,8 @@ banded steel piston, or sunk into its hatch in the snow), shoulder to shoulder
 (`THIN_HALF`) at random and drawn as wide, closing at `PISTON_CLOSING`, all pushed up
 above the band but for `HOLES` runs of them side by side sunk to stand only `DIP_TOP`
 above its floor, the ways over them, one near where the last rank's way was
-(`HOLE_NEAR`). Each way is at least a stout soldier across and at most `HOLE_MAX` stout
+(`HOLE_NEAR`), all at least `HOLE_EDGE` in from the band's sides so none opens out of
+sight. Each way is at least a stout soldier across and at most `HOLE_MAX` stout
 soldiers (less once hurt), inside the band, with a soldier or more standing between
 two. As a rank comes its pistons take it to another such layout (a `rise` hazard: each
 top moves by how near it is, done `PISTON_DONE` short of the sleigh, starting
@@ -478,8 +496,11 @@ the way follows them. Between them, with calm spells (`MS_CALM`), popgun volleys
 corners close in on `NUTS` spots (more once hurt), one on the sleigh and the rest within
 `NUT_SPREAD` of it and `NUT_APART` apart, and `NUT_WARN` later a walnut (`walnut`,
 `NUT_R`, a wrinkled brown shell with a ridge round it) fires at each at `NUT_CLOSING` (an
-`aim` event with `laser`); a volley is held back rather than land within `NUT_CLEAR` of a
-rank getting there (or one about to set out), so the two never need dodging at once.
+`aim` event with `laser`), red laser beams running from the captain's popgun to each
+spot meanwhile, brightening as they fire (`laser` in `gl.js`); a volley is held back
+rather than land within `NUT_CLEAR` before a rank gets there (or one about to set out)
+or `NUT_AFTER` after it, so the two never need dodging at once and no walnut comes
+unseen from behind a rank just passed.
 
 The mech bird squad (`mechBirds`), fifth on the second night, on open ground with
 downtown at a distance: the bird squad cast in metal (`mechBirds` in `models.js`: each
@@ -495,8 +516,9 @@ at least `LANE_APART` apart, sliding across at `LANE_SLIDE` (each lane the other
 from the one under it) as they close at `LANE_CLOSING`, the openings ending up anywhere
 in the band, so the way through is into an opening at your height or up or down to
 another's: a choice, but none of them easy (two waves once hurt, `LANE_AGAIN` apart,
-narrower and quicker); a murmuration or V formations as the bird squad's, in tin
-(`mechstarling`, `mechowl` and so on); or a salvo of the geese's bird-rockets (`rocket`, `ROCKETS`,
+narrower and quicker); murmurations or V formations as the bird squad's, in tin
+(`mechstarling`, `mechowl` and so on), its clouds a rigid lattice of birds `MECH_GRID`
+apart that keep their places without a flutter, machine-like; or a salvo of the geese's bird-rockets (`rocket`, `ROCKETS`,
 more once hurt, `ROCKET_R` round, `ROCKET_EVERY` apart, from each goose in turn; tin
 bodies with a silver nose and a beak), each steering after the sleigh at up to
 `ROCKET_LAT` until `ROCKET_COMMIT` short of it and then flying straight, closing at
@@ -507,35 +529,35 @@ flash of flame at its goose (the `throw` event's `at`). The geese also see each 
 of lanes off with `ESCORT` rockets, reaching the sleigh `ESCORT_PASS` after the lanes
 have gone by, so they never come while the way through the lanes is being found.
 
-The gingerbread man, high over the forest village's houses (his feet well clear of
-the rooftops), is drawn chibi, about 8.5 tall: a big round head on a small body with
-stubby arms and legs, scalloped icing round his head, big glossy eyes with sparkles,
-rosy cheeks, an icing smile, a bow tie, gumdrop buttons and a little Santa hat at a
-tilt. He hops and flutters about on little wings and, with calm spells between
-(`GINGER_CALM`) and never the same twice running, sends one of three sweets: `MINIS`
-little gingerbread men spread about where the sleigh is (`MINI_SPREAD`), each a `weave`
-hazard swaying about its line in (`MINI_SWAY`) with a quicker flutter on top
+The gingerbread man (`gingerbread`), third on the second night, over open snow with
+the town at a distance, is drawn chibi, about 8.5 tall: a big round head on a small
+body with stubby arms and legs, scalloped icing round his head, big glossy eyes with
+sparkles, rosy cheeks, an icing smile, a bow tie, gumdrop buttons and a little Santa
+hat at a tilt. He hops and flutters about on little wings, and his three sweets each
+come on their own clock (`GINGER_EVERY`, unhurt to nearly beaten, give or take a fifth,
+first at `GINGER_FIRST`), so they keep crossing one another rather than taking turns:
+`MINIS` little gingerbread men spread about where the sleigh is (`MINI_SPREAD`), each a
+`weave` hazard swaying about its line in (`MINI_SWAY`) with a quicker flutter on top
 (`MINI_JITTER`, a `jitter`), so they flit every which way, closing slowly enough to be
-followed (`MINI_CLOSING`); `GUMDROPS` pairs of big peppermints (`gumdrop`, drawn as a
-red-and-white swirl in clear cellophane twisted out either side; more once hurt), the
-two of a pair flung at once, their rings through the same spot from `GUMDROP_PAIR`
-round the other way (so the way out is into both or out of both), each bursting early,
-`GUMDROP_POP` short of the sleigh (about 1.3 s out, in plain sight), into a ring of
-`GUMDROP_CANDIES` little peppermints too close together to slip between (`pop`, the
-candies `glide`s), widening to `GUMDROP_RING` round by the time it gets there; each is
-flung so that the ring's line passes right through where the sleigh was (its middle
-towards the middle of the band), so the way out is into the ring or out of it, never
-staying put; or `CANES` big candy canes in quick succession (`CANE_EVERY` apart, more
-once hurt), each flying straight in to spin like a propeller about where the sleigh was
-(`line` hazards `CANE_LEN` either side of their middle, `CANE_W` thick, lying any way
-and turning at `CANE_SPIN` either way at random, `twirl`), so the player watches which
-way it will lie when it gets there and gets off its line. Now and then (`GINGER_MIX`,
-more often once hurt) the little men come along with the peppermints or the canes. A
-cane is striped red and white with a thin green stripe now and then and a glossy streak,
-its crook a round curl `CANE_HOOK` across at one end (`candyCane`), and the curl hits
-too (`hook`: along a circle beyond the `len` end, to the left of the line; `hookAt`).
+followed (`MINI_CLOSING`); `GUMDROPS` big peppermints at once (`gumdrop`, drawn as a
+red-and-white swirl in clear cellophane twisted out either side; more once hurt), each
+bursting early, `GUMDROP_POP` short of the sleigh (about 1.3 s out, in plain sight),
+into a ring of `GUMDROP_CANDIES` little peppermints too close together to slip between
+(`pop`, the candies `glide`s), widening to `GUMDROP_RING` round by the time it gets
+there, the first's ring passing right through where the sleigh was and the others'
+through spots within `GUMDROP_SCATTER` of it (each ring's middle towards the middle of
+the band), so the way out is to read the rings and find room, never staying put; and
+`CANES` big candy canes at once (more once hurt), not at the sleigh: each flies
+straight in to spin like a propeller about a spot within `CANE_SPREAD` of where it was,
+`CANE_APART` from the others (`line` hazards `CANE_LEN` either side of their middle,
+`CANE_W` thick, lying any way and turning at `CANE_SPIN` either way at random,
+`twirl`), so the player watches which way each will lie when it gets there and gets off
+their lines. A cane is striped red and white with a thin green stripe now and then and a
+glossy streak, its crook a round curl `CANE_HOOK` across at one end (`candyCane`), and
+the curl hits too (`hook`: along a circle beyond the `len` end, to the left of the
+line; `hookAt`).
 
-Krampus (`krampus`), third on the second night, on open ground with the town at a
+Krampus (`krampus`), second on the third night, on open ground with the forest village at a
 distance: a hulking beast about 21 tall on goat's legs (`krampusBoss` in `models.js`),
 shaggy dark fur in tufts, long curling horns, a red face with glowing yellow eyes, fangs
 and a long lolling tongue, an iron chain slung across him hung with cowbells (a big one
@@ -699,21 +721,25 @@ than its second, the casual and sloppy dodgers taken together), and balance on s
 casual one usually falls, sitting still never survives and gets nowhere near as far,
 and holding the button while dodging well delivers well under half of what timing
 does; and the second night's
-gingerbread man (the little men flitting about their lines, spread wide, the canes
-straight in to spin about where the sleigh was, one way and then the other, a gumdrop
-bursting more than a second out into a ring too tight to slip through whose line passes
-right through where the sleigh was, in pairs, an expert beating him), its bird squad,
-Krampus (chains hanging from above and swinging about straight down, cowbells at the
-sleigh, birch lashes fanned from a corner), mech soldier squad (stout and slim soldiers,
-every way over a rank before and after its pistons move a stout soldier to `HOLE_MAX` of
-them across) and mech bird squad (tin murmurations and V formations too), and its Frost
-Phoenix (two bars, in its arena with nothing else flying, never charging and nothing
-aimed: its pinwheels turning layer by layer, its curtains right across and above the
-band with one opening inside it sweeping along a gentle curve, its feather sweeps right
-across the band through anywhere rather than at the sleigh, its icicles falling evenly,
-comets at marked spots once reborn, an expert beating it and so the night), its bosses
-made for it meeting its standard on every bar, the third night's Yule Cat (its yarn
-bouncing straight up and down), and a heart after a beaten boss that
+bird squad (small clouds one after another from either side, V formations, mobs of
+birds steering after the sleigh), playful Yule Cat (over the forest village, never
+pouncing, its yarn bouncing straight up and down, its webs of yarn at well different
+slants near the sleigh), gingerbread man (the little men flitting about their lines,
+spread wide; several gumdrops at once, bursting more than a second out into rings too
+tight to slip through, the first's line right through where the sleigh was; canes two
+or three at once spinning about spots around it, either way; all three on their own
+clocks, crossing one another), mech soldier squad (stout and slim soldiers, every way
+over a rank before and after its pistons move a stout soldier to `HOLE_MAX` of them
+across and in sight; no walnut just as a rank comes nor just after) and mech bird squad
+(lattices of tin birds and V formations too), and its Frost Phoenix (two bars, in its
+arena with nothing else flying, never charging and nothing aimed: its pinwheels turning
+layer by layer, its curtains right across and above the band with one opening inside
+it sweeping along a gentle curve, its feather sweeps right across the band through
+anywhere rather than at the sleigh, its icicles falling evenly, comets at marked spots
+once reborn, an expert beating it and so the night), its bosses made for it meeting its
+standard on every bar, the third night's Krampus (chains hanging from above and swinging
+about straight down, cowbells at the sleigh, birch lashes fanned from a corner) and
+raging Yule Cat (pouncing, its yarn bouncing straight up and down), and a heart after a beaten boss that
 waits over open ground with its ring relit if left; the night's first forgives a throw too early, a later one flies
 away from it with nothing given back, and the next fight comes all the same. Boss pressure is
 compared over thirty seeds (fewer swing too much to tell close fights apart), so the

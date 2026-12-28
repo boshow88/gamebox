@@ -55,8 +55,8 @@
     // Health is a bar of HP. A knock costs DAMAGE by what did it, bigger things more, a
     // typical one a little under a third of the bar (as if it held three and a half);
     // later bosses hit no harder, they are only harder to dodge.
-    var HP = 100, DAMAGE = { tossed: 20, sparrow: 22, crystal: 22, candy: 22, crow: 25, flock: 25, squadbird: 25, yarn: 25, claw: 25, walnut: 25, rocket: 25, coal: 25, present: 25, feather: 25, gingerling: 25, bell: 25, birch: 25, icicle: 27, chain: 30, comet: 33, wisp: 27, goose: 27, slash: 27, cane: 27, spoke: 27, curtain: 30, gumdrop: 30,
-        owl: 30, block: 30, ironball: 30, fallentree: 33, mechsoldier: 33, yuleCat: 35, snowball: 33, stack: 33, rail: 33, soldier: 33, twister: 33, balloon: 33, roof: 33, dragon: 35, plane: 38, blimp: 40, pillar: 40, rival: 40, jet: 43 };
+    var HP = 100, DAMAGE = { tossed: 20, sparrow: 22, crystal: 22, candy: 22, crow: 25, flock: 25, squadbird: 25, yarn: 25, claw: 25, walnut: 25, rocket: 25, coal: 25, present: 25, feather: 25, gingerling: 25, strand: 22, bell: 25, birch: 25, icicle: 27, chain: 30, comet: 33, wisp: 27, goose: 27, slash: 27, cane: 27, spoke: 27, curtain: 30, gumdrop: 30,
+        owl: 30, block: 30, ironball: 30, fallentree: 33, mechsoldier: 33, yuleCat: 35, rageCat: 35, snowball: 33, stack: 33, rail: 33, soldier: 33, twister: 33, balloon: 33, roof: 33, dragon: 35, plane: 38, blimp: 40, pillar: 40, rival: 40, jet: 43 };
     function damageOf(kind, thing) { return thing && thing.thrown ? DAMAGE.tossed : DAMAGE[kind] || 30; }
     // Smoke clouds the view for SMOKE_HAZE seconds after the sleigh leaves it.
     var CHIMNEY = 0.55, CHIMNEY_H = 1.4, SMOKE_R = 1.2, SMOKE_HAZE = 1.1;
@@ -116,17 +116,17 @@
             { name: 'rival', boss: 'rival', stage: 3, over: true, hp: 22 },
             { name: 'mechSnowman', boss: 'mechSnowman', stage: 4, hp: 28 },
             { name: 'dragon', boss: 'dragon', stage: 4, arena: 'lake', first: 22, hp: 22 }] },
-        2: { mood: 'blizzard', route: [
+        2: { mood: 'aurora', route: [
             { name: 'birds', boss: 'birds', stage: 0, over: true, hp: 28 },
-            { name: 'gingerbread', boss: 'gingerbread', stage: 1, hp: 30 },
-            { name: 'krampus', boss: 'krampus', stage: 2, hp: 26 },
+            { name: 'yuleCat', boss: 'yuleCat', stage: 1, over: true, hp: 30 },
+            { name: 'gingerbread', boss: 'gingerbread', stage: 2, hp: 26 },
             { name: 'mechSoldiers', boss: 'mechSoldiers', stage: 3, hp: 28 },
             { name: 'mechBirds', boss: 'mechBirds', stage: 4, hp: 32 },
             { name: 'icebird', boss: 'icebird', stage: 4, arena: 'canyon', first: 24, hp: 24 }] },
-        3: { mood: 'aurora', route: [
+        3: { mood: 'blizzard', route: [
             { name: 'treant', boss: 'snowman', stage: 0, hp: 31, wip: true },
-            { name: 'flyingGinger', boss: 'gingerbread', stage: 1, over: true, hp: 34, wip: true },
-            { name: 'yuleCat', boss: 'yuleCat', stage: 2, over: true, hp: 34 },
+            { name: 'krampus', boss: 'krampus', stage: 1, hp: 34 },
+            { name: 'rageCat', boss: 'rageCat', stage: 2, over: true, hp: 34 },
             { name: 'mechTeddy', boss: 'bear', stage: 3, hp: 36, wip: true },
             { name: 'mechSleigh', boss: 'rival', stage: 4, over: true, hp: 32, wip: true },
             { name: 'iceQueen', boss: 'dragon', stage: 4, arena: 'palace', first: 20, hp: 20, wip: true }] },
