@@ -166,7 +166,20 @@ async function check(game, group, prefix) {
     b.contentWindow.ArcadeCommon.i18n.setLocale('zh'); b.contentWindow.ArcadeCommon.i18n.setLocale('en');
     const restored = b.contentDocument.querySelector('#lobby input');
     if (restored.value !== code || b.contentDocument.activeElement !== restored || restored.selectionStart !== 1 || restored.selectionEnd !== 3) throw new Error('Input state lost on lobby redraw');
-    button(b, prefix + 'JoinRoom');
+    // A redraw replaces the button that has the focus: it must land in the lobby again, or the
+    // next Enter goes to the page behind it.
+    b.contentDocument.querySelector('[data-lobby-action="create"]').focus();
+    b.contentWindow.ArcadeCommon.i18n.setLocale('zh'); b.contentWindow.ArcadeCommon.i18n.setLocale('en');
+    if (b.contentDocument.activeElement.dataset.lobbyAction !== 'create') throw new Error('Lobby redraw dropped the focus');
+    b.contentDocument.querySelector('#lobby input').focus();
+    if (game === 'rune-stones') {
+        // Room codes contain M, P and R: typing one must not reach the page's shortcuts
+        // (mute, pause, restart), nor may Enter start a solo run while it joins.
+        const w = b.contentWindow, type = key => b.contentDocument.querySelector('#lobby input').dispatchEvent(new w.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+        for (const key of ['M', 'P', 'R', 'Enter']) type(key);
+        if (w.ArcadeCommon.audio.isMuted()) throw new Error('Typing a room code toggled the sound');
+        if (!b.contentDocument.getElementById('restart-btn').disabled) throw new Error('Joining with Enter also started a solo run');
+    } else button(b, prefix + 'JoinRoom');
     await until(() => read() && Object.keys(read().players).length === 2, 'join');
     await sleep(50);
     layout(a); layout(b);

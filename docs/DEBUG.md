@@ -43,6 +43,23 @@ the lobby sits on top). Darts is skipped on landscape phones: its board is laid 
 for portrait phones only. A failure names what covers the button, or the card's size
 against the stage with any compaction and zoom the shell applied.
 
+## Shared shell and launcher checks
+
+```text
+node tools/cloud-sync-check.js
+node tools/arcade-loop-check.js
+node tools/launcher-state-browser-check.js /usr/bin/google-chrome
+```
+
+The CloudSync check runs the real module against in-memory storage and profiles: an
+account changing while its profile is still loading (one tab or two), sign-out restoring
+only the guest's records, storage with too little room, record migrations reaching the
+guest's drawer, and storage the browser refuses altogether. The loop check drives
+`requestAnimationFrame` by hand and expects one frame chain however a game stops and
+restarts. The launcher check opens the real homepage offline in Chrome: storage blocked,
+the sound switch shared with the games, returning with Back after changing settings in a
+game, and the offer to claim guest records at each sign-in.
+
 ## Impressions checks
 
 The [maintained test reference](impressions/TESTING.md) lists core and browser modes,

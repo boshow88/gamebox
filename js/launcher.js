@@ -543,7 +543,8 @@
     // JSON.parse on a raw "zh" throws and silently falls back to English.
     var lang = 'en';
     (function () {
-        var raw = localStorage.getItem(LANG_KEY);
+        var raw = null;
+        try { raw = localStorage.getItem(LANG_KEY); } catch (e) { /* storage blocked: follow the browser */ }
         if (raw == null) {
             // First visit: the first of the browser's preferred languages that we offer.
             // Each game page's <head> applies the same rule before it paints.
@@ -1569,16 +1570,17 @@
     // "Claim this device's scores?" prompt, offered by CloudSync at sign-in. `offer`
     // is { games: [displayId], claim: fn }: the games the account doesn't have yet but
     // this device does. We list them (scrollable if many) and move them all on accept.
-    var claimShown = false;
+    // Each sign-in makes its own offer; observeAccount closes one the account has outlived.
+    var claimDialog = null;
     function gameName(id) { var n = t(id + '_name'); return (n === id + '_name') ? id : n; }
     function showClaimPrompt(offer) {
-        if (claimShown || !offer || !offer.games || !offer.games.length) return; claimShown = true;
+        if (claimDialog || !offer || !offer.games || !offer.games.length) return;
         var list = document.createElement('ul'); list.className = 'wip-gate-list';
         offer.games.forEach(function (id) { list.appendChild(textEl('li', '', gameName(id))); });
         var note = document.createElement('ul'); note.className = 'wip-gate-note';
         [t('claimNote1'), t('claimNote2')].forEach(function (line) { note.appendChild(textEl('li', '', line)); });
         var c = confirmCard([textEl('p', 'wip-gate-msg', t('claimTitle')), list, note], t('claimNo'), t('claimYes'));
-        var dialog = openDialog(c.card, { focus: function () { c.go.focus(); } });
+        var dialog = claimDialog = openDialog(c.card, { focus: function () { c.go.focus(); }, onClose: function () { claimDialog = null; } });
         c.stay.addEventListener('click', dialog.close);
         c.go.addEventListener('click', function () { try { offer.claim(); } catch (e) { /* ignore */ } dialog.close(); });
     }
@@ -1751,6 +1753,7 @@
         N.onAuth(function (user) {
             if (accountUser !== undefined && (accountUser && accountUser.uid) !== (user && user.uid)) {
                 if (pendingAccess) pendingAccess.modal.close({ immediate: true });
+                if (claimDialog) claimDialog.close({ immediate: true });
                 document.querySelectorAll('.wip-gate-exiting').forEach(function (exit) { exit.remove(); });
             }
             // Clear the previous account's permissions synchronously, even for A→B→A.
@@ -1781,7 +1784,7 @@
         if (SUPPORTED.indexOf(next) === -1 || next === lang) return;
         animateHome(function () {
             lang = next;
-            localStorage.setItem(LANG_KEY, JSON.stringify(lang));
+            try { localStorage.setItem(LANG_KEY, JSON.stringify(lang)); } catch (e) { /* still applies to this page */ }
             renderAll();
             if (after) after();
         }, true);
@@ -1795,7 +1798,16 @@
         tog.addEventListener('click', function (ev) {
             var btn = ev.target.closest ? ev.target.closest('button[data-lang]') : null;
             if (!btn) return;
-            setLang(btn.getAttribute('data-lang'), function () { if (birthday) birthday.refreshLocale(); if (christmas) christmas.refreshLocale(); if (recap) recap.refreshLocale(); });
+            setLang(btn.getAttribute('data-lang'), refreshCards);
+        });
+        function refreshCards() { if (birthday) birthday.refreshLocale(); if (christmas) christmas.refreshLocale(); if (recap) recap.refreshLocale(); }
+        // Back from a game can restore this page exactly as it was left (bfcache), with no
+        // storage events for what changed meanwhile: catch up with the shared settings.
+        window.addEventListener('pageshow', function (ev) {
+            if (!ev.persisted) return;
+            syncSound(); paintDevMode();
+            if (activeSort === 'recent') renderGrid();
+            try { setLang(JSON.parse(localStorage.getItem(LANG_KEY)), refreshCards); } catch (e) { /* keep the current language */ }
         });
 
         var menuBtn = document.getElementById('menu-btn'); if (menuBtn) menuBtn.addEventListener('click', function () { openDrawer(); });

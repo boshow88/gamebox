@@ -40,8 +40,18 @@
     var BUCKET = PREFIX + ':bucket:';             // guest drawer only (BUCKET+'guest'); accounts live in the cloud
 
     function rd(key, fb) { try { var r = localStorage.getItem(key); return r == null ? fb : JSON.parse(r); } catch (e) { return fb; } }
-    function wr(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { /* ignore */ } }
+    function wr(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch (e) { return false; } }   // false: storage full or unavailable
     function del(key) { try { localStorage.removeItem(key); } catch (e) { /* ignore */ } }
+    function idsUnder(prefix) {   // what follows `prefix` in every stored key that has it
+        var out = [];
+        try {
+            for (var i = 0; i < localStorage.length; i++) {
+                var k = localStorage.key(i);
+                if (k && k.indexOf(prefix) === 0) out.push(k.slice(prefix.length));
+            }
+        } catch (e) { /* storage unavailable: no records */ }
+        return out;
+    }
     function isEmpty(o) { return !o || Object.keys(o).length === 0; }
     // Key-order-independent JSON, to tell whether the cloud already holds a record set.
     function stable(v) {
@@ -75,14 +85,7 @@
     // Sandbag) — EXCLUDE stops them being counted or offered twice. 'sleigh-dev' holds
     // Sleigh Express test scores from before its scores synced; they stay on the device.
     var EXCLUDE = { 'beam': 1, 'rune-stones': 1, 'sleigh-dev': 1 };
-    function scoreGames() {
-        var out = [], p = PREFIX + ':scores:';
-        for (var i = 0; i < localStorage.length; i++) {
-            var k = localStorage.key(i);
-            if (k && k.indexOf(p) === 0) out.push(k.slice(p.length));
-        }
-        return out;
-    }
+    function scoreGames() { return idsUnder(PREFIX + ':scores:'); }
     DESCRIPTORS.push({
         read: function () {
             var o = {};
@@ -115,7 +118,7 @@
     function beamKey(n) { return PREFIX + ':beam:solo:n' + n; }
     DESCRIPTORS.push({
         read: function () { var o = {}; for (var n = 0; n < 32; n++) { var st = rd(beamKey(n), null); if (st && st.best) o[n] = st; } return o; },
-        write: function (obj) { for (var n = 0; n < 32; n++) { var k = beamKey(n); if (obj && obj[n]) wr(k, obj[n]); } },
+        write: function (obj) { for (var n = 0; n < 32; n++) { var k = beamKey(n); if (obj && obj[n]) wr(k, obj[n]); else del(k); } },   // like the others, a restore both sets and clears
         clear: function () { for (var n = 0; n < 32; n++) del(beamKey(n)); },
         listGames: function (recs) { return isEmpty(recs) ? [] : [{ key: 'beam', display: 'beam' }]; },
         subset: function (recs, keys) { return keys['beam'] ? (recs || {}) : {}; },
@@ -169,14 +172,7 @@
     // games.<game>.solves[<bucket>] and games.<game>.fastest[<bucket>]. Counts merge by
     // max, not sum: the same solves are seen again on every sync.
     var SOLVES = 'puzzleGames:solves:', SOLVE_EXCLUDE = { 'unshackle-free': 1, 'unshackle-match': 1 };   // per-mode logs Unshackle keeps beside its shell log
-    function solveGames() {
-        var out = [];
-        for (var i = 0; i < localStorage.length; i++) {
-            var k = localStorage.key(i);
-            if (k && k.indexOf(SOLVES) === 0 && !SOLVE_EXCLUDE[k.slice(SOLVES.length)]) out.push(k.slice(SOLVES.length));
-        }
-        return out;
-    }
+    function solveGames() { return idsUnder(SOLVES).filter(function (g) { return !SOLVE_EXCLUDE[g]; }); }
     function solveRecord(c, b) {
         var counts = {}, best = {};
         Object.keys(c || {}).forEach(function (k) { if (typeof c[k] === 'number' && c[k] > 0) counts[k] = Math.floor(c[k]); });
@@ -319,6 +315,14 @@
         if (from >= migrationsLatestAt()) return;
         var d = DESCRIPTORS[0], res = migrateScoresMap(d.read(), from);
         d.write(res.map);
+        // While an account is signed in, the guest's records wait in their drawer: migrate them
+        // too, or signing out would bring the retired ones back with the watermark already past.
+        var drawer = bucketGet('guest');
+        if (drawer && drawer[0]) {
+            drawer[0] = migrateScoresMap(drawer[0], from).map;
+            Object.keys(drawer[0]).forEach(function (g) { if (isEmpty(drawer[0][g])) delete drawer[0][g]; });   // an emptied game is not claimable
+            bucketSet('guest', drawer);
+        }
         try { localStorage.setItem(MIGR_MARK, String(res.to)); } catch (e) { /* ignore */ }
     }
 
@@ -326,7 +330,7 @@
     function snapshot() { var o = []; DESCRIPTORS.forEach(function (d) { o.push(d.read()); }); return o; }
     function restore(arr) { DESCRIPTORS.forEach(function (d, i) { var rec = arr && arr[i]; if (rec && !isEmpty(rec)) d.write(rec); else d.clear(); }); }
     function bucketGet(scope) { return rd(BUCKET + scope, null); }
-    function bucketSet(scope, arr) { wr(BUCKET + scope, arr); }
+    function bucketSet(scope, arr) { return wr(BUCKET + scope, arr); }
     function bucketHasRecords(scope) { var a = bucketGet(scope); return !!(a && a.some(function (r) { return !isEmpty(r); })); }
 
     // --- recently played (launcher sort) ----------------------------------------
@@ -352,6 +356,7 @@
     var appliedCbs = [], claimCbs = [], claimOffered = false, pendingOffer = null;
     var profileCbs = [], lastProfile = null;
     var profileEpoch = 0, profileRevision = 0, profileEdits = {};
+    var shownScope = null;   // the identity this tab last painted
     function fireProfile(uid, profile) {
         var current = account();
         if (!current || current.uid !== uid) return;
@@ -363,8 +368,8 @@
     function fireApplied() { appliedCbs.forEach(function (fn) { try { fn(); } catch (e) { /* ignore */ } }); }
     function net() { var N = window.ArcadeNet; return (N && N.ok && N.profile) ? N : null; }
     function account() { var N = net(); if (!N) return null; var u = N.currentUser(); return (u && !u.anon) ? u : null; }
-    function liveScope() { return localStorage.getItem(ACTIVE_KEY) || 'guest'; }
-    function setLiveScope(s) { try { localStorage.setItem(ACTIVE_KEY, s); } catch (e) { /* ignore */ } }
+    function liveScope() { try { return localStorage.getItem(ACTIVE_KEY) || 'guest'; } catch (e) { return 'guest'; } }
+    function setLiveScope(s) { try { localStorage.setItem(ACTIVE_KEY, s); return true; } catch (e) { return false; } }
 
     // Pull the signed-in profile, merge both ways into the live keys, push anything
     // local holds better. Resolves with the profile doc (or null). No-op for guests.
@@ -373,6 +378,14 @@
         var N = net(), epoch = profileEpoch, revision = profileRevision;
         return N.profile.get(acct.uid).then(function (prof) {
             prof = prof || {};
+            // The account can change while the read is in flight, here or in another tab. The
+            // live keys then hold someone else's records: merging would mix two identities.
+            var current = account();
+            if (!current || current.uid !== acct.uid) return null;
+            if (liveScope() !== acct.uid) {
+                if (epoch === profileEpoch && revision === profileRevision) fireProfile(acct.uid, prof);
+                return null;
+            }
             var cloudMark = +(prof.recordsMigratedAt || 0) || 0, runMigr = cloudMark < migrationsLatestAt();
             var games = {}, changed = false, dels = null, cloudBehind = false;
             DESCRIPTORS.forEach(function (d, i) {
@@ -501,26 +514,80 @@
         claimCbs.forEach(function (fn) { try { fn(pendingOffer); } catch (e) { /* ignore */ } });
     }
 
+    // Put the guest's live records away and hand the live keys to `scope`. The guest has no
+    // other copy, so with storage too full for the drawer nothing moves and this returns
+    // false: the live keys stay the guest's and the account's records wait for room.
+    function leaveGuest(scope) {
+        var live = snapshot(), left = bucketGet('guest'), guest = left ? mergeAll(live, left) : live;
+        if (bucketSet('guest', guest) && setLiveScope(scope)) { restore(null); return true; }
+        restore(null);                              // clearing the live keys first usually makes the room
+        if (bucketSet('guest', guest) && setLiveScope(scope)) return true;
+        if (left) bucketSet('guest', left); else del(BUCKET + 'guest');
+        restore(live);
+        return false;
+    }
+
+    // Signing out: the live keys take the guest's drawer back. The drawer goes last, and only
+    // once every record can be read back: with storage nearly full it is still the complete copy.
+    // Another tab may do the same at any point, so read the drawer before checking the scope.
+    function returnToGuest() {
+        var guest = bucketGet('guest');
+        if (liveScope() === 'guest') return;
+        restore(null);
+        restore(guest);
+        if (!holds(guest)) {
+            del(BUCKET + 'guest');                  // the records may need the drawer's room
+            restore(guest);
+            if (!holds(guest)) { restore(null); bucketSet('guest', guest); restore(guest); }
+        }
+        setLiveScope('guest');
+        if (holds(guest)) del(BUCKET + 'guest');
+    }
+    // A drawer still there while the guest is live holds records that did not fit then: try again.
+    function finishReturn() {
+        var left = bucketGet('guest'); if (!left) return;
+        var all = mergeAll(snapshot(), left);
+        restore(all);
+        if (holds(all)) del(BUCKET + 'guest');
+        fireApplied();
+    }
+    function mergeAll(a, b) { return DESCRIPTORS.map(function (d, i) { return d.merge(a[i] || {}, b[i] || {}); }); }
+    // Whether the live keys hold exactly these records (key order and empty maps aside).
+    function holds(arr) {
+        function tidy(v) {
+            if (!v || typeof v !== 'object') return v;
+            var out = {}; Object.keys(v).sort().forEach(function (k) { var x = tidy(v[k]); if (x !== undefined) out[k] = x; });
+            return isEmpty(out) ? undefined : out;
+        }
+        return snapshot().every(function (rec, i) { return JSON.stringify(tidy(rec)) === JSON.stringify(tidy(arr && arr[i])); });
+    }
+
     function onAuth(u) {
         var newScope = (u && !u.anon) ? u.uid : 'guest';
-        var cur = liveScope();
+        var cur = liveScope(), stale = shownScope !== null && shownScope !== newScope;
+        shownScope = newScope;
         if (newScope === cur) {                     // same identity still live (reload / navigation)
+            if (stale) fireApplied();               // another tab already swapped the live records: only repaint
             if (newScope !== 'guest') pullMergePush();   // reconcile with the cloud; do NOT re-offer the claim
+            else finishReturn();
             return;
         }
         // --- identity transition (an actual sign-in or sign-out) ---
         lastProfile = null;
         profileEpoch++; profileRevision = 0; profileEdits = {};
         claimOffered = false; pendingOffer = null;
-        if (cur === 'guest') bucketSet('guest', snapshot());   // keep the guest's records for later / for the claim
         if (newScope === 'guest') {                 // signing out → bring the guest drawer back
-            restore(bucketGet('guest'));
-            setLiveScope('guest');
+            returnToGuest();
             fireApplied();
             return;
         }
-        restore(null);                              // signing in → clear live so guest scores can't leak in
-        setLiveScope(newScope);
+        // signing in → keep the guest's records for later / for the claim, and clear live so they can't leak in
+        if (cur === 'guest') {
+            if (!leaveGuest(newScope)) { pullMergePush(); return; }   // still loads the profile (nickname, birthday)
+        } else {
+            restore(null);
+            setLiveScope(newScope);
+        }
         fireApplied();
         pullMergePush().then(maybeOfferClaim);      // fill from the cloud, then maybe offer the per-game claim
     }
@@ -529,6 +596,15 @@
         var N = window.ArcadeNet;
         if (N && N.ok && N.onAuth) N.onAuth(onAuth);
     }
+    // Signing out used to leave the restored drawer behind. finishReturn() would take that stale
+    // copy for records that did not fit and bring back what migrations have since retired, so
+    // drop it once. A drawer kept while an account is live is still the guest's only copy.
+    var DRAWER_MARK = PREFIX + ':drawerChecked';
+    function dropStaleDrawer() {
+        if (rd(DRAWER_MARK, 0) || !wr(DRAWER_MARK, 1)) return;
+        if (liveScope() === 'guest') del(BUCKET + 'guest');
+    }
+    dropStaleDrawer();
     migrateLiveScores();   // prune the LIVE local high scores to the current record structure on every load (idempotent, watermarked); the cloud copy is handled in pullMergePush
     if (window.ArcadeNet) start();
     else window.addEventListener('arcade-net-ready', start, { once: true });

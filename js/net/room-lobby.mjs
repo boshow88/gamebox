@@ -27,13 +27,17 @@ export function createRoomLobby({ document = globalThis.document,
     overlay.setAttribute('role', 'dialog'); overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-labelledby', 'lobby-title');
     overlay.addEventListener('pointerdown', event => event.stopPropagation());
-    const card = element('div', 'overlay-card'), title = element('h2', 'overlay-title'); title.id = 'lobby-title';
+    // Keys pressed in the lobby (typing a code, Enter to join) are not game shortcuts.
+    overlay.addEventListener('keydown', event => event.stopPropagation());
+    const card = element('div', 'overlay-card'); card.tabIndex = -1;
+    const title = element('h2', 'overlay-title'); title.id = 'lobby-title';
     const auth = element('div', 'lobby-auth'), room = element('div', 'lobby-room');
     const status = element('p', 'lobby-status'); status.setAttribute('role', 'status');
     const close = button({ label: '', onClick: onClose }, 'close'); close.classList.add('lobby-close');
     card.append(title, auth, room, status, close); overlay.append(card); parent.append(overlay);
 
     function render(model) {
+        const held = overlay.contains(document.activeElement) && document.activeElement;
         const oldInput = room.querySelector('input');
         const value = oldInput ? oldInput.value : '', focused = oldInput && document.activeElement === oldInput;
         const selection = focused ? [oldInput.selectionStart, oldInput.selectionEnd] : null;
@@ -94,6 +98,12 @@ export function createRoomLobby({ document = globalThis.document,
             const primary = data.primary && (data.primary.text
                 ? element('span', 'lobby-waiting', data.primary.text) : button(data.primary, 'primary'));
             room.append(row('main', button(data.copy, 'copy'), primary), row('leave', button(data.leave, 'leave')));
+        }
+        // Rebuilding the rows drops the focus to the page, where the next Enter would start a
+        // game behind the lobby. Give it back to the same button, or at least keep it in here.
+        if (held && !overlay.contains(document.activeElement)) {
+            const again = held.dataset.lobbyAction && overlay.querySelector(`[data-lobby-action="${held.dataset.lobbyAction}"]`);
+            if (again && !again.disabled) again.focus(); else card.focus();
         }
     }
     return { element: overlay, refs: { title, auth, room, status, close }, render };
