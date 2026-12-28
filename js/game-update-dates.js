@@ -7,6 +7,7 @@ window.GameBoxGameUpdates = {
     "./games/guards.html": "2026-10-20T17:10:25.000Z", // bf3ceb1
     "./games/hashi.html": "2026-10-20T17:10:25.000Z", // bf3ceb1
     "./games/impressions.html": "2026-12-08T17:06:30.000Z", // 809976b
+    "./games/night-market.html": "2026-12-28T09:11:41.000Z", // 0234cdf
     "./games/nonogram.html": "2026-10-20T17:10:25.000Z", // bf3ceb1
     "./games/patches.html": "2026-10-20T17:10:25.000Z", // bf3ceb1
     "./games/prime-zuma.html": "2026-11-27T09:33:32.000Z", // 22e5c5c
