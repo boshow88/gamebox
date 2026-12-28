@@ -23,3 +23,6 @@ export function getAnalyticsAuth() {
         throw error;
     });
 }
+
+// Temporary, for tabs opened before December 28, 2026 only: see that file.
+if (window.GameBoxAnalytics && !window.GameBoxAnalytics.playing) import('./renew-old-tabs.mjs').catch(() => {});

@@ -776,6 +776,30 @@ The ceremony keeps its bilingual formal register, pointer/keyboard controls,
 mobile scroll cue and brief finished-cake pause; detailed mechanics live in
 `js/birthday-cake.js` and its checks rather than a duplicate feature manual.
 
+## Tabs left open
+
+A tab can stay open for weeks, and a tab Chrome unloaded to save memory, or restored
+after a restart, runs the files it kept without asking the site. So `keepCurrent` in
+`js/shell-core.js` (the launcher and every game page) compares the page's own
+`document.lastModified` with the `Last-Modified` the site answers now: GitHub Pages
+stamps every file with the deploy time, so there is no version number to raise. It asks
+when a page opens, when someone comes back to it and every 30 minutes, at most once per
+ten minutes for the whole browser.
+
+An old page renews its scripts and styles and reloads: at once if nobody has used it
+since it opened (or since coming back after ten minutes or more), otherwise after two
+minutes without input. It waits while a round is on (`GameBoxAnalytics.playing()`,
+paused rounds included), in an online room (`GameBoxInRoom`, set by `js/net/rooms.mjs`),
+over a dialog in use, in full screen and while typed text is unsent, and it reloads once
+per version at most. Only the published site does this.
+`tools/update-browser-check.js` covers the rules and opens every page; `--engine webkit`
+or `--engine firefox` runs it there (Playwright).
+
+Temporary, delete after 2027-03-31: tabs opened before this existed have no such check.
+The one file of ours they still ask the site for is `js/net/analytics-auth.mjs`, when a
+member starts a round; on those pages it loads `js/net/renew-old-tabs.mjs`, which renews
+the browser's kept files, so the tab is new the next time it loads.
+
 ## Seasonal decoration
 
 `season()` in `js/shell-core.js` names the holiday on at a moment (device local

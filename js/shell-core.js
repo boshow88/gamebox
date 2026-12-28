@@ -15,6 +15,8 @@
  *   rng                    seeded mulberry32 + helpers
  *   whenParsed(fn)         run fn once the document is parsed (see below)
  *
+ * It also moves tabs left open on to the newest version (keepCurrent).
+ *
  * Plain script, no build step: works from GitHub Pages, file:// and any static server.
  */
 (function (global) {
@@ -446,6 +448,93 @@
         window.addEventListener('pageshow', apply);
     }
     if (typeof document !== 'undefined') decorateSeason();
+
+    // -----------------------------------------------------------------
+    // Tabs left open move on to the newest version. A tab can stay open for weeks, and one
+    // that Chrome unloaded or restored runs the files it kept without asking the site.
+    // GitHub Pages stamps every file with the time it was deployed, so a page is old when
+    // the site's stamp is newer than its own: no version number to maintain. It then
+    // reloads, but never during a round, in a room, over a dialog in use or text half written.
+    // -----------------------------------------------------------------
+    const UPDATE_KEY = 'gamebox:site-version';        // { at, live }: the last answer, shared by every page
+    const UPDATED_KEY = 'gamebox:updated-to';         // per tab: the version it last reloaded for
+    const CHECK_MS = 10 * 60_000;                     // how long an answer is good for, and how long away is "away"
+    const QUIET_MS = 2 * 60_000;                      // between rounds: this long without input
+    function keepCurrent() {
+        // Checks name themselves; anywhere else only the published site updates itself.
+        if (!global.GAMEBOX_UPDATE_CHECK && (location.hostname !== 'boshow88.github.io' || navigator.webdriver)) return;
+        const own = Date.parse(document.lastModified);
+        const typed = new Set();                      // fields someone has written in
+        let used = false, touched = false, lastInput = 0, hiddenAt = 0, stale = 0, waiting = null, updating = false;
+
+        function busy() {
+            if (global.GameBoxInRoom || document.fullscreenElement) return true;
+            // Some games open their setup by themselves: a dialog counts once the page is in use.
+            if (touched && document.querySelector('dialog[open], [aria-modal="true"]')) return true;
+            if ([...typed].some(field => field.value && field.getClientRects().length)) return true;
+            // Without the statistics script (blocked) nothing says whether a round is on.
+            const analytics = global.GameBoxAnalytics;
+            return analytics && analytics.playing ? analytics.playing() : used;
+        }
+        const quiet = () => !document.hidden && !busy() && (!touched || Date.now() - lastInput >= QUIET_MS);
+
+        async function check() {
+            if (document.hidden || stale) return;
+            let known = null;
+            try { known = JSON.parse(localStorage.getItem(UPDATE_KEY)); } catch (e) { /* ask again */ }
+            if (!known || !(known.at <= Date.now() && Date.now() - known.at < CHECK_MS)) {
+                try {
+                    const answer = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' });
+                    known = { at: Date.now(), live: answer.ok ? Date.parse(answer.headers.get('last-modified')) || 0 : 0 };
+                    localStorage.setItem(UPDATE_KEY, JSON.stringify(known));
+                } catch (e) { if (!known) return; /* offline, or no storage */ }
+            }
+            if (!(known.live > own)) return;
+            stale = known.live;
+            waiting = setInterval(update, 15_000);
+            update();
+        }
+
+        async function update() {
+            if (updating || !quiet()) return;
+            // One reload per version and tab: a copy that stays old must not loop.
+            try {
+                if (sessionStorage.getItem(UPDATED_KEY) === String(stale)) { clearInterval(waiting); return; }
+            } catch (e) { clearInterval(waiting); return; }
+            updating = true;
+            // A reload may still reuse scripts and styles fetched minutes ago: renew them first.
+            const files = new Set(performance.getEntriesByType('resource').map(entry => entry.name.split('#')[0])
+                .filter(url => url.startsWith(location.origin + '/') && /\.(m?js|css)(\?|$)/.test(url)));
+            await Promise.race([
+                Promise.allSettled([...files].map(url => fetch(url, { cache: 'reload' }))),
+                new Promise(resolve => setTimeout(resolve, 5000))
+            ]);
+            updating = false;
+            if (!quiet()) return;
+            try { sessionStorage.setItem(UPDATED_KEY, String(stale)); } catch (e) { clearInterval(waiting); return; }
+            clearInterval(waiting);
+            location.reload();
+        }
+
+        for (const type of ['pointerdown', 'keydown', 'wheel', 'touchmove']) {
+            global.addEventListener(type, () => { used = touched = true; lastInput = Date.now(); }, { capture: true, passive: true });
+        }
+        document.addEventListener('input', event => {
+            if (event.target.matches?.('textarea, input:not([type]), input[type="text"], input[type="search"]')) typed.add(event.target);
+        }, true);
+        function visible() {
+            if (document.hidden) { hiddenAt = Date.now(); return; }
+            // Back after a while: the page may change before the next touch.
+            if (hiddenAt && Date.now() - hiddenAt >= CHECK_MS) touched = false;
+            hiddenAt = 0;
+            if (stale) update(); else check();
+        }
+        document.addEventListener('visibilitychange', visible);
+        global.addEventListener('pageshow', event => { if (event.persisted) visible(); });
+        global.addEventListener('load', () => setTimeout(check, 0), { once: true });
+        setInterval(check, 30 * 60_000);
+    }
+    if (typeof document !== 'undefined' && typeof location !== 'undefined') keepCurrent();
 
     global.GameBoxCore = { storage, whenParsed, createAudio, createIcons, createI18n, toast, rng, clamp, season, seasonFor, nextSeasonChange, seasonDelay };
 })(window);

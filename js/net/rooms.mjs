@@ -342,6 +342,7 @@ export function createRoomSession(service, { onChange = () => {}, onError = () =
     let room = null;
     function detach() {
         const previous = room; room = null;
+        globalThis.GameBoxInRoom = false;
         if (previous && previous.unsub) previous.unsub();
     }
     function attach(value, { spectate = false } = {}) {
@@ -349,6 +350,7 @@ export function createRoomSession(service, { onChange = () => {}, onError = () =
         detach();
         const entry = { code: normalizeCode(value), data: null, unsub: null, spectate, starting: false };
         room = entry;
+        globalThis.GameBoxInRoom = true; // js/shell-core.js: no reload to a new version meanwhile
         const unsub = service.watch(entry.code, (data, err) => {
             if (room !== entry) return;
             if (err) { onError(err); return; }

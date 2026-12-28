@@ -916,7 +916,8 @@
         flush(true);
     }
 
-    window.GameBoxAnalytics = { createRun, createMatch, room, beat, flush: () => flush(false) };
+    // playing(): a round has begun and not ended, paused or not (js/shell-core.js waits for it).
+    window.GameBoxAnalytics = { createRun, createMatch, room, beat, playing: () => runs.size > 0, flush: () => flush(false) };
     window.addEventListener('pageshow', () => {
         pageView();
         runs.forEach(run => run.visibility(!document.hidden));
