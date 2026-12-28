@@ -782,7 +782,8 @@ A tab can stay open for weeks, and a tab Chrome unloaded to save memory, or rest
 after a restart, runs the files it kept without asking the site. So `keepCurrent` in
 `js/shell-core.js` (the launcher and every game page) compares the page's own
 `document.lastModified` with the `Last-Modified` the site answers now: GitHub Pages
-stamps every file with the deploy time, so there is no version number to raise. It asks
+stamps every file with the deploy time (its servers differ by seconds, so under a minute
+counts as the same deploy), and there is no version number to raise. It asks
 when a page opens, when someone comes back to it and every 30 minutes, at most once per
 ten minutes for the whole browser.
 

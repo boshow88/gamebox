@@ -459,6 +459,7 @@
     const UPDATE_KEY = 'gamebox:site-version';        // { at, live }: the last answer, shared by every page
     const UPDATED_KEY = 'gamebox:updated-to';         // per tab: the version it last reloaded for
     const CHECK_MS = 10 * 60_000;                     // how long an answer is good for, and how long away is "away"
+    const SAME_DEPLOY_MS = 60_000;                    // GitHub's servers stamp one deploy a few seconds apart
     const QUIET_MS = 2 * 60_000;                      // between rounds: this long without input
     function keepCurrent() {
         // Checks name themselves; anywhere else only the published site updates itself.
@@ -489,7 +490,7 @@
                     localStorage.setItem(UPDATE_KEY, JSON.stringify(known));
                 } catch (e) { if (!known) return; /* offline, or no storage */ }
             }
-            if (!(known.live > own)) return;
+            if (!(known.live - own > SAME_DEPLOY_MS)) return;
             stale = known.live;
             waiting = setInterval(update, 15_000);
             update();

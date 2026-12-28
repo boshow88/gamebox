@@ -92,6 +92,8 @@ async function driver(PAGES, FIRST, DAY) {
     await scenario('restored', async (note, url) => {
         await site('page=' + FIRST + '&live=' + (FIRST + DAY) + '&once=1'); await open(url); await note(2); await pass(MIN); await note(2);
     });
+    // GitHub's servers stamp one deploy a few seconds apart: the page from one, the answer from another.
+    await scenario('twoServers', async (note, url) => { await site('page=' + FIRST + '&live=' + (FIRST + 2000)); await open(url); await note(); await away(); await note(); });
     await scenario('back', async (note, url) => { await open(url); touch(); await deploy(); await away(); await note(2); results.version = inside().VERSION; });
     await scenario('round', async (note, url) => {
         await open(url); await deploy();
@@ -211,6 +213,7 @@ async function driver(PAGES, FIRST, DAY) {
     if (process.argv.includes('--show')) console.log(results, real);
     // Page loads after each step: one more is one reload.
     assert.deepEqual(results.current, [1, 1], 'the newest version is left alone');
+    assert.deepEqual(results.twoServers, [1, 1], 'the same deploy, stamped seconds apart, is not a new version');
     assert.deepEqual(results.restored, [2, 2], 'an old copy reloads as it opens, once');
     assert.deepEqual(results.back, [2], 'back after a while');
     assert.equal(results.version, FIRST + DAY, 'the reload runs the new scripts, not ones kept for ten minutes');
