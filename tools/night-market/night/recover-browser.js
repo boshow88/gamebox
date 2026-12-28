@@ -1,7 +1,7 @@
 'use strict';
-// A run must never go on unseen. Covers: keys, buttons and swipes while the art is still
-// loading or has failed, and a GPU context lost while playing, choosing a skill, paused or
-// over. After it comes back the same moment is drawn, pixel for pixel, and the run continues.
+// A run must never go on unseen. Covers a GPU context lost while playing, choosing a skill, paused or
+// over, and while the art is loading. After it comes back the same moment is drawn, pixel for pixel, and
+// the run continues. (No start before everything is there: loading-browser.js.)
 //   node tools/night-market/night/recover-browser.js [chrome] [checkout]
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {ROOT,serve,chrome,READY}=require('../perf/lib');
@@ -15,35 +15,6 @@ const state=p=>p.run(`(()=>{const D=window.NightMarketDebug,f=document.getElemen
     return {state:D?.shell?.state,t:D?.G.t,fault:f.hidden?'':f.textContent};})()`);
 async function key(p,code,k){
     for(const type of ['keyDown','keyUp'])await p.send('Input.dispatchKeyEvent',{type,key:k,code,windowsVirtualKeyCode:code==='Space'?32:13});
-}
-async function loading(mode){
-    let release;
-    const site=await serve(root,{hook(q,r,url){
-        if(!url.pathname.endsWith(HELD))return false;
-        if(mode==='missing'){r.writeHead(503);r.end();}
-        else release=()=>{r.writeHead(200,{'Content-Type':'text/javascript'});r.end(fs.readFileSync(path.join(root,url.pathname)));};
-        return true;
-    }});
-    await chrome(async p=>{
-        p.send('Page.navigate',{url:site.base+PAGE});
-        await p.until("window.NightMarketDebug?.shell?.state==='idle'");
-        if(mode==='missing')await p.until("!document.getElementById('fault').hidden");
-        await key(p,'Space',' ');await key(p,'Enter','Enter');
-        await p.run("document.getElementById('start-small')?.click()");
-        await p.wait(300);
-        const s=await state(p);
-        assert.equal(s.state,'idle',mode+': the run started without a picture');
-        assert.equal(s.t,0);
-        if(mode==='slow'){
-            release();
-            await p.until(READY);
-            await key(p,'Space',' ');
-            await p.until("NightMarketDebug.shell.state==='playing' && NightMarketDebug.G.t>0");
-            assert.equal((await state(p)).fault,'');
-        }else assert.match(s.fault,/載入失敗/);
-    });
-    site.server.close();
-    console.log('PASS 美術'+(mode==='slow'?'載入中':'載入失敗')+'時不會開局');
 }
 // Hash the street exactly as drawn. Shake and random street seeds are fixed by the route page.
 const PICTURE=`(()=>{NightMarketDebug.render();const c=document.getElementById('street'),gl=c.getContext('webgl2');
@@ -137,8 +108,6 @@ async function early(back){
     console.log('PASS 下載美術時中斷，'+(back==='before'?'下載完之前':'下載完之後')+'恢復');
 }
 (async()=>{
-    await loading('slow');
-    await loading('missing');
     await contexts();
     await early('before');
     await early('after');

@@ -127,9 +127,9 @@ function stallOwner(){
         return now={act,t,clock,x:px*lane,ahead,y:high,ground:intro?0:ground,duck,turn:0};
     };
 }
-async function loadBossRunner(gl){
+function bossDownload(){
     const base=bossFolder;
-    bossFiles??=(async()=>{
+    return bossFiles??=NightLoading.retry(async()=>{
         const coat=new Image();
         coat.src=base+'coat.jpg?v=4';
         const [bytes]=await Promise.all([fetch(base+'boss.bin?v=16').then(r=>{
@@ -137,8 +137,10 @@ async function loadBossRunner(gl){
             return r.arrayBuffer();
         }),coat.decode()]);
         return [bytes,coat];
-    })().catch(error=>{bossFiles=null;throw error;});
-    const [bytes,coat]=await bossFiles,stride=26*16;
+    }).catch(error=>{bossFiles=null;throw error;});
+}
+async function loadBossRunner(gl){
+    const [bytes,coat]=await bossDownload(),stride=26*16;
     const [vertices,count,kinds]=new Uint32Array(bytes,0,3),lengths=new Uint32Array(bytes,12,kinds);
     let at=12+4*kinds+26*12;                 // past the joints' resting places
     const mesh=new Uint8Array(bytes,at,24*vertices);

@@ -67,8 +67,7 @@ window.createMarketHud = function ({ G, CONFIG, ctx, W, H, t, font, lastDistrict
         ctx.textBaseline = 'middle';
         for (const p of G.popups) {
             const f = p.t / p.life;
-            const x = p.numeric ? 67 : W / 2;
-            const y = (p.numeric ? top + 795 : Math.max(top + 153, barY + 131)) - 42 * f;
+            const x = W / 2, y = Math.max(top + 153, barY + 131) - 42 * f;
             ctx.globalAlpha = 1 - f * f;
             ctx.font = `800 ${p.big ? 40 : 32}px ${font()}`;
             ctx.lineWidth = 6;

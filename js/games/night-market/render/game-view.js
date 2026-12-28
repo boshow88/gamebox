@@ -102,19 +102,21 @@ const NightGame3D=(()=>{
         const foodArt=review?.snacks??art;
         let batch,aura,orange,owner,follow,drawModel,drawOwner,waiting=false;
         const runMode=params.get('runner')||'auto';
+        // The game is played with the 3D cat and owner or not at all: no run starts before both are here
+        // (view.ready). The flat ones are only for ?runner=old and ?boss=2d.
+        const cast=[];
         if(!useActor && runMode!=='old' && typeof loadOrangeRunner==='function'){
-            waiting=true;   // leave the title pose empty rather than flash the flat cat first
-            loadOrangeRunner(resources.gl,runMode).then(draw=>{
+            waiting=true;   // until then the title pose stays empty
+            cast.push(loadOrangeRunner(resources.gl,runMode).then(draw=>{
                 orange=draw;
+                waiting=false;
                 resources.canvas.dataset.runner=runMode;
                 window.NightMarketDebug?.render();
-            }).catch(error=>console.warn('橘貓載入失敗，保留原角色',error))
-                .finally(()=>{waiting=false;if(!orange)window.NightMarketDebug?.render();});
+            }));
         }
         // ?boss=2d keeps the drawn stall owner.
         if(!useActor && params.get('boss')!=='2d' && typeof loadBossRunner==='function')
-            loadBossRunner(resources.gl).then(draw=>{owner=draw;follow=stallOwner();resources.canvas.dataset.boss='3d';})
-                .catch(error=>console.warn('老闆載入失敗，保留原角色',error));
+            cast.push(loadBossRunner(resources.gl).then(draw=>{owner=draw;follow=stallOwner();resources.canvas.dataset.boss='3d';}));
         const layers=document.getElementById('view3d');
         const clock=document.getElementById('run-clock');
         let shownTenths=0;
@@ -582,7 +584,7 @@ const NightGame3D=(()=>{
                 batch?.beginRunner();
                 // The 2D title pose, scaled from 600 x 900 to the 1024 x 1536 actor canvas.
                 if(batch){
-                    batch.quad(batch.tiles.idleShadow,1,512,(orange?1060:1133)+fitFrame.dh,-239,-36,478,72);
+                    if(!waiting)batch.quad(batch.tiles.idleShadow,1,512,(orange?1060:1133)+fitFrame.dh,-239,-36,478,72);
                     if(orange){
                         drawModel=()=>orange(G,D.CONFIG,null,true,512,1060+fitFrame.dh,B,F,
                             512*fitFrame.ratio,635+fitFrame.dh,1.96,0,1);
@@ -704,7 +706,7 @@ const NightGame3D=(()=>{
             })(performance.now());
         }
 
-        window.NightMarketView={draw,resized:cached?resized:()=>{},
+        const view=window.NightMarketView={draw,ready:!cast.length,resized:cached?resized:()=>{},
         // game.js 據此決定要不要自己畫速度線。測試工具用 setOneLayer 在同一頁切換比較。
         get oneLayer(){return oneLayer;},
         setOneLayer(on){
@@ -732,6 +734,10 @@ const NightGame3D=(()=>{
             halo(record(out.halo));
             return out;
         }};
+        // A view whose GPU context went meanwhile has been replaced, or will be: it has no say any more.
+        const current=()=>window.NightMarketView===view && !resources.gl.isContextLost();
+        Promise.all(cast).then(()=>{view.ready=true;if(current())NightLoading?.done();},
+            error=>{if(current())NightLoading?.failed(error);});
         return {draw,renderer,scooterEnd};
     }
     return {init,truckKit};

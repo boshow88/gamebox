@@ -6,7 +6,7 @@ const ready=async p=>{
     if(await p.run(`(()=>{
         document.getElementById('skip-taps')?.click();
         const shell=window.NightMarketDebug?.shell;
-        if(!document.body.inert && window.NightMarketView && window.NightMarketCourse?.lab?.live && shell?.state==='idle')shell.start();
+        if(!document.documentElement.classList.contains('nm-loading') && window.NightMarketView && window.NightMarketCourse?.lab?.live && shell?.state==='idle')shell.start();
         return shell?.state==='playing';
     })()`))return;
     await p.wait(50);

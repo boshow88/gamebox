@@ -212,8 +212,7 @@ if(window.NightMarketCourse?.lab && nightEntry.params.has('lab')){
     if(window.NightStudy?.record)info.textContent='練習 · log8';
     if(!home)document.querySelector('.stage-wrap').append(info);
     function ready(){
-        if(!document.querySelector('#fault').hidden)return;
-        if(document.body.inert||!window.NightMarketDebug?.shell||!window.NightMarketView){
+        if(!window.NightMarketDebug?.shell||!window.NightMarketView?.ready){
             setTimeout(ready,60);
             return;
         }

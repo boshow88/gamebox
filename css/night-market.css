@@ -150,6 +150,15 @@ html.nm-roll body { padding: 0; }
 /* 上滑提示出現時，底下的開始按鈕先收起來，避免看起來還要再按一次。 */
 html.nm-prompt #overlay :is(.overlay-btn, #start-small, .overlay-hint, #swipe-line) { visibility: hidden; }
 html.nm-prompt #overlay:not([data-view="idle"]) .overlay-card { visibility: hidden; }
+/* 3D 街景和角色還沒到齊：開始按鈕的位置改放載入提示（ui/loading.js）。 */
+#load-note { display: none; }
+html.nm-loading [data-view="idle"] :is(.overlay-btn, #start-small) { display: none; }
+html.nm-loading [data-view="idle"] #load-note { display: grid; gap: 10px; justify-items: center; margin-top: auto; }
+#load-note p { margin: 0; padding: 10px 22px; border-radius: 999px; background: #26153aeb; border: 1px solid #ffb86a;
+    color: #ffe5aa; font: 700 clamp(15px,4.4cqw,19px)/1.4 system-ui, sans-serif; }
+#load-note button[hidden] { display: none; }
+/* 不支援 3D 或畫面中斷時，只留 #fault 的說明。 */
+#fault:not([hidden]) ~ #overlay #load-note { display: none; }
 /* 小畫面也寫出「全螢幕」三個字，讓人看得到。 */
 .game-shell:not(.expanded) #screen-btn span { display: inline; }
 /* 開始卡片上往上滑會捲動頁面（讓 iPhone 收起工具列），不要被遮罩攔下。 */

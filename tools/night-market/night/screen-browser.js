@@ -47,7 +47,7 @@ withBrowser(process.argv[2]||'/usr/bin/google-chrome',async p=>{
     }
     await open(home+'&route=343',390,844);
     // The full run waits for the player (no auto-start since 2026-12-21).
-    await wait("!document.body.inert && window.NightMarketDebug?.shell?.state==='idle'");
+    await wait("!document.documentElement.classList.contains('nm-loading') && window.NightMarketDebug?.shell?.state==='idle'");
     await checkHome(343);
     await run("NightMarketDebug.shell.start();true");
     await wait("window.NightMarketDebug?.shell?.state==='playing'");
@@ -77,11 +77,11 @@ withBrowser(process.argv[2]||'/usr/bin/google-chrome',async p=>{
     await shot('paused-full');
     await tap('#screen-btn');await wait('!'+inFull);
     await open(base,390,844);
-    await wait("!document.body.inert && !!window.NightMarketDebug?.shell");
+    await wait("!document.documentElement.classList.contains('nm-loading') && !!window.NightMarketDebug?.shell");
     await tap('#screen-btn');await wait(inFull);
     await wait('!!document.fullscreenElement');
     await run('document.exitFullscreen()');await wait('!'+inFull);
-    const ready="!document.body.inert && window.NightMarketDebug?.shell?.state==='idle'";
+    const ready="!document.documentElement.classList.contains('nm-loading') && window.NightMarketDebug?.shell?.state==='idle'";
     await send('Emulation.setUserAgentOverride',IPHONE);
     const sim=await send('Page.addScriptToEvaluateOnNewDocument',{source:"Object.defineProperty(navigator,'standalone',{value:false});Element.prototype.requestFullscreen=undefined;Element.prototype.webkitRequestFullscreen=undefined"});
     await open(home,393,651);

@@ -144,9 +144,10 @@ function skinnedModel(gl,{bones,vertices,index,image,unit}){
         gl.depthMask(false);
     };
 }
-async function loadOrangeRunner(gl,mode){
+// The page asks for the files early, beside the street's; the runner itself needs the WebGL context.
+function orangeDownload(mode){
     const base=orangeFolder;
-    orangeFiles??=(async()=>{
+    return orangeFiles??=NightLoading.retry(async()=>{
         const coat=new Image();
         coat.src=base+'coat.jpg?v=2';
         const read=async r=>{
@@ -161,8 +162,10 @@ async function loadOrangeRunner(gl,mode){
             {src:orangeFolder+'../../../labs/orange-compare.js?v=6',onload:ok,onerror:no})));
         const moves=fetch(base+'moves.bin?v=8').then(read);
         return Promise.all([tuned??shipped,coat.decode().then(()=>coat),tuned&&shipped,moves]);
-    })();
-    const [bytes,coat,shipped,extra]=await orangeFiles;
+    }).catch(error=>{orangeFiles=null;throw error;});
+}
+async function loadOrangeRunner(gl,mode){
+    const [bytes,coat,shipped,extra]=await orangeDownload(mode);
     const stride=29*16;
     const [vertices,count]=new Uint32Array(bytes,0,2);
     function runs(bytes){

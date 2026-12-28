@@ -256,6 +256,7 @@ function startNightView(review,ready) {
         $('fault').hidden=false;
         $('fault').textContent=message;
         for (const el of document.querySelectorAll('button,input')) el.disabled=true;
+        if(typeof NightLoading!=='undefined')NightLoading?.done();   // nothing more is coming; a run still cannot start
     }
     if(!gl)return fail('請使用支援 WebGL 2 的瀏覽器，並開啟硬體加速。');
     const {camera,lane,visibleCopies}=NightStreet;
@@ -605,7 +606,7 @@ function watchContext(canvas){
         if(gl?.isContextLost()){
             fault.hidden=false;
             fault.textContent='3D 畫面暫時中斷，正在恢復。';
-            const late=setTimeout(()=>{fault.textContent='3D 畫面無法恢復，請重新整理。';document.body.inert=false;},8000);
+            const late=setTimeout(()=>{fault.textContent='3D 畫面無法恢復，請重新整理。';},8000);
             await new Promise(ok=>canvas.addEventListener('webglcontextrestored',ok,{once:true}));
             clearTimeout(late);
             fault.hidden=true;
@@ -617,17 +618,13 @@ function watchContext(canvas){
 
 // Only the playable page opts in. Keep the original synchronous boot on every other URL.
 if(document.currentScript?.hasAttribute('data-art-review') && NightCourseOptions.cast){
-    document.body.inert=true;
+    const asked=new URLSearchParams(location.search),quiet=()=>{};   // whoever waits for the files reports a failure
+    if(asked.get('runner')!=='old')orangeDownload(asked.get('runner')||'auto').catch(quiet);
+    if(asked.get('boss')!=='2d')bossDownload().catch(quiet);
     const canvas=document.getElementById('street'),lost=watchContext(canvas);
     const ready=streetProgram(canvas);   // compiles while the art downloads
-    import('./art-review.js?v=arch7').then(m=>m.loadArtReview()).then(async review=>{
+    import('./art-review.js?v=load1').then(m=>m.loadArtReview()).then(async review=>{
         startNightView(review,await lost(ready.gl)?undefined:ready);
         window.NightMarketDebug?.render();
-    }).catch(error=>{
-        console.error(error);
-        const fault=document.getElementById('fault');
-        fault.hidden=false;
-        fault.textContent='試玩美術載入失敗，請重新整理或從總覽開啟原版。';
-        document.getElementById('overlay-btn').disabled=true;
-    }).finally(()=>{document.body.inert=false;});
+    }).catch(error=>NightLoading.failed(error));
 }else startNightView();

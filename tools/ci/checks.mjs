@@ -154,6 +154,7 @@ export const CHECKS = [
     { group: 'browser', ms: 60000, cmd: ['tools/night-market/night/video-out-browser.js', '$CHROME', '--shared'] },
     { group: 'browser', ms: 43000, cmd: ['tools/night-market/night/screen-browser.js', '$CHROME'] },
     { group: 'browser', ms: 60000, cmd: ['tools/night-market/night/recover-browser.js', '$CHROME'] },
+    { group: 'browser', ms: 60000, cmd: ['tools/night-market/night/loading-browser.js', '$CHROME'] },
     { group: 'browser', ms: 60000, cmd: ['tools/night-market/night/one-layer-browser.js', '$CHROME'] },
     { group: 'browser', ms: 20000, cmd: ['tools/night-market/night/idle-browser.js', '$CHROME'] },
     { group: 'browser', ms: 45000, cmd: ['tools/night-market/night/choice-browser.js', '$CHROME'] },
@@ -161,6 +162,7 @@ export const CHECKS = [
     { group: 'browser', ms: 32000, cmd: ['tools/night-market/night/multitouch-browser.js', '$CHROME'] },
     { group: 'browser', ms: 55000, cmd: ['tools/night-market/night/backswipe-browser.js', '$CHROME'] },
     { group: 'browser', ms: 20000, cmd: ['tools/night-market/night/launch-browser.js', '$CHROME'] },
+    { group: 'browser', ms: 30000, cmd: ['tools/night-market/street/edge-line-browser.js', '$CHROME'] },
 
     // ---- Firebase emulators (one CI job per group, checks run one at a time) -----
     { group: 'firestore', ms: 3700, cmd: ['tools/feedback-rules-check.mjs'] },

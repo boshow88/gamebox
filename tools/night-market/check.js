@@ -9,8 +9,8 @@ const path=require('node:path'),{spawn}=require('node:child_process');
 const ROOT=path.resolve(__dirname,'../..'),HERE='tools/night-market/',CHROME=process.env.CHROME||'/usr/bin/google-chrome';
 
 // Pages as players use them.
-const PAGES=['night/video-out-browser.js','night/screen-browser.js','night/recover-browser.js','night/one-layer-browser.js','night/idle-browser.js',
-    'night/choice-browser.js','night/sound-browser.js','night/multitouch-browser.js','night/backswipe-browser.js',['night/final-browser.js','390'],'night/launch-browser.js'];
+const PAGES=['night/video-out-browser.js','night/screen-browser.js','night/recover-browser.js','night/loading-browser.js','night/one-layer-browser.js','night/idle-browser.js',
+    'night/choice-browser.js','night/sound-browser.js','night/multitouch-browser.js','night/backswipe-browser.js',['night/final-browser.js','390'],'night/launch-browser.js','street/edge-line-browser.js'];
 const args=process.argv.slice(2);
 const page=item=>{
     const [file,first]=[].concat(item);

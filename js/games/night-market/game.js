@@ -1036,10 +1036,8 @@
     }
 
     function popup(text, color, big) {
-        const numeric = text.startsWith('+');
-        if (!big && !numeric && G.popups.some(p => p.big)) return;
-        G.popups = G.popups.filter(p => p.numeric !== numeric);
-        G.popups.push({ text, color: color || '#ffe9a8', t: 0, life: big ? 1.0 : 0.55, big, numeric });
+        if (!big && G.popups.some(p => p.big)) return;
+        G.popups = [{ text, color: color || '#ffe9a8', t: 0, life: big ? 1.0 : 0.55, big }];
     }
 
     function addHeat(n) {
@@ -1178,10 +1176,11 @@
             G.lastSnackT = G.t;
             const pts = s.gold ? CONFIG.goldPoints : CONFIG.snackPoints;
             G.points += pts * G.heat;
+            // No words for each snack: a "+50" several times a second read as flicker. The score, the sound and this do it.
             if (G.combo > 0 && (G.combo + 1) % 5 === 0) {
                 addHeat(CONFIG.comboHeat);
                 popup(AC.i18n.t('nmCombo', G.combo + 1, G.heat.toFixed(1)), '#ffd36b');
-            } else popup('+' + Math.round(pts * G.heat), s.gold ? '#ffd36b' : '#ffe9a8');
+            }
             sfx('snack', G.combo);
         }
     }
@@ -1340,8 +1339,8 @@
     }
 
     // The 3D view loads after this script and is withdrawn while the GPU context is lost.
-    // Without it a run would go on unseen, so every way to start or continue asks first.
-    const drawable = () => !view3d || !!window.NightMarketView;
+    // Without it, or before the 3D cat and owner are in it, no run starts or goes on: every way asks first.
+    const drawable = () => !view3d || !!window.NightMarketView?.ready;
 
     function resetRun() {
         painted = -1;

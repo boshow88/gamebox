@@ -40,7 +40,7 @@ const over=n=>`NightMarketDebug.shell.start();NightMarketDebug.shell.gameOver({s
         assert.equal((await p.run(scores)).run,4321);
         console.log('PASS 成績會記錄，和 2D 的分開，較低的不蓋掉最佳');
         for(const q of ['?view=old','?route=343','?lab=E3','?lab=live&home=1&fun=old']){
-            await p.open(page+q,{width:393,height:735});await p.until("!!window.NightMarketDebug?.shell&&!document.body.inert");
+            await p.open(page+q,{width:393,height:735});await p.until("!!window.NightMarketDebug?.shell&&!document.documentElement.classList.contains('nm-loading')");
             await p.run(over(999999));
             assert.deepEqual(await p.run(scores),{default:113709,run:4321},q);
         }

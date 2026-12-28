@@ -11,13 +11,13 @@ export async function loadArtReview(){
     if(courier)assets.push('otter/model');
     const patterns=window.NightMarketCourse.style.name==='patterns';   // fun=patterns: the cones
     if(patterns)assets.push('bar/model');
-    const load=(id,folder)=>new Promise((resolve,reject)=>{
+    const load=(id,folder)=>NightLoading.retry(()=>new Promise((resolve,reject)=>{
         const script=document.createElement('script');
         script.src=new URL((folder??'../assets/models/')+id+'.js?v=arch7',import.meta.url);
         script.onload=resolve;
         script.onerror=()=>reject(Error('無法載入 '+id));
         document.head.append(script);
-    });
+    }));
     await Promise.all(assets.map(id=>load(id)));
     // These read the models above as they load.
     if(fresh)await Promise.all(['vendor','guest','oyster'].map(id=>load(id,'../street/')));

@@ -12,20 +12,24 @@ const NightBlock = (() => {
         const edge=street.curb;
         // Continuous recessed wall behind the open ground floors.
         if(!standalone) for (const x of [-8.98,8.88]) box(x,0,0,.10,3.65,span,'44253c');
-        box(-edge,-.17,0,edge*2,.17,span,'302852',null,0);
+        // The road and its edge lines come in 2 m lengths. A piece that passes the camera is cut there and its
+        // depth goes slightly wrong; 6 m pieces reached into the picture, and the road then covered the
+        // lines for a frame, once per block. The bottom of the picture is more than 2 m away.
+        for(let i=0;i<span;i+=2) box(-edge,-.17,i,edge*2,.17,2,'302852',null,0);
         for(const s of [-1,1]) {
             g.place(s,0);
             if(segmented){
                 // Avoid a second nearly coplanar pavement crossing the camera
                 // plane every 6 m. The tile strip below is the actual surface.
                 if(!standalone) box(edge+2.98,0,0,4.18,.081,span,'79505d',null,0);
-                face([edge,0,0],[edge,.081,0],[edge,.081,span],[edge,0,span],'79505d',null,0);
+                for(let i=0;i<span;i+=2) face([edge,0,i],[edge,.081,i],[edge,.081,i+2],[edge,0,i+2],'79505d',null,0);
             }else box(edge,0,0,7.16,.08,span,'79505d',null,0);
-            box(edge-.16,.001,0,.032,.005,span,'ffbf68',null,0);
             for (let i=0;i<span;i+=2) {
                 face([edge,.081,i],[edge+2.98,.081,i],[edge+2.98,.081,i+2],[edge,.081,i+2],
                     'ecc1b9','tiles',0);
-                box(edge-.117,.002,i,.113,.005,1.114,'ffac52',null,0);
+                box(edge-.16,.001,i,.032,.005,2,'ffbf68',null,0);
+                // Unbroken: as dashes it flashed 11 times a second in both bottom corners at full speed.
+                box(edge-.117,.002,i,.113,.005,2,'ffac52',null,0);
                 box(street.lane*.5,.001,i,.014,.003,.64,'967389',null,0);
                 if (i%6===0) {
                     box(edge+.07,.082,i+.281,.39,.021,.49,'4e3244');

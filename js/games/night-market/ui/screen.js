@@ -57,7 +57,7 @@
     const choosing=()=>!overlay.hidden && overlay.dataset.view==='choice';
     function rollCheck(){
         maxH=Math.max(maxH,innerHeight);
-        const on=root.classList.contains('nm-roll'),st=state();
+        const on=root.classList.contains('nm-roll') && !root.classList.contains('nm-loading'),st=state();
         // Ready: always ask for the swipe. Paused or over: only while the toolbars are showing.
         const prompt=on && stopped(st) && !choosing() && (st==='idle' || !collapsed());
         // Leave just enough room below for one swipe (see #roll-space): the glide ends at the bottom.
@@ -154,7 +154,7 @@
     }
     new MutationObserver(startCard).observe(overlay,{attributes:true,attributeFilter:['hidden','data-view'],subtree:true,childList:true,characterData:true});
     startBtn.addEventListener('click',e=>{
-        if(state()!=='idle'||!offerFull())return;
+        if(state()!=='idle'||!offerFull()||root.classList.contains('nm-loading'))return;
         // Take over the shell's start: go full screen first. Native fullscreen starts at once;
         // an iPhone tab waits for the swipe that also hides the toolbars.
         e.stopImmediatePropagation();

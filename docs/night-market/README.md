@@ -23,6 +23,12 @@ the round that made them (`i59-bear.js` is `rider-bear.js` here).
 - **Scores.** Kept as `run`. `default` holds the retired 2D game's best: it stays stored and is not shown.
 - **iPhone.** The street plays as a live video to avoid a WebKit bug. Read [iphone.md](engineering/iphone.md) before
   touching the main loop, the canvas size or `video-out.js`, and try the change on a real phone.
+- **Loading.** No run starts before the street, the 3D cat and the stall owner are all there (`NightMarketView.ready`,
+  `ui/loading.js`). A failed download is tried three times, then the card offers to load again. Never fall back to the flat
+  characters: they are only for `?runner=old` and `?boss=2d`. `night/loading-browser.js` checks it.
+- **Flat things on the road.** Build them in pieces of at most 2 m along the road (`night-block.js`, `ground`). A piece
+  that passes the camera gets a slightly wrong depth, and if it reaches into the picture it covers or uncovers the lines for a
+  frame. `street/edge-line-browser.js` checks the edge lines.
 - **Shared code.** `js/arcade.js` has options only this game uses: `stepLead`, `steadyStep`, `onFrameStart`, `canRun`,
   `touchGuardRoots`. In `js/shell-core.js`, sound restarts after a call or a locked phone and late sounds are dropped; that is for
   every game.
