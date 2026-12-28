@@ -104,6 +104,14 @@ for (const item of R.SCENES.construction.items) {
     }
     model.ball = null; model.aiming = true; render();
 }
+// Turning the phone while inspecting the far end: the wider view must stay inside the field.
+for (const name of ['office', 'park', 'arena', 'construction', 'truck']) {
+    window.innerWidth = 390; window.innerHeight = 844; canvas.parentElement.clientWidth = 366; view.fit();
+    model.scene = R.scenario({ scene: name }, 1, 42); model.binContents = R.binContents(model.scene, []); view.follow(); render();
+    view.panBy(-10000, 100); assert.equal(render(), model.scene.width - 720, name + ' portrait drag reaches the far end');
+    window.innerWidth = 844; window.innerHeight = 390; canvas.parentElement.clientWidth = 812; view.fit();
+    assert.equal(render(), model.scene.width - 960, name + ': rotating to landscape keeps the camera inside the field');
+}
 // Compare fixed-step rendering under RAF jitter against a continuously sampled
 // reference. Both the camera and its target must use the same presentation time.
 window.innerWidth = 375; window.innerHeight = 812;

@@ -4,8 +4,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const R = require('../../js/games/trash-toss/rules.js');
-function fixture(mobile = false, savedPrefs = { mode: 'local', scene: 'park', item: 'mixed', difficulty: 'normal', version: 4, motion: 'efficient' }, sweepSeconds = 0) {
-    let sweepLeft = 0;
+function fixture(mobile = false, savedPrefs = { mode: 'local', scene: 'park', item: 'mixed', difficulty: 'normal', version: 4, motion: 'efficient' }, sweepSeconds = 0, onlineApi = null, pannable = false) {
+    let sweepLeft = 0, pans = 0;
     class Node {
         constructor(id) {
             this.id = id; this.value = ''; this.textContent = ''; this.hidden = false; this.disabled = false;
@@ -28,8 +28,8 @@ function fixture(mobile = false, savedPrefs = { mode: 'local', scene: 'park', it
         reportValidity() { return true; }
         focus() { document.activeElement = this; }
         setPointerCapture() {}
-        closest() { return ['tt-mode', 'tt-scene', 'tt-item', 'tt-difficulty', 'tt-angle', 'tt-throw'].includes(this.id) ? this : null; }
-        matches() { return false; }
+        closest() { return ['tt-mode', 'tt-scene', 'tt-item', 'tt-difficulty', 'tt-angle', 'tt-throw', 'pause-btn'].includes(this.id) ? this : null; }
+        matches(selector) { return selector === 'button' && this.id === 'pause-btn'; }
     }
     const nodes = new Map(), get = id => {
         if (!nodes.has(id)) { const node = new Node(id); node.parentElement = { classList: node.classList }; nodes.set(id, node); }
@@ -46,7 +46,7 @@ function fixture(mobile = false, savedPrefs = { mode: 'local', scene: 'park', it
     const i18n = { STRINGS: { en: {}, zh: {} }, subscribe() {}, t(key, ...args) {
         const value = i18n.STRINGS.en[key]; return typeof value === 'function' ? value(...args) : value || key;
     } };
-    const window = { innerWidth: mobile ? 375 : 960, performance: { now: () => wallMs }, setTimeout(run) { tasks.set(++timerId, run); return timerId; }, clearTimeout(id) { tasks.delete(id); }, TrashTossRules: R, TrashTossView: { create: () => ({ fit() {}, follow() {}, beginPan() { return false; }, panBy() {}, canPan: () => false, sweep: () => (sweepLeft = sweepSeconds), skipSweep() { sweepLeft = 0; }, sweeping: () => sweepLeft > 0, isPortrait: () => false, render(value) { model = value; renders++; } }) },
+    const window = { innerWidth: mobile ? 375 : 960, performance: { now: () => wallMs }, setTimeout(run) { tasks.set(++timerId, run); return timerId; }, clearTimeout(id) { tasks.delete(id); }, TrashTossRules: R, TrashTossView: { create: () => ({ fit() {}, follow() {}, beginPan() { return false; }, panBy() { pans++; }, canPan: () => pannable, sweep: () => (sweepLeft = sweepSeconds), skipSweep() { sweepLeft = 0; }, sweeping: () => sweepLeft > 0, isPortrait: () => false, render(value) { model = value; renders++; } }) },
         addEventListener(type, fn) { (events[type] ||= []).push(fn); }, ArcadeCommon: {
             i18n, prefs: { get: () => prefs, set: (id, value) => { prefs = Object.assign(prefs || {}, value); } }, audio: { unlock() {}, play() {}, tone() {} },
             shell: { create(opts) {
@@ -57,11 +57,13 @@ function fixture(mobile = false, savedPrefs = { mode: 'local', scene: 'park', it
                     pause() { shell.state = 'paused'; opts.onPause(); opts.render(); },
                     resume() { shell.state = 'playing'; opts.onResume(); opts.render(); },
                     goIdle() { opts.reset(); shell.state = 'idle'; opts.render(); },
-                    gameOver(value) { result = value; shell.state = 'over'; opts.render(); } };
+                    gameOver(value) { result = value; shell.state = 'over'; opts.render(); }, syncButtons() {} };
                 return shell;
             } },
         } };
     const document = { getElementById: get, activeElement: new Node('body'), createElement: tag => new Node(tag) };
+    // An online service stand-in: the real controller and replay, without a lobby or transport.
+    if (onlineApi) { window.TrashTossRoom = require('../../js/games/trash-toss/room.js'); window.createTrashTossOnline = callbacks => Object.assign(onlineApi, { callbacks, now: () => wallMs }); }
     class Clock extends Date { static now() { return 42; } }
     const context = vm.createContext({ window, document, Element: Node, Date: Clock });
     vm.runInContext(fs.readFileSync(require.resolve('../../js/games/trash-toss/cpu.js'), 'utf8'), context);
@@ -70,7 +72,7 @@ function fixture(mobile = false, savedPrefs = { mode: 'local', scene: 'park', it
     vm.runInContext(fs.readFileSync(require.resolve('../../js/games/trash-toss/game.js'), 'utf8'), context);
     return { get, shell, model: () => model, result: () => result,
         tick(seconds) { for (let i = 0; i < Math.round(seconds * 60); i++) { runTasks(); if (shell.isPlaying()) options.update(1 / 60); wallMs += 1000 / 60; options.render(); } },
-        renders: () => renders,
+        renders: () => renders, pans: () => pans, wallMs: () => wallMs,
         frame(milliseconds) {
             runTasks(); wallMs += milliseconds; accumulator += milliseconds / 1000;
             while (accumulator >= 1 / 60) {
@@ -110,6 +112,27 @@ steer.key('keydown', 'ArrowUp'); steer.tick(1 / 60); steer.key('keyup', 'ArrowUp
 assert.equal(Number(steer.get('tt-angle').value), steerStart + 2, 'A second finger and the keyboard both adjust the angle mid-charge');
 steer.pointer('pointerup'); steer.tick(1 / 60);
 assert.match(steer.get('tt-last').textContent, new RegExp(' ' + (steerStart + 2) + '°'), 'The throw leaves at the angle set during the charge');
+// Setting the angle with the slider leaves it focused: Space must still charge and throw from there.
+const slider = fixture(false);
+slider.get('tt-mode').value = 'practice'; slider.get('tt-apply').fire('click'); slider.shell.start();
+slider.get('tt-angle').focus(); slider.get('tt-angle').value = '60'; slider.get('tt-angle').fire('input');
+slider.key('keydown', ' ', { code: 'Space' }); slider.tick(.3);
+assert.ok(slider.model().charging, 'Space charges while the angle slider has focus');
+slider.key('keyup', ' ', { code: 'Space' }); slider.tick(1 / 60);
+assert.ok(slider.model().ball, 'Releasing Space throws while the angle slider has focus');
+// A focused control keeps the keys it uses itself; the page shortcuts still reach the shell unless keys are typed into it.
+function reachesShell(id, key, code = key) {
+    let stopped = false;
+    slider.key('keydown', key, { code, target: slider.get(id), stopImmediatePropagation() { stopped = true; } }); slider.key('keyup', key, { code });
+    return !stopped;
+}
+for (const [key, code] of [['p', 'KeyP'], ['r', 'KeyR'], ['m', 'KeyM'], ['Escape', 'Escape']]) {
+    for (const id of ['pause-btn', 'tt-angle']) assert.ok(reachesShell(id, key, code), key + ' works while ' + id + ' has focus');
+    assert.ok(!reachesShell('tt-scene', key, code), key + ' stays with a focused menu, which uses letters to pick an option');
+}
+for (const [key, code] of [[' ', 'Space'], ['Enter', 'Enter'], ['ArrowRight', 'ArrowRight']])
+    assert.ok(!reachesShell('pause-btn', key, code), 'A focused button keeps ' + code);
+assert.ok(!reachesShell('tt-angle', 'ArrowRight'), 'The focused slider moves itself with the arrow keys');
 const phone = fixture(true);
 phone.get('tt-mode').value = 'practice'; phone.get('tt-apply').fire('click'); phone.shell.start();
 const beforePaint = phone.renders(); phone.pointer('pointerdown'); phone.highRefresh(1.3);
@@ -158,6 +181,18 @@ interrupted.get('tt-mode').value = 'practice'; interrupted.get('tt-apply').fire(
 interrupted.pointer('pointerdown'); interrupted.tick(.2); interrupted.pointer('pointercancel'); interrupted.touchEnd(); interrupted.tick(1 / 60);
 assert.equal(interrupted.model().ball, null, 'A cancelled gesture must not become an unintended throw');
 assert.ok(interrupted.get('tt-status').textContent.includes('interrupted'), 'Gesture cancellation must be explained');
+// Only the finger that started a hold or a drag ends it.
+const fingers = fixture(true, undefined, 0, null, true);
+fingers.get('tt-mode').value = 'practice'; fingers.get('tt-apply').fire('click'); fingers.shell.start();
+const stage = fingers.get('stage'), pansWhile = move => { const at = fingers.pans(); move(); return fingers.pans() - at; };
+stage.fire('pointerdown', { clientX: 300, clientY: 50 }); stage.fire('pointermove', { clientX: 280, clientY: 50 });
+stage.fire('pointerdown', { pointerId: 2, isPrimary: false, clientX: 100, clientY: 60 }); stage.fire('pointerup', { pointerId: 2 }); stage.fire('lostpointercapture', { pointerId: 2 });
+assert.equal(pansWhile(() => stage.fire('pointermove', { clientX: 250, clientY: 50 })), 1, 'A second finger touching the field does not end the first finger\u2019s drag');
+stage.fire('pointerup'); assert.equal(pansWhile(() => stage.fire('pointermove', { clientX: 200, clientY: 50 })), 0, 'Lifting the dragging finger ends the drag');
+fingers.get('tt-angle-down').fire('pointerdown'); fingers.pointer('pointerdown', { pointerId: 2, isPrimary: false });
+fingers.get('tt-angle-up').fire('pointerdown', { pointerId: 3, isPrimary: false }); fingers.get('tt-angle-down').fire('pointerup');
+const beforeHold = Number(fingers.get('tt-angle').value); fingers.tick(.6);
+assert.ok(Number(fingers.get('tt-angle').value) > beforeHold, 'Lifting an earlier finger does not stop the button still held');
 const f = fixture();
 assert.deepEqual(['tt-mode', 'tt-scene', 'tt-difficulty'].map(id => f.get(id).value), ['cpu', 'park', 'easy'], 'A returning player opens on the easy CPU in their last scene');
 const firstVisit = fixture(false, null);
@@ -311,6 +346,23 @@ for (const [name, layout] of Object.entries(R.SCENES)) {
     assert.deepEqual(f.get('tt-qa-item').children.map(n => n.value), layout.items, 'QA only lists the applied scene’s objects');
     assert.ok(layout.items.includes(f.get('tt-qa-item').value));
 }
+// Going online from a practice field: the match has its own clock from zero, so nothing seen in practice may replay in it.
+let onlineGame = null;
+const onlineApi = { game: () => onlineGame, isOpen: () => false, inRoom: () => !!onlineGame, canControl: () => true, seat: () => 0 };
+const duel = fixture(false, { scene: 'office', version: 4 }, 0, onlineApi);
+duel.get('tt-mode').value = 'practice'; duel.get('tt-apply').fire('click'); duel.shell.start();
+duel.pointer('pointerdown'); duel.tick(.4); duel.pointer('pointerup');
+let landedAt = null;
+for (let i = 0; i < 300 && landedAt == null; i++) { duel.tick(1 / 60); if (duel.model().effects.length) landedAt = duel.model().time; }
+assert.ok(landedAt > 0, 'The practice landing raises an effect');
+const originAt = duel.wallMs();
+onlineGame = { matchId: 'm1', seq: 0, status: 'aim', match: R.createMatch({ mode: 'online', scene: 'office' }, 7), seats: ['a', 'b'], names: ['A', 'B'],
+    originAt, turnStartedAt: originAt, last: [null, null], world: { tick: 0, debris: [], cleaning: R.createCleaning() } };
+onlineApi.callbacks.onChange({ game: onlineGame });
+let replayed = 0;
+for (let i = 0; i < Math.ceil((landedAt + .5) * 60); i++) { duel.tick(1 / 60); replayed += duel.model().effects.length; }
+assert.ok(duel.model().time > landedAt && duel.model().time < landedAt + 1, 'The online clock has passed the practice landing time');
+assert.equal(replayed, 0, 'An online match never replays effects left over from the field before it');
 const cpu = fixture();
 cpu.get('tt-mode').value = 'cpu'; cpu.get('tt-difficulty').value = 'normal'; cpu.get('tt-scene').value = 'construction'; cpu.get('tt-apply').fire('click'); cpu.shell.start();
 assert.equal(cpu.model().scene.width, 1440); assert.equal(cpu.model().players, 2);

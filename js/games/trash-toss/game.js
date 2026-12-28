@@ -500,7 +500,7 @@
         if (!g) return;
         const key = g.matchId + ':' + g.seq;
         const changed = key !== netKey;
-        if (changed && !netKey.startsWith(g.matchId + ':')) ghosts = [null, null];
+        if (changed && !netKey.startsWith(g.matchId + ':')) { ghosts = [null, null]; fx.reset(); }
         else if (changed && netCache && netCache.launched && netCache.trail.length > 1 && match) ghosts[match.active] = netCache.trail.slice();
         if (changed) {
             previousFrame = null;
@@ -662,9 +662,15 @@
         if (!shell) return;
         if (intro && shell.isPlaying()) view.skipSweep();
         if (isOnline() && phase === 'over' && ['Space', 'Enter'].includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); online.playAgain(); return; }
-        const editing = e.target instanceof Element && e.target.closest('select, input, button') && e.target !== $('tt-throw');
-        if (editing) { e.stopImmediatePropagation(); return; }
         if (online && online.isOpen()) { e.stopImmediatePropagation(); return; }
+        // A focused control keeps the keys it uses itself. The angle slider has no use for Space, so it still
+        // charges the throw; buttons and the slider leave P, R, M and Escape to the shell.
+        const control = e.target instanceof Element && e.target !== $('tt-throw') ? e.target.closest('select, input, button') : null;
+        if (control && !(control === $('tt-angle') && e.code === 'Space')) {
+            const typed = control !== $('tt-angle') && !control.matches('button');
+            if (typed || ['Space', 'Enter'].includes(e.code) || e.key.startsWith('Arrow')) e.stopImmediatePropagation();
+            return;
+        }
         if (online && !isOnline() && chosen().mode === 'online' && ['Space', 'Enter'].includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); online.open(); return; }
         if (!shell.isPlaying()) { if (e.code === 'Space') e.preventDefault(); return; }
         if (e.key.startsWith('Arrow') && canInput()) {
@@ -735,7 +741,7 @@
         if (drag.moving) { e.preventDefault(); view.panBy(e.clientX - drag.lastX, drag.startY, e.clientX); render(true); }
         drag.lastX = e.clientX;
     });
-    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) $('stage').addEventListener(type, () => { drag = null; });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) $('stage').addEventListener(type, e => { if (drag && drag.id === e.pointerId) drag = null; });
     $('tt-angle').addEventListener('input', e => { if (canAim()) { angle = Number(e.target.value); sync(); } });
     for (const [id, delta] of [['tt-angle-down', -1], ['tt-angle-up', 1]]) {
         const button = $(id);
@@ -745,7 +751,7 @@
             e.preventDefault(); angle = R.clamp(angle + delta, 15, 80); resetAngleRepeat();
             angleHold = { id: e.pointerId, delta }; button.setPointerCapture(e.pointerId); sync();
         });
-        for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(type, () => { angleHold = null; resetAngleRepeat(); });
+        for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(type, e => { if (angleHold && angleHold.id === e.pointerId) { angleHold = null; resetAngleRepeat(); } });
         button.addEventListener('click', e => {
             if (e.detail === 0 && canAim()) { angle = R.clamp(angle + delta, 15, 80); sync(); }
         });
@@ -766,6 +772,9 @@
     });
     window.addEventListener('blur', () => { drag = null; if (phase === 'charge') interruptCharge(); else cancelCharge(); if (shell.isPlaying()) shell.pause(); });
     window.addEventListener('resize', () => { view.fit(); render(true); });
+    // The browser can drop canvas contents (graphics process restart, reclaimed memory). The restored canvas is
+    // blank with default state and so are the cached layers: set the scale again, rebuild them and repaint.
+    $('stage').addEventListener('contextrestored', () => { view.fit(); render(true); });
     window.addEventListener('pagehide', event => { if (!event.persisted) cpu.destroy(); });
     if (window.createTrashTossOnline) {
         online = window.createTrashTossOnline({ settings: chosen,

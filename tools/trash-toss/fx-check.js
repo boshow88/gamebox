@@ -142,4 +142,16 @@ for (const id of Object.keys(R.SCENES)) {
     const once = land(0), twice = land(1); assert.ok(once.length && [...once, ...twice, ...land(2)].every(volume => volume > 0), id + ': no sound of zero volume: ' + twice); assert.deepEqual(twice, once, id + ': the same landing');
 }
 console.log('PASS: hit reactions (carriers react for their props; boss/mom snap, baby cries, birds squawk and shed feathers, others grunt).');
+// A restart sets the world clock back to zero: the new match must be heard from its first landing.
+{
+    const audio = recorder(), fx = FX.create(audio), scene = base('office');
+    const land = (startAt, key) => {
+        audio.calls.length = 0;
+        const ball = R.launch(scene, 45, 20, startAt);
+        while (!ball.result) { R.advance(scene, ball, 1 / 60); fx.observe(scene, ball.result ? null : ball, ball.result, ball.time, key, null, ball.result ? { x: ball.x, y: ball.y } : null); }
+        return audio.calls.length;
+    };
+    const first = land(100, 'L1'); fx.reset();
+    assert.equal(land(1, 'L2'), first, 'after a restart the same landing sounds the same');
+}
 console.log('PASS: basket tiers (top: arpeggio, 40 confetti, flash, 1.25 s hold; lowest: pling, 8 confetti), one celebration per throw, heavy thud/dust/shake vs light puff, rim spark/wobble with metal clang, rim-out near miss, no false impacts in hurricanes or tornado flings.');

@@ -288,7 +288,8 @@
             holdSeconds() { return hold; },
             // Who was hit and how long ago (seconds), for the view's reactions; each lasts REACTION seconds.
             reactions(time) { const out = {}; for (const [id, at] of Object.entries(struck)) if (time >= at && time - at < REACTION) out[id] = time - at; return out; },
-            reset() { samples = []; ball = null; list = []; resultKey = null; hold = HOLD.plain; struck = {}; streetTime = null; phrase = 0; playing++; },
+            // For a new field, whose clock starts again from zero.
+            reset() { samples = []; ball = null; list = []; resultKey = null; hold = HOLD.plain; struck = {}; lastSound = {}; streetTime = null; phrase = 0; playing++; },
         };
     }
     return { create, tier, surface };

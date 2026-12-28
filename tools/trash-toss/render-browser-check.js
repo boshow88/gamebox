@@ -155,6 +155,22 @@ fixtures.runner = `<!doctype html><meta charset="utf-8"><pre id="result">RUNNING
  await sleep(80);const age=w().__ttTestState().age;
  w().dispatchEvent(new (w().PointerEvent)('pointerup',{pointerId:7,pointerType:'touch',bubbles:true}));
  if(w().__ttTestState().age<age)throw Error('Duplicate pointerup launched twice');
+ // The browser may throw canvas contents away (graphics process restart, reclaimed memory) and then announces
+ // contextrestored on a blank canvas with default state. Everything drawn, cached layers included, must come back.
+ {
+  const doc=d(),made=[],create=doc.createElement;
+  doc.createElement=function(tag,...rest){const node=create.call(doc,tag,...rest);if(tag==='canvas')made.push(node);return node;};
+  doc.getElementById('tt-apply').click();
+  const canvas=doc.getElementById('stage'),context=canvas.getContext('2d');
+  const pixels=()=>context.getImageData(0,0,canvas.width,canvas.height).data;
+  const before=pixels();if(!made.length)throw Error('No cached layers were painted');
+  for(const node of [canvas,...made])node.getContext('2d').reset();
+  canvas.dispatchEvent(new (w().Event)('contextrestored'));
+  const after=pixels();let changed=0;
+  for(let i=0;i<after.length;i+=4)if(Math.max(Math.abs(after[i]-before[i]),Math.abs(after[i+1]-before[i+1]),Math.abs(after[i+2]-before[i+2]))>32)changed++;
+  doc.createElement=create;
+  if(changed/(after.length/4)>.01)throw Error('A restored canvas context leaves the field unpainted: '+(changed/(after.length/4)*100).toFixed(1)+'% of pixels differ');
+ }
  for(const width of [375,1200]){
   frame.style.width=width+'px';await until(()=>w().innerWidth===width,'resize frame');
   let expected;

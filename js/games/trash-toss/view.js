@@ -58,7 +58,9 @@
             canvas.parentElement.style.maxWidth = maxWidth;
             if (playfield) playfield.style.maxWidth = maxWidth;
             canvas.parentElement.style.setProperty('--tt-map-height', ((canvas.parentElement.clientWidth - 2) * overviewHeight / frameWidth()) + 'px');
+            // A dragged camera keeps its place, but a wider view (rotating the phone) must not show past the field's end.
             if (!cameraEnabled()) { manual = false; cameraX = 0; cameraY = 0; }
+            else cameraX = R.clamp(cameraX, 0, worldWidth - frameWidth());
             // Match backing pixels to the displayed size, rather than the whole logical map.
             const displayWidth = Math.min(frameWidth(), Math.max(1, canvas.parentElement.clientWidth - 2));
             pixelScale = dpr * displayWidth / frameWidth();
