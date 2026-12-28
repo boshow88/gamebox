@@ -66,7 +66,8 @@ async function chrome(fn,{hold=false,flags=[],bin,scripts=[]}={}){
     };
     try{return await fn({...page,open,until});}finally{await page.close();}
 }
-const READY="!document.documentElement.classList.contains('nm-loading') && !!window.NightMarketView && window.NightMarketDebug?.shell?.state==='idle'";
+// A page that is only just reloading has no <html> yet: not ready, rather than an error.
+const READY="!document.documentElement?.classList.contains('nm-loading') && !!window.NightMarketView && window.NightMarketDebug?.shell?.state==='idle'";
 // What an iPhone tab tells the page (ui/device.js). For Emulation.setUserAgentOverride.
 const IPHONE={userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',platform:'iPhone'};
 const quantile=(list,q)=>{const a=[...list].sort((x,y)=>x-y);return a.length?a[Math.min(a.length-1,Math.floor(q*a.length))]:NaN;};
