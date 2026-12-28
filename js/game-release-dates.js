@@ -9,6 +9,7 @@ window.GameBoxGameReleases = {
     "./games/guards.html": "2026-10-13T19:04:53Z", // 7047513571
     "./games/hashi.html": "2026-10-13T19:04:53Z", // 7047513571
     "./games/impressions.html": "2026-11-18T18:07:36Z", // 7891917714
+    "./games/night-market.html": "2026-12-16T11:07:08Z", // 8597616351
     "./games/nonogram.html": "2026-10-13T19:04:53Z", // 7047513571
     "./games/patches.html": "2026-10-13T19:04:53Z", // 7047513571
     "./games/prime-zuma.html": "2026-10-22T17:07:18Z", // 7258533583
