@@ -110,7 +110,9 @@
             return vertices;
         }
         function setPieces(next, preserveFrame = false) {
-            meshes.forEach(m => { gl.deleteBuffer(m.body.buffer); gl.deleteBuffer(m.knob.buffer); });
+            // Piece objects are immutable, so the same object keeps its mesh. Only
+            // one piece moves at a time in Continuous slide.
+            const old = new Map(meshes.map((m, i) => [pieces[i], m]));
             pieces = next;
             if (!preserveFrame) {
                 const bounds = window.UnshackleEngine.bounds(pieces);
@@ -119,6 +121,8 @@
                     [Math.hypot(...M.sub(s.a, center)) + s.r, Math.hypot(...M.sub(s.b, center)) + s.r])));
             }
             meshes = pieces.map(p => {
+                const kept = old.get(p);
+                if (kept) { old.delete(p); return kept; }
                 const n = M.unit(M.cross(p.u, p.v));
                 let knobVertices;
                 if (p.shoulder) {
@@ -131,6 +135,7 @@
                     ...(p.branches || []).flatMap(branch => [...tube(branch, p.branchRadius || p.radius, p.dir, false), ...sphere(branch[0], p.branchRadius || p.radius), ...sphere(branch[branch.length - 1], p.branchRadius || p.radius)])]),
                     knob: upload(knobVertices), color, saturated: saturated(color) };
             });
+            old.forEach(m => { gl.deleteBuffer(m.body.buffer); gl.deleteBuffer(m.knob.buffer); });
         }
 
         function fit(state) {

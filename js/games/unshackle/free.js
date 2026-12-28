@@ -122,7 +122,9 @@
             const key = ps.map(p => p === REMOVED ? 'x' : p.toFixed(4)).join(',');
             if (seen.has(key)) continue;
             seen.add(key);
-            for (let i = 0; i < ps.length; i++) {
+            // Only the first `budget` nodes are ever visited. Contact ranges are
+            // the costly part, so stop measuring once those nodes are queued.
+            for (let i = 0; i < ps.length && queue.length < budget; i++) {
                 if (ps[i] === REMOVED) continue;
                 const range = model.limits(ps, i);
                 for (const delta of [range.min, range.max, range.min / 2, range.max / 2]) {
@@ -583,10 +585,15 @@
         return puzzle;
     }
     function generateAsync(size, difficulty, seed, onProgress, version = 6) {
-        if (typeof Worker === 'undefined') return (version >= 6 ? generate : generateLegacy)(size, difficulty, seed, onProgress);
+        const local = () => (version >= 6 ? generate : generateLegacy)(size, difficulty, seed, onProgress);
+        if (typeof Worker === 'undefined') return local();
         return new Promise((resolve, reject) => {
-            const worker = new Worker('../js/games/unshackle/free-worker.js?v=touch-material-11');
-            worker.onerror = event => { worker.terminate(); reject(new Error(event.message || 'Continuous worker failed')); };
+            // The worker only keeps the page responsive. If its script cannot run
+            // (offline, a failed request, file://), generate the same puzzle here.
+            let worker;
+            try { worker = new Worker('../js/games/unshackle/free-worker.js?v=touch-material-12'); }
+            catch (_) { resolve(local()); return; }
+            worker.onerror = () => { worker.terminate(); resolve(local()); };
             worker.onmessage = ({ data }) => {
                 if (data.error) { worker.terminate(); reject(new Error(data.error)); }
                 else if (data.result) {

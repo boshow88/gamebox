@@ -30,7 +30,7 @@
         unlockFreeCaption: 'Drag a piece to move · Drag empty space to rotate', unlockFreeViewAxis: 'Rotate the view to see this piece from the side, then drag along its axis.',
         unlockFreePiece: id => `Select piece ${id}`, unlockFreePieces: 'Select a piece',
         unlockFreeMoved: id => `Piece ${id} shifted. Check what can now move.`, unlockFreeBlocked: (id, blockers) => `Piece ${id} cannot slide past ${blockers.join(', ')}.`,
-        unlockFreeHint: (id, action) => `Piece ${id}: ${action}. A complete solution is verified.`,
+        unlockFreeHint: (id, action) => `Piece ${id}: ${t(action)}. A complete solution is verified.`,
         unlockFreeBack: 'Away from cap', unlockFreeForward: 'Toward cap', unlockFreeExtract: 'Pull out',
         unlockFreeRule: 'Pull pieces partway to open a path for others. Untangle every piece to win.',
         unlockMode: 'Mode', unlockClassic: 'Classic', unlockMatch: 'Triple match',
@@ -83,7 +83,7 @@
         unlockFreeCaption: '拖零件移動 · 拖空白旋轉', unlockFreeViewAxis: '這個方向看不清移動軸線，先轉個角度再沿軸拖曳。',
         unlockFreePiece: id => `選取零件 ${id}`, unlockFreePieces: '選取零件',
         unlockFreeMoved: id => `零件 ${id} 已移動，看看哪些通道打開了。`, unlockFreeBlocked: (id, blockers) => `零件 ${id} 的滑動路徑被 ${blockers.join('、')} 擋住。`,
-        unlockFreeHint: (id, action) => `零件 ${id}：${action}，此步驟後仍有完整解法。`,
+        unlockFreeHint: (id, action) => `零件 ${id}：${t(action)}，此步驟後仍有完整解法。`,
         unlockFreeBack: '背離白端移動', unlockFreeForward: '朝白端移動', unlockFreeExtract: '抽出零件',
         unlockFreeRule: '先半抽讓路，再解開互相卡住的零件；清空即過關。',
         unlockMode: '模式', unlockClassic: '經典拆解', unlockMatch: '三消暫存',
@@ -347,7 +347,7 @@
     }
 
     function finishPull(anim) {
-        if (state.mode === 'match') history.push();
+        history.push();
         state.removed.add(anim.id);
         if (state.mode === 'free') {
             state.positions[anim.id - 1] = Free.REMOVED;
@@ -360,7 +360,8 @@
         else say('unlockRemoved', anim.id);
     }
     function startDocking(anim, now) {
-        anim.docking = true; anim.start = now; anim.progress = 0;
+        // The drag offset only shortens the pull; docking and feeding keep their own pace.
+        anim.docking = true; anim.start = now; anim.progress = 0; delete anim.fromOffset;
         syncUI();
         try {
             anim.flight = view.createPlateFlight(state.pieces[anim.id-1], anim.distance, () => anim.matchIds
@@ -485,7 +486,6 @@
                 syncUI(); invalidate(); return;
             }
             shell.recordMove();
-            if (state.mode !== 'match') history.push();
             const travel = Engine.exitDistance(p, state.pieces), rect = canvas.getBoundingClientRect();
             const distance = state.mode === 'match'
                 ? view.pullPreviewDistance(p, travel, { left: 8, top: 8,
@@ -505,17 +505,18 @@
     function commitFreeDrag(drag) {
         if (Math.abs(drag.plan.offset) < 0.00001) return;
         shell.recordMove();
-        history.push();
         if (drag.plan.extract) {
             state.animation = { id: drag.id, start: performance.now(), offset: drag.plan.offset,
                 fromOffset: drag.plan.offset, distance: Math.max(drag.plan.offset + 1.5, drag.plan.exitDistance) };
         } else {
+            history.push();
             state.positions[drag.id - 1] += drag.plan.offset; state.moveCount++;
             rebuildFreePieces(); say('unlockFreeMoved', drag.id);
         }
     }
     function rebuildFreePieces() {
-        state.pieces = state.puzzle.pieces.map((p, i) => Free.at(p, state.positions[i] === Free.REMOVED ? 0 : state.positions[i]));
+        // The model caches a pose per offset, so pieces that stayed put keep their object.
+        state.pieces = state.puzzle.model.poses(state.positions);
         view.setPieces(state.pieces, true);
     }
     function syncFreeUI() {
@@ -611,7 +612,7 @@
         state.puzzle = puzzle; state.difficulty = difficulty; state.size = size; state.mode = mode; modeSolveLogged = false;
         cancelAnimation(); state.won = false; state.removed = new Set();
         state.positions = mode === 'free' ? puzzle.initial.slice() : []; state.moveCount = 0; state.selected = null;
-        state.pieces = mode === 'free' ? puzzle.pieces.map((p, i) => Free.at(p, state.positions[i])) : puzzle.pieces; state.graph = puzzle.graph; state.hover = null;
+        state.pieces = mode === 'free' ? puzzle.model.poses(state.positions) : puzzle.pieces; state.graph = puzzle.graph; state.hover = null;
         pullModel = mode === 'free' ? null : Free.compile(puzzle.pieces);
         history.clear(); clearFeedback(); view.reset(); view.setPieces(state.pieces);
         $('piece-tray').replaceChildren(); $('piece-markers').replaceChildren();
@@ -648,7 +649,11 @@
             shell.setWin(state.won);
             say('unlockGenerateFailed');
             if (state.puzzle && !state.won) shell.timer.resume();
-        } finally { generating = false; syncUI(); invalidate(); }
+        } finally {
+            // The shell starts the clock itself; wait for the picture to return.
+            if (contextLost) shell.timer.stop();
+            generating = false; syncUI(); invalidate();
+        }
     }
     shell = PC.shell.create({ gameId: 'unshackle', difficulty: { default: state.difficulty }, size: { kind: 'segmented', default: state.size },
         onNewGame: loadLevel,
@@ -704,7 +709,7 @@
                 if (result.status === 'solved' && result.solution.length) {
                     const move = result.solution[0]; state.selected = move.id; state.highlight = move.id; hintOn = true;
                     const action = move.extract ? 'unlockFreeExtract' : move.offset > state.positions[move.id - 1] ? 'unlockFreeForward' : 'unlockFreeBack';
-                    say('unlockFreeHint', move.id, t(action));
+                    say('unlockFreeHint', move.id, action);
                 } else say('unlockMatchUnknown');
                 syncUI(); invalidate(); return;
             }
@@ -864,6 +869,7 @@
         pointers.delete(e.pointerId); state.drag = null; state.grabbed = null; state.selected = null;
         if (!pointers.size) gesture = null;
         else if (gesture) gesture.multi = true;
+        pinchDistance = pointers.size > 1 ? distance() : 0;
         if (!cancelled && completed && !completed.multi) {
             if (completed.piece && completed.moved) {
                 const drag = completed.piece;
@@ -889,7 +895,7 @@
     // The existing numbered controls also show press-only material feedback.
     $('piece-tray').addEventListener('pointerdown', e => {
         const button = e.target.closest('.piece-btn');
-        if (!button || button.disabled || controlPress || pointers.size || state.animation || generating || contextLost) return;
+        if (e.button !== 0 || !button || button.disabled || controlPress || pointers.size || state.animation || generating || contextLost) return;
         controlPress = { pointerId: e.pointerId }; state.grabbed = Number(button.id.slice(6));
         clearFeedback(); syncUI(); invalidate();
     });

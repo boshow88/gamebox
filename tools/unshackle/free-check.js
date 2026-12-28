@@ -35,6 +35,15 @@ function checkRoute(puzzle, route, initial = puzzle.initial) {
     const grazing = { pieces: grazingPieces, initial: [0,0], model: F.compile(grazingPieces) };
     assert(F.layoutQuality(grazing).tipOnlyEdges > 0);
     assert(!F.layoutQuality(grazing).accepted);
+    // One ordinary backward drag leaves the verified route. The hint then falls
+    // back to the bounded search, which runs on the main thread: it must measure
+    // only the nodes it can still visit (measuring all of them froze the page for seconds).
+    const strayed = await F.generate(12, 'easy', 0), positions = strayed.initial.slice(); positions[1] = -0.8;
+    assert(strayed.model.canTravel(strayed.initial, 1, -0.8), 'The fixture is a legal drag');
+    let measured = 0;
+    const counted = { ...strayed, model: { ...strayed.model, limits: (...args) => { measured++; return strayed.model.limits(...args); } } };
+    assert.equal(F.solve(counted, positions).status, 'budget');
+    assert(measured <= 250, `A hint search measured ${measured} contact ranges`);
     for (const size of [6, 8]) {
         const fingerprints = new Set();
         for (let seed = 0; seed < samples; seed++) {

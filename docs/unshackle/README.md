@@ -391,6 +391,24 @@ picking and small viewports. WebGL is required; unavailable or lost contexts
 display localized feedback. Desktop Chromium and synthetic touch events do not
 establish physical iOS/Android behavior.
 
+### 瀏覽器回歸檢查
+
+`node tools/unshackle/browser-check.js [Chrome 路徑] [案例名稱 ...]` 會自行啟動並關閉
+headless Chrome，只提供本機檔案，其他主機一律連不到。已登錄在 CI 的 `browser` 群組。
+它守住的行為：
+
+- `free-worker.js` 無法執行時（離線、請求失敗、`file://`），連續滑動改在頁面內產生同一題。
+- 拖曳與點擊抽出第三根零件，餵食動畫長度相同。
+- 三指觸控放開一指時不縮放。
+- 抽出完成才寫入復原紀錄，途中重設不留下空的復原步驟。
+- 切換語言會重新翻譯整句提示；零件按鈕只回應主要按鍵。
+- 產生題目時 WebGL 中斷，恢復畫面前不計時。
+- 連續滑動放開或復原時，只重建移動過的零件模型。這依賴零件物件不可變，且
+  `model.poses()` 對相同位移回傳同一個物件。
+
+連續滑動的提示搜尋在主執行緒執行，只替還排得進預算的節點量測接觸範圍；
+`free-check.js` 會計算量測次數。
+
 ## Continuous sliding: compact structural interlocks (versions 4–5)
 
 The three toolbar modes are Classic, Triple match and Continuous slide. The old

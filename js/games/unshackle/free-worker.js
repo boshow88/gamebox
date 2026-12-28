@@ -1,5 +1,5 @@
 /* Generation is CPU work; keep input and progress painting on the main thread. */
-importScripts('engine.js?v=touch-material-11', '../../generators/unshackle.js?v=touch-material-11', 'free.js?v=touch-material-11');
+importScripts('engine.js?v=touch-material-12', '../../generators/unshackle.js?v=touch-material-12', 'free.js?v=touch-material-12');
 self.onmessage = async ({ data: { size, difficulty, seed, version = 6 } }) => {
     try {
         const generate = version >= 6 ? UnshackleFree.generate : UnshackleFree.generateLegacy;
