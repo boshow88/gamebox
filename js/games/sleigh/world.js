@@ -55,8 +55,8 @@
     // Health is a bar of HP. A knock costs DAMAGE by what did it, bigger things more, a
     // typical one a little under a third of the bar (as if it held three and a half);
     // later bosses hit no harder, they are only harder to dodge.
-    var HP = 100, DAMAGE = { tossed: 20, sparrow: 22, crystal: 22, candy: 22, crow: 25, flock: 25, squadbird: 25, yarn: 25, claw: 25, walnut: 25, rocket: 25, coal: 25, present: 25, feather: 25, gingerling: 25, strand: 22, bell: 25, birch: 25, icicle: 27, chain: 30, comet: 33, wisp: 27, goose: 27, slash: 27, cane: 27, spoke: 27, curtain: 30, gumdrop: 30,
-        owl: 30, block: 30, ironball: 30, fallentree: 33, mechsoldier: 33, yuleCat: 35, rageCat: 35, snowball: 33, stack: 33, rail: 33, soldier: 33, twister: 33, balloon: 33, roof: 33, dragon: 35, plane: 38, blimp: 40, pillar: 40, rival: 40, jet: 43 };
+    var HP = 100, DAMAGE = { tossed: 20, sparrow: 22, crystal: 22, syrup: 22, crow: 25, flock: 25, squadbird: 25, yarn: 25, claw: 25, walnut: 25, rocket: 25, coal: 25, present: 25, feather: 25, gingerling: 25, strand: 22, bell: 25, birch: 25, icicle: 27, chain: 30, comet: 33, wisp: 27, goose: 27, slash: 27, cane: 27, spoke: 27, curtain: 30,
+        owl: 30, block: 30, ironball: 30, fallentree: 33, soldiertower: 33, charger: 30, wave: 25, goldnut: 25, spireblock: 30, yuleCat: 35, rageCat: 35, snowball: 33, stack: 33, rail: 33, soldier: 33, twister: 33, balloon: 33, roof: 33, dragon: 35, plane: 38, blimp: 40, pillar: 40, rival: 40, jet: 43 };
     function damageOf(kind, thing) { return thing && thing.thrown ? DAMAGE.tossed : DAMAGE[kind] || 30; }
     // Smoke clouds the view for SMOKE_HAZE seconds after the sleigh leaves it.
     var CHIMNEY = 0.55, CHIMNEY_H = 1.4, SMOKE_R = 1.2, SMOKE_HAZE = 1.1;
@@ -83,8 +83,8 @@
     // snowball throwers that many times rarer, and a share AIMED[night] more of them
     // straight at the sleigh.
     // The first night eases its later districts more (EASE1 per district on top), so it
-    // ends gentler without its start getting easier still.
-    var FLIGHT = { 1: 1.12, 2: 0.9, 3: 0.8 }, AIMED = { 1: 0, 2: 0.02, 3: 0.04 }, EASE1 = [1, 1.04, 1.09, 1.15, 1.22];
+    // ends gentler, and its first district (half a lesson) the most.
+    var FLIGHT = { 1: 1.12, 2: 0.9, 3: 0.8 }, AIMED = { 1: 0, 2: 0.02, 3: 0.04 }, EASE1 = [1.33, 1.04, 1.09, 1.15, 1.22];
     function flight(run) { return (FLIGHT[run.night] || 1) * (run.night === 1 ? EASE1[run.stage] : 1); }
     var STAGES = [
         { id: 'country', aimed: 0.08, lift: 0, houses: 4, mix: [['cottage', 1]], trees: 7, smoke: 0,
@@ -113,38 +113,38 @@
     // here and only here.
     var NIGHTS = {
         1: { mood: 'clear',
-            districts: [{ quota: 15, speed: 18 }, { quota: 15, speed: 20 }, { quota: 15, speed: 22.5 }, { quota: 15, speed: 24.5 }, { quota: 15, speed: 27 }],
+            districts: [{ quota: 20, speed: 18 }, { quota: 20, speed: 20 }, { quota: 20, speed: 22.5 }, { quota: 20, speed: 24.5 }, { quota: 20, speed: 27 }],
             route: [
-            { name: 'snowman', boss: 'snowman', stage: 0, hp: 16, speed: 18 },
-            { name: 'nutcracker', boss: 'nutcracker', stage: 1, hp: 24, speed: 20 },
-            { name: 'bear', boss: 'bear', stage: 2, hp: 28, speed: 22.5 },
-            { name: 'rival', boss: 'rival', stage: 3, over: true, hp: 22, speed: 24.5 },
-            { name: 'mechSnowman', boss: 'mechSnowman', stage: 4, hp: 28, speed: 27 },
-            { name: 'dragon', boss: 'dragon', stage: 4, arena: 'lake', first: 22, hp: 22, speed: 27 }] },
+            { name: 'snowman', boss: 'snowman', stage: 0, hp: 16, speed: 16 },
+            { name: 'nutcracker', boss: 'nutcracker', stage: 1, hp: 24, speed: 18 },
+            { name: 'bear', boss: 'bear', stage: 2, hp: 28, speed: 19 },
+            { name: 'rival', boss: 'rival', stage: 3, over: true, hp: 22, speed: 26 },
+            { name: 'mechSnowman', boss: 'mechSnowman', stage: 4, hp: 28, speed: 21 },
+            { name: 'dragon', boss: 'dragon', stage: 4, arena: 'lake', first: 22, hp: 22, speed: 18 }] },
         2: { mood: 'aurora',
-            districts: [{ quota: 15, speed: 18 }, { quota: 15, speed: 20 }, { quota: 15, speed: 22.5 }, { quota: 15, speed: 24.5 }, { quota: 15, speed: 27 }],
+            districts: [{ quota: 25, speed: 19 }, { quota: 25, speed: 21 }, { quota: 25, speed: 23.5 }, { quota: 25, speed: 25.5 }, { quota: 25, speed: 28 }],
             route: [
-            { name: 'birds', boss: 'birds', stage: 0, over: true, hp: 28, speed: 18 },
-            { name: 'yuleCat', boss: 'yuleCat', stage: 1, over: true, hp: 30, speed: 20 },
-            { name: 'gingerbread', boss: 'gingerbread', stage: 2, hp: 26, speed: 22.5 },
-            { name: 'mechSoldiers', boss: 'mechSoldiers', stage: 3, hp: 28, speed: 24.5 },
-            { name: 'mechBirds', boss: 'mechBirds', stage: 4, hp: 32, speed: 27 },
-            { name: 'icebird', boss: 'icebird', stage: 4, arena: 'canyon', first: 24, hp: 24, speed: 27 }] },
+            { name: 'birds', boss: 'birds', stage: 0, over: true, hp: 28, speed: 17 },
+            { name: 'yuleCat', boss: 'yuleCat', stage: 1, over: true, hp: 30, speed: 16 },
+            { name: 'gingerbread', boss: 'gingerbread', stage: 2, hp: 26, speed: 20 },
+            { name: 'mechSoldiers', boss: 'mechSoldiers', stage: 3, hp: 28, speed: 16 },
+            { name: 'mechBirds', boss: 'mechBirds', stage: 4, hp: 32, speed: 22 },
+            { name: 'icebird', boss: 'icebird', stage: 4, arena: 'canyon', first: 24, hp: 24, speed: 20 }] },
         3: { mood: 'blizzard',
-            districts: [{ quota: 15, speed: 18 }, { quota: 15, speed: 20 }, { quota: 15, speed: 22.5 }, { quota: 15, speed: 24.5 }, { quota: 15, speed: 27 }],
+            districts: [{ quota: 30, speed: 20 }, { quota: 30, speed: 22 }, { quota: 30, speed: 24.5 }, { quota: 30, speed: 26.5 }, { quota: 30, speed: 29 }],
             route: [
             { name: 'treant', boss: 'snowman', stage: 0, hp: 31, speed: 18, wip: true },
-            { name: 'krampus', boss: 'krampus', stage: 1, hp: 34, speed: 20 },
-            { name: 'rageCat', boss: 'rageCat', stage: 2, over: true, hp: 34, speed: 22.5 },
-            { name: 'mechTeddy', boss: 'bear', stage: 3, hp: 36, speed: 24.5, wip: true },
-            { name: 'mechSleigh', boss: 'rival', stage: 4, over: true, hp: 32, speed: 27, wip: true },
-            { name: 'iceQueen', boss: 'dragon', stage: 4, arena: 'palace', first: 20, hp: 20, speed: 27, wip: true }] },
+            { name: 'krampus', boss: 'krampus', stage: 1, hp: 34, speed: 18 },
+            { name: 'rageCat', boss: 'rageCat', stage: 2, over: true, hp: 34, speed: 18 },
+            { name: 'mechTeddy', boss: 'bear', stage: 3, hp: 36, speed: 20, wip: true },
+            { name: 'mechSleigh', boss: 'rival', stage: 4, over: true, hp: 32, speed: 26, wip: true },
+            { name: 'iceQueen', boss: 'dragon', stage: 4, arena: 'palace', first: 20, hp: 20, speed: 20, wip: true }] },
         4: { mood: 'aurora', final: true, route: [
-            { name: 'santa2', boss: 'rival', stage: 4, arena: 'northpole', hp: 30, speed: 27, wip: true },
-            { name: 'dragonPlus', boss: 'dragon', stage: 4, arena: 'northpole', first: 32, hp: 32, speed: 27, wip: true },
-            { name: 'icebirdPlus', boss: 'icebird', stage: 4, arena: 'northpole', first: 32, hp: 32, speed: 27, wip: true },
-            { name: 'iceQueenPlus', boss: 'dragon', stage: 4, arena: 'northpole', first: 26, hp: 26, speed: 27, wip: true },
-            { name: 'crazySanta', boss: 'rival', stage: 4, arena: 'northpole', hp: 60, speed: 27, wip: true }] },
+            { name: 'santa2', boss: 'rival', stage: 4, arena: 'northpole', hp: 30, speed: 24, wip: true },
+            { name: 'dragonPlus', boss: 'dragon', stage: 4, arena: 'northpole', first: 32, hp: 32, speed: 20, wip: true },
+            { name: 'icebirdPlus', boss: 'icebird', stage: 4, arena: 'northpole', first: 32, hp: 32, speed: 22, wip: true },
+            { name: 'iceQueenPlus', boss: 'dragon', stage: 4, arena: 'northpole', first: 26, hp: 26, speed: 22, wip: true },
+            { name: 'crazySanta', boss: 'rival', stage: 4, arena: 'northpole', hp: 60, speed: 26, wip: true }] },
     };
     // The district under way on a run's night (the last night's fights take the last
     // district's look but have no bar), and how fast the sleigh should be flying now: the
@@ -389,6 +389,9 @@
     // as they appear, so flying on without dodging never works.
     function airX(run, r, out) { return run.aiming ? run.x + range(r, -1.5, 1.5) : range(r, -X_MAX - out, X_MAX + out); }
     function airY(run, r, pad, out) { var b = band(run); return run.aiming ? clamp(run.y + range(r, -1, 1), b[0] + 1, b[1]) : range(r, b[0] + pad, b[1] + out); }
+    // How far a bird in a formation strays from its place, as live birds do: across, up and
+    // down, along, and how far out along its arm (a share).
+    function loose(r) { return [range(r, -0.4, 0.4), range(r, -0.35, 0.35), range(r, -0.7, 0.7), range(r, 0.85, 1.15)]; }
     function spawnHazard(run, kind) {
         var r = run.rng, z = run.z + AHEAD - 30, list = [], top = band(run)[1];
         run.aiming = r() < STAGES[run.stage].aimed + (AIMED[run.night] || 0);
@@ -399,7 +402,7 @@
         } else if (kind === 'owl') list.push({ kind: 'owl', shape: 'sphere', x: airX(run, r, 1), y: airY(run, r, 2, 1), z: z, vz: -3, r: 1.0, phase: r() * 6 });
         else if (kind === 'geese') {
             var gx = airX(run, r, 5), gy = airY(run, r, 3, 0.6);
-            for (var g = 0; g < 7; g++) { var row = Math.ceil(g / 2), s = g % 2 ? 1 : -1; list.push({ kind: 'goose', shape: 'sphere', x: gx + s * row * 1.5, y: gy, z: z + row * 1.4, vz: -14, r: 0.6, phase: r() * 6 }); }
+            for (var g = 0; g < 7; g++) { var row = Math.ceil(g / 2), s = g % 2 ? 1 : -1, j = loose(r); list.push({ kind: 'goose', shape: 'sphere', x: gx + s * row * 1.5 * j[3] + j[0], y: gy + j[1], z: z + row * 1.4 + j[2], vz: -14, r: 0.6, phase: r() * 6 }); }
         }
         // A great cloud of starlings (crows downtown) flying at the sleigh: too thick to
         // slip through, so it has to be flown around.
@@ -413,7 +416,7 @@
         // A long skein of geese, nearly level: over or under it, or round the end.
         else if (kind === 'skein') {
             var kx = airX(run, r, 9), ky = airY(run, r, 3, 0.6);
-            for (var q = 0; q < 13; q++) { var rank = Math.ceil(q / 2), side = q % 2 ? 1 : -1; list.push({ kind: 'goose', shape: 'sphere', x: kx + side * rank * 1.5, y: ky + rank * 0.15, z: z + rank * 1.4, vz: -14, r: 0.6, phase: r() * 6 }); }
+            for (var q = 0; q < 13; q++) { var rank = Math.ceil(q / 2), side = q % 2 ? 1 : -1, jq = loose(r); list.push({ kind: 'goose', shape: 'sphere', x: kx + side * rank * 1.5 * jq[3] + jq[0], y: ky + rank * 0.15 + jq[1], z: z + rank * 1.4 + jq[2], vz: -14, r: 0.6, phase: r() * 6 }); }
         }
         else if (kind === 'plane') list.push({ kind: 'plane', shape: 'box', x: airX(run, r, 2.4), y: airY(run, r, 3, 0.6), z: z, vz: -36, hx: 2.4, hy: 0.6, hz: 3.2 });
         else if (kind === 'jet') list.push({ kind: 'jet', shape: 'box', x: airX(run, r, 5), y: range(r, top - 7, top + 1), z: z, vz: -24, hx: 5, hy: 1, hz: 4.5 });
@@ -477,6 +480,12 @@
     function hookAt(ax, ay, len, r) { return [ax * len - ay * r, ay * len + ax * r]; }
     function hazardHits(h, box) {
         if (h.shape === 'sphere') return boxSphere(box, h.x, h.y, h.z, h.r);
+        // A `ring` (a mech musician's sound) hurts along its rim, `w` either side of radius `r`.
+        if (h.shape === 'ring') {
+            if (!overlap(box.z0, box.z1, h.z - h.hz, h.z + h.hz)) return false;
+            var d = Math.hypot((box.x0 + box.x1) / 2 - h.x, (box.y0 + box.y1) / 2 - h.y);
+            return Math.abs(d - h.r) <= h.w + (box.x1 - box.x0) / 2;
+        }
         if (h.shape === 'line') {
             if (!overlap(box.z0, box.z1, h.z - h.hz, h.z + h.hz + (h.trail || 0))) return false;
             var cx = (box.x0 + box.x1) / 2 - h.x, cy = (box.y0 + box.y1) / 2 - h.y, along = cx * h.ax + cy * h.ay, half = (box.x1 - box.x0) / 2;
@@ -697,14 +706,15 @@
                 }
                 h.x += h.vx * dt; h.y += h.vy * dt;
             }
-            // A `glide` (the phoenix's feathers and embers, the gingerbread man's gumdrops
-            // and canes) keeps a straight slant; a `weave` (his little gingerbread men) sways
+            // A `glide` (the phoenix's feathers and embers, the gingerbread man's syrup and
+            // canes) keeps a straight slant; a `weave` (his little gingerbread men) sways
             // across and up and down about its line (`weaveAt`), which may itself `drift`
             // (the bird squad's murmurations). A `twirl` (his canes) turns its line (`turn`,
             // `ax`/`ay`) about its middle as it goes.
             else if (h.glide) { h.x += h.vx * dt; h.y += h.vy * dt; }
             else if (h.weave) { h.age += dt; if (h.drift) { h.cx += h.drift[0] * dt; h.cy += h.drift[1] * dt; } var wv = weaveAt(h, h.age); h.x = wv[0]; h.y = wv[1]; }
             if (h.twirl) { h.turn += h.twirl * dt; h.ax = Math.cos(h.turn); h.ay = Math.sin(h.turn); }
+            if (h.grow) h.r += h.grow * dt;
             // A `bounce` (the Yule Cat's yarn balls) glides, falling under its `gravity`, and
             // bounces off the floor of the band it was thrown in (`band`) as a ball does
             // (exactly, from where it is and how fast it goes: `bounceAt`); it leaves a
@@ -737,20 +747,6 @@
                 h.x = s.px + h.ax * h.len; h.y = s.py + h.ay * h.len;
             }
         });
-        // A `pop` (the gingerbread man's gumdrops) bursts `pop.at` short of the sleigh into a
-        // ring of `pop.n` candies flying out from it as it went on.
-        var burst = [];
-        run.hazards = run.hazards.filter(function (h) {
-            if (!h.pop || h.z - run.z > h.pop.at) return true;
-            for (var i = 0; i < h.pop.n; i++) {
-                var a = h.pop.turn + i / h.pop.n * Math.PI * 2;
-                burst.push({ kind: 'candy', shape: 'sphere', x: h.x, y: h.y, z: h.z, vz: h.vz, r: h.pop.r, glide: true, vx: h.vx + Math.cos(a) * h.pop.speed, vy: h.vy + Math.sin(a) * h.pop.speed,
-                    boss: h.boss, aimed: h.aimed, spin: a, tint: i % 4 });
-            }
-            events.push({ type: 'pop', at: [h.x, h.y, h.z] });
-            return false;
-        });
-        run.hazards.push.apply(run.hazards, burst);
         // Something that just flew past close by (for a whoosh).
         run.hazards.forEach(function (h) {
             if (h.passed || h.z + (h.hz || h.r || 0) > run.z - BACK) return;

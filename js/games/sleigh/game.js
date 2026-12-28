@@ -54,11 +54,13 @@
         sleighIntro3: 'The third night: five districts in a blizzard, each with its boss, and the Ice Queen waiting in her palace at the end.',
         sleighIntro4: 'The final night: no districts. Santa No. 2 and the foes he calls up, five fights at the North Pole.',
         sleighClearTitles: ['Dawn: every district delivered!', 'Dawn under the aurora: night two done!', 'Dawn after the blizzard: night three done!', 'Santa No. 2 is beaten: every night done!'],
-        sleighNightOpenHtml: name => `<strong>${name} unlocked!</strong>`,
+        sleighNightOpenHtml: name => `<strong>${name} is now open</strong>`,
+        sleighNightLocked: { 2: 'Opens once the Ice Dragon on night one is defeated.', 3: 'Opens once the Frost Phoenix on night two is defeated.', 4: 'Opens once the first three nights are complete.' },
+        sleighNightWip: 'Under construction.',
         sleighAchShort: 'Achievements',
         sleighAchTitle: 'Achievements',
-        sleighAchNote: 'A night counts as flown through only from its very start to its end in one go. Beating a night’s great boss opens the next night; flying through the first three opens the final night.',
-        sleighAch: { dragon: 'Beat the Ice Dragon', phoenix: 'Beat the Frost Phoenix', queen: 'Beat the Ice Queen', santa: 'Beat Santa No. 2', night1: 'Fly through night one', night2: 'Fly through night two', night3: 'Fly through night three', final: 'Fly through the final night' },
+        sleighAchNote: 'A night is complete only when flown from its start to dawn in a single run; starting from a later point does not count. Defeating a night’s final boss opens the next night; completing the first three nights opens the final night.',
+        sleighAch: { dragon: 'Defeat the Ice Dragon', phoenix: 'Defeat the Frost Phoenix', queen: 'Defeat the Ice Queen', santa: 'Defeat Mad Santa No. 2', night1: 'Complete night one', night2: 'Complete night two', night3: 'Complete night three', final: 'Complete the final night' },
         sleighAchNewHtml: name => `<strong>New achievement: ${name}</strong>`,
         sleighBossDown: name => `${name} defeated!`,
         sleighHit: 'Hit',
@@ -76,7 +78,7 @@
         sleighHelp1Html: 'The sleigh flies where you point (drag on a phone, <kbd>WASD</kbd> on a keyboard). <strong>The diamond in the middle is you</strong>: only what touches it hits.',
         sleighHelp2Html: 'When a ring closes in, <strong>no need to aim: click or tap anywhere</strong>. It turns from white to green to gold, and rainbow the instant it meets the dashed circle: the truer, the more the presents bar fills. While it is still white is too early: a miss, and you wait for the red arc before throwing again. Grey means something is in the way.',
         sleighHelp3Html: 'Fill the bar to fly on; a boss is hit the same way, on its glowing weak spots. Bumps cost health; after each district and boss a heart waits ahead, as long as you like, but you get one throw: hit it to heal, the truer the more; miss and it flies off (each night’s first heart lets you try again).',
-        sleighHelp4Html: 'Any district or boss you have reached becomes a starting point. Beating a night’s great boss opens the next night. Tick <strong>Tutorial</strong> before setting off to have each thing explained again the first time it comes up.',
+        sleighHelp4Html: 'Every district and boss reached becomes a starting point. Defeating a night’s final boss opens the next night. Tick <strong>Tutorial</strong> before setting off to have each element explained the first time it appears.',
         sleighHelp5Html: '<kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>M</kbd> mute',
         sleighClickAnywhere: 'Click anywhere',
         sleighTapAnywhere: 'Tap anywhere',
@@ -138,11 +140,13 @@
         sleighIntro3: '第三夜：暴風雪中的五個地區，每區都有王，最後在冰之宮殿等著你的是冰女。',
         sleighIntro4: '最終夜：沒有地區，只有聖誕老人2號和他召喚來的強敵，在北極連打五戰。',
         sleighClearTitles: ['天亮了：全部地區送達！', '極光下天亮了：第二夜完成！', '暴風雪過去了：第三夜完成！', '打倒聖誕老人2號：全部完成！'],
-        sleighNightOpenHtml: name => `<strong>${name}解鎖！</strong>`,
+        sleighNightOpenHtml: name => `<strong>${name}已開放</strong>`,
+        sleighNightLocked: { 2: '擊敗第一夜的冰龍後開放。', 3: '擊敗第二夜的冰鳳凰後開放。', 4: '完成前三夜後開放。' },
+        sleighNightWip: '施工中。',
         sleighAchShort: '成就',
         sleighAchTitle: '成就',
-        sleighAchNote: '「打通」一夜要從那一夜的第一關一路打到最後，中途不能從後面的出發點開始。打倒每一夜最後的大魔王會開放下一夜；前三夜都打通後開放最終夜。',
-        sleighAch: { dragon: '擊敗冰龍', phoenix: '擊敗冰鳳凰', queen: '擊敗冰女', santa: '擊敗聖誕老人', night1: '打通第一夜', night2: '打通第二夜', night3: '打通第三夜', final: '打通最終夜' },
+        sleighAchNote: '「完成」一夜須從該夜起點一次飛到天亮，從較後的出發點開始不予計算。擊敗一夜最後的王即開放下一夜；前三夜皆完成後開放最終夜。',
+        sleighAch: { dragon: '擊敗冰龍', phoenix: '擊敗冰鳳凰', queen: '擊敗冰女', santa: '擊敗瘋狂聖誕老人2號', night1: '完成第一夜', night2: '完成第二夜', night3: '完成第三夜', final: '完成最終夜' },
         sleighAchNewHtml: name => `<strong>新成就：${name}</strong>`,
         sleighBossDown: name => `擊倒${name}！`,
         sleighHit: '命中',
@@ -159,8 +163,8 @@
         sleighCanvasLabel: '雪橇快遞遊戲畫面',
         sleighHelp1Html: '游標指向哪，雪橇就往哪飛（手機用拖的，鍵盤用 <kbd>WASD</kbd>）。<strong>中央的菱形就是你</strong>，只有碰到它才算撞到。',
         sleighHelp2Html: '圈出現時<strong>不用瞄準，點畫面任何地方</strong>就會丟出禮物。圈會從白色變綠、再變金，碰到虛線圈的瞬間變彩虹：越準，禮物條漲越多。白色時點算太早，要等紅色進度圈轉完才能再丟；灰色代表被擋住。',
-        sleighHelp3Html: '禮物條送滿就能繼續前進；遇到大傢伙，一樣丟它發光的弱點。撞到東西會扣血；每區送完、每打倒一個大傢伙，前方會出現愛心，等多久都可以，但只能丟一次：丟中就補血，越準補越多；沒丟中愛心就會飛走（每一夜的第一顆可以重試）。',
-        sleighHelp4Html: '到過的地區和大傢伙會變成出發點。打倒每一夜最後的大魔王會開放下一夜。出發前勾選<strong>教學</strong>，每樣東西第一次出現時都會停下來說明。',
+        sleighHelp3Html: '禮物條送滿即可繼續前進；遇到王時，同樣對準它發光的弱點丟禮物。撞到東西會扣血；每送完一區、每擊敗一個王，前方會出現愛心，可以等候不限時間，但只能丟一次：丟中即補血，越準補越多；未丟中愛心便會飛走（每一夜的第一顆可以重試）。',
+        sleighHelp4Html: '到過的地區與王會成為出發點。擊敗一夜最後的王即開放下一夜。出發前勾選<strong>教學</strong>，各項元素第一次出現時會暫停並說明。',
         sleighHelp5Html: '<kbd>P</kbd> 暫停 · <kbd>R</kbd> 重新開始 · <kbd>M</kbd> 靜音',
         sleighClickAnywhere: '點任何地方',
         sleighTapAnywhere: '點畫面任何地方',
@@ -192,7 +196,7 @@
     const skyCanvas = document.getElementById('sky'), sky = skyCanvas.getContext('2d');
     const glCanvas = document.getElementById('stage');
     const hudCanvas = document.getElementById('hud'), hud = hudCanvas.getContext('2d');
-    const dom = { gifts: document.getElementById('sleigh-gifts'), ach: document.getElementById('sleigh-ach'), achList: document.getElementById('sleigh-ach-list'), stage: document.getElementById('stage-no'), from: document.getElementById('sleigh-from'), night: document.getElementById('sleigh-night'),
+    const dom = { gifts: document.getElementById('sleigh-gifts'), ach: document.getElementById('sleigh-ach'), achList: document.getElementById('sleigh-ach-list'), stage: document.getElementById('stage-no'), from: document.getElementById('sleigh-from'), night: document.getElementById('sleigh-night'), nightNote: document.getElementById('sleigh-night-note'),
         pause: document.getElementById('sleigh-pause'), menu: document.getElementById('sleigh-menu'), learn: document.getElementById('sleigh-learn'), lesson: document.getElementById('sleigh-lesson') };
     const coarse = window.matchMedia('(pointer: coarse)').matches;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -209,7 +213,7 @@
     // and the lost health shows as a pale piece of its bar that drains after a moment.
     // A boss going on to its next bar: the bar refills over BAR_FILL seconds.
     const FLASH = 0.6, QUAKE = 0.45, HEAL_GLOW = 0.8, HEART_FX = 0.6, GIFT_FX = 0.6, WHEEL_TIME = 0.6, BOSS_HIT = 0.28, BAR_FILL = 1.1;
-    let popups = [], sparks = [], wheels = [], banner = null, nextBanner = null, flash = 0, whiteout = 0, quake = 0, healGlow = 0, heartFx = null, giftFx = 0, giftShown = 0, arenaFx = null;
+    let popups = [], sparks = [], wheels = [], banner = null, nextBanner = null, flash = 0, whiteout = 0, redout = 0, quake = 0, healGlow = 0, heartFx = null, giftFx = 0, giftShown = 0, arenaFx = null;
     // The arena's whiteout clears over ARENA_CLEAR once the world beyond is swapped.
     const ARENA_CLEAR = 1.3;
     let bossHit = 0, bossJolt = 0, barTrail = 1, barHold = 0, barFill = 1, hpTrail = 1, hpHold = 0;
@@ -493,11 +497,13 @@
                 if ((Math.abs(cx * ax + cy * ay) <= h.len && Math.abs(cx * ay - cy * ax) <= h.w + hw) || (k && Math.abs(Math.hypot(cx - k[0], cy - k[1]) - h.hook) <= h.w + hw)) mark([x, y, h.z], 1.2, t);
                 return;
             }
-            // A frost-fire ring: marked where it would cross the sleigh, outside its gap.
+            // A ring of sound: marked where its rim, widened by then, would cross the sleigh.
+            if (h.shape === 'ring') {
+                if (Math.abs(Math.hypot(x - h.x, y - h.y) - (h.r + h.grow * t)) <= h.w + hw) mark([x, y, h.z], 1.2, t);
+                return;
+            }
             // A wisp where it will be; a tossed snowball where it will hang by then; a glide
-            // or a weave where its slant or sway has taken it. A gumdrop bursts first
-            // (its candies are marked).
-            if (h.pop) return;
+            // or a weave where its slant or sway has taken it.
             const toss = h.thrown ? S.tossAt(h, h.age + t) : null;
             const drift = h.drift || [0, 0], path = h.glide ? [h.x + h.vx * t, h.y + h.vy * t]
                 : h.weave ? S.weaveAt(h, h.age + t).map((v, i) => v + drift[i] * t) : null;
@@ -664,18 +670,6 @@
             if (s.visible) corners(s.x, s.y, 16 + left * 36, '#7ff6ff');
             b.beam.shafts.forEach(f => { const p = view.project([f.x, f.y, run.z + MARK_AHEAD]); if (p.visible) corners(p.x, p.y, 10 + left * 24, '#d4bdff'); });
         }
-        // The mech soldiers' laser sights: red corners close in on each spot their walnuts
-        // will fly at.
-        if (b && b.nuts) {
-            const left = Math.max(0, b.nuts.fire - b.time);
-            b.nuts.spots.forEach(p => { const s = view.project([p.x, p.y, run.z + MARK_AHEAD]); if (s.visible) corners(s.x, s.y, 7 + left * 22, '#ff3b3b'); });
-        }
-        // The reborn phoenix's comets: violet corners (to stand out against the ice) close
-        // in on each spot one will strike.
-        if (b && b.comets) {
-            const left = Math.max(0, b.comets.fire - b.time);
-            b.comets.spots.forEach(p => { const s = view.project([p.x, p.y, run.z + MARK_AHEAD]); if (s.visible) corners(s.x, s.y, 12 + left * 26, '#7c4dff'); });
-        }
         // The Yule Cat crouching to pounce: yellow corners close in on where it will land.
         if (b && b.kind === 'rageCat' && b.charge === 'warn') {
             const s = view.project([b.target.x, b.target.y, run.z + MARK_AHEAD]);
@@ -684,7 +678,7 @@
         if (Math.floor(run.time * 5) % 2) return;
         run.hazards.forEach(h => { if ((h.kind === 'plane' || h.kind === 'jet') && h.z - run.z > 35) warning([h.x, h.y, h.z]); });
         // The black sleigh lining up to charge or to fire its presents; the dragon to lunge.
-        if (b && (b.charge === 'warn' || (b.volley && b.time < b.volley.fire))) warning([b.x, b.y + (b.kind === 'dragon' ? 7.5 : b.kind === 'rageCat' ? B.constants.CAT_MID : 3.2 * B.constants.RIVAL_SCALE), b.z]);
+        if (b && (b.charge === 'warn' || (b.volley && b.time < b.volley.fire))) warning([b.x, b.y + (b.kind === 'dragon' ? 7.5 * B.constants.DRAGON_SCALE : b.kind === 'rageCat' ? B.constants.CAT_MID : 3.2 * B.constants.RIVAL_SCALE), b.z]);
     }
     // A boss by its name on the route; one still being built (a stand-in) says so.
     function bossName(name, wip) { const n = tx('sleighBosses')[name] || name; return wip ? tx('sleighWip')(n) : n; }
@@ -802,6 +796,7 @@
         if (flash > 0) edgeGlow('255,45,45', 0.7 * flash / FLASH, 0.22);
         if (healGlow > 0) edgeGlow('255,140,190', 0.5 * healGlow / HEAL_GLOW, 0.3);
         if (whiteout > 0) { hud.fillStyle = `rgba(255,250,235,${(whiteout * 0.7).toFixed(3)})`; hud.fillRect(0, 0, width, height); }
+        if (redout > 0) { hud.fillStyle = `rgba(90,8,16,${(Math.min(1, redout) * 0.35).toFixed(3)})`; hud.fillRect(0, 0, width, height); }
         if (arenaFx) {
             const a = arenaFx.t < K.ARENA_SWAP ? arenaFx.t / K.ARENA_SWAP : 1 - (arenaFx.t - K.ARENA_SWAP) / ARENA_CLEAR;
             hud.fillStyle = `rgba(240,248,255,${smooth(0, 1, a).toFixed(3)})`; hud.fillRect(0, 0, width, height);
@@ -904,9 +899,9 @@
         twister() { A.noise(1.4, { volume: 0.09, attack: 0.4, filter: { type: 'bandpass', freq: 300, to: 1100 } }); A.tone(140, 1.2, { type: 'sawtooth', slideTo: 210, detune: 25, attack: 0.3, volume: 0.025, filter: { type: 'lowpass', freq: 600 } }); },
         slash() { whoosh(0.06, 900, 3800, 0.16); A.tone(2400, 0.08, { type: 'sine', slideTo: 3600, volume: 0.02 }); },
         gingerlings() { [0, 90, 180, 270].forEach((ms, i) => later(ms, () => A.tone(1300 + i * 220, 0.09, { type: 'square', slideTo: 1900 + i * 220, volume: 0.03 }))); },
-        gumdrop() { A.tone(320, 0.22, { type: 'sine', slideTo: 620, volume: 0.07 }); },
-        pop() { A.noise(0.12, { volume: 0.08, filter: { type: 'bandpass', freq: 2600 } }); A.tone(900, 0.08, { type: 'sine', slideTo: 1500, volume: 0.05 }); },
-        canes() { whoosh(0.08, 700, 2600, 0.5); A.tone(1500, 0.4, { type: 'triangle', slideTo: 1100, volume: 0.025 }); },
+        // The gingerbread man's syrup: a squelchy squeeze and a glug; a cane: a light whirr.
+        syrup() { A.tone(180, 0.35, { type: 'sine', slideTo: 90, volume: 0.08 }); A.noise(0.3, { volume: 0.05, attack: 0.05, filter: { type: 'lowpass', freq: 700, to: 250 } }); [0, 140, 280].forEach(ms => later(ms + 200, () => A.tone(260, 0.12, { type: 'sine', slideTo: 170, volume: 0.05 }))); },
+        cane() { whoosh(0.05, 900, 2600, 0.3); A.tone(1500, 0.2, { type: 'triangle', slideTo: 1200, volume: 0.015 }); },
         feathers() { whoosh(0.07, 1200, 4200, 0.3); for (let i = 0; i < 3; i++) later(i * 40, () => A.tone(2600 + i * 400, 0.1, { type: 'sine', volume: 0.02 })); },
         // A frost-fire pinwheel: a roar of cold flame, each spoke whooshing round, a high
         // shimmer over it; a crystal curtain: a long glassy rustle of falling ice.
@@ -920,11 +915,16 @@
         comets() { A.noise(0.9, { volume: 0.1, attack: 0.05, filter: { type: 'bandpass', freq: 900, to: 300 } }); for (let i = 0; i < 5; i++) later(i * 60, () => A.tone(2400 + Math.random() * 1400, 0.25, { type: 'sine', volume: 0.02 })); },
         // The mech birds' rocket: a whoosh.
         rocket() { A.noise(0.45, { volume: 0.07, attack: 0.03, filter: { type: 'bandpass', freq: 1200, to: 400 } }); A.tone(500, 0.3, { type: 'sawtooth', slideTo: 900, volume: 0.02, filter: { type: 'lowpass', freq: 1500 } }); },
-        // The mech soldiers: a march beat over hissing pistons; a ripple of popgun pops.
-        pistons() { kick(78, 0.12); later(110, () => snare(0.05)); A.noise(0.6, { volume: 0.05, attack: 0.2, filter: { type: 'highpass', freq: 2800 } }); },
-        walnuts() { for (let i = 0; i < 6; i++) later(i * 35 + Math.random() * 20, () => { A.tone(700 + Math.random() * 300, 0.06, { type: 'sine', slideTo: 300, volume: 0.05 }); A.noise(0.04, { volume: 0.05, filter: { type: 'bandpass', freq: 1800 } }); }); },
+        // The mech soldiers: a gunner's pop as its jaw snaps; a musician's brassy blast; a
+        // charger's clanking dash; the squad's popguns, a quick triple pop.
+        gunner() { A.tone(620, 0.07, { type: 'sine', slideTo: 260, volume: 0.05 }); A.noise(0.05, { volume: 0.05, filter: { type: 'bandpass', freq: 1700 } }); clack(0.03); },
+        horn() { [0, 400, 800].forEach(ms => later(ms, () => A.tone(233, 0.32, { type: 'sawtooth', slideTo: 247, detune: 12, attack: 0.03, volume: 0.04, filter: { type: 'lowpass', freq: 1600 } }))); },
+        charge() { for (let i = 0; i < 6; i++) later(i * 70, () => clack(0.04)); whoosh(0.06, 300, 1100, 0.5); },
+        goldnuts() { [0, 40, 80].forEach(ms => later(ms, () => { A.tone(880, 0.06, { type: 'sine', slideTo: 420, volume: 0.05 }); A.noise(0.04, { volume: 0.05, filter: { type: 'bandpass', freq: 2200 } }); })); },
         // The Yule Cat: a hiss and a rush as it pounces; soft bounces of yarn; a pine's
-        // creak and crash; the rake of its claws.
+        // creak and crash; a spire's stone cracking and its blocks tumbling; the rake of its
+        // claws.
+        spire() { kick(55, 0.18, 0.4); A.noise(0.5, { volume: 0.14, filter: { type: 'lowpass', freq: 1800, to: 300 } }); for (let i = 0; i < 6; i++) later(120 + i * 60 + Math.random() * 30, () => clack(0.06)); },
         pounce() { A.noise(0.35, { volume: 0.09, filter: { type: 'highpass', freq: 3000 } }); later(200, () => whoosh(0.12, 300, 1200, 0.7)); },
         grab() { [0, 70].forEach(ms => later(ms, () => A.noise(0.12, { volume: 0.07, filter: { type: 'bandpass', freq: 2600, to: 1300 } }))); A.tone(420, 0.25, { type: 'sawtooth', slideTo: 300, volume: 0.03, filter: { type: 'lowpass', freq: 1200 } }); },
         yarn() { for (let i = 0; i < 4; i++) later(i * 90 + Math.random() * 40, () => A.tone(240 + Math.random() * 120, 0.14, { type: 'sine', slideTo: 420, volume: 0.05 })); },
@@ -967,7 +967,6 @@
             later(450, () => { arpeggio([523, 659, 784, 1046], 110, 0.1); arpeggio([262, 330, 392, 523], 110, 0.04, 'square'); });
             later(900, () => { [1046, 1319, 1568].forEach(f => A.tone(f, 0.7, { type: 'triangle', volume: 0.06 })); jingle(0.05); });
         }
-        else if (name === 'laser') { A.tone(1200, 0.5, { type: 'sine', slideTo: 2400, volume: 0.025 }); later(450, () => [0, 110].forEach(ms => later(ms, () => A.tone(2637, 0.06, { type: 'square', volume: 0.03 })))); }
         else if (name === 'aim') { for (let i = 0; i < 7; i++) later(i * 70, () => clack(0.05)); later(520, () => [0, 120].forEach(ms => later(ms, () => A.tone(1760, 0.08, { type: 'square', volume: 0.04 })))); }
         else if (name === 'charge') {
             // The dragon rears up with a growl; the black sleigh sounds its klaxon.
@@ -980,7 +979,7 @@
             A.noise(1.2, { volume: 0.2, filter: { type: 'bandpass', freq: 400, to: 3200 } }); kick(60, 0.24, 0.7);
             later(250, () => BOSS_CALLS.icebird()); later(700, () => arpeggio([1046, 1319, 1568, 2093, 2637], 70, 0.06, 'sine'));
         }
-        else if (name === 'bossBar') { BOSS_CALLS.dragon(); A.noise(0.5, { volume: 0.18, filter: { type: 'lowpass', freq: 3000, to: 200 } }); kick(70, 0.22, 0.6); }
+        else if (name === 'bossBar') { A.tone(55, 1.4, { type: 'sawtooth', slideTo: 40, detune: 20, attack: 0.3, volume: 0.07, filter: { type: 'lowpass', freq: 400 } }); later(450, () => { BOSS_CALLS.dragon(); A.noise(0.7, { volume: 0.2, filter: { type: 'lowpass', freq: 2400, to: 150 } }); kick(60, 0.25, 0.7); }); }
         else if (name === 'beam') {
             const aim = B.constants.BEAM_AIM;
             A.tone(200, aim, { type: 'sine', slideTo: 900, attack: aim * 0.85, volume: 0.07 }); A.tone(400, aim, { type: 'triangle', slideTo: 1800, attack: aim * 0.85, volume: 0.03 });
@@ -1040,6 +1039,7 @@
             sound('throw', e);
             // A mech goose's rocket going off: a flash of flame at its back.
             if (e.what === 'rocket' && e.at) { burst(e.at, '#ffb347', 18); burst(e.at, '#ffffff', 8); }
+            if ((e.what === 'goldnuts' || e.what === 'gunner') && e.at) { burst(e.at, '#ffd45c', e.what === 'gunner' ? 8 : 14); burst(e.at, '#ffffff', 5); }
         }
         else if (e.type === 'dead') sound('dead');
         else if (e.type === 'bossDown') {
@@ -1059,6 +1059,8 @@
             // The phoenix is reborn without a word: its own blaze of light (gl.js) and a
             // shower of violet and white.
             if (e.kind === 'icebird') { burst(e.at, '#b9a3ff', 30); burst(e.at, '#ffffff', 16); whiteout = 0.2; }
+            // The dragon: no blaze, but the air darkens and the ground shakes as it rears and roars.
+            if (e.kind === 'dragon') { whiteout = 0; redout = 1.6; later(450, () => { quake = Math.max(quake, 0.9); }); }
             sound('bossBar', e);
         } else if (e.type === 'boss') {
             // Reaching a boss, or (beating it) the next district, makes it a starting point.
@@ -1084,14 +1086,13 @@
         else if (e.type === 'smoke') sound('smoke');
         // The Yule Cat landing on the roofs: a soft thud, its bell, a puff of snow.
         else if (e.type === 'stomp') { burst(e.at, '#eef4ff', 10); quake = Math.max(quake, 0.06); sound('stomp'); }
-        else if (e.type === 'pop') { burst(e.at, '#ffd1dc', 14); sound('throw', { what: 'pop' }); }
         else if (e.type === 'charge') { banner = { text: t('sleighCharge'), color: '#ff8a7a', t: 0, life: 1.2 }; sound('charge'); }
-        else if (e.type === 'aim') sound(e.laser ? 'laser' : 'aim');
+        else if (e.type === 'aim') sound('aim');
         else if (e.type === 'beam') { banner = { text: t('sleighBeam'), color: '#8ff3ff', t: 0, life: 1.4 }; sound('beam'); }
         else if (e.type === 'volley') { banner = { text: t('sleighVolley'), color: '#c9a7ff', t: 0, life: 1.2 }; sound('volley'); }
     }
     function stepEffects(dt) {
-        flash = Math.max(0, flash - dt); whiteout = Math.max(0, whiteout - dt); quake = Math.max(0, quake - dt); healGlow = Math.max(0, healGlow - dt);
+        flash = Math.max(0, flash - dt); whiteout = Math.max(0, whiteout - dt); redout = Math.max(0, redout - dt); quake = Math.max(0, quake - dt); healGlow = Math.max(0, healGlow - dt);
         selfHit = Math.max(0, selfHit - dt); selfGlint = Math.max(0, selfGlint - dt);
         if (heartFx && (heartFx.t += dt) > HEART_FX) heartFx = null;
         giftFx = Math.max(0, giftFx - dt);
@@ -1183,7 +1184,7 @@
         S.step(run, 0, {});
         ended = false; endedFor = 0; fireQueued = false; u = 0; v = 0; drag = null; keysHeld = false;
         show = 1; showUntil = -1; wasShowing = true; opening = false; openT = 0; lead = 0; pickShowView();
-        popups = []; sparks = []; wheels = []; banner = null; nextBanner = null; flash = 0; whiteout = 0; quake = 0; healGlow = 0; heartFx = null; arenaFx = null;
+        popups = []; sparks = []; wheels = []; banner = null; nextBanner = null; flash = 0; whiteout = 0; redout = 0; quake = 0; healGlow = 0; heartFx = null; arenaFx = null;
         bossHit = 0; bossJolt = 0; barTrail = 1; barHold = 0; barFill = 1; hpTrail = 1; hpHold = 0; selfHit = 0; selfGlint = 0; taught = 0; giftFx = 0; giftShown = 0; newest = -1;
         lesson = null; flown = 0; lessonEnd = -9; giftsAt = 0; hurtAt = 0; threatMark = null; dom.lesson.textContent = '';
         updateHud();
@@ -1463,13 +1464,24 @@
         if (shell && overlayState === 'idle') document.getElementById('overlay-message').textContent = intro(night);
         renderFrom();
     }
+    // Every night is shown; one not open yet is locked, and picking it says what opens it
+    // (or, past RELEASED for everyone else, only that it is under construction).
+    function lockedNote(n) { return !insider && n > RELEASED ? t('sleighNightWip') : tx('sleighNightLocked')[n]; }
     function renderNight() {
-        const opened = openNights();
-        dom.night.hidden = !view || opened.length < 2;
+        dom.night.hidden = !view;
         dom.night.querySelectorAll('[data-night]').forEach(b => {
-            b.hidden = !opened.includes(Number(b.dataset.night));
-            b.setAttribute('aria-checked', String(Number(b.dataset.night) === night));
+            const n = Number(b.dataset.night), locked = !nightOpen(n);
+            b.classList.toggle('locked', locked);
+            b.setAttribute('aria-disabled', String(locked));
+            b.setAttribute('aria-checked', String(n === night));
+            b.title = locked ? lockedNote(n) : '';
         });
+        if (dom.nightNote.dataset.night && nightOpen(Number(dom.nightNote.dataset.night))) showLocked(0);
+    }
+    function showLocked(n) {
+        dom.nightNote.hidden = !n;
+        dom.nightNote.dataset.night = n || '';
+        dom.nightNote.textContent = n ? lockedNote(n) : '';
     }
     // Whether the signed-in account is an administrator or VIP, kept up as it changes; a
     // later night chosen before stays chosen once confirmed.
@@ -1568,7 +1580,11 @@
         // The starting point steps with its arrows, or ←/→ while a panel is up.
         const stepFrom = d => { const offered = starts(); chooseFrom(offered[clamp(offered.indexOf(startPoint()) + d, 0, offered.length - 1)]); };
         dom.from.querySelectorAll('.sleigh-from-step').forEach(b => b.addEventListener('click', () => { AC.audio.play('click'); stepFrom(Number(b.dataset.step)); }));
-        dom.night.querySelectorAll('[data-night]').forEach(b => b.addEventListener('click', () => { AC.audio.play('click'); chooseNight(Number(b.dataset.night)); }));
+        dom.night.querySelectorAll('[data-night]').forEach(b => b.addEventListener('click', () => {
+            const n = Number(b.dataset.night);
+            AC.audio.play('click');
+            if (nightOpen(n)) { showLocked(0); chooseNight(n); } else showLocked(n);
+        }));
         dom.learn.querySelector('input').addEventListener('change', e => { AC.audio.play('click'); setLearn(e.target.checked ? LESSONS.slice() : []); });
         shell.keyboard.onPress(k => {
             if ((k === 'ArrowLeft' || k === 'ArrowRight') && !shell.isPlaying() && !dom.from.hidden && !document.getElementById('overlay').hidden) stepFrom(k === 'ArrowLeft' ? -1 : 1);

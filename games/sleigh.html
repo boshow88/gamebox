@@ -100,6 +100,12 @@
         .sleigh-night[hidden] { display: none; }
         .sleigh-night-pick { border: 0; border-radius: 999px; padding: 6px 16px; background: transparent; color: var(--text-secondary); font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; }
         .sleigh-night-pick[aria-checked="true"] { background: var(--game-color); color: #fff; }
+        .sleigh-night-pick { display: inline-flex; align-items: center; gap: 4px; }
+        .sleigh-night-lock { display: none; }
+        .sleigh-night-pick.locked { opacity: .5; }
+        .sleigh-night-pick.locked .sleigh-night-lock { display: inline-flex; width: 13px; height: 13px; }
+        .sleigh-night-note { margin: -6px auto 12px; font-size: .82rem; color: var(--text-secondary); text-align: center; }
+        .sleigh-night-note[hidden] { display: none; }
         .overlay-compact .sleigh-night { margin-bottom: 8px; }
         .overlay-compact .sleigh-night-pick { padding: 5px 14px; }
         .overlay-compact .sleigh-from-step { width: 32px; height: 32px; }
@@ -171,11 +177,12 @@
                     <h2 class="overlay-title" id="overlay-title"></h2>
                     <p class="overlay-message" id="overlay-message"></p>
                     <div class="sleigh-night" id="sleigh-night" role="radiogroup" aria-label="Which night" data-i18n-aria-label="sleighNights" hidden>
-                        <button class="sleigh-night-pick" type="button" role="radio" data-night="1" data-i18n="sleighNight1">Night one</button>
-                        <button class="sleigh-night-pick" type="button" role="radio" data-night="2" data-i18n="sleighNight2">Night two</button>
-                        <button class="sleigh-night-pick" type="button" role="radio" data-night="3" data-i18n="sleighNight3">Night three</button>
-                        <button class="sleigh-night-pick" type="button" role="radio" data-night="4" data-i18n="sleighNight4">Final night</button>
+                        <button class="sleigh-night-pick" type="button" role="radio" data-night="1"><span class="sleigh-night-lock" data-icon="lock" aria-hidden="true"></span><span data-i18n="sleighNight1">Night one</span></button>
+                        <button class="sleigh-night-pick" type="button" role="radio" data-night="2"><span class="sleigh-night-lock" data-icon="lock" aria-hidden="true"></span><span data-i18n="sleighNight2">Night two</span></button>
+                        <button class="sleigh-night-pick" type="button" role="radio" data-night="3"><span class="sleigh-night-lock" data-icon="lock" aria-hidden="true"></span><span data-i18n="sleighNight3">Night three</span></button>
+                        <button class="sleigh-night-pick" type="button" role="radio" data-night="4"><span class="sleigh-night-lock" data-icon="lock" aria-hidden="true"></span><span data-i18n="sleighNight4">Final night</span></button>
                     </div>
+                    <p class="sleigh-night-note" id="sleigh-night-note" aria-live="polite" hidden></p>
                     <div class="sleigh-from" id="sleigh-from" hidden>
                         <span class="sleigh-from-label" id="sleigh-from-label">Start from</span>
                         <div class="sleigh-from-pick" role="group" aria-labelledby="sleigh-from-label">

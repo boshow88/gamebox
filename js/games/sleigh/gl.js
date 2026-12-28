@@ -120,17 +120,19 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             thrownGlow: upload(new Mesh().sphere(0, 0, 0, 1, '#ffc58a', 1, null, null, 10, 7)), iceGlow: upload(new Mesh().sphere(0, 0, 0, 1, '#9fefff', 1, null, null, 10, 7)),
             plane: upload(M.plane()), jet: upload(M.jet()), blimp: upload(M.blimp()), balloons: [0, 1, 2].map(i => upload(M.balloon(i))),
             snowball: upload(M.snowball()), coal: upload(M.coal()), icicle: upload(M.icicle()), soldier: upload(M.soldier()), heart: upload(M.heart()),
-            wing: upload(M.dragonWing()), birdWing: upload(M.birdWing()), birdWingFlare: upload(M.birdWingFlare()), feather: upload(M.iceFeather()), crystal: upload(M.iceCrystal()), curtainSheet: upload(M.sheet('#bff6ff')), curtainEdge: upload(M.sheet('#ffffff')),
-            cuteWing: upload(M.cuteWing()), gingerling: upload(M.gingerling()), cane: upload(M.candyCane(B.constants.CANE_W / B.constants.CANE_LEN, B.constants.CANE_HOOK / B.constants.CANE_LEN)), gumdrops: M.gumdrops().map(upload), candies: M.candies().map(upload), weakOn: upload(M.weakPoint('#ffd54a', 1)), weakOff: upload(M.weakPoint('#3a3f55', 0.2)),
+            wing: upload(M.dragonWing()), birdWing: upload(M.birdWing()), birdWingFlare: upload(M.birdWingFlare()), feather: upload(M.iceFeather()), crystal: upload(M.iceCrystal()), shard: upload(M.phoenixShard()), curtainSheet: upload(M.sheet('#bff6ff')), curtainEdge: upload(M.sheet('#ffffff')),
+            cuteWing: upload(M.cuteWing()), gingerling: upload(M.gingerling()), cane: upload(M.candyCane(B.constants.CANE_W / B.constants.CANE_LEN, B.constants.CANE_HOOK / B.constants.CANE_LEN)), syrupDrop: upload(M.syrupDrop()), syrupBottle: upload(M.syrupBottle()), weakOn: upload(M.weakPoint('#ffd54a', 1)), weakOff: upload(M.weakPoint('#3a3f55', 0.2)),
             eye: upload(M.weakPoint('#ff2a2a', 1)), blocks: M.blocks().map(upload), aimedBlock: upload(M.aimedBlock()), ironball: upload(M.ironball()),
             catTail: upload(M.yuleCatTail()), catPaw: upload(M.catPaw()), catLeg: upload(M.catLeg()),
-            yarns: M.yarnBalls().map(upload), yarnDots: M.yarnDots().map(upload), pine: upload(M.giantPine(2 * B.constants.TREE_LEN, B.constants.TREE_W)), claw: upload(M.slash('#fff4f8')), clawGlow: upload(M.slash('#ff8fbf')), spoke: upload(new Mesh().box(-1, -1, -0.04, 1, 1, 0.04, '#7fe6ff', 1)), spokeCore: upload(new Mesh().box(-1, -1, -0.05, 1, 1, 0.05, '#f4fdff', 1)),
+            yarns: M.yarnBalls().map(upload), yarnDots: M.yarnDots().map(upload), spireBlocks: M.spireBlocks().map(upload), claw: upload(M.slash('#fff4f8')), clawGlow: upload(M.slash('#ff8fbf')), spoke: upload(new Mesh().box(-1, -1, -0.04, 1, 1, 0.04, '#7fe6ff', 1)), spokeCore: upload(new Mesh().box(-1, -1, -0.05, 1, 1, 0.05, '#f4fdff', 1)),
             spokeHaze: upload(new Mesh().box(-1, -1, -0.02, 1, 1, 0.02, '#a98bff', 1)), streak: upload(M.streak()), frostStreak: upload(M.streak('#b98bff', '#f0e6ff')),
-            frostGlow: upload(new Mesh().sphere(0, 0, 0, 1, '#b9a3ff', 1, null, null, 10, 7)),
-            piston: upload(M.piston()), hatch: upload(M.hatch()), walnut: upload(M.walnut()),
+            frostGlow: upload(new Mesh().sphere(0, 0, 0, 1, '#b9a3ff', 1, null, null, 10, 7)), redEye: upload(new Mesh().sphere(0, 0, 0, 1, '#ff3030', 1, [0.9, 0.7, 1.3], null, 8, 6)),
+            drums: ['#d83a3a', '#2f62c8', '#f2c14e'].map(c => upload(M.toyDrum(c))), towerMen: { gunner: upload(M.soldierGunner()), musician: upload(M.soldierMusician()), charger: upload(M.soldierCharger()) },
+            soldierJaw: upload(M.soldierJaw()), soldierBarrel: upload(M.soldierBarrel()), soldierHorn: upload(M.soldierHorn()), walnut: upload(M.walnut()), goldnut: upload(M.walnut(true)),
+            waveBit: upload(new Mesh().box(-0.5, -0.5, -0.12, 0.5, 0.5, 0.12, '#ffe9a8', 1)), popgun: upload(M.popgun()), muzzle: upload(M.muzzleFlash()),
             planeRed: upload(M.toyPlane('#d83a3a')), planeBlue: upload(M.toyPlane('#3f6fd8')), propeller: upload(M.propeller()),
             rocketPack: upload(M.rocketPack()), rocket: upload(M.birdRocket()), cowbell: upload(M.cowbell()), birch: upload(M.birchRod(B.constants.ROD_LEN, B.constants.ROD_W)),
-            chainLinks: M.chainLinks().map(upload), laser: upload(new Mesh().box(-0.5, -0.5, 0, 0.5, 0.5, 1, '#ff3030', 1)), strands: M.strands().map(upload), catHat: upload(M.catHat()),
+            chainLinks: M.chainLinks().map(upload), strands: M.strands().map(upload), catHat: upload(M.catHat()),
         };
         Object.keys(birds).forEach(k => { up[k] = { base: birds[k].base, body: upload(birds[k].body), wing: upload(birds[k].wing) }; });
         const tin = M.mechBirds();
@@ -139,7 +141,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
         Object.keys(bosses).forEach(k => { bosses[k] = upload(bosses[k]); });
         const chips = {};
         Object.keys(M.debris).forEach(k => { chips[k] = M.debris[k].map(c => upload(new Mesh().box(-0.5, -0.5, -0.5, 0.5, 0.5, 0.5, c, 0.2))); });
-        const buildings = new Map(), pillars = new Map(), stacks = new Map(), curtains = new Map(), flocks = new Map();
+        const buildings = new Map(), pillars = new Map(), stacks = new Map(), curtains = new Map(), flocks = new Map(), fallen = new Map();
         let bound = null, debris = [], lastTime = 0;
 
         function draw(m, matrix, lit) {
@@ -196,7 +198,9 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             draw(b.wing, model([h.x + 0.12 * s, h.y, h.z], 0, 0, flap, s));
             draw(b.wing, model([h.x - 0.12 * s, h.y, h.z], 0, 0, -flap, [-s, s, s]));
         }
-        function drawHazard(h, time) {
+        // How far one of the mech squad (0 the captain, ∓1 his men) is rocked back by its last shot.
+        function kick(b, who) { return b.shot && b.shot.who === who ? Math.max(0, 1 - (b.time - b.shot.at) / 0.3) : 0; }
+        function drawHazard(h, time, run) {
             if (up[h.bird || h.kind] && up[h.bird || h.kind].body) return drawBird(h, time);
             // A lane of the bird squad's little birds, bobbing as it comes.
             if (h.kind === 'flock') { draw(flockOf(h), model([h.x, h.y + Math.sin(time * 5 + h.seed) * 0.15, h.z])); return; }
@@ -230,20 +234,41 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             else if (h.kind === 'bell') draw(up.cowbell, model([h.x, h.y, h.z], h.spin + time * 4, 0, Math.sin(time * 12 + h.spin) * 0.5, h.r));
             else if (h.kind === 'birch') draw(up.birch, model([h.x, h.y, h.z], 0, 0, Math.atan2(h.ay, h.ax), 1));
             else if (h.kind === 'comet') draw(up.crystal, model([h.x, h.y, h.z], h.spin + time * 2, time * 1.5, 0, h.r * 2));
-            else if (h.kind === 'gumdrop') draw(up.gumdrops[h.tint || 0], model([h.x, h.y, h.z], Math.sin(time * 2.2) * 0.35, Math.sin(time * 3) * 0.2, time * 3, h.r));
-            else if (h.kind === 'candy') draw(up.candies[h.tint || 0], model([h.x, h.y, h.z], Math.sin(h.spin + time * 3) * 0.6, 0, h.spin + time * 6, h.r / 0.5));
+            else if (h.kind === 'syrup') draw(up.syrupDrop, model([h.x, h.y, h.z], 0, 0, h.turn, [h.r * 1.45, h.r * (0.9 + 0.08 * Math.sin(time * 9 + h.rank)), h.r]));
             else if (h.kind === 'cane') draw(up.cane, model([h.x, h.y, h.z], 0, 0, h.turn, h.len));
-            else if (h.kind === 'crystal') draw(up.crystal, model([h.x, h.y, h.z], h.spin + time * 3, time * 2, 0, h.r * 2));
+            // The phoenix's icicle, a frost-fire shard pointing the way it drifts.
+            else if (h.kind === 'crystal') draw(up.shard, model([h.x, h.y, h.z], 0, Math.sin(time * 3 + h.spin) * 0.25, Math.atan2(h.vy, h.vx), h.r * 1.2));
             else if (h.kind === 'ironball') draw(up.ironball, model([h.x, h.y, h.z], h.spin + time * 2.2, 0, 0, h.r));
             else if (h.kind === 'coal') draw(up.coal, model([h.x, h.y, h.z], h.spin + time * 4, time * 3, 0, h.r));
             else if (h.kind === 'icicle') draw(up.icicle, model([h.x, h.y, h.z], 0, 0, time * 2, [h.hx / 0.5, h.hy / 0.5, 1]));
-            // A mech soldier stands on its piston, or sinks into its hatch in the snow.
-            else if (h.kind === 'mechsoldier') {
-                const base = h.top - 20, wide = h.hx / 1.3;
-                draw(up.hatch, model([h.x, 0.03, h.z], 0, 0, 0, [wide, 1, 1]));
-                if (base > 0) draw(up.piston, model([h.x, 0, h.z], 0, 0, 0, [wide, base, 1]));
-                draw(up.soldier, model([h.x, base, h.z], 0, 0, 0, [wide, 1, 1]));
+            // A tower of toy drums and the soldier on it: a gunner dropping its jaw, its
+            // barrel run out, before it fires; a musician lifting its horn as it blows; a
+            // charger crouching, until it leaps and leaves the tower bare.
+            else if (h.kind === 'soldiertower') {
+                const C = B.constants, n = Math.max(1, Math.round(h.top / 2.6)), each = h.top / n, k = C.SOLDIER_H / 20, wide = [0.6, k, 0.6];
+                for (let i = 0; i < n; i++) draw(up.drums[(i + h.seed) % 3], model([h.x, i * each, h.z], h.seed, 0, 0, [1, each, 1]));
+                if (h.soldier === 'charger' && h.left) return;
+                const at = (px, py, pz) => [h.x + px * wide[0], h.top + py * k, h.z + pz * wide[2]];
+                if (h.soldier === 'gunner') {
+                    const open = h.openAt ? Math.min(1, (run.time - h.openAt) / 0.2) : 0;
+                    draw(up.towerMen.gunner, model([h.x, h.top, h.z], 0, 0, 0, wide));
+                    draw(up.soldierJaw, model(at(0, 14.9, 0), 0, -0.85 * open, 0, wide));
+                    if (open) draw(up.soldierBarrel, model(at(0, 14.2, -0.4), 0, -Math.PI / 2, 0, [wide[0], (0.4 + 1.2 * open) * wide[2] * 1.6, wide[0]]));
+                } else if (h.soldier === 'musician') {
+                    const blow = h.playAt ? Math.min(1, (run.time - h.playAt) / 0.25) : 0, puff = h.playAt ? 1 + 0.12 * Math.max(0, Math.sin((run.time - h.playAt) / C.WAVE_EVERY * Math.PI * 2)) : 1;
+                    draw(up.towerMen.musician, model([h.x, h.top, h.z], 0, 0, 0, wide));
+                    draw(up.soldierHorn, model(at(0.2, 15.1 - 1.5 * (1 - blow), -0.9), 0, -Math.PI / 2 + 0.5 * (1 - blow), 0, [wide[0] * puff, k * 1.4, wide[0] * puff]));
+                } else {
+                    const crouch = Math.max(0, Math.min(1, (h.at + 12 - (h.z - run.z)) / 12));
+                    draw(up.towerMen.charger, model([h.x, h.top, h.z], 0, 0.25 * crouch, Math.sin(time * 30) * 0.05 * crouch, [wide[0], k * (1 - 0.15 * crouch), wide[2]]));
+                }
             }
+            // A charging soldier, leaning into its run, bobbing and rocking with each stride.
+            else if (h.kind === 'charger') {
+                const k = B.constants.SOLDIER_H / 20, stride = time * 14 + h.ph;
+                draw(up.towerMen.charger, model([h.x, h.y - B.constants.SOLDIER_H / 2 + Math.abs(Math.sin(stride)) * 0.5, h.z], Math.atan2(h.vx, 6) * 0.5, -0.35, Math.sin(stride) * 0.12, [0.6, k, 0.6]));
+            }
+            else if (h.kind === 'goldnut') draw(up.goldnut, model([h.x, h.y, h.z], h.spin + time * 3, 0, h.spin + time * 5, h.r));
             // A mech goose's bird-rocket, spinning, turned a little the way it steers.
             else if (h.kind === 'rocket') draw(up.rocket, model([h.x, h.y, h.z], -h.vx * 0.04, h.vy * 0.04, time * 6, h.r));
             else if (h.kind === 'walnut') draw(up.walnut, model([h.x, h.y, h.z], h.spin + time * 3, 0, h.spin + time * 5, h.r));
@@ -264,7 +289,13 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             // A strand of the Yule Cat's yarn, pulled taut right across.
             else if (h.kind === 'strand') draw(up.strands[h.tint || 0], model([h.x, h.y, h.z], 0, 0, Math.atan2(h.ay, h.ax), [h.len, h.w, 1]));
             else if (h.kind === 'yarn') draw(up.yarns[h.tint || 0], model([h.x, h.y, h.z], h.spin, time * 2.5, -Math.sign(h.vx) * time * 4, h.r));
-            else if (h.kind === 'fallentree') draw(up.pine, model([h.fall.px, h.fall.py, h.z], 0, 0, h.turn - Math.PI / 2));
+            else if (h.kind === 'fallentree') {
+                // The district's own pine, as it stood, falling about its foot.
+                const tall = 2 * h.len;
+                if (!fallen.has(tall)) { fallen.set(tall, upload(M.pillar({ kind: 'tree', x: 0, z: 0, top: tall }))); bound = null; }
+                draw(fallen.get(tall), model([h.fall.px, h.fall.py, h.z], 0, 0, h.turn - Math.PI / 2));
+            }
+            else if (h.kind === 'spireblock') draw(up.spireBlocks[h.tip ? 1 : 0], model([h.x, h.y, h.z], h.spin + time * 1.3, h.spin * 0.7 + time * 0.9, 0));
             // A spoke of the phoenix's frost-fire pinwheel is drawn among the see-through
             // things.
             else if (h.kind === 'spoke') return;
@@ -275,16 +306,16 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
         let stackOf = null, curtainOf = null, flockOf = null;
         // `hit` (1 → 0 just after a present lands): the boss flashes white, is knocked
         // back and shudders.
-        const REBIRTH = 1.6;
+        const REBIRTH = 1.6, RAGE = 2;
         // The Yule Cat on the move: it crouches and squashes to spring and on landing,
         // stretches out in the air leaning the way it leaps, crouches low to pounce and
         // stretches long as it lunges, its tail swishing all the while; grabbing, it reaches
         // a foreleg right out to where the sleigh was and swipes its claws down through it.
         function drawCat(b, x, y, z, time, hit) {
-            const C = B.constants, k = C.CAT_SCALE, roll = Math.sin(time * 70) * 0.04 * hit;
+            const C = B.constants, k = C.CAT_SCALE, roll = Math.sin(time * 70) * 0.04 * hit, lively = C.CATS[b.kind].lively;
             let sx = 1, sy = 1, sz = 1, lean = 0, pitch = 0;
             if (!b.charge && b.hop) {
-                const u = Math.min(1, Math.max(0, (b.time - b.hop.start) / C.CAT_HOP)), edge = Math.max(0, 1 - Math.min(u, 1 - u) / 0.14), air = Math.sin(Math.PI * u);
+                const u = Math.min(1, Math.max(0, (b.time - b.hop.start) / C.CAT_HOP)), edge = Math.max(0, 1 - Math.min(u, 1 - u) / 0.14) * lively, air = Math.sin(Math.PI * u) * lively;
                 sx = sz = 1 + 0.14 * edge - 0.05 * air; sy = 1 - 0.22 * edge + 0.14 * air;
                 lean = -Math.sign(b.hop.to - b.hop.from) * 0.22 * air; pitch = 0.25 * Math.cos(Math.PI * u) * air;
             } else if (b.charge === 'warn') { sy = 0.78; sx = sz = 1.12; pitch = 0.2; }
@@ -295,23 +326,33 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             if (b.kind === 'yuleCat') draw(up.catHat, model([x, y, z], 0, pitch, lean + roll, s));
             const root = M.CAT_TAIL_ROOT;
             draw(up.catTail, model([x + root[0] * k * sx, y + root[1] * k * sy, z + root[2] * k * sz], Math.sin(time * 3.2) * 0.45, pitch, lean + roll, s));
+            // Its foreleg reaching from the shoulder to `aim` and back over a strike (g, 0 → 1).
+            const reachTo = (aim, g) => {
+                const reach = Math.sin(Math.PI * Math.min(1, g * 1.4)), shoulder = [x + 2.6 * k, y + 7.5 * k, z - 3.5 * k], paw = shoulder.map((v, i) => v + (aim[i] - v) * reach);
+                for (let i = 1; i <= 12; i++) draw(up.catLeg, model(shoulder.map((v, j) => v + (paw[j] - v) * i / 13), 0, 0, 0, 1.15 * k * (1 - i * 0.02)));
+                draw(up.catPaw, model(paw, 0, -0.6 + 1.2 * g, 0, 1.4));
+            };
+            // Striking a spire, it swats out at it.
+            if (b.swat && b.time < b.swat.end) reachTo([b.swat.x, b.swat.y, b.swat.z], (b.time - b.swat.start) / (b.swat.end - b.swat.start));
             if (b.charge !== 'grab') return;
-            const g = Math.min(1, Math.max(0, 1 - (b.grabEnd - b.time) / C.GRAB_TIME)), reach = Math.sin(Math.PI * Math.min(1, g * 1.4));
-            const shoulder = [x + 2.6 * k, y + 7.5 * k, z - 3.5 * k], sleighZ = b.z - b.dist, aim = [b.target.x, b.target.y + 2.5 * (1 - g) - 1.5 * g, sleighZ + 2.5];
-            const paw = shoulder.map((v, i) => v + (aim[i] - v) * reach);
-            for (let i = 1; i <= 12; i++) draw(up.catLeg, model(shoulder.map((v, j) => v + (paw[j] - v) * i / 13), 0, 0, 0, 1.15 * k * (1 - i * 0.02)));
-            draw(up.catPaw, model(paw, 0, -0.6 + 1.2 * g, 0, 1.4));
+            const g = Math.min(1, Math.max(0, 1 - (b.grabEnd - b.time) / C.GRAB_TIME));
+            reachTo([b.target.x, b.target.y + 2.5 * (1 - g) - 1.5 * g, b.z - b.dist + 2.5], g);
         }
         function drawBoss(b, time, hit) {
-            const shake = (b.charge === 'warn' || (b.volley && b.time < b.volley.fire) ? Math.sin(time * 60) * 0.2 : 0) + Math.sin(time * 90) * 0.35 * hit;
-            const x = b.x + shake, y = b.y + Math.cos(time * 77) * 0.2 * hit, z = b.z + 1.6 * hit * hit;
+            // On its second bar the dragon rears up for RAGE, leaning back with its wings
+            // spread, before it comes on again.
+            const rage = b.kind === 'dragon' && b.barAt !== undefined ? b.time - b.barAt : 99, rear = rage < RAGE ? Math.sin(Math.PI * rage / RAGE) : 0;
+            const shake = (b.charge === 'warn' || (b.volley && b.time < b.volley.fire) ? Math.sin(time * 60) * 0.2 : 0) + Math.sin(time * 90) * 0.35 * hit + Math.sin(time * 50) * 0.25 * rear;
+            const x = b.x + shake, y = b.y + Math.cos(time * 77) * 0.2 * hit + 3 * rear, z = b.z + 1.6 * hit * hit;
             const flash = 0.7 * hit * hit;
             gl.uniform1f(uni.uFlash, flash);
             // Reborn, the phoenix swells and blazes with light for REBIRTH, a ring of it
             // spreading out.
             const reborn = b.kind === 'icebird' && b.barAt !== undefined ? b.time - b.barAt : 99, flare = reborn < REBIRTH ? Math.sin(Math.PI * reborn / REBIRTH) : 0, swell = 1 + 0.25 * flare;
             // The dragon glows brighter on its second bar, the phoenix reborn brighter still.
-            gl.uniform1f(uni.uGlow, (b.bar > 1 ? (b.kind === 'icebird' ? 0.35 + 0.08 * Math.sin(time * 7) : 0.25) : b.kind === 'icebird' ? 0.12 : 0) + 0.9 * flare);
+            // Rearing back to loose its comets, the phoenix glows brighter till they fly.
+            const charge = b.comets ? 1 - Math.max(0, Math.min(1, (b.comets.fire - b.time) / B.constants.COMET_WARN)) : 0;
+            gl.uniform1f(uni.uGlow, (b.bar > 1 ? (b.kind === 'icebird' ? 0.35 + 0.08 * Math.sin(time * 7) : 0.25) : b.kind === 'icebird' ? 0.12 : 0) + 0.9 * flare + 0.6 * charge);
             // The bird squad: its birds in formation, each bobbing and flapping on its own.
             // The mech bird squad is the same in metal, a pair of rockets on each goose's back.
             if (b.kind === 'birds' || b.kind === 'mechBirds') B.constants.SQUAD.forEach(([bird, at, r], i) => {
@@ -320,32 +361,47 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                 if (b.kind === 'mechBirds' && bird === 'goose') draw(up.rocketPack, model([p.x, p.y + r * 0.35, p.z + r * 0.4], 0, 0, 0, r * 0.6));
             });
             else if (b.kind === 'yuleCat' || b.kind === 'rageCat') drawCat(b, x, y, z, time, hit);
-            else draw(bosses[b.kind], model([x, y, z], 0, 0, (b.kind === 'dragon' ? Math.sin(b.time * 0.45) * -0.12 : 0) + Math.sin(time * 70) * 0.04 * hit, b.kind === 'rival' ? B.constants.RIVAL_SCALE : b.kind === 'icebird' ? B.constants.BIRD_SCALE * swell : b.kind === 'mechSoldiers' ? B.constants.MS_SCALE : 1));
+            else draw(bosses[b.kind], model([x, y, z], 0, b.kind === 'mechSoldiers' ? 0.12 * kick(b, 0) : 0.25 * rear, (b.kind === 'dragon' ? Math.sin(b.time * 0.45) * -0.12 : 0) + Math.sin(time * 70) * 0.04 * hit, b.kind === 'rival' ? B.constants.RIVAL_SCALE : b.kind === 'icebird' ? B.constants.BIRD_SCALE * swell : b.kind === 'mechSoldiers' ? B.constants.MS_SCALE : b.scale || 1));
             if (b.kind === 'dragon') {
                 // Lunging, it folds its wings back; a slash flashes from one wing as it
                 // sweeps down.
-                const lunging = b.charge === 'warn' || b.charge === 'rush', fold = lunging ? 1.4 : 0, flap = lunging ? Math.sin(time * 12) * 0.08 : Math.sin(time * 3) * 0.45;
+                const lunging = b.charge === 'warn' || b.charge === 'rush', fold = lunging ? 1.4 : 0, flap = lunging ? Math.sin(time * 12) * 0.08 : Math.sin(time * 3) * 0.45 * (1 - rear) - 0.6 * rear;
+                // Its eyes burn red on its second bar, fiercest as it rears.
+                if (b.bar > 1) {
+                    const at = model([x, y, z], 0, 0.25 * rear, Math.sin(b.time * 0.45) * -0.12, b.scale || 1);
+                    [-1, 1].forEach(s => { const p = [s * 0.66, 4.45, -8.95]; draw(up.redEye, model([at[0] * p[0] + at[4] * p[1] + at[8] * p[2] + at[12], at[1] * p[0] + at[5] * p[1] + at[9] * p[2] + at[13], at[2] * p[0] + at[6] * p[1] + at[10] * p[2] + at[14]], 0, 0, 0, (b.scale || 1) * (0.24 + 0.14 * rear))); });
+                }
                 const since = b.time - b.flashAt, swing = since >= 0 && since < 0.25 ? Math.sin(since / 0.25 * Math.PI) : 0;
                 [1, -1].forEach(s => {
                     const lit = swing > 0 && s === b.flashSide;
                     gl.uniform1f(uni.uFlash, lit ? Math.max(flash, 0.85 * swing) : flash);
-                    draw(up.wing, model([x + s * 2, y + 1, z], -s * fold, 0, s * (flap - (lit ? 1.1 * swing : 0)), s > 0 ? 1 : [-1, 1, 1]));
+                    const k = b.scale || 1;
+                    draw(up.wing, model([x + s * 2 * k, y + k, z], -s * fold, 0, s * (flap - (lit ? 1.1 * swing : 0)), s > 0 ? k : [-k, k, k]));
                 });
             }
-            // The mech captain and his two men each fly a toy biplane, propellers turning.
+            // The mech captain and his two men each fly a toy biplane, propellers turning, his
+            // men with popguns; whoever fires rocks back, a flash at the muzzle.
             if (b.kind === 'mechSoldiers') {
                 const k = B.constants.MS_SCALE;
                 [[0, 1, up.planeRed], [-1, 0.75, up.planeBlue], [1, 0.75, up.planeBlue]].forEach(([s, size, plane]) => {
-                    const px = x + s * B.constants.MS_FLANK * k, pz = z + (s ? 0.5 * k : 0), bank = Math.sin(time * 1.1 + s) * 0.06;
-                    if (s) draw(up.soldier, model([px, y, pz], 0, 0, bank, 0.75 * k));
+                    const px = x + s * B.constants.MS_FLANK * k, pz = z + (s ? 0.5 * k : 0), bank = Math.sin(time * 1.1 + s) * 0.06, back = kick(b, s), sc = 0.75 * k;
+                    if (s) {
+                        draw(up.soldier, model([px, y, pz], 0, 0.15 * back, bank, sc));
+                        draw(up.popgun, model([px + 1.3 * sc, y + 10.5 * sc + back * 0.6, pz - 0.6 * sc], 0, 0.3 * back, 0, sc));
+                    }
+                    if (back > 0.4) draw(up.muzzle, model(s ? [px + 1.3 * sc, y + 10.6 * sc, pz - 5.2 * sc] : B.weakPos(b, 1), 0, 0, time * 9, 0.5 + 0.6 * back));
                     draw(plane, model([px, y, pz], 0, 0, bank, size * k * 1.4));
                     draw(up.propeller, model([px, y + 3.5 * size * k * 1.4, pz - 4.15 * size * k * 1.4], 0, 0, time * 30 + s, size * k * 1.4));
                 });
             }
             if (b.kind === 'gingerbread') {
-                // Little wings, fluttering fast.
+                // Little wings, fluttering fast; his bottle of syrup in his right hand, aimed
+                // at the sleigh and squeezed in pulses while he pours.
                 const flap = Math.sin(time * 16) * 0.35;
-                [1, -1].forEach(s => draw(up.cuteWing, model([x + s * 1.3, y + 0.2, z + 0.9], 0, 0, s * (0.45 + flap), s > 0 ? 1.3 : [-1.3, 1.3, 1.3])));
+                const k = b.scale || 1;
+                [1, -1].forEach(s => draw(up.cuteWing, model([x + s * 1.3 * k, y + 0.2 * k, z + 0.9 * k], 0, 0, s * (0.45 + flap), s > 0 ? 1.3 * k : [-1.3 * k, 1.3 * k, 1.3 * k])));
+                const pouring = b.squeeze && b.time < b.squeeze.end, squash = pouring ? 1 - 0.22 * Math.abs(Math.sin((b.time - b.squeeze.start) * 14)) : 1;
+                draw(up.syrupBottle, model([x + 3.1 * k, y - 0.4 * k, z - 1.2 * k], 0, pouring ? -1.35 : -0.4, pouring ? 0 : -0.35, [0.9 * k * squash, 0.9 * k, 0.9 * k * squash]));
             }
             if (b.kind === 'icebird') {
                 // Spread wide and beating slowly and strongly, quicker once reborn, when it
@@ -438,7 +494,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             flockOf = cached(flocks, run.hazards.filter(h => h.kind === 'flock'), h => M.flock(h.hx, h.hy, h.hz, h.seed, h.tin));
             // While the camera shows Santa, whatever sits right on the sleigh (what hit it)
             // is left out so it does not hide him.
-            run.hazards.forEach(h => { if (!(scene.spotlight && Math.hypot(h.x - run.x, h.y - run.y, h.z - run.z) < 4.5)) drawHazard(h, time); });
+            run.hazards.forEach(h => { if (!(scene.spotlight && Math.hypot(h.x - run.x, h.y - run.y, h.z - run.z) < 4.5)) drawHazard(h, time, run); });
             // A yarn ball's strand, dotted back along where it has been.
             run.hazards.forEach(h => { if (h.path) h.path.forEach(p => draw(up.yarnDots[h.tint || 0], model([p[0], p[1], run.z + p[2]]))); });
             if (run.boss) drawBoss(run.boss, time, scene.bossHit || 0);
@@ -489,17 +545,17 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                     draw(puff, model([c.x + Math.sin(u * 19 + k) * 0.25, c.top + 0.4 + u * rise, c.z + Math.cos(u * 13 + k) * 0.25], u * 3, u * 2, 0, 1.8 + Math.sin(u * 11 + k) * 0.25));
                 }
             });
-            // The mech soldiers taking aim: a red laser beam from the captain's popgun to each
-            // spot their walnuts will fly at, brightening as they are about to fire.
-            const nb = run.boss;
-            if (nb && nb.nuts) {
-                const gun = B.weakPos(nb, 1), hot = 1 - Math.max(0, Math.min(1, (nb.nuts.fire - nb.time) / B.constants.NUT_WARN));
-                nb.nuts.spots.forEach(s => {
-                    const d = [s.x - gun[0], s.y - gun[1], run.z + 3 - gun[2]], len = Math.hypot(d[0], d[1], d[2]);
-                    gl.uniform1f(uni.uAlpha, 0.25 + 0.45 * hot + 0.1 * Math.sin(time * 40));
-                    draw(up.laser, model(gun, Math.atan2(d[0], d[2]), Math.asin(-d[1] / len), 0, [0.12, 0.12, len]));
-                });
-            }
+            // A mech musician's rings of sound: golden, see-through, in short arcs round the
+            // rim, as thick as what hurts, fading as they near.
+            run.hazards.forEach(h => {
+                if (h.kind !== 'wave') return;
+                const bits = Math.max(16, Math.min(48, Math.round(h.r * 3))), near = Math.max(0, Math.min(1, (h.z - run.z) / 40));
+                gl.uniform1f(uni.uAlpha, 0.35 + 0.35 * near);
+                for (let i = 0; i < bits; i++) {
+                    const a = (i + 0.5) / bits * Math.PI * 2;
+                    draw(up.waveBit, model([h.x + Math.cos(a) * h.r, h.y + Math.sin(a) * h.r, h.z], 0, 0, a + Math.PI / 2, [2 * Math.PI * h.r / bits * 0.8, 2 * h.w, 1]));
+                }
+            });
             // A wisp's fading trail, back along its path; a thrown snowball's warm halo,
             // so it never passes for falling snow; a twister, two funnels turning
             // opposite ways; a slash's cyan glow.
