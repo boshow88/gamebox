@@ -1,6 +1,6 @@
 # GameBox
 
-**Play now: [boshow88.github.io/gamebox](https://boshow88.github.io/gamebox/)**
+**Play now: [gamebox-play.pages.dev](https://gamebox-play.pages.dev/)**
 
 A single static site that hosts every game from the old **Arcade Games** and
 **Puzzle Games** collections, browsable by **tags**. Pure static HTML/CSS/JS —
@@ -119,13 +119,15 @@ conflict on shared files.
 python -m http.server 8000   # then open http://localhost:8000
 ```
 
-## Deploy on GitHub Pages
+## Deploy
 
-Live at **<https://boshow88.github.io/gamebox/>**.
+Live at **<https://gamebox-play.pages.dev/>** (Cloudflare Pages project `gamebox-play`).
+Every push to `main` deploys automatically; there is no build step and the output
+directory is the repo root. All paths are relative.
 
-Settings → Pages → Source: `main` branch, `/` (root). All paths are relative.
-Rune Stones' online PvP uses Firebase; its authorized domains are domain-level
-(`boshow88.github.io`), so sign-in keeps working.
+The old GitHub Pages site (<https://boshow88.github.io/gamebox/>, Settings → Pages →
+`main` branch, `/` root) still deploys from the same branch. Firebase authorized
+domains must list both hosts, or Google sign-in fails there.
 
 The announcement board, account feedback inbox and admin replies use Firestore. Before deploying these
 feature, publish `firestore.rules` and create the indexes in `firestore.indexes.json`;

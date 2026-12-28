@@ -6,7 +6,7 @@
 
 ## 資料怎麼收
 
-瀏覽器把累加後的數字直接寫進 Firestore，每個台北日一份文件，不存每筆原始事件。訪客只算進總數；登入會員另外在自己的 `memberStats` 文件累加各遊戲總計。只有正式網站 `boshow88.github.io` 會寫入，本機和檢查程式不會寫到正式資料庫；自動化瀏覽器（`navigator.webdriver`、無畫面 Chrome、爬蟲）開正式網站也不計。 [送出端](../../js/site-analytics.js) · [資料格式](../../js/site-stats-model.js)
+瀏覽器把累加後的數字直接寫進 Firestore，每個台北日一份文件，不存每筆原始事件。訪客只算進總數；登入會員另外在自己的 `memberStats` 文件累加各遊戲總計。只有正式網站 `gamebox-play.pages.dev`（和舊網址 `boshow88.github.io`）會寫入，本機和檢查程式不會寫到正式資料庫；自動化瀏覽器（`navigator.webdriver`、無畫面 Chrome、爬蟲）開正式網站也不計。 [送出端](../../js/site-analytics.js) · [資料格式](../../js/site-stats-model.js)
 
 | 文件 | 內容 |
 |---|---|

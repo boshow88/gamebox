@@ -25,7 +25,7 @@
     var locale = 'en', input = null, story = null, index = 0, gate = 'loading', picture = null, drawing = null, failTimer = null;
     var OWN = /[?&]own\b/.test(location.search), fromPanel = false;
     // What gets shared is always the public site, also when this page runs somewhere else.
-    var SITE = 'https://boshow88.github.io/gamebox/';
+    var SITE = 'https://gamebox-play.pages.dev/';
 
     function readLocale() {
         var saved = null;

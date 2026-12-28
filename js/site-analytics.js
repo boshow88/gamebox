@@ -349,7 +349,8 @@
             const scope = localStorage.getItem('arcadeGames:activeScope') || 'guest';
             const all = JSON.parse(localStorage.getItem('gamebox:recent-games')) || {};
             const mine = all[scope] && typeof all[scope] === 'object' ? all[scope] : {};
-            mine[location.pathname.split('/').pop()] = Date.now();
+            // Cloudflare Pages serves games/x.html at games/x; the launcher looks up x.html.
+            mine[location.pathname.split('/').pop().replace(/(\.html)?$/, '.html')] = Date.now();
             all[scope] = mine;
             localStorage.setItem('gamebox:recent-games', JSON.stringify(all));
         } catch (_) { /* Storage may be unavailable; the sort then falls back to the default order. */ }
@@ -360,7 +361,8 @@
     const root = new URL('../', script.src);
     // Only the published site counts. Checks point the counters at an emulator.
     const target = window.GAMEBOX_STATS_TARGET
-        || (location.hostname === 'boshow88.github.io' ? { base: 'https://firestore.googleapis.com/v1/' } : null);
+        || (['gamebox-play.pages.dev', 'boshow88.github.io'].includes(location.hostname)
+            ? { base: 'https://firestore.googleapis.com/v1/' } : null);
     if (!target || (!window.GAMEBOX_STATS_TARGET && automated(navigator))) return;
     // Play counts go to production from the published site; a check names its emulators.
     const playsTarget = window.GAMEBOX_STATS_TARGET ? window.GAMEBOX_STATS_TARGET.plays || null : {};

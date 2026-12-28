@@ -31,6 +31,9 @@ function openGame(local, file, page) {
     assert.ok(read(local).guest['zip.html'] > 0);
     openGame(local, 'index.html', 'home');
     assert.equal(read(local).guest['index.html'], undefined, 'The launcher itself is not a game');
+    openGame(local, 'sudoku', 'sudoku');
+    assert.ok(read(local).guest['sudoku.html'] > 0, 'An extensionless URL must stamp the file name the launcher looks up');
+    assert.equal(read(local).guest.sudoku, undefined);
 }
 
 // 2. CloudSync merges the account's list with the profile it already reads.

@@ -259,10 +259,10 @@ async function driver() {
     assert.deepEqual(r.picture, [1080, 1350]);
     assert.deepEqual(r.save, ['gamebox-2026-recap.png', '_self', null, '圖片已存到下載項目', 'files']);
     assert.deepEqual(r.shared.slice(0, 2), ['image/png', true]);
-    assert.match(r.shared[2], /一筆畫職人[\s\S]*https:\/\/boshow88\.github\.io\/gamebox\/$/);
+    assert.match(r.shared[2], /一筆畫職人[\s\S]*https:\/\/gamebox-play\.pages\.dev\/$/);
     assert.equal(r.again, 1);
-    assert.deepEqual([Object.keys(r.siteShared[0]), r.siteShared[0].url, r.siteShared[1]], [['text', 'url'], 'https://boshow88.github.io/gamebox/', '']);
-    assert.match(r.invite[0], /GameBox[\s\S]*https:\/\/boshow88\.github\.io\/gamebox\/$/);
+    assert.deepEqual([Object.keys(r.siteShared[0]), r.siteShared[0].url, r.siteShared[1]], [['text', 'url'], 'https://gamebox-play.pages.dev/', '']);
+    assert.match(r.invite[0], /GameBox[\s\S]*https:\/\/gamebox-play\.pages\.dev\/$/);
     assert.ok(r.invite[1].includes('複製好了')); assert.deepEqual(r.inviteTask, r.invite);
     assert.deepEqual(r.snapshot, [[[2026, 'u1', true]], { zip: { s: 7, t: 500, e: 4 } }, 1, Date.UTC(2026, 9, 20), 1]);
     assert.deepEqual(r.kept, [1, 1], 'The final copy is written once');

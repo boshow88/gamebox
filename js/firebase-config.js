@@ -7,7 +7,7 @@
  *
  * Sign-in: Google (primary) + Anonymous guest fallback. Firestore rules live in
  * `firestore.rules`; RTDB room rules live in `database.rules.json`.
- * Authorized domains must include localhost + boshow88.github.io.
+ * Authorized domains must include localhost, gamebox-play.pages.dev and boshow88.github.io.
  *
  * If Firebase ever fails to load (offline), PvP simply stays disabled and the
  * vs-AI duel keeps working — online play is strictly additive.

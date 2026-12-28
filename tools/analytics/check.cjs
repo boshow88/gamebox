@@ -100,7 +100,7 @@ assert.deepEqual([signedDetails.sources.total, signedDetails.totals.signIns, sig
 delete docs['2026-12-09'].visit;
 
 // Visit classification in the browser.
-const source = (agent, referrer) => client.visitSource(agent, referrer, 'https://boshow88.github.io');
+const source = (agent, referrer) => client.visitSource(agent, referrer, 'https://gamebox-play.pages.dev');
 assert.equal(source('Mozilla/5.0 (iPhone) Safari Line/14.1.0', ''), 'rl');
 assert.equal(source('Mozilla/5.0 [FBAN/FBIOS;FBAV/400.0]', ''), 'rf');
 assert.equal(source('Mozilla/5.0 Instagram 300.0', ''), 'ri');
@@ -109,7 +109,7 @@ assert.equal(source('Chrome', 'https://tw.search.yahoo.com/search'), 'rs');
 assert.equal(source('Chrome', 'https://l.facebook.com/l.php'), 'rf');
 assert.equal(source('Chrome', 'https://line.me/R/'), 'rl');
 assert.equal(source('Chrome', ''), 'rd');
-assert.equal(source('Chrome', 'https://boshow88.github.io/gamebox/'), 'rd');
+assert.equal(source('Chrome', 'https://gamebox-play.pages.dev/games/beam.html'), 'rd');
 assert.equal(source('Chrome', 'https://www.ptt.cc/bbs/'), 'ro');
 assert.equal(source('Chrome', 'https://notgoogle.example/'), 'ro');
 assert.equal(client.visitDevice('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', 5), 'di');
