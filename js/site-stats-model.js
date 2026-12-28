@@ -41,7 +41,7 @@
         "image": '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
         "crown": '<path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/>',
         "combine": '<path d="M14 3a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1"/><path d="M19 3a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1"/><path d="m7 15 3 3"/><path d="m7 21 3-3H5a2 2 0 0 1-2-2v-2"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="3" width="7" height="7" rx="1"/>',
-        "fast-forward": '<polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/>',
+        cat: '<path d="M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3-9-7.56c0-1.25.5-2.4 1-3.44 0 0-1.89-6.42-.5-7 1.39-.58 4.72.23 6.5 2.23A9.04 9.04 0 0 1 12 5Z"/><path d="M10 5.3v3"/><path d="M14 5.3v3"/><path d="M8 13.5v.5"/><path d="M16 13.5v.5"/><path d="M11.25 16.25h1.5L12 17l-.75-.75Z"/>',
         "gift": '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>'
     };
 
@@ -52,7 +52,7 @@
         ['rune-stones', 'Rune Stones', '#86cfc6', 'stone'], ['bullet-storm', 'Bullet Storm', '#a78bfa', 'target'],
         ['colour-ladder', 'Colour Ladder', '#f472b6', 'ladder'],
         ['guards', 'Guards', '#4f46e5', 'user'], ['hashi', 'Hashi', '#8a5a2c', 'graph-star'],
-        ['impressions', 'Impressions', '#d7b98e', 'blend'], ['night-market', 'Night Market Dash', '#ff8a3d', 'fast-forward'],
+        ['impressions', 'Impressions', '#d7b98e', 'blend'], ['night-market', 'Night Market Dash', '#ff8a3d', 'cat'],
         ['nonogram', 'Nonogram', '#7c3aed', 'image'],
         ['patches', 'Patches', '#e5484d', 'layout-template-ccw'], ['sleigh', 'Sleigh Express', '#ef5b5b', 'gift'],
         ['sumbreak', 'Sumbreak', '#0d9488', 'combine'],

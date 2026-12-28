@@ -1322,7 +1322,7 @@
             return { message: routeHint() + (G.build.length ? '<br>' + heldSkills() : '') };
         }
         if (state === 'idle') {
-            return { badge: 'fast-forward', title: AC.i18n.t('nmReady'), message: AC.i18n.t('nmIntro'),
+            return { badge: 'cat', title: AC.i18n.t('nmReady'), message: AC.i18n.t('nmIntro'),
                 button: AC.i18n.t('play'), hint: AC.i18n.t('nmStartHintHtml') };
         }
         if (state === 'over') {
