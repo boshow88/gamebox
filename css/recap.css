@@ -18,6 +18,8 @@ button { cursor: pointer; border: 0; background: none; }
     padding: calc(14px + env(safe-area-inset-top)) 24px calc(20px + env(safe-area-inset-bottom));
     background: var(--bg); color: var(--ink); transition: background-color 320ms ease;
 }
+/* Floating over another page, which paints the colour behind this one (css/recap-overlay.css). */
+.is-over body, .is-over .recap { background: none; }
 @media (min-width: 620px) and (min-height: 560px) {
     .recap { width: 440px; height: min(820px, calc(100dvh - 40px)); border-radius: 28px; }
 }

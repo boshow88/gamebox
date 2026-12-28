@@ -1883,7 +1883,12 @@
 
         var birthday = window.GameBoxBirthday && window.GameBoxBirthday.create({ getLocale: function () { return lang; } });
         var christmas = window.GameBoxChristmas && window.GameBoxChristmas.create({ getLocale: function () { return lang; } });
-        var recap = window.GameBoxRecap && window.GameBoxRecap.create({ getLocale: function () { return lang; } });
+        var recap = window.GameBoxRecap && window.GameBoxRecap.create({ getLocale: function () { return lang; }, overlay: {
+            opened: overlayOpened,
+            // The recap has its own language switch: the home page follows it.
+            closed: function (close) { overlayClosed(close); try { setLang(JSON.parse(localStorage.getItem(LANG_KEY)), refreshCards); } catch (e) { /* no storage */ } },
+            leave: function () { if (personalization) personalization.show(); }      // its only link out: the birthday setting
+        } });
         personalization = window.GameBoxBirthdaySettings && window.GameBoxBirthdaySettings.create({ getLocale: function () { return lang; }, openModal: openModal });
         notifications = window.GameBoxNotifications.create({ getLocale: function () { return lang; } });
         notifications.bind(document.getElementById('menu-btn'), 'menu', function (state) { return t('menu') + (state.unread ? ' · ' + notifications.describe(state) : ''); });

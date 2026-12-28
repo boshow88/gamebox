@@ -151,6 +151,7 @@
             var art = node('span', 'recap-entry-art'); art.setAttribute('aria-hidden', 'true');
             String(YEAR).match(/../g).forEach(function (pair) { art.append(node('b', '', pair)); });
             link.append(text, art); root.append(link);
+            if (window.GameBoxRecapOverlay) window.GameBoxRecapOverlay.bind(link, options.overlay);
         }
         function refresh() {
             clearTimeout(timer); render();

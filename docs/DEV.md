@@ -60,7 +60,8 @@ css/birthday-settings.css    Account settings modal styling
 js/games/birthday.js         Bilingual birthday-only ceremony and replayable candle game
 css/birthday.css             Birthday ceremony and homepage entry visuals
 js/recap.js                  Year recap: open dates, one year's numbers, year-end snapshot, launcher banner
-js/games/recap/              Recap page: story.js (all wording, pure), card.js (share picture), game.js
+js/games/recap/              Recap page: story.js (all wording, pure), card.js (share picture), game.js;
+                             overlay.js floats it over the home page or the admin panel (css/recap-overlay.css)
 css/recap.css, css/recap-entry.css  Recap page and its launcher banner
 css/seasonal.css             Holiday chrome for every page (light string, hats); loaded by shell-core
 js/christmas.js              Launcher-only Christmas banner and falling snow
@@ -848,6 +849,28 @@ To add a holiday:
 Setting localStorage `gamebox:season-preview` to a season id shows it at any time,
 for testing only (see [DEBUG.md](DEBUG.md#seasonal-checks)).
 
+## iPhone Safari's edges
+
+Measured on iOS 26 with the year recap (December 2026), next to WebKit's source
+(`LocalFrameView::fixedContainerEdges`, `WKColorExtensionView`). The page also shows behind the
+clock and behind the floating address bar, and Safari treats those two strips differently:
+
+- A `position: fixed` box is cut off at the address bar. Safari fills the strip behind the bar
+  itself: from a box that fills the screen it takes the colour once and keeps it; from a thin one
+  along the bottom edge it follows changes, but in a 0.1s fade of its own, up to a frame off.
+- Part of the page itself (`position: absolute` or in the flow) is drawn behind the bar like
+  everything else. So a full-screen view that changes colour is part of the page, runs on about
+  200px below the screen, and has one element painting the colour.
+- What was scrolled past shows behind the clock. A view opened over a scrolled page covers that
+  too (the recap: a box shadow 200px upwards).
+- The dark fade behind the address bar is Safari's own. It goes away only where Safari fills the
+  strip itself.
+- Sound needs a tap, not a swipe, and a tap counts only for the page it was made on.
+
+No desktop browser draws these strips, WebKit in Playwright included. Checks can hold the page to
+the rules above; whether it looks right takes an iPhone, best with a screen recording gone through
+frame by frame.
+
 ## Year recap
 
 `games/recap.html` tells a signed-in member's year in a few slides and ends with a
@@ -865,8 +888,13 @@ members, how many there are, or how the site is made. Unfinished games stay out:
 `js/site-stats-model.js` appear, and those in `UNRELEASED` (`story.js`) are never recommended.
 
 `js/games/recap/music.js` is the background tune: synthesised, written a second ahead while it
-plays. It starts with the first tap, because phones allow no sound before one, and follows
-`gamebox:muted` like every game. The shared picture has no sound.
+plays. It follows `gamebox:muted` like every game. The shared picture has no sound.
+
+The banner and 先看我的回顧 open the recap over the page they are on (`overlay.js`): the whole
+screen on a phone, a card on a computer; closing it, or Back, leaves that page as it was. It is
+`games/recap.html` in a frame. Phones allow no sound before a tap and forget that tap when the
+page changes, so staying put is what lets the music start with the first slide. On its own
+address (a new tab, a reload) the music waits for the first tap.
 
 The to-do slide and the last slide also invite friends to the site. Everything shared (picture,
 message, link) carries the public address, `SITE` in `game.js`, wherever the page runs.
@@ -900,6 +928,8 @@ says so. Don't claim there that no data is collected: the panel's Members sectio
 each member's rounds and time.
 
 Checks: `tools/recap/check.js`, `tools/recap/browser-check.js`, `tools/analytics/rules-check.mjs`.
+`browser-check.js --phone` takes pictures of the floating recap for the two strips described in
+“iPhone Safari's edges”; `--phone --engine webkit` does so in Safari's engine (Playwright).
 
 ### Next year’s recap
 

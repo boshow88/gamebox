@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="../../css/page-transition.css">
     <!-- Same look as the launcher: its tokens, header, chips and game icons. -->
     <link rel="stylesheet" href="../../css/launcher.css">
+    <link rel="stylesheet" href="../../css/recap-overlay.css">
     <style>
         .number { font-variant-numeric: tabular-nums; }
         [hidden] { display: none !important; }
@@ -472,6 +473,7 @@
     <script src="../../js/games/recap/story.js"></script>
     <script src="../../js/games/recap/samples.js"></script>
     <script src="../../js/games/recap/viewer.js"></script>
+    <script src="../../js/games/recap/overlay.js"></script>
     <script>
         const model = window.GameBoxStatsModel;
         const TEXT = {
@@ -1463,6 +1465,7 @@
             event.preventDefault();
             openView(VIEWS[to], true);
         });
+        window.GameBoxRecapOverlay.bind(byId('recap-own'));
         window.addEventListener('hashchange', () => showView(location.hash.slice(1)));
         showView(location.hash.slice(1));
         byId('refresh').hidden = sample;

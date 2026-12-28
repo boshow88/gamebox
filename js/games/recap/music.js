@@ -82,10 +82,11 @@
     }
 
     var context = null, playing = null;
-    function start() {
+    // shared: a sound the page around this one already unlocked with a tap (overlay.js).
+    function start(shared) {
         var Context = window.AudioContext || window.webkitAudioContext;
         if (!Context) return;
-        try { context = context || new Context(); } catch (e) { return; }
+        try { context = context || shared || new Context(); } catch (e) { return; }
         // Only a tap may wake it; a swipe can't on an iPhone, so every tap asks again.
         if (context.state !== 'running') Promise.resolve(context.resume()).catch(function () {});
         if (playing) return;

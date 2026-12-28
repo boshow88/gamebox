@@ -146,6 +146,7 @@ export const CHECKS = [
     { group: 'browser', ms: 20500, cmd: ['tools/birthday-browser-check.js', '$CHROME', '--reduced-motion'] },
     { group: 'browser', ms: 2300, cmd: ['tools/birthday-settings-browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 1400, cmd: ['tools/recap/browser-check.js', '$CHROME'] },
+    { group: 'browser', ms: 3400, cmd: ['tools/recap/browser-check.js', '$CHROME', '--phone'] },
     { group: 'browser', ms: 1000, cmd: ['tools/auth-login-browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 5200, cmd: ['tools/auth-startup-browser-audit.js', '$CHROME'] },
     { group: 'browser', ms: 1200, cmd: ['tools/trash-toss/records-browser-check.js', '$CHROME'] },

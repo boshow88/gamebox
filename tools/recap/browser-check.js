@@ -3,6 +3,11 @@
  * stand-in account and clock (never touches Firebase).
  *
  *   node tools/recap/browser-check.js <chrome>
+ *   node tools/recap/browser-check.js <chrome> --phone              pictures of it over the home page
+ *   node tools/recap/browser-check.js --phone --engine webkit       (or firefox: needs Playwright)
+ *
+ * --phone looks where an iPhone shows the page behind its clock and its address bar. No desktop
+ * browser draws those two strips itself: see "iPhone Safari's edges" in docs/DEV.md.
  */
 'use strict';
 const assert = require('node:assert/strict');
@@ -13,6 +18,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 
 const root = path.resolve(__dirname, '../..');
+const engine = process.argv.includes('--engine') ? process.argv[process.argv.indexOf('--engine') + 1] : null;
 const chrome = process.argv[2] || 'google-chrome';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
 
@@ -23,7 +29,7 @@ window.Date = class extends RealDate { constructor(...a) { super(...(a.length ? 
 addEventListener('error', e => world.errors.push(e.message)); addEventListener('unhandledrejection', e => world.errors.push(String(e.reason)));
 </script>`;
 const net = `
-const world = parent.world, callbacks = [];
+const world = top.world, callbacks = [];
 const user = () => world.user;
 window.ArcadeNet = window.ArcadeAuth = { ok: true, authState: () => 'ready', currentUser: user, onAuth(fn) { callbacks.push(fn); queueMicrotask(() => fn(user())); return () => {}; },
     signInGoogle: async () => { world.user = world.member; callbacks.forEach(fn => fn(user())); }, signOut: async () => {}, field: { delete: () => null },
@@ -45,7 +51,7 @@ export async function openMonitor() { const world = parent.world; return { uid: 
 export async function readHealth() { return null; }
 `;
 
-async function driver() {
+async function driver(phone) {
     const wait = ms => new Promise(resolve => setTimeout(resolve, ms)), out = {};
     const member = { uid: 'u1', name: 'Ann <b>', anon: false, photo: null, email: 'ann@example.test', joined: Date.UTC(2026, 9, 20) };
     let view;
@@ -70,6 +76,11 @@ async function driver() {
     const slides = async () => { await until(() => doc().querySelector('.is-intro'), 'intro'); };
     const last = async () => { while (!doc().querySelector('.is-share')) { $('recap-next').click(); await wait(5); } };
     const local = (...p) => new Date(...p).getTime();
+
+    if (phone) {
+        reset(local(2026, 11, 30, 12)); await open('/index.html'); view.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0';
+        await until(() => doc().querySelector('#recap-entry a'), 'banner'); return;
+    }
 
     // The banner is up only while the recap is open; the copy is kept either way, once the year is over.
     out.banner = [];
@@ -122,6 +133,22 @@ async function driver() {
     $('recap-back').click(); copied = null; [...doc().querySelectorAll('.recap-tasks button')].at(-1).click(); await wait(10);
     out.inviteTask = [copied, doc().querySelector('.recap-tasks [role=status]').textContent]; $('recap-next').click();
     $('recap-again').click(); out.again = at();
+
+    // The banner opens it over the home page: music from the first slide, and closing leaves the home page there.
+    reset(local(2026, 11, 30, 12)); delete world.profile.birthday; await open('/index.html'); await until(() => doc().querySelector('#recap-entry a') && world.registered.length > 1, 'banner');
+    const inside = () => doc().querySelector('.recap-overlay iframe')?.contentDocument, press1 = id => inside().getElementById(id).click();
+    const float = async () => { doc().querySelector('#recap-entry a').click(); await until(() => inside()?.querySelector('.is-intro'), 'floating'); };
+    await float(); out.float = [inside().defaultView.GameBoxRecapMusic.isPlaying(), inside().querySelectorAll('.is-done').length, inside().getElementById('recap-home').textContent];
+    // One surface paints the colour, behind the see-through recap and on below it, where an iPhone has its address bar.
+    const shade = () => inside().getElementById('recap').style.getPropertyValue('--bg'), hex = n => '#' + n.style.backgroundColor.match(/\d+/g).map(v => (+v).toString(16).padStart(2, '0')).join('');
+    const under = doc().querySelector('.recap-overlay'), was = shade(), css = n => n.ownerDocument.defaultView.getComputedStyle(n); press1('recap-next');
+    out.above = css(under).boxShadow;
+    out.under = [was !== shade(), hex(under) === shade(), css(under).position, under.scrollHeight - under.querySelector('iframe').offsetHeight,
+        ...[inside().body, inside().getElementById('recap')].map(n => css(n).backgroundColor)];
+    press1('recap-lang'); press1('recap-home'); await until(() => doc().documentElement.lang === 'en', 'home page language'); out.float.push(!doc().querySelector('.recap-overlay'), view.contentWindow.location.pathname);
+    localStorage.setItem('gamebox:muted', '1'); await float(); out.float.push(inside().defaultView.GameBoxRecapMusic.isPlaying());
+    while (!inside().querySelector('.recap-tasks')) { press1('recap-next'); await wait(5); }
+    inside().querySelector('.recap-tasks a').click(); await until(() => $('birthday-manual-form'), 'birthday setting over the home page'); out.float.push(!doc().querySelector('.recap-overlay'));
 
     // New year: opening the home page is enough to keep 2026 as it was; later play and records don't count.
     reset(local(2027, 0, 5, 12)); await open('/index.html'); await until(() => world.saved.length, 'snapshot');
@@ -209,11 +236,64 @@ async function driver() {
     return out;
 }
 
+// In the page, for --phone. The recap's frame ends 120px early, so the picture has the strip an address bar would cover.
+function phoneTools() {
+    const home = () => document.querySelector('iframe').contentWindow, box = () => home().document.querySelector('.recap-overlay'), frame = () => box().querySelector('iframe');
+    const fades = () => [home().document, frame().contentDocument].flatMap(d => d.getAnimations()).filter(a => a.transitionProperty === 'background-color');
+    window.phone = {
+        async open() {
+            home().scrollTo(0, 90); home().document.querySelector('#recap-entry a').click();
+            for (let i = 0; !frame().contentDocument?.querySelector('.is-intro'); i++) { if (i > 400) throw new Error('timed out: recap'); await new Promise(r => setTimeout(r, 20)); }
+            home().document.getAnimations().forEach(a => a.finish()); home().scrollBy(0, -60);
+        },
+        bare(on) { box().style.boxShadow = on ? 'none' : ''; },
+        low() { home().scrollBy(0, 60); frame().style.height = innerHeight - 120 + 'px'; },
+        half() { frame().contentDocument.getElementById('recap-next').click(); box().offsetTop; const all = fades(); all.forEach(a => { a.pause(); a.currentTime = 50; }); return all.length; },
+        done() { fades().forEach(a => a.finish()); },
+        // The colours in one part of a picture.
+        async colours(png, x, y, w, h) {
+            const image = await createImageBitmap(await (await fetch('data:image/png;base64,' + png)).blob()), c = document.createElement('canvas').getContext('2d');
+            c.canvas.width = image.width; c.canvas.height = image.height; c.drawImage(image, 0, 0);
+            const d = c.getImageData(x, y, w, h).data, seen = new Set(); for (let i = 0; i < d.length; i += 4) seen.add(d.slice(i, i + 3).join()); return [...seen];
+        }
+    };
+}
+async function phoneCheck(base) {
+    const size = { width: 393, height: 760 }; let run, shot, close;
+    if (engine) {
+        const browser = await require('playwright')[engine].launch(); close = () => browser.close();
+        const page = await browser.newPage({ viewport: size }); await page.goto(base + '?phone');
+        run = code => page.evaluate(code); shot = async () => (await page.screenshot()).toString('base64');
+    } else {
+        const page = await require('../night-market/chrome').openChrome({ bin: chrome, flags: ['--force-color-profile=srgb', '--explicitly-allowed-ports=' + new URL(base).port] }); close = page.close;
+        await page.send('Emulation.setDeviceMetricsOverride', { ...size, deviceScaleFactor: 1, mobile: false }); await page.navigate(base + '?phone');
+        run = code => page.run(code, true); shot = async () => (await page.send('Page.captureScreenshot', { format: 'png' })).data;
+    }
+    try {
+        assert.equal(await run('ready'), 'ok');
+        const colours = async (...part) => run(`phone.colours(${JSON.stringify(await shot())}, ${part})`);
+        // Behind the clock: what the home page was scrolled past must not show.
+        await run('phone.open()'); await run('phone.bare(true)'); const without = await colours(0, 0, 393, 58);
+        await run('phone.bare(false)'); const behind = await colours(0, 0, 393, 58);
+        assert.ok(without.length > 20, 'The home page is there to be hidden'); assert.deepEqual(behind, ['14,17,23'], 'Nothing of the home page shows behind the clock');
+        // Behind the address bar: the slide's colour, also part-way through every change.
+        await run('phone.low()'); const seen = new Set();
+        for (let slide = 2; slide <= 7; slide++) {
+            assert.ok(await run('phone.half()') > 0, 'Slide ' + slide + ' fades to its colour'); const [on, below] = [await colours(2, 300, 8, 60), await colours(2, 660, 8, 60)];
+            assert.deepEqual([on.length, below], [1, on], 'Slide ' + slide + ' and the strip below it change together');
+            seen.add(on[0]); await run('phone.done()'); seen.add((await colours(2, 300, 8, 60))[0]);
+        }
+        assert.ok(seen.size > 9, 'The pictures were taken during the changes: ' + seen.size);
+    } finally { await close(); }
+    console.log('PASS: on a phone nothing shows behind the clock, and the colour behind the address bar changes with the slide' + (engine ? ' (' + engine + ')' : ''));
+}
+
 (async () => {
     const server = http.createServer((request, response) => {
         const url = new URL(request.url, 'http://localhost'), file = path.join(root, url.pathname);
         let body, type = 'text/html';
-        if (url.pathname === '/') body = `<!doctype html><meta charset="utf-8"><pre id="results">RUNNING</pre><script>(${driver})().then(r => { results.textContent = JSON.stringify(r).replace(/</g, '\\\\u003c'); }, e => { results.textContent = 'FAILED ' + e.stack; }).finally(() => { document.querySelectorAll('iframe').forEach(f => f.remove()); document.title = 'done'; });</script>`;
+        if (url.pathname === '/' && url.search === '?phone') body = `<!doctype html><meta charset="utf-8"><body><script>(${phoneTools})(); window.ready = (${driver})(true).then(() => 'ok', e => e.stack);</script>`;
+        else if (url.pathname === '/') body = `<!doctype html><meta charset="utf-8"><pre id="results">RUNNING</pre><script>(${driver})().then(r => { results.textContent = JSON.stringify(r).replace(/</g, '\\\\u003c'); }, e => { results.textContent = 'FAILED ' + e.stack; }).finally(() => { document.querySelectorAll('iframe').forEach(f => f.remove()); document.title = 'done'; });</script>`;
         else if (url.pathname === '/js/net/net.js') { body = net; type = 'text/javascript'; }
         else if (url.pathname === '/js/net/monitor.mjs') { body = monitor; type = 'text/javascript'; }
         else if (/^\/(index\.html|games\/|js\/|css\/|docs\/analytics\/|favicon)/.test(url.pathname) && file.startsWith(root) && fs.existsSync(file)) {
@@ -224,6 +304,7 @@ async function driver() {
         response.end(body);
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    if (process.argv.includes('--phone')) { try { await phoneCheck('http://127.0.0.1:' + server.address().port + '/'); } finally { server.closeAllConnections(); server.close(); } return; }
     const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gamebox-recap-browser-'));
     let dom = '', diagnostics = '';
     try {
@@ -269,6 +350,9 @@ async function driver() {
     assert.equal(r.solves, '3');
     assert.equal(r.reads, 0, 'Nothing is read before signing in');
     assert.deepEqual(r.heard, [false, false, true, false, 'true', '打開音樂', false, true, 'false']);
+    assert.deepEqual(r.float, [true, 1, '關閉', true, '/index.html', false, true], 'Over the home page: music with the first slide, silent when muted');
+    assert.equal(r.above, 'rgb(14, 17, 23) 0px -200px 0px 0px', 'Nothing of the home page shows behind an iPhone\'s clock');
+    assert.deepEqual(r.under, [true, true, 'absolute', 200, 'rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)'], 'The colour behind an iPhone address bar is the slide\'s own');
     assert.deepEqual(r.quiet, [true, false, false], 'No switch before the slides, and a muted site stays silent');
     assert.deepEqual(r.closed, [true, 0]);
     assert.deepEqual(r.refusedOwn, [0, 0], 'Members and guests are not let in early');
@@ -286,5 +370,5 @@ async function driver() {
     assert.deepEqual(r.release, [['未上線', true, true], [false, false], ['預計上線', '2026/12/31 到 2027/1/31 開放給會員，台北時間。', true], '2027-01-31', [false, '這份是 2026 年的內容，只能開放到 2027/6/30。2027 年的回顧要先照下面的清單做好。']]);
     assert.equal(r.framesBefore, 0, 'No slides are built before they are asked for');
     assert.deepEqual([r.large, r.back], [[2], [true, true]]);
-    console.log('PASS: year recap banner dates, slides, language, music, sharing, new-year snapshot, sign-in, failure, closing, the birthday reminder, the admin panel and member roles');
+    console.log('PASS: year recap banner dates, slides, language, music, opening over the home page, sharing, new-year snapshot, sign-in, failure, closing, the birthday reminder, the admin panel and member roles');
 })().catch(error => { console.error(error); process.exit(1); });
