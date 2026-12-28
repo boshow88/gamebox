@@ -3,6 +3,8 @@
 // - The page opens in the small view. The start card recommends full screen on touch devices:
 //   "全螢幕開始" (one tap; Android/iPad go native fullscreen and start at once) and a quieter "在小畫面玩".
 //   The first go is always a tap, never a swipe: iOS lets a page make sound only after a tap.
+// - A Home Screen web app opens in the small view too, like every other game. It has no toolbars to
+//   hide, so "全螢幕開始" starts at once without a swipe.
 // - iPhone tabs have no fullscreen API. There the page stays scrollable ("nm-roll") and one swipe up
 //   hides the browser toolbars and starts the run (measured: Firefox 651→779 px, Safari 695→735 px).
 // - One rule whenever a run is stopped (paused, game over): a tap on the card's button keeps
@@ -38,7 +40,7 @@
     const touchDevice=matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints>0;
     const roll=()=>ios && !standalone && !canRequest();
     if(roll() && 'scrollRestoration' in history)history.scrollRestoration='manual';
-    const offerFull=()=>touchDevice && !standalone && !expanded();
+    const offerFull=()=>touchDevice && !expanded();
 
     // Optional: a Home Screen web app has no browser toolbars at all (iPhone only).
     const tip=document.getElementById('home-tip');
@@ -263,6 +265,4 @@
     });
     new MutationObserver(()=>{label();tipText();rollCheck();startCard();}).observe(root,{attributes:true,attributeFilter:['lang']});
     label();tipText();rollText();startCard();
-    // A Home Screen web app is already full screen: use the full layout from the start.
-    if(standalone)GameBoxCore.whenParsed(()=>layout(true));
 })();

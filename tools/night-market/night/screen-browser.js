@@ -111,17 +111,25 @@ withBrowser(process.argv[2]||'/usr/bin/google-chrome',async p=>{
     assert.equal(info.display,'standalone');
     const start=new URL(info.start_url,manifest.url).href;
     assert.equal(start,base);   // the plain address: it always opens today's defaults
-    await send('Page.addScriptToEvaluateOnNewDocument',{source:"Object.defineProperty(navigator,'standalone',{value:true})"});
+    await send('Page.addScriptToEvaluateOnNewDocument',{source:"Object.defineProperty(navigator,'standalone',{value:true});Object.defineProperty(navigator,'maxTouchPoints',{value:5})"});
     await open(start,393,852);
-    await wait(ready+' && '+inFull);
-    assert(await run("document.querySelector('#home-tip').hidden && !!document.querySelector('.control-actions #sound-toggle') && !document.fullscreenElement"));
+    // From the Home Screen icon: the small view first, like every other game. No toolbars, so no swipe either.
+    await wait(ready);
+    assert(await run("document.querySelector('#home-tip').hidden && !document.querySelector('.game-shell').classList.contains('expanded') && !document.querySelector('#start-small').hidden"));
     await send('Emulation.setSafeAreaInsetsOverride',{insets:{top:59,bottom:34,left:0,right:0}});
+    await p.wait(150);
+    assert((await rect('.game-topbar')).top>=59 && (await rect('#overlay-btn')).bottom<=852-34);
+    await shot('standalone');
+    await tap('#start-small');
+    await wait("NightMarketDebug.shell.state==='playing' && !"+inFull);
+    await open(start,393,852);
+    await wait(ready);
+    await tap('#overlay-btn');
+    await wait("NightMarketDebug.shell.state==='playing' && "+inFull);
+    assert(await run("document.querySelector('#roll-hint').hidden && !!document.querySelector('.control-actions #sound-toggle') && !document.fullscreenElement"));
     await p.wait(150);
     const header=await rect('#pause-btn'),pad=await rect('#stage-pad');
     assert(header.top>=59 && pad.bottom<=852-34 && pad.width===393);
-    await shot('standalone');
-    await tap('#overlay-btn');
-    await wait("NightMarketDebug.shell.state==='playing'");
     await checkWarning();
     await shot('standalone-run');
     await tap('#screen-btn');await wait('!'+inFull);
