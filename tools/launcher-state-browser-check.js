@@ -1,6 +1,6 @@
 /* The homepage as a player's settings and storage change around it, in real headless Chrome:
    storage blocked by the browser, the sound switch shared with the games,
-   Back from a game that changed settings, the offer to claim guest records. Runs offline: every host but the
+   Back from a game that changed settings, the names in "My records", the offer to claim guest records. Runs offline: every host but the
    local server is unresolvable, so nothing reaches Firebase.
      node tools/launcher-state-browser-check.js <chrome> */
 'use strict';
@@ -150,6 +150,36 @@ async function openPage(browser, base, { init } = {}) {
             await page.close();
         }
 
+        // "My records": within a game no two rows carry the same name, difficulties are called what the
+        // games call them, puzzles show their fastest time alone, and Sumbreak's from when it had board sizes join their difficulty.
+        {
+            const page = await openPage(browser, base), puzzles = ['queens', 'hashi', 'tango', 'zip', 'guards', 'nonogram', 'sudoku', 'patches', 'unshackle'];
+            const levels = ['easy', 'normal', 'hard'], each = (...lists) => lists.reduce((all, list) => all.flatMap(a => list.map(b => a + b)), ['']);
+            const scores = { 'colour-ladder': levels, 'bullet-storm': levels, 'night-market': ['run', 'default'], sleigh: ['ach_dragon', 'reach1', 'default'],
+                'trash-toss': each(['cpu-'], ['office', 'living', 'park', 'arena', 'construction', 'truck'], ['-'], levels),
+                'prime-zuma': [...each(['L'], [1, 2, 3, 4], ['-'], [1, 2, 3, 4, 5, 6]), ...each(['E-'], ['balanced', 'gnarly', 'blitz', 'hardPrimes'], ['-'], ['vortex', 'box', 'serpent', 'star', 'twin', 'tri', 'maze', 'duo', 'trine'])] };
+            const saved = Object.fromEntries([
+                ...puzzles.map(id => ['puzzleGames:solves:' + id, { byBucket: Object.fromEntries(each(['6x6:', '12x12:'], ['easy', 'medium', 'hard']).map(key => [key, 2])), best: Object.fromEntries(each(['6x6:', '12x12:'], ['easy', 'medium', 'hard']).map(key => [key, 61000])) }]),
+                ['puzzleGames:solves:fuse', { byBucket: { '0x0:easy': 1, '0x0:medium': 7, '0x0:hard': 22, '3x3:easy': 3, '3x3:hard': 3, '4x4:easy': 1, '4x4:hard': 2 }, best: { '0x0:medium': 15000, '0x0:hard': 32000, '4x4:hard': 31000 } }],
+                ...Object.entries(scores).map(([id, keys]) => ['arcadeGames:scores:' + id, { best: Object.fromEntries(keys.map(key => [key, 5])), recent: [] }]),
+                ...each(['arcadeGames:beam:solo:n'], [...Array(16).keys()]).map(key => [key, { best: 1 }]),
+                ['arcadeGames:prefs:rune-stones', { sandbox: Object.fromEntries(levels.map(key => [key, { bestTotal: 9, bestSpin: 9 }])), bestRounds: { easy: 3, hard: 4 }, bestSpin: { easy: 3, hard: 4 } }],
+            ]);
+            const rows = async lang => {
+                await page.evaluate(`localStorage.setItem('arcadeGames:migratedAt', String(Date.now())); localStorage.setItem('gamebox:lang', '"${lang}"'); for (const [key, value] of Object.entries(${JSON.stringify(saved)})) localStorage.setItem(key, JSON.stringify(value))`);
+                await page.go('/index.html'); await page.evaluate(`document.getElementById('drawer-records').click()`);
+                return page.evaluate(`Object.fromEntries([...document.querySelectorAll('.rec-game')].map(game => [game.querySelector('.rec-game-name').textContent, [...game.querySelectorAll('.rec-group')].map(group => [...group.querySelectorAll('.rec-line')].map(row => [row.querySelector('.k').textContent, row.querySelector('.v').textContent]))]))`);
+            };
+            await page.go('/index.html');
+            for (const [lang, medium, sumbreak] of [['en', 'Medium', [['Medium', '0:15'], ['Hard', '0:31']]], ['zh', '中等', [['中等', '0:15'], ['困難', '0:31']]]]) {
+                const shown = await rows(lang); assert.equal(Object.keys(shown).length, puzzles.length + 1 + Object.keys(scores).length + 2, 'Every game with records is listed');
+                for (const [game, groups] of Object.entries(shown)) for (const group of groups) assert.equal(new Set(group.map(row => row[0])).size, group.length, game + ' lists the same name twice: ' + group.map(row => row[0]).join(', '));
+                assert.deepEqual(shown.Sumbreak, [sumbreak]);
+                await page.go('/games/queens.html'); assert.equal(await page.evaluate(`document.querySelector('#difficulty-seg [data-value=medium]').textContent.trim()`), medium, 'The name the games use');
+            }
+            assert.deepEqual(page.errors, []); await page.evaluate('localStorage.clear()'); await page.close();
+        }
+
         // Every sign-in offers the guest's unclaimed records, also a second one on the same page,
         // and an offer left open must not claim into whichever account came next.
         {
@@ -174,7 +204,7 @@ async function openPage(browser, base, { init } = {}) {
             stubNet = false;
         }
 
-        console.log('PASS: the homepage works without storage, shares one sound switch with the games, catches up after Back and offers guest records at every sign-in.');
+        console.log('PASS: the homepage works without storage, shares one sound switch with the games, catches up after Back, names every record once and offers guest records at every sign-in.');
     } finally {
         if (browser) browser.close();
         child.kill(); server.close(); server.closeAllConnections();

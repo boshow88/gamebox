@@ -208,7 +208,7 @@
             menu: 'Menu',
             myRecords: 'My records',
             recordsEmpty: 'No records yet — play a few rounds!',
-            recSolvedUnit: 'solved', recFastest: 'Best', recPieces: '{n} pieces',
+            recPieces: '{n} pieces',
             recSandbag: 'Sandbag', recVersus: 'Versus CPU', recFastestWin: 'Fastest win', recRounds: '{n} rounds',
             recordScore: 'High score',
             sleighRecAch: 'Achievements',
@@ -218,7 +218,7 @@
             recSpin: 'Best spin',
             recWins: 'W/G',
             diffEasy: 'Easy',
-            diffNormal: 'Normal',
+            diffNormal: 'Normal', diffMedium: 'Medium',
             diffHard: 'Hard',
             diffInsane: 'Insane',
             anonLabel: 'Guest',
@@ -370,7 +370,7 @@
             menu: '選單',
             myRecords: '我的紀錄',
             recordsEmpty: '還沒有紀錄，先去玩幾場吧！',
-            recSolvedUnit: '題', recFastest: '最快', recPieces: '{n} 件',
+            recPieces: '{n} 件',
             recSandbag: '沙包', recVersus: '對戰電腦', recFastestWin: '最快獲勝', recRounds: '{n} 回合',
             recordScore: '最高分',
             sleighRecAch: '成就',
@@ -380,7 +380,7 @@
             recSpin: '最佳單轉',
             recWins: '勝/場',
             diffEasy: '簡單',
-            diffNormal: '普通',
+            diffNormal: '普通', diffMedium: '中等',
             diffHard: '困難',
             diffInsane: '瘋狂',
             anonLabel: '訪客',
@@ -1167,8 +1167,9 @@
     }
     function wrapLines(lines) { return lines.length ? [{ title: null, compact: false, lines: lines }] : []; }
 
-    // Puzzle games (js/puzzle.js): solves and fastest time per board, i.e. per
-    // "<size>x<size>:<difficulty>" bucket of puzzleGames:solves:<id>.
+    // Puzzle games (js/puzzle.js): the fastest time per board, i.e. per
+    // "<size>x<size>:<difficulty>" bucket of puzzleGames:solves:<id>. How many were solved is kept there too, but is not a
+    // record; nor is a board solved only before times were kept (9 December 2026).
     var PUZZLE_RECORDS = { queens: 1, hashi: 1, tango: 1, zip: 1, guards: 1, nonogram: 1, sudoku: 1, patches: 1, fuse: 1, unshackle: 1 };
     var PUZZLE_DIFF = { easy: 0, medium: 1, hard: 2 };
     function fmtTime(ms) {
@@ -1176,22 +1177,24 @@
         return h ? h + ':' + String(m).padStart(2, '0') + ':' + sec : m + ':' + sec;
     }
     function bucketLabel(gameId, bucket) {
-        var parts = bucket.split(':'), n = parseInt(parts[0], 10), d = parts[1] === 'medium' ? t('diffNormal') : diffLabel(parts[1]);
+        var parts = bucket.split(':'), n = parseInt(parts[0], 10), d = parts[1] === 'medium' ? t('diffMedium') : diffLabel(parts[1]);   // as js/puzzle.js names it
         if (gameId === 'fuse' || !n) return d;                                     // Sumbreak: the difficulty picks the board
         if (gameId === 'unshackle') return t('recPieces').replace('{n}', n) + ' ' + d;   // Unshackle: pieces, not a grid
         return n + '×' + n + ' ' + d;
     }
     function puzzleRecord(g) {
-        var data = rdLocal('puzzleGames:solves:' + g.id) || {}, counts = data.byBucket || {}, best = data.best || {};
-        var buckets = Object.keys(counts).filter(function (b) { return typeof counts[b] === 'number' && counts[b] > 0; });
-        if (!buckets.length) return null;
+        var times = (rdLocal('puzzleGames:solves:' + g.id) || {}).best || {}, best = {};
+        Object.keys(times).forEach(function (key) {
+            // Sumbreak offered 3×3 and 4×4 until November 2026: those times count towards their difficulty.
+            var b = g.id === 'fuse' ? key.replace(/^[^:]*/, '0x0') : key;
+            if (times[key] > 0) best[b] = Math.min(times[key], best[b] || Infinity);
+        });
         function size(b) { return parseInt(b, 10) || 0; }
         function diff(b) { var d = PUZZLE_DIFF[b.split(':')[1]]; return d == null ? 9 : d; }
-        buckets.sort(function (a, b) { return size(a) - size(b) || diff(a) - diff(b); });
-        var lines = buckets.map(function (b) {
-            return { k: bucketLabel(g.id, b), v: counts[b] + ' ' + t('recSolvedUnit') + (best[b] > 0 ? ' · ' + t('recFastest') + ' ' + fmtTime(best[b]) : '') };
+        var lines = Object.keys(best).sort(function (a, b) { return size(a) - size(b) || diff(a) - diff(b); }).map(function (b) {
+            return { k: bucketLabel(g.id, b), v: fmtTime(best[b]) };
         });
-        return wrapLines(lines);
+        return lines.length ? wrapLines(lines) : null;
     }
     function collectRecords() {
         var P = 'arcadeGames', blocks = [];

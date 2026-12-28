@@ -26,7 +26,7 @@
     //
     // We store the *count* of solves and the fastest solve per
     // (game,size,difficulty), plus a small ring buffer of recent solves.
-    // The launcher's "My records" shows counts and fastest times, and
+    // The launcher's "My records" shows the fastest times, the year recap counts too, and
     // CloudSync carries them to a signed-in account (js/cloud-sync.js).
     // -----------------------------------------------------------------
 
