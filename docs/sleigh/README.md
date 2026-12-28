@@ -90,7 +90,8 @@ Each of the first three nights is five stages (countryside, forest village, town
 city, downtown at dawn), each a district flown until its presents are delivered,
 followed by a boss that stays until beaten; after the fifth's comes the night's great
 boss in its own arena (the nights, their routes and arenas are described below). Each delivery fills the district's bar (`run.fill`) by its grade
-(`FILL`: green 1, gold 1.5, rainbow 2) toward `QUOTA` (15), so the truer the throws the
+(`FILL`: green 1, gold 1.5, rainbow 2) toward its `quota` (15 for every district for
+now, set per night and district in `NIGHTS`; `quotaOf`), so the truer the throws the
 sooner the sleigh is through: about 45 s a district for a sure hand, a minute for a
 casual one; one that never delivers never gets on. The bar shows top right, a gift
 and a gold bar mirroring health. The sleigh has a health bar (`HP`): each knock takes
@@ -299,8 +300,13 @@ works)" beside it), and only a `preview` run meets it (administrators and VIPs:
 `insider` on the page); anyone else's route skips it (`routeOf`). The first and second
 nights are all built; of the third Krampus and the raging Yule Cat are so far, and the final night is
 all stand-ins;
-the palace and North Pole are open snow until built. Every fight's health is set on its
-night's route and only there (`hp`, and `first` for a boss with two bars; `NIGHTS`):
+the palace and North Pole are open snow until built. Each night's table (`NIGHTS`) is the
+one place for its numbers: each district's presents bar and speed (`districts`: `quota`,
+`speed`) and each fight's health and speed (`hp`, and `first` for a boss with two bars;
+`speed`). The sleigh eases toward the district's speed while it is delivered and the
+fight's once it starts (`speedOf`), and holds its speed while a heart waits. For now the
+speeds are the same on every night: 18, 20, 22.5, 24.5 and 27 by district, each fight
+at its district's (the great bosses and the final night at 27). Health:
 
 | Night | Fights' health, in order |
 |---|---|

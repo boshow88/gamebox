@@ -420,7 +420,7 @@
     // notch for each present's worth, easing up as deliveries land (more on gold and
     // rainbow) and glowing as it does; shown while the district is being delivered, and
     // full until its boss comes.
-    function deliveringNow() { return run.districts && !run.beaten && (run.phase === 'travel' || (run.phase === 'rest' && run.fill >= K.QUOTA)); }
+    function deliveringNow() { return run.districts && !run.beaten && (run.phase === 'travel' || (run.phase === 'rest' && run.fill >= S.quotaOf(run))); }
     function drawGifts(k, right) {
         const w = 130 * k, h = 12 * k, x = right - w, y = 20 * k, fx = giftFx / GIFT_FX;
         giftShape(x - 16 * k, 26 * k, 9 * k * (1 + 0.5 * fx * fx));
@@ -429,7 +429,8 @@
         hud.fillStyle = `rgb(255,${Math.round(212 + 40 * fx)},${Math.round(92 + 150 * fx)})`;
         if (giftShown > 0) { rr(hud, x, y, Math.max(h, w * giftShown), h, h / 2); hud.fill(); }
         hud.fillStyle = 'rgba(10,14,30,.3)';
-        for (let i = 1; i < K.QUOTA; i++) hud.fillRect(x + w * i / K.QUOTA - 0.5, y + 2, 1, h - 4);
+        const quota = S.quotaOf(run);
+        for (let i = 1; i < quota; i++) hud.fillRect(x + w * i / quota - 0.5, y + 2, 1, h - 4);
     }
     function giftShape(x, y, s) {
         hud.fillStyle = '#e0473f'; rr(hud, x - s, y - s * 0.6, 2 * s, 1.5 * s, s * 0.2); hud.fill();
@@ -1094,7 +1095,7 @@
         selfHit = Math.max(0, selfHit - dt); selfGlint = Math.max(0, selfGlint - dt);
         if (heartFx && (heartFx.t += dt) > HEART_FX) heartFx = null;
         giftFx = Math.max(0, giftFx - dt);
-        giftShown = run.fill / K.QUOTA < giftShown ? run.fill / K.QUOTA : giftShown + (run.fill / K.QUOTA - giftShown) * Math.min(1, dt * 6);
+        giftShown = run.fill / S.quotaOf(run) < giftShown ? run.fill / S.quotaOf(run) : giftShown + (run.fill / S.quotaOf(run) - giftShown) * Math.min(1, dt * 6);
         const health = run.hp / K.HP;
         if ((hpHold -= dt) <= 0 || hpTrail < health) hpTrail = Math.max(health, hpTrail - dt * 0.8);
         sparks.forEach(p => { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 240 * dt; });
@@ -1137,7 +1138,7 @@
     function fightNo() { return (Math.min(run.fight, run.route.length - 1) + 1) + ' / ' + run.route.length; }
     function updateHud() {
         dom.gifts.parentElement.hidden = !run.districts;
-        dom.gifts.textContent = Math.round(100 * (run.phase === 'travel' || (run.phase === 'rest' && !run.beaten && run.bossAt === Infinity) ? run.fill / K.QUOTA : 1)) + '%';
+        dom.gifts.textContent = Math.round(100 * (run.phase === 'travel' || (run.phase === 'rest' && !run.beaten && run.bossAt === Infinity) ? run.fill / S.quotaOf(run) : 1)) + '%';
         dom.stage.textContent = run.districts ? (run.stage + 1) + ' / 5' : fightNo();
         const label = dom.stage.parentElement.querySelector('.hud-label [data-i18n]'), key = run.districts ? 'sleighStage' : 'sleighFight';
         if (label && label.dataset.i18n !== key) { label.dataset.i18n = key; label.textContent = t(key); }

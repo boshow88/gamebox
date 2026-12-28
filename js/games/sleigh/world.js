@@ -7,7 +7,7 @@
  * rooftops stays the same as the buildings grow taller (band()).
  *
  * There are four nights (NIGHTS). Each of the first three is five stages: each flies over
- * a district until its presents are delivered (QUOTA, filled faster by truer throws),
+ * a district until its presents are delivered (its quota, filled faster by truer throws),
  * then ends with a boss (js/games/sleigh/bosses.js) that stays until it is beaten; the
  * fifth's boss is followed by the night's great boss, in an arena of its own. The last
  * night is fights only. The sleigh has a bar of HP; a collision costs some of it by
@@ -66,9 +66,9 @@
     // RING_GAP seconds after the last ring ended.
     var T = Bosses.constants, LEAD = T.LIT_PERFECT, PERFECT_DZ = 34, RING_SIDE = 14, RING_GAP = [2, 3.5];
     // A district is flown until its bar of presents is full: each delivery fills FILL by
-    // its grade (green 1, gold 1.5, rainbow 2) toward QUOTA, so the truer the throws, the
+    // its grade (green 1, gold 1.5, rainbow 2) toward the district's quota (NIGHTS), so the truer the throws, the
     // sooner the sleigh is through.
-    var QUOTA = 15, FILL = { window: 1, perfect: 1.5, rainbow: 2 };
+    var FILL = { window: 1, perfect: 1.5, rainbow: 2 };
     var COLORS = ['#8a4a42', '#4a6a7e', '#6a578a', '#3a6d5e', '#9a7a48', '#7a4a6a', '#4a5c8c', '#8a6040'];
 
     // Per stage: speed, the share of flying things aimed at the sleigh, the chance of a
@@ -87,15 +87,15 @@
     var FLIGHT = { 1: 1.12, 2: 0.9, 3: 0.8 }, AIMED = { 1: 0, 2: 0.02, 3: 0.04 }, EASE1 = [1, 1.04, 1.09, 1.15, 1.22];
     function flight(run) { return (FLIGHT[run.night] || 1) * (run.night === 1 ? EASE1[run.stage] : 1); }
     var STAGES = [
-        { id: 'country', speed: 18, aimed: 0.08, lift: 0, houses: 4, mix: [['cottage', 1]], trees: 7, smoke: 0,
+        { id: 'country', aimed: 0.08, lift: 0, houses: 4, mix: [['cottage', 1]], trees: 7, smoke: 0,
             hazards: { sparrows: [0.35, 0.55], owl: [0.75, 1.15], geese: [1.1, 1.6], murmuration: [3.5, 5], skein: [4.5, 6.5] } },
-        { id: 'forest', speed: 20, aimed: 0.09, throwers: 0.21, lift: 1, houses: 3, mix: [['cottage', 0.8], ['townhouse', 0.2]], trees: 14, smoke: 0.06,
+        { id: 'forest', aimed: 0.09, throwers: 0.21, lift: 1, houses: 3, mix: [['cottage', 0.8], ['townhouse', 0.2]], trees: 14, smoke: 0.06,
             pillars: { kinds: ['tree'], every: [55, 80], count: [1, 2] }, hazards: { sparrows: [0.43, 0.64], owl: [0.85, 1.28], geese: [1.06, 1.57], murmuration: [3.8, 5.5], skein: [4.25, 5.95] } },
-        { id: 'town', speed: 22.5, aimed: 0.1, throwers: 0.26, lift: 3, houses: 6, mix: [['townhouse', 0.45], ['apartment', 0.3], ['cottage', 0.25]], trees: 6, smoke: 0.07, eave: [7, 9],
+        { id: 'town', aimed: 0.1, throwers: 0.26, lift: 3, houses: 6, mix: [['townhouse', 0.45], ['apartment', 0.3], ['cottage', 0.25]], trees: 6, smoke: 0.07, eave: [7, 9],
             pillars: { kinds: ['spire', 'spire', 'tree'], every: [55, 80], count: [1, 2] }, hazards: { sparrows: [0.64, 0.95], owl: [1.63, 2.42], geese: [1.16, 1.8], plane: [1.32, 1.96], balloon: [2.27, 3.17], murmuration: [5.28, 7.39], skein: [5.81, 7.92] } },
-        { id: 'city', speed: 24.5, aimed: 0.11, throwers: 0.28, lift: 13, houses: 7, mix: [['apartment', 0.75], ['townhouse', 0.25]], trees: 2, smoke: 0.07, eave: [14.5, 19.5],
+        { id: 'city', aimed: 0.11, throwers: 0.28, lift: 13, houses: 7, mix: [['apartment', 0.75], ['townhouse', 0.25]], trees: 2, smoke: 0.07, eave: [14.5, 19.5],
             pillars: { kinds: ['tower', 'tower', 'mast'], every: [50, 75], count: [1, 2] }, hazards: { sparrows: [0.64, 0.95], owl: [1.63, 2.42], geese: [1.06, 1.54], plane: [1.01, 1.48], jet: [1.8, 2.53], blimp: [2.27, 3.17], murmuration: [5.28, 7.39] } },
-        { id: 'downtown', speed: 27, aimed: 0.12, throwers: 0.35, lift: 19, houses: 7, mix: [['apartment', 0.85], ['townhouse', 0.15]], trees: 1, smoke: 0.07, eave: [20.5, 25.5],
+        { id: 'downtown', aimed: 0.12, throwers: 0.35, lift: 19, houses: 7, mix: [['apartment', 0.85], ['townhouse', 0.15]], trees: 1, smoke: 0.07, eave: [20.5, 25.5],
             pillars: { kinds: ['tower', 'tower', 'mast'], every: [45, 70], count: [1, 2] }, hazards: { crows: [0.44, 0.69], geese: [0.77, 1.13], plane: [0.7, 1.01], jet: [1.23, 1.76], blimp: [1.63, 2.24], balloon: [1.89, 2.42], murmuration: [3.96, 5.72] } },
     ];
     // A night's `route` lists its fights in order (`run.route`, `run.fight` the one under
@@ -105,38 +105,58 @@
     // keeps the district's look at a distance (`placeScenery`), an arena of its own
     // (`arena`, ARENAS) if it has one, its health (`hp`, and `first` for a first bar),
     // and whether it is still being built (`wip`: another boss stands in for it under its
-    // name, and only a `preview` run meets it; others skip it). A night with `final` has
-    // no districts: fights only, each in its arena. Every fight's health is set here and
-    // only here.
+    // name, and only a `preview` run meets it; others skip it), and how fast the sleigh
+    // flies during it (`speed`). A night's `districts` give each district, in order, the
+    // presents its bar takes to fill (`quota`, in deliveries at a green 1) and how fast the
+    // sleigh flies over it (`speed`). A night with `final` has no districts: fights only,
+    // each in its arena. Every fight's health, every bar's quota and every speed is set
+    // here and only here.
     var NIGHTS = {
-        1: { mood: 'clear', route: [
-            { name: 'snowman', boss: 'snowman', stage: 0, hp: 16 },
-            { name: 'nutcracker', boss: 'nutcracker', stage: 1, hp: 24 },
-            { name: 'bear', boss: 'bear', stage: 2, hp: 28 },
-            { name: 'rival', boss: 'rival', stage: 3, over: true, hp: 22 },
-            { name: 'mechSnowman', boss: 'mechSnowman', stage: 4, hp: 28 },
-            { name: 'dragon', boss: 'dragon', stage: 4, arena: 'lake', first: 22, hp: 22 }] },
-        2: { mood: 'aurora', route: [
-            { name: 'birds', boss: 'birds', stage: 0, over: true, hp: 28 },
-            { name: 'yuleCat', boss: 'yuleCat', stage: 1, over: true, hp: 30 },
-            { name: 'gingerbread', boss: 'gingerbread', stage: 2, hp: 26 },
-            { name: 'mechSoldiers', boss: 'mechSoldiers', stage: 3, hp: 28 },
-            { name: 'mechBirds', boss: 'mechBirds', stage: 4, hp: 32 },
-            { name: 'icebird', boss: 'icebird', stage: 4, arena: 'canyon', first: 24, hp: 24 }] },
-        3: { mood: 'blizzard', route: [
-            { name: 'treant', boss: 'snowman', stage: 0, hp: 31, wip: true },
-            { name: 'krampus', boss: 'krampus', stage: 1, hp: 34 },
-            { name: 'rageCat', boss: 'rageCat', stage: 2, over: true, hp: 34 },
-            { name: 'mechTeddy', boss: 'bear', stage: 3, hp: 36, wip: true },
-            { name: 'mechSleigh', boss: 'rival', stage: 4, over: true, hp: 32, wip: true },
-            { name: 'iceQueen', boss: 'dragon', stage: 4, arena: 'palace', first: 20, hp: 20, wip: true }] },
+        1: { mood: 'clear',
+            districts: [{ quota: 15, speed: 18 }, { quota: 15, speed: 20 }, { quota: 15, speed: 22.5 }, { quota: 15, speed: 24.5 }, { quota: 15, speed: 27 }],
+            route: [
+            { name: 'snowman', boss: 'snowman', stage: 0, hp: 16, speed: 18 },
+            { name: 'nutcracker', boss: 'nutcracker', stage: 1, hp: 24, speed: 20 },
+            { name: 'bear', boss: 'bear', stage: 2, hp: 28, speed: 22.5 },
+            { name: 'rival', boss: 'rival', stage: 3, over: true, hp: 22, speed: 24.5 },
+            { name: 'mechSnowman', boss: 'mechSnowman', stage: 4, hp: 28, speed: 27 },
+            { name: 'dragon', boss: 'dragon', stage: 4, arena: 'lake', first: 22, hp: 22, speed: 27 }] },
+        2: { mood: 'aurora',
+            districts: [{ quota: 15, speed: 18 }, { quota: 15, speed: 20 }, { quota: 15, speed: 22.5 }, { quota: 15, speed: 24.5 }, { quota: 15, speed: 27 }],
+            route: [
+            { name: 'birds', boss: 'birds', stage: 0, over: true, hp: 28, speed: 18 },
+            { name: 'yuleCat', boss: 'yuleCat', stage: 1, over: true, hp: 30, speed: 20 },
+            { name: 'gingerbread', boss: 'gingerbread', stage: 2, hp: 26, speed: 22.5 },
+            { name: 'mechSoldiers', boss: 'mechSoldiers', stage: 3, hp: 28, speed: 24.5 },
+            { name: 'mechBirds', boss: 'mechBirds', stage: 4, hp: 32, speed: 27 },
+            { name: 'icebird', boss: 'icebird', stage: 4, arena: 'canyon', first: 24, hp: 24, speed: 27 }] },
+        3: { mood: 'blizzard',
+            districts: [{ quota: 15, speed: 18 }, { quota: 15, speed: 20 }, { quota: 15, speed: 22.5 }, { quota: 15, speed: 24.5 }, { quota: 15, speed: 27 }],
+            route: [
+            { name: 'treant', boss: 'snowman', stage: 0, hp: 31, speed: 18, wip: true },
+            { name: 'krampus', boss: 'krampus', stage: 1, hp: 34, speed: 20 },
+            { name: 'rageCat', boss: 'rageCat', stage: 2, over: true, hp: 34, speed: 22.5 },
+            { name: 'mechTeddy', boss: 'bear', stage: 3, hp: 36, speed: 24.5, wip: true },
+            { name: 'mechSleigh', boss: 'rival', stage: 4, over: true, hp: 32, speed: 27, wip: true },
+            { name: 'iceQueen', boss: 'dragon', stage: 4, arena: 'palace', first: 20, hp: 20, speed: 27, wip: true }] },
         4: { mood: 'aurora', final: true, route: [
-            { name: 'santa2', boss: 'rival', stage: 4, arena: 'northpole', hp: 30, wip: true },
-            { name: 'dragonPlus', boss: 'dragon', stage: 4, arena: 'northpole', first: 32, hp: 32, wip: true },
-            { name: 'icebirdPlus', boss: 'icebird', stage: 4, arena: 'northpole', first: 32, hp: 32, wip: true },
-            { name: 'iceQueenPlus', boss: 'dragon', stage: 4, arena: 'northpole', first: 26, hp: 26, wip: true },
-            { name: 'crazySanta', boss: 'rival', stage: 4, arena: 'northpole', hp: 60, wip: true }] },
+            { name: 'santa2', boss: 'rival', stage: 4, arena: 'northpole', hp: 30, speed: 27, wip: true },
+            { name: 'dragonPlus', boss: 'dragon', stage: 4, arena: 'northpole', first: 32, hp: 32, speed: 27, wip: true },
+            { name: 'icebirdPlus', boss: 'icebird', stage: 4, arena: 'northpole', first: 32, hp: 32, speed: 27, wip: true },
+            { name: 'iceQueenPlus', boss: 'dragon', stage: 4, arena: 'northpole', first: 26, hp: 26, speed: 27, wip: true },
+            { name: 'crazySanta', boss: 'rival', stage: 4, arena: 'northpole', hp: 60, speed: 27, wip: true }] },
     };
+    // The district under way on a run's night (the last night's fights take the last
+    // district's look but have no bar), and how fast the sleigh should be flying now: the
+    // district's speed while its presents are delivered, the fight's from when it starts,
+    // and otherwise (a heart waiting, dawn) as it was.
+    function districtOf(run) { var d = NIGHTS[run.night].districts; return d ? d[run.stage] : null; }
+    function quotaOf(run) { var d = districtOf(run); return d ? d.quota : Infinity; }
+    function speedOf(run) {
+        if (run.phase === 'travel' && districtOf(run)) return districtOf(run).speed;
+        if (run.phase === 'boss' && run.route[run.fight]) return run.route[run.fight].speed;
+        return run.speed;
+    }
     // A night's fights, in order: all of them for a preview, else those built. Each keeps
     // its place on the whole route (`at`).
     function routeOf(night, preview) {
@@ -473,7 +493,7 @@
     function create(seed, night, opts) {
         var n = NIGHTS[night] ? night : 1;
         var run = { seed: seed >>> 0, rng: mulberry32(seed), night: n, route: routeOf(n, !!(opts && opts.preview)), fight: 0, districts: !NIGHTS[n].final, arena: null, arenaTo: null, arenaAt: 0,
-            time: 0, z: 0, speed: STAGES[0].speed, over: false, dead: false, cleared: false,
+            time: 0, z: 0, speed: NIGHTS[n].districts ? NIGHTS[n].districts[0].speed : NIGHTS[n].route[0].speed, over: false, dead: false, cleared: false,
             stage: 0, phase: 'travel', phaseTime: 0, endAt: 0, boss: null, bossTime: 0, lift: STAGES[0].lift,
             x: 0, y: 14, vx: 0, vy: 0, tx: 0, ty: 14, bounce: 0, stun: 0, invuln: 0, haze: 0, cooldown: 0, reload: 0, misses: 0, hp: HP,
             fill: 0, beaten: false, bossAt: Infinity, wasOpen: false, openFrom: 0, delivered: 0, perfect: 0, rainbow: 0, bossesDown: 0, hits: 0, shots: 0,
@@ -607,7 +627,7 @@
 
         if (run.arenaTo && run.time >= run.arenaAt) swapArena(run);
         var stage = STAGES[run.stage];
-        run.speed += clamp(stage.speed - run.speed, -2 * dt, 2 * dt);
+        run.speed += clamp(speedOf(run) - run.speed, -2 * dt, 2 * dt);
         run.z += run.speed * dt;
         run.lift += clamp(liftOf(run) - run.lift, -LIFT_RATE * dt, LIFT_RATE * dt);
         var lo = Y_MIN + run.lift, hi = Y_MAX + run.lift, easeIn = Math.min(1, ACCEL * dt), wantY;
@@ -757,7 +777,7 @@
                 run.mend = null; onward(run, events);
             }
             else if (lock.type === 'chimney') {
-                var c = lock.ref, fill = run.phase === 'travel' ? Math.min(FILL[g.phase], QUOTA - run.fill) : 0;
+                var c = lock.ref, fill = run.phase === 'travel' ? Math.min(FILL[g.phase], quotaOf(run) - run.fill) : 0;
                 c.done = true; c.building.lit = true;
                 run.delivered++;
                 if (g.phase !== 'window') run.perfect++;
@@ -765,7 +785,7 @@
                 run.fill += fill;
                 events.push({ type: 'deliver', at: [c.x, c.top, c.z], phase: g.phase, perfect: g.phase !== 'window', fill: fill, stage: run.stage });
                 // The last present in: the district is done, and shown as a boss beaten is.
-                if (run.phase === 'travel' && run.fill >= QUOTA) {
+                if (run.phase === 'travel' && run.fill >= quotaOf(run)) {
                     run.shownUntil = run.time + SHOWN;
                     clearAhead(run, Math.max(run.speed * (SHOWN + 2.5), AHEAD));
                     rest(run); events.push({ type: 'filled', stage: run.stage });
@@ -829,10 +849,11 @@
         var f = run.route[i];
         run.fight = i; run.arena = f.arena || null;
         startAt(run, f.stage, bar);
+        run.speed = f.speed;
         approach(run, 0.5);
     }
     function startAt(run, stage, bar) {
-        run.stage = stage; run.speed = STAGES[stage].speed; run.arenaTo = null; run.lift = liftOf(run); run.bar = bar || 1;
+        run.stage = stage; run.speed = districtOf(run) ? districtOf(run).speed : run.route[run.fight].speed; run.arenaTo = null; run.lift = liftOf(run); run.bar = bar || 1;
         run.y = run.ty = 14 + run.lift;
         startStage(run);
         run.buildings = []; run.pillars = []; run.decor = []; run.throwers = []; run.hazards = []; run.lock = null; run.mend = null; run.wasOpen = false;
@@ -889,13 +910,13 @@
     // How far through the night, 0 at dusk to 1 at dawn (for the sky).
     function progress(run) {
         if (!run.districts) return run.phase === 'clear' ? 1 : Math.min(1, (run.fight + (run.phase === 'boss' ? 0.85 * Math.min(1, run.bossTime / 45) : 0)) / run.route.length);
-        var within = run.phase === 'travel' ? 0.65 * run.fill / QUOTA : run.phase === 'boss' ? 0.65 + 0.35 * Math.min(1, run.bossTime / 30) : run.phase === 'clear' || run.beaten ? 1 : 0.65;
+        var within = run.phase === 'travel' ? 0.65 * run.fill / quotaOf(run) : run.phase === 'boss' ? 0.65 + 0.35 * Math.min(1, run.bossTime / 30) : run.phase === 'clear' || run.beaten ? 1 : 0.65;
         return Math.min(1, (run.stage + within) / STAGES.length);
     }
 
-    var api = { create: create, step: step, progress: progress, hookAt: hookAt, bounceAt: bounceAt, weaveAt: weaveAt, swingAt: swingAt, homingAim: homingAim, jumpTo: jumpTo, jumpToFight: jumpToFight, nights: NIGHTS, routeOf: routeOf, arenas: ARENAS, fightOf: fightOf, band: band, untilPerfect: untilPerfect, heightUnder: heightUnder, pillarHalfAt: pillarHalfAt, surfaceBelow: surfaceBelow,
+    var api = { create: create, step: step, progress: progress, hookAt: hookAt, bounceAt: bounceAt, weaveAt: weaveAt, swingAt: swingAt, quotaOf: quotaOf, speedOf: speedOf, homingAim: homingAim, jumpTo: jumpTo, jumpToFight: jumpToFight, nights: NIGHTS, routeOf: routeOf, arenas: ARENAS, fightOf: fightOf, band: band, untilPerfect: untilPerfect, heightUnder: heightUnder, pillarHalfAt: pillarHalfAt, surfaceBelow: surfaceBelow,
         roofAt: roofAt, muzzle: muzzle, hazardHits: hazardHits, blockedAt: blockedAt, tossAt: tossAt, stages: STAGES,
-        constants: { QUOTA: QUOTA, FILL: FILL, X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, DRIFT: DRIFT, ACCEL: ACCEL, HALF_W: HALF_W, HALF_H: HALF_H, BACK: BACK, FRONT: FRONT, HP: HP, DAMAGE: DAMAGE,
+        constants: { FILL: FILL, X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, DRIFT: DRIFT, ACCEL: ACCEL, HALF_W: HALF_W, HALF_H: HALF_H, BACK: BACK, FRONT: FRONT, HP: HP, DAMAGE: DAMAGE,
             COOLDOWN: COOLDOWN, MISS_COOLDOWN: MISS_COOLDOWN, MISS_MAX: MISS_MAX, CHIMNEY: CHIMNEY, CHIMNEY_H: CHIMNEY_H, SMOKE_R: SMOKE_R, SMOKE_HAZE: SMOKE_HAZE, START_CLEAR: START_CLEAR, MEND: MEND, MEND_GONE: MEND_GONE, MEND_FAR: MEND_FAR, MEND_ARRIVE: MEND_ARRIVE, MEND_AHEAD: MEND_AHEAD, MEND_LIGHT: MEND_LIGHT, MEND_AFTER: MEND_AFTER,
             LEAD: LEAD, THROW_AT: THROW_AT, THROW_RISE: THROW_RISE, THROW_HANG: THROW_HANG, THROW_SPREAD: THROW_SPREAD, SHOWN: SHOWN, PERFECT_DZ: PERFECT_DZ, RING_SIDE: RING_SIDE, RING_GAP: RING_GAP, AHEAD: AHEAD,
             ARENA_SWAP: ARENA_SWAP, ARENA_AFTER: ARENA_AFTER, SCENERY: SCENERY, FLIGHT: FLIGHT, AIMED: AIMED, EASE1: EASE1 } };

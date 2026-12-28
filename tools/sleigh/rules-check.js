@@ -462,11 +462,28 @@ assert(C.X_MAX === T.X_MAX && C.Y_MIN === T.Y_MIN && C.Y_MAX === T.Y_MAX, 'The b
     assert.deepEqual([C.FILL.window, C.FILL.perfect, C.FILL.rainbow], [1, 1.5, 2], 'Green fills 1, gold 1.5, rainbow 2');
     let fill = 0, filled = 0, early = false;
     for (const e of a.log) {
-        if (e.type === 'deliver' && e.stage === 0 && !filled) { assert.equal(e.fill, Math.min(C.FILL[e.phase], C.QUOTA - fill), 'A delivery fills the bar by its grade'); fill += e.fill; }
-        if (e.type === 'filled' && e.stage === 0) { filled++; assert.equal(fill, C.QUOTA, 'The district ends as its bar fills'); }
+        if (e.type === 'deliver' && e.stage === 0 && !filled) { assert.equal(e.fill, Math.min(C.FILL[e.phase], S.nights[1].districts[0].quota - fill), 'A delivery fills the bar by its grade'); fill += e.fill; }
+        if (e.type === 'filled' && e.stage === 0) { filled++; assert.equal(fill, S.nights[1].districts[0].quota, 'The district ends as its bar fills'); }
         if (e.type === 'boss' && !filled) early = true;
     }
     assert(filled >= 1 && !early, 'Its boss comes only once the bar is full');
+    // Each district's bar and speed, and each fight's speed, come from its night's table.
+    const d0 = S.nights[1].districts[0], f0 = S.nights[1].route[0], keep = [d0.quota, d0.speed, f0.speed];
+    d0.quota = 6; d0.speed = 15; f0.speed = 21;
+    const own = S.create(7), ownBot = expert(7);
+    let ownFill = 0, filledAt = null, travelSpeed = null, fightSpeed = null;
+    while (!own.over && own.time < 150 && fightSpeed === null) {
+        for (const e of S.step(own, DT, ownBot(own))) {
+            if (e.type === 'deliver' && e.stage === 0 && filledAt === null) ownFill += e.fill;
+            if (e.type === 'filled' && e.stage === 0) filledAt = ownFill;
+        }
+        if (own.phase === 'travel' && own.stage === 0) travelSpeed = own.speed;
+        if (own.boss && own.boss.time > 4) fightSpeed = own.speed;
+        own.hp = C.HP;
+    }
+    d0.quota = keep[0]; d0.speed = keep[1]; f0.speed = keep[2];
+    assert(filledAt === 6 && travelSpeed === 15 && fightSpeed === 21, 'A district’s bar fills at its own quota and the sleigh flies at its speed, a fight at its own (' + [filledAt, travelSpeed, fightSpeed].join(', ') + ')');
+
     assert(a.log.some(e => e.phase === 'rainbow') && a.log.some(e => e.phase === 'perfect'), 'Both gold and rainbow come up');
     // Parked and never throwing, the district never ends.
     const run = S.create(4);
@@ -851,8 +868,8 @@ function setUp(seed, minZ = 60) {
 // Rings run on time at every speed: gold LEAD seconds after the ring starts.
 {
     for (const stage of [0, 4]) {
-        const { run, c, hold } = setUp(4, C.PERFECT_DZ + C.LEAD * S.stages[stage].speed + 20);
-        run.speed = S.stages[stage].speed; run.stage = stage;
+        const { run, c, hold } = setUp(4, C.PERFECT_DZ + C.LEAD * S.nights[1].districts[stage].speed + 20);
+        run.speed = S.nights[1].districts[stage].speed; run.stage = stage;
         stepUntil(run, hold, () => run.lock && run.lock.ref === c, 'the chimney’s ring');
         const started = run.time;
         stepUntil(run, hold, () => run.lock.phase === 'perfect', 'the perfect moment');
@@ -1460,6 +1477,8 @@ function setUp(seed, minZ = 60) {
 // Bosses still being built stand in under their own names, and only a preview meets them.
 {
     assert.deepEqual([1, 2, 3, 4].map(n => S.nights[n].route.length), [6, 6, 6, 5], 'Six fights a night, five on the last');
+    assert([1, 2, 3].every(n => S.nights[n].districts.length === 5 && S.nights[n].districts.every(d => d.quota > 0 && d.speed > 0)) && !S.nights[4].districts
+        && [1, 2, 3, 4].every(n => S.nights[n].route.every(f => f.speed > 0)), 'Each district of a night sets its own quota and speed, and each fight its speed');
     assert.deepEqual([1, 2, 3, 4].map(n => S.nights[n].mood), ['clear', 'aurora', 'blizzard', 'aurora'], 'A clear night, the aurora, a blizzard, and the aurora again at the end');
     assert([1, 2, 3].every(n => S.nights[n].route.map(f => f.stage).join() === '0,1,2,3,4,4' && !S.nights[n].final) && S.nights[4].final,
         'One boss after each district and a great boss after the last; the last night has no districts');
