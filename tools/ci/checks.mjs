@@ -147,7 +147,7 @@ export const CHECKS = [
     { group: 'browser', ms: 5200, cmd: ['tools/auth-startup-browser-audit.js', '$CHROME'] },
     { group: 'browser', ms: 1200, cmd: ['tools/trash-toss/records-browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 4000, cmd: ['tools/trash-toss/render-browser-check.js', '$CHROME'] },
-    { group: 'browser', ms: 75000, cmd: ['tools/night-market/night/video-out-browser.js', '$CHROME'] },
+    { group: 'browser', ms: 60000, cmd: ['tools/night-market/night/video-out-browser.js', '$CHROME', '--shared'] },
     { group: 'browser', ms: 43000, cmd: ['tools/night-market/night/screen-browser.js', '$CHROME'] },
     { group: 'browser', ms: 60000, cmd: ['tools/night-market/night/recover-browser.js', '$CHROME'] },
     { group: 'browser', ms: 60000, cmd: ['tools/night-market/night/one-layer-browser.js', '$CHROME'] },

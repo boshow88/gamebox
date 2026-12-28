@@ -175,5 +175,5 @@ Safari 的通知只拿來校正時鐘。校正有三個規矩：網頁在忙時�
 
 - **耗電**：電腦走 Wi-Fi 讀手機自己的累計電量，不用插線。工具是 iphone-power.ps1，約每 20 秒更新一次，要拔掉充電線，看整段平均。功率比溫度可靠。
 - **按下有沒有停**：iPhone 螢幕錄影後用 video-hitch.js 數。
-- **正式版有沒有壞**：`node tools/night-market/night/video-out-browser.js`（CI 會跑），準不準時加 `--timing`，電腦要閒。Chrome 過關不代表 iPhone 沒問題。
+- **正式版有沒有壞**：`node tools/night-market/night/video-out-browser.js`（CI 加 `--shared` 跑：機器不準時，略過「畫面趕不上、按下漏格、30 Hz」三項，這三項靠本機），準不準時加 `--timing`，電腦要閒。Chrome 過關不代表 iPhone 沒問題。
 - **盲測與手機測試頁**：從 `night-heat-lab` 取回，當時的步驟。

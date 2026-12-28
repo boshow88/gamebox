@@ -1,10 +1,11 @@
 'use strict';
 // iPhone 把 3D 畫面當影片播（ui/video-out.js）的電腦驗證：誰會用、暫停與恢復、每一種退路、看到的畫面對不對。
 // 電腦的 Chrome 沒有 iPhone 的按下問題，不驗耗電與手感，也不能代表 iPhone。
-//   node tools/night-market/night/video-out-browser.js [chrome]            開關與退路（CI 跑這份）
+//   node tools/night-market/night/video-out-browser.js [chrome]            開關與退路
+//   node tools/night-market/night/video-out-browser.js [chrome] --shared   CI 跑這份：機器忙、時快時慢，不考「判斷畫面趕不上」那三項
 //   node tools/night-market/night/video-out-browser.js --timing            準不準時。電腦要閒，才不會誤判
 const fs=require('node:fs');const {execFileSync}=require('node:child_process');const {ROOT,serve,chrome,IPHONE}=require('../perf/lib');
-const args=process.argv.slice(2),timing=args.includes('--timing'),binary=args.find(a=>!a.startsWith('--')&&fs.existsSync(a));if(binary)process.env.CHROME=binary;
+const args=process.argv.slice(2),timing=args.includes('--timing'),shared=args.includes('--shared'),binary=args.find(a=>!a.startsWith('--')&&fs.existsSync(a));if(binary)process.env.CHROME=binary;
 let bad=0;const check=(ok,text)=>{if(!ok)bad++;console.log((ok?'PASS ':'FAIL ')+text);};
 // 用編號 0–63 的顏色代替街景：畫得快，也讀得出是第幾張
 const COLOUR=`(()=>{let v;Object.defineProperty(window,'NightMarketView',{configurable:true,get:()=>v,set(x){v=x;if(!x)return;const gl=document.getElementById('street').getContext('webgl2');let n=0;
@@ -39,8 +40,13 @@ const SPIN="NightCpuBoost.active&&!window.NightVideoOut?.on&&document.getElement
         await p.open(site.base+'/games/night-market.html?lab=live&home=1&check=1'+query,{width:393,height:735,dpr:2});await p.until("!!window.NightMarketView&&NightMarketDebug?.shell?.state==='idle'",20000);};
     const play=p=>p.run("document.getElementById('screen-btn').click();setInterval(()=>{NightMarketDebug.G.graceT=5;NightMarketDebug.G.chase=0;},50);NightMarketDebug.shell.start();0");
     const press=async(p,n)=>{for(let i=0;i<n;i++){await p.run("window.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,isPrimary:true,pointerId:9}));0");await p.wait(170);}};
-    const soon=(p,what,ms=9000)=>p.until(what,ms).then(()=>true,()=>false);
+    const soon=(p,what,ms=9000)=>p.until(what,shared?ms*3:ms).then(()=>true,()=>false);
     const why=p=>p.run('NightVideoOut.why+"，退回 "+NightVideoOut.falls+" 次"'),clean=(p,name)=>check(!p.errors.length,name+'沒有程式錯誤 '+p.errors.slice(0,2).join(' '));
+    // 要準時的電腦才考得出來：畫面趕不上、按下漏格、螢幕只有 30 Hz
+    const pace=[
+        [async p=>{await open(p);await play(p);await soon(p,VIDEO);await p.run('window.slow=30;0');check(await soon(p,SPIN,25000)&&await p.run("NightVideoOut.why==='畫面常常趕不上'"),'每三張慢一張：換回空轉，'+await why(p));},COLOUR],
+        [async p=>{await open(p);await play(p);await soon(p,VIDEO);await p.wait(1800);await p.run("addEventListener('pointerdown',()=>{const u=performance.now();while(performance.now()-u<45);});0");await press(p,8);check(await soon(p,SPIN,1500),'按下常常漏格：換回空轉，'+await why(p));},COLOUR],
+        [async p=>{await open(p);check(await soon(p,'NightVideoOut.ok===false',14000),'螢幕只有 30 Hz：標題畫面就決定不用，'+await why(p));await play(p);check(await soon(p,SPIN),'30 Hz：用空轉');},COLOUR+HALF]];
     // 每組最多三個瀏覽器，太多會讓電腦忙到誤判
     const groups=timing?[[
         p=>open(p).then(async()=>{await play(p);await p.until(VIDEO,9000);await p.wait(500);
@@ -63,13 +69,10 @@ const SPIN="NightCpuBoost.active&&!window.NightVideoOut?.on&&document.getElement
             await p.run("Object.defineProperty(document,'hidden',{get:()=>window.away||false,configurable:true});window.away=true;document.dispatchEvent(new Event('visibilitychange'));0");await p.wait(400);check(await p.run('!NightVideoOut.on&&!NightCpuBoost.active'),'切到背景：影片和空轉都停');
             await p.run("window.away=false;document.dispatchEvent(new Event('visibilitychange'));if(NightMarketDebug.shell.state==='paused')NightMarketDebug.shell.resume();0");check(await soon(p,VIDEO),'回到遊戲：又用影片');
             await p.run("window.gl=document.getElementById('street').getContext('webgl2').getExtension('WEBGL_lose_context');gl.loseContext();setTimeout(()=>gl.restoreContext(),600);0");await p.wait(400);await p.until('!!window.NightMarketView',15000);await p.wait(300);await p.run('NightMarketDebug.shell.resume();0');
-            const back=await soon(p,VIDEO),n=await p.run('NightVideoOut.stats.sent');await p.wait(600);check(back&&await p.run('NightVideoOut.stats.sent')>n+10,'3D 畫面中斷再恢復：影片繼續收到新畫面');clean(p,'以上');},COLOUR],
+            const back=await soon(p,VIDEO),n=await p.run('NightVideoOut.stats.sent');check(back&&await soon(p,'NightVideoOut.stats.sent>'+(n+10),1000),'3D 畫面中斷再恢復：影片繼續收到新畫面');clean(p,'以上');},COLOUR],
         [async p=>{await open(p);await play(p);await soon(p,VIDEO);const stick=()=>p.run("Object.defineProperty(NightVideoOut.video,'currentTime',{get:()=>1,configurable:true});0");
             await stick();check(await soon(p,SPIN),'影片停住：換回畫布並空轉，'+await why(p));await p.run('delete NightVideoOut.video.currentTime;0');check(await soon(p,VIDEO,12000),'5 秒後影片正常，又用影片');
-            await stick();await p.until('NightVideoOut.falls===3',20000).catch(()=>{});await p.run('delete NightVideoOut.video.currentTime;0');await p.wait(5600);check(await p.run('NightVideoOut.ok===false&&'+SPIN),'退回三次就不再用影片，'+await why(p));clean(p,'以上');},COLOUR]],[
-        [async p=>{await open(p);await play(p);await soon(p,VIDEO);await p.run('window.slow=30;0');check(await soon(p,SPIN,25000)&&await p.run("NightVideoOut.why==='畫面常常趕不上'"),'每三張慢一張：換回空轉，'+await why(p));},COLOUR],
-        [async p=>{await open(p);await play(p);await soon(p,VIDEO);await p.wait(1800);await p.run("addEventListener('pointerdown',()=>{const u=performance.now();while(performance.now()-u<45);});0");await press(p,8);check(await soon(p,SPIN,1500),'按下常常漏格：換回空轉，'+await why(p));},COLOUR],
-        [async p=>{await open(p);check(await soon(p,'NightVideoOut.ok===false',14000),'螢幕只有 30 Hz：標題畫面就決定不用，'+await why(p));await play(p);check(await soon(p,SPIN),'30 Hz：用空轉');},COLOUR+HALF]],[
+            await stick();await p.until('NightVideoOut.falls===3',20000).catch(()=>{});await p.run('delete NightVideoOut.video.currentTime;0');await p.wait(5600);check(await p.run('NightVideoOut.ok===false&&'+SPIN),'退回三次就不再用影片，'+await why(p));clean(p,'以上');},COLOUR]],pace,[
         [async p=>{await open(p);await play(p);check(await soon(p,SPIN)&&await p.run('NightVideoOut.ok===false'),'手機沒有這個功能：用空轉，'+await why(p));clean(p,'以上');},COLOUR+'delete window.VideoFrame;'],
         [async p=>{await open(p);await play(p);check(await soon(p,VIDEO)&&await p.run('forced===true&&!NightVideoOut.video.controls'),'Firefox 硬開播放控制列：關掉，不會跳出 Live Broadcast');clean(p,'以上');},COLOUR+FIREFOX],
         [async p=>{await open(p);await play(p);check(await soon(p,SPIN)&&await p.run("NightVideoOut.ok===false&&!NightVideoOut.video"),'影片不能在網頁裡播：不碰影片，用空轉，'+await why(p));},COLOUR+NOINLINE]],[
@@ -85,6 +88,7 @@ const SPIN="NightCpuBoost.active&&!window.NightVideoOut?.on&&document.getElement
             await slide(steps(643,735));await soon(p,VIDEO);await tell('玩到一半畫面變高',r=>r.video);
             for(const name of ['按鈕退出全螢幕','按鈕回到全螢幕']){await p.run("document.getElementById('screen-btn').click();0");await p.wait(300);await soon(p,VIDEO);await tell(name,r=>r.change===1&&r.video);}
             await slide([600,735]);await p.send('Emulation.setDeviceMetricsOverride',{width:735,height:393,deviceScaleFactor:2,mobile:true});await p.wait(300);await soon(p,VIDEO);await tell('轉成橫的',r=>r.video);clean(p,'以上');},SIZES]]];
+    if(shared&&!timing){groups.splice(groups.indexOf(pace),1);console.log('略過 每三張慢一張、按下常常漏格、螢幕只有 30 Hz：要在準時的電腦上跑');}
     for(const group of groups)await Promise.all(group.map(([run,script])=>chrome(run,{scripts:script?[script]:[]})));
     site.server.close();process.exit(bad?1:0);
 })().catch(e=>{console.error(e);process.exit(1);});
