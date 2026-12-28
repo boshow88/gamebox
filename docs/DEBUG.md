@@ -726,6 +726,10 @@ localStorage.removeItem('gamebox:season-preview')
 
 See [sleigh/README.md](sleigh/README.md#checks).
 
+## Night Market Dash checks
+
+See [night-market/README.md](night-market/README.md#checks).
+
 ## Account startup checks
 
 Run `node tools/auth-startup-audit.js` for isolated SDK dependency/permission

@@ -80,7 +80,7 @@ for (const none of [null, undefined, {}, { ...release, on: false }, { on: true }
     const zhText = (c, extra) => JSON.stringify(S.tell({ uid: 'u', numbers: R.build({ games: c.games }, c.data), ...extra }, 'zh').slides);
     assert.match(zhText(cases.nobody, { joined: Date.UTC(2026, 9, 11, 4) }), /還早 3 天/, 'Accounts older than the site');
     assert.match(zhText(cases['records only']), /神祕高手.*解開了 4 題/); assert.doesNotMatch(zhText(cases['records only']), /只找到你的名字/);
-    assert.match(zhText(cases.loyal), /其他 19 款/);
+    assert.match(zhText(cases.loyal), new RegExp('其他 ' + (model.GAMES.length - 1) + ' 款'));
     assert.match(zhText({ ...cases.loyal, games: { zip: { solves: { a: 1 } } } }), /別的遊戲你也玩過/, 'Records from before counting began are not denied');
     const old = facts({ data: null, games: { 'rune-clash': { bests: { clash: 5 } } } }); assert.deepEqual([old.kinds, old.score], [1, null]);
     for (let i = 0; i < 60; i++) assert.notEqual(S.facts({ uid: 'm' + i, numbers: R.build({}, null) }).untried, 'trash-toss', 'Unfinished games are not recommended');

@@ -67,6 +67,8 @@ js/christmas.js              Launcher-only Christmas banner and falling snow
 css/christmas.css            Launcher-only Christmas theme and banner
 js/games/sleigh/             Sleigh Express simulation, bosses, models, WebGL view and entry
                              (docs/sleigh/)
+js/games/night-market/       Night Market Dash: course (the road), street, render (WebGL), ui, assets,
+                             hud and entry (docs/night-market/); css/night-market.css
 js/games/colour-ladder.js    Small game entry with logic + Canvas 2D rendering
 js/games/unshackle/         Larger subsystem split into engine, view and game
 js/games/sumbreak/           Sumbreak rules, exact solver, human reasoning and view

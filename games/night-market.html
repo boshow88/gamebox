@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="arcade">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Night Market Dash">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <script src="../js/games/night-market/course/address.js?v=arch12"></script>
+    <script>
+        // What the address asks for: nothing means the ordinary run. The scripts read NightPlayer.search,
+        // and the address bar keeps what the player opened (see address.js).
+        const nightEntry=NightAddress.player(location.search);
+        window.NightPlayer=nightEntry;
+    </script>
+    <link rel="manifest" href="../js/games/night-market/home.json">
+    <script>
+        // Chinese chosen: hide the English placeholder text until the page's own
+        // script has translated it (css/page-transition.css), so a slow first load
+        // never flashes English. Layout is kept; a 2s fallback unhides regardless.
+        try {
+            // First visit: follow the browser's language (the same rule as js/launcher.js).
+            if (localStorage.getItem('gamebox:lang') === null) {
+                var pref = [].concat(navigator.languages || [], navigator.language || []).filter(function (l) { return /^(zh|en)\b/i.test(l); })[0] || 'en';
+                localStorage.setItem('gamebox:lang', JSON.stringify(/^zh/i.test(pref) ? 'zh' : 'en'));
+            }
+            if (JSON.parse(localStorage.getItem('gamebox:lang')) === 'zh') {
+                document.documentElement.lang = 'zh-Hant';
+                document.documentElement.classList.add('i18n-pending');
+                setTimeout(function () { document.documentElement.classList.remove('i18n-pending'); }, 2000);
+            }
+        } catch (e) { /* no storage: English as before */ }
+    </script>
+    <title>Night Market Dash · GameBox</title>
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+    <!-- js/net/net.js is a module that imports these; hinting them lets them all
+         download at once instead of one after another (it gates DOMContentLoaded).
+         Generated from net.js's imports by tools/ci/pages-check.mjs --fix. -->
+    <link rel="modulepreload" href="../js/net/net.js">
+    <link rel="modulepreload" href="../js/net/feedback.mjs">
+    <link rel="modulepreload" href="../js/net/announcements.mjs">
+    <link rel="modulepreload" href="../js/net/impressions-analytics.mjs">
+    <!-- Hold the first paint until the whole document is parsed, i.e. until the
+         scripts at the end of <body> have built and translated the page, so a slow
+         first load never shows half-built HTML (English text, missing icons and
+         controls) that then jumps. The id is deliberately absent: the hold ends when
+         parsing finishes. Chromium only; other browsers ignore it. -->
+    <link rel="expect" href="#document-parsed" blocking="render">
+    <script src="../js/site-analytics.js" data-analytics-page="night-market" defer></script>
+    <link rel="stylesheet" href="../css/page-transition.css">
+    <link rel="stylesheet" href="../css/common.css">
+    <link rel="stylesheet" href="../css/arcade.css">
+    <style>
+        /* Chrome turns a sideways swipe below the stage into Back, which threw the run away. */
+        html { overscroll-behavior-x: none; }
+        body { --game-color: #ffbe56; background: radial-gradient(ellipse at top, #342044, #121027 60%); }
+        .game-shell { max-width: 526px; padding: 12px 12px 30px; }
+        .game-topbar { gap: 5px; margin-bottom: 12px; }
+        .game-title { font-size: clamp(14px,4.2vw,20px); color: #ffe6bf; }
+        .game-title .game-icon { display: none; }
+        .hud { margin-bottom: 7px; gap: 5px; }
+        .hud-stat { flex: 1; padding: 5px 10px; border-color: #524267; background: #261e40; }
+        .hud-stat .hud-label { color: #c6badf; }
+        .hud-stat .hud-value { font-size: 1rem; }
+        .control-row { flex-direction: row; align-items: center; flex-wrap: nowrap; margin: 0 0 8px; }
+        .control-actions { gap: 5px; width: auto; }
+        .control-actions .btn { padding: 7px 9px; font-size: 13px; white-space: nowrap; }
+        #route { font-weight: 700; font-size: .81rem; flex: 1; color: #8af6df; }
+        .stage-pad { user-select: none; -webkit-user-select: none; }
+        /* I1: the WebGL street sits under the game's own (transparent) canvas. */
+        .stage-wrap { background: #2a1d3f; overflow: hidden; }
+        #stage { position: relative; z-index: 2; background: transparent; }
+        #view3d, #view3d > * { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+        #view3d { z-index: 1; }
+        #run-clock { position: absolute; top: 1.4%; left: 2%; z-index: 4; pointer-events: none;
+            padding: .25em .45em; border-radius: .5em; background: #190f30d9; color: #fff5d4;
+            font: 700 clamp(11px,4cqw,19px)/1.15 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+        #run-clock::after { content: "s"; margin-left: .16em; color: #ffca77; font-size: .8em; }
+        #run-clock:lang(zh)::after { content: "秒"; }
+        /* I5.9 practice=greed or exit: a repeat course, never a score. */
+        #frame-log { margin: 6px 0; font-size: 12px; color: #cdbfe3; }
+        #frame-log button { padding: 6px 10px; margin-right: 6px; }
+        #frame-log textarea { width: 100%; height: 8em; font-size: 16px; box-sizing: border-box; }
+        #practice-tag { position: absolute; top: 1.4%; right: 2%; z-index: 4; pointer-events: none;
+            padding: .25em .5em; border-radius: .5em; background: #4a1f3ad9; color: #ffd8a0; border: 1px solid #ffb86a;
+            font: 700 clamp(10px,3.4cqw,15px)/1.15 system-ui, sans-serif; }
+        #fault { z-index: 3; padding: 28px; color: #fff; background: #402a46; height: auto; }
+        #camera-tools { display: flex; gap: 5px; margin: 0 0 7px; }
+        #camera-tools select { flex: 1; min-width: 0; color: #ffdfad; background: #30223e;
+            font: inherit; font-size: 13px; font-weight: 600; border: 1px solid #805874; border-radius: 8px; padding: 8px 3px; }
+        #variants, :is(#traffic-options,#encounters,#playtest):not(:empty), #roof-options:not(:empty), #exit-options:not(:empty), #pillar-options:not(:empty), #hurdle-options:not(:empty), #trail-options:not(:empty), #cut-options:not(:empty), #level-options:not(:empty), #trial:not(:empty) { display: flex; gap: 5px; margin: 8px 0; }
+        #trail-options:not(:empty) { display: grid; grid-template-columns: repeat(3, 1fr); }
+        #trail-options a:last-child:nth-child(7) { grid-column: 1 / -1; }
+        #variants a, :is(#traffic-options,#encounters,#playtest) a, #roof-options a, #exit-options a, #pillar-options a, #hurdle-options a, #trail-options a, #cut-options a, #level-options a, #trial a { flex: 1; text-align: center; font-size: 12px; padding: 5px 2px; border: 1px solid #574565; border-radius: 8px; color: #e7dcf7; text-decoration: none; white-space: nowrap; }
+        @media (max-width: 360px) { :is(#traffic-options,#encounters,#playtest) a, #roof-options a, #exit-options a, #pillar-options a, #hurdle-options a, #trail-options a, #cut-options a, #level-options a { font-size: 11px; } }
+        #toggles { display: flex; gap: 5px; margin: -3px 0 8px; }
+        #toggles a { flex: 1; text-align: center; font-size: 12px; padding: 4px 2px; border: 1px dashed #574565; border-radius: 8px; color: #cdbfe3; text-decoration: none; white-space: nowrap; }
+        #toggles a[aria-current] { border-style: solid; border-color: #ffb86a; color: #ffd8a0; font-weight: 700; }
+        #toggles a[aria-disabled] { opacity: .45; pointer-events: none; }
+        #variants a[aria-current], :is(#traffic-options,#encounters,#playtest) a[aria-current], #roof-options a[aria-current], #exit-options a[aria-current], #pillar-options a[aria-current], #hurdle-options a[aria-current], #trail-options a[aria-current], #cut-options a[aria-current], #level-options a[aria-current], #trial a[aria-current] { background: #1f494b; border-color: #6abaa8; color: #cbffea; font-weight: 700; }
+        .view-switch { font-size: 12px; padding: 4px 9px; border-radius: 12px; border: 1px solid #ffb86a; color: #ffd8a0; text-decoration: none; white-space: nowrap; }
+        .stage-wrap { max-width: min(100%, max(256px, (100svh - 209px) * .6667)); margin: auto; border: 1px solid #624978; container-type: inline-size; }
+        #status { position: absolute; bottom: 0; left: 0; right: 0; padding: 10% 4% 3%;
+            display: flex; align-items: end; justify-content: space-between; color: #fff2cc;
+            background: linear-gradient(transparent,#100d2de8); font-weight: bold; font-size: clamp(11px,3.4cqw,16px); pointer-events: none; }
+        .stage-wrap:has(:is([data-view="idle"], [data-view="over"]):not([hidden])) #status { display: none; }
+        #build { color: #7ef6db; font-size: .89em; text-align: right; }
+        .overlay { padding: 4%; backdrop-filter: none; touch-action: pan-y; }
+        .overlay-card { background: #211938f7; border-color: #805070; gap: 12px; padding: 6%; }
+        .overlay-title { color: #ffe5aa; }
+        .overlay-message { color: #eee4ff; font-size: clamp(13px,3.95cqw,16px); }
+        .overlay-hint { color: #dacff1; line-height: 1.4; }
+        .overlay-btn { border: 2px solid #fff1b1; background: linear-gradient(#ffdb6a, #ff9740); color: #42192d;
+            box-shadow: 0 4px #bd453e, 0 7px #281835; font-weight: 900; border-radius: 30px; min-width: 58%; }
+        .overlay-btn:hover { background: #ffda7c; }
+        /* Keep the road and its original colours visible while comparing a frozen frame. */
+        [data-view="paused"] { background: none; padding: 2%; }
+        [data-view="paused"] .overlay-card { margin-bottom: 0; padding: 3%; gap: 6px; display: grid;
+            grid-template-columns: 1fr auto; max-height: 43%; overflow: auto; }
+        [data-view="paused"] .overlay-badge { display: none; }
+        [data-view="paused"] .overlay-title { font-size: 1rem; text-align: left; }
+        [data-view="paused"] .overlay-message { grid-row: 2; grid-column: 1 / -1; text-align: left; font-size: 13px; }
+        [data-view="paused"] .overlay-btn { margin-top: 0; padding: 7px 18px; font-size: 14px; }
+        [data-view="choice"] { background: #140f334d; }
+        [data-view="over"] { background: linear-gradient(transparent 32%, #140f3380); }
+        [data-view="over"] .overlay-card { margin-bottom: 0; padding: 4%; gap: 8px; }
+        [data-view="over"] .overlay-badge { width: 40px; height: 40px; font-size: 1.3rem; }
+        [data-view="idle"] { padding: 0; background: linear-gradient(transparent 70%, #140f33ed); }
+        [data-view="idle"] .overlay-card { padding: 0 3% 4%; height: 100%; border: none; max-width: none; gap: 2%;
+            background: none; box-shadow: none; }
+        [data-view="idle"] .overlay-title { margin-top: 19%; font-size: 8.4cqw; line-height: 1.1; font-weight: 1000;
+            color: #fff3af; paint-order: stroke fill; -webkit-text-stroke: .95cqw #49153b;
+            text-shadow: 0 1cqw #e35345, 0 1.5cqw #3c1539; transform: rotate(-4deg); }
+        :lang(zh-Hant) [data-view="idle"] .overlay-title { font-size: 15cqw; letter-spacing: .045em; }
+        [data-view="idle"] .overlay-message { color: #fff4d5; background: #26153aeb; border: 1px solid #ffb86a; border-radius: 20px;
+            font-weight: 700; padding: 1% 4%; font-size: 3.6cqw; }
+        [data-view="idle"] .overlay-btn { margin-top: auto; padding: 2.6% 6%; font-size: 5.1cqw; }
+        [data-view="idle"] .overlay-hint { color: white; font-size: 3.6cqw; font-weight: 700; }
+        [data-view="idle"] .overlay-badge, [data-view="choice"] :is(.overlay-badge,.overlay-btn), #choices { display: none; }
+        [data-view="choice"] #choices { display: grid; gap: 7px; width: 100%; }
+        [data-view="choice"] .overlay-card { padding: 4%; gap: 8px; }
+        [data-view="choice"] .overlay-title { font-size: 6cqw; }
+        [data-view="choice"] .overlay-message { width: 100%; }
+        .held { display: block; margin: 6px 0 2px; padding: 6px 10px; text-align: left; font-size: .9em; line-height: 1.45;
+            color: #cdbfe3; border-left: 3px solid #ffca77; background: #ffca7714; border-radius: 0 8px 8px 0; }
+        .held strong { color: #ffdc9a; }
+        .held + br { display: none; }
+        .choice { display: block; text-align: left; padding: 8px 12px; font-size: clamp(12px,3.6cqw,16px);
+            line-height: 1.4; background: #372950; color: #f6eeff; border-color: #6d5788; }
+        .choice strong { display: block; font-size: 1.15em; color: #7ff4da; }
+        .choice.keep { text-align: center; padding: 11px 4px; }
+        .choice.picked { border-color: #ffd54a; background: #5a4326; box-shadow: 0 0 0 2px #ffd54a, 0 0 20px #ffca7799; animation: picked .35s ease-out; }
+        .choice.picked strong { color: #ffe27a; }
+        #choices:has(.picked) .choice:not(.picked) { opacity: .45; }
+        .overlay:has(.picked), .overlay:has(.picked) * { touch-action: none; }   /* a swipe now is meant for the run, not for scrolling */
+        @keyframes picked { 40% { transform: scale(1.03); } }
+        @media (prefers-reduced-motion: reduce) { .choice.picked { animation: none; } }
+        .choice:focus-visible { background: #4b3a70; border-color: #7ff4da; outline: 2px solid #7ff4da; outline-offset: 1px; }
+        @container (max-width: 320px) {
+            [data-view="choice"] { padding: 2%; }
+            [data-view="choice"] .overlay-card { gap: 5px; padding: 3%; }
+            [data-view="choice"] .overlay-message, [data-view="choice"] .overlay-hint { font-size: 12px; line-height: 1.3; }
+            [data-view="choice"] #choices { gap: 5px; }
+            .choice { padding: 6px 9px; line-height: 1.3; }
+            .choice.keep { padding: 9px 4px; }
+        }
+        @media (max-width: 480px) {
+            :lang(en) .game-title { display: none; }
+            :lang(en) #route { font-size: 12px; }
+            :lang(en) .control-actions .btn [data-icon] { display: none; }
+        }
+        @media (max-width: 370px) {
+            .game-shell { padding: 7px; }
+            .game-title { font-size: 12px; }
+            .control-actions .btn { padding-inline: 6px; }
+            .control-actions .btn [data-icon] { display: none; }
+            .hud-stat { padding-inline: 6px; }
+            .hud-stat .hud-value { font-size: .85rem; }
+        }
+        .night .game-shell nav, .night .game-footer, .night #camera-tools,
+        .night.short .hud { display: none !important; }
+        .night #night-name { color: #ffd584; font-size: 14px; white-space: nowrap; }
+        .night .game-topbar { margin-bottom: 8px; }
+        .night.short #route { font-variant-numeric: tabular-nums; }
+        @media (max-width: 380px) { .night .back-link span:first-child { display: none; } }
+    </style>
+    <link rel="stylesheet" href="../css/night-market.css?v=ux11">
+</head>
+<body>
+    <div class="game-shell">
+        <header class="game-topbar">
+            <a class="back-link" href="../index.html">
+                <span data-icon="arrow-left" aria-hidden="true"></span>
+                <span data-i18n="menu">Menu</span>
+            </a>
+            <div class="game-title">
+                <span class="game-icon" data-icon="fast-forward" aria-hidden="true"></span>
+                <span data-i18n="nmName">Night Market Dash</span>
+            </div>
+            <div class="lang-toggle" id="lang-toggle" role="radiogroup" data-i18n-aria-label="language">
+                <button type="button" data-lang="en" role="radio" aria-checked="true">EN</button>
+                <button type="button" data-lang="zh" role="radio" aria-checked="false">中</button>
+            </div>
+        </header>
+
+        <p id="home-tip" hidden></p>
+        <div class="hud">
+            <div class="hud-stat accent">
+                <span class="hud-label"><span data-icon="trophy" aria-hidden="true"></span><span data-i18n="score">Score</span></span>
+                <span class="hud-value" id="score">0</span>
+            </div>
+            <div class="hud-stat">
+                <span class="hud-label"><span data-icon="zap" aria-hidden="true"></span><span data-i18n="nmHeat">Multiplier</span></span>
+                <span class="hud-value" id="snacks">0</span>
+            </div>
+            <div class="hud-stat">
+                <span class="hud-label"><span data-icon="trophy" aria-hidden="true"></span><span data-i18n="best">Best</span></span>
+                <span class="hud-value" id="best">0</span>
+            </div>
+        </div>
+
+        <div class="control-row">
+            <span id="route"></span>
+            <div class="control-actions">
+                <button type="button" class="btn" id="screen-btn" aria-pressed="false" aria-label="全螢幕" title="全螢幕">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/>
+                        <path d="M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6"/>
+                    </svg>
+                    <span>全螢幕</span>
+                </button>
+                <button class="btn" id="pause-btn" type="button" disabled>
+                    <span data-icon="pause" aria-hidden="true"></span>
+                    <span data-role="pause-label" data-i18n="pause">Pause</span>
+                </button>
+                <button class="btn" id="restart-btn" type="button" disabled>
+                    <span data-icon="rotate-ccw" aria-hidden="true"></span>
+                    <span data-i18n="restart">Restart</span>
+                </button>
+                <button class="btn btn-icon toggle" id="sound-btn" type="button" aria-pressed="true" data-i18n-title="sound" title="Sound">
+                    <span data-role="sound-icon" aria-hidden="true"></span>
+                </button>
+            </div>
+        </div>
+
+        <div id="camera-tools" role="group" aria-label="即時畫面比較">
+            <select name="cam" aria-label="鏡頭焦距">
+                <option value="base">原版 900</option><option value="b" selected>B 版 990</option>
+                <option value="tele">望遠 1350</option><option value="far">望遠 1600</option>
+            </select>
+            <select name="bend" aria-label="路面彎曲">
+                <option value="flat">平路</option><option value="gentle">正面緩弧</option>
+                <option value="left" selected>微左彎</option><option value="right">微右彎</option>
+            </select>
+            <select name="read" aria-label="遠距障礙辨識">
+                <option value="on">遠距強化</option><option value="off">原始顯示</option>
+            </select>
+        </div>
+
+        <div class="stage-pad" id="stage-pad">
+        <div class="stage-wrap">
+            <div id="view3d" aria-hidden="true">
+                <canvas id="sky"></canvas>
+                <canvas id="street"></canvas>
+                <canvas id="actor"></canvas>
+            </div>
+            <div id="fault" hidden></div>
+            <canvas class="stage-canvas drag-stage" id="stage" width="600" height="900" data-view-3d
+                    role="img" aria-label="Night Market Dash play field"></canvas>
+            <span id="run-clock" role="timer" aria-label="跑動時間">0.0</span>
+            <div id="status"><span id="vouchers"></span><span id="build"></span></div>
+            <div class="overlay" id="overlay" hidden>
+                <div class="overlay-card">
+                    <span class="overlay-badge" id="overlay-badge" aria-hidden="true"></span>
+                    <h2 class="overlay-title" id="overlay-title"></h2>
+                    <p class="overlay-message" id="overlay-message"></p>
+                    <div id="choices"></div>
+                    <button class="btn btn-primary overlay-btn" id="overlay-btn" type="button"></button>
+                    <p class="overlay-hint" id="overlay-hint"></p>
+                </div>
+            </div>
+        </div>
+        </div>
+
+        <div id="frame-log" hidden>
+            <button type="button" class="btn">複製本局紀錄</button>
+            <span role="status">暫停或結束後可複製</span>
+            <textarea hidden readonly aria-label="本局效能紀錄"></textarea>
+        </div>
+        <nav id="playtest" aria-label="短巷、柱間與畫質試玩"></nav>
+        <nav id="traffic-options" aria-label="迎面來車試玩"></nav>
+        <nav id="encounters" aria-label="巷口與騎士試玩"></nav>
+        <nav id="level-options" aria-label="上下棚試玩"></nav>
+        <nav id="trail-options" aria-label="小吃引導試玩"></nav>
+        <nav id="cut-options" aria-label="斜切時機試玩"></nav>
+        <nav id="hurdle-options" aria-label="跳滑選路試玩"></nav>
+        <nav id="pillar-options" aria-label="柱間選路試玩"></nav>
+        <nav id="exit-options" aria-label="長排出口試玩"></nav>
+        <nav id="roof-options" aria-label="上層路線試玩"></nav>
+        <nav id="trial" aria-label="區塊節奏試跑"></nav>
+        <nav id="variants" aria-label="試玩版本"></nav>
+        <nav id="toggles" aria-label="試玩開關"></nav>
+
+        <section class="game-footer">
+            <h4 data-i18n="howToPlay">How to play</h4>
+            <ul>
+                <li data-i18n="nmHelp1Html">Run through the night market for as long as you can. <strong>Swipe left / right</strong> to change lanes, <strong>up</strong> to jump, <strong>down</strong> to slide.</li>
+                <li data-i18n="nmHelp2Html">Jump over <strong>parked scooters</strong>, slide under <strong>hanging signs</strong>, and go around <strong>stalls</strong> and <strong>queues</strong>.</li>
+                <li data-i18n="nmHelp3Html">Score is metres run plus 10 per <strong>snack</strong>. Keyboard: arrow keys or WASD · <kbd>P</kbd> pause · <kbd>M</kbd> mute.</li>
+                <li data-i18n="nmHelp4Html"></li>
+            </ul>
+        </section>
+    </div>
+
+    <script src="../js/shell-core.js"></script>
+    <script src="../js/arcade.js"></script>
+    <script src="../js/firebase-config.js"></script>
+    <script type="module" src="../js/net/net.js"></script>
+    <script src="../js/cloud-sync.js"></script>
+    <script src="../js/games/night-market/art.js?v=i1-9"></script>
+    <!-- I1: G1 street kit (same order as night-market-long.html), then the game. -->
+    <script src="../js/games/night-market/street/whitebox.js?v=i1-9"></script>
+    <script src="../js/games/night-market/street/shop-modules.js?v=i1-9"></script>
+    <script src="../js/games/night-market/street/night-materials.js?v=i1-9"></script>
+    <script src="../js/games/night-market/street/night-look.js?v=arch9"></script>
+    <script src="../js/games/night-market/street/night-geometry.js?v=arch3"></script>
+    <script src="../js/games/night-market/street/night-keepers.js?v=vendors-5"></script>
+<script src="../js/games/night-market/street/night-shops.js?v=arch3"></script>
+    <script src="../js/games/night-market/street/night-block.js?v=i1-9"></script>
+    <script src="../js/games/night-market/assets/models/vendors/model.js?v=vendors-5"></script>
+<script src="../js/games/night-market/assets/models/shiba.js?v=i1-9"></script>
+    <script src="../js/games/night-market/assets/models/scooter.js?v=i1-9"></script>
+    <script src="../js/games/night-market/street/night-catalog.js?v=arch3"></script>
+    <script src="../js/games/night-market/street/night-scooter.js?v=arch3"></script>
+    <script src="../js/games/night-market/street/night-road.js?v=i1-9"></script>
+    <script src="../js/games/night-market/street/road-models.js?v=i59-art1"></script>
+    <script src="../js/games/night-market/street/night-rings.js?v=rest1-5"></script>
+    <script src="../js/games/night-market/street/night-cutlet.js?v=vendors-5"></script>
+    <script src="../js/games/night-market/street/long-street.js?v=rest2-9"></script>
+    <script src="../js/games/night-market/street/long-models.js?v=arch3"></script>
+    <script src="../js/games/night-market/render/long-renderer.js?v=arch7"></script>
+    <script src="../js/games/night-market/render/camera.js?v=sprites1"></script>
+    <script src="../js/games/night-market/course/market-roofs.js?v=stairs1"></script>
+    <script src="../js/games/night-market/assets/models/rider-bear.js?v=i59a-1"></script>
+    <script src="../js/games/night-market/render/orange-runner.js?v=belly1"></script>
+    <script src="../js/games/night-market/render/boss-runner.js?v=23"></script>
+    <script src="../js/games/night-market/render/aura.js?v=5"></script>
+    <script src="../js/games/night-market/render/billboards.js?v=boss1"></script>
+    <script src="../js/games/night-market/hud.js?v=arch12"></script>
+    <script src="../js/games/night-market/render/one-layer.js?v=arch12"></script>
+    <script src="../js/games/night-market/render/stall-roofs.js?v=fest4"></script>
+    <script src="../js/games/night-market/render/game-view.js?v=ios1"></script>
+    <script src="../js/games/night-market/course/stall-exits.js?v=i53-2"></script>
+    <script src="../js/games/night-market/course/pillar-runs.js?v=i59-live1"></script>
+    <script src="../js/games/night-market/course/hurdle-rows.js?v=arch1"></script>
+    <script src="../js/games/night-market/course/snack-guides.js?v=arch1"></script>
+    <script src="../js/games/night-market/course/roof-returns.js?v=arch1"></script>
+    <script src="../js/games/night-market/course/oncoming-greed.js?v=arch1"></script>
+    <script src="../js/games/night-market/course/oncoming-exit.js?v=arch12"></script>
+    <script src="../js/games/night-market/course/alley-slot.js?v=arch1"></script>
+    <script src="../js/games/night-market/course/road-style.js?v=arch10"></script>
+    <script src="../js/games/night-market/course/patterns.js?v=arch10"></script>
+    <script src="../js/games/night-market/course/options.js?v=arch10"></script>
+    <script src="../js/games/night-market/course/traffic.js?v=arch1"></script>
+    <script src="../js/games/night-market/course/night-scenes.js?v=arch6"></script>
+    <script src="../js/games/night-market/course/night-drills.js?v=arch6"></script>
+    <script src="../js/games/night-market/course/night-lab.js?v=arch10"></script>
+    <script src="../js/games/night-market/course/course-chunks.js?v=arch10"></script>
+    <script src="../js/games/night-market/ui/device.js?v=ios1"></script>
+    <script src="../js/games/night-market/ui/screen.js?v=launch1"></script>
+    <script src="../js/games/night-market/ui/study.js?v=arch8"></script>
+    <script src="../js/games/night-market/ui/frame-log.js?v=live4"></script>
+    <script src="../js/games/night-market/ui/trials.js?v=arch1"></script>
+    <script src="../js/games/night-market/ui/cpu-boost.js?v=ios1"></script>
+    <script data-art-review src="../js/games/night-market/render/night-view.js?v=arch7"></script>
+    <script src="../js/games/night-market/game.js?v=ios1"></script>
+</body>
+</html>

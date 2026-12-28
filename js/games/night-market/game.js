@@ -7,7 +7,7 @@
  * Rendering is Canvas 2D in a fixed 600×900 portrait space with a simple
  * pseudo-3D projection (things far away are smaller and nearer the horizon).
  * The world is measured in metres: x across the road (lanes at -1.3, 0, 1.3),
- * y up, z along the road. All artwork is drawn in code; there are no asset files.
+ * y up, z along the road. Canvas drawing uses art.js and two WebP stall sheets.
  *
  * Built on window.ArcadeCommon (shell / loop / i18n / scores / rng / audio).
  */
@@ -17,6 +17,12 @@
     const AC = window.ArcadeCommon;
     const GAME_ID = 'night-market';
     const t = AC.i18n.t;
+    const canvas = document.getElementById('stage');
+    // games/night-market.html marks the stage with data-view-3d. There a
+    // WebGL view (window.NightMarketView) draws the world from G, and this canvas
+    // keeps only the popups, meters, speed lines and flash on a transparent layer.
+    const view3d = canvas.hasAttribute('data-view-3d');
+
 
     // =================================================================
     // i18n
@@ -25,6 +31,7 @@
     Object.assign(AC.i18n.STRINGS.en, {
         nmName: 'Night Market Dash',
         nmReady: 'Night Market Dash',
+        nmShout: 'Stop right there!',
         nmOverMsgHtml: (score, m, s, l, h) => `Score <strong>${score}</strong> · ${m} m · ${s} snacks · ${l} late dodges · best multiplier ×${h}`,
         nmOverHintHtml: 'Press <kbd>Space</kbd> or the button to run again.',
         nmAgain: 'Run again',
@@ -36,8 +43,11 @@
         nmWhyCart: 'Ran into a stall',
         nmWhyQueue: 'Ran into the queue',
         nmWhyTruck: 'Ran into a food truck',
+        nmWhyRider: 'Ran into someone coming the other way', nmWhyScooter: 'Ran into a parked scooter',
+        nmWhySign: 'Ran into a low sign', nmWhyBar: 'Ran into the traffic cones',
         nmChaseBar: 'Don\'t trip again!',
         nmDashBar: 'Bubble-tea dash',
+        nmDashExit: 'Dash protection',
         nmChased: 'The owner is after you!',
         nmCaught: 'Caught!',
         nmDash: 'Bubble-tea dash!',
@@ -53,17 +63,17 @@
         nmEffect: key => ({ air:'Swipe up again in midair.', scoop:'Slide to pull in nearby ground snacks.', guard:'Dodge late for a one-hit shield.', rush:'Grab 5 gold snacks between dashes for a 2s dash.' })[key],
         nmWeave: 'Gold switches sides. Take the middle to skip the combo.',
         nmSoon: exit => exit ? 'Exit ahead' : 'Skill stop ahead',
-        nmNext: 'Next', nmPick: 'Pick a skill', nmKeep: 'Keep both skills',
+        nmNext: 'Next', nmPick: held => held ? 'Pick one more. You keep both.' : 'Pick a skill', nmHeld: 'You have', nmKeep: 'Keep both skills',
         nmSwap: key => 'A new skill replaces ' + t('nmSkill', key),
         nmExit: n => 'Go home · +' + n + ' pts',
         nmContinue: n => 'Stay for ' + n + ' pts per gold snack. Crash and lose half your vouchers.',
         nmVoucher: n => 'Vouchers ' + n, nmBonus: n => 'Goal! +' + n + ' vouchers',
         nmBank: (n, total) => 'Vouchers +' + n + ' pts (' + total + ' held)',
         nmEscaped: 'Made it home!', nmBlocked: 'Saved by the charm!',
-        nmHelp4Html: 'Each district lasts about 45s. Meet goals and collect gold snacks for <strong>vouchers</strong>. Choose a skill between districts and carry up to two. After every third district, <strong>go home</strong> for full voucher points or continue for higher rewards. Crashing banks half.',
+        nmHelp4Html: view3d ? 'Meet district goals and collect gold snacks for <strong>vouchers</strong>. Choose a skill between districts and carry up to two. All vouchers count toward your final score.' : 'Each district lasts about 45s. Meet goals and collect gold snacks for <strong>vouchers</strong>. Choose a skill between districts and carry up to two. After every third district, <strong>go home</strong> for full voucher points or continue for higher rewards. Crashing banks half.',
     });
     Object.assign(AC.i18n.STRINGS.zh, {
-        nmName: '夜市快跑',
+        nmName: '夜市逃亡',
         nmOverMsgHtml: (score, m, s, l, h) => `得分 <strong>${score}</strong> · ${m} 公尺 · 小吃 ${s} · 極限閃避 ${l} 次 · 最高倍率 ×${h}`,
         nmOverHintHtml: '按 <kbd>空白鍵</kbd> 或按鈕再跑一次。',
         nmAgain: '再跑一次',
@@ -75,32 +85,36 @@
         nmWhyCart: '正面撞上攤車',
         nmWhyQueue: '撞進排隊人潮',
         nmWhyTruck: '撞上餐車',
+        nmWhyRider: '撞上迎面來客', nmWhyScooter: '撞上停放的機車',
+        nmWhySign: '撞上低垂招牌', nmWhyBar: '撞上三角錐',
         nmChaseBar: '別再絆倒！',
         nmDashBar: '珍奶衝刺',
+        nmDashExit: '衝刺保護',
         nmChased: '老闆追來了！',
         nmCaught: '被抓到了！',
         nmDash: '珍奶衝刺！',
-        nmHelp1Html: '在夜市裡盡量跑遠。<strong>左右滑</strong>換線、<strong>上滑</strong>跳、<strong>下滑</strong>滑鏟。',
+        nmHelp1Html: '在夜市裡盡量跑遠。<strong>左右滑</strong>換線、<strong>上滑</strong>跳、<strong>下滑</strong>滑行。',
         nmHelp2Html: '<strong>跳過</strong>機車、<strong>滑過</strong>低垂的招牌、<strong>繞過</strong>攤車和排隊人潮，還能從斜板跑上<strong>餐車車頂</strong>。撞到東西<strong>老闆會追你</strong>，他放棄前再撞一次就被抓。吃到<strong>珍奶</strong>可以衝刺。',
         nmHelp3Html: '公尺數和小吃（金色的 30 分）都會乘上<strong>倍率</strong>。<strong>極限閃避</strong>（最後一瞬間才閃）和連續吃小吃會提高倍率，絆倒就回到 ×1。正面撞上攤車或人潮直接結束。錯過車頂跳躍會絆倒。電腦：方向鍵或 WASD · <kbd>P</kbd> 暫停 · <kbd>M</kbd> 靜音。',
-        nmReady: '夜市快跑',
+        nmReady: '夜市逃亡',
+        nmShout: '站住！',
         nmIntro: '橘貓出動，帶著宵夜逃出夜市！',
-        nmStartHintHtml: '左右換線　↑ 跳躍　↓ 滑鏟',
+        nmStartHintHtml: '左右換線　↑ 跳躍　↓ 滑行',
         nmZone: i => ['小吃街', '餐車大道', '燈會街'][i],
         nmTask: i => ['極限閃避', '車頂小吃', '跳滑過關'][i],
-        nmRoute: i => ['貼近障礙再閃，賺更多倍率。', '沿斜坡上車，跳過車縫收集金色小吃。', '跟著金色路線交替跳躍與滑鏟，或換線走避。'][i],
-        nmSkill: key => ({ air:'飛簷走壁', scoop:'滑鏟磁鐵', guard:'護身符', rush:'金色衝刺' })[key],
-        nmEffect: key => ({ air:'空中再上滑一次，二段跳。', scoop:'滑鏟時吸取鄰線的地面小吃。', guard:'極限閃避可抵銷下次撞擊，最多存一次。', rush:'非衝刺時吃滿 5 份金色小吃，衝刺 2 秒。' })[key],
+        nmRoute: i => ['貼近障礙再閃，賺更多倍率。', '沿斜坡上車，跳過車縫收集金色小吃。', '跟著金色路線交替跳躍與滑行，或換線走避。'][i],
+        nmSkill: key => ({ air:'飛簷走壁', scoop:'滑行磁鐵', guard:'護身符', rush:'金色衝刺' })[key],
+        nmEffect: key => ({ air:'空中再上滑一次，二段跳。', scoop:'滑行時吸取鄰線的地面小吃。', guard:'極限閃避可抵銷下次撞擊，最多存一次。', rush:'非衝刺時吃滿 5 份金色小吃，衝刺 2 秒。' })[key],
         nmWeave: '金色路線會換邊，中線可避開連續跳滑。',
         nmSoon: exit => exit ? '即將抵達撤離點' : '準備選能力',
-        nmNext: '下一站', nmPick: '選一個能力', nmKeep: '保留目前能力',
+        nmNext: '下一站', nmPick: held => held ? '再選一個，兩個能力都能用' : '選一個能力', nmHeld: '已有能力', nmKeep: '保留目前能力',
         nmSwap: key => '選新能力將替換「' + t('nmSkill', key) + '」',
         nmExit: n => '安全撤離，兌換 ' + n + ' 分',
         nmContinue: n => '繼續跑，每份金色小吃可賺 ' + n + ' 點夜市券。失敗只留一半。',
         nmVoucher: n => '夜市券 ' + n, nmBonus: n => '達標！夜市券 +' + n,
         nmBank: (n, total) => '夜市券兌換 +' + n + ' 分（持有 ' + total + '）',
         nmEscaped: '帶著宵夜回家了！', nmBlocked: '護身符擋下了！',
-        nmHelp4Html: '每區約 45 秒，達標和吃金色小吃都能賺<strong>夜市券</strong>。區間休息時選能力，最多同時持有兩個。每過三區可<strong>安全撤離</strong>兌換全部券分，或留下挑戰更高收益。失敗時只兌換一半。',
+        nmHelp4Html: view3d ? '完成區域任務和吃金色小吃能賺<strong>夜市券</strong>，結算時全數計分。每區結束可選能力，最多同時持有兩個。' : '每區約 45 秒，達標和吃金色小吃都能賺<strong>夜市券</strong>。區間休息時選能力，最多同時持有兩個。每過三區可<strong>安全撤離</strong>兌換全部券分，或留下挑戰更高收益。失敗時只兌換一半。',
     });
 
     // =================================================================
@@ -127,8 +141,9 @@
     }
 
     function finish(escaped) {
-        const bonus = escaped ? G.vouchers : Math.floor(G.vouchers / 2);
+        const bonus = (view3d || escaped) ? G.vouchers : Math.floor(G.vouchers / 2);
         G.points += bonus;
+        window.NightTape?.finish(escaped);
         updateHud(true);
         shell.gameOver({ score: score(), win: escaped, meta: {
             m: Math.floor(G.dist), snacks: G.snacksEaten, lates: G.lateDodges,
@@ -143,15 +158,16 @@
         G.progress = 0;
         G.choices = G.rng.shuffle(skills.filter(key => !has(key))).slice(0, 2);
         if (G.build.length === 2) G.choices.push('keep');
-        if (district() === 0) G.choices.push('exit');
-        swipe = null;
+        if (!view3d && district() === 0) G.choices.push('exit');
+        swipes.clear();
         G.buffered = null;
         updateHud(true);
         shell.keyboard.setEnabled(false);
         shell.pause();
     }
     function choose(key) {
-        if (!G.choices || !G.choices.includes(key) || shell.state !== 'paused') return;
+        if (!G.choices || !G.choices.includes(key) || shell.state !== 'paused' || !drawable()) return;
+        window.NightTape?.pick(key, G.choices);
         G.choices = null;
         shell.keyboard.setEnabled(true);
         if (key === 'exit') { finish(true); return; }
@@ -164,6 +180,25 @@
         updateHud(true);
         shell.resume();
         render();
+    }
+    // A tap or a key lights its card up for a moment before the run goes on, so it is clear which
+    // one was taken. A script's own click() goes on at once.
+    // The next swipe often comes while the card is still lit. It is kept, and done as the run goes on.
+    let picked = false, early = [];
+    function pick(btn, key) {
+        if (picked) return;
+        if (!view3d) { choose(key); return; }
+        picked = true;
+        early = [];
+        AC.audio.unlock();   // iOS may refuse once the tap itself is over
+        btn.classList.add('picked');
+        setTimeout(() => {
+            picked = false;
+            btn.classList.remove('picked');
+            if (document.hidden) return;
+            choose(key);
+            early.splice(0).forEach(act);
+        }, 350);
     }
     function showChoices() {
         const box = document.getElementById('choices');
@@ -179,7 +214,7 @@
                 name.textContent = t('nmSkill', key);
                 btn.append(name, document.createTextNode(t('nmEffect', key)));
             }
-            btn.addEventListener('click', () => choose(key));
+            btn.addEventListener('click', e => { if (e.isTrusted || e.clientX) pick(btn, key); else if (!picked) choose(key); });
             box.append(btn);
         }
     }
@@ -195,12 +230,15 @@
         drawFar: 120,          // metres ahead that are drawn / populated
         fogStart: 0.72,        // fraction of drawFar where things start fading in
         laneX: 1.3,            // metres between lane centres
-        roadHalf: 2.25,        // road edge (stalls start here)
+        shopFront: 3.14,       // recessed behind the pavement on each side
+        streetAhead: 120,      // scenery generation and fade distance
 
         // Quadratic ease-out to a fixed cruising speed (metres/sec).
         speedStart: 15,
         speedMax: 29,
-        speedCapSec: 90,       // top speed is reached here and never exceeded
+        speedCapSec: 90,       // top speed is reached here
+        speedTop: 0,           // the 3D course climbs on to this over speedTopSec (0: never)
+        speedTopSec: 120,
         // After the cap, difficulty comes in waves instead of more speed:
         waveSec: 36,           // one wave = a dense climax followed by a calm stretch
         calmSec: 12,
@@ -209,6 +247,7 @@
         laneChangeSec: 0.13,   // time to move one lane
         jumpPeak: 1.5,
         jumpUpSec: 0.31,       // time to the top of a jump (a jump lasts twice this on flat ground)
+        camFollow: 0.52,       // how much of a jump the camera rises with; the rest is seen as height
         fastFallV: 14,         // swipe down in the air: drop at this speed, then slide
         slideSec: 0.66,
         standH: 1.7,
@@ -246,7 +285,7 @@
         // Bubble-tea dash
         dashSec: 4,
         dashMul: 1.5,
-        dashGraceSec: 1.2,     // invulnerable + a clear road for this long after a dash
+        dashGraceSec: 1.2,     // invulnerable on contact for this long after a dash
         dashEvery: [30, 50],   // seconds between dash pickups
         magnetLanes: 1.6,
 
@@ -258,11 +297,43 @@
         heatMax: 5,
         lateWindow: 0.25,      // a dodge started this close (seconds) to impact counts as a late dodge
         lateHeat: 0.5,         // heat per late dodge
+        headOn: false,         // fun=patterns: straight into anything ends the run, its edge is a stumble
+        lateDareOnly: false,   // I1 experiment: only obstacles marked dare (gold bait) count
         comboHeat: 0.25,       // heat per 5 snacks in a row
         heatHoldSec: 5,        // heat starts cooling after this long without a gain…
         heatCool: 0.15,        // …at this many per second
         crashSec: 0.7,         // caught animation before the game-over panel
     };
+    // I1 experiments (games/night-market.html?pace=…&course=…) may tune CONFIG
+    // and supply a chunk-based course. Neither exists on the 2D page.
+    if (window.NightMarketTuning) window.NightMarketTuning(CONFIG);
+    const course = window.NightMarketCourse || null, options = course?.options ?? {};
+    if (options.market) {
+        for (const [lang, zh] of [['zh', true], ['en', false]]) {
+            const labels = AC.i18n.STRINGS[lang];
+            const { nmZone, nmTask, nmRoute } = labels;
+            labels.nmZone = i => i !== 1 ? nmZone(i) : zh ? '棚架街' : 'Canopy Street';
+            labels.nmTask = i => i !== 1 ? nmTask(i) : zh ? '棚頂小吃' : 'Canopy gold';
+            labels.nmRoute = i => i !== 1 ? nmRoute(i) : zh ? '沿斜板或貨箱上棚，左右換棚，遇到黃線就跳。' : 'Run up the ramp or crates. Switch roofs sideways and jump yellow edges.';
+            labels.nmIntro = zh ? '中線自動上棚，右線走地面。' : 'Go up in the middle or stay on the right.';
+            labels.nmStartHintHtml = zh ? '綠箭頭左右換棚　黃線起跳' : 'Green arrows · switch lanes　Yellow edge · jump';
+            labels.nmHelp2Html = zh ? '從貨車斜板或貨箱自動上棚。並排時左右換棚，黃線處跳過缺口。也能換到空道回地面。跳過機車、滑過低招牌、繞過攤車和人潮。連續絆倒會被抓，珍奶可衝刺。' :
+                'Run up ramps or crates. Move sideways between parallel roofs, jump yellow edges or drop into an open lane. Jump scooters, slide under signs and avoid stalls and queues. Two quick stumbles end the run. Bubble tea gives a dash.';
+            if(options.cast){
+                labels.nmHelp2Html=zh?'沿斜板或貨箱自動上棚，左右換棚，黃線起跳。跳過停放的機車，滑過低牌。迎面騎士、行人和推車可換道閃，取得二段跳後也能跳過。連續絆倒會被抓，珍奶可衝刺。':
+                    'Run up ramps or crates, switch roofs and jump yellow edges. Jump parked scooters and slide under signs. Dodge riders, pedestrians and moving carts or use Double Jump to clear them. Two quick stumbles end the run. Bubble tea gives a dash.';
+            }
+            labels.nmHelp3Html = zh
+                ? labels.nmHelp3Html.replace('錯過車頂跳躍會絆倒。', '側撞斜坡會絆倒，正面撞上長攤車會結束這局。')
+                : labels.nmHelp3Html.replace('Missing a roof jump trips you.', 'Clipping a ramp trips you. Hitting a food truck head-on ends the run.');
+            if (options.rare) {
+                const route = labels.nmRoute;
+                labels.nmTask = i => i === 1 ? (zh ? '棚頂小吃' : 'Canopy snacks') : nmTask(i);
+                labels.nmRoute = i => i !== 2 ? route(i) : zh ? '跟著小吃跳或滑，金色那份有額外獎勵。' : 'Follow the snacks over scooters or under signs. Gold gives a bonus.';
+                labels.nmWeave = zh ? '跟著小吃換邊，走中線可避開連續跳滑。' : 'Switch sides with the snacks or stay in the middle to skip the combo.';
+            }
+        }
+    }
     const GRAVITY = 2 * CONFIG.jumpPeak / (CONFIG.jumpUpSec * CONFIG.jumpUpSec);
     const JUMP_V = GRAVITY * CONFIG.jumpUpSec;
 
@@ -274,9 +345,25 @@
         scooter: { w: 0.8,  len: 1.5, h: 0.85, need: 'jump' },
         rider:   { w: 0.8,  len: 1.5, h: 0.9, need: 'jump' },     // oncoming, moves toward you
         sign:    { w: 1.25, len: 0.3, bottom: 1.05, need: 'slide' },
+        bar:     { w: 1.25, len: 0.3, bottom: 0.78, h: 1.0, need: 'either' },   // fun=patterns: over it or under it
         shifter: { w: 1.15, len: 1.6, need: 'around' },            // cart that slides into its lane
         roof:    { w: 1.15, len: 12, need: 'roof' },               // food truck; the first of a convoy has a ramp
     };
+    // Legacy rider without fitted dimensions.
+    const bear = { w: 1.14, len: KINDS.rider.len, need: 'around' };
+    // 保留生成長度與交會點。碰撞略過耳尖、車輪兩端及擺動的提袋。
+    const body = (w,h,trim) => ({w,h,trim,need:'around'});
+    const visitors = {
+        bear:body(.98,1.94,.12), boar:body(1,1.92,.12),
+        cases:body(1,1.94,.15), greens:body(1,1.91,.15),
+        solo:body(.72,1.86,.10), duo:body(1.06,1.86,.12),
+        pair:body(.90,1.90,.10), trio:body(.94,1.97,.10)
+    };
+    function obstacleShape(o) {
+        const original=o.approach || (o.bear ? bear : KINDS[o.kind]);
+        if (!fitted || o.kind!=='rider') return original;
+        return visitors[o.actor || (o.bear?'bear':'')] || original;
+    }
     const isBlock = k => k === 'cart' || k === 'queue' || k === 'shifter';
 
     const SNACKS = ['cutlet', 'tea', 'skewer', 'sausage'];
@@ -290,8 +377,23 @@
 
     let shell = null;
     let seedCounter = (Date.now() % 100000) | 0;
-    const canvas = document.getElementById('stage');
-    const ctx = canvas.getContext('2d', { alpha: false });
+    // Optional repeatable obstacle course for I1 camera comparisons. The street
+    // uses its own independent seed; ordinary restarts still get new routes.
+    const viewParams = view3d ? new URLSearchParams(globalThis.NightPlayer?.search??location.search) : null;
+    const fitted = view3d && viewParams.get('collision') !== 'legacy';
+    if (fitted) Object.assign(CONFIG, {bodyHalfW:.24, bodyHalfLen:.20, standH:1.08, slideH:.67});
+    if (course?.lab?.live && viewParams?.get('home') === '1') {
+        AC.i18n.STRINGS.zh.nmReady = '夜市逃亡';
+        AC.i18n.STRINGS.zh.nmIntro = '跟著小吃穿越夜市，閃開迎面來客。';
+        AC.i18n.STRINGS.zh.nmStartHintHtml = '左右滑換道　上滑跳躍　下滑滑行';
+        AC.i18n.STRINGS.en.nmIntro = 'Follow the snacks and dodge oncoming traffic.';
+        AC.i18n.STRINGS.en.nmStartHintHtml = 'Swipe sideways to change lanes, up to jump and down to slide.';
+        Object.assign(AC.i18n.STRINGS.zh, course.style.words?.zh);
+        Object.assign(AC.i18n.STRINGS.en, course.style.words?.en);
+    }
+    const route = viewParams?.get('route');
+    const routeSeed = /^\d{1,9}$/.test(route) ? Number(route) : null;
+    const ctx = canvas.getContext('2d', { alpha: view3d });
     const dom = {
         score: document.getElementById('score'),
         snacks: document.getElementById('snacks'),
@@ -307,12 +409,25 @@
         return fontCache;
     }
 
+    // The street keeps its original scale. Only screen effects cover the
+    // extra height. Read layout on resize, never in the animation loop.
+    const hud = window.createMarketHud({ G, CONFIG, ctx, W, H, t, font, lastDistrict: () => !view3d && district() === 2 });
+    let overlayH = H;
     function fitCanvas() {
-        // Match the display size but cap fill rate at 600 × 900, even on 3x phones.
-        const pixels = canvas.clientWidth * (window.devicePixelRatio || 1);
+        const width = canvas.clientWidth || W;
+        const pixels = width * (window.devicePixelRatio || 1);
         const dpr = Math.min(1, Math.ceil(10 * pixels / W) / 10) || 1;
+        if (view3d) {
+            overlayH = Math.round(W * canvas.clientHeight / width) || H;
+            const fit = viewParams.get('fit') || 'up';
+            const sceneTop = Math.max(0, overlayH - H) * (fit === 'up' ? 1 : fit === 'mid' ? .5 : 0);
+            const top = canvas.getBoundingClientRect().top;
+            const bottom = Math.max(...Array.from(document.querySelectorAll('.hud, .control-row, #run-clock, #practice-tag'),
+                el => el.getBoundingClientRect().bottom));
+            hud.place({ height: overlayH, top: sceneTop, bar: Math.max(22, (bottom - top + 8) * W / width) });
+        }
         canvas.width = W * dpr;
-        canvas.height = H * dpr;
+        canvas.height = Math.round(overlayH * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
@@ -322,11 +437,6 @@
 
     const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
     const lerp = (a, b, t) => a + (b - a) * t;
-    function hash(i, salt) {   // deterministic 0..1 per scenery index
-        let h = (i * 374761393 + salt * 668265263) | 0;
-        h = Math.imul(h ^ (h >>> 13), 1274126177);
-        return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-    }
     // Small seeded random helper: int(min, max) is inclusive.
     function makeRand(seed) {
         const r = AC.rng.make(seed);
@@ -338,11 +448,16 @@
         };
     }
     function speedAt(t) {
-        const f = clamp(t / CONFIG.speedCapSec, 0, 1);
-        return CONFIG.speedStart + (CONFIG.speedMax - CONFIG.speedStart) * (1 - (1 - f) * (1 - f));
+        const f = options.peakStart ? 1 : clamp(t / CONFIG.speedCapSec, 0, 1);
+        const v = CONFIG.speedStart + (CONFIG.speedMax - CONFIG.speedStart) * (CONFIG.speedLinear ? f : 1 - (1 - f) * (1 - f));
+        if (!CONFIG.speedTop) return v;
+        // One more, slower climb once the whole course has opened up.
+        const late = clamp((options.peakStart ? t : t - CONFIG.speedCapSec) / CONFIG.speedTopSec, 0, 1);
+        return v + (CONFIG.speedTop - CONFIG.speedMax) * late * late * (3 - 2 * late);
     }
     // Course intensity at time t: d (0..1) drives pattern choice and spacing; calm = breather.
     function phaseAt(t) {
+        if (options.peakStart) t += CONFIG.speedCapSec;
         if (t < CONFIG.speedCapSec) return { d: 0.85 * t / CONFIG.speedCapSec, calm: false };
         const since = t - CONFIG.speedCapSec;
         const n = Math.floor(since / CONFIG.waveSec), w = since % CONFIG.waveSec;
@@ -351,22 +466,6 @@
     }
 
     function score() { return Math.floor(G.points); }
-
-    function camX() { return G.px * CONFIG.laneX * 0.45; }
-
-    // Project a world point (x, y, z relative to the runner) to the screen.
-    function project(x, y, z) {
-        // Keep distant hazards legible as speed rises. Objects already behind
-        // the runner still leave the frame at normal speed.
-        const dz = (z > 0 ? z * depth : z) + CONFIG.camBack;
-        if (dz <= 0.3) return null;
-        const s = CONFIG.focal / dz;
-        return { x: W / 2 + (x - camX()) * s, y: CONFIG.horizonY + (CONFIG.camHeight + G.camLift - y) * s, s };
-    }
-    function fogAlpha(z) {
-        const f = CONFIG.drawFar;
-        return clamp(1 - (z - f * CONFIG.fogStart) / (f * (1 - CONFIG.fogStart)), 0, 1);
-    }
 
     // Where an obstacle is across the road right now (moving carts slide between lanes).
     function lanePos(o) {
@@ -377,16 +476,74 @@
         return lerp(o.lane, o.from, e);
     }
 
+    const checkRampSides=view3d && viewParams.get('ramp')!=='legacy';
+    function rampHeight(o,climbed){
+        return o.market ? options.market.surface(o.entry, climbed) : CONFIG.roofH * climbed / CONFIG.rampLen;
+    }
+    // Sample the edge at the instant the feet cross lanes. Once above the
+    // surface, let gravity land the cat even as the ramp rises underneath.
+    function enterRamp(beforeX,dt){
+        const travel=G.speed*dt;
+        for(const o of G.obstacles){
+            if(!o.ramp || o.kind!=='roof')continue;
+            const climbed=G.dist-o.z+CONFIG.rampLen;
+            if(climbed<0 || climbed>=CONFIG.rampLen)continue;
+            const dx=Math.abs(G.px-o.lane);
+            if(dx>.5){o.boarded=false;continue;}
+            if(o.boarded)continue;
+            const before=Math.abs(beforeX-o.lane);
+            const fraction=before>.5 ? (before-.5)/(before-dx) : 0;
+            const atEdge=climbed-travel*(1-fraction);
+            const t=dt*fraction;
+            const feet=G.y+G.vy*t-GRAVITY*t*t*.5;
+            if(atEdge<=0 || rampHeight(o,atEdge)<=Math.max(0,feet)+.02){
+                o.boarded=true;
+                continue;
+            }
+            bounceOffRoof(o,beforeX);
+        }
+    }
+    function bounceOffRoof(o,x){
+        const dir=Math.sign(x-o.lane);
+        G.lane=G.fromLane=o.lane+dir;
+        // Clear the body as well as the centre, including at the deck seam.
+        const edge=(KINDS.roof.w/2+CONFIG.bodyHalfW)/CONFIG.laneX;
+        G.px=o.lane+dir*(edge+.001);
+        if(G.dash>0 || G.graceT>0)return;
+        if(G.shield)blockHit();
+        else stumble(null);
+    }
+    // One jump from the street reaches no roof and clears no visitor, however high it is set.
+    // Only the course with canopies keeps launchY; elsewhere a ramp must still lead on to the roof.
+    const overStreetJump = h => options.market && G.launchY < 0.08 ? Math.max(h, CONFIG.jumpPeak + 0.01) : h;
+    const roofLip = () => overStreetJump(CONFIG.roofH - 0.3);
     // Height of the ground under the runner: food-truck ramps and roofs lift it.
     function groundAt(px) {
         let g = 0;
         for (const o of G.obstacles) {
             if (o.kind !== 'roof' || Math.abs(px - o.lane) > 0.5) continue;
             const rel = o.z - G.dist;
-            if (rel <= 0 && rel + o.len >= 0 && G.y >= CONFIG.roofH - 0.3) g = Math.max(g, CONFIG.roofH);
-            else if (o.ramp && rel > 0 && rel <= CONFIG.rampLen) g = Math.max(g, CONFIG.roofH * (1 - rel / CONFIG.rampLen));
+            if (rel <= 0 && rel + o.len >= 0 && G.y >= roofLip()) g = Math.max(g, CONFIG.roofH);
+            else if (o.ramp && (!checkRampSides || o.boarded) && rel > 0 && rel <= CONFIG.rampLen) {
+                const climbed = CONFIG.rampLen - rel;
+                g = Math.max(g, rampHeight(o,climbed));
+            }
         }
         return g;
+    }
+
+    // The crates raise the feet a whole step at a time, over ten times a second: drawn as it is,
+    // the cat shakes. How far the line along their edges runs above the feet; for drawing only.
+    // null: not on a staircase.
+    function stairs(px, ground) {
+        if (!options.market) return null;
+        for (const o of G.obstacles) {
+            if (!o.ramp || !o.market || o.entry === 'truck' || o.kind !== 'roof' || Math.abs(px - o.lane) > 0.5) continue;
+            const climbed = G.dist - o.z + CONFIG.rampLen;
+            if (climbed <= 0 || climbed >= CONFIG.rampLen || checkRampSides && !o.boarded) continue;
+            return Math.max(0, options.market.edgeLine(o.entry, climbed) - ground);
+        }
+        return null;
     }
 
     // =================================================================
@@ -394,15 +551,19 @@
     // =================================================================
 
     function addObstacle(kind, lane, z, extra) {
-        const o = Object.assign({ kind, lane, z, len: KINDS[kind].len, variant: G.rng.int(0, 1000), hit: false }, extra);
+        const o = Object.assign({ kind, lane, z, len: KINDS[kind].len, variant: extra?.variant ?? G.rng.int(0, 1000), hit: false }, extra);
         if (kind === 'rider') { o.zMeet = z; o.z = z + CONFIG.riderSpeed * (z - G.dist) / Math.max(1, G.speed); }
         G.obstacles.push(o);
         return o;
     }
     function addSnackLine(lane, z0, count, spacing, yFn, gold, roof = false) {
+        let first;
         for (let i = 0; i < count; i++) {
+            // Consume every draw even when C repeats the first icon on this line.
+            const kind = SNACKS[G.rng.int(0, SNACKS.length - 1)];
+            if (!i) first = kind;
             G.snacks.push({ lane, z: z0 + i * spacing, y: yFn ? yFn(i, count) : 0.75,
-                kind: SNACKS[G.rng.int(0, SNACKS.length - 1)], got: false, gold: !!gold, roof });
+                kind: options.rare ? first : kind, got: false, gold: !!gold, roof });
         }
     }
 
@@ -459,6 +620,7 @@
             const v = speedAt(tAt);
             const ph = phaseAt(tAt);
             const d = ph.d;
+            const split = options.split && v >= CONFIG.speedMax;
             const zone = (G.zone + (G.gate !== null ? 1 : 0)) % goals.length;
             if (G.rowsLeft <= 0) {
                 // Short rest between groups: a few snacks (and now and then a bubble tea).
@@ -466,23 +628,42 @@
                 // never put a menu in front of a hazard or split a convoy.
                 G.nextRowZ = Math.max(G.nextRowZ, G.roofEnd);
                 if (G.gate === null && tAt - G.zoneStart >= CONFIG.districtSec - 3) {
-                    G.gate = G.nextRowZ + v;
-                    G.nextRowZ += 3.4 * v;
+                    const [near, all] = course?.style.gate ?? [1, 3.4];   // seconds
+                    G.gate = G.nextRowZ + near * v;
+                    G.street.rests.push([G.nextRowZ, G.nextRowZ + all * v]);
+                    G.nextRowZ += all * v;
                     G.rowsLeft = G.rng.int(CONFIG.groupMin, CONFIG.groupMax);
                     G.firstOfGroup = true;
                     continue;
                 }
-                const len = CONFIG.restSec * v;
+                const tea = tAt >= G.nextDashT;
+                const len = (course?.restSec(tea, split) ?? CONFIG.restSec) * v;
                 const lane = G.rng.int(-1, 1);
-                if (tAt >= G.nextDashT) {
+                if (tea) {
                     G.snacks.push({ lane, z: G.nextRowZ + len * 0.5, y: 0.9, kind: 'boba', got: false });
+                    course?.lab?.tea(G.nextRowZ + len * 0.5);
                     G.nextDashT = tAt + G.rng.int(CONFIG.dashEvery[0], CONFIG.dashEvery[1]);
                 } else {
-                    addSnackLine(lane, G.nextRowZ + v * 0.3, 3, 3.2);
+                    if (course) course.rest({ lane, from: G.nextRowZ, to: G.nextRowZ + len, v, split, world: G, snacks: addSnackLine });
+                    else addSnackLine(lane, G.nextRowZ + v * 0.3, 3, 3.2);
                 }
+                G.street.rests.push([G.nextRowZ, G.nextRowZ + len]);
                 G.nextRowZ += len;
                 G.rowsLeft = G.rng.int(CONFIG.groupMin, CONFIG.groupMax);
                 G.firstOfGroup = true;
+                continue;
+            }
+            if (course) {
+                // One chunk replaces the festival, convoy and row patterns below.
+                // Rests, gates, dash pickups and the clean-up still run as before.
+                const r = course.chunk({ z: G.nextRowZ, v, d, calm: ph.calm, zone, lap: lap(), rng: G.rng,
+                    split, rowsLeft: G.rowsLeft, world: G, config: CONFIG, kinds: KINDS,
+                    obstacle: addObstacle, snacks: addSnackLine, convoy: addConvoy, rampLen: CONFIG.rampLen });
+                if (r.rewardFrom != null) G.street.rests.push([r.rewardFrom, r.end]);
+                G.nextRowZ = r.end;
+                G.rowsLeft -= r.rows;
+                G.firstOfGroup = false;
+                if (r.roofEnd) G.roofEnd = Math.max(G.roofEnd, r.roofEnd);
                 continue;
             }
             if (G.firstOfGroup && zone === 2 && !ph.calm) {
@@ -589,17 +770,19 @@
         if (Math.abs(G.px - lane) > 0.3) return;
         for (const o of G.obstacles) {
             if (o.hit || o.passed || o.late || o.kind === 'roof') continue;
+            if (CONFIG.lateDareOnly && !o.dare) continue;
             if (Math.abs(lanePos(o) - lane) > 0.5) continue;
-            const closing = G.speed + (o.kind === 'rider' ? CONFIG.riderSpeed : 0);
+            const closing = G.speed + (o.kind === 'rider' ? (o.approach?.speed ?? CONFIG.riderSpeed) : 0);
             const tt = (o.z - G.dist - CONFIG.bodyHalfLen) / closing;
             if (tt < -0.03 || tt > CONFIG.lateWindow) continue;
-            const need = KINDS[o.kind].need;
+            const need = obstacleShape(o).need;
             if (kind === 'lane' || kind === need) o.late = true;
         }
     }
 
     function act(action) {
         if (!shell || shell.state !== 'playing' || G.caught) return;
+        window.NightTape?.act(action);
         AC.audio.unlock();
         if (action === 'left' || action === 'right') {
             const next = clamp(G.lane + (action === 'left' ? -1 : 1), -1, 1);
@@ -616,6 +799,7 @@
                 return;
             }
             G.slideT = -1;
+            G.buffered = null;
             markLate('jump', G.lane);
             startJump();
         } else if (action === 'down') {
@@ -624,6 +808,8 @@
                 bufferAction('down');
                 return;
             }
+            // A slide is finished before the next one, as a jump is.
+            if (view3d && G.slideT >= 0) { bufferAction('down'); return; }
             markLate('slide', G.lane);
             startSlide();
         }
@@ -631,33 +817,78 @@
 
     function bufferAction(a) { G.buffered = { action: a, until: G.t + CONFIG.bufferSec }; }
     function startJump() { G.vy = JUMP_V; G.y += 0.01; sfx('jump'); }
+    const INTRO_CHASE = 2.6;   // seconds the owner is shown chasing at the start of a 3D run
     function startSlide() { G.slideT = 0; sfx('slide'); }
 
     // One swipe = one action: a gesture fires once, as soon as it has moved far enough,
     // and the next action needs a new touch.
-    let swipe = null;
+    // Passive listeners. The stage CSS (touch-action) owns scroll suppression.
+    // Listener type has no effect on the iPhone touch-down hitch, which ui/video-out.js avoids; see
+    // docs/night-market/engineering/iphone.md.
+    const study = view3d ? window.NightStudy : null;
+    const recordInput = viewParams?.get('input') === 'record';
+    // One entry per finger, so a resting or tapping second finger never drops the first.
+    const swipes = new Map();
     function onPointerDown(e) {
-        if (e.target.closest('button, a, .overlay')) return;
+        const probe = view3d && window.NightFrameLog?.press;
+        const entered = probe && performance.now();
+        // A card is taken when the finger lifts, so a finger that comes down after that is a new one.
+        if (e.target.closest('button, a, .overlay') && !(picked && e.target.closest('.overlay'))) return;
         if (e.pointerType === 'mouse' && e.button !== 0) return;
-        swipe = { id: e.pointerId, x: e.clientX, y: e.clientY, fired: false };
-        if (e.cancelable && e.pointerType !== 'mouse') e.preventDefault();
+        if (e.isPrimary) swipes.clear();   // iOS can lose an 'up'; a new first finger starts clean
+        swipes.set(e.pointerId, { x: e.clientX, y: e.clientY, fired: false });
+        if (probe) {
+            const end = performance.now();
+            probe(e.timeStamp, entered, end);
+            study?.down(true, e.timeStamp, entered, end);
+        }
+        else if (view3d) window.NightFrameLog?.gesture?.('down');
     }
     function onPointerMove(e) {
-        if (!swipe || swipe.fired || e.pointerId !== swipe.id) return;
+        const swipe = swipes.get(e.pointerId);
+        if (!swipe || swipe.fired) return;
+        study?.move(e.timeStamp);
         const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
         const th = Math.max(14, Math.min(window.innerWidth, window.innerHeight) * CONFIG.swipeFrac);
         if (Math.abs(dx) < th && Math.abs(dy) < th) return;
-        if (Math.abs(dx) > Math.abs(dy)) act(dx < 0 ? 'left' : 'right');
-        else act(dy < 0 ? 'up' : 'down');
+        const start = study && performance.now();
+        if (view3d) window.NightFrameLog?.gesture?.('swipe');
+        const action = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
+        if (picked) early.push(action); else act(action);
         swipe.fired = true;
+        study?.swipe(start);
     }
-    function onPointerUp(e) { if (swipe && e.pointerId === swipe.id) swipe = null; }
+    function onPointerUp(e) {
+        if (!swipes.delete(e.pointerId)) return;
+        if (view3d) window.NightFrameLog?.gesture?.('up');
+        study?.up(e.type === 'pointercancel');
+    }
+
+    // Skill stop: arrows move along the cards, Enter or Space takes the marked one, 1 to 3 take one
+    // at once. Nothing is marked at first, so a key still held from the run picks nothing.
+    function chooseByKey(e, move) {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const cards = [...document.querySelectorAll('#choices .choice')], n = cards.length;
+        const at = cards.indexOf(document.activeElement);
+        const digit = /^Digit[1-9]$/.test(e.code) ? cards[e.code[5] - 1] : null;
+        const take = ['Enter', 'NumpadEnter', 'Space'].includes(e.code);
+        if (!digit && !take && !move) return;
+        e.preventDefault();
+        const card = digit || (take && cards[at]);
+        if (card) pick(card, G.choices[cards.indexOf(card)]);
+        else {
+            const back = move === 'up' || move === 'left';
+            cards[at < 0 ? (back ? n - 1 : 0) : (at + (back ? n - 1 : 1)) % n]?.focus();
+        }
+    }
 
     function onKey(e) {
         if (e.repeat) return;
         const map = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
             ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down' };
-        const a = map[e.code];
+        const pad = view3d && { Numpad8: 'up', Numpad5: 'down', Numpad4: 'left', Numpad6: 'right' };
+        const a = map[e.code] || pad?.[e.code];
+        if (G.choices && shell?.state === 'paused') { chooseByKey(e, a); return; }
         if (!a) return;
         if (shell && shell.state === 'playing') { e.preventDefault(); act(a); }
     }
@@ -669,6 +900,7 @@
     function sfx(name, arg) {
         const A = AC.audio;
         if (A.isMuted()) return;
+        study?.mark('audio');
         switch (name) {
             case 'swish': A.noise(0.08, { volume: 0.05, filter: { type: 'bandpass', freq: 1800, to: 900 } }); break;
             case 'jump': A.tone(330, 0.14, { type: 'triangle', volume: 0.1, slideTo: 660 }); break;
@@ -691,6 +923,7 @@
 
     function update(dt) {
         tick++;
+        window.NightTape?.step();
         G.shake = Math.max(0, G.shake - dt * 30);
         G.flash = Math.max(0, G.flash - dt * 2);
         if (G.caught > 0) {
@@ -699,16 +932,22 @@
             return;
         }
         G.t += dt;
+        // Opening only: the cat is already in mid-air and leaps higher than a normal jump
+        // (peak about 3.7 m instead of 2.2 m) for a sense of escape. Any higher and the head leaves the picture.
+        if (G.startLeap) { G.startLeap = false; G.y = 1; G.vy = JUMP_V * 1.11; sfx('jump'); popup(t('nmShout'), '#ff9a7a', true); }
+        if (G.introChase > 0) G.introChase = Math.max(0, G.introChase - dt);
         let v = speedAt(G.t);
         if (G.dash > 0) v *= CONFIG.dashMul;
         else if (G.slowT > 0) v *= CONFIG.stumbleSlowMul;
         G.speed = v;
         G.dist += v * dt;
+        updateStreet(dt);
         G.points += v * dt * G.heat;
         if (G.t - G.lastHeatT > CONFIG.heatHoldSec) G.heat = Math.max(1, G.heat - CONFIG.heatCool * dt);
         G.runPhase += dt * (6 + v * 0.32);
         G.slowT = Math.max(0, G.slowT - dt);
         G.graceT = Math.max(0, G.graceT - dt);
+        if (!G.graceT) G.dashExit = false;
         G.chase = Math.max(0, G.chase - dt);
         if (G.dash > 0) {
             G.dash -= dt;
@@ -716,26 +955,58 @@
         }
 
         // Lateral move toward the target lane.
-        const step = dt / CONFIG.laneChangeSec;
-        if (G.px < G.lane) G.px = Math.min(G.lane, G.px + step);
+        const beforeX = G.px, step = dt / CONFIG.laneChangeSec;
+        if (CONFIG.laneEase && G.px !== G.lane) {
+            // Preserve the immediate response and the midpoint. A quadratic
+            // tail decelerates over the last fraction of a lane. Integrate
+            // remaining travel time so frame rate and reversals need no state.
+            const edge = CONFIG.laneEase, d = Math.abs(G.lane - G.px);
+            const left = (d > edge ? d + edge : 2 * Math.sqrt(d * edge)) - step;
+            const remain = left > 2 * edge ? left - edge : Math.max(0, left) ** 2 / (4 * edge);
+            G.px = G.lane + Math.sign(G.px - G.lane) * remain;
+        } else if (G.px < G.lane) G.px = Math.min(G.lane, G.px + step);
         else if (G.px > G.lane) G.px = Math.max(G.lane, G.px - step);
+
+        if(checkRampSides)enterRamp(beforeX,dt);
+
+        // Filter actual lateral speed for the 3D pose only. Reversals act
+        // immediately, but the body takes a moment to lean the other way.
+        if (options.glide && step > 0) {
+            const velocity = (G.px - beforeX) / step;
+            G.bank += (velocity - G.bank) * (1 - Math.exp(-dt / .055));
+        }
 
         // Oncoming scooters ride toward you.
         for (const o of G.obstacles) {
-            if (o.kind === 'rider' && !o.hit) o.z = o.zMeet + CONFIG.riderSpeed * (o.zMeet - G.dist) / Math.max(1, speedAt(G.t));
+            // hold (fun=patterns): how far off they wait, so as not to come through what stands behind them.
+            if (o.kind === 'rider' && !o.hit) o.z = o.zMeet + Math.min(o.hold ?? Infinity, (o.approach?.speed ?? CONFIG.riderSpeed) * (o.zMeet - G.dist) / Math.max(1, speedAt(G.t)));
+            if (o.supply) {
+                // Long runs can change speed with tea or a stumble. Keep the truck tail
+                // on its planned meeting point, like other oncoming traffic.
+                o.z = o.tailMeet == null ? o.origin - G.t * o.velocity :
+                    o.tailMeet - o.len + o.velocity * (o.tailMeet - G.dist) / speedAt(G.t);
+            }
             if (o.hit) o.knockT = (o.knockT || 0) + dt;
         }
 
         // Vertical movement follows gravity above a ramp or roof.
         const ground = groundAt(G.px);
         // Follow part of a jump so the cat never covers the vanishing point.
-        const targetLift = ground + Math.max(0, G.y - ground) * 0.52;
+        // Keep tracking the launch surface while airborne across a seam.
+        if (options.market && G.y <= ground + 0.02) G.launchY = ground;
+        const baseY = options.market ? Math.max(ground, Math.min(G.y, G.launchY)) : ground;
+        const stair = view3d && G.vy <= 0 && G.y <= ground + 0.02 ? stairs(G.px, ground) : null;
+        G.onStairs = clamp(G.onStairs + (stair === null ? -9 : 9) * dt, 0, 1);
+        G.stairs = stair !== null ? stair * Math.min(1, G.onStairs * 2) : G.stairs * Math.max(0, 1 - 16 * dt);
+        const targetLift = baseY + Math.max(0, G.y - baseY) * CONFIG.camFollow + G.stairs;
         G.camLift += (targetLift - G.camLift) * Math.min(1, dt * 10);
         if (G.vy > 0 || G.y > ground + 0.001) {
             G.vy -= GRAVITY * dt;
-            G.y += G.vy * dt;
+            // Match the preview parabola by using the mean vertical velocity.
+            G.y += (G.vy + (options.motion ? GRAVITY * dt * .5 : 0)) * dt;
             if (G.y <= ground) {
                 G.y = ground; G.vy = 0;
+                if (ground > 0 && course?.lab?.short) course.lab.landed(G);
                 if (G.buffered && G.t <= G.buffered.until) {
                     const a = G.buffered.action; G.buffered = null;
                     if (a === 'up') { markLate('jump', G.lane); startJump(); } else { markLate('slide', G.lane); startSlide(); }
@@ -745,11 +1016,19 @@
         if (grounded()) G.doubleUsed = false;
         if (G.slideT >= 0) {
             G.slideT += dt;
-            if (G.slideT >= CONFIG.slideSec) G.slideT = -1;
+            if (G.slideT >= CONFIG.slideSec) {
+                G.slideT = -1;
+                if (view3d && grounded() && G.buffered) {
+                    const again = G.buffered.action === 'down' && G.t <= G.buffered.until;
+                    G.buffered = null;
+                    if (again) { markLate('slide', G.lane); startSlide(); }
+                }
+            }
         }
 
         fillCourse();
-        collide();
+        if (!G.caught) collide(beforeX);
+        if (course?.lab?.short && !G.caught && G.t >= G.nightFinish) return finish(true);
         if (!G.caught && G.gate !== null && G.dist >= G.gate) checkpoint();
         updateHud();
         for (const p of G.popups) p.t += dt;
@@ -769,13 +1048,26 @@
         G.lastHeatT = G.t;
     }
 
-    function collide() {
+    function blockHit() {
+        G.shield = false;
+        G.graceT = CONFIG.stumbleGraceSec;
+        popup(t('nmBlocked'), '#85ffef', true);
+    }
+
+    // Whether standing in this lane meets something solid while the stumble protection lasts.
+    function walled(lane) {
+        return G.obstacles.some(o => !o.hit && !o.passed && (isBlock(o.kind) || o.kind === 'roof') &&
+            Math.abs(lanePos(o) - lane) < 0.5 && o.z + o.len > G.dist - CONFIG.bodyHalfLen &&
+            o.z < G.dist + G.speed * CONFIG.stumbleGraceSec);
+    }
+
+    function collide(beforeX) {
         const feet = G.y;
         const head = feet + (G.slideT >= 0 ? CONFIG.slideH : CONFIG.standH);
         const half = CONFIG.bodyHalfW / CONFIG.laneX;   // body half-width in lane units
         const safe = G.dash > 0 || G.graceT > 0;
         for (const o of G.obstacles) {
-            const k = KINDS[o.kind];
+            const k = obstacleShape(o);
             const rel = o.z - G.dist;
             if (!o.passed && rel + o.len < -CONFIG.bodyHalfLen) {
                 o.passed = true;
@@ -790,56 +1082,70 @@
             }
             if (o.hit || o.passed) continue;
             // Things you jump over get a shorter hitbox, so a slightly early or late jump still clears.
-            const trim = k.need === 'jump' ? 0.3 : 0;
+            const trim = k.need === 'jump' ? 0.3 : (k.trim ?? 0);
             if (rel + trim > CONFIG.bodyHalfLen || rel + o.len - trim < -CONFIG.bodyHalfLen) continue;
             const ow = (k.w / 2) / CONFIG.laneX;
             if (Math.abs(G.px - lanePos(o)) >= half + ow) continue;
             const base = o.base || 0;
             if (base && feet < base - 0.3) continue;   // a sign up on a roof is above you on the ground
             if (o.kind === 'roof') {
-                if (feet >= CONFIG.roofH - 0.3) continue;   // on top (or landing on it)
-            } else if (o.kind === 'scooter' || o.kind === 'rider') {
-                if (feet >= k.h) {
-                    if (o.festival && !o.cleared && !safe) { o.cleared = true; progress(2); }
-                    continue;
+                if (feet >= roofLip()) continue;   // on top (or landing on it)
+                // Crossing the side of the body and meeting its front face
+                // are different impacts, even on a queued two-lane swipe.
+                if (view3d && Math.abs(beforeX - o.lane) >= half + ow) {
+                    bounceOffRoof(o, beforeX);
+                    return;
                 }
-            } else if (o.kind === 'sign') {
-                if (head <= k.bottom + base) {
-                    if (o.festival && !o.cleared && !safe) { o.cleared = true; progress(2); }
-                    continue;
-                }
+            } else if (k.h != null && feet >= base + (k.need === 'around' ? overStreetJump(k.h) : k.h) || k.bottom != null && head <= k.bottom + base) {
+                if (o.festival && !o.cleared && !safe) { o.cleared = true; progress(2); }
+                continue;
             }
-            if (safe) {
+            // A long wall is one decision. Don't catch the cat halfway through
+            // the same row when protection expires. A new head is always live.
+            const tail = o.row && G.exitWall?.lane === o.lane && o.z <= G.exitWall.end + 0.5;
+            if (safe || tail) {
+                if ((G.dashExit || tail) && (o.kind === 'cart' || o.kind === 'queue')) {
+                    G.exitWall = { lane: o.lane, end: o.z + o.len };
+                }
                 if (o.kind === 'roof') { G.y = CONFIG.roofH; G.vy = 0; }
                 else { o.hit = true; o.knockDir = G.px >= lanePos(o) ? -1 : 1; sfx('knock'); G.shake = 5; }
                 continue;
             }
             if (G.shield) {
-                G.shield = false;
-                G.graceT = CONFIG.stumbleGraceSec;
+                blockHit();
                 if (o.kind !== 'roof') o.hit = true;
                 else G.y = CONFIG.roofH;
-                popup(t('nmBlocked'), '#85ffef', true);
                 return;
             }
+            if (view3d && o.kind === 'roof') { caught('roof'); return; }
             const lp = lanePos(o);
             const movingIn = Math.abs(G.px - G.lane) > 0.05 && Math.abs(lp - G.lane) < 0.5 && Math.abs(G.px - lp) > 0.25;
             // Already alongside it (its front is behind yours) while changing lanes: a side clip.
             const alongside = Math.abs(G.px - G.lane) > 0.05 && rel < -0.2;
             if (movingIn || alongside) {
-                // Clipped the side while changing lanes: bounce back where you came from.
-                G.lane = G.fromLane;
+                // Clipped the side while changing lanes: bounce back to the side the body
+                // is still on. After two quick swipes fromLane is already the lane being hit.
+                // If that side runs into a wall before the protection ends, fromLane may not.
+                const side = clamp(Math.round(lp) + Math.sign(G.px - lp), -1, 1);
+                G.lane = !view3d || (walled(side) && !walled(G.fromLane)) ? G.fromLane : side;
+                stumble(null);
+                return;
+            }
+            if (CONFIG.headOn && Math.abs(G.px - lp) > 0.6 * (half + ow)) {
+                // Almost out of its lane already: only its corner.
+                if (!isBlock(o.kind)) { stumble(o); return; }
                 stumble(null);
                 return;
             }
             // Head-on into something solid ends the run; small things only trip you.
             if (isBlock(o.kind)) { o.hit = true; caught(o.kind === 'shifter' ? 'cart' : o.kind); return; }
             if (o.kind === 'roof') {
-                // Missed the jump across a gap between trucks: you scramble up, but you tripped.
+                // Original 2D recovery after a missed gap.
                 stumble(null);
                 G.y = CONFIG.roofH; G.vy = 2;
                 return;
             }
+            if (CONFIG.headOn && !(k.h != null && feet >= k.h - 0.3)) { o.hit = true; caught(o.kind); return; }
             stumble(o);
             return;
         }
@@ -847,9 +1153,16 @@
             if (s.got) continue;
             const rel = s.z - G.dist;
             const scoop = has('scoop') && G.slideT >= 0 && s.y <= 0.9;
-            const magnet = (G.dash > 0 || scoop) && s.kind !== 'boba' && rel < (G.dash > 0 ? 7 : 2) && rel > -0.5 && Math.abs(G.px - s.lane) < CONFIG.magnetLanes;
+            const magnet = s.pull || (G.dash > 0 || scoop) && s.kind !== 'boba' && rel < (G.dash > 0 ? 7 : 2) && rel > -0.5 && Math.abs(G.px - s.lane) < CONFIG.magnetLanes;
+            if (view3d && magnet && rel > 0.4) {   // on its way: eaten when it reaches the cat, not from afar
+                s.pull ||= rel;
+                continue;
+            }
             if (!magnet) {
-                if (Math.abs(rel) > 0.6) continue;
+                // Allow small timing slips only while crossing the centre
+                // of a diagonal. Staying in either lane cannot take that point.
+                const crossing = s.crossing && Math.abs(G.px - s.lane) < .16;
+                if (Math.abs(rel) > (crossing ? s.crossing : 0.6)) continue;
                 if (Math.abs(G.px - s.lane) > 0.45) continue;
                 if (s.y < feet - 0.3 || s.y > head + 0.3) continue;
             }
@@ -858,9 +1171,9 @@
             G.snacksEaten++;
             if (s.gold) {
                 G.vouchers += goldValue();
-                if (s.roof && !magnet && groundAt(G.px) >= CONFIG.roofH) progress(1);
                 if (has('rush') && !G.dash && ++G.charge >= 5) { G.charge = 0; startDash(2); }
             }
+            if (s.roof && !magnet && (s.gold || options.rare) && groundAt(G.px) >= CONFIG.roofH) progress(1);
             G.combo = G.t - G.lastSnackT <= CONFIG.comboWindow ? G.combo + 1 : 0;
             G.lastSnackT = G.t;
             const pts = s.gold ? CONFIG.goldPoints : CONFIG.snackPoints;
@@ -903,6 +1216,7 @@
 
     function startDash(duration = CONFIG.dashSec) {
         G.dash = G.dashDuration = duration;
+        G.dashExit = false;
         G.chase = 0;
         sfx('dash');
         popup(duration === CONFIG.dashSec ? t('nmDash') : t('nmSkill', 'rush'), '#ffd36b', true);
@@ -910,9 +1224,8 @@
     function endDash() {
         G.dash = 0;
         G.graceT = CONFIG.dashGraceSec;
-        // Clear the road just ahead, so you get a moment to settle back to normal speed.
-        const clearTo = G.dist + speedAt(G.t) * CONFIG.dashGraceSec * 1.4;
-        G.obstacles = G.obstacles.filter(o => o.kind === 'roof' || o.z > clearTo || o.z + o.len < G.dist);
+        // Leave the road visible. collide() knocks obstacles away only on contact.
+        G.dashExit = true;
     }
 
     function setText(node, value) {
@@ -920,6 +1233,11 @@
     }
     function updateHud(force = false) {
         if (!force && tick % 6) return;
+        if (course?.lab?.short && G.trial) {
+            const count = G.trial.total ? '小吃 ' + G.snacksEaten + '/' + G.trial.total + ' · ' : '';
+            setText(dom.route, count + '失誤 ' + G.stumbles);
+            return;
+        }
         setText(dom.score, AC.format.score(score()));
         setText(dom.snacks, '×' + G.heat.toFixed(1));
         dom.snacks.style.color = G.heat >= 3 ? '#ff8a3d' : G.heat >= 2 ? '#ffd36b' : '';
@@ -934,381 +1252,84 @@
     // Render
     // =================================================================
 
-    const art = window.createMarketArt(hash);
-    let depth = 1;
+    // The old 2D page paints its own street and characters (scene-2d.js, loaded there only).
+    const flat2d = view3d ? null : window.createMarketScene({ G, CONFIG, KINDS, ctx, W, H, hash: marketHash, lanePos, groundAt });
     let painted = -1;
     let tick = 0;
     const mobile = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
-    function paintFrame() {
+    function paintFrame(alpha) {
         // Keep input, jump arcs and collisions at 60 Hz, even on a 30 fps display budget.
-        if (shell.state === 'playing' && painted >= 0 && tick - painted < (mobile ? 2 : 1)) return;
+        if (shell.state === 'playing' && painted >= 0 && tick - painted < (mobile && !view3d ? 2 : 1)) {
+            if (view3d) window.NightFrameLog?.skip(alpha);
+            return;
+        }
         render();
     }
+    let overlayDrawn = true;
     function render() {
         painted = tick;
         const zone = district();
-        depth = 1 - 0.27 * clamp((G.speed - CONFIG.speedStart) / (CONFIG.speedMax - CONFIG.speedStart), 0, 1);
         const idle = shell.state === 'idle';
-        ctx.save();
-        if (G.shake > 0) ctx.translate((Math.random() - 0.5) * G.shake, (Math.random() - 0.5) * G.shake);
-        ctx.drawImage(art.sky(zone), -20 - camX() * 9, -10);
-        drawRoad(zone);
-        drawStalls(zone);
-        if (idle) {
-            ctx.fillStyle = '#140e2f66';
-            ctx.beginPath(); ctx.ellipse(300, 664, 140, 21, 0, 0, 2 * Math.PI); ctx.fill();
-            ctx.drawImage(art.cat('hello'), 98, 243, 404, 462);
-        } else {
-            drawObjects();
-            drawSpeedLines();
-        }
-        ctx.restore();
-        if (!idle) drawMeters();
-        if (G.flash > 0) {
-            ctx.fillStyle = `rgba(255,80,60,${G.flash * 0.35})`;
-            ctx.fillRect(0, 0, W, H);
-        }
-    }
-
-    function quad(a, b, c, d, fill) {
-        if (!a || !b || !c || !d) return;
-        ctx.beginPath();
-        ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y);
-        ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
-    }
-
-    function strip(x, w, z, end, color) {
-        quad(project(x, 0, z), project(x + w, 0, z), project(x + w, 0, end), project(x, 0, end), color);
-    }
-    function drawRoad(zone) {
-        const near = -3, far = 130;
-        const g = ctx.createLinearGradient(0, CONFIG.horizonY, 0, H);
-        g.addColorStop(0, ['#ffa086', '#6bbbc2', '#ff9067'][zone]);
-        g.addColorStop(0.22, ['#66547f', '#38587d', '#804766'][zone]);
-        g.addColorStop(0.62, '#393459'); g.addColorStop(1, '#242144');
-        ctx.fillStyle = g;
-        ctx.fillRect(-14, CONFIG.horizonY, W + 28, H);
-        for (const dir of [-1, 1]) {
-            strip(dir * 2, dir * 2, near, far, '#291e42');
-            strip(dir * 1.95, dir * 0.08, near, far, '#ff9b66');
-            strip(dir * 1.82, dir * 0.03, near, far, '#ffdf99');
-            strip(dir * 0.64, dir * 0.022, near, far, '#d1c1ff40');
-            for (let i = 0; i < 4; i++) {
-                const color = (dir === 1 || zone === 1) ? '#6affff' : '#ff8475';
-                strip(dir * (1.23 + i * .17), dir * .17, near, far, color + ['09','12','1e','27'][i]);
+        const over = shell.state === 'over';
+        if (view3d) {
+            // This top 2D layer is often empty. Clearing it anyway makes the browser
+            // re-composite a full-screen layer every frame, so only touch it when needed.
+            // Usually the 3D canvas draws the speed lines itself (render/one-layer.js). ?flat=0 keeps them here.
+            const streaks = !window.NightMarketView?.oneLayer;
+            const busy = G.flash > 0 || (!idle && !over && hud.busy(streaks));
+            if (busy || overlayDrawn) ctx.clearRect(0, 0, W, overlayH);
+            overlayDrawn = busy;
+            if (window.NightMarketView) window.NightMarketView.draw(shell.state);
+            if (busy && !idle && !over) {
+                if (streaks) hud.lines();
+                hud.popups();
+                hud.meters();
             }
-        }
-        for (let i = Math.floor((G.dist + near) / 2); i * 2 < G.dist + 36; i++) {
-            const z = i * 2 - G.dist;
-            if (z < near) continue;
-            strip(-1.95, 3.9, z, z + 0.022, '#20193766');
-            for (const dir of [-1, 1]) {
-                strip(dir * .635, dir * .03, z, z + .46, '#ffe4b588');
-                strip(dir * (1.25 + hash(i, dir) * .42), dir * .25, z + .44, z + .5, '#fff8cf40');
-                strip(dir * 2.03, dir * .14, z, z + 1, '#ffcf83');
-            }
-        }
-    }
-
-    function drawStalls(zone) {
-        // Limit the vanishing point to eight pairs. The back wall bridges the
-        // space between shop fronts without hundreds of tiny signs and bulbs.
-        const spacing = 5.4;
-        const first = Math.floor(G.dist / spacing);
-        for (const side of [-1, 1]) {
-            const edge = side * CONFIG.roadHalf;
-            quad(project(edge, 0, -3), project(edge, 0, 49), project(edge, 3.6, 49),
-                project(edge, 3.6, -3), '#472649');
-            for (let i = first + 8; i >= first; i--) {
-                const z = i * spacing - G.dist;
-                if (z < -2.6) break;
-                const p = project(edge, 0, z);
-                if (p.x < -30 || p.x > W + 30) continue;
-                const id = (i * 5 + side + 7 + zone * 2) % 6;
-                const w = p.s * 2.55, h = p.s * 4.82;
-                ctx.globalAlpha = clamp((46 - z) / 20, 0, 1);
-                ctx.drawImage(art.shop(id, side), p.x - w * (side < 0 ? .94 : .06), p.y - h, w, h);
-            }
-        }
-        ctx.globalAlpha = 1;
-    }
-
-    function drawObjects() {
-        const items = [];
-        for (const o of G.obstacles) {
-            const rel = o.z - G.dist;
-            if (rel > CONFIG.drawFar || rel + o.len < -CONFIG.camBack + 1) continue;
-            items.push({ z: o.kind === 'roof' ? rel + o.len : rel, o, rel });
-        }
-        for (const s of G.snacks) {
-            const rel = s.z - G.dist;
-            if (!s.got && rel <= CONFIG.drawFar && rel > -1) items.push({ z: rel, s });
-        }
-        items.push({ z: 0.01 });
-        items.sort((a, b) => b.z - a.z);
-        for (const it of items) {
-            if (it.o) drawObstacle(it.o, it.rel);
-            else if (it.s) drawSnack(it.s, it.z);
-            else drawRunner();
-        }
-        drawChaser();
-        drawPopups();
-    }
-
-    function shadow(x, z, w, y) {
-        const p = project(x, y || 0, z);
-        if (!p) return;
-        ctx.fillStyle = '#160e32a8';
-        ctx.beginPath();
-        ctx.ellipse(p.x, p.y, w * p.s, w * 0.28 * p.s, 0, 0, Math.PI * 2);
-        ctx.fill();
-    }
-
-    function drawObstacle(o, rel) {
-        let x = lanePos(o) * CONFIG.laneX;
-        if (o.kind === 'roof') {
-            ctx.globalAlpha = fogAlpha(rel);
-            drawRoof(o, x, rel);
-            ctx.globalAlpha = 1;
+            hud.flash();
+            window.NightFrameLog?.end();
             return;
         }
-        if (rel < -2.4) return;
-        let alpha = fogAlpha(rel) * clamp(1 + rel / 2.4, 0, 1);
-        if (o.hit && o.knockT) {
-            x += (o.knockDir || 1) * o.knockT * 5;
-            alpha *= clamp(1 - o.knockT / 0.5, 0, 1);
-        }
-        if (alpha <= 0) return;
-        ctx.globalAlpha = alpha;
-        const kind = o.kind === 'shifter' ? 'cart' : o.kind;
-        const p = project(x, o.base || 0, rel);
-        if (kind !== 'sign') shadow(x, rel, .52);
-        const scale = p.s / (KINDS[kind].need === 'jump' ? 145 : 116);
-        ctx.drawImage(art.obstacle(kind), p.x - 80 * scale, p.y - 250 * scale, 160 * scale, 256 * scale);
-        if (o.kind === 'shifter' && rel > CONFIG.shiftNear) drawShiftArrow(o, x, rel);
-        ctx.globalAlpha = 1;
+        flat2d.draw(zone, idle, over, () => { hud.popups(); hud.lines(); });
+        if (!idle && !over) hud.meters();
+        hud.flash();
     }
 
-    function drawSnack(sn, rel) {
-        const p = project(sn.lane * CONFIG.laneX, sn.y + Math.sin(G.t * 4 + sn.z) * 0.05, rel);
-        const size = p.s * (sn.kind === 'boba' ? 1.25 : sn.gold ? .87 : .7);
-        ctx.globalAlpha = fogAlpha(rel);
-        ctx.drawImage(art.food(sn.kind, !!sn.gold), p.x - size / 2, p.y - size / 2, size, size);
-        ctx.globalAlpha = 1;
-    }
-
-    function drawRunner() {
-        const x = G.px * CONFIG.laneX;
-        const gnd = groundAt(G.px);
-        shadow(x, 0, 0.44 * (1 - (G.y - gnd) / 5), gnd);
-        const p = project(x, G.y, 0);
-        ctx.save(); ctx.translate(p.x, p.y);
-        if (G.caught > 0) ctx.rotate(-0.5 * (1 - G.caught / CONFIG.crashSec));
-        if (G.graceT > 0 && Math.floor(G.t * 12) % 2) ctx.globalAlpha = 0.6;
-        if (G.slowT > 0) ctx.rotate(Math.sin(G.slowT * 40) * 0.08);
-        ctx.rotate(clamp((G.lane - G.px) * 0.29, -0.24, 0.24));
-        const frame = G.slideT >= 0 ? 'slide' : G.y > gnd + 0.03 ? 'air' : Math.round(G.runPhase * 6 / Math.PI) % 12;
-        const k = p.s / (frame === 'air' ? 156 : 137);
-        ctx.scale(k, k);
-        if (G.shield || G.dash > 0) {
-            ctx.strokeStyle = G.dash > 0 ? '#ffe377' : '#7affec';
-            ctx.lineWidth = 4;
-            ctx.beginPath(); ctx.ellipse(0, -112, 99, 123, 0, 0, Math.PI * 2); ctx.stroke();
-        }
-        ctx.drawImage(art.cat(frame), -112, -228);
-        ctx.restore();
-    }
-
-    function drawChaser() {
-        if (!G.chase || (G.caught && G.deathReason !== 'caught')) return;
-        const f = G.chase / CONFIG.chaseSec;
-        const p = project(G.px * CONFIG.laneX + (G.px > 0.2 ? -.8 : .8), 0, -2.8 + f);
-        const k = p.s / 134;
-        ctx.save();
-        ctx.globalAlpha = Math.min(1, G.chase);
-        ctx.translate(p.x, p.y - 8 * Math.sin(G.runPhase * 2));
-        ctx.rotate(Math.sin(G.runPhase) * 0.09);
-        ctx.drawImage(art.obstacle('chef'), -80 * k, -250 * k, 160 * k, 256 * k);
-        ctx.restore();
-    }
-
-    function drawRoof(o, x, rel) {
-        const w = KINDS.roof.w, h = CONFIG.roofH;
-        const z0 = Math.max(rel, -CONFIG.camBack + 1), z1 = rel + o.len;
-        const l = x - w / 2, r = x + w / 2;
-        const sx = x > camX() ? l : r;
-        // Side panel (the truck's flank) with a lit serving hatch.
-        quad(project(sx, 0.15, z0), project(sx, 0.15, z1), project(sx, h, z1), project(sx, h, z0), '#c9472f');
-        const hz0 = Math.max(z0, rel + 3), hz1 = Math.min(z1, rel + o.len - 3);
-        if (hz1 > hz0) quad(project(sx, 0.55, hz0), project(sx, 0.55, hz1), project(sx, 1.05, hz1), project(sx, 1.05, hz0), '#ffd08a');
-        // Roof surface, with stripes so running on it reads as moving.
-        quad(project(l, h, z0), project(r, h, z0), project(r, h, z1), project(l, h, z1), '#328890');
-        const step = 2;
-        for (let z = Math.ceil((G.dist + z0) / step) * step - G.dist; z < z1; z += step) {
-            quad(project(l, h + 0.001, z), project(r, h + 0.001, z), project(r, h + 0.001, z + 0.25), project(l, h + 0.001, z + 0.25), '#60cbbb');
-        }
-        for (const edge of [l, r - 0.045]) {
-            quad(project(edge, h, z0), project(edge + .045, h, z0),
-                project(edge + .045, h, z1), project(edge, h, z1), '#a0fff5');
-        }
-        if (o.gap && z1 > 0) {
-            // Mark the takeoff edge before it disappears behind the runner.
-            const p = project(x, h + .45, z1);
-            ctx.save();
-            ctx.translate(p.x, p.y);
-            ctx.scale(p.s, p.s);
-            ctx.lineJoin = 'round';
-            ctx.beginPath();
-            for (const y of [-.2, .08]) {
-                ctx.moveTo(-.38, y); ctx.lineTo(0, y - .24); ctx.lineTo(.38, y);
-            }
-            ctx.lineWidth = .21; ctx.strokeStyle = '#5c2743'; ctx.stroke();
-            ctx.lineWidth = .12; ctx.strokeStyle = '#fff083'; ctx.stroke();
-            ctx.restore();
-        }
-        // Front face and ramp.
-        if (rel > -CONFIG.camBack + 1) {
-            quad(project(l, 0.15, rel), project(r, 0.15, rel), project(r, h, rel), project(l, h, rel), '#a8392a');
-            const wl = project(x - 0.35, 0.2, rel), wr = project(x + 0.35, 0.2, rel);
-            if (wl && wr) { ctx.fillStyle = '#ffe38a'; for (const q of [wl, wr]) { ctx.beginPath(); ctx.arc(q.x, q.y - 0.35 * q.s, 0.09 * q.s, 0, Math.PI * 2); ctx.fill(); } }
-            if (!o.ramp) return;
-            const rz = Math.max(rel - CONFIG.rampLen, -CONFIG.camBack + 1);
-            const rh = h * (1 - (rel - rz) / CONFIG.rampLen);
-            const rw = w * 0.85;
-            quad(project(x - rw / 2, rh, rz), project(x + rw / 2, rh, rz), project(x + rw / 2, h, rel), project(x - rw / 2, h, rel), '#f69c40');
-            for (let j = 1; j < 6; j++) {
-                const zz = lerp(rel - CONFIG.rampLen, rel, j / 6);
-                if (zz < rz) continue;
-                const yy = h * j / 6;
-                quad(project(x - rw / 2, yy, zz), project(x + rw / 2, yy, zz), project(x + rw / 2, yy + 0.02, zz + 0.12), project(x - rw / 2, yy + 0.02, zz + 0.12), '#ffeb82');
-            }
-        }
-    }
-
-    function drawShiftArrow(o, x, z0) {
-        const p = project(x, 2.65, z0);
-        if (!p || p.s < 4) return;
-        const dir = Math.sign(o.lane - o.from) || 1;
-        const s = p.s;
-        ctx.fillStyle = '#ffd400';
-        ctx.strokeStyle = '#3a2a00';
-        ctx.lineWidth = Math.max(1, 0.03 * s);
-        ctx.beginPath();
-        ctx.moveTo(p.x - dir * 0.3 * s, p.y - 0.12 * s);
-        ctx.lineTo(p.x + dir * 0.05 * s, p.y - 0.12 * s);
-        ctx.lineTo(p.x + dir * 0.05 * s, p.y - 0.25 * s);
-        ctx.lineTo(p.x + dir * 0.32 * s, p.y);
-        ctx.lineTo(p.x + dir * 0.05 * s, p.y + 0.25 * s);
-        ctx.lineTo(p.x + dir * 0.05 * s, p.y + 0.12 * s);
-        ctx.lineTo(p.x - dir * 0.3 * s, p.y + 0.12 * s);
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-    }
-
-    // Speed streaks toward the screen edges once you are going fast (always in a dash).
-    function drawSpeedLines() {
-        const k = G.dash > 0 ? 1 : clamp((G.speed - 21) / 16, 0, 0.5);
-        if (k <= 0 || G.caught > 0) return;
-        const cx = W / 2, cy = CONFIG.horizonY;
-        ctx.save();
-        ctx.strokeStyle = G.dash > 0 ? 'rgba(255,220,130,0.85)' : 'rgba(255,255,255,0.5)';
-        ctx.lineWidth = 3;
-        const n = 26;
-        for (let i = 0; i < n; i++) {
-            const a = hash(i, 41) * Math.PI * 2;
-            const ph = (G.runPhase * 0.35 + hash(i, 42)) % 1;
-            const r0 = 250 + ph * 420, r1 = r0 + 60 + 120 * k;
-            ctx.globalAlpha = k * (1 - ph) * 0.9;
-            ctx.beginPath();
-            ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0 * 1.2);
-            ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1 * 1.2);
-            ctx.stroke();
-        }
-        ctx.restore();
-    }
-
-    function drawPopups() {
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        for (const p of G.popups) {
-            const f = p.t / p.life;
-            const x = p.numeric ? 67 : W / 2;
-            const y = (p.numeric ? 795 : 153) - 42 * f;
-            ctx.globalAlpha = 1 - f * f;
-            ctx.font = `800 ${p.big ? 40 : 32}px ${font()}`;
-            ctx.lineWidth = 6;
-            ctx.strokeStyle = '#231436';
-            ctx.strokeText(p.text, x, y, W - 40);
-            ctx.fillStyle = p.color;
-            ctx.fillText(p.text, x, y, W - 40);
-        }
-        ctx.globalAlpha = 1;
-    }
-
-    function drawMeters() {
-        if (G.gate !== null && G.gate - G.dist < G.speed * 3) {
-            ctx.font = '800 28px ' + font();
-            ctx.textAlign = 'center';
-            ctx.lineWidth = 6;
-            ctx.strokeStyle = '#201633';
-            ctx.fillStyle = '#a4ffed';
-            const label = t('nmSoon', district() === 2);
-            ctx.strokeText(label, W / 2, 205);
-            ctx.fillText(label, W / 2, 205);
-        }
-        if (G.chase > 0 && G.caught <= 0) {
-            const k = 0.35 + 0.25 * Math.abs(Math.sin(G.t * 6));
-            const g = ctx.createRadialGradient(W / 2, H * 0.55, H * 0.35, W / 2, H * 0.55, H * 0.75);
-            g.addColorStop(0, 'rgba(255,40,40,0)'); g.addColorStop(1, `rgba(255,40,40,${k})`);
-            ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-            bar(G.chase / CONFIG.chaseSec, '#ff5a4a', AC.i18n.t('nmChaseBar'));
-        } else if (G.dash > 0) {
-            bar(G.dash / G.dashDuration, '#ffd36b', G.dashDuration === CONFIG.dashSec ? t('nmDashBar') : t('nmSkill', 'rush'));
-        }
-    }
-    function bar(f, color, label) {
-        const w = 300, h = 12, x = (W - w) / 2, y = 22;
-        ctx.fillStyle = 'rgba(0,0,0,0.5)'; roundRect(x - 4, y - 4, w + 8, h + 8, 10);
-        ctx.fillStyle = color; roundRect(x, y, Math.max(h, w * clamp(f, 0, 1)), h, 6);
-        ctx.font = `800 18px ${font()}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-        ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.strokeText(label, W / 2, y + h + 8);
-        ctx.fillStyle = color; ctx.fillText(label, W / 2, y + h + 8);
-    }
-
-    function roundRect(x, y, w, h, r) {
-        ctx.beginPath();
-        ctx.moveTo(x + r, y);
-        ctx.arcTo(x + w, y, x + w, y + h, r);
-        ctx.arcTo(x + w, y + h, x, y + h, r);
-        ctx.arcTo(x, y + h, x, y, r);
-        ctx.arcTo(x, y, x + w, y, r);
-        ctx.closePath();
-        ctx.fill();
+    function updateStreet(dt) {
+        flat2d?.extendStreet();
+        const { rests } = G.street;
+        while (rests.length && rests[0][1] < G.dist) rests.shift();
+        const quiet = (rests.length && rests[0][0] <= G.dist) || (!course && phaseAt(G.t).calm);
+        G.street.detail = clamp(G.street.detail + (quiet ? 1 : -1) * dt * 2.5, 0, 1);
     }
 
     // =================================================================
     // Overlay + lifecycle
     // =================================================================
 
+    const heldSkills = () => G.build.map(key => '<strong>' + t('nmSkill', key) + '</strong> · ' + t('nmEffect', key)).join('<br>');
     function overlayContent(state, result) {
         const overlay = document.getElementById('overlay');
         overlay.dataset.view = G.choices ? 'choice' : state;
         if (state === 'paused' && G.choices) {
             showChoices();
-            const swap = G.build.length === 2 ? t('nmSwap', G.build[0]) : t('nmPick');
+            const swap = G.build.length === 2 ? t('nmSwap', G.build[0]) : t('nmPick', G.build.length);
+            const held = G.build.length ? '<span class="held">' + t('nmHeld') + '<br>' + heldSkills() + '</span><br>' : '<br>';
             return { badge: null, title: t('nmNext') + ' · ' + t('nmZone', district()),
-                message: routeHint() + '<br>' + swap,
-                hint: district() === 0 ? t('nmContinue', goldValue()) : '' };
+                message: routeHint() + held + swap,
+                hint: G.choices.includes('exit') ? t('nmContinue', goldValue()) : '' };
         }
         if (state === 'paused') {
-            return { message: [routeHint(), ...G.build.map(key => '<strong>' + t('nmSkill', key) + '</strong> · ' + t('nmEffect', key))].join('<br>') };
+            return { message: routeHint() + (G.build.length ? '<br>' + heldSkills() : '') };
         }
         if (state === 'idle') {
             return { badge: 'fast-forward', title: AC.i18n.t('nmReady'), message: AC.i18n.t('nmIntro'),
                 button: AC.i18n.t('play'), hint: AC.i18n.t('nmStartHintHtml') };
         }
         if (state === 'over') {
+            if (course?.lab?.short) return course.lab.result(G,result.win);
             const m = (result && result.meta) || {};
-            const title = AC.i18n.t({ home: 'nmEscaped', caught: 'nmWhyCaught', cart: 'nmWhyCart', queue: 'nmWhyQueue', roof: 'nmWhyTruck' }[m.reason] || 'gameOver');
+            const title = AC.i18n.t({ home: 'nmEscaped', caught: 'nmWhyCaught', cart: 'nmWhyCart', queue: 'nmWhyQueue', roof: 'nmWhyTruck',
+                rider: 'nmWhyRider', scooter: 'nmWhyScooter', sign: 'nmWhySign', bar: 'nmWhyBar' }[m.reason] || 'gameOver');
             let msg = AC.i18n.t('nmOverMsgHtml', AC.format.score(result ? result.score : 0), AC.format.score(m.m || 0),
                 m.snacks || 0, m.lates || 0, (m.heat || 1).toFixed(1));
             msg += '<br>' + t('nmBank', m.bonus, m.vouchers);
@@ -1318,61 +1339,108 @@
         return {};
     }
 
+    // The 3D view loads after this script and is withdrawn while the GPU context is lost.
+    // Without it a run would go on unseen, so every way to start or continue asks first.
+    const drawable = () => !view3d || !!window.NightMarketView;
+
     function resetRun() {
         painted = -1;
-        G.rng = makeRand(seedCounter++);
+        const seed = window.NightRoutes?.() ?? routeSeed ?? seedCounter++;   // the blind test draws its own roads
+        if (recordInput) G.routeSeed = seed;
+        G.rng = makeRand(seed);
+        course?.reset(seed);
+        const initialSpeed = speedAt(0);
         Object.assign(G, {
+            street: { rng: makeRand(seed ^ 0x5f173), rows: [], next: 24, detail: 1,
+                rests: [[0, CONFIG.warmupSec * initialSpeed]] },
             zone: 0, zoneStart: 0, gate: null, progress: 0, build: [], choices: null,
             vouchers: 0, shield: false, doubleUsed: false, charge: 0, dashDuration: CONFIG.dashSec,
-            t: 0, dist: 0, speed: CONFIG.speedStart,
+            t: 0, dist: 0, speed: initialSpeed,
             lane: 0, px: 0, fromLane: 0, y: 0, vy: 0, slideT: -1, buffered: null,
             obstacles: [], snacks: [], popups: [],
-            nextRowZ: CONFIG.warmupSec * CONFIG.speedStart,
+            nextRowZ: CONFIG.warmupSec * initialSpeed,
             rowsLeft: G.rng.int(CONFIG.groupMin, CONFIG.groupMax), firstOfGroup: true,
-            roofLane: null, roofEnd: -1,
+            roofLane: null, roofEnd: -1, launchY: 0,
             nextDashT: G.rng.int(CONFIG.dashEvery[0] - 10, CONFIG.dashEvery[1] - 10),
             snacksEaten: 0, points: 0, combo: 0, lastSnackT: -9,
-            heat: 1, maxHeat: 1, lastHeatT: 0, lateDodges: 0, deathReason: null, camLift: 0,
-            chase: 0, slowT: 0, graceT: 0, stumbles: 0, dash: 0,
-            caught: 0, shake: 0, flash: 0, runPhase: 0,
+            heat: 1, maxHeat: 1, lastHeatT: 0, lateDodges: 0, deathReason: null, camLift: 0, stairs: 0, onStairs: 0, bank: 0,
+            chase: 0, slowT: 0, graceT: 0, stumbles: 0, dash: 0, dashExit: false, exitWall: null,
+            caught: 0, shake: 0, flash: 0, runPhase: 0, introChase: 0, startLeap: false,
         });
+        if(course?.lab?.short){
+            course.lab.start(G,seed,speedAt);
+            updateHud(true);
+            return;
+        }
+        // 3D: every run opens on the escape. The cat leaps and the stall owner chases close
+        // behind for a moment, then falls back. Visual only: no chase rules or penalty.
+        if (view3d) { G.introChase = INTRO_CHASE; G.startLeap = true; }
+        flat2d?.extendStreet();
         // A welcome line of snacks during the warm-up.
-        addSnackLine(0, 12, 6, 3);
+        addSnackLine(0, ...(course?.style.firstSnacks ?? [12, 6]), 3);
         fillCourse();
+        window.NightTape?.start(seed);
         updateHud(true);
     }
 
     function init() {
         fitCanvas();
-        window.addEventListener('resize', () => { fitCanvas(); render(); });
+        const resize = () => { fitCanvas(); render(); };
+        if (view3d && window.ResizeObserver) {
+            const observer = new ResizeObserver(resize);
+            observer.observe(canvas);
+            observer.observe(document.querySelector('.control-row'));
+        } else window.addEventListener('resize', resize);
 
         shell = AC.shell.create({
             gameId: GAME_ID,
-            mode: () => 'default',
+            analytics: true,
+            // Which best score a run counts for. 'default' held the 2D game's, another road and other rules.
+            mode: () => globalThis.NightPlayer ? 'run' : options.scoreMode ?? 'default',
             step: 1 / 60,
+            stepLead: ['grace', 'steady'].includes(viewParams?.get('cadence')) ? 0.001 : 0,
+            steadyStep: viewParams?.get('cadence') === 'steady',
+            // A swipe on the running pad must not hit the document-wide
+            // double-tap shim or dispatch a synthetic click at its endpoint.
+            touchGuardRoots: view3d ? document.querySelectorAll('.game-topbar, .control-row, #overlay, #frame-log') : undefined,
             preventKeys: ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'],
             update,
             render: paintFrame,
             reset: resetRun,
+            onPause: restAudio,
+            onGameOver: () => { render(); restAudio(); },
+            // Only a diagnostic 3D page supplies lifecycle hooks for timing.
+            ...window.NightFrameLog?.hooks,
             overlayContent,
+            // At a skill stop only choose() goes on, not a swipe or a key meant for an ordinary pause.
+            canRun: () => drawable() && !(G.choices && shell.state === 'paused'),
             canPause: () => !G.choices || shell.state === 'playing',
             canRestart: () => !G.choices,
+            // Practice repeats one encounter and a trial changes the road: never a score.
+            canRecord: () => globalThis.NightPlayer ? NightPlayer.records : !options.practice && !course?.lab,
         });
 
         AC.i18n.subscribe(() => updateHud(true));
-        const pad = dom.pad;
-        pad.addEventListener('pointerdown', onPointerDown, { passive: false });
-        window.addEventListener('pointermove', onPointerMove, { passive: false });
+        dom.pad.addEventListener('pointerdown', onPointerDown, { passive: true });
+        window.addEventListener('pointermove', onPointerMove, { passive: true });
         window.addEventListener('pointerup', onPointerUp);
         window.addEventListener('pointercancel', onPointerUp);
         window.addEventListener('keydown', onKey);
 
+        for (const sheet of document.querySelectorAll('img[id^="stalls-"]')) {
+            sheet.addEventListener('load', () => { if (!shell.isPlaying()) render(); });
+        }
         resetRun();
         render();
     }
 
-    // Test hook for automated checks (not used by the game itself).
-    window.NightMarketDebug = { G, CONFIG, KINDS, act, update, render, resetRun, lanePos, groundAt, get shell() { return shell; } };
+    // Let the last sound finish, then stop the audio engine until the next tap or effect.
+    function restAudio() { setTimeout(() => { if (shell.state !== 'playing') AC.audio.rest?.(); }, 1500); }
+
+    // The running game, for everything outside it. render/ and ui/ read the world here and never
+    // change it; they call only shell and render(). Course code gets what it needs through chunk().
+    // The automated checks also drive act() and update(). The name is older than its readers.
+    window.NightMarketDebug = { G, CONFIG, KINDS, foodKinds: [...SNACKS, 'boba'], obstacleShape, act, update, render, resetRun, lanePos, groundAt, get shell() { return shell; } };
 
     AC.whenParsed(init);
 })();

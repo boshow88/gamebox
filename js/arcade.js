@@ -376,6 +376,7 @@
 
     function createLoop(opts) {
         const step = (opts && opts.step) || (1 / 60);
+        const lead = Math.min(step / 4, opts?.stepLead || 0);
         const maxFrame = (opts && opts.maxFrame) || 0.25; // clamp big gaps
         const update = (opts && opts.update) || function () {};
         const render = (opts && opts.render) || function () {};
@@ -384,22 +385,50 @@
         let running = false;
         let last = 0;
         let acc = 0;
+        let previousDelta = 0;
+        // Opt-in for fixed-step games without interpolation. When callbacks
+        // arrive near the simulation rate, absorb short bursts of jitter
+        // without alternating a double step with a skipped frame.
+        const recent = opts?.steadyStep ? new Float64Array(8) : null;
+        let samples = 0, span = 0;
 
         function frame(now) {
+            rafId = null;
             if (!running) return;
             const nowSec = now / 1000;
             let delta = nowSec - last;
             last = nowSec;
             if (delta > maxFrame) delta = maxFrame;
             acc += delta;
+            // Opt-in for non-interpolating games. On a near-full callback a
+            // tiny shortfall can otherwise produce a skip followed by two steps.
+            // Carry the negative remainder forward. Never borrow a second step
+            // or react to one late callback in an otherwise fast (120 Hz) stream.
+            let steady = false;
+            if (recent) {
+                const slot = samples++ % recent.length;
+                span += delta - recent[slot];
+                recent[slot] = delta;
+                steady = samples >= recent.length && delta < step * 2 &&
+                    Math.abs(span / recent.length - step) < step * .16;
+            }
+            const tolerance = steady ? step * .42 : Math.min(previousDelta, delta) >= step * .75 ? lead : 0;
+            const early = tolerance > 0 && acc < step && acc >= step - tolerance;
+            // Only defer the marginal second step after a longer callback.
+            // A regular 60 Hz stream must not keep a whole step in reserve.
+            const defer = steady && delta > 1.1 * step && acc >= 2 * step && acc < 2.15 * step;
+            previousDelta = delta;
+            opts?.onFrameStart?.(now, delta, step, acc >= step, early, defer);
             let guard = 0;
-            while (acc >= step) {
+            while (acc >= step || (early && guard === 0)) {
                 update(step);
                 acc -= step;
+                if (defer) break;
                 if (++guard > 300) { acc = 0; break; } // safety valve
             }
-            render(acc / step);
-            rafId = requestAnimationFrame(frame);
+            render(early ? 0 : defer ? 1 : acc / step);
+            // update() or render() may have stopped the loop, or already restarted it.
+            if (running && rafId == null) rafId = requestAnimationFrame(frame);
         }
 
         return {
@@ -407,7 +436,8 @@
                 if (running) return;
                 running = true;
                 last = performance.now() / 1000;
-                acc = 0;
+                acc = previousDelta = 0;
+                if (recent) { recent.fill(0); samples = span = 0; }
                 rafId = requestAnimationFrame(frame);
             },
             stop() {
@@ -465,9 +495,14 @@
     //   mode()       -> string, current leaderboard bucket (optional)
     //   step         fixed timestep seconds (default 1/60)
     //   preventKeys  keys whose browser default should be suppressed
+    //   stepLead     optional first-step tolerance in seconds (default zero)
+    //   steadyStep   opt-in timing tolerance around a matching display rate
+    //   canRun()     optional; false blocks start and resume while the game cannot be shown
+    //   onFrameStart(timestamp, delta, step, due, early, defer) optional RAF timing probe
     //   update(dt)   advance the sim one step (only while playing)
     //   render()     paint a frame (called every frame while playing)
     //   reset()      set up a fresh run (called right before playing)
+    //   touchGuardRoots  optional elements to protect against double-tap zoom
     //   onStart()    fired after reset when a run begins
     //   onPause() / onResume()
     //   confirmRestart(restart)  optional; Restart (button / R) during a run pauses
@@ -533,6 +568,9 @@
 
         const loop = createLoop({
             step: opts.step || (1 / 60),
+            stepLead: opts.stepLead,
+            steadyStep: opts.steadyStep,
+            onFrameStart: opts.onFrameStart,
             update: (dt) => { if (state === 'playing') update(dt); },
             render: (alpha) => { render(alpha); },
         });
@@ -625,7 +663,10 @@
 
         // ---------- lifecycle ----------
 
+        const canRun = () => !opts.canRun || opts.canRun();
+
         function start() {
+            if (!canRun()) return;
             finishAnalytics();
             audio.unlock();
             lastResult = null;
@@ -666,7 +707,7 @@
         }
 
         function resume() {
-            if (state !== 'paused') return;
+            if (state !== 'paused' || !canRun()) return;
             audio.unlock();
             state = 'playing';
             analyticsRuns.forEach(run => run.start());
@@ -805,19 +846,25 @@
         // or a HUD/overlay button can still zoom the page. Suppress it in JS: cancel
         // the quick second touchend (kills the zoom + its synthesised click) and
         // re-dispatch a click so buttons still fire. The canvas games act on pointer
-        // events, so the synthetic click is a harmless no-op there.
+        // events, so the synthetic click is a harmless no-op there. A finger that has
+        // travelled was a swipe: it gets no click, or two quick swipes that end on a
+        // button would press it.
         // Keep in sync with the equivalent guard in js/puzzle.js — see
         // docs/DEV.md ("iOS double-tap-to-zoom").
         (function () {
-            let lastT = 0, lastX = 0, lastY = 0;
-            document.addEventListener('touchend', (e) => {
+            let lastT = 0, lastX = 0, lastY = 0, downX = 0, downY = 0;
+            function noteStart(e) {
+                downX = e.changedTouches[0].clientX; downY = e.changedTouches[0].clientY;
+            }
+            function handleDoubleTap(e) {
                 if (e.changedTouches.length !== 1) { lastT = 0; return; }
                 const tp = e.changedTouches[0];
                 const now = Date.now();
                 const near = Math.abs(tp.clientX - lastX) < 40 && Math.abs(tp.clientY - lastY) < 40;
                 if (now - lastT <= 350 && near) {
                     e.preventDefault();
-                    const el = document.elementFromPoint(tp.clientX, tp.clientY);
+                    const swiped = Math.hypot(tp.clientX - downX, tp.clientY - downY) > 30;
+                    const el = !swiped && document.elementFromPoint(tp.clientX, tp.clientY);
                     if (el) {
                         el.dispatchEvent(new MouseEvent('click', {
                             bubbles: true, cancelable: true, view: window,
@@ -826,7 +873,11 @@
                     }
                 }
                 lastT = now; lastX = tp.clientX; lastY = tp.clientY;
-            }, { passive: false });
+            }
+            for (const root of opts.touchGuardRoots || [document]) {
+                root.addEventListener('touchstart', noteStart, { passive: true });
+                root.addEventListener('touchend', handleDoubleTap, { passive: false });
+            }
         })();
 
         // React to locale changes: re-show whatever panel is up so its

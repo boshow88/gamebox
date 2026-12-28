@@ -76,19 +76,51 @@
         let ctx = null;
         // The home page used to write 1 and 0.
         let muted = [true, 1].includes(shared.readJSON(MUTE_KEY, false));
+        let stale = false;   // stopped, or the page was in the background, since the engine last started
+        let seen = null;     // [wall clock, engine clock] at the last look
 
         function ensureCtx() {
             if (ctx) return ctx;
             const A = global.AudioContext || global.webkitAudioContext;
             if (!A) return null;
             try { ctx = new A(); } catch (e) { ctx = null; }
+            if (ctx) ctx.onstatechange = () => { if (ctx.state === 'running') flush(); };
             return ctx;
         }
-        function live() {
+        // A locked phone or a call leaves the engine 'interrupted' on iOS, or 'running' but silent
+        // with its clock stopped. The first only needs resume(); the second a full stop and start.
+        function wake(c) {
+            const go = () => { const p = c.resume(); if (p) p.catch(() => {}); };
+            try {
+                if (c.state !== 'running') { stale = false; seen = null; go(); return; }
+                const now = performance.now(), look = !seen || now - seen[0] > 500;
+                const stuck = seen && look && c.currentTime === seen[1];
+                if (look) seen = [now, c.currentTime];
+                if (!stale && !stuck) return;
+                stale = false; seen = null;
+                c.suspend().then(go, go);
+            } catch (e) {}
+        }
+        document.addEventListener('visibilitychange', () => { if (document.hidden) stale = true; });
+        // A stopped engine keeps every sound it is given and plays them all at once when it starts,
+        // which may be a minute later (iOS wants a tap first). So a sound waits here instead, and is
+        // dropped unless the engine starts right away.
+        let waiting = [];
+        function flush() {
+            const from = performance.now() - 300, list = waiting;
+            waiting = [];
+            for (const [at, play] of list) if (at >= from) play();
+        }
+        function live(play) {
             if (muted) return null;
             const c = ensureCtx();
-            if (c && c.state === 'suspended') { try { c.resume(); } catch (e) {} }
-            return c;
+            if (!c) return null;
+            wake(c);
+            if (c.state === 'running') return c;
+            const now = performance.now();
+            waiting = waiting.filter(w => w[0] >= now - 300);
+            waiting.push([now, play]);
+            return null;
         }
         // Envelope + optional filter sweep ({ type, freq, to }); returns the node to feed.
         function chain(c, o, dur, vol, atk, filterFreq) {
@@ -109,7 +141,7 @@
         // One tone: freq in Hz, dur in seconds. opts: `type`, `volume`, `attack` (ramp-up s),
         // `slideTo` (Hz), `detune` (cents for a thicker second oscillator), `filter`.
         function tone(freq, dur, opts) {
-            const c = live(); if (!c) return;
+            const c = live(() => tone(freq, dur, opts)); if (!c) return;
             const o = opts || {}, now = c.currentTime;
             const entry = chain(c, o, dur, o.volume != null ? o.volume : (d.volume ?? 0.16),
                 o.attack != null ? o.attack : 0.008, 1200);
@@ -126,7 +158,7 @@
 
         // A short noise burst — impacts, whooshes, air. opts: `volume`, `attack`, `filter`.
         function noise(dur, opts) {
-            const c = live(); if (!c) return;
+            const c = live(() => noise(dur, opts)); if (!c) return;
             const o = opts || {}, now = c.currentTime;
             const len = Math.max(1, Math.floor(c.sampleRate * dur));
             const buf = c.createBuffer(1, len, c.sampleRate), data = buf.getChannelData(0);
@@ -139,7 +171,9 @@
 
         return {
             tone, noise,
-            unlock() { const c = ensureCtx(); if (c && c.state === 'suspended') { try { c.resume(); } catch (e) {} } },
+            unlock() { const c = ensureCtx(); if (c) wake(c); },
+            // 停下時讓音訊引擎休息；unlock() 或下一個音效會喚醒它。
+            rest() { if (ctx && ctx.state === 'running') { stale = true; try { ctx.suspend(); } catch (e) {} } },
             isMuted() { return muted; },
             setMuted(v) { muted = !!v; shared.writeJSON(MUTE_KEY, muted); },
             toggleMuted() { this.setMuted(!muted); return muted; },

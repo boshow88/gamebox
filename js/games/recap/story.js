@@ -14,8 +14,8 @@
     var OPENED = '2026-10-14';                                   // first day of the site, Taipei
     var PROFILE_IDS = { fuse: 'sumbreak', memory: 'impressions' };   // record ids that differ from the page id
     var OLD_IDS = { 'rune-clash': 'rune-stones', 'ladder-connect': 'colour-ladder' };   // before a rename: played, but scored differently
-    var UNRELEASED = { 'trash-toss': 1 };                        // still behind the "in development" notice: never recommended
-    var ZH_NAMES = { 'rune-stones': '盧恩符石', 'colour-ladder': '彩球梯', 'bullet-storm': '彈幕風暴', 'trash-toss': '丟垃圾', sleigh: '雪橇快遞',
+    var UNRELEASED = { 'trash-toss': 1, 'night-market': 1 };                 // still behind the "in development" notice: never recommended
+    var ZH_NAMES = { 'rune-stones': '盧恩符石', 'colour-ladder': '彩球梯', 'bullet-storm': '彈幕風暴', 'trash-toss': '丟垃圾', 'night-market': '夜市逃亡', sleigh: '雪橇快遞',
         beam: '追光', 'prime-zuma': '質數祖瑪', darts: '飛鏢', impressions: '印象派', unshackle: '枷鎖' };
     // [title, line] for the game of the year.
     var TITLES = {
@@ -32,6 +32,7 @@
             guards: ['大樓保全組長', '每個角落都有人顧，你才睡得著。'],
             hashi: ['造橋工程師', '哪裡有島，哪裡就有你蓋的橋。'],
             impressions: ['印象派記憶大師', '顏色記得很清楚，鑰匙放哪就不一定了。'],
+            'night-market': ['夜市通緝犯', '小吃拿了就跑，老闆追了你一整年。'],
             nonogram: ['像素考古學家', '一格一格挖，最後挖出一張圖。'],
             patches: ['首席拼布師傅', '看到空格就想補起來，這是職業病。'],
             sleigh: ['聖誕節加班司機', '大家在拆禮物，你在送貨。'],
@@ -54,6 +55,7 @@
             guards: ['Head of Building Security', 'You only sleep once every corner is covered.'],
             hashi: ['Bridge Engineer', 'Where there is an island, there is a bridge of yours.'],
             impressions: ['Grand Master of Impressions', 'You remember colours perfectly. Your keys, less so.'],
+            'night-market': ['Most Wanted at the Night Market', 'You took the snacks and ran. The stall owner is still behind you.'],
             nonogram: ['Pixel Archaeologist', 'You dig one square at a time until a picture turns up.'],
             patches: ['Chief Quilt Maker', 'You see a gap and must fill it. It is an occupational hazard.'],
             sleigh: ['Christmas Overtime Driver', 'Everyone was opening presents. You were delivering them.'],
@@ -77,6 +79,9 @@
         Object.keys(numbers.games || {}).forEach(function (id) {
             if (OLD_IDS[id]) games[OLD_IDS[id]] = 1; else records[PROFILE_IDS[id] || id] = numbers.games[id];
         });
+        // Night Market Dash: 'default' is the retired 2D game's best, which counts for nothing now.
+        var market = records['night-market'], run = market && market.bests && market.bests.run;
+        if (market) { if (run) records['night-market'] = { bests: { run: run } }; else delete records['night-market']; }
         var played = model.GAMES.filter(function (g) { return stats[g.key] && stats[g.key].s; })
             .map(function (g) { return { id: g.id, plays: stats[g.key].s, seconds: stats[g.key].t }; })
             .sort(function (a, b) { return b.plays - a.plays || b.seconds - a.seconds; });

@@ -1,0 +1,166 @@
+/* Keep the 2:3 projection. The margins around the largest fitted rectangle
+   also accept swipes. Only the playing surface suppresses browser gestures. */
+body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+#screen-btn { color: #ffdb90; border-color: #926544; background: #412947; min-width: 36px; }
+#screen-btn[aria-pressed=false] path + path, #screen-btn[aria-pressed=true] path:first-child { display: none; }
+#route { min-width: 0; }
+#home-tip { margin: 0 0 6px; padding: 0 2px; font: 500 12px/1.5 system-ui, sans-serif; color: #bfaed6; }
+#stage-pad { position: relative; -webkit-touch-callout: none; }
+#stage-pad.running { touch-action: none; }
+#stage { touch-action: none; }
+#overlay, #choices, .overlay-card { overscroll-behavior: contain; }
+@media (max-width: 560px) {
+    .control-row { gap: 4px; }
+    #screen-btn { padding-inline: 7px; }
+    #screen-btn span { display: none; }
+    #route { font-size: 12px; }
+}
+html.nm-lock, html.nm-lock body { overflow: hidden; overscroll-behavior: none; }
+html.nm-lock body { position: fixed; inset: 0; padding: 0; }
+/* iPhone 分頁：頁面保持可捲動，讓瀏覽器在玩家往上滑時收起工具列。遊戲外框固定在畫面上。 */
+html.nm-roll, html.nm-roll body { overscroll-behavior: none; }
+html.nm-roll body { padding: 0; }
+/* 捲動空間只要比畫面高一點。每次出現上滑提示時，screen.js 會把頁面捲到離底部約 220 px，
+   一滑剛好夠收起工具列，又很快碰到底部，慣性捲動立刻停下（iOS 在慣性停止前不把觸控交給遊戲）。 */
+#roll-space { height: calc(100lvh + 600px); }
+/* 全螢幕時外框完全不捲動，避免停下時一滑就把網址列叫回來。只有上滑提示（外框之外）可以捲。
+   會捲動的元素（overflow: auto）不受外框的 touch-action 管，所以遮罩和卡片要各自關掉。
+   卡片放不下時才能捲（.long 由 screen.js 判斷），而且只捲卡片。 */
+.game-shell.expanded { touch-action: none; }
+.expanded #overlay:not([data-view="idle"]), .expanded #overlay:not([data-view="idle"]) .overlay-card { touch-action: none; }
+.expanded #overlay.long:not([data-view="idle"]), .expanded #overlay:not([data-view="idle"]) .overlay-card.long,
+.expanded #overlay.long:not([data-view="idle"]) .overlay-card { touch-action: pan-y; }
+/* 全螢幕開始前的上滑提示：沿用開始按鈕的金橘配色，沒有略過鈕。 */
+#roll-hint { position: fixed; inset: calc(env(safe-area-inset-top) + 50px) 0 0 0; z-index: 10001; display: grid; place-items: center;
+    touch-action: pan-y; background: linear-gradient(#140f3300, #140f33d0 38%, #140f33e0); color: #ffebc6; text-align: center;
+    font: 900 clamp(20px,6.2vw,26px)/1.35 system-ui, sans-serif; }
+#roll-hint[hidden] { display: none; }
+#roll-hint > div { padding: 24px 28px; }
+#roll-hint b { display: block; width: 66px; height: 66px; margin: 0 auto 14px; border-radius: 50%; border: 2px solid #fff1b1;
+    background: linear-gradient(#ffdb6a, #ff9740); color: #42192d; font-size: 38px; line-height: 62px;
+    box-shadow: 0 4px #bd453e, 0 7px #281835; animation: roll-up 1.2s ease-in-out infinite; }
+#roll-hint p { margin: 0; color: #fff3af; text-shadow: 0 2px #49153b, 0 0 10px #140f33; }
+@keyframes roll-up { 0%,100% { transform: translateY(12px); opacity: .5; } 50% { transform: translateY(-12px); opacity: 1; } }
+.game-shell.expanded {
+    position: fixed; z-index: 9999; inset: 0; margin: 0;
+    max-width: none; width: 100%; height: 100%; height: 100dvh;
+    display: grid; grid-template: 44px minmax(0,1fr) auto / minmax(0,1fr) auto;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: radial-gradient(ellipse at top,#432043,#151024 62%); overflow: hidden;
+}
+.expanded > :not(.hud,.control-row,#stage-pad,#frame-log),
+.expanded #camera-tools, .expanded #route, .expanded .hud-stat:last-child, .expanded .hud-label,
+.expanded #frame-log.busy { display: none !important; }
+.expanded .hud { grid-area: 1 / 1; margin: 0 0 0 8px; flex-wrap: nowrap; gap: 8px; align-items: center; }
+.expanded .hud-stat { display: block; flex: 0 1 auto; padding: 0; background: none; border: none; box-shadow: none; }
+.expanded .hud-value { font-size: clamp(12px,3.4vw,16px); font-variant-numeric: tabular-nums; }
+.expanded #score { color: #ffda83; }
+.expanded .control-row { grid-area: 1 / 2; margin: 0 4px 0 0; }
+.expanded .control-actions { gap: 3px; }
+.expanded .control-actions .btn { padding: 0 6px; height: 38px; min-width: 38px; }
+.expanded #screen-btn { order: 1; }
+.expanded #stage-pad { grid-area: 2 / 1 / 3 / -1; display: grid; place-items: center; min-height: 0; container-type: size; }
+.expanded .stage-wrap {
+    width: min(100vw, calc((100vh - 44px) * 2 / 3));
+    width: min(100cqw, 66.66666cqh); max-width: 100%; margin: 0; border: 0; border-radius: 0;
+}
+/* 放大時填滿比 2:3 更高的螢幕（預設往上延伸，?fit=mid|down|off）。3D 與角色層跟著變高；
+   警示層鋪滿遊戲區，跳字仍依原本的鏡頭定位。比 2:3 寬的螢幕照舊用 2:3 框。全用容器單位計算，
+   不必等下一次繪製（暫停中轉螢幕也正確）。 */
+.nm-fit .expanded .stage-wrap { position: relative; width: min(100cqw, 66.66666cqh); height: 100cqh; background: #27215a; }
+#stage { aspect-ratio: 2 / 3; }
+.nm-fit .expanded #stage { position: absolute; inset: 0; width: 100%; height: 100%; }
+.nm-fit .expanded #view3d > #sky { position: absolute; left: 0; width: 100%; bottom: auto;
+    height: min(150cqw, 100cqh); top: max(0px, 100cqh - 150cqw); }
+.nm-fit-mid .expanded #view3d > #sky { top: max(0px, (100cqh - 150cqw) / 2); }
+.nm-fit-down .expanded #view3d > #sky { top: 0; }
+/* 最上排（分數、倍率、聲音、暫停、縮小）疊在遊戲畫面上，不另佔一條。遊戲畫面延伸到狀態列底下，
+   最上排與遊戲內的秒數標籤則避開狀態列。 */
+/* 橫向矮螢幕已有自己的疊放版面（下方 max-height: 540px 那段），這裡不覆蓋。 */
+@media not ((orientation: landscape) and (max-height: 540px)) {
+    .nm-fit .game-shell.expanded { padding-top: 0; grid-template-rows: calc(44px + env(safe-area-inset-top)) minmax(0,1fr) auto; }
+    .nm-fit .expanded #stage-pad { grid-area: 1 / 1 / 3 / -1; }
+    /* 高於開始、暫停畫面的遮罩（.overlay z-index 5），按鈕永遠按得到。 */
+    .nm-fit .expanded :is(.hud, .control-row) { position: relative; z-index: 6; padding-top: env(safe-area-inset-top); }
+    .nm-fit .expanded :is(#run-clock, #practice-tag) { top: calc(env(safe-area-inset-top) + 50px); }
+}
+.nm-fit .expanded .hud { display: flex; pointer-events: none; gap: 6px; }
+/* 分數、倍率：小標籤＋數字的半透明圓角牌，和按鈕同一套底色與金色描邊。 */
+.nm-fit .expanded .hud-stat:not(:last-child) { display: inline-flex; flex: 0 0 auto; flex-direction: row; align-items: center;
+    min-width: 0; gap: 6px; padding: 4px 10px; border-radius: 12px; box-shadow: none;
+    background: rgba(28,16,44,.58); border: 1px solid rgba(255,219,144,.32); }
+.nm-fit .expanded .hud-stat:not(:last-child) .hud-label { display: inline-flex !important; align-items: center; gap: 3px;
+    font: 700 11px/1 system-ui, sans-serif; color: #e9cf9c; letter-spacing: .05em; }
+.nm-fit .expanded .hud-label [data-icon] { display: inline-flex; width: 12px; height: 12px; }
+.nm-fit .expanded .hud-label svg { width: 12px; height: 12px; }
+.nm-fit .expanded .hud-value { text-shadow: 0 1px 2px #000a; }
+.nm-fit .expanded .control-actions .btn { background: rgba(28,16,44,.55); border-color: rgba(255,219,144,.35); }
+.expanded #frame-log { grid-area: 3 / 1 / 4 / -1; text-align: center; margin: 3px; }
+.expanded #frame-log textarea { height: min(6em,18vh); user-select: text; }
+.expanded #frame-log button { min-height: 36px; }
+@media (max-width: 500px) {
+    .expanded .control-actions .btn:not(#sound-btn) [data-icon] { display: none; }
+    .expanded #restart-btn { display: none; }
+    .expanded #screen-btn span { display: inline; }
+}
+@media (max-width: 370px) {
+    .expanded #screen-btn span { display: none; }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+    .game-shell.expanded { grid-template-rows: auto minmax(0,1fr) auto; }
+    .expanded #stage-pad { grid-area: 1 / 1 / -1 / -1; }
+    .expanded .control-row, .expanded .hud, .expanded #frame-log { position: relative; z-index: 2; }
+    .expanded .control-row { margin: 5px; }
+    .expanded .control-actions { flex-direction: column; align-items: stretch; }
+    .expanded .control-actions .btn [data-icon]:not([data-role]) { display: none; }
+    .expanded #screen-btn { order: -1; }
+    .expanded .hud { flex-direction: column; align-items: start; align-self: start; margin-top: 12px; pointer-events: none; }
+    .expanded #frame-log { justify-self: start; width: min(23vw,175px); background: #211933; border-radius: 8px; }
+    .expanded #frame-log span { display: block; }
+}
+.expanded #sound-toggle { width: 38px; height: 38px; margin: auto; }
+.control-actions > #screen-btn, .expanded .control-actions > .btn:not(.btn-icon) { flex: none; }
+#screen-btn svg { flex-shrink: 0; }
+.expanded .hud { justify-content: start; }
+#study-control {
+    position: absolute; inset: 0; z-index: 1; display: grid; align-items: center; overflow: auto;
+    padding: 5%; color: #ffebc6; background: #180e29b8; font-size: clamp(13px,4cqw,17px);
+}
+#study-control > div { background: #271938f5; border: 1px solid #885877; border-radius: 20px; padding: 6%; }
+#study-control strong { font-size: 1.3em; }
+#study-control p { margin: .8em 0 1em; line-height: 1.55; color: #e5d5f5; }
+#study-control button { border: none; font: inherit; font-weight: bold; }
+#tap-pad { touch-action: none; width: 100%; height: clamp(60px,25cqw,140px); background: #ffbe56; color: #401e2a; border-radius: 16px; }
+#skip-taps { margin-top: 10px; min-height: 42px; color: #e4d2f7; background: none; }
+/* A tab can fit the viewport even when the browser cannot hide its bars. */
+/* 開始卡片：主按鈕「全螢幕開始」，下方較低調的「在小畫面玩」。 */
+#start-small { padding: 4px 14px; border: 0; background: none; color: #ffe5aa; cursor: pointer;
+    font: 700 clamp(13px,3.6cqw,16px)/1.3 system-ui, sans-serif;
+    text-decoration: underline 1px #ffbe5699; text-underline-offset: 4px; }
+#start-small[hidden] { display: none; }
+/* 每個停止畫面都用一行說明「往上滑」會做什麼。 */
+#swipe-line { margin: 2px 0 0; font: 700 clamp(12px,3.4cqw,14px)/1.4 system-ui, sans-serif; color: #ffe5aa; letter-spacing: .02em; }
+#swipe-line[hidden] { display: none; }
+[data-view="paused"] #swipe-line { grid-column: 1 / -1; text-align: left; }
+/* 暫停卡片是「標題｜按鈕」兩欄。開始按鈕共用的 min-width: 58% 在 Safari 會以整張卡片計算，
+   把「繼續」撐出卡片、文字被裁掉（iPhone 實機破圖）。改成依文字寬度。 */
+[data-view="paused"] .overlay-card { grid-template-columns: minmax(0,1fr) auto; }
+[data-view="paused"] .overlay-btn { min-width: 0; width: auto; max-width: 100%; white-space: nowrap; justify-self: end; align-self: center; }
+/* 全螢幕時暫停、結束的卡片放在中間：螢幕最下緣的點擊會被 Safari 拿去叫出工具列。 */
+.expanded #overlay:is([data-view="paused"], [data-view="over"]) .overlay-card { margin-block: auto; }
+/* 上滑提示出現時，底下的開始按鈕先收起來，避免看起來還要再按一次。 */
+html.nm-prompt #overlay :is(.overlay-btn, #start-small, .overlay-hint, #swipe-line) { visibility: hidden; }
+html.nm-prompt #overlay:not([data-view="idle"]) .overlay-card { visibility: hidden; }
+/* 小畫面也寫出「全螢幕」三個字，讓人看得到。 */
+.game-shell:not(.expanded) #screen-btn span { display: inline; }
+/* 開始卡片上往上滑會捲動頁面（讓 iPhone 收起工具列），不要被遮罩攔下。 */
+#overlay[data-view="idle"] { overscroll-behavior: auto; }
+/* 開始和結束畫面不顯示跑步秒數與練習標籤。 */
+.stage-wrap:has(#overlay:is([data-view="idle"], [data-view="over"]):not([hidden])) :is(#run-clock, #practice-tag) { visibility: hidden; }
+#frame-log.record span { display: block; line-height: 1.6; }
+#frame-log.record button { font-size: 13px; padding: 6px 9px; }
+#frame-log.record.busy { display: none; }
+#frame-log.record textarea { -webkit-user-select: text; user-select: text; }
+
+/* 以天空原圖底部對齊跑道，上方多畫一個畫面寬度，外框負責裁切。 */
+.nm-fit-up #view3d > #sky.extended { top: auto; bottom: 0; height: auto; width: 100%; }

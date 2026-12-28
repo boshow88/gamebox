@@ -1,0 +1,14 @@
+{
+  "name": "夜市逃亡",
+  "short_name": "夜市逃亡",
+  "lang": "zh-Hant-TW",
+  "id": "../../../games/night-market.html",
+  "start_url": "../../../games/night-market.html",
+  "scope": "../../../games/night-market.html",
+  "display": "standalone",
+  "background_color": "#151024",
+  "theme_color": "#151024",
+  "icons": [
+    { "src": "../../../apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}
