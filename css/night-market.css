@@ -4,7 +4,6 @@ body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-are
 #screen-btn { color: #ffdb90; border-color: #926544; background: #412947; min-width: 36px; }
 #screen-btn[aria-pressed=false] path + path, #screen-btn[aria-pressed=true] path:first-child { display: none; }
 #route { min-width: 0; }
-#home-tip { margin: 0 0 6px; padding: 0 2px; font: 500 12px/1.5 system-ui, sans-serif; color: #bfaed6; }
 #stage-pad { position: relative; -webkit-touch-callout: none; }
 #stage-pad.running { touch-action: none; }
 #stage { touch-action: none; }

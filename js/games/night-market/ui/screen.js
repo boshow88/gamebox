@@ -42,15 +42,6 @@
     if(roll() && 'scrollRestoration' in history)history.scrollRestoration='manual';
     const offerFull=()=>touchDevice && !expanded();
 
-    // Optional: a Home Screen web app has no browser toolbars at all (iPhone only).
-    const tip=document.getElementById('home-tip');
-    tip.hidden=!nightEntry.home||standalone||!ios;
-    function tipText(){
-        if(tip.hidden)return;
-        tip.textContent=zh()?'想完全沒有瀏覽器工具列：「分享」→「加入主畫面」，再從新圖示開啟。':
-            'For no browser toolbars at all: Share → Add to Home Screen, then open the new icon.';
-    }
-
     // ---- iPhone tab: swipe up to hide the toolbars ----
     const spacer=document.createElement('div');
     spacer.id='roll-space';
@@ -263,6 +254,6 @@
     document.addEventListener('keydown',e=>{
         if(e.key==='Escape' && expanded() && !active())layout(false);
     });
-    new MutationObserver(()=>{label();tipText();rollCheck();startCard();}).observe(root,{attributes:true,attributeFilter:['lang']});
-    label();tipText();rollText();startCard();
+    new MutationObserver(()=>{label();rollCheck();startCard();}).observe(root,{attributes:true,attributeFilter:['lang']});
+    label();rollText();startCard();
 })();

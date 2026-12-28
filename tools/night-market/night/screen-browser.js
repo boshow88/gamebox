@@ -87,10 +87,10 @@ withBrowser(process.argv[2]||'/usr/bin/google-chrome',async p=>{
     await open(home,393,651);
     await wait(ready);
     await checkHome();
-    assert(await run("!document.querySelector('#home-tip').hidden && nightEntry.params.get('cadence')==='steady' && nightEntry.params.get('route')==='random'"));
+    assert(await run("nightEntry.params.get('cadence')==='steady' && nightEntry.params.get('route')==='random'"));
     // iPhone tab without a fullscreen API: the home entry opens in the small view and the start card
     // recommends full screen. Full screen there shows the swipe-up prompt (no skip button) and waits.
-    assert(await run("document.getElementById('home-tip').textContent.includes('加入主畫面') && !document.querySelector('.game-shell').classList.contains('expanded')"));
+    assert(await run("!document.querySelector('.game-shell').classList.contains('expanded')"));
     assert(await run("document.getElementById('screen-btn').title==='全螢幕' && document.querySelector('.back-link').getAttribute('href')==='../index.html'"));
     const touchy=await run("matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0");
     if(touchy){
@@ -115,7 +115,7 @@ withBrowser(process.argv[2]||'/usr/bin/google-chrome',async p=>{
     await open(start,393,852);
     // From the Home Screen icon: the small view first, like every other game. No toolbars, so no swipe either.
     await wait(ready);
-    assert(await run("document.querySelector('#home-tip').hidden && !document.querySelector('.game-shell').classList.contains('expanded') && !document.querySelector('#start-small').hidden"));
+    assert(await run("!document.querySelector('.game-shell').classList.contains('expanded') && !document.querySelector('#start-small').hidden"));
     await send('Emulation.setSafeAreaInsetsOverride',{insets:{top:59,bottom:34,left:0,right:0}});
     await p.wait(150);
     assert((await rect('.game-topbar')).top>=59 && (await rect('#overlay-btn')).bottom<=852-34);
