@@ -36,7 +36,8 @@ async function until(test, label) { for (let i = 0; i < 500; i++) { if (test()) 
         f.style.width = sizes[0][0] + 'px'; f.style.height = sizes[0][1] + 'px'; f.src = '/games/' + game + '.html';
         document.body.append(f);
         const d = () => f.contentDocument, ov = () => d() && d().getElementById('overlay'), btn = () => d() && d().getElementById('overlay-btn');
-        await until(() => ov() && btn() && btn().textContent.trim() && d().readyState === 'complete', game + ': start panel');
+        await until(() => ov() && btn() && btn().textContent.trim() && d().readyState === 'complete'
+            && !d().body.inert, game + ': start panel');   // Night Market Dash locks the page until its 3D art is in
         // A game that opens on a lobby: show its panel as the shell left it, if hidden.
         for (let i = 0; i < 100 && ov().hidden; i++) await sleep(10);
         if (ov().hidden || d().querySelector('dialog[open]')) { lobbies.add(game); ov().hidden = false; }
