@@ -20,13 +20,13 @@ const BUSY=`(()=>{const raw=window.requestAnimationFrame.bind(window),V=window.V
 // 真的街景程式，但不真的畫：大小照遊戲自己的規則變，又不會慢到誤判。sizes 是每張影片畫面的尺寸
 const SIZES=`(()=>{window.NATIVE=window.requestAnimationFrame.bind(window);const G=WebGL2RenderingContext.prototype,V=window.VideoFrame;for(const k of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced'])G[k]=()=>{};
     const paint=G.clearColor;G.clearColor=function(){paint.call(this,1,.6,.2,1);};   // 全黑會被當成取不到畫面
-    window.sizes=[];window.VideoFrame=function(src,o){const f=new V(src,o);if(src.id==='street'){sizes.push(f.codedWidth+'x'+f.codedHeight);}return f;};})();`;
-// 每一格要顯示之前（排版都做完了）檢查看得到的那一層。iPhone 換尺寸後約 0.3 秒內影片還照舊尺寸擺，所以影片蓋上來前要先有一段同尺寸的畫面
+    window.sizes=[];window.VideoFrame=function(src,o){const f=new V(src,o);if(src.id==='street'){const size=f.codedWidth+'x'+f.codedHeight;if(size!==sizes.at(-1))window.sizedAt=performance.now();sizes.push(size);}return f;};})();`;
+// 每一格要顯示之前（排版都做完了）檢查看得到的那一層。iPhone 換尺寸後約 0.3 秒內影片還照舊尺寸擺，所以換完尺寸要過一陣子影片才能蓋上來。看時間不看張數：機器慢時會先退回畫布 5 秒，中間沒有新的一張
 const EVERY=`(()=>{window.seen=0;window.odd=[];const probe=document.body.appendChild(document.createElement('i'));probe.style.cssText='position:fixed;left:0;top:0;height:1px;width:1px;visibility:hidden';
     new ResizeObserver(()=>{seen++;if(NightMarketDebug.shell.state!=='playing')return;const s=document.getElementById('street'),v=NightVideoOut.video,b=document.getElementById('view3d'),w=document.querySelector('.stage-wrap'),video=s.style.visibility==='hidden';
         if(b.offsetLeft>1||b.offsetTop>1||b.offsetLeft+b.offsetWidth<w.clientWidth-1||b.offsetTop+b.offsetHeight<w.clientHeight-1)odd.push((video?'影片':'畫布')+'沒鋪滿');
         const [x,y]=video?(sizes.at(-1)||'0x0').split('x'):[s.width,s.height];if(Math.abs(y/x-b.offsetHeight/b.offsetWidth)>.012)odd.push((video?'影片':'畫布')+'比例不對');
-        if(video){if(getComputedStyle(v).objectFit!=='fill')odd.push('影片不是拉滿');if(new Set(sizes.slice(-25)).size!==1||sizes.length<25&&!window.once)odd.push('影片換尺寸時看得到');window.once=true;}}).observe(probe);
+        if(video){if(getComputedStyle(v).objectFit!=='fill')odd.push('影片不是拉滿');if(performance.now()-sizedAt<350)odd.push('影片換尺寸時看得到');}}).observe(probe);
     const raw=NATIVE;(function next(){probe.style.width=(probe.offsetWidth===1?2:1)+'px';raw(next);})();})()`;
 // Firefox iPhone 版 161、162 在每個網頁塞的程式：新影片一律打開播放控制列
 const FIREFOX=`(()=>{const make=document.createElement;document.createElement=function(tag){const e=make.call(this,tag);if(e.localName==='video'&&!e.hasAttribute('playsinline')){e.setAttribute('playsinline','');e.controls=true;window.forced=true;}return e;};})();`;
