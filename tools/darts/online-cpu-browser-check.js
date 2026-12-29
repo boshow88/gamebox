@@ -314,10 +314,13 @@ class Protocol {
         await a.eval('window.__cpuNetwork.hold=true'); await settle();
         const retried = await state(a); assert(retried.pending); await advance(retried.pending.at, 0);
         await until(() => a.eval('__cpuTest.snapshot().sending'), 'reconnected CPU request pending');
-        await a.eval('window.__cpuNetwork.setOnline(false)'); await pause(80);
+        await a.eval('window.__cpuNetwork.setOnline(false)');
+        // Time stands still here except when stepped. Stepping before b knows would restart the
+        // 15 seconds it allows, and they would never pass.
+        await until(() => b.eval(`__cpuTest.controller().current().data.presence[${JSON.stringify(uidA)}]===-1`), 'the other page sees the disconnect');
         const afterDisconnect = await state(b);
         await b.eval(`__cpuTest.step(${afterDisconnect.now + 16001},0);__cpuTest.controller().tick()`);
-        await until(() => !read().players[uidA], 'disconnected host reaped');
+        await until(async () => { await b.eval('__cpuTest.controller().tick()'); return !read().players[uidA]; }, 'disconnected host reaped');
         assert.equal(read().hostUid, uidB); assert.equal(read().game.owners[cpuB], uidB);
         assert(read().game.withdrawn.includes(cpuA2));
         pages.splice(0, 1);

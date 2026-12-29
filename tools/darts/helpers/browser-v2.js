@@ -309,7 +309,11 @@ async function checkDartsSupersededFlightV2() {
         await tools.throwAt(0, 103, async () => {
             const dart = tools.read().game, acceptedSeq = dart.seq;
             dartsAssert(mode === '501' ? dart.lastDart.reason === 'bust' : Object.keys(dart.lastDart.penalties).length === 3, 'Accepted in-flight fixture has the intended Bust or penalty event');
-            frames.forEach(f => { f.contentWindow.__dartsNow = dart.turnStartedAt + dart.turnMs + 1; });
+            // The turn began long ago, rather than the clock jumping: half a minute at once would also
+            // make the other player look disconnected, and a page that ticked just then removes them.
+            const began = Math.min(...frames.map(f => f.contentWindow.__dartsNow)) - dart.turnMs - 1;
+            tools.mutate(data => { data.game.turnStartedAt = data.game.readyAt = began; });
+            await until(() => frames.every(f => { const m = dartsApi(f).snapshot().match; return m.seq > acceptedSeq || m.turnStartedAt === began; }), 'the turn is seen to have run out');
             await dartsApi(a).controller().expire();
             await until(() => frames.every(f => dartsApi(f).snapshot().match.seq > acceptedSeq), 'authoritative timeout supersedes the accepted flight before impact');
         });

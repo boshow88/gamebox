@@ -4,7 +4,7 @@
     "tools/auth-startup-audit.js": 2,
     "tools/auth-startup-browser-audit.js": 6,
     "tools/darts/helpers/browser-v2.js": 36,
-    "tools/darts/online-cpu-browser-check.js": 8,
+    "tools/darts/online-cpu-browser-check.js": 7,
     "tools/dialogs-browser-check.js": 1,
     "tools/helpers/announcements-browser-fixtures.js": 3,
     "tools/helpers/birthday-browser-fixtures.js": 18,
