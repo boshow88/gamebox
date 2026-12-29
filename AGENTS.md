@@ -1,6 +1,20 @@
 # For AI agents working on GameBox
 
-Only what nothing else enforces. How things are built is in `docs/DEV.md` and `docs/CONVENTION.md`.
+Only what nothing else enforces.
+
+## Looking things up
+
+**Do not read a file in `docs/` from start to end**; `DEV.md` alone is about 45,000 tokens, most
+of it about games you are not changing. They are for looking up. List the headings, then read
+the one section you need, if the code does not already answer it:
+
+```text
+grep -n "^##" docs/DEV.md
+sed -n '180,220p' docs/DEV.md   # the lines of that section
+```
+
+Shared parts and some games are in `docs/DEV.md`, other games in `docs/<game>/`, online rooms in
+`docs/ROOMS.md`, what players are told in `docs/rules.md`.
 
 ## Testing
 
@@ -17,4 +31,4 @@ Only what nothing else enforces. How things are built is in `docs/DEV.md` and `d
   asserting less. Fix the cause. If the same thing can go wrong elsewhere, add a rule to
   `tools/ci/check-rules.mjs`, so that it cannot happen twice.
 
-`docs/DEV.md`, "Continuous integration", has the details and how to write a check.
+Only when you write or repair a check: `docs/DEV.md`, "Checks that can be trusted".

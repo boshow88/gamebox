@@ -1064,9 +1064,8 @@ node tools/ci/run.mjs --changed
 
 It finds the checks that have to do with the changed files (`tools/ci/related.mjs`; nothing is
 listed by hand), runs the closest ones first and stops at about five minutes, saying what it
-left out. GitHub runs all of them on every push in about five minutes, on 11 machines; on one
-computer the same takes most of an hour, so do not run whole groups locally for one game's
-change. Only a change to the checks' own shared tools is worth that.
+left out. Running whole groups on one computer is only worth it after a change to the checks'
+own shared tools.
 
 All checks are listed once, in `tools/ci/checks.mjs`, with a group (`node`,
 `browser`, or a Firebase emulator) and a measured duration. `tools/ci/run.mjs`
