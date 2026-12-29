@@ -49,23 +49,21 @@ tools/<game>/         Game-owned checks, diagnostic pages, helpers and fixtures
 docs/
   rules.md            Full player-facing rules for every game (merged)
   CONVENTION.md       Organization, module boundaries & refactoring method
-  DEV.md              Architecture, shared conventions & implementation
-  DEBUG.md            Test commands, fixtures & debugging/reset procedures
+  DEV.md              What the games share: engine, launcher, accounts, CI
+  DEBUG.md            Checks, fixtures & debugging procedures of the shared parts
   ROOMS.md            Shared online rooms, policies & Firebase deployment
-  impressions/        Impressions implementation, tests/tools & analytics operations
-  night-market/       Night Market Dash layout, addresses, scores & iPhone output
-  sleigh/             Sleigh Express design, simulation, bots & checks
-  trash-toss/         Trash Toss feel, performance and room-fix references
-  unshackle/          Isolated 3D engine, generation & compatibility
+  announcement-style.md  How announcements to players are written
+  analytics/          Admin panel, site statistics & popularity counts
+  <game>/             One folder per larger game (list: docs/DEV.md#games)
 ```
 
 ## Documentation
 
 Start with [CONVENTION.md](docs/CONVENTION.md) for organization and refactoring,
-[DEV.md](docs/DEV.md) for implementation and engine/UI conventions,
-[DEBUG.md](docs/DEBUG.md) for checks, or [rules.md](docs/rules.md) for game rules.
+[DEV.md](docs/DEV.md) for shared engine/UI conventions,
+[DEBUG.md](docs/DEBUG.md) for shared checks, or [rules.md](docs/rules.md) for game rules.
 The [room reference](docs/ROOMS.md) owns online-room APIs and Firebase setup;
-[Unshackle](docs/unshackle/README.md) owns the isolated 3D engine. Feature changes update
+a larger game has its own folder ([list](docs/DEV.md#games)). Feature changes update
 these references rather than creating a document per feature.
 
 ## Themes

@@ -42,6 +42,16 @@ This is constrained disassembly, without gravity, bending, freely rotating parts
 or general rigid-body simulation. Removing an available piece can only reduce
 obstacles, so it cannot turn a solvable board into a dead end.
 
+## Double-tap guard
+
+iOS Safari ignores `touch-action` for double-tap zoom on the canvas
+([shared guard](../DEV.md#ios-double-tap-to-zoom)). `game.js` therefore guards the numbered
+piece buttons and the serving plate itself, with explicit `touch-action: manipulation` on the
+tray and buttons. Each area has independent tap state. The delegated guards
+survive new puzzles and replaced plate contents, ignore drags and multi-touch,
+and use `button.click()` so disabled pieces cannot be activated. Empty plate
+places also suppress double-tap zoom without dispatching a click to the board.
+
 ## Geometry and validation
 
 Tubes are chains of capsule segments; caps are spheres. A centre segment's

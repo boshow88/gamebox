@@ -110,6 +110,46 @@ leaders take zero damage; attacks do not stack. Default round multipliers are
   CPUs; other clients do not take them over. Same-tab refresh can recover the
   existing human and CPUs while their membership still exists (see below).
 
+## Room and match protocol
+
+Impressions uses `/rooms/memory_rooms/R-XXXX`, four-character public codes and
+the shared service with tab/controller identity, join order, presence and
+guarded transactions. Separate frozen participants/seat order include one human
+per controller plus any owned CPUs; there are 2–8 actors at Start and at least
+one human. The room need not be full.
+
+- Host Start requires connected human controllers, current guest Ready and
+  usable Pitch audio acknowledgements when needed. CPU settings/ownership and
+  all gameplay settings freeze into the new match.
+- Each actor has one accepted receipt per question. Match/round/question guards,
+  ownership checks and the settled-round guard prevent ordinary stale/duplicate
+  client operations. These checks live in browser code, not a trusted scorer.
+- V14 elimination metadata commits with HP settlement. V13+ can settle early
+  after all eligible valid receipts; earlier frozen matches keep their deadlines.
+- Preparing the next match retains the finished game, room/roster/settings and
+  usable audio, clears Ready and opens the lobby for everyone. Host Start creates
+  a new match; it is not an automatic rematch. Previous standings are readonly.
+- Leaving withdraws the controller's human and CPUs during play. Host migration
+  retains the 15s presence grace. Impressions supports membership-only same-tab refresh
+  recovery using sessionStorage and an exclusive controller lock; see
+  [Same-tab recovery](#same-tab-recovery).
+  Last-controller departure deletes the room. Current question/receipts and the
+  latest result are retained, not full round history.
+
+### Deployment and trust boundary
+
+RTDB must have the reviewed `memory_rooms` policy. If it already works, do not
+redeploy unchanged RTDB Rules for a presentation or analytics change. The policy
+permits authenticated browser room writes with basic metadata validation; it
+does not enforce scoring, immutable game state or malicious-client ownership
+checks. UI hiding is not anti-cheat protection.
+
+[Automatic analytics](ANALYTICS.md) observes snapshots without changing
+room transactions. Its Firestore create-only Rules/indexes are a separate
+deployment, require explicit approval and do not make room data trusted.
+See [tests](TESTING.md#real-firebase-and-rules) and the
+[shared deployment policy](../ROOMS.md#development-stage-deployment-policy).
+
 ## Same-tab recovery
 
 `js/games/impressions/recovery.js` owns the browser session location/identity;

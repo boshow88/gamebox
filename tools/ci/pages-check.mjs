@@ -6,7 +6,7 @@
 //   node tools/ci/pages-check.mjs          # check (runs in CI)
 //   node tools/ci/pages-check.mjs --fix    # bring every page in line
 //
-// Blocks (see docs/DEV.md, "New game checklist"):
+// Blocks (see docs/DEV.md, "Adding a new game"):
 //   i18n     inline script hiding untranslated text while Chinese is pending
 //            (pages built on js/arcade.js or js/puzzle.js)
 //   preload  modulepreload hints for js/net/net.js and the modules it imports — the

@@ -23,7 +23,7 @@ to the shared lobby view. Beam and Darts each use their own unified lobby view o
 the same room service — Darts so one device can control several participants, Beam
 (`js/games/beam-lobby.js`) for its Solo/Online tabs and custom CPUs. Impressions also uses
 its own lobby with the same service; its simultaneous submission protocol is
-described in [Impressions room and match protocol](#impressions-room-and-match-protocol). Match simulation,
+described in [its room and match protocol](impressions/README.md#room-and-match-protocol). Match simulation,
 heartbeat cadence and timeouts remain game-specific. Configuration and
 synchronous lifecycle hooks replace separate copies of room CRUD and readiness
 checks.
@@ -43,7 +43,7 @@ checks.
 | Closing results | Leave the room and return to solo ready screen | Same flow | Keep room membership; leaving is an explicit action |
 | Host availability | Game supplies heartbeat-based `isAvailable` | Per-player presence counters; release missing peers after 15 seconds | Same per-connection presence and host migration; temporary loss retains every owned participant slot |
 
-[Darts](DEV.md#darts-implementation) uses the same service with guarded turn/revision
+[Darts](darts/README.md#room-and-match-protocol) uses the same service with guarded turn/revision
 updates, physical throw events, optional turn timers, configurable rules and
 first-to-one/two/three leg wins.
 
@@ -54,190 +54,9 @@ codes such as `ABCD`. The adapter keeps the existing `R-ABCD` RTDB key and store
 metadata, so active rooms and published rules need no migration. Firestore rooms
 remain retired; four-character input always addresses RTDB.
 
-## Impressions room and match protocol
-
-Impressions uses `/rooms/memory_rooms/R-XXXX`, four-character public codes and
-the shared service with tab/controller identity, join order, presence and
-guarded transactions. Separate frozen participants/seat order include one human
-per controller plus any owned CPUs; there are 2–8 actors at Start and at least
-one human. The room need not be full. See
-[current match contracts](impressions/README.md) and [player rules](rules.md#impressions).
-
-- Host Start requires connected human controllers, current guest Ready and
-  usable Pitch audio acknowledgements when needed. CPU settings/ownership and
-  all gameplay settings freeze into the new match.
-- Each actor has one accepted receipt per question. Match/round/question guards,
-  ownership checks and the settled-round guard prevent ordinary stale/duplicate
-  client operations. These checks live in browser code, not a trusted scorer.
-- V14 elimination metadata commits with HP settlement. V13+ can settle early
-  after all eligible valid receipts; earlier frozen matches keep their deadlines.
-- Preparing the next match retains the finished game, room/roster/settings and
-  usable audio, clears Ready and opens the lobby for everyone. Host Start creates
-  a new match; it is not an automatic rematch. Previous standings are readonly.
-- Leaving withdraws the controller's human and CPUs during play. Host migration
-  retains the 15s presence grace. Impressions supports membership-only same-tab refresh
-  recovery using sessionStorage and an exclusive controller lock; see
-  [recovery contracts and limitations](impressions/README.md#same-tab-recovery).
-  Last-controller departure deletes the room. Current question/receipts and the
-  latest result are retained, not full round history.
-
-### Impressions deployment and trust boundary
-
-RTDB must have the reviewed `memory_rooms` policy. If it already works, do not
-redeploy unchanged RTDB Rules for a presentation or analytics change. The policy
-permits authenticated browser room writes with basic metadata validation; it
-does not enforce scoring, immutable game state or malicious-client ownership
-checks. UI hiding is not anti-cheat protection.
-
-[Automatic analytics](impressions/ANALYTICS.md) observes snapshots without changing
-room transactions. Its Firestore create-only Rules/indexes are a separate
-deployment, require explicit approval and do not make room data trusted.
-See [tests](impressions/TESTING.md#real-firebase-and-rules) and the
-[shared deployment policy](#development-stage-deployment-policy).
-
-## Darts room and match protocol
-
-V2 keeps the existing `/rooms/darts_rooms/R-XXXX` path and four-character public
-codes. No additional Firebase rule change is needed if the current
-`database.rules.json`, which already permits `darts_rooms`, has been published.
-Firestore room access remains retired.
-
-Darts opens a local lobby with one participant. Local Practice, Count-Up and
-shared-device games use the same lobby without opening a network room. Invite or
-Join loads the online service; creating an invitation promotes the current local
-participants and configuration into a shared room. Solo Practice and Count-Up
-require one participant; X01 and Cricket require two. Every mode allows at most
-four participants.
-
-Local and coded Darts rooms can include CPU slots in competitive modes. A CPU
-uses its owning device's ordinary `controllerId`, never a new connection or
-Ready identity. Each device must retain a human slot. Creating a code imports
-the current human/CPU roster; joining uses the existing one-human join, after
-which the guest can add its CPUs. CPU additions/removals, renames and difficulty
-changes are owner-only lobby transactions that clear all Ready states and
-increment the revision. Practice cannot start with CPUs. No bot host, ownership
-transfer or new production synchronization transport is introduced.
-
-CPU difficulty uses numeric levels 0–15, with Normal III (6) as default. The legacy
-strings `easy`/`normal`/`hard`/`insane` remain valid aliases for levels 1/6/11/14.
-Imports and edits normalize to numbers, including level zero; existing frozen
-participant snapshots retain their exact values and ownership guards.
-
-Match start captures CPU type/name/difficulty/owner in `game.participants` and
-`game.owners`. Only the active CPU's owner runs the existing gesture generator
-and submits a physical flight through the normal accepted-throw transaction.
-Expected Match/Leg/phase/active/turn/sequence guards reject duplicates and stale
-requests, including delayed acknowledgements; deadlines are checked again when
-the transaction executes. CPU diagnostics remain local. The adapter exposes its
-existing connection observation so disconnected owners stop scheduling. Native
-presence and the normal grace/reaping policy remove all departed human/CPU slots
-without transferring CPUs. A same-page reconnect can recover before reaping;
-refresh creates a new random page identity and does not reclaim old slots.
-
-This remains a browser-trust architecture: published RTDB rules permit the
-existing authenticated room writes; they do not enforce game physics, difficulty
-or anti-cheat validation on a server. Client transaction guards protect ordinary
-application races, not malicious clients that bypass the room API.
-
-The shared service's `players`, connection `slots`, `hostUid`, readiness and
-presence still identify page connections. Darts stores participant slots
-separately in `participants`, ordered by `seatOrder`. A participant has a display
-name, controller connection ID and type. Each connection can add, rename or
-remove its own local participants in the lobby, retaining at least one owned
-participant; a remote join and local addition share the same four-slot capacity
-check inside transactions. Names and participant IDs survive invitation creation
-and successive matches. Known signed-in account display names are used as the
-first local participant's default; guests and extra local participants use
-numbered names. Manual edits remain authoritative. The auth layer's local
-display-name hint allows this even before Darts loads online services; the hint
-is not used for authentication or controller ownership. Actual names are separate
-from the indication of which device controls the slot.
-
-The room's `phase` is `lobby`, `playing` or `results`; the transport status is
-`waiting`, `playing` or `results` respectively. Host-only lobby configuration can
-change modes, in/out and Bull rules, Cricket variant, round limits, target leg
-wins and turn timers. Configuration and membership changes increment the lobby
-`revision` and clear device readiness. A controller confirms Ready once for all
-its local participants, against the revision it saw. A stale confirmation after
-a rules change is rejected. The host's Start action confirms its own readiness;
-all other controllers must have confirmed the current configuration. The shared
-service's optional `canStart(data, availableIds, uid)` policy hook rechecks mode,
-participant capacity, controller availability and room phase inside the start
-transaction.
-
-Start captures the mode/rules, participant list, participant-to-controller
-`game.owners` map and display-name `roster`. The active match owns this immutable
-configuration; lobby edits cannot change a match in progress. For shared
-execution, each accepted
-throw derives the active participant from the current game and checks its frozen
-owner against the calling connection. Changing a supplied participant ID cannot
-select another controller's turn. The `updateMatch` transaction also checks match
-ID, monotonically increasing turn `round`, revision `seq`, status, presentation
-gate and enabled turn deadline, preventing stale/double submissions and competing
-turn advances through this client protocol. The Firebase rules retain the
-existing authenticated honor-system access policy; these transactions do not
-introduce server-authoritative anti-cheat enforcement.
-
-The same Start transaction fixes `game.execution`. When the host connection owns
-every participant and no other connection is present, it selects `local`. The
-host runs throws, history, timers and Leg changes through the offline rules path
-without per-dart network updates. The code, captured membership and initial match
-remain reserved by the normal room heartbeat; joins stay blocked until the lobby
-returns. Timer-Off local matches can pause, while enabled local deadlines keep
-the existing offline policy.
-
-The live local scores, result and history stay on the host until Return to Lobby.
-`syncLocal(state, true)` checks the stored match ID, host ownership, participant
-order, frozen rule settings and sequence before publishing the finished snapshot
-and reopening the same lobby in one transaction. The stored match is not updated
-automatically merely because local play has ended. Configuration and readiness
-then follow the normal lobby protocol. A later match with another device selects
-`shared`; a shared match does not change execution mode when a peer leaves.
-
-Between-leg state counts as a running match. New connections and participant
-changes are allowed only in the lobby. On match completion, results remain in
-the same room. Host Return to Lobby clears readiness while preserving
-participants, names, room code, selected configuration and the finished match's
-results/history. A new Start replaces only match-specific state with a new match
-ID. The host can also end unlimited Practice and return to this lobby without
-awarding a winner. Closing the room panel leaves membership intact; Leave is
-explicit. No new invitation is needed to switch modes or play again.
-
-X01 starting score, round cap/settlement and opening starter selection use the
-same configuration/Ready transaction and freeze with the other Match options.
-Legacy 501 configurations normalize to X01/501. Opening, tied-result and direct
-limit Cork phases share the rules engine, physical impact distances and slot
-ownership guards. They add no separate room or transport. A final throw commits
-its completed result immediately; the one-second final-hit presentation is local
-UI state and cannot admit another throw or timeout into a finished Leg.
-
-Presence uses the existing 3-second piggybacked connection heartbeats,
-15-second missing-peer grace period and host migration. Brief reconnects retain
-all slots owned by the connection. Release or intentional departure withdraws
-all those slots together from the captured match; departed names and seats remain
-in the match HUD/history. Competitive matches continue with at least two
-participants and award a forfeit to the final survivor; Practice continues with
-one. A released page cannot act in a replacement match and can join again from
-the lobby. Reloading still creates a new page identity, so the previous
-connection's slots are released through normal presence handling.
-
-Timers offer Off/30/60/90 seconds, defaulting to Off for Practice and 60 seconds
-for competitive modes. Unused darts are forfeited on timeout; valid points
-already scored remain. In shared execution, any seated controller's watchdog can advance an expired
-turn once. The next participant's deadline starts after the previous flight and
-result presentation, giving a full turn to aim. An Off timer never expires.
-Opening lobby or history panels does not stop an enabled timer. Deadlines follow
-the existing games' client wall-clock convention.
-
-Accepted throws store one compact `lastThrow` event with flight, physical impact,
-configured result and sequence in shared execution. Bull scoring preserves the physical inner/outer
-category, and Cut-Throat Cricket records the applicable opponent penalties. All
-clients animate the accepted flight and reveal committed scores/history at
-impact. Presence snapshots do not replay throws; pointer samples and per-frame
-movement are not networked. Round limits apply per participant, with equal turn
-opportunities before settlement. Ties use one closest-to-Bull dart per tied
-participant, repeating only among those still tied. History spans the match's
-legs, is bounded to 500 turns and resets on the next match's Start.
+Each game's own protocol is with the game: [Darts](darts/README.md#room-and-match-protocol),
+[Impressions](impressions/README.md#room-and-match-protocol),
+[Trash Toss](trash-toss/README.md#rooms).
 
 ## Creating a service
 
@@ -743,7 +562,7 @@ This is separate from **Firestore Database > Rules**.
 The supplied rules allow authenticated users, including existing anonymous guest
 accounts, to use `/rooms/beam_rooms`, `/rooms/duel_rooms`, `/rooms/darts_rooms`,
 `/rooms/trash_toss_rooms` and `/rooms/memory_rooms`. Publish
-the current RTDB rules before using online rooms; see [Darts room and match protocol](#darts-room-and-match-protocol).
+the current RTDB rules before using online rooms; see [Release gates](#release-gates).
 They validate basic
 room metadata and index `lastActionAt` for cleanup. The project's existing
 honor-system room policy remains; these are not server-authoritative anti-cheat
@@ -818,94 +637,3 @@ Official references: [setup](https://firebase.google.com/docs/database/web/start
 [presence](https://firebase.google.com/docs/database/web/offline-capabilities),
 [RTDB rules](https://firebase.google.com/docs/database/security),
 [Firestore rules](https://firebase.google.com/docs/firestore/security/get-started).
-
-## Trash Toss rooms
-
-Trash Toss reuses the Darts/shared room stack: Google/anonymous auth, four-code
-entry, one tab identity per connection, captured session listeners, presence
-counters, host-controlled start and preparation of the next match. Its own collection
-is `trash_toss_rooms`, capacity is two humans, spectators are disabled. The guest
-must ready up before the host starts. The room lobby has a host-controlled map
-selector; the initial map may come from the offline selection but is editable
-after room creation. Preparing the next match retains both players and the room
-code, so another map does not require a new room. Scene changes clear readiness
-and use a guarded room revision; guests must ready again. Mid-match map changes
-are rejected. The UI keeps offline settings
-locked while a room is attached. Results retain membership; the host presses Play
-again to prepare the same room and open scene selection directly. The guest
-readies again and the next start gets a fresh `matchId` and field. Player-facing
-Trash Toss text uses Room rather than Lobby.
-
-`js/games/trash-toss/room.js` is DOM-free; `js/games/trash-toss/online.js` uses the shared lobby,
-adds its scene selector, and rebuilds visible lobby UI only when displayed
-configuration/readiness/availability changes. Hidden lobby heartbeat snapshots
-do not rebuild DOM. Trash Toss scopes its room styles with `tt-room-lobby`:
-Ready/Start is a full-width primary action at least 56px high and first in DOM
-and visual order; copy and leave are secondary, with at least 44px touch targets.
-A disabled host action explicitly says it is waiting for opponent readiness.
-The room `game` contains the accepted `match`, `seats`, `names`, `last[2]`,
-`originAt`, `turnStartedAt`, `world`, `active`, `round`, `status` and `seq`.
-`world` has an integer 60 Hz tick, debris and cleaning state. Statuses are `aim`,
-`flight`, `over`. Authenticated membership and exact `matchId/round/status/seq`
-transaction guards reject another seat, duplicate release, old match or old turn.
-Only finite angles 15–80 and power 0–100 are accepted before the 12 s deadline.
-The game remains a client-authoritative casual room, with the same trust limits
-as existing games; this is not server-side anti-cheat.
-
-On input release, the transaction takes a fresh shared clock reading and schedules
-physical launch 400 ms ahead (quantized to the 60 Hz clock). This lead starts at
-the current transaction calculation, rather than the original click timestamp,
-so transaction retries do not consume the entire delivery allowance. It advances
-the world/cleaning to that launch tick, runs the actual physics, and publishes the
-accepted input, future launch time, outcome and resulting world. Projection keeps
-actors and debris moving during the lead while the object remains in the hand;
-launch occurs when the shared clock reaches `shot.at`. The object also stays
-visible while the transaction is pending. A success acknowledgment does not unlock
-another throw before the authoritative room sequence arrives. The controller invalidates
-its paint budget on the first launched frame. This avoids skipping early flight
-when event delivery fits within the lead. A reconnect or event delayed beyond the
-lead still catches up to the common timeline rather than replaying an obsolete
-turn or changing the score/deadline. This is a bounded synchronization allowance,
-not an arbitrary-latency guarantee.
-The thrower's transaction simulates the accepted input from that same initial world
-at fixed 1/60 s steps with 1/240 s physics substeps, and stores the outcome: result,
-resulting world and the flight path (one rounded point per tick, plus the first-contact
-tick). Every device plays that path back rather than re-simulating the flight, so a
-browser whose floating point differs still shows the accepted flight; at impact the
-field becomes the stored outcome world. Outcomes written without a path (older
-clients) fall back to local replay. Actors and resting debris between throws are
-still stepped locally. Cached projection catches a hidden tab up using the same steps.
-
-**Trust boundary (decided 2026-12-07):** the outcome is computed in the thrower's
-browser and written as-is; RTDB Rules check membership, not physics. A modified
-client could write any result. Trash Toss has no public leaderboard or rewards, so
-this is accepted for now. Before adding either, re-run `rules.js` on the server (or a
-trusted peer) to verify `outcome` against `shot`, and reject mismatches.
-The outcome boundary plus 0.45 s result pause advances to the next turn once;
-any connected participant can commit that guarded boundary or a timeout. The
-world and moving actors continue through aims/throws/results, without resetting
-on A/B handoff. Both players share the round item/weight/weather. Last released
-weight/wind references belong to each seat. Online bests use the owned seat's
-first five regulation rounds in `online-<scene>-standard-v5`.
-
-The shared network layer exposes `rooms.now()` using RTDB's
-`.info/serverTimeOffset`; online release, deadline and replay use that clock.
-Presence remains based on locally observed changing counters rather than remote
-wall-clock timestamps. Polling every 250 ms performs only due boundary writes;
-heartbeats keep the shared 3 s write throttle. After 15 s without a changed
-counter, a live member transactionally rechecks/releases the missing peer. A
-mid-match departure forfeits to the remaining seat, recording `left` for intentional
-departure or `disconnected` for presence expiry; host migration follows the
-shared service. Session detach invalidates old callbacks and page exit closes
-owned listeners. Online play cannot be paused/restarted via the offline shell.
-Transient watch/poll/throw errors show an inline message and permit reconnect or
-retry, without opening the create/join panel. A deleted room and permission errors
-open recovery with specific messages. See [the regression checks](trash-toss/ROOM-FIXES.md).
-
-**Deployment:** `database.rules.json` adds `trash_toss_rooms` to the existing
-RTDB collection allowlist. Publish this updated file in Firebase Console's
-Realtime Database Rules tab before live creation/join tests. Shipping HTML/JS
-or pushing Git does not publish these rules; `firebase.json` currently configures
-Firestore only. The UI reports permission denial explicitly. This change does
-not publish rules or alter the configured production project. Local native RTDB
-fixture tests and real-page in-memory tests do not prove deployed authorization.

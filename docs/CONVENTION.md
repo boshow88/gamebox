@@ -42,7 +42,7 @@ framework or introduce dependencies solely to reorganize files.
 
 Small games keep a single `js/games/<game>.js` entry. Games with several modules
 live under `js/games/<game>/` with the page entry named `game.js`; Darts,
-Impressions, Night Market Dash, Sleigh Express, Trash Toss and Unshackle use this layout. Inside a game directory,
+Impressions, Night Market Dash, Sleigh Express, Sumbreak, Tangle, Trash Toss and Unshackle use this layout. Inside a game directory,
 filenames omit the game prefix (`js/games/impressions/color.js`,
 `tools/darts/room-check.js`). Game-owned checks, diagnostic pages, helpers and
 fixtures belong under `tools/<game>/` (with `helpers/` and `fixtures/` as needed),
@@ -78,15 +78,18 @@ rather than leaving several competing explanations of the current system.
 | Reference | Owns |
 |---|---|
 | [CONVENTION.md](CONVENTION.md) | Organization, module boundaries, documentation ownership and refactoring method |
-| [DEV.md](DEV.md) | Shared engine/UI conventions, architecture and implementation contracts |
-| [DEBUG.md](DEBUG.md) | Test commands, fixtures and debugging procedures |
+| [DEV.md](DEV.md) | Shared engine/UI conventions, launcher, accounts, CI, adding a game |
+| [DEBUG.md](DEBUG.md) | Checks, fixtures and debugging procedures of the shared parts |
 | [rules.md](rules.md) | Current player-facing rules and controls |
 | [ROOMS.md](ROOMS.md) | Shared room API, network policies and Firebase deployment |
-| [unshackle/](unshackle/README.md) | Isolated 3D subsystem contracts |
-| [impressions/](impressions/README.md) | Maintained Impressions implementation, tests/tools and analytics operations |
-| [night-market/](night-market/README.md) | Night Market Dash layout, addresses, scores, checks and iPhone output |
-| [sleigh/](sleigh/README.md) | Sleigh Express design, simulation, bots and checks |
-| [trash-toss/](trash-toss/PERFORMANCE.md) | Trash Toss feel tuning, performance measurements and room fixes |
+| [announcement-style.md](announcement-style.md) | How announcements to players are written |
+| [analytics/](analytics/PLAN.md) | Admin panel, site statistics, popularity counts and their free-tier limits |
+| `docs/<game>/` ([list](DEV.md#games)) | One game: how it is built, its room protocol, checks and tuning |
+
+A game's details never go into the shared files. In its folder, `README.md` says how it works
+now, `TESTING.md` its checks when they need the room, and `TUNING.md` or `HISTORY.md` the
+measurements and abandoned attempts that explain the current numbers. Those reasons are worth
+keeping, but not in the way of someone who only needs the current behavior.
 
 Update the owning reference instead of creating one report per phase or feature.
 Give substantial independent topics a dedicated directory and a small set of
@@ -94,7 +97,7 @@ files organized by use. Link to shared setup/contracts rather than duplicating
 them. When consolidating, verify current behavior against code, remove superseded
 claims, retain operational/compatibility details and repair incoming links.
 
-Implementation history belongs in version control; reproducible test reports and
+Beyond those reasons, implementation history belongs in version control; reproducible test reports and
 scratch output can remain in ignored `.cache/`. Summarize changes, validation and
 remaining limitations directly in the user reply. Users should not need to open
 a new Markdown report to understand completed work.

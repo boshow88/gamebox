@@ -17,7 +17,7 @@ const games = fs.readdirSync(path.join(__dirname, '..', 'games'))
 
 // Games whose whole layout is built for portrait phones, so a landscape phone is not
 // one of their layouts at all (the board itself would be squeezed away).
-const portraitOnly = { darts: 'its board is laid out for portrait phones (docs/DEV.md, Darts: Gameplay viewport)' };
+const portraitOnly = { darts: 'its board is laid out for portrait phones (docs/darts/README.md, Gameplay viewport)' };
 
 fixtures.fixedClock = '';
 fixtures.runner = `<!doctype html><meta charset="utf-8"><pre id="result">RUNNING</pre><script>

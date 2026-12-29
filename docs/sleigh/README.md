@@ -16,6 +16,8 @@ tools/sleigh/rules-check.js  Rules, bosses, survival and balance with bots (Node
 
 ## How it works
 
+### The view, lessons, camera and controls
+
 `games/sleigh.html` uses the arcade shell. It is 3D and first person. The sleigh hits
 as almost a point (`HALF_W`, `HALF_H`) and the camera sits right there, so whatever
 crosses the middle of the view hits and nothing else does; everything that can hurt
@@ -86,6 +88,9 @@ stage does (`AREA` in `js/games/sleigh/gl.js`), shaped to its own: a wide phone 
 more across and less up and down, a tall one the other way round (up to `MAX_FOV`).
 The night has no clock on screen: the sky tells the time, darkest at dusk and
 brightening toward dawn.
+
+### Districts, the presents bar, health and hearts
+
 Each of the first three nights is five stages (countryside, forest village, town,
 city, downtown at dawn), each a district flown until its presents are delivered,
 followed by a boss that stays until beaten; after the fifth's comes the night's great
@@ -123,6 +128,8 @@ whiteout instead (below). Starting at a boss skips the district and its heart. T
 is no score: the page keeps each night's starting points and the achievements, so
 most players fall somewhere in the night and only a sharp pilot sees the dawn.
 
+### The flying band and what flies in it
+
 The flying band (`band()`) rises with each district's rooftops (`lift` per stage),
 so taller buildings do not squeeze the room to fly; in the city and downtown it is as
 if the ground fell away, under blocks tall enough to read as high-rises. Nothing makes one height a
@@ -152,6 +159,8 @@ on a roof hops as it waves; one at a window or up a post (`cling`) holds on like
 workman, one hand reaching across to its hold (`hold`), leaning out a little and
 waving with the other.
 
+### Throwing and rings
+
 Aiming is automatic and needs no steering, so the pointer is only for dodging: a
 present flies straight to the ring's target unless something hard is in the way
 (`blockedAt`): a building other than the target's own, a tower, spire, mast or giant
@@ -172,6 +181,8 @@ which are misses. A miss leaves the ring running but reloads for
 reloads quickly and resets that, and a throw with no ring at all costs nothing (a
 stray tap). Holding the button down throws early at every ring as it appears and so
 delivers next to nothing. During a boss the ring is on its lit weak point.
+
+### How things move, and the bosses' attacks
 
 Everything that moves comes straight down the route (birds, planes, boss attacks)
 or hangs still; nothing slides sideways or up and down, because judging a sideways
@@ -284,6 +295,8 @@ still (`EASE1`), with as many fewer snowball throwers. The dragon still presses 
 night's bosses.
 No birds or aircraft come during the other bosses' fights.
 
+### The nights and their routes
+
 There are four nights (`NIGHTS` in `world.js`, `create(seed, night, { preview })`,
 `run.night`). Each lists its fights in order (`route`; the run's `run.route`, with
 `run.fight` the one under way or to come): the boss (`boss`, a kind in `bosses.js`)
@@ -324,6 +337,8 @@ moves only the scenery). Presents bars and speeds:
 | 3 | 30; 20, 22, 24.5, 26.5, 29 | 18, 18, 18, 20, 26, ice queen 20 |
 | final | none | 24, 20, 22, 22, 26 |
 
+### Boss distance, size and health
+
 Each boss keeps its distance ahead (`dist`), and is drawn and hits at its own scale
 (`scale`; a few have their own constant): the snowman and the mech snowman 65 (1.1 and
 1.18), the nutcracker regiment 58 (1.25), the black sleigh 52, the ice dragon 60 (1.2,
@@ -337,6 +352,8 @@ the mech soldier squad 58 and the Yule Cat 46. Health:
 | 2 | 28, 30, 26, 28, 32, phoenix 24 / 24 |
 | 3 | 31, 34, 34, 36, 32, ice queen 20 / 20 |
 | final | 30, 32 / 32, 32 / 32, 26 / 26, 60 |
+
+### Scenery and each night's look
 
 Open ground keeps its district's look at a distance (`placeScenery`): its houses, the
 town's churches and the city's towers, or the forest's pines, set back `SCENERY`
@@ -371,6 +388,8 @@ fiercer ones and the Ice Queen. Later nights' districts are thicker with flying 
 `FLIGHT[night]` times as far apart as listed (1.12, 0.9, 0.8; snowball throwers as
 many times rarer), with a share `AIMED[night]` more of them aimed at the sleigh.
 
+### How the second night is balanced
+
 The second night is measured against two fair players together, a calm one and a
 hurried one (`calm` and `hurried` in the check): both quick to react and steady of hand,
 so an attack that is rare but hard to dodge counts for as much as it should, rather than
@@ -390,6 +409,8 @@ never moves, parked anywhere, at least `STILL_FLOOR` (10) times a minute, so sta
 still is never the answer (`STRONG` in the check; `--night2` prints the whole route
 against both, stand-ins included). All of them meet it. The first night's balance is
 still judged with the casual and sloppy dodgers.
+
+### The Frost Phoenix
 
 The Frost Phoenix (`icebird`) hovers high and sways, drawn and hitting at
 `BIRD_SCALE`: wings spread wide facing forward, crystal spikes along their leading edges
@@ -443,6 +464,8 @@ bottom, gets about half). Feathers and icicles are `glide` hazards, flying a str
 slant. On the first night it crosses the far sky partway through the countryside
 (`CAMEO` in `game.js`), a glimpse of what is to come.
 
+### The bird squad
+
 The bird squad (`birds`), first on the second night, fights over the countryside (none
 of its own birds about): its leader, a great Christmas robin of its own kind (`robin` in
 `models.js`: an olive-brown back, a bright orange breast and face, a pale belly and a
@@ -473,6 +496,8 @@ it a little and aiming a little off (`MOB_LEAD`, `MOB_OFF`), so they come from e
 and neither keeping still nor flying steadily is an escape; the mob comes most often.
 Clouds and Vs fly in from `SQUAD_FAR` ahead, out of the haze like any bird rather than
 appearing close by, a cloud taking `CLOUD_TIME` to get here and a V `V_TIME`.
+
+### The Yule Cat
 
 The Yule Cat comes in two tempers (`CATS` in `bosses.js`): playful on the second night
 (`yuleCat`, over the forest village, in a little Santa hat, `catHat`) and raging on the
@@ -528,6 +553,8 @@ roughly stacked `SPIRE_GAP` apart in a column about where the sleigh was, closin
 `SPIRE_CLOSING`, so the way past is to one side; with no spire near it swipes instead);
 and its swipes are three claws closer set; its claws hit most. It is still the playful one's model
 for now; it is to look and fight fiercer once the third night is built.
+
+### The mech soldier squad
 
 The mech soldier squad (`mechSoldiers`), fourth on the second night, on open ground
 with the city at a distance: the nutcracker captain built anew (`mechSoldiersBoss` in
@@ -612,6 +639,8 @@ flash of flame at its goose (the `throw` event's `at`). The geese also see each 
 of lanes off with `ESCORT` rockets, reaching the sleigh `ESCORT_PASS` after the lanes
 have gone by, so they never come while the way through the lanes is being found.
 
+### The gingerbread man
+
 The gingerbread man (`gingerbread`), third on the second night, over open snow with
 the town at a distance, is drawn chibi, about 8.5 tall: a big round head on a small
 body with stubby arms and legs, scalloped icing round his head, big glossy eyes with
@@ -645,6 +674,8 @@ striped red and white with a thin green stripe now and then and a glossy streak,
 crook a round curl `CANE_HOOK` across at one end (`candyCane`), and the curl hits too
 (`hook`: along a circle beyond the `len` end, to the left of the line; `hookAt`).
 
+### Krampus
+
 Krampus (`krampus`), second on the third night, on open ground with the forest village at a
 distance: a hulking beast about 21 tall on goat's legs (`krampusBoss` in `models.js`),
 shaggy dark fur in tufts, long curling horns, a red face with glowing yellow eyes, fangs
@@ -668,6 +699,8 @@ quarter turn from a corner just outside the band (never the same corner twice ru
 and long enough to cross it, closing at `LASH_CLOSING`, so the way through is between
 two where they spread widest. His chains rattle, his bells clang and his switch cracks.
 
+### Choosing a night
+
 The page shows all four nights to choose from; one not open yet is locked (dimmed, with a
 lock), and picking it says what opens it (`sleighNightLocked`), or, for a night not yet
 released to everyone, only that it is under construction (`sleighNightWip`). Each keeps its own
@@ -682,10 +715,14 @@ WIP gate through `ArcadeNet.isAdmin` / `isVip`), who may fly every night and mee
 stand-ins; anyone else sees it only as locked and under construction (no unlock note on
 the results, no glimpse of the bird).
 
+### Sounds
+
 Sounds are all synthesised from the shell's tones and noise. Each boss arrives with
 its own call and each attack sounds like what it is (`BOSS_CALLS`, `THROWS`); a boss
 hit rises in pitch as the boss weakens, a low drum keeps time through a fight and
 quickens as the boss tires, and something flying past close by whooshes.
+
+### Simulation, models and jumping to a stage
 
 `js/games/sleigh/world.js` and `js/games/sleigh/bosses.js` are the whole simulation
 with no DOM, so `tools/sleigh/rules-check.js` plays full nights. Its bots plan like a
@@ -721,6 +758,8 @@ seconds of the route, as after a beaten boss, so a pillar never stands right in 
 of a player who has only just taken hold. The simulation also keeps `run.god` for the
 checks (the page has none), which makes the sleigh invincible (hits still knock, but
 cost no health).
+
+### Records, starting points and achievements
 
 The game is released. Its records (id `sleigh`) sync like any arcade game's;
 test scores from before they synced, under `sleigh-dev`, stay on the device

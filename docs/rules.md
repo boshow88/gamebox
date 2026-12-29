@@ -212,10 +212,7 @@ Because each rung deflects every colour but its own, every rung on the board
 acts on the balls at once — you juggle the whole set, dropping a ball's
 own-colour rung in its path when you need it to pass straight through.
 
-### Tuning
-
-All balance values live in `CONFIG` + `DIFFICULTIES` at the top of
-`js/games/colour-ladder.js`.
+How it is built and tuned: [Colour Ladder](colour-ladder/README.md).
 
 ---
 
@@ -527,217 +524,82 @@ timings (`ANSWER_SEC`, `countSec`, memorise scaling), and the late-match speed-u
 
 ## Trash Toss
 
-**Goal.** Toss objects into bins in an office, living room, park, construction
-site or street arena. Each scene has ten exclusive objects and its own thrower. Every page opens on a
-match against the easy CPU (a clear, winnable goal); only the scene is remembered, and a first visit
-starts in the office, the simplest scene. Scenes saved before preference version 4 (the old forced-arena
-rule) are not kept. Practice is listed last in the mode menu.
-Set an angle (15–80 degrees) with the slider, buttons (hold to repeat) or arrow keys, then hold
-Space or the throw button. The angle stays adjustable while charging (arrow keys, slider, or the
-angle buttons with a second finger). Release to launch. Power cycles 0–100–0 continuously,
-with 1.3 seconds per sweep. Power is read at the instant of release, not snapped
-to the last 60 Hz display step. The same angle, power, release time and scene
-conditions produce the same flight. Very fast trash (hurricane tailwinds) is stepped more finely
-so it can never pass through a thin bin wall; ordinary throws keep the same four substeps. A short aim line shows direction, not the
-predicted landing point. Previous angle and power remain visible.
+**Goal.** Toss trash into bins, past people and birds, in a living room, office, park, street
+arena or construction site, or run after a garbage truck. Each map has its own thrower and ten
+objects of its own.
 
-- Enter a bin **from above**, with the whole object fitting through the opening:
-  Office/park bins score **10/15/25**; living-room bins score **10/25**. Construction barrels score **10/15/20/25/40**;
-  the street arena's twelve bins score 10–70. Points follow measured release precision
-  (`tools/trash-toss/balance-check.js`): a bin that needs a more precise release never pays less,
-  and the cheapest bin in every scene is 10, so a basket after a −5 contact still gains points. The entire collision circle must descend below the rim; merely dipping into
-  the opening and bouncing out is not a basket. Rims and sides bounce. Missing scores zero.
-- Hit the boss/files in the office, or the walker, cart, umbrella or bird in the park: **−5**
-  once per throw, and the garbage continues flying. A later large/small basket
-  adds the full labeled points. The deduction and basket are shown as separate events.
-  Mom, the crawling baby, pet parrot, construction workers, carried objects and cleaners use the same
-  once-per-throw deduction. Scores may go below zero. Obstacles follow predictable
-  paths on the same plane as the trash; wait for a gap or lob over them.
-- Weather and wind are shown inside the field and fixed within a round. Outdoor
-  rounds pass through drizzle and rain before heavy wind/rain, then ease back.
-  Rain visuals fade gradually; the displayed round conditions govern physics
-  for both players. Rain is scenery only (it never changes a flight), but the park walker
-  opens an umbrella in rain, which is an extra blocker. Office wind is gentler and labeled
-  A/C airflow; the living room uses a fan. Wind streaks show direction/strength, and a pennant
-  (outdoors) or paper streamers (indoors) beside the thrower hang in calm air and lift and flutter
-  faster as the wind strengthens. Ordinary rounds are named by wind alone (calm, breeze, strong wind),
-  never by rain. The current object card shows two lines: its name, then its **wind class** as an icon
-  (feather = light, drifting ball = medium, kettlebell = heavy) and one word, followed by three **drift arrows**
-  pointing downwind: how many are lit (0–3) says how far this wind will carry this object (`R.drift`: |wind| ×
-  class factor, steps at 2 / 6 / 13 ≈ 15 / 40 / 90 px of landing shift), so the wind number never has to be
-  converted by hand. The “Next” line names the next
-  object and its class. No grams are shown anywhere: flight depends only on the wind class, and a weight
-  beside it could contradict it (a 6 g screw is heavy, a 110 g frisbee is light).
-- **Rare events** (each about 8% of rounds, every scene, drawn from their own seeded stream so
-  both throws of a round share them and ordinary rounds keep their weather; never in round 1, so no
-  mode opens on a hurricane or tornado):
-  - **Hurricane** (indoors: *A/C meltdown* in the office, *Runaway fan* in the living room): a
-    800-strength tailwind toward the bins, with heavy rain outdoors. Normal throws are blown off
-    the field; a light object needs a gentle tap to ride the wind into a bin, while heavy objects
-    take the push at their wind class and still need a real throw.
-    `balance-check` requires most objects in every scene to keep at least one bin within reach.
-    The CPU also tries low power in a hurricane.
-  - **Tornado** (indoors: *indoor whirlwind*): a funnel drifting slowly across the middle of the
-    field. Trash that enters is lifted to the top and flung on a seeded, repeatable path; it then
-    flies normally and may still land in a bin and score. Falling back into the funnel catches it
-    again. The minimap marks the funnel.
-  Either event is announced at the start of each throw by a banner over the field (with a
-  one-line hint) that pulses twice and fades after about three seconds, so it never covers the
-  bins or the flight; the alert-tinted weather card keeps naming the event for the rest of the turn.
-  Physics QA has no events unless its **Event** field forces a hurricane or tornado for testing.
-- Objects rotate in a seeded ten-item order. Each scene has its own item pool; the next object remains visible.
-- **Unified flight.** In calm air every object flies the identical arc for the same angle and power
-  (shared launch speed and drag, `FLIGHT` in `rules.js`); the `grams` kept in `ITEMS` are neither simulated nor shown.
-  Objects differ only in their **wind class** (`WIND_CLASSES`): *light* objects take the full wind
-  push, *normal* ones half, *heavy* ones .15. Size (radius) still decides whether the whole object
-  fits through an opening. So a player learns one angle/power feel and only judges, per throw,
-  how hard the wind pushes this object. Low, flat throws spend less time in the air and drift less
-  than high lobs. `tools/trash-toss/wind-shift-check.js` measures, per scene, bin and class, how
-  much power the strongest ordinary wind shifts a basket, and checks heavy < normal < light.
-  The thrower acts the weight out instead (`THROW_STYLES` in `view.js`): light objects are flicked
-  with the hand alone (the body, head, legs and other arm stay completely still); medium objects get the ordinary throw; heavy objects are held from below in both hands,
-  and the thrower squats, leans back, trembles, grits their teeth and sweats as the charge builds, then
-  lunges and shoves forward, blowing out on release. Every figure uses one skeleton with fixed bone
-  lengths and two-bone IK (`skeleton()` in `view.js`; checked by `tools/trash-toss/rig-check.js`): poses
-  only place hands and feet, so arms and legs never stretch, and elbows and knees bend the anatomical way.
-  In rain the park walker holds the umbrella up with the far hand.
-- **Feedback** (`js/games/trash-toss/fx.js`, presentational only, checked by `tools/trash-toss/fx-check.js`):
-  baskets celebrate by the bin's rank in its scene (top bin: arpeggio, big red pop, 40 confetti, flash, shake,
-  result held 1.25 s; upper half: chime, 18 confetti, 0.9 s; the rest: pling, 8 confetti, 0.65 s), and the bin
-  wobbles. Rim contacts spark and clang (metal) or tock; a rim-out or edge miss shows “So close!”. Landings
-  follow the wind class: light puffs, medium tocks, heavy thuds with dust and a small shake. Reduced motion
-  drops shake, wobble and flash. Online play keeps the room's 0.45 s result hold.
-  Hits: whoever is struck reacts for 1.4 s (a carried prop counts as its carrier): grown-ups are knocked back,
-  still holding what they carry, wince and see stars (the boss and mom glare, with an anger mark); the baby
-  cries; birds tumble once and shed feathers. Each has its own voice.
-- Bins are dressed per scene (drawing only; openings and walls follow `rules.js`, fronts stay see-through):
-  office wire-mesh basket, blue paper-recycling bin and stainless pedal bin with its lid up; living-room wicker
-  basket and bear-faced kids' bin; park slatted bins; spray-tagged street cans in the arena; ribbed oil drums
-  (hazard band on the big one) on the construction site.
-- Birds (park pigeon, living-room parrot) share one side-view drawing with a real flap cycle: a quick
-  downstroke, a slower folded upstroke, the wing foreshortened mid-stroke and the body lifting on each beat. The held object moves with the body (the arm never
-  stretches), the near hand is drawn in front of it, and it leaves the hand on release. With reduced motion only the poses remain.
-  The original per-object physics (weight, drag, speed and wind response per object) is kept at git
-  tag `trash-toss-realistic-physics`.
-  The living room's closer targets need less power; release heights and wind still affect flight.
+### Throwing
 
-| Scene | Distance / thrower | Exclusive objects |
-| --- | --- | --- |
-| Living room | Short, fully visible 720-unit room / child | Cookie box, comic, stinky sock, remote, foot-trap brick, rubber duck, pacifier, dinosaur plush, slipper, toy robot |
-| Office | Medium, small camera range / employee | Memo, coffee cup, laptop, mouse, rejected folder, boss curse doll, keyboard, badge, stapler, overtime alarm |
-| Park | Medium, small camera range / grandma | Soda can, bottle, banana peel, apple core, giant leaf, frisbee, shuttlecock, pet bag, pigeon snack bag, garden gnome |
-| Street arena | Multi-level, twelve bins across a 1320-unit field / street skater | Losing lottery receipt, drained bubble tea, stepped-on snapback, unspooled mixtape, empty spray can, mic that lost the battle, scratched vinyl, half a skateboard, dead boombox, sole-flapping sneaker |
-| Construction | Long, 1440-unit field / foreman | Screwdriver, screw, wrench, empty lunchbox, site notice, bolt, offcut, tape roll, hard hat, red brick |
+- Set an angle (15–80 degrees) with the slider, the − / + buttons (hold to repeat) or the arrow
+  keys, then hold the throw button or `Space`. Power runs 0–100–0 again and again, 1.3 seconds each
+  way. Let go to throw. The angle can still change while charging.
+- A short line shows the direction, not the landing point. Your own last throw stays as a dashed
+  line, and its angle and power stay visible.
+- The same angle, power, moment and conditions give the same flight.
+- Drag the field, or the small overview below it, to look around. The next throw returns to the
+  thrower.
 
-- A flight counts as gone only past the field or the 960-unit desktop view, whichever is wider (`playLimit`
-  in `rules.js`). The living room's field is 720 units, but its TV console, lamp and bookcase fill the rest of
-  the view, so trash thrown past the bins flies on in front of them and lands there instead of vanishing.
-- Living-room blockers are a crawling baby, a walking mother (empty-handed, arms swinging; no laundry basket
-  or apron, to avoid a domestic stereotype) and a flying pet parrot. All moving people and birds face their travel direction;
-  carried objects and carts follow the carrier's facing, including their collision boxes.
-  Cleaners face the bin while working and turn for their return trip. Both indoor scenes stay dry.
-  Mother patrols x=420–880 (turning at the 10-point bin and in front of the TV console, beyond the bins), baby x=130–650 and parrot x=330–690 (mother and parrot kept off the thrower's launch lane); the basket follows mother.
-  Baby movement and crawl animation run at about 55% of their previous speed, with the same patrol range.
-  The room has a window/seating area at the front, gallery wall and side table in the middle,
-  and TV console, reading lamp and bookcase toward the back of the desktop viewport.
-  Each scene defines its editable actors beside its bins in `SCENES.<scene>.actors`:
-  `minX`/`maxX` are absolute patrol endpoints, `speed` controls the patrol rate,
-  and `follow`/`offsetX` attach carried objects. Minimap distances equal absolute x minus 96.
-  Shared cleaner speed and timing live in `CLEANER_SETTINGS`; cleaner routes still follow full bins.
-- Bins spread toward the back of each field: living room x=400/580, office x=520/760/1000,
-  park x=520/720/920, construction x=520/730/940/1150/1360.
-  Park openings remain reachable for each native object in adverse weather.
-  Park bins use green frames, wooden slats and a litter-disposal badge.
-- Construction has five metal barrels with decreasing widths and increasing points.
-  Centers are 210 units apart; the 40-point barrel ends 20 units before the map boundary.
-  All native objects can reach the first three barrels in adverse weather; the last two are
-  distance challenges whose reach depends on the object and weather.
-  Office and park fields are 1080 units wide. Normal play uses the construction viewport
-  for every scene: 960 units on desktop, 720 in portrait, with a fixed overview band.
-  Camera width changes no physics coordinates or distances. The 720-unit living room
-  remains fully visible; its background extends into the wider desktop viewport.
-  Outdoor wind/rain applies with the same strength as before.
-- Street arena has twelve metal bins. Front to back: large 10, front shelf 15, front floor 15,
-  front high 25, middle shelf 20, middle floor 30, middle high 40, small 55, then four rear targets:
-  ground x=1005 (40 points), middle x=1090 (45 points), high x=1055, 80 wide (55 points),
-  and far middle x=1220 (70 points). The high opening sits above the original highest target.
-  The 45-point opening is at height 205, near the small 55-point opening at 215;
-  the 70-point bin starts at height 205 with its opening at 273. The narrower high bin
-  leaves the arc to the 70-point bin open, so it is a direct skill shot for the receipt
-  and bottle cap (about 40–55 ms of release window in calm air) rather than a rim gamble.
-  Faster objects such as the receipt and bottle cap can reach all four new targets in calm weather;
-  slower objects have the earlier/lower targets to choose from. Wind and rain still affect reach.
-  Size and height both matter. Raised bins have real bottoms; underneath them remains open space.
-- Bin openings have a rear rim behind the trash and a near lip in front; no solid cap
-  covers the opening. Park slats use 40% opacity so stored trash stays visible.
-  A muted trash icon and small number replace item-count text below occupied bins;
-  empty bins show no count marker.
-- Dragging the field moves the scene under the hand. Dragging the overview moves
-  the preview window in the same direction as the hand; tapping selects that
-  location. The overview preserves the grab offset and has no heading sentence.
-  Each throw snaps back to the thrower before following. The room needs no panning.
-  Markers and numeric ticks remain, using game px from launch at 200px normally /
-  400px on construction. Vertical swipes still scroll the page.
-- Thrown trash settles and stays on the shared field, blocking later throws.
-  Scored trash falls inside its bin. The latest 40 pieces remain; New game clears
-  them. Translucent bins show their contents and current item count. All trash
-  collision shapes are simplified circles.
-  First entry earns the points even if a full bin later bounces the trash out;
-  it can never score again. Trash rests on the bin's internal base.
-- Three or more settled pieces reaching 72% of bin height, or ten settled pieces,
-  call a cleaner after a short warning. The cleaner walks in, empties that bin
-  and carries the trash away. Other bins and ground trash remain, accepted points
-  stay earned, and hitting the cleaner costs five like other actor collisions.
-- **Practice:** unlimited throws, no clock. Trash rotates automatically. Weather also changes, and the
-  previous flight stays visible for reference. No best is saved.
-- In every mode, each player's own previous flight is drawn dashed on their turn (a timeout keeps
-  the last real flight).
-- **Vs CPU:** five rounds against an Easy, Normal or Hard CPU. Each player gets
-  one throw per round and 12 seconds to release, including charging time
-  (no limit against the Easy CPU, so a first game can take its time).
-  Timeout scores zero. Each match opens with a camera sweep across the field to every bin and back
-  (about 2–3 s, skipped by any key or tap; scenes that fit the view skip it); the turn clock and the CPU
-  wait for it. In the arena and on the construction site the Hard CPU's aim error is widened
-  (`hardSpread` 2 and 2.2) so its many high-value bins don't put it out of reach (about 36 and 23 points a
-  throw, against 32 and 18 for Normal). Both receive identical trash weights and weather in a
-  round. The background clock and shared debris
-  keep evolving, including during handoff; obstacles never reset on a throw.
-  CPUs choose a target and execute imperfect angle/power
-  controls through the same physics as humans; a clean basket is preferred over
-  one that touches a person or carried object.
-  The first thrower alternates: odd rounds (including extras) are A then B, even
-  rounds B then A, so neither seat always sees the other's shot first. Each player gets one throw.
-  When the same player throws twice in a row across a round boundary, no handoff is shown.
-  The HUD labels first and second throw. Birds make occasional low/high passes
-  with quiet intervals, rather than occupying the throwing lane continuously.
-- **Two players:** the same rules on one device. Confirm Ready after handing
-  over; the next turn's clock does not run while waiting for confirmation.
-- **Online duel:** pick Online duel (the Online room button appears only then, or while a room is
-  open) and open Online room, sign in with Google or as a guest, create
-  a four-character code and invite one friend. The guest readies up; the host
-  starts. The host chooses the map inside the room lobby; changing maps clears
-  readiness. After a match, return to the same lobby to choose another map and
-  ready again, retaining the room code and players. Both see the same persistent field and accepted flight. There is no
-  device handoff or shared pause; deadlines continue while the lobby is open or
-  a tab is hidden. Leaving or exceeding the 15-second presence grace forfeits
-  the match. Results return to the same room; host resets, guest readies again.
-- Higher total wins after both players finish five rounds. Ties add complete
-  paired rounds, up to three; equal totals after round eight are a draw.
-  Only Vs CPU saves the human's five-round regulation best (excluding extra rounds),
-  one high score per scene and CPU difficulty. Practice, same-device games and online duels
-  do not save personal records. The record list shows only CPU highs, without rule-version labels.
-- Changes are staged until New game or a new start. Offline P pauses, R returns to
-  ready, M mutes. Pausing or cancelling a pointer discards a held charge.
-- **Physics QA:** start the mode, enter exact angle/power/wind/weight/rain and
-  choose one of the applied scene’s ten objects and press Test throw, or repeat from the in-field button. No manual charging,
-  moving obstacles, old trash or saved scores. Bin collisions are enabled unless
-  Free flight is checked. Green is current flight, orange dashed is the previous
-  actual flight, blue dotted is the same inputs without wind. Diagnostics
-  include launch/live velocity, acceleration, drag, apex, ground range, time and
-  wind-induced drift, shown compactly inside the field. Full diagnostics and
-  history can be expanded below. Compare wind runs five controlled cases and
-  preserves the previous actual trajectory. All coordinates
-  are game px, not metres; the wind number is not a real m/s measurement.
+### Scoring
+
+- The whole object has to drop into the bin **from above**. Dipping into the opening and bouncing
+  out does not count; a miss is worth nothing. The harder a bin is to hit, the more it pays, from 10
+  up to 70.
+- Hitting a person, an animal or something they carry costs **5 points**, once per throw. The trash
+  flies on, and a basket after that still pays in full. A score can go below zero.
+- Trash stays on the field and gets in the way; the latest 40 pieces remain until New game. A bin
+  that fills up calls a cleaner, who empties it. Points already earned stay, and hitting the cleaner
+  costs 5 as well.
+
+### Wind and weather
+
+- In calm air every object flies the same way. They differ in how much the wind moves them: light
+  (feather), medium (ball) or heavy (kettlebell), shown on the object card. Three arrows show how far
+  this wind will carry this object. Bigger objects also need more room at the opening.
+- Low, flat throws drift less than high lobs. Rain changes only the picture, but in the park the
+  walker opens an umbrella, which is in the way.
+- **Rare events**, never in the first round: a hurricane blows hard toward the bins, so light objects
+  need only a tap; a tornado lifts whatever enters it and flings it somewhere, sometimes into a bin.
+  Indoors these are a runaway fan or A/C and a whirlwind.
+
+### Maps
+
+| Map | Field | Bins | Objects |
+| --- | --- | --- | --- |
+| Living room | Short, fits the screen | 10, 25 | Cookie box, comic, stinky sock, remote, foot-trap brick, rubber duck, pacifier, dinosaur plush, slipper, toy robot |
+| Office | Medium | 10, 15, 25 | Memo, coffee cup, laptop, mouse, rejected folder, boss curse doll, keyboard, badge, stapler, overtime alarm |
+| Park | Medium | 10, 15, 25 | Soda can, bottle, banana peel, apple core, giant leaf, frisbee, shuttlecock, pet bag, pigeon snack bag, garden gnome |
+| Street arena | Long, several levels | Twelve, 10–70 | Losing lottery receipt, drained bubble tea, stepped-on snapback, unspooled mixtape, empty spray can, mic that lost the battle, scratched vinyl, half a skateboard, dead boombox, sole-flapping sneaker |
+| Construction | Longest | 10, 15, 20, 25, 40 | Screwdriver, screw, wrench, empty lunchbox, site notice, bolt, offcut, tape roll, hard hat, red brick |
+| Wait for me! | A moving truck | 10, 15, 30 | Knotted trash bag, city trash bag, striped market bag, woven bag, recycling bag, bag of leftovers, rice cooker, fan, pomelo, breakfast |
+
+**Wait for me!** You run after a garbage truck that keeps stopping and driving off. Get the trash into
+the big dark opening at its back: anywhere in it pays 10, or 15 from 70 power. A flat throw at 90 or
+more smashes the truck down the road for **30**; while the truck is driving it takes nearly full
+power, so go when it stops. Pickups come the other way loaded with boxes, melons (10) or fireworks
+(20). Hit one to burst its load, or knock the truck into it for double. There are no passers-by, no
+cleaner and no rare events here.
+
+### Modes
+
+- **Vs CPU** (Easy, Normal, Hard): five rounds, one throw each per round, with the same object and
+  weather for both. You have 12 seconds to release, charging included, except against the Easy CPU. Too
+  late scores zero. The first thrower alternates by round.
+- **Two players:** the same rules on one device. Confirm Ready after handing it over; the clock waits,
+  but people and birds keep moving.
+- **Online duel:** pick it, open Online room, sign in with Google or as a guest, create a room and send
+  the four-character code to one friend. The guest readies up and the host starts. The host chooses the
+  map; changing it asks the guest to ready up again. There is no pause. Leaving, or being gone for more
+  than 15 seconds, loses the match. The room stays for the next one.
+- **Practice:** unlimited throws, no clock.
+
+The higher total wins. A tie adds up to three extra rounds; still equal after round eight is a draw.
+Only Vs CPU keeps a best, one per map and strength, counting the first five rounds.
+
+The page opens on Vs CPU, Easy, on the map you chose last (the office on a first visit). Changed
+settings apply from New game. Offline, `P` pauses, `R` returns to the start and `M` mutes; pausing
+drops a charge without throwing.
+
+How it is built and tuned: [Trash Toss](trash-toss/README.md).
 
 ---
 
@@ -984,18 +846,7 @@ the lobby does not pause a running timer; a genuinely new match starts fresh his
   **`M`** mute. Local games with Timer Off support **`P`** / `Esc` pause;
   online or timed matches keep their shared/wall-clock turn timer running.
 
-### Tuning
-
-Everything lives in `TUNING` at the top of `js/games/darts/game.js` — gesture sampling
-and the release window, the gesture-to-world X / Y scales, the forward distance and
-base speed, the compressed tempo range, gravity, the hand height, the board
-geometry, and the perspective. The throw maths (`analyseGesture`, `computeThrow`,
-`computeImpact`, `scoreAt`) are kept pure and separate from rendering so the feel
-can be retuned — or the physics swapped out — without touching the draw code.
-`handYOffset` sets the release height relative to the Bull in millimetres; negative
-values place it below the Bull. Positive/negative `pitchOffsetDeg` values rotate the complete release velocity
-up/down while preserving speed and gesture relationships, without moving the
-camera or release point. The existing physics and desktop board crop are retained.
+How it is built: [Darts](darts/README.md).
 
 ---
 
@@ -1297,7 +1148,7 @@ each boss's attacks in `js/games/sleigh/bosses.js`. See
 
 # Puzzle Games
 
-A central reference for the eight puzzles in this collection. Each game
+A central reference for the puzzles in this collection. Each game
 page already shows a short *How to play* footer; this document is the
 long form — the complete rule set and the controls that map to them.
 
@@ -1306,7 +1157,7 @@ algorithms, file layout) live elsewhere.
 
 ## Shared conventions
 
-All eight games share the same chrome and the same control vocabulary,
+They share the same chrome and the same control vocabulary,
 so the rule sections below only mention game-specific deviations.
 
 - **Difficulty** (Easy / Medium / Hard): controls how heavily the
@@ -1814,9 +1665,8 @@ countdown or penalty for trying a blocked piece.
   back, turns red, and highlights its blockers in amber.
 - Hint highlights one piece with a clear exit path. Undo restores the last
   removed piece, including after a win. Reset restores the current puzzle.
-- Difficulty and piece count (6, 12, 18, 24 or 30 in Classic; 12, 24, 36 or 48 in
-  Triple match) are staged: choose them, then press New Game to generate a fresh
-  puzzle. After solving, Next puzzle generates
+- Mode, difficulty and piece count are staged: choose them, then press New Game to
+  generate a fresh puzzle. Easy has 12 or 18 pieces, Medium 24 or 30, Hard 36 or 48. After solving, Next puzzle generates
   another at the selected settings. Reset keeps the same puzzle.
 - Both horizontal and vertical rotation support unlimited full turns.
   Rotations follow the current screen axes, including after tilting or flipping.
@@ -1825,6 +1675,15 @@ countdown or penalty for trying a blocked piece.
 - Keyboard: arrows rotate while the board is focused, Home restores the view,
   +/− zoom, 1–9 attempt a piece, Ctrl/Cmd+Z undoes. The numbered buttons cover
   all pieces, including those above 9. Undo keeps up to 64 actions.
+
+**Triple match.** Every piece you pull waits on a plate, and three of the same colour
+clear. Five can wait; a sixth that does not complete three is refused. Tap a waiting
+piece to put it back.
+
+**Continuous slide.** Pieces stop wherever you leave them, and some have to be pulled part
+of the way first to let another one out.
+
+How it is built: [Unshackle](unshackle/README.md).
 
 Puzzles are generated by assembling pieces in reverse removal order and validating
 their actual geometric blockers. Easy uses shallow dependency chains; Medium and
