@@ -1,0 +1,83 @@
+/* Achievements (js/achievements.js): the wall of badges, shared by the launcher's records
+   dialog and the game pages; the game pages' trophy button and dialog; and the badges a
+   results panel shows as they are earned. Colours come from the page around it. */
+.ach-row { --badge-size: 92px; --column: 94px; --gap: 4px; --arrow: 17px; --side: 16px; position: relative; }
+.ach-wall { display: flex; gap: var(--gap); max-width: calc(round(down, 100% + var(--gap), var(--column) + var(--gap)) - var(--gap)); margin: 0; padding: 6px 0; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; list-style: none; }
+.ach-wall::-webkit-scrollbar { display: none; }
+.ach { position: relative; flex: 0 0 var(--column); scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; margin: 0; text-align: center; }
+.ach-badge { display: block; width: var(--badge-size); height: var(--badge-size); }
+/* In the dialog's own margins, so they cover no badge and move none. */
+.ach-arrow { position: absolute; top: 30px; display: inline-flex; align-items: center; justify-content: center; width: var(--arrow); height: 48px; padding: 0; border: 1px solid color-mix(in srgb, var(--text-primary) 30%, transparent); border-radius: 11px; background: color-mix(in srgb, var(--text-primary) 10%, transparent); color: var(--text-primary); cursor: pointer; }
+.ach-arrow::before { content: ''; position: absolute; inset: -20px 0 -20px -20px; }
+.ach-arrow.back::before { inset: -20px -20px -20px 0; }
+.ach-arrow[hidden] { display: none; }
+.ach-arrow.back { left: calc(-1 * var(--side)); }
+.ach-arrow.next { right: calc(-1 * var(--side)); }
+@media (hover: hover) { .ach-arrow:hover { background: color-mix(in srgb, var(--text-primary) 22%, transparent); } }
+.ach-arrow:focus-visible { outline: 2px solid var(--accent-primary, currentColor); outline-offset: 2px; }
+.ach.got .ach-badge { filter: drop-shadow(0 3px 7px rgba(0, 0, 0, 0.45)); }
+/* Not earned yet: the badge is there to want, drained of its colour. */
+.ach:not(.got) .ach-badge { filter: grayscale(0.88) brightness(0.52); }
+/* Not in reach yet: its outline, with its own colours a blur of light inside. The mask is
+   layered so that hairline gaps between the badge's shapes close. */
+.ach.soon .ach-outline { filter: drop-shadow(0 0 1px rgba(205, 220, 255, 0.9)) drop-shadow(0 0 5px rgba(150, 170, 255, 0.25)); }
+.ach-cut { position: relative; display: block; height: 100%; overflow: hidden;
+    -webkit-mask: var(--badge) 0 0 / 100% 100%, var(--badge) 0 0 / 100% 100%, var(--badge) 0 0 / 100% 100%;
+    mask: var(--badge) 0 0 / 100% 100%, var(--badge) 0 0 / 100% 100%, var(--badge) 0 0 / 100% 100%; }
+.ach-light { display: block; width: 100%; height: 100%; transform: scale(1.15); filter: blur(11px) saturate(1.5) brightness(0.62); }
+.ach-cut::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 42%, transparent 20%, rgba(8, 10, 30, 0.6) 75%); }
+.ach-name { margin-top: 7px; font-size: 0.82rem; font-weight: 600; line-height: 1.35; color: var(--text-secondary); text-wrap: balance; }
+.ach.got .ach-name { color: var(--text-primary); }
+.ach.soon .ach-name { font-size: 0.76rem; font-weight: 400; color: var(--text-muted); }
+.ach-how { margin-top: 2px; font-size: 0.72rem; line-height: 1.4; color: var(--text-muted); text-wrap: balance; }
+/* Said by screen readers; the colour shows it. */
+.ach-state { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ach-count { font-size: 0.85rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-muted); white-space: nowrap; }
+.rec-game-name .ach-count { margin-left: auto; }
+.rec-game > .ach-view { margin-top: 14px; }
+.ach-icon { flex: none; display: inline-flex; }
+.ach-icon svg { width: 18px; height: 18px; }
+.ach-arrow svg { width: 15px; height: 15px; }
+
+/* On a computer eight fill the row of either dialog. */
+@media (min-width: 768px) {
+    .ach-row { --badge-size: 104px; --column: 112px; --gap: 6px; --side: 18px; }
+    .ach-arrow { top: 36px; }
+    .ach-game { max-width: 938px; }
+}
+
+/* The trophy makes the top bar's right side wider: on a phone Menu gives its
+   word up for it and the name is a little smaller. */
+@media (max-width: 480px) {
+    .game-topbar.has-achievements { gap: 8px; }
+    .has-achievements .topbar-actions { gap: 6px; }
+    .has-achievements .lang-toggle button { padding-inline: 8px; }
+    .has-achievements .game-title { font-size: 1.12rem; }
+    .has-achievements .game-title .game-icon { width: 32px; height: 32px; font-size: 1.25rem; }
+    .has-achievements .back-link { justify-content: center; width: var(--topbar-control, 32px); padding: 0; }
+    .has-achievements .back-link [data-i18n="menu"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+.ach-dialog { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: 16px; border: 0; background: rgba(8, 8, 16, 0.6); color: var(--text-primary); animation: ach-in 140ms ease-out; }
+.ach-dialog[open] { display: flex; }
+.ach-dialog::backdrop { background: transparent; }
+@keyframes ach-in { from { opacity: 0; } }
+.ach-card { display: flex; flex-direction: column; gap: 16px; margin: auto; width: min(var(--many, 8) * 118px + 32px, 100%); max-height: 100%; padding: 18px; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--bg-secondary); box-shadow: var(--shadow-lg); }
+.ach-card .ach-view { margin-inline: -18px; padding-inline: 18px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.ach-head { display: flex; align-items: center; gap: 10px; }
+.ach-title { margin: 0; font-size: 1.1rem; font-weight: 700; }
+.ach-close { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: -8px -8px -8px auto; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-secondary); cursor: pointer; }
+@media (hover: hover) { .ach-close:hover { background: var(--bg-hover); } }
+.ach-close:focus-visible { outline: 2px solid var(--game-color); outline-offset: -2px; }
+
+/* Just earned, on a results panel. */
+.ach-won { display: flex; justify-content: center; gap: 22px; margin: 10px 0 2px; }
+.ach-won-one { display: flex; flex-direction: column; align-items: center; }
+.ach-won .ach-badge { width: 104px; height: 104px; filter: drop-shadow(0 0 14px rgba(255, 226, 150, 0.5)); animation: ach-won 620ms cubic-bezier(0.2, 1.5, 0.4, 1) backwards; }
+.ach-won-one + .ach-won-one .ach-badge { animation-delay: 240ms; }
+.ach-won-new { margin-top: 5px; font-size: 0.72rem; font-weight: 700; color: var(--accent-warning, #ffd166); }
+.ach-won-name { color: var(--text-primary); }
+.overlay-compact .ach-won { margin-top: 4px; }
+.overlay-compact .ach-won .ach-badge { width: 72px; height: 72px; }
+@keyframes ach-won { from { opacity: 0; transform: scale(0.3) rotate(-18deg); } }
+@media (prefers-reduced-motion: reduce) { .ach-dialog, .ach-won .ach-badge { animation: none; } }

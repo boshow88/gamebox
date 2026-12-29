@@ -147,7 +147,7 @@ async function openPage(browser, base, { init } = {}) {
             const levels = ['easy', 'normal', 'hard'], each = (...lists) => lists.reduce((all, list) => all.flatMap(a => list.map(b => a + b)), ['']);
             const scores = { 'colour-ladder': levels, 'bullet-storm': levels, 'night-market': ['run', 'default'], sleigh: ['ach_dragon', 'reach1', 'default'],
                 'trash-toss': each(['cpu-'], ['office', 'living', 'park', 'arena', 'construction', 'truck'], ['-'], levels),
-                'prime-zuma': [...each(['L'], [1, 2, 3, 4], ['-'], [1, 2, 3, 4, 5, 6]), ...each(['E-'], ['balanced', 'gnarly', 'blitz', 'hardPrimes'], ['-'], ['vortex', 'box', 'serpent', 'star', 'twin', 'tri', 'maze', 'duo', 'trine'])] };
+                'prime-zuma': [...each(['L'], [1, 2, 3, 4], ['-'], [1, 2, 3, 4, 5, 6]), ...each(['L5-'], ['A', 'B', 'C', 'D']), ...each(['E-'], ['balanced', 'gnarly', 'blitz', 'hardPrimes'], ['-'], ['vortex', 'box', 'serpent', 'star', 'twin', 'tri', 'maze', 'duo', 'trine'])] };
             const saved = Object.fromEntries([
                 ...puzzles.map(id => ['puzzleGames:solves:' + id, { byBucket: Object.fromEntries(each(['6x6:', '12x12:'], ['easy', 'medium', 'hard']).map(key => [key, 2])), best: Object.fromEntries(each(['6x6:', '12x12:'], ['easy', 'medium', 'hard']).map(key => [key, 61000])) }]),
                 ['puzzleGames:solves:fuse', { byBucket: { '0x0:easy': 1, '0x0:medium': 7, '0x0:hard': 22, '3x3:easy': 3, '3x3:hard': 3, '4x4:easy': 1, '4x4:hard': 2 }, best: { '0x0:medium': 15000, '0x0:hard': 32000, '4x4:hard': 31000 } }],
@@ -158,13 +158,25 @@ async function openPage(browser, base, { init } = {}) {
             const rows = async lang => {
                 await page.evaluate(`localStorage.setItem('arcadeGames:migratedAt', String(Date.now())); localStorage.setItem('gamebox:lang', '"${lang}"'); for (const [key, value] of Object.entries(${JSON.stringify(saved)})) localStorage.setItem(key, JSON.stringify(value))`);
                 await page.go('/index.html'); await page.evaluate(`document.getElementById('drawer-records').click()`);
-                return page.evaluate(`Object.fromEntries([...document.querySelectorAll('.rec-game')].map(game => [game.querySelector('.rec-game-name').textContent, [...game.querySelectorAll('.rec-group')].map(group => [...group.querySelectorAll('.rec-line')].map(row => [row.querySelector('.k').textContent, row.querySelector('.v').textContent]))]))`);
+                // Each value under its full name: group, row and the column it stands in.
+                return page.evaluate(`Object.fromEntries([...document.querySelectorAll('.rec-game')].map(game => {
+                    const lines = [], texts = (row, cells) => [...row.querySelectorAll(':scope > ' + cells)].map(cell => cell.textContent);
+                    let title = '';
+                    for (const pair of game.querySelectorAll('.rec-line')) lines.push([...pair.children].map(cell => cell.textContent));
+                    for (const row of game.querySelectorAll('tr')) {
+                        const columns = texts(row.closest('table').tHead.rows[0], 'th'), label = row.querySelector(':scope > .rec-label'), heading = row.querySelector(':scope > .rec-title');
+                        if (heading) title = heading.textContent;
+                        if (label) row.querySelectorAll(':scope > td').forEach((cell, i) => { if (cell.textContent) lines.push([[title, label.textContent, cell.colSpan > 1 ? '' : columns[i]].filter(Boolean).join(' '), cell.textContent]); });
+                    }
+                    return [game.querySelector('.rec-game-name').textContent, lines];
+                }))`);
             };
             await page.go('/index.html');
             for (const [lang, medium, sumbreak] of [['en', 'Medium', [['Medium', '0:15'], ['Hard', '0:31']]], ['zh', '中等', [['中等', '0:15'], ['困難', '0:31']]]]) {
-                const shown = await rows(lang); assert.equal(Object.keys(shown).length, puzzles.length + 1 + Object.keys(scores).length + 2, 'Every game with records is listed');
-                for (const [game, groups] of Object.entries(shown)) for (const group of groups) assert.equal(new Set(group.map(row => row[0])).size, group.length, game + ' lists the same name twice: ' + group.map(row => row[0]).join(', '));
-                assert.deepEqual(shown.Sumbreak, [sumbreak]);
+                const shown = await rows(lang); assert.equal(Object.keys(shown).length, puzzles.length + 1 + Object.keys(scores).length - 1 + 2, 'Every game with records is listed, and Sleigh Express, which has only achievements, is not');
+                for (const [game, lines] of Object.entries(shown)) assert.equal(new Set(lines.map(line => line[0])).size, lines.length, game + ' lists the same name twice: ' + lines.map(line => line[0]).join(', '));
+                assert.deepEqual(Object.values(shown).map(lines => lines.length).sort((a, b) => a - b), [1, 2, 3, 3, 6, 6, 6, 6, 6, 6, 6, 6, 6, 10, 16, 18, 64], 'Every record is there');
+                assert.deepEqual(shown.Sumbreak, sumbreak);
                 await page.go('/games/queens.html'); assert.equal(await page.evaluate(`document.querySelector('#difficulty-seg [data-value=medium]').textContent.trim()`), medium, 'The name the games use');
             }
             assert.deepEqual(page.errors, []); await page.evaluate('localStorage.clear()'); await page.close();

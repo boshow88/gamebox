@@ -209,10 +209,10 @@
             myRecords: 'My records',
             recordsEmpty: 'No records yet — play a few rounds!',
             recPieces: '{n} pieces',
-            recSandbag: 'Sandbag', recVersus: 'Versus CPU', recFastestWin: 'Fastest win', recRounds: '{n} rounds',
-            recordScore: 'High score',
-            sleighRecAch: 'Achievements',
-            sleighAchs: { dragon: 'Beat the Ice Dragon', phoenix: 'Beat the Frost Phoenix', queen: 'Beat the Ice Queen', santa: 'Beat Santa No. 2', night1: 'Fly through night one', night2: 'Fly through night two', night3: 'Fly through night three', final: 'Fly through the final night' },
+            recSandbag: 'Sandbag', recVersus: 'Versus CPU', recFastestWin: 'Fewest rounds',
+            recordScore: 'High score', recSurvived: 'Time survived',
+            recordsTab: 'Records', recordsOther: 'Action and more',
+            achievementsTab: 'Achievements',
             recordPlace: 'Best place',
             recTotal: 'Best total',
             recSpin: 'Best spin',
@@ -251,7 +251,7 @@
             'trash-toss_name': 'Trash Toss',
             'trash-toss_tagline': 'Find your angle. Make the toss.',
             'trash-toss_body': 'Aim, hold to charge, and toss past moving obstacles.',
-            ttRecTruck: 'Wait for me!', ttRecArena: 'Street arena', ttRecCpu: 'Vs CPU', ttRecOffice: 'Office', ttRecPark: 'Park', ttRecConstruction: 'Construction', ttRecLiving: 'Living room',
+            ttRecTruck: 'Wait for me!', ttRecArena: 'Street arena', ttRecOffice: 'Office', ttRecPark: 'Park', ttRecConstruction: 'Construction', ttRecLiving: 'Living room',
             'night-market_name': 'Night Market Dash',
             'night-market_tagline': 'Swipe, jump, slide, keep running.',
             'night-market_body': 'A 3D run through a night market: dodge scooters and stalls, hop across the awnings, grab snacks, and do not let the stall owner catch you.',
@@ -371,10 +371,10 @@
             myRecords: '我的紀錄',
             recordsEmpty: '還沒有紀錄，先去玩幾場吧！',
             recPieces: '{n} 件',
-            recSandbag: '沙包', recVersus: '對戰電腦', recFastestWin: '最快獲勝', recRounds: '{n} 回合',
-            recordScore: '最高分',
-            sleighRecAch: '成就',
-            sleighAchs: { dragon: '擊敗冰龍', phoenix: '擊敗冰鳳凰', queen: '擊敗冰女', santa: '擊敗聖誕老人', night1: '打通第一夜', night2: '打通第二夜', night3: '打通第三夜', final: '打通最終夜' },
+            recSandbag: '沙包', recVersus: '對戰電腦', recFastestWin: '最少回合獲勝',
+            recordScore: '最高分', recSurvived: '存活時間',
+            recordsTab: '紀錄', recordsOther: '動作與其他',
+            achievementsTab: '成就',
             recordPlace: '最佳名次',
             recTotal: '最高總傷害',
             recSpin: '最佳單轉',
@@ -413,7 +413,7 @@
             'trash-toss_name': '丟垃圾',
             'trash-toss_tagline': '找準角度，蓄力入桶。',
             'trash-toss_body': '調整角度，按住蓄力，避開人物與飛鳥，把垃圾丟進桶裡。',
-            ttRecTruck: '等等我啦！', ttRecArena: '街頭競技場', ttRecCpu: '挑戰電腦', ttRecOffice: '辦公室', ttRecPark: '公園', ttRecConstruction: '工地', ttRecLiving: '客廳',
+            ttRecTruck: '等等我啦！', ttRecArena: '街頭競技場', ttRecOffice: '辦公室', ttRecPark: '公園', ttRecConstruction: '工地', ttRecLiving: '客廳',
             'night-market_name': '夜市逃亡',
             'night-market_tagline': '換道、跳躍、滑行，一路跑下去。',
             'night-market_body': '在 3D 夜市裡狂奔：閃過機車和攤車、跳上棚頂、沿路拿小吃，別被攤販老闆追上。',
@@ -1027,6 +1027,7 @@
         var ta = document.createElement('textarea'); ta.className = 'feedback-input'; ta.maxLength = 2000; ta.rows = 4; ta.placeholder = t('feedbackPlaceholder');
         var c = confirmCard([textEl('p', 'wip-gate-msg', t('feedbackTitle')), hint, row, ta], t('feedbackCancel'), t('feedbackSend'));
         var card = c.card, send = c.go;
+        card.classList.add('form-card');
         card.setAttribute('aria-label', t('feedbackTitle'));
         var dialog = openDialog(card);
         var ov = dialog.ov, close = dialog.close;
@@ -1072,75 +1073,89 @@
         return m;
     }
     var DIFF_ORDER = { easy: 0, normal: 1, hard: 2 };
-    function byDiff(a, b) { var x = DIFF_ORDER[a], y = DIFF_ORDER[b]; x = (x == null) ? 9 : x; y = (y == null) ? 9 : y; return x - y; }
+    // A group of records is a table where the keys have two parts (size and difficulty, place
+    // and difficulty): `cols` names the columns, `rows` holds one cell per column, null where
+    // there is no record. Otherwise it is a list of `lines`, each a name and a value.
+    // cells: [{ row, col (index), v }], rows in the order they first appear.
+    function recTable(title, cols, cells) {
+        var rows = [], at = {};
+        cells.forEach(function (c) {
+            if (!at['$' + c.row]) rows.push(at['$' + c.row] = { k: c.row, cells: cols.map(function () { return null; }) });
+            at['$' + c.row].cells[c.col] = c.v;
+        });
+        return { title: title, cols: cols, rows: rows };
+    }
+    function diffCols() { return ['easy', 'normal', 'hard'].map(diffLabel); }
+    function puzzleCols() { return [t('diffEasy'), t('diffMedium'), t('diffHard')]; }   // as js/puzzle.js names them
     // Build one record block per game in the original catalog order. Stale non-GAMES score keys are
     // ignored. Each game type reads its own storage shape.
-    function beamLines(P) {
-        var ROMAN = ['I', 'II', 'III', 'IV'], TIER_KEYS = ['diffEasy', 'diffNormal', 'diffHard', 'diffInsane'], lines = [];
+    function beamGroups(P) {
+        var TIERS = ['diffEasy', 'diffNormal', 'diffHard', 'diffInsane'], cells = [];
         for (var n = 0; n < 32; n++) {
             var st = rdLocal(P + ':beam:solo:n' + n);
-            if (!st || !st.best) continue;
-            lines.push({ k: t(TIER_KEYS[Math.min((n / 4) | 0, 3)]) + ' ' + ROMAN[n % 4], v: placeLabel(st.best) });
+            if (st && st.best) cells.push({ row: t(TIERS[Math.min((n / 4) | 0, 3)]), col: n % 4, v: placeLabel(st.best) });
         }
-        return lines;
+        return cells.length ? [recTable(null, ['I', 'II', 'III', 'IV'], cells)] : [];
     }
     // Rune Stones: Sandbag (best total damage and best spin per difficulty) and Versus CPU
     // (fewest rounds to a win and best spin per difficulty), as two groups.
     function runeGroups(P) {
         var rp = rdLocal(P + ':prefs:rune-stones') || {}, sb = rp.sandbox || {}, rounds = rp.bestRounds || {}, spins = rp.bestSpin || {};
         var sand = [], versus = [];
-        Object.keys(sb).sort(byDiff).forEach(function (lv) {
-            var e = sb[lv] || {};
-            if (typeof e.bestTotal === 'number') sand.push({ k: diffLabel(lv) + ' · ' + t('recTotal'), v: e.bestTotal.toLocaleString() });
-            if (typeof e.bestSpin === 'number') sand.push({ k: diffLabel(lv) + ' · ' + t('recSpin'), v: e.bestSpin.toLocaleString() });
+        function add(list, row, lv, value) {
+            if (typeof value === 'number' && DIFF_ORDER[lv] != null) list.push({ row: t(row), col: DIFF_ORDER[lv], v: value.toLocaleString() });
+        }
+        ['bestTotal', 'bestSpin'].forEach(function (kind) {
+            Object.keys(sb).forEach(function (lv) { add(sand, kind === 'bestTotal' ? 'recTotal' : 'recSpin', lv, (sb[lv] || {})[kind]); });
         });
-        Object.keys(rounds).concat(Object.keys(spins)).filter(function (lv, i, all) { return all.indexOf(lv) === i; }).sort(byDiff).forEach(function (lv) {
-            if (typeof rounds[lv] === 'number') versus.push({ k: diffLabel(lv) + ' · ' + t('recFastestWin'), v: t('recRounds').replace('{n}', rounds[lv]) });
-            if (typeof spins[lv] === 'number') versus.push({ k: diffLabel(lv) + ' · ' + t('recSpin'), v: spins[lv].toLocaleString() });
-        });
+        Object.keys(rounds).forEach(function (lv) { add(versus, 'recFastestWin', lv, rounds[lv]); });
+        Object.keys(spins).forEach(function (lv) { add(versus, 'recSpin', lv, spins[lv]); });
         var groups = [];
-        if (sand.length) groups.push({ title: 'recSandbag', compact: false, lines: sand });
-        if (versus.length) groups.push({ title: 'recVersus', compact: false, lines: versus });
+        if (sand.length) groups.push(recTable('recSandbag', diffCols(), sand));
+        if (versus.length) groups.push(recTable('recVersus', diffCols(), versus));
         return groups;
     }
     // A game's stored score keys ARE the source of truth; we show EVERY recorded best.
     // An OPTIONAL per-game schema (REC_SCHEMA) turns raw keys into named, ordered GROUPS
-    // with pretty labels; a game with NO schema falls back to a single generic group
-    // (default→High score, easy/normal/hard→difficulty, else the raw key). So adding a
+    // with pretty labels; a game with NO schema falls back to a generic group (a table of
+    // easy/normal/hard, then default→High score, else the raw key). So adding a
     // game needs nothing here — a schema is purely opt-in polish, and nothing is ever
     // hidden. Renamed/stale keys are pruned at the source by the CloudSync record
     // migrations, so there is no per-game whitelist to keep in sync.
-    function recRank(m) { if (m === 'default') return -1; var d = DIFF_ORDER[m]; return d == null ? 100 : d; }
-    function recLabel(m) { return (m === 'default') ? t('recordScore') : (DIFF_ORDER[m] != null ? diffLabel(m) : m); }
+    function recLabel(m) { return (m === 'default') ? t('recordScore') : m; }
     function byKey(a, b) { return a.localeCompare(b, 'en', { numeric: true }); }   // natural: L1-2 before L1-10
     function tFb(k) { var s = t(k); return s === k ? k.replace(/^pzrec_/, '') : s; }   // t() with a raw-id fallback for any schema key that has no string yet
 
-    // Per-game record schema: ordered groups, each { title (i18n key), match(key)→bool,
-    // label(key)→text, value(number, key)→text?, compact?, sort(a, b)? }. The ONE place
-    // that describes a game's record layout.
+    // Per-game record schema: ordered groups, each { title (i18n key), match(key)→bool } and
+    // either label(key)→text for a list or, for a table, cols (keys in order), col(key),
+    // colLabel(col) and row(key)→text; both take value(number, key)→text. A long list has
+    // `across`: that many to a row under the game's name, `part(key)` starting a new row. The ONE place that describes a game's record layout.
     var REC_SCHEMA = {
-        // Sleigh Express: its achievements (it has no score), each `ach_<id>` 1 once earned,
-        // in the order of `sleighAchs` (kept in step with ACH in js/games/sleigh/game.js).
-        'sleigh': [
-            { title: 'sleighRecAch', match: function (k) { return k.indexOf('ach_') === 0 && !!t('sleighAchs')[k.slice(4)]; }, label: function (k) { return t('sleighAchs')[k.slice(4)]; }, value: function () { return '\u2713'; },
-                sort: function (a, b) { var order = Object.keys(t('sleighAchs')); return order.indexOf(a.slice(4)) - order.indexOf(b.slice(4)); } },
-        ],
         'trash-toss': [
-            { title: 'ttRecCpu', match: function (k) { return k.indexOf('cpu-') === 0; }, label: function (k) { var p = k.split('-'); return t(p[1] === 'truck' ? 'ttRecTruck' : p[1] === 'arena' ? 'ttRecArena' : p[1] === 'living' ? 'ttRecLiving' : p[1] === 'construction' ? 'ttRecConstruction' : p[1] === 'park' ? 'ttRecPark' : 'ttRecOffice') + ' · ' + diffLabel(p[2]); } },
+            { title: null, match: function (k) { return k.indexOf('cpu-') === 0; }, cols: ['easy', 'normal', 'hard'], colLabel: diffLabel, col: function (k) { return k.split('-')[2]; },
+                row: function (k) { return t({ truck: 'ttRecTruck', arena: 'ttRecArena', living: 'ttRecLiving', construction: 'ttRecConstruction', park: 'ttRecPark' }[k.split('-')[1]] || 'ttRecOffice'); } },
         ],
         'night-market': [
             { title: null, match: function (k) { return k === 'run'; }, label: function () { return t('recordScore'); } },
         ],
         'prime-zuma': [
-            { title: 'pzrec_levels', compact: true, match: function (k) { return k.charAt(0) === 'L'; }, label: function (k) { return k.slice(1); } },
-            { title: 'pzrec_endless', match: function (k) { return k.indexOf('E-') === 0; }, label: function (k) { var p = k.split('-'); return tFb('pzrec_' + p[1]) + ' \u00b7 ' + tFb('pzrec_' + p[2]); } },
+            { title: 'pzrec_levels', across: 3, match: function (k) { return k.charAt(0) === 'L'; }, label: function (k) { return k.slice(1); }, part: function (k) { return k.split('-')[0]; } },
+            { title: 'pzrec_endless', across: 2, match: function (k) { return k.indexOf('E-') === 0; }, label: function (k) { var p = k.split('-'); return tFb('pzrec_' + p[1]) + ' · ' + tFb('pzrec_' + p[2]); } },
         ],
     };
     // Bullet Storm records seconds survived, not points: show them as a time.
     function recValue(gameId, value) { return gameId === 'bullet-storm' ? fmtTime(value * 1000) : value.toLocaleString(); }
-    function genericGroup(best, keys, gameId) {
-        keys.sort(function (a, b) { var ra = recRank(a), rb = recRank(b); return ra !== rb ? ra - rb : byKey(a, b); });
-        return { title: null, compact: false, lines: keys.map(function (m) { return { k: recLabel(m), v: recValue(gameId, best[m]) }; }) };
+    function genericGroups(best, keys, gameId) {
+        var levels = keys.filter(function (m) { return DIFF_ORDER[m] != null; }), others = keys.filter(function (m) { return DIFF_ORDER[m] == null; }), groups = [];
+        if (levels.length) groups.push(recTable(null, diffCols(), levels.map(function (m) { return { row: t(gameId === 'bullet-storm' ? 'recSurvived' : 'recordScore'), col: DIFF_ORDER[m], v: recValue(gameId, best[m]) }; })));
+        others.sort(function (a, b) { return a === 'default' ? -1 : b === 'default' ? 1 : byKey(a, b); });
+        if (others.length) groups.push({ title: null, lines: others.map(function (m) { return { k: recLabel(m), v: recValue(gameId, best[m]) }; }) });
+        return groups;
+    }
+    function schemaGroup(grp, best, keys) {
+        function text(m) { return grp.value ? grp.value(best[m], m) : best[m].toLocaleString(); }
+        if (!grp.cols) return { title: grp.title, across: grp.across, lines: keys.map(function (m, i) { return { k: grp.label(m), v: text(m), first: !!grp.part && (!i || grp.part(m) !== grp.part(keys[i - 1])) }; }) };
+        return recTable(grp.title, grp.cols.map(grp.colLabel), keys.map(function (m) { return { row: grp.row(m), col: grp.cols.indexOf(grp.col(m)), v: text(m) }; }));
     }
     function scoreGroups(P, g) {
         var d = rdLocal(P + ':scores:' + g.id), best = d && d.best;
@@ -1149,21 +1164,21 @@
         if (g.id === 'trash-toss') keys = keys.filter(function (key) { return /^cpu-(office|living|park|arena|construction|truck)-(easy|normal|hard)$/.test(key); });
         // 'default' is the retired 2D game, another road with other rules: kept, not shown.
         if (g.id === 'night-market') keys = keys.filter(function (key) { return key === 'run'; });
-        // Sleigh Express dropped its scores: the old bests stay stored, but only achievements
-        // show (its starting points are kept for the game page alone).
-        if (g.id === 'sleigh') keys = keys.filter(function (key) { return key.indexOf('ach_') === 0; });
-        if (!schema) return keys.length ? [genericGroup(best, keys, g.id)] : [];
+        // Achievements have their own tab (js/achievements.js). Sleigh Express has nothing else:
+        // its old scores stay stored, and its starting points are for the game page alone.
+        // Nor are the levels Prime Zuma marks as cleared (clear_<level>) a record.
+        keys = keys.filter(function (key) { return !/^(ach|clear)_/.test(key); });
+        if (g.id === 'sleigh') return [];
+        if (!schema) return genericGroups(best, keys, g.id);
         var used = {}, groups = [];
         schema.forEach(function (grp) {
-            var mk = keys.filter(function (m) { return !used[m] && grp.match(m); }).sort(grp.sort || byKey);
+            var mk = keys.filter(function (m) { return !used[m] && grp.match(m) && (!grp.cols || grp.cols.indexOf(grp.col(m)) !== -1); }).sort(byKey);
             mk.forEach(function (m) { used[m] = 1; });
-            if (mk.length) groups.push({ title: grp.title, compact: !!grp.compact, lines: mk.map(function (m) { return { k: grp.label(m), v: grp.value ? grp.value(best[m], m) : best[m].toLocaleString() }; }) });
+            if (mk.length) groups.push(schemaGroup(grp, best, mk));
         });
         var rest = keys.filter(function (m) { return !used[m]; });   // keys matching no group → trailing generic group (never hide anything)
-        if (rest.length) groups.push(genericGroup(best, rest, g.id));
-        return groups;
+        return groups.concat(genericGroups(best, rest, g.id));
     }
-    function wrapLines(lines) { return lines.length ? [{ title: null, compact: false, lines: lines }] : []; }
 
     // Puzzle games (js/puzzle.js): the fastest time per board, i.e. per
     // "<size>x<size>:<difficulty>" bucket of puzzleGames:solves:<id>. How many were solved is kept there too, but is not a
@@ -1174,11 +1189,9 @@
         var s = Math.max(1, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = String(s % 60).padStart(2, '0');
         return h ? h + ':' + String(m).padStart(2, '0') + ':' + sec : m + ':' + sec;
     }
-    function bucketLabel(gameId, bucket) {
-        var parts = bucket.split(':'), n = parseInt(parts[0], 10), d = parts[1] === 'medium' ? t('diffMedium') : diffLabel(parts[1]);   // as js/puzzle.js names it
-        if (gameId === 'fuse' || !n) return d;                                     // Sumbreak: the difficulty picks the board
-        if (gameId === 'unshackle') return t('recPieces').replace('{n}', n) + ' ' + d;   // Unshackle: pieces, not a grid
-        return n + '×' + n + ' ' + d;
+    function boardLabel(gameId, n) {
+        if (gameId === 'fuse' || !n) return '';                                    // Sumbreak: the difficulty picks the board
+        return gameId === 'unshackle' ? t('recPieces').replace('{n}', n) : n + '×' + n;   // Unshackle: pieces, not a grid
     }
     function puzzleRecord(g) {
         var times = (rdLocal('puzzleGames:solves:' + g.id) || {}).best || {}, best = {};
@@ -1188,24 +1201,19 @@
             if (times[key] > 0) best[b] = Math.min(times[key], best[b] || Infinity);
         });
         function size(b) { return parseInt(b, 10) || 0; }
-        function diff(b) { var d = PUZZLE_DIFF[b.split(':')[1]]; return d == null ? 9 : d; }
-        var lines = Object.keys(best).sort(function (a, b) { return size(a) - size(b) || diff(a) - diff(b); }).map(function (b) {
-            return { k: bucketLabel(g.id, b), v: fmtTime(best[b]) };
-        });
-        return lines.length ? wrapLines(lines) : null;
+        var cells = Object.keys(best).filter(function (b) { return PUZZLE_DIFF[b.split(':')[1]] != null; })
+            .sort(function (a, b) { return size(a) - size(b); })
+            .map(function (b) { return { row: boardLabel(g.id, size(b)), col: PUZZLE_DIFF[b.split(':')[1]], v: fmtTime(best[b]) }; });
+        return cells.length ? [recTable(null, puzzleCols(), cells)] : [];
     }
     function collectRecords() {
         var P = 'arcadeGames', blocks = [];
         GAMES.forEach(function (g) {
-            if (PUZZLE_RECORDS[g.id]) {
-                var puzzle = puzzleRecord(g);
-                if (puzzle) blocks.push({ key: g.id, game: g, groups: puzzle });
-                return;
-            }
-            var groups = (g.id === 'beam') ? wrapLines(beamLines(P))
+            var groups = PUZZLE_RECORDS[g.id] ? puzzleRecord(g)
+                : (g.id === 'beam') ? beamGroups(P)
                 : (g.id === 'rune-stones') ? runeGroups(P)
                 : scoreGroups(P, g);
-            if (groups.reduce(function (n, gr) { return n + gr.lines.length; }, 0)) blocks.push({ key: g.id, game: g, groups: groups });
+            if (groups.length) blocks.push({ game: g, puzzle: !!PUZZLE_RECORDS[g.id], groups: groups });
         });
         return blocks;
     }
@@ -1332,7 +1340,7 @@
     // Menu entries open it on top of the still-open drawer, and closing it lands back
     // in the menu (focus returns to the entry). Returns { ov, card, body, close, onClose }.
     function openModal(titleText, opts) {
-        var card = document.createElement('div'); card.className = 'modal-card' + (opts && opts.tall ? ' modal-card-tall' : '');
+        var card = document.createElement('div'); card.className = 'modal-card' + (opts && opts.tall ? ' modal-card-tall' : '') + (opts && opts.wide ? ' modal-card-wide' : '') + (opts && opts.form ? ' form-card' : '');
         card.setAttribute('aria-label', titleText);
         var head = document.createElement('div'); head.className = 'modal-head';
         var x = document.createElement('button'); x.type = 'button'; x.className = 'drawer-close'; x.setAttribute('aria-label', t('close'));
@@ -1346,28 +1354,112 @@
         return modal;
     }
 
-    function showRecords() {
-        var m = openModal(t('myRecords'), { tall: true }), blocks = collectRecords();
-        if (!blocks.length) { var e = document.createElement('p'); e.className = 'records-empty'; e.textContent = t('recordsEmpty'); m.body.appendChild(e); return; }
-        blocks.forEach(function (b) {
-            var g = document.createElement('div'); g.className = 'rec-game'; g.style.setProperty('--game-color', b.game.color);
-            var nm = document.createElement('div'); nm.className = 'rec-game-name';
-            var ic = document.createElement('span'); ic.className = 'rec-game-icon'; ic.innerHTML = iconSvg(b.game.icon);
-            nm.appendChild(ic); nm.appendChild(document.createTextNode(gameName(b.key))); g.appendChild(nm);
-            b.groups.forEach(function (grp) {
-                var gr = document.createElement('div'); gr.className = 'rec-group' + (grp.compact ? ' compact' : '');
-                if (grp.title) { var tt = document.createElement('div'); tt.className = 'rec-group-title'; tt.textContent = t(grp.title); gr.appendChild(tt); }
-                var ls = document.createElement('div'); ls.className = 'rec-lines';
-                grp.lines.forEach(function (ln) {
-                    var row = document.createElement('div'); row.className = 'rec-line';
-                    var ks = document.createElement('span'); ks.className = 'k'; ks.textContent = ln.k;
-                    var vs = document.createElement('span'); vs.className = 'v'; vs.textContent = ln.v;
-                    row.appendChild(ks); row.appendChild(vs); ls.appendChild(row);
-                });
-                gr.appendChild(ls); g.appendChild(gr);
-            });
-            m.body.appendChild(g);
+    function gameHeading(game) {
+        var nm = document.createElement('div'); nm.className = 'rec-game-name';
+        var ic = document.createElement('span'); ic.className = 'rec-game-icon'; ic.innerHTML = iconSvg(game.icon);
+        nm.appendChild(ic); nm.appendChild(document.createTextNode(gameName(game.id)));
+        return nm;
+    }
+    function gameBlock(game) {
+        var block = document.createElement('div'); block.className = 'rec-game'; block.style.setProperty('--game-color', game.color);
+        block.appendChild(gameHeading(game));
+        return block;
+    }
+    function headRow(row, cols) { cols.forEach(function (c) { var th = textEl('th', '', c); th.scope = 'col'; row.appendChild(th); }); }
+    function valueRow(row, label, cells) {
+        var th = textEl('th', 'rec-label', label); th.scope = 'row'; row.appendChild(th);
+        cells.forEach(function (v) { row.insertCell().textContent = v == null ? '' : v; });
+    }
+    // A group with columns of its own (Beam's ranks).
+    function recordTable(grp) {
+        var table = document.createElement('table'), head = table.createTHead().insertRow(), body = table.createTBody();
+        table.className = 'rec-table';
+        head.insertCell().textContent = grp.title ? t(grp.title) : '';
+        headRow(head, grp.cols);
+        grp.rows.forEach(function (r) { valueRow(body.insertRow(), r.k, r.cells); });
+        return table;
+    }
+    // A long list: name and value pairs, several to a row.
+    function recordPairs(grp) {
+        var list = document.createElement('div'); list.className = 'rec-pairs'; list.style.setProperty('--across', grp.across);
+        grp.lines.forEach(function (ln) {
+            var pair = document.createElement('div'); pair.className = 'rec-line' + (ln.first ? ' first' : '');
+            pair.appendChild(textEl('span', 'k', ln.k)); pair.appendChild(textEl('span', 'v', ln.v)); list.appendChild(pair);
         });
+        return list;
+    }
+    // Every record on one page: a table for the puzzles and one for the rest, side by side where
+    // there is room. The difficulties are named once, at the top of each; what doesn't fit
+    // those columns gets the table's width under its game's name.
+    function recordBlocks() {
+        var records = collectRecords(), sheet = document.createElement('div');
+        sheet.className = 'rec-sheet';
+        [['tag_puzzle', true, puzzleCols()], ['recordsOther', false, diffCols()]].forEach(function (part) {
+            var games = records.filter(function (b) { return b.puzzle === part[1]; }), cols = part[2];
+            if (!games.length) return;
+            function shared(grp) { return !!grp.cols && grp.cols.join() === cols.join(); }
+            // The games the columns fit come first, right under their names.
+            games = games.filter(function (b) { return b.groups.some(shared); }).concat(games.filter(function (b) { return !b.groups.some(shared); }));
+            var table = document.createElement('table'), head = table.createTHead().insertRow(), corner = head.insertCell();
+            table.className = 'rec-table rec-part'; corner.colSpan = 2; corner.textContent = t(part[0]);
+            headRow(head, games.some(function (b) { return b.groups.some(shared); }) ? cols : cols.map(function () { return ''; }));
+            games.forEach(function (b) {
+                var body = table.createTBody(), name = document.createElement('th'), own = b.groups.filter(function (grp) { return grp.across || grp.cols && !shared(grp); });
+                body.className = 'rec-game'; body.style.setProperty('--game-color', b.game.color);
+                name.scope = 'rowgroup'; name.appendChild(gameHeading(b.game));
+                if (own.length) {
+                    name.colSpan = 5; body.insertRow().appendChild(name);
+                    var cell = body.insertRow().insertCell(); cell.colSpan = 5; cell.className = 'rec-wide';
+                    own.forEach(function (grp) {
+                        if (grp.across && grp.title) cell.appendChild(textEl('div', 'rec-title', t(grp.title)));
+                        cell.appendChild(grp.across ? recordPairs(grp) : recordTable(grp));
+                    });
+                }
+                b.groups.forEach(function (grp) {
+                    if (own.indexOf(grp) !== -1) return;
+                    if (grp.title) { var title = body.insertRow().insertCell(); title.colSpan = 4; title.className = 'rec-title'; title.textContent = t(grp.title); }
+                    if (grp.cols) grp.rows.forEach(function (r) { valueRow(body.insertRow(), r.k, r.cells); });
+                    else grp.lines.forEach(function (ln) { var row = body.insertRow(); valueRow(row, ln.k, [ln.v]); row.lastChild.colSpan = 3; row.lastChild.className = 'rec-lone'; });
+                });
+                if (!own.length) { name.rowSpan = body.rows.length; body.rows[0].insertBefore(name, body.rows[0].firstChild); }
+            });
+            sheet.appendChild(table);
+        });
+        return records.length ? [sheet] : [];
+    }
+    // Every game with achievements, earned or not, in the catalogue's order.
+    function achievementBlocks() {
+        var A = window.GameBoxAchievements, ids = A.games();
+        return GAMES.filter(function (g) { return !g.wip && ids.indexOf(g.id) !== -1; }).map(function (game) {
+            var g = gameBlock(game);
+            g.classList.add('ach-game');
+            g.firstChild.appendChild(textEl('span', 'ach-count', A.count(game.id)));
+            g.appendChild(A.view(game.id));
+            return g;
+        });
+    }
+    // "My records": two tabs. It opens on the records, or on the achievements for someone
+    // who has only those.
+    function showRecords() {
+        var m = openModal(t('myRecords'), { tall: true, wide: true }), tabs = document.createElement('div');
+        tabs.className = 'feedback-toolbar';
+        var views = [['recordsTab', recordBlocks], ['achievementsTab', achievementBlocks]].map(function (v) {
+            var b = textEl('button', 'feedback-action', t(v[0])); b.type = 'button';
+            b.addEventListener('click', function () { show(b); });
+            tabs.appendChild(b);
+            return { button: b, blocks: v[1] };
+        });
+        function show(button) {
+            views.forEach(function (v) {
+                v.button.setAttribute('aria-pressed', String(v.button === button));
+                if (v.button === button) m.body.replaceChildren.apply(m.body, v.blocks());
+            });
+            if (!m.body.firstChild) m.body.appendChild(textEl('p', 'records-empty', t('recordsEmpty')));
+            m.body.scrollTop = 0;
+        }
+        m.card.insertBefore(tabs, m.body);
+        var A = window.GameBoxAchievements, some = A.games().some(function (id) { return A.list(id).some(function (a) { return a.got; }); });
+        show(views[some && !collectRecords().length ? 1 : 0].button);
     }
 
 

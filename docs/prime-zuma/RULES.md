@@ -11,3 +11,10 @@ pick a field and survive as the pace rises. Choose **Balanced** for a
 mix, **Heavy** for numbers with many factors, **Blitz** for speed or
 **Tricky** for a changing set of larger primes. The speed button cycles
 through 1×, 2×, 3× and 4× during play.
+
+### Achievements
+
+Clear every level of a world for its **achievement**: 1-1 to 1-6, and so on to 5-A to 5-D.
+The level list ticks the levels you have cleared; a score alone does not count, since losing
+scores too. The badge shows on the result of the level that completes the world. Press the trophy
+at the top of the page to see them all. They sync across devices when you are signed in.

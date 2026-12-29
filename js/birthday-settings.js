@@ -168,7 +168,7 @@
             show: function () {
                 serial++; busy = false; message = ''; armed = false; nickDraft = null; clearTimeout(armTimer);
                 if (dialog && dialog.ov.isConnected) dialog.close();
-                dialog = options.openModal(copy().title); render();
+                dialog = options.openModal(copy().title, { form: true }); render();
             },
             setUser: function (next) {
                 if (!next || !user || next.uid !== user.uid || next.anon) { serial++; profile = null; draft = null; nickDraft = null; dirty = false; busy = false; message = ''; armed = false; clearTimeout(armTimer); }

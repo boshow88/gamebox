@@ -245,7 +245,7 @@
                 ['balanced', 'gnarly', 'blitz', 'hardPrimes'].forEach(function (d) {                                  // endless: one per (style, field)
                     ['vortex', 'box', 'serpent', 'star', 'twin', 'tri', 'maze', 'duo', 'trine'].forEach(function (f) { valid['E-' + d + '-' + f] = 1; });
                 });
-                var kept = {}; Object.keys(pz).forEach(function (k) { if (valid[k]) kept[k] = pz[k]; });
+                var kept = {}; Object.keys(pz).forEach(function (k) { if (valid[k] || /^(L5-|clear_|ach_)/.test(k)) kept[k] = pz[k]; });   // and what came later: an account new today runs this too
                 map['prime-zuma'] = kept;
                 return map;
             },

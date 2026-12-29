@@ -167,6 +167,15 @@ const cloudOf = (name, best, extra) => ({ name, recordsMigratedAt: now, games: O
         assert.deepEqual(plain(offer.games), ['colour-ladder'], 'Only current records are offered to an account');
     }
 
+    //    An account that never synced runs every migration on what this device brings: Prime Zuma's
+    //    first one keeps the kinds of keys that came after it.
+    {
+        const ZUMA = 'arcadeGames:scores:prime-zuma', kept = { 'L1-6': 5, 'L5-A': 7, 'clear_1-6': 1, ach_world1: 1 };
+        const local = storage({ [SCOPE]: 'uid-b', [MARK]: String(now), [ZUMA]: scores({ ...kept, easy: 3 }) }), clouds = { 'uid-b': { name: 'B' } }, tab = openTab(local, clouds);
+        await tab.auth(B);
+        assert.deepEqual(bests(local, ZUMA), kept, 'Cleared levels and achievements stay; only the retired mode goes');
+    }
+
     //    Older versions left the drawer behind on sign-out, and a migration has since retired what
     //    is in it: that copy is stale, not records waiting for room, so it must not come back.
     {

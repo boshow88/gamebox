@@ -27,10 +27,11 @@ ${IN_PAGE_UNTIL}
   doc.querySelector('[data-lang="'+lang+'"]').click();doc.getElementById('drawer-records').click();
   const game=[...doc.querySelectorAll('.rec-game')].find(node=>node.querySelector('.rec-game-name').textContent===(lang==='zh'?'丟垃圾':'Trash Toss'));
   if(!game)throw Error('CPU records disappeared');
-  const rows=[...game.querySelectorAll('.rec-line')],values=rows.map(row=>Number(row.querySelector('.v').textContent)).sort((a,b)=>a-b);
+  const levels=[...game.closest('table').tHead.querySelectorAll('th')].map(cell=>cell.textContent),rows=[...game.rows].flatMap(row=>[...row.querySelectorAll('td')].map((cell,i)=>({name:row.querySelector('.rec-label').textContent+' '+levels[i],value:Number(cell.textContent)}))),values=rows.map(row=>row.value).sort((a,b)=>a-b);
+  if(levels.join()!==(lang==='zh'?'簡單,普通,困難':'Easy,Normal,Hard'))throw Error('Difficulties out of order: '+levels);
   if(rows.length!==18||JSON.stringify(values)!==JSON.stringify(Object.values(expected).sort((a,b)=>a-b)))throw Error('Per-scene/per-difficulty CPU highs were lost or duplicated');
-  if(new Set(rows.map(row=>row.querySelector('.k').textContent)).size!==18)throw Error('Duplicate record labels');
-  if(game.querySelectorAll('.rec-group').length!==1||game.textContent.includes('舊版規則')||game.textContent.includes('Earlier rules')||game.textContent.includes('v8'))throw Error('Retired groups or version labels remain');
+  if(new Set(rows.map(row=>row.name)).size!==18)throw Error('Duplicate record labels');
+  if(game.querySelector('.rec-title,.rec-wide,.rec-lone')||game.textContent.includes('舊版規則')||game.textContent.includes('Earlier rules')||game.textContent.includes('v8'))throw Error('Retired groups or version labels remain');
   rowsChecked+=rows.length;doc.querySelector('.modal-card .drawer-close').click();
  }
  if(localStorage.getItem(key)!==saved)throw Error('Loading the launcher automatically modified existing record data');

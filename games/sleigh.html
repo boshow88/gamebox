@@ -40,6 +40,7 @@
     <link rel="stylesheet" href="../css/page-transition.css">
     <link rel="stylesheet" href="../css/common.css">
     <link rel="stylesheet" href="../css/arcade.css">
+    <link rel="stylesheet" href="../css/achievements.css">
     <style>
         body { --game-color: #ef5b5b; }
         .stage-wrap { max-width: min(100%, calc((100svh - 230px) * 900 / 560)); min-width: min(100%, 320px); margin: 0 auto; aspect-ratio: 900 / 560;
@@ -88,12 +89,6 @@
         .sleigh-from-dots i.on { background: var(--game-color); box-shadow: 0 0 0 2px color-mix(in srgb, var(--game-color) 40%, transparent); }
         .sleigh-from-dots i.great.on { background: none; box-shadow: none; filter: drop-shadow(0 0 1.5px var(--game-color)) drop-shadow(0 0 1.5px color-mix(in srgb, var(--game-color) 60%, transparent)); }
         .sleigh-from-dots i.great.on::before { background: var(--game-color); }
-        #sleigh-ach { white-space: nowrap; }
-        .sleigh-ach { display: grid; grid-template-columns: repeat(auto-fill, minmax(11em, 1fr)); gap: 6px; padding: 0; list-style: none; }
-        .game-footer .sleigh-ach li { display: flex; align-items: center; gap: 8px; margin: 0; padding: 7px 10px; border-radius: 10px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .08); color: var(--text-secondary); opacity: .55; }
-        .game-footer .sleigh-ach li.got { opacity: 1; color: var(--text-primary); border-color: color-mix(in srgb, var(--game-color) 55%, transparent); background: color-mix(in srgb, var(--game-color) 14%, transparent); }
-        .sleigh-ach li .icon, .sleigh-ach li svg { flex: none; width: 16px; height: 16px; }
-        .sleigh-ach-note { font-size: .85rem; color: var(--text-secondary); }
         @media (max-width: 420px) { .sleigh-from-name { width: 9.5em; font-size: 1rem; } }
         .overlay-compact .sleigh-from { gap: 4px; margin-bottom: 8px; }
         .sleigh-night { display: flex; width: max-content; gap: 4px; padding: 3px; margin: 0 auto 12px; border-radius: 999px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .12); }
@@ -143,10 +138,6 @@
             <div class="hud-stat">
                 <span class="hud-label"><span data-icon="target" aria-hidden="true"></span><span data-i18n="sleighStage">District</span></span>
                 <span class="hud-value" id="stage-no">1 / 5</span>
-            </div>
-            <div class="hud-stat">
-                <span class="hud-label"><span data-icon="trophy" aria-hidden="true"></span><span data-i18n="sleighAchShort">Achievements</span></span>
-                <span class="hud-value" id="sleigh-ach">0 / 8</span>
             </div>
         </div>
 
@@ -215,9 +206,6 @@
                 <li data-i18n="sleighHelp4Html">Any district or boss you have reached becomes a starting point. Beating a night’s great boss opens the next night. Tick <strong>Tutorial</strong> before setting off to have each thing explained again the first time it comes up.</li>
                 <li data-i18n="sleighHelp5Html"><kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>M</kbd> mute</li>
             </ul>
-            <h4 data-i18n="sleighAchTitle">Achievements</h4>
-            <ul class="sleigh-ach" id="sleigh-ach-list"></ul>
-            <p class="sleigh-ach-note" data-i18n="sleighAchNote">A night counts as flown through only from its very start to its end in one go. Beating a night’s great boss opens the next night; flying through the first three opens the final night.</p>
         </section>
     </div>
 
@@ -226,6 +214,7 @@
     <script src="../js/firebase-config.js"></script>
     <script type="module" src="../js/net/net.js"></script>
     <script src="../js/cloud-sync.js"></script>
+    <script src="../js/achievements.js"></script>
     <script src="../js/games/sleigh/bosses.js"></script>
     <script src="../js/games/sleigh/world.js"></script>
     <script src="../js/games/sleigh/models.js"></script>

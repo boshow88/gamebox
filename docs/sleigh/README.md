@@ -769,7 +769,7 @@ The game is released. Its records (id `sleigh`) sync like any arcade game's;
 test scores from before they synced, under `sleigh-dev`, stay on the device
 (`EXCLUDE` in `js/cloud-sync.js`). It has kept no score since the presents bar came
 in: the shell is told not to record one (`canRecord` false), and the best scores kept
-from before (`default`, `night2`) stay stored but the launcher shows only achievements.
+from before (`default`, `night2`) stay stored but the launcher shows only its achievements.
 The page loads Firebase, cloud sync and site
 analytics like the other game pages and counts plays as `sleigh` (in
 `js/site-stats-model.js`, `statsPages()` in `firestore.rules` and the `plays` rule in
@@ -793,14 +793,17 @@ the reached ones brighter; the choice is remembered in the game's prefs (`start`
 `start4`). While paused it applies to the next restart, and the pause panel carries a
 Restart button for it. A boss start jumps straight to its fight.
 
-The record is achievements (`ACH`, each `ach_<id>` 1 once earned, kept and synced like
-the others), named plainly ("Defeat the Ice Dragon", "Complete night one"): defeating the
+The record is achievements ([shared by all games](../DEV.md#achievements): listed in
+`js/achievements.js`, each `ach_<id>` 1 once earned, kept and synced like the others), named plainly ("Defeat the Ice Dragon", "Complete night one"): defeating the
 ice dragon, the Frost Phoenix, the Ice Queen and Mad Santa No. 2 (`ACH_BEATS`, by name),
 and completing each night (`ACH_NIGHT`): from its very start to dawn in one run
 (`runFrom` 0), none of its fights a stand-in. A
-stand-in beaten earns nothing. The page shows them as a count beside the presents and
-the district (`sleigh-ach`) and as a list under How to play; the launcher's records list
-the ones earned. The first night's record was `cleared` (districts cleared) for its
+stand-in beaten earns nothing. The trophy in the top bar opens the badges and
+pauses the run, and the results show the badges just earned. Those of a night not yet released
+are marked `soon`: an outline reading "Stay tuned", not counted until earned, so releasing a night
+(`RELEASED`) also takes `soon` off them (`tools/achievements-check.js`). The badges
+(`js/games/sleigh/badges/`) of the Ice Queen and Mad Santa No. 2 were drawn before those bosses
+were built: match them to the models then. The first night's record was `cleared` (districts cleared) for its
 first day, then `reached` (ten points and dawn); CloudSync record migrations turned it
 into `reach1` over the new route (the dragon and dawn one point on, with the mech
 snowman before the dragon; dawn also earns `ach_dragon`) and dropped the old all-boss

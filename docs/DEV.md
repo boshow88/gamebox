@@ -105,12 +105,12 @@ A game can also keep a progress record beside its bests, such as the furthest st
 cleared: `AC.scores.raise(gameId, key, value)` raises `best[key]` if `value` is
 higher, logs no run, and returns whether it rose; call `CloudSync.sync()` when it
 does. It syncs and merges across devices like any best (the higher wins), and the
-launcher's records list it too, so give it a label in `REC_SCHEMA` in
-`js/launcher.js`, and a `value(number, key)` formatter if the bare number would mean
+launcher's records list it too, so give it a place in `REC_SCHEMA` in
+`js/launcher.js` (a table of places or sizes by difficulty, or a plain list), and a `value(number, key)` formatter if the bare number would mean
 nothing to a player. Renaming or reshaping such a record later takes a CloudSync record
 migration (`MIGRATIONS` in `js/cloud-sync.js`), timestamped before its deploy so stores
-already marked as migrated still run it. Sleigh Express does all of this
-([records](sleigh/README.md#records-starting-points-and-achievements)).
+already marked as migrated still run it. Sleigh Express keeps its starting points this way
+([records](sleigh/README.md#records-starting-points-and-achievements)); achievements have [their own list](#achievements).
 Restart asks before it throws a run away; see
 [Asking before progress is lost](#asking-before-progress-is-lost).
 
@@ -310,6 +310,34 @@ Signed-in players' bests sync through `js/cloud-sync.js` ([how](site/accounts.md
   `CloudSync.sync()`. Guests and offline play are unaffected.
 - Sync only **monotonic bests** (a max or a min). Cumulative counts (plays, wins) stay on the device.
 - A game that syncs loads `firebase-config.js` + `net/net.js` + `cloud-sync.js`.
+
+### Achievements
+
+`js/achievements.js` holds every game's achievements in one list, with their names and
+conditions in both languages. My records shows them on the homepage under its second tab, the admin panel shows all of them in
+full (`docs/analytics/preview.html#achievements`), and a
+game that has some gets a trophy in its top bar, beside the sound control, the one place every
+game page has. Each achievement has a badge drawn for it; one not earned yet shows drained of
+colour. To add some to a game:
+
+- Add its rows to `GAMES` there: what to do, then a few words on it. As many as the game has real feats, each one thing done, such as a boss beaten. No totals like
+  "play 100 times": two devices' counts don't add up. `soon` shows one
+  players cannot reach yet as an outline without its name, not counted. List them in the order a
+  player meets them; each game has one row, eight in view on a
+  computer and the rest behind an arrow.
+- Load `css/achievements.css` and `js/achievements.js` on its page before the game's script, call
+  `GameBoxAchievements.earn(game, id)` when it happens and `mount(game, () => shell.pause())` once,
+  and add `won(game, ids)` to the results' message so the badges just earned show there.
+- Draw `js/games/<game>/badges/<id>.svg` (120×120), from something seen in the game: its look
+  should tell what was done. Sleigh Express gives bosses a shield with their face and whole nights
+  a round medal of that night, from bronze up; Prime Zuma's worlds take the shape of a board with the
+  largest prime met there. Check it at 88 pixels, drained of
+  colour, and as an outline.
+- If a feat needs several steps, keep each step beside the bests too (`AC.scores.raise`, as Prime Zuma's
+  `clear_<level>`), show the player which are done, and leave those keys out of My records (`scoreGroups` in
+  `js/launcher.js`). Check them again in `CloudSync.onApplied`: the last step may come from another device.
+- They are stored as `ach_<id>` among the game's bests, so they sync like any best. Beam and Rune
+  Stones keep their records elsewhere (`EXCLUDE` in `js/cloud-sync.js`), so theirs would not sync yet.
 
 ### Git & local dev
 

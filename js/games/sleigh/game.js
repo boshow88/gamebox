@@ -57,11 +57,6 @@
         sleighNightOpenHtml: name => `<strong>${name} is now open</strong>`,
         sleighNightLocked: { 2: 'Opens once the Ice Dragon on night one is defeated.', 3: 'Opens once the Frost Phoenix on night two is defeated.', 4: 'Opens once the first three nights are complete.' },
         sleighNightWip: 'Under construction.',
-        sleighAchShort: 'Achievements',
-        sleighAchTitle: 'Achievements',
-        sleighAchNote: 'A night is complete only when flown from its start to dawn in a single run; starting from a later point does not count. Defeating a night’s final boss opens the next night; completing the first three nights opens the final night.',
-        sleighAch: { dragon: 'Defeat the Ice Dragon', phoenix: 'Defeat the Frost Phoenix', queen: 'Defeat the Ice Queen', santa: 'Defeat Mad Santa No. 2', night1: 'Complete night one', night2: 'Complete night two', night3: 'Complete night three', final: 'Complete the final night' },
-        sleighAchNewHtml: name => `<strong>New achievement: ${name}</strong>`,
         sleighBossDown: name => `${name} defeated!`,
         sleighHit: 'Hit',
         sleighPerfect: 'Perfect',
@@ -144,11 +139,6 @@
         sleighNightOpenHtml: name => `<strong>${name}已開放</strong>`,
         sleighNightLocked: { 2: '擊敗第一夜的冰龍後開放。', 3: '擊敗第二夜的冰鳳凰後開放。', 4: '完成前三夜後開放。' },
         sleighNightWip: '施工中。',
-        sleighAchShort: '成就',
-        sleighAchTitle: '成就',
-        sleighAchNote: '「完成」一夜須從該夜起點一次飛到天亮，從較後的出發點開始不予計算。擊敗一夜最後的王即開放下一夜；前三夜皆完成後開放最終夜。',
-        sleighAch: { dragon: '擊敗冰龍', phoenix: '擊敗冰鳳凰', queen: '擊敗冰女', santa: '擊敗瘋狂聖誕老人2號', night1: '完成第一夜', night2: '完成第二夜', night3: '完成第三夜', final: '完成最終夜' },
-        sleighAchNewHtml: name => `<strong>新成就：${name}</strong>`,
         sleighBossDown: name => `擊倒${name}！`,
         sleighHit: '命中',
         sleighPerfect: '正中',
@@ -198,7 +188,7 @@
     const skyCanvas = document.getElementById('sky'), sky = skyCanvas.getContext('2d');
     const glCanvas = document.getElementById('stage');
     const hudCanvas = document.getElementById('hud'), hud = hudCanvas.getContext('2d');
-    const dom = { gifts: document.getElementById('sleigh-gifts'), ach: document.getElementById('sleigh-ach'), achList: document.getElementById('sleigh-ach-list'), stage: document.getElementById('stage-no'), from: document.getElementById('sleigh-from'), night: document.getElementById('sleigh-night'), nightNote: document.getElementById('sleigh-night-note'),
+    const dom = { gifts: document.getElementById('sleigh-gifts'), stage: document.getElementById('stage-no'), from: document.getElementById('sleigh-from'), night: document.getElementById('sleigh-night'), nightNote: document.getElementById('sleigh-night-note'),
         pause: document.getElementById('sleigh-pause'), menu: document.getElementById('sleigh-menu'), learn: document.getElementById('sleigh-learn'), lesson: document.getElementById('sleigh-lesson') };
     const coarse = window.matchMedia('(pointer: coarse)').matches;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1399,28 +1389,27 @@
     // The results say what a night did for the first time (`newest`, the furthest point
     // it newly reached): a boss beaten, a starting point unlocked (`firsts`), any
     // achievement earned and any night opened.
-    // Achievements (`ACH`, each its own record, 1 once earned): beating each night's
+    // Achievements (listed in js/achievements.js): beating each night's
     // great boss (`ACH_BEATS`, by name) and flying through each night from its very
     // start in one go (`runFrom` 0), none of a night's fights a stand-in. Beating a
     // night's great boss opens the next night; flying through the first three opens the
     // final one. A night with fights still being built, or not yet released to everyone
     // (past RELEASED), is open only to administrators and VIPs (`insider`, the WIP rule),
-    // who may fly every night.
+    // who may fly every night. Releasing one also takes `soon` off its achievements.
     const NIGHTS = [1, 2, 3, 4], KEYS = { 1: { reach: 'reach1', start: 'start' }, 2: { reach: 'reach2', start: 'start2' }, 3: { reach: 'reach3', start: 'start3' }, 4: { reach: 'reach4', start: 'start4' } };
     const POINTS = {};
     NIGHTS.forEach(n => {
         const fights = S.nights[n].route.map((f, at) => ({ fight: at, boss: true, wip: !!f.wip, stage: f.stage, name: f.name }));
         POINTS[n] = S.nights[n].final ? fights : S.stages.flatMap((s, i) => [{ stage: i, boss: false }, ...fights.filter(p => p.stage === i)]);
     });
-    const ACH = ['dragon', 'phoenix', 'queen', 'santa', 'night1', 'night2', 'night3', 'final'];
+    const achievements = window.GameBoxAchievements;
     const ACH_BEATS = { dragon: 'dragon', icebird: 'phoenix', iceQueen: 'queen', crazySanta: 'santa' }, ACH_NIGHT = { 1: 'night1', 2: 'night2', 3: 'night3', 4: 'final' };
     const OPENED_BY = { 2: () => has('dragon'), 3: () => has('phoenix'), 4: () => has('night1') && has('night2') && has('night3') };
-    function has(a) { return AC.scores.best(GAME_ID, 'ach_' + a) > 0; }
+    function has(a) { return achievements.has(GAME_ID, a); }
     let newest = -1, earned = [], openBefore = [];
     function earn(a) {
-        if (!AC.scores.raise(GAME_ID, 'ach_' + a, 1)) return;
-        earned.push(a); renderAch();
-        if (window.CloudSync) window.CloudSync.sync();
+        if (!achievements.earn(GAME_ID, a)) return;
+        earned.push(a);
     }
     let insider = false, insiderAsk = 0;
     const RELEASED = 1, built = n => n <= RELEASED && S.nights[n].route.every(f => !f.wip);
@@ -1453,17 +1442,6 @@
         if (before != null && points(n)[before].boss) lines.push(t('sleighFirstWinHtml', pointName(before, n)));
         if (i < points(n).length && i > 0) lines.push(t('sleighUnlockHtml', pointName(i, n)));
         return lines;
-    }
-    // Achievements earned, as a count and a list.
-    function renderAch() {
-        const got = ACH.filter(has);
-        dom.ach.textContent = got.length + ' / ' + ACH.length;
-        dom.achList.replaceChildren(...ACH.map(a => {
-            const li = document.createElement('li');
-            li.className = has(a) ? 'got' : '';
-            li.append(AC.icon(has(a) ? 'trophy' : 'lock'), document.createTextNode(tx('sleighAch')[a]));
-            return li;
-        }));
     }
     function chooseFrom(i) { startFrom = clamp(i, 0, unlocked()); AC.prefs.set(GAME_ID, { [KEYS[night].start]: startFrom }); renderFrom(); }
     function runActive() { return !!shell && (shell.state === 'playing' || shell.state === 'paused'); }
@@ -1517,7 +1495,7 @@
     // The starting points the night offers: those reached that the run can meet.
     function starts() { const max = unlocked(); return open().filter(i => i <= max); }
     function renderFrom() {
-        renderNight(); renderAch();
+        renderNight();
         const max = unlocked(), from = startPoint(), offered = starts();
         dom.from.hidden = !view || offered.length < 2;
         document.getElementById('sleigh-from-label').textContent = t(overlayState === 'paused' ? 'sleighRestartFrom' : 'sleighFrom');
@@ -1552,8 +1530,8 @@
             const meta = result.meta || {}, n = meta.night || 1, opened = openNights().filter(m => !(meta.openBefore || []).includes(m));
             return { badge: meta.cleared ? 'trophy' : 'gift', title: meta.cleared ? tx('sleighClearTitles')[n - 1] : t('sleighDeadTitle'),
                 message: [meta.cleared ? '' : t('sleighOverMsgHtml', pointName(meta.at || 0, n)), ...firsts(meta.newest == null ? -1 : meta.newest, n),
-                    ...(meta.earned || []).map(a => t('sleighAchNewHtml', tx('sleighAch')[a])), ...opened.map(m => t('sleighNightOpenHtml', t('sleighNight' + m)))]
-                    .filter(Boolean).join('<br>'),
+                    ...opened.map(m => t('sleighNightOpenHtml', t('sleighNight' + m)))]
+                    .filter(Boolean).join('<br>') + achievements.won(GAME_ID, meta.earned || []),
                 button: t('sleighAgain'), hint: t('sleighOverHintHtml') };
         }
         return null;
@@ -1590,6 +1568,7 @@
             overlayContent,
         });
         if (window.CloudSync) window.CloudSync.onApplied(renderFrom);
+        achievements.mount(GAME_ID, () => shell.pause());
         if (window.ArcadeNet) watchInsider(); else window.addEventListener('arcade-net-ready', watchInsider, { once: true });
         // The starting point steps with its arrows, or ←/→ while a panel is up.
         const stepFrom = d => { const offered = starts(); chooseFrom(offered[clamp(offered.indexOf(startPoint()) + d, 0, offered.length - 1)]); };
