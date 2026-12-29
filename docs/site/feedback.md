@@ -1,0 +1,127 @@
+# Feedback ownership, replies and notifications
+
+`js/net/feedback.mjs` owns the Firestore operations, injected with the Firebase SDK
+and current user. `ArcadeNet.feedbackBox` exposes `send`, `listMine`, `listAdmin`,
+`listUnread`, `watchUnread`, `listAdminUnread`, `watchAdminUnread`, `markAdminRead`,
+`reply`, `markRead`, `setResolved` and `remove`.
+`ArcadeNet.feedback(data)` remains the submission entry point. `js/feedback.js`
+owns the account/admin inbox UI and notification lifetime; `css/feedback.css`
+extends the launcher's modal styling. Messages are rendered with `textContent`.
+
+Each `feedback/{id}` document keeps the immutable original submission (`uid`,
+`text`, `at`, account metadata and optional `kind`/`game`), plus:
+
+| Field | Meaning |
+| --- | --- |
+| `resolved` | Admin-only handled flag; missing is treated as false |
+| `reply` | Latest admin response: `{ text, by: adminUid, at: serverTimestamp }` |
+| `replyVersion` | Integer revision, starting at zero; each admin response increments it |
+| `unread` | Set true by a reply, cleared only by its submitting account after viewing |
+| `adminUnread` | New submission awaiting any admin's first view; independent of handled status and player reply unread state |
+
+This is a submission with one replaceable admin response, not a chat archive.
+The admin editor says that only the latest response is retained. Updating it
+notifies the player again without changing handled status. Legacy submissions
+with a valid original UID remain visible; their first response initializes the
+new fields. Anonymous submissions remain accepted but have no account history,
+reply notifications or automatic transfer to a Google account.
+
+Security is enforced by `firestore.rules`, not visibility of admin buttons.
+Create rules pin UID/email/anonymous status to the authenticated identity, bound
+text to 2000 characters, require a server timestamp and reject unapproved fields,
+pre-filled replies and notification/status forgery. A signed-in account may read
+only its own submissions and change only `unread` from true to false. Admins may
+read all, mark handled, replace the reply or delete; they cannot rewrite original
+submissions. Administrators are verified-email accounts whose `members/{uid}` role is `admin`.
+Lists require a limit no greater than 100. Owner queries include the exact UID;
+Firestore rules are not result filters.
+
+Admin cards separate author/date, status/category/game badges and submission text.
+Each card has one native `details` reply editor, collapsed by default, with a
+replied/no-reply indicator. Expanding and folding preserves an unsent draft.
+Saving folds the editor and returns focus to its summary; the latest response
+remains available when reopened. Player reply expansion and read acknowledgement
+keep their existing behavior.
+
+An admin response uses a transaction with the editor's captured `replyVersion`.
+Another admin's newer response rejects a stale save. Read acknowledgement also
+uses a transaction and captured version; viewing an old response cannot mark a
+newer one read. Opening the inbox alone does not acknowledge anything: the player
+must expand the response. Signing out or changing account closes feedback views,
+clears notifications and discards delayed old-account results.
+
+Only the homepage watches unread items (`uid == currentUid`, `unread == true`,
+limit 20). The badge displays `20+` when that bounded page is full. Feedback
+publishes its count to the shared hub's `feedback` child of `menu`, driving dots
+on the menu button, My feedback entry, Unread replies
+tab and individual unread reply summaries. Opening a menu or list does not clear
+these indicators; successful read acknowledgement clears the corresponding reply,
+and the listener clears feedback's outer dots only when no unread replies remain.
+Other sources can still keep the menu lit. The indicators reuse the same
+subscription and add no queries or writes. Listener failures retain the last
+known indicators alongside the error message; account changes clear them immediately.
+Background pages unsubscribe; foreground return reconnects. There is no polling, email,
+browser push or OS permission request. Notifications persist in Firestore until
+read and appear on later homepage visits. History loads 20 items per explicit
+page; admin history loads 50. Unread refresh loads the next current unread batch.
+Other game pages initialize the service but do not subscribe to feedback.
+
+## Admin submission notifications
+
+After the launcher's existing verified-admin check succeeds, `setAdmin(true, uid)`
+enables a separate `feedback-admin` source under `menu`. It drives the Feedback
+inbox entry and New submissions tab, without affecting announcement management or
+the admin roster. Ordinary accounts never start the admin listener. Account changes
+and stale admin-check/listener callbacks cannot restore another account's source.
+
+New submissions, including anonymous ones, set `adminUnread: true` in their original
+create operation. Only an admin can clear it; clients cannot submit it as false,
+and nobody can reset it to true after acknowledgement. Admins **share** this queue:
+viewing a submission once clears its notification for every admin. This is an
+inbox triage marker, not a personal per-admin reading history. `resolved` remains
+an independent workflow decision; replies do not implicitly change either flag.
+
+The homepage watches `adminUnread == true`, limited to 20 documents; a full batch
+reports `20+`. New submissions uses the same bounded filter, with cursor pagination
+in Firestore's default document order. All feedback retains chronological history
+and 50-item pages. Both the listener and filtered list use the standard single-field
+index; no additional composite index is required. An item leaving a full listener
+batch must not be assumed read: it may have been displaced by another pending item.
+
+Opening the menu or loading the list does not bulk-acknowledge posts. The submission
+text must intersect the modal's scroll viewport for 500ms, or the admin must focus
+or interact with that card. Offscreen posts retain their markers. Without
+IntersectionObserver, card interaction still acknowledges the post. Closing the
+modal, backgrounding, or changing identity cancels pending view timers. An
+acknowledgement performs one idempotent field update, without a preliminary
+document read. Duplicate concurrent views are harmless. Failed writes retain the
+marker; listener failures retain known outer indicators and offer Refresh in the
+inbox. Background pages unsubscribe and reconnect on return, with no polling.
+
+Publish the updated rules **before** serving the new sender. Legacy documents and
+already-open older senders may lack `adminUnread`; they remain in history but are
+not backfilled as new notifications. No migration or bulk write is needed.
+
+## Publish feedback rules and indexes
+
+A Pages deployment does not publish Firestore configuration. Before publishing
+the website, publish the complete `firestore.rules` and the indexes in
+`firestore.indexes.json`. Existing data does not need a migration. RTDB rules do
+not change. With an authenticated Firebase CLI:
+
+```powershell
+firebase deploy --only "firestore:rules,firestore:indexes" --project games-7e19b
+```
+
+Alternatively, publish `firestore.rules` in **Firestore Database > Rules**, then
+create these **collection-scope** composite indexes on collection `feedback` in
+**Firestore Database > Indexes**:
+
+- `uid` Ascending, `at` Descending (account history).
+- `uid` Ascending, `unread` Ascending (notification query).
+
+Wait until the indexes are enabled before the two-account acceptance check in
+[DEBUG.md](../DEBUG.md#feedback-checks). The standard Firebase client API key is not
+a secret or an admin credential. These controls isolate access; they do not add
+server-side spam throttling or prevent a legitimate account from creating many
+submissions. That pre-existing abuse/billing concern would need a separate policy.

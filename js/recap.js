@@ -1,5 +1,5 @@
 /*
- * Year recap shared by the launcher and games/recap.html (see docs/DEV.md, "Year recap").
+ * Year recap shared by the launcher and games/recap.html (see docs/site/recap.md).
  *   - when members can open it (an administrator's setting), and one year's numbers out of memberStats/{uid};
  *   - the copy kept once a year is over, which only that member can read;
  *   - EDITIONS: the wording that belongs to one year only;
@@ -13,7 +13,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
     // What is true of one year only. The recap shown is the newest one here; what else a new
-    // year needs is in docs/DEV.md, "Next year's recap", and in the admin panel.
+    // year needs is in docs/site/recap.md, "Next year's recap", and in the admin panel.
     var EDITIONS = {
         2026: {
             zh: { banner: '我們 10 月才開站，還是認真幫你回顧了一整年。',

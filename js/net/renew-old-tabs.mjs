@@ -1,5 +1,5 @@
 // TEMPORARY: delete after 2027-03-31, with its line in js/net/analytics-auth.mjs, its two
-// scenarios in tools/update-browser-check.js and its paragraph in docs/DEV.md.
+// scenarios in tools/update-browser-check.js and its paragraph in docs/site/page-loading.md.
 //
 // Tabs opened before pages updated themselves (keepCurrent in js/shell-core.js, December
 // 2026) cannot tell they are old: a tab Chrome unloads and brings back runs the files it

@@ -36,7 +36,7 @@ js/
   cloud-sync.js       Cross-device high-score sync (window.CloudSync)
   notifications.js   Shared unread-source aggregation and UI indicators
   announcements.js   Public announcement board and admin publishing UI
-  birthday.js         Birthday-only homepage entry (see docs/DEV.md#birthday-personalization)
+  birthday.js         Birthday-only homepage entry (see docs/site/birthday.md)
   birthday-cake.js    Reusable directional candle interaction
   birthday-settings.js Optional manual birthday account settings
   games/*.js          Single-file game entries
@@ -49,10 +49,12 @@ tools/<game>/         Game-owned checks, diagnostic pages, helpers and fixtures
 docs/
   rules.md            Full player-facing rules for every game (merged)
   CONVENTION.md       Organization, module boundaries & refactoring method
-  DEV.md              What the games share: engine, launcher, accounts, CI
+  DEV.md              What the games share: engines, conventions, adding a game
+  CI.md               Automatic checks: running, writing and trusting them
   DEBUG.md            Checks, fixtures & debugging procedures of the shared parts
   ROOMS.md            Shared online rooms, policies & Firebase deployment
   announcement-style.md  How announcements to players are written
+  site/               The website's own features: homepage, accounts, feedback, recap
   analytics/          Admin panel, site statistics & popularity counts
   <game>/             One folder per larger game (list: docs/DEV.md#games)
 ```
@@ -130,9 +132,9 @@ domains must list both hosts, or Google sign-in fails there.
 The announcement board, account feedback inbox and admin replies use Firestore. Before deploying these
 feature, publish `firestore.rules` and create the indexes in `firestore.indexes.json`;
 a Pages deployment does not publish either. See
-[feedback deployment](docs/DEV.md#publish-feedback-rules-and-indexes) and
+[feedback deployment](docs/site/feedback.md#publish-feedback-rules-and-indexes) and
 [checks](docs/DEBUG.md#feedback-checks), plus the
-[announcement reference](docs/DEV.md#announcements). Players read only their own submissions;
+[announcement reference](docs/site/announcements.md). Players read only their own submissions;
 admins reply or mark handled while original submission text remains unchanged.
 
 ## License

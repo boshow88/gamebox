@@ -8,6 +8,7 @@ Changing one game? Its own document, if it has one, is `docs/<game>/README.md`: 
 now. `TUNING.md` and `HISTORY.md` beside it say why; look there before changing a number or
 trying something again, not otherwise. What every game shares is in `docs/DEV.md`, online rooms
 in `docs/ROOMS.md`, the shared checks in `docs/DEBUG.md`, what players are told in `docs/rules.md`.
+The website itself (homepage, accounts, feedback, recap) is in `docs/site/`; a game never needs it.
 
 **Do not read these from start to end**; several are 15,000 tokens or more. List the headings,
 then read the one section you need, if the code does not already answer it:
@@ -17,7 +18,8 @@ grep -n "^##" docs/DEV.md
 sed -n '180,220p' docs/DEV.md   # the lines of that section
 ```
 
-**Writing something down?** One game's details go in its own folder, never in the shared files.
+**Writing something down?** One game's details go in its own folder and a website feature's in
+`docs/site/`, never in the shared files.
 Correct the sentence that is no longer true instead of adding a newer one below it.
 
 ## Testing
@@ -35,4 +37,4 @@ Correct the sentence that is no longer true instead of adding a newer one below 
   asserting less. Fix the cause. If the same thing can go wrong elsewhere, add a rule to
   `tools/ci/check-rules.mjs`, so that it cannot happen twice.
 
-Only when you write or repair a check: `docs/DEV.md`, "Checks that can be trusted".
+Only when you write or repair a check: `docs/CI.md`, "Checks that can be trusted".

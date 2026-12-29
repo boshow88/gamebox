@@ -78,7 +78,9 @@ rather than leaving several competing explanations of the current system.
 | Reference | Owns |
 |---|---|
 | [CONVENTION.md](CONVENTION.md) | Organization, module boundaries, documentation ownership and refactoring method |
-| [DEV.md](DEV.md) | Shared engine/UI conventions, launcher, accounts, CI, adding a game |
+| [DEV.md](DEV.md) | Shared engine/UI conventions, adding a game |
+| [CI.md](CI.md) | Automatic checks: running, writing and trusting them |
+| `docs/site/` ([list](DEV.md#the-website-around-the-games)) | One website feature each: homepage, page loading, accounts, announcements, feedback, birthday, seasons, recap |
 | [DEBUG.md](DEBUG.md) | Checks, fixtures and debugging procedures of the shared parts |
 | [rules.md](rules.md) | Current player-facing rules and controls |
 | [ROOMS.md](ROOMS.md) | Shared room API, network policies and Firebase deployment |
@@ -86,7 +88,7 @@ rather than leaving several competing explanations of the current system.
 | [analytics/](analytics/PLAN.md) | Admin panel, site statistics, popularity counts and their free-tier limits |
 | `docs/<game>/` ([list](DEV.md#games)) | One game: how it is built, its room protocol, checks and tuning |
 
-A game's details never go into the shared files. In its folder, `README.md` says how it works
+A game's details never go into the shared files, and neither do a website feature's. In a game's folder, `README.md` says how it works
 now, `TESTING.md` its checks when they need the room, and `TUNING.md` or `HISTORY.md` the
 measurements and abandoned attempts that explain the current numbers. Those reasons are worth
 keeping, but not in the way of someone who only needs the current behavior.

@@ -121,7 +121,7 @@ for (const page of pages) {
 }
 
 // Game boot code waits for parsing (AC/PC.whenParsed), not DOMContentLoaded, which
-// also waits for module scripts (net.js and its imports) — see docs/DEV.md.
+// also waits for module scripts (net.js and its imports) — see docs/site/page-loading.md.
 for (const dir of ['js/games', 'js']) {
     const walk = d => fs.readdirSync(path.join(root, d), { withFileTypes: true }).flatMap(e =>
         e.isDirectory() ? (d === 'js' ? [] : walk(d + '/' + e.name)) : e.name.endsWith('.js') ? [d + '/' + e.name] : []);

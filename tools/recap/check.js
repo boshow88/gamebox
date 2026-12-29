@@ -119,7 +119,7 @@ for (const none of [null, undefined, {}, { ...release, on: false }, { on: true }
     });
 
     // A new year: the wording is only in EDITIONS, and the rest of the list must be done first.
-    assert.equal(R.YEAR, 2026, 'A new edition: finish "Next year’s recap" in docs/DEV.md, then change this line');
+    assert.equal(R.YEAR, 2026, 'A new edition: finish "Next year’s recap" in docs/site/recap.md, then change this line');
     for (const file of ['story.js', 'game.js', 'card.js', 'samples.js']) {
         const text = fs.readFileSync(path.join(root, 'js/games/recap', file), 'utf8').replace(/var OPENED = .*/, '');
         assert.doesNotMatch(text, /\b20[2-9]\d\b|\d+ 月 \d+ 日/, file + ' names a year or date: put it in EDITIONS (js/recap.js)');

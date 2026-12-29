@@ -243,7 +243,7 @@ queue refill/cursor pagination, profile isolation and retired Firestore room pat
 expected; only an unexpected success/failure fails the check.
 
 After publishing the rules and indexes as described in
-[DEV.md](DEV.md#publish-feedback-rules-and-indexes), submit as account A, reply as
+[feedback](site/feedback.md#publish-feedback-rules-and-indexes), submit as account A, reply as
 an admin in another browser, and confirm A receives a homepage notification.
 Open My feedback and expand the response: only then should it be marked read.
 Update the response to receive another notification. Account B must never see
@@ -292,7 +292,7 @@ Changing settings does not require Google birthday permissions or Console change
 To repeat a complete first-entry test on the same day, remove the current
 account/date's `entered` and `completed` keys from **both** localStorage and
 sessionStorage, then reload the homepage. The key formats and data flow are in
-[DEV.md](DEV.md#birthday-personalization). Removing only `entered` restores the
+[birthday](site/birthday.md). Removing only `entered` restores the
 automatic redirect while preserving completed-proceedings wording. Normal use
 does not reset markers when the birthday field changes. Localhost and the deployed
 site, different browsers and different devices have independent marker storage.

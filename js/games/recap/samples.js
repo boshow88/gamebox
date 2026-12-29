@@ -25,7 +25,7 @@
 
     // ---- From the members' statistics ----
     // Every figure is worked out over all members who played: nobody's own row is shown. With
-    // few members the largest may still be guessed at, which is accepted (docs/DEV.md).
+    // few members the largest may still be guessed at, which is accepted (docs/site/recap.md).
     function ranked(values) { return values.slice().sort(function (a, b) { return a - b; }); }
     function median(values) { var v = ranked(values), half = v.length >> 1; return v.length % 2 ? v[half] : Math.round((v[half - 1] + v[half]) / 2); }
     function most(values) { return Math.max.apply(null, values); }

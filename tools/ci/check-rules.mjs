@@ -1,5 +1,5 @@
 // Rules for the checks themselves. Each one stops a mistake that turned GitHub red without
-// any game being wrong (docs/DEV.md, "Checks that can be trusted").
+// any game being wrong (docs/CI.md, "Checks that can be trusted").
 //   node tools/ci/check-rules.mjs            fails on a broken rule
 //   node tools/ci/check-rules.mjs --lower    after removing fixed waits: write down the lower numbers
 import fs from 'node:fs';
