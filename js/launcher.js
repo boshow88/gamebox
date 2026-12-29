@@ -727,8 +727,6 @@
     function renderChrome() {
         document.documentElement.lang = (lang === 'zh') ? 'zh-Hant' : 'en';
         document.getElementById('app-subtitle').textContent = t('subtitle');
-        var ft = document.getElementById('app-footer');
-        if (ft) { ft.textContent = ''; ft.hidden = true; }
         var idText = function (id, s) { var n = document.getElementById(id); if (n) n.textContent = s; };
         idText('drawer-title', t('menu'));
         idText('drawer-account-label', t('account'));
