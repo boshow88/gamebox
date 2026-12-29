@@ -131,17 +131,24 @@ const cases = {
     async 'reset-during-pull'() {
         await open(CLASSIC);
         const [first, second] = await evaluate('__state.puzzle.solution');
-        // Both clicks in one go: on a busy machine the pull would be over before the reset.
-        const cut = id => evaluate(`(document.querySelector('#piece-${id}').click(), [!!__state.animation, document.querySelector('#reset-btn').click()][0])`);
+        // Both clicks in one go: on a busy machine the pull would be over before the reset. Reset
+        // asks first once a piece is out; the answer is given at once for the same reason.
+        const answering = () => evaluate(`window.__reset = () => {
+            document.querySelector('#reset-btn').click();
+            const yes = document.querySelector('dialog.ask[open] [data-ask="lose"]');
+            if (yes) { yes.disabled = false; yes.click(); }
+        }; 0`);
+        await answering();
+        const cut = id => evaluate(`(document.querySelector('#piece-${id}').click(), [!!__state.animation, __reset()][0])`);
         assert(await cut(first));
         assert.equal(await evaluate('document.querySelector("#undo-btn").disabled'), true, 'No empty undo step after the first pull');
         await pull(first); assert(await cut(second));
         await click('#undo-btn'); assert.deepEqual(await evaluate('[...__state.removed]'), [first], 'Undo takes back the reset');
         await click('#undo-btn'); assert.deepEqual(await evaluate('[...__state.removed]'), [], 'The next undo takes back the pull');
-        await open(FREE);
+        await open(FREE); await answering();
         const relay = await evaluate('__state.puzzle.relays[0]');
         await evaluate(`__state.positions[${relay.a} - 1] = ${relay.offset}`);   // B is now free to leave
-        await evaluate(`addEventListener('pointerup', () => setTimeout(() => { window.__cut = !!__state.animation; document.querySelector('#reset-btn').click(); }), { once: true })`);
+        await evaluate(`addEventListener('pointerup', () => setTimeout(() => { window.__cut = !!__state.animation; __reset(); }), { once: true })`);
         await drag(relay.b, 80); await wait('window.__cut !== undefined'); assert(await evaluate('__cut'));
         assert.equal(await evaluate('document.querySelector("#undo-btn").disabled'), true, 'No empty undo step in Continuous slide');
     },

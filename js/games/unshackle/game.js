@@ -657,6 +657,7 @@
     }
     shell = PC.shell.create({ gameId: 'unshackle', difficulty: { default: state.difficulty }, size: { kind: 'segmented', default: state.size },
         onNewGame: loadLevel,
+        newGame: startPuzzle,   // catches generation failures
         onReset: () => {
             modeSolveLogged = false;
             if (state.won) history.clear();
@@ -670,8 +671,6 @@
             [523.25, 659.25, 783.99].forEach((freq, i) => setTimeout(() => PC.audio.tone(freq, 0.18, { volume: 0.09 }), i * 100));
         },
     });
-    // Catch generation failures locally without changing the shared puzzle shell.
-    $('new-game-btn').addEventListener('click', e => { e.stopImmediatePropagation(); startPuzzle(); }, true);
     function syncModeSettings() {
         syncLevelReadout();
         {

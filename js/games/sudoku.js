@@ -1541,6 +1541,7 @@
             limit: 20,
             snapshot: snapshotState,
             restore: restoreSnapshot,
+            board: () => [state.placements, state.notes],   // the selected cell is not work
         });
 
         state.hintBanner = document.getElementById('hint-banner');

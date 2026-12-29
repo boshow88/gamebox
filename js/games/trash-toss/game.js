@@ -698,6 +698,7 @@
         analytics: () => isQa() || match.config.mode === 'online' && !isOnline() ? 0 : match.config.mode === 'local' ? 2 : 1,
         canRecord: () => match.config.mode === 'cpu',
         preventKeys: [], update, render, reset, canPause: () => !isOnline(), canRestart: () => !(online && online.inRoom()),
+        hasProgress: enough => enough && !isQa(),
         onStart() {
             if (isOnline()) { applyOnline(); sync(); return; }
             if (JSON.stringify(chosen()) !== JSON.stringify(match.config)) reset();
@@ -722,9 +723,11 @@
     Object.values(fields).forEach(field => field.addEventListener('input', () => { syncSettings(); shell.refreshOverlay(); }));
     $('tt-apply').addEventListener('click', () => {
         if (online && online.inRoom()) return;
-        shell.goIdle(); sync();
-        if (chosen().mode === 'online' && online) online.open();
-        else $('overlay-btn').focus({ preventScroll: true });
+        shell.requestRestart(() => {
+            shell.goIdle(); sync();
+            if (chosen().mode === 'online' && online) online.open();
+            else $('overlay-btn').focus({ preventScroll: true });
+        });
     });
     $('tt-ready').addEventListener('click', () => { if (shell.isPlaying()) { phase = 'aim'; sync(); } });
     window.addEventListener('pointerdown', () => { if (intro && shell.isPlaying()) view.skipSweep(); }, true);

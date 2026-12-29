@@ -48,6 +48,7 @@ function dartsClick(f, id) {
     const button = dartsDoc(f).getElementById(id);
     dartsAssert(button && !button.disabled, 'Missing/enabled Darts control: ' + id);
     button.click();
+    if (id === 'restart-btn') answerRestart(f);
 }
 async function dartsChange(f, id, value) {
     // Keep historical 501 UI scenarios exercising the migrated X01 selector.

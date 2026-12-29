@@ -79,6 +79,7 @@
         sleighHelp2Html: 'When a ring closes in, <strong>no need to aim: click or tap anywhere</strong>. It turns from white to green to gold, and rainbow the instant it meets the dashed circle: the truer, the more the presents bar fills. While it is still white is too early: a miss, and you wait for the red arc before throwing again. Grey means something is in the way.',
         sleighHelp3Html: 'Fill the bar to fly on; a boss is hit the same way, on its glowing weak spots. Bumps cost health; after each district and boss a heart waits ahead, as long as you like, but you get one throw: hit it to heal, the truer the more; miss and it flies off (each night’s first heart lets you try again).',
         sleighHelp4Html: 'Every district and boss reached becomes a starting point. Defeating a night’s final boss opens the next night. Tick <strong>Tutorial</strong> before setting off to have each element explained the first time it appears.',
+        sleighRestartLoses: 'This flight starts over. Places you have reached stay open.',
         sleighHelp5Html: '<kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>M</kbd> mute',
         sleighClickAnywhere: 'Click anywhere',
         sleighTapAnywhere: 'Tap anywhere',
@@ -165,6 +166,7 @@
         sleighHelp2Html: '圈出現時<strong>不用瞄準，點畫面任何地方</strong>就會丟出禮物。圈會從白色變綠、再變金，碰到虛線圈的瞬間變彩虹：越準，禮物條漲越多。白色時點算太早，要等紅色進度圈轉完才能再丟；灰色代表被擋住。',
         sleighHelp3Html: '禮物條送滿即可繼續前進；遇到王時，同樣對準它發光的弱點丟禮物。撞到東西會扣血；每送完一區、每擊敗一個王，前方會出現愛心，可以等候不限時間，但只能丟一次：丟中即補血，越準補越多；未丟中愛心便會飛走（每一夜的第一顆可以重試）。',
         sleighHelp4Html: '到過的地區與王會成為出發點。擊敗一夜最後的王即開放下一夜。出發前勾選<strong>教學</strong>，各項元素第一次出現時會暫停並說明。',
+        sleighRestartLoses: '這一趟會從頭飛起，到過的地方都還在。',
         sleighHelp5Html: '<kbd>P</kbd> 暫停 · <kbd>R</kbd> 重新開始 · <kbd>M</kbd> 靜音',
         sleighClickAnywhere: '點任何地方',
         sleighTapAnywhere: '點畫面任何地方',
@@ -1575,6 +1577,7 @@
             onStart: startRun,
             onResume: enterFull,
             canRecord: () => false,
+            restartLoses: 'sleighRestartLoses',
             overlayContent,
         });
         if (window.CloudSync) window.CloudSync.onApplied(renderFrom);
@@ -1634,7 +1637,7 @@
         dom.pause.addEventListener('click', () => { AC.audio.play('click'); shell.pause(); });
         dom.menu.addEventListener('click', e => {
             const act = e.target.closest('[data-act]')?.dataset.act;
-            if (act === 'restart') { AC.audio.play('click'); shell.start(); }
+            if (act === 'restart') { AC.audio.play('click'); shell.requestRestart(); }
             else if (act === 'leave') { AC.audio.play('click'); leaveFull(); }
             else if (act === 'sound') {
                 const topbar = document.getElementById('sound-toggle');

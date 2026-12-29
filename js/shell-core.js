@@ -12,6 +12,7 @@
  *   createI18n(opts)       translation table, data-i18n DOM translation, language +
  *                          sound toggles in the topbar, bootstrap at parse time
  *   toast                  one shared bottom-centre notice
+ *   ask(opts)              the question before something is thrown away (Restart, New Game)
  *   rng                    seeded mulberry32 + helpers
  *   whenParsed(fn)         run fn once the document is parsed (see below)
  *
@@ -219,10 +220,26 @@
     // every page script sits at the end of <body> and registers its strings when it
     // runs, so all are in by then — and wires the topbar language + sound toggles.
     // -----------------------------------------------------------------
+    // Strings both shells' questions use (ask, below); a shell or game may override any.
+    const SHARED_STRINGS = {
+        en: {
+            askRestart: 'Restart this run?', askRestartLoses: 'Its progress and score will not be kept.',
+            askNewGame: 'Start a new puzzle?', askNewGameLoses: 'Your progress on this one will not be kept.',
+            askReset: 'Reset this puzzle?', askResetLoses: 'The board will be cleared and the clock will start over.',
+            askKeep: 'Keep playing', askCancel: 'Cancel',
+        },
+        zh: {
+            askRestart: '要重新開始嗎？', askRestartLoses: '這一局的進度和分數都不會保留。',
+            askNewGame: '要換一題新的嗎？', askNewGameLoses: '這一題目前的進度不會保留。',
+            askReset: '要重設這一題嗎？', askResetLoses: '盤面會清空，計時也會從頭開始。',
+            askKeep: '繼續玩', askCancel: '取消',
+        },
+    };
     const LANG_KEY = 'gamebox:lang';
     const LANG_SUPPORTED = ['en', 'zh'];
     function createI18n(opts) {
         const STRINGS = opts.strings, renderIcons = opts.renderIcons;
+        for (const loc of LANG_SUPPORTED) STRINGS[loc] = Object.assign({}, SHARED_STRINGS[loc], STRINGS[loc]);
         const subscribers = new Set();
         // No saved choice yet: follow the browser, as the launcher and each page's <head> do.
         const pref = [].concat(navigator.languages || [], navigator.language || []).find(l => /^(zh|en)\b/i.test(l)) || 'en';
@@ -352,6 +369,77 @@
             hideTimer = setTimeout(() => node.classList.remove('toast-visible'), ms || 1800);
         }
         return { show };
+    })();
+
+    // -----------------------------------------------------------------
+    // Ask — the one question shown before a press throws something away. The shells call
+    // it (requestRestart in js/arcade.js, askFirst in js/puzzle.js); games don't.
+    //
+    //   ask({ title, message, confirm, cancel, live, onConfirm, onCancel }) -> { close() }
+    //
+    // The safe answer has the focus, and Esc or Back gives it. `live` says a real-time run
+    // was interrupted: the question lands where the player was tapping, so the losing button
+    // stays dimmed for a second and a tap beside the card does nothing. close() takes the
+    // question away unanswered. One at a time: while one is up, ask() returns null.
+    // -----------------------------------------------------------------
+    const ask = (function () {
+        let open = null;
+        // The page's own shortcuts sleep while a question is up. This file loads before the
+        // games, so this listener comes before any of theirs. Tab, Esc, Enter and Space still
+        // work: the browser handles those itself. A key held down since before must not answer.
+        if (typeof document !== 'undefined') window.addEventListener('keydown', (e) => {
+            if (!open) return;
+            e.stopImmediatePropagation();
+            if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+        }, true);
+
+        return function ask(opts) {
+            if (open) return null;
+            const dialog = document.createElement('dialog');
+            if (!dialog.showModal) { opts.onConfirm(); return null; }   // before Safari 15.4: act at once, as ever
+            const part = (tag, className, text) => {
+                const node = document.createElement(tag);
+                node.className = className;
+                node.textContent = text;
+                return node;
+            };
+            const card = part('div', 'ask-card', '');
+            const title = part('h2', 'ask-title', opts.title), message = part('p', 'ask-message', opts.message);
+            const keep = part('button', 'btn btn-primary', opts.cancel), lose = part('button', 'btn', opts.confirm);
+            const actions = part('div', 'ask-actions', '');
+            title.id = 'ask-title'; message.id = 'ask-message';
+            keep.type = lose.type = 'button';
+            keep.autofocus = true;
+            keep.dataset.ask = 'keep'; lose.dataset.ask = 'lose';
+            actions.append(keep, lose);
+            card.append(title, message, actions);
+            dialog.className = 'ask';
+            dialog.setAttribute('role', 'alertdialog');
+            dialog.setAttribute('aria-labelledby', title.id);
+            dialog.setAttribute('aria-describedby', message.id);
+            dialog.append(card);
+
+            const question = { close: () => finish() };
+            function finish(answer) {
+                if (open !== question) return;
+                open = null;
+                clearTimeout(waking);
+                dialog.close();
+                dialog.remove();
+                if (answer) answer();
+            }
+            lose.disabled = true;
+            const waking = setTimeout(() => { lose.disabled = false; }, opts.live ? 1000 : 300);
+            keep.addEventListener('click', () => finish(opts.onCancel));
+            lose.addEventListener('click', () => { if (!lose.disabled) finish(opts.onConfirm); });
+            dialog.addEventListener('click', (e) => { if (e.target === dialog && !opts.live && !lose.disabled) finish(opts.onCancel); });
+            dialog.addEventListener('cancel', (e) => { e.preventDefault(); finish(opts.onCancel); });
+            dialog.addEventListener('close', () => finish(opts.onCancel));
+            open = question;
+            document.body.append(dialog);
+            dialog.showModal();
+            return question;
+        };
     })();
 
     // -----------------------------------------------------------------
@@ -571,5 +659,5 @@
     }
     if (typeof document !== 'undefined' && typeof location !== 'undefined') keepCurrent();
 
-    global.GameBoxCore = { storage, whenParsed, createAudio, createIcons, createI18n, toast, rng, clamp, season, seasonFor, nextSeasonChange, seasonDelay };
+    global.GameBoxCore = { storage, whenParsed, createAudio, createIcons, createI18n, toast, ask, rng, clamp, season, seasonFor, nextSeasonChange, seasonDelay };
 })(window);

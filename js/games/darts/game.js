@@ -1612,6 +1612,7 @@
         }
         localRoom.phase = 'lobby'; localRoom.ready = {}; applyAccountDisplayName(); shell.goIdle(); openLobby(); syncGameUi(); return true;
     }
+    function askRestart() { shell.requestRestart(function () { restartLocal().catch(showNetError); }); }
     async function restartLocal() {
         if (usesSharedMatch()) return;
         if (roomData().phase === 'lobby') { openLobby(); return; }
@@ -1777,13 +1778,13 @@
             if (this.open) ensureOnline().catch(showNetError);
         });
         document.getElementById('restart-btn').addEventListener('click', function (event) {
-            if (!usesSharedMatch()) { event.stopImmediatePropagation(); restartLocal().catch(showNetError); }
+            if (!usesSharedMatch()) { event.stopImmediatePropagation(); askRestart(); }
         }, true);
         document.querySelectorAll('.darts-dialog').forEach(function (dialog) { dialog.addEventListener('keydown', function (event) { event.stopPropagation(); }); });
         window.addEventListener('keydown', function (event) {
             if (event.target.closest && event.target.closest('#throw-guide')) return;
             if ((event.key === 'r' || event.key === 'R') && !usesSharedMatch() && !document.querySelector('.darts-dialog[open]')) {
-                event.preventDefault(); event.stopImmediatePropagation(); restartLocal().catch(showNetError);
+                event.preventDefault(); event.stopImmediatePropagation(); askRestart();
             }
         }, true);
         window.addEventListener('pagehide', function () { if (online && room) online.leave().catch(function () {}); });
@@ -1832,6 +1833,8 @@
             overlayContent: overlayContent,
             canPause: function () { return !usesSharedMatch() && !!match && !match.turnMs && match.status === 'playing' && roomData().phase === 'playing'; },
             canRestart: function () { return !usesSharedMatch(); },
+            hasProgress: function () { return !!match && ['playing', 'between'].includes(match.status) && roomData().phase === 'playing' && (match.history || []).length > 0; },
+            onHeld: function (ms) { if (match) match.turnStartedAt += ms; },   // a timed turn cannot pause: give back what the restart question took
             onPause: function () { gesture = null; cpuPending = null; syncThrowGuide(); syncAnalytics(); },
             onResume: syncAnalytics,
             onStart: function () {
@@ -1864,7 +1867,7 @@
         setInterval(function () {
             tickBackground();
             if (online && room) online.tick().catch(showNetError);
-            if (!usesSharedMatch() && roomData().phase === 'playing' && match && match.status === 'playing' && match.turnMs > 0 &&
+            if (!shell.asking && !usesSharedMatch() && roomData().phase === 'playing' && match && match.status === 'playing' && match.turnMs > 0 &&
                 G.dartState !== 'flying' && Date.now() >= match.turnStartedAt + match.turnMs) acceptLocal(Rules.timeout(match, Date.now()));
             syncGameUi();
         }, 1000);

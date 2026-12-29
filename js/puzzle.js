@@ -336,7 +336,9 @@
     //       { kind: 'slider', min, max, default }
     //       { kind: 'segmented', default }   (values from data-value)
     //     The shell expects the matching DOM ids in the page.
-    //   - Wiring New / Reset / Reveal buttons.
+    //   - Wiring New / Reset / Reveal buttons. New and Reset ask first (GameBoxCore.ask)
+    //     when the board differs from how the puzzle began and isn't solved. The board is
+    //     what PC.history snapshots, so games have nothing to add.
     //   - Owning `shell.revealed` and keeping the button's
     //     `active` class + `aria-pressed` in sync. Whenever a new game
     //     starts the shell resets `revealed` to false automatically.
@@ -352,6 +354,8 @@
     //   onReset()           — clear placements but keep the same puzzle
     //                         (also followed by an auto timer restart)
     //   onReveal(revealed)  — repaint to reflect the new reveal state
+    //   newGame()           — optional; what the New Game button runs instead of
+    //                         shell.start(), for games that wrap it (e.g. to catch errors)
     //
     // Returned shell object exposes:
     //   shell.dom.board    — the SVG board element
@@ -367,6 +371,8 @@
     //                        for invoking this after attaching their
     //                        own board listeners.
     // -----------------------------------------------------------------
+
+    let boardHistory = null;   // the page's undo history (createHistory), which knows whether the board was touched
 
     const DIFFICULTY_VALUES = ['easy', 'medium', 'hard'];
 
@@ -630,6 +636,7 @@
                     progress.finish();
                     if (dom.newGameBtn) dom.newGameBtn.disabled = false;
                 }
+                boardHistory?.mark();
                 timer.start();
             } finally {
                 isGenerating = false;
@@ -644,7 +651,18 @@
             solveLogged = false;
             revealUsed = revealed;   // a restart keeps the answer shown if it was showing
             onReset();
+            boardHistory?.mark();
             timer.start();
+        }
+
+        // New Game and Reset by the player: ask first if there is work on the board. The
+        // clock keeps running, as a puzzle has no pause.
+        function askFirst(what, label, go) {
+            if (isGenerating) return;
+            if (shell._wasWin || !boardHistory?.changed()) { go(); return; }
+            core.ask({
+                title: t(what), message: t(what + 'Loses'), confirm: t(label), cancel: t('askKeep'), onConfirm: go,
+            });
         }
 
         // Difficulty / size selection updates only the toolbar state.
@@ -714,10 +732,10 @@
         }
 
         if (dom.newGameBtn) {
-            dom.newGameBtn.addEventListener('click', startFreshGame);
+            dom.newGameBtn.addEventListener('click', () => askFirst('askNewGame', 'newGame', opts.newGame || startFreshGame));
         }
         if (dom.resetBtn) {
-            dom.resetBtn.addEventListener('click', applyReset);
+            dom.resetBtn.addEventListener('click', () => askFirst('askReset', 'reset', applyReset));
         }
         if (dom.revealBtn) {
             dom.revealBtn.addEventListener('click', toggleReveal);
@@ -1471,12 +1489,21 @@
     // and impossible to get subtly wrong.
     // -----------------------------------------------------------------
 
+    //
+    // It also tells whether the board has been worked on: mark() notes it as untouched and
+    // changed() compares. `board()` is what counts as work, by default the whole snapshot;
+    // a game whose snapshot holds more than that (a cursor) supplies its own. A page has one
+    // board, so the shell reads the history last made.
     function createHistory(opts) {
         const limit = (opts && opts.limit) || 20;
         const snapshot = opts.snapshot;
         const restore = opts.restore;
+        const print = () => JSON.stringify((opts.board || snapshot)(), (key, value) => (value instanceof Set || value instanceof Map ? [...value] : value));
         let stack = [];
-        return {
+        let untouched = null;
+        return boardHistory = {
+            mark() { untouched = print(); },
+            changed() { return untouched != null && print() !== untouched; },
             push() {
                 stack.push(snapshot());
                 if (stack.length > limit) stack.shift();

@@ -762,14 +762,13 @@
         size: { kind: 'segmented', default: 0 },
         onNewGame: loadPuzzle,
         onReset: restart,
+        newGame: startPuzzle,   // catches generation failures
         onReveal: () => { state.hint = null; sync(); },
         solveSound: () => {
             [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => PC.audio.tone(f, 0.16, { volume: 0.08 }), i * 90));
         },
     });
     svg.classList.add('drag-board');
-    // Catch generation failures locally without changing the shared shell.
-    $('new-game-btn').addEventListener('click', (e) => { e.stopImmediatePropagation(); startPuzzle(); }, true);
     $('difficulty-seg').addEventListener('click', (e) => {
         const button = e.target.closest('[data-value]');
         if (button && DIFFICULTIES.includes(button.dataset.value)) prepareNext(button.dataset.value);

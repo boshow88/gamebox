@@ -57,6 +57,7 @@ function fixture(mobile = false, savedPrefs = { mode: 'local', scene: 'park', it
                     pause() { shell.state = 'paused'; opts.onPause(); opts.render(); },
                     resume() { shell.state = 'playing'; opts.onResume(); opts.render(); },
                     goIdle() { opts.reset(); shell.state = 'idle'; opts.render(); },
+                    requestRestart(action) { action(); },   // the question itself: tools/restart-browser-check.js
                     gameOver(value) { result = value; shell.state = 'over'; opts.render(); }, syncButtons() {} };
                 return shell;
             } },

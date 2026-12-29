@@ -1393,6 +1393,7 @@
             onStart: function () { if (om) return; queueMicrotask(function () { shell.goIdle(); openLobby(); }); },   // the ready/over button opens the Room; matches start from there
             canPause: function () { return !om; },                                                    // no pausing a timed match
             canRestart: function () { return !(om && !om.local); },                                   // solo can restart; online can't
+            onHeld: function (ms) { if (om) om.localStart += ms; },                                    // the restart question froze a solo match: its round clock waited too
             onGameOver: function () { syncHud(); },                                                   // re-assert the best-placement HUD (shell just wrote a score-best)
             overlayContent: function (state, result) {
                 if (state === 'idle') return { badge: 'zap', title: t('beamArcName'), message: t('beamReadyMsg'), button: t('beamRoomBtn') };

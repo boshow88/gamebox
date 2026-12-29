@@ -108,7 +108,7 @@ ends. It intentionally knows nothing about the game's own HUD.
 Config keys: `gameId`, `mode()` (leaderboard bucket), `scoreEpoch` (one-time
 score reset — see below), `step`, `preventKeys`, `update`, `render`, `reset`,
 `onStart` / `onPause` / `onResume` / `onGameOver`, `restartToReady`
-(Restart → ready screen), and `overlayContent(state, result)` returning
+(Restart → ready screen, then `onIdle`), and `overlayContent(state, result)` returning
 `{ badge, title, message, button, hint }`.
 The shell fits the panel to the stage it covers (`fitOverlay`). The stage clips the
 panel, and a landscape phone makes a wide but short stage that width-based media
@@ -134,12 +134,8 @@ and the launcher hides its old bests and its starting-point records). Renaming o
 migration (`MIGRATIONS` in `js/cloud-sync.js`, as Sleigh Express's `cleared` →
 `reached` → `reach1`), timestamped before its deploy so stores already marked as migrated
 still run it.
-Optional `confirmRestart(restart)` makes Restart (button or `R`) during a run ask
-first: the shell pauses and calls it instead of restarting, and the game shows its own
-question, calling `restart()` if the player confirms or `shell.resume()` to carry on.
-Prime Zuma uses it because a stray tap on Restart, which sits just above the board on
-phones, threw the run away; its question keeps the panel's Restart dimmed for a second,
-since the panel appears where the player was tapping. Games that omit it restart at once.
+Restart asks before it throws a run away; see
+[Asking before progress is lost](#asking-before-progress-is-lost).
 
 **Resetting everyone's high scores once**: set `scoreEpoch` to an integer in
 `shell.create` (we just use the date, e.g. `20261009`). Each save is stamped
@@ -185,6 +181,43 @@ Authentication, account records, admin settings and feedback remain unchanged.
 
 Both engines share these conventions; cross-cutting fixes must be kept in sync
 in `js/puzzle.js` and `js/arcade.js`.
+
+### Asking before progress is lost
+
+Restart, Reset and New Game ask first, but only when there is something to lose. The
+question itself is `GameBoxCore.ask` in `js/shell-core.js` (style: `.ask` in
+`css/common.css`). Only the two shells call it. A game never builds its own; at most it
+answers one of the shell's options.
+
+- **Arcade** (`shell.requestRestart`, behind the button and `R`): asks once the run has
+  been played for `ASK_AFTER` (10) seconds, so a false start restarts at once, and never
+  from the ready or result screen. The run pauses and carries on after *Keep playing*;
+  a run that was already paused stays paused.
+  - `hasProgress(enough)` replaces the ten-second rule. Darts counts throws, not time;
+    Trash Toss leaves out its physics test mode.
+  - `restartLoses` names another string for the second line (Sleigh Express: places
+    reached stay open).
+  - A run that cannot pause (`canPause` false: a Beam solo match, a timed darts turn) is
+    held by stopping its loop. `onHeld(ms)` then says how long, so the game can move its
+    own clock on.
+  - `canRestart` false still turns Restart off altogether, before any question: online
+    matches, and Night Market Dash at a skill stop.
+  - Any other control that throws the run away calls `shell.requestRestart(action)`:
+    Trash Toss's *New game*, the Restart in Sleigh Express's pause menu.
+- **Puzzles** (`askFirst` in `js/puzzle.js`): New Game and Reset ask when the board differs
+  from how the puzzle began and isn't solved. The board is what the game's `PC.history`
+  snapshots; if that holds more than work (Sudoku's selected cell), pass `board()` too. The
+  clock runs on. A game that wraps `shell.start()` passes its wrapper as `newGame`.
+
+While the question is up the page's own keys sleep; Tab, Enter, Space, Esc and Back are the
+browser's own, on a modal `<dialog>`. The safe answer has the focus. The losing button
+wakes late (a second in a live run, as Prime Zuma first did it), because the question lands
+where the player was tapping, and in a live run a tap beside the card does nothing. What is
+behind is blurred, so the wait is no free look at the board. Tangle does not ask: it is a
+toy with nothing to lose.
+
+`tools/restart-browser-check.js` plays every game through this with real taps and keys. A
+new page with a Restart, Reset or New Game button fails it until it is listed there.
 
 ### iOS double-tap-to-zoom
 

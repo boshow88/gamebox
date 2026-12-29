@@ -132,6 +132,13 @@ async function checkBeam() {
     await until(() => Object.keys(read().players).length === 1, 'Beam leave');
     a.remove(); b.remove(); await sleep(50);
 }
+// Restart asks first once there is something to lose (tools/restart-browser-check.js): say yes.
+async function answerRestart(f) {
+    const yes = f.contentDocument.querySelector('.ask [data-ask="lose"]');
+    if (!yes) return;
+    while (yes.disabled) await sleep(20);
+    yes.click();
+}
 async function check(game, group, prefix) {
     const a = frame(game, 'same-account'), b = frame(game, 'same-account');
     for (const f of [a, b]) {
@@ -146,7 +153,7 @@ async function check(game, group, prefix) {
         button(a, 'beamClose');
         a.contentDocument.getElementById('overlay-btn').click();
         await until(() => Number(a.contentDocument.getElementById('round').textContent) >= 2, 'solo round settlement');
-        a.contentDocument.getElementById('restart-btn').click();
+        a.contentDocument.getElementById('restart-btn').click(); await answerRestart(a);
         a.contentDocument.getElementById('online-btn').click();
     }
     button(a, prefix + 'CreateRoom');

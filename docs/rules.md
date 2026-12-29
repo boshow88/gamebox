@@ -27,7 +27,9 @@ All games share the same chrome and lifecycle:
 - **Pause / Resume**: `P` or `Esc` (also the Pause button). Switching
   browser tabs auto-pauses.
 - **Restart**: `R` or the Restart button. Some games (e.g. Colour
-  Ladder) return to the ready screen first; others restart instantly.
+  Ladder) return to the ready screen first; others go straight into a new
+  run. Ten seconds into a run it asks first; so do a puzzle's Reset and New
+  Game once the board has been worked on.
 - **Sound**: `M` toggles mute (also the speaker button). The choice is
   remembered across games.
 - **HUD**: a row of stat pills plus any per-game gauges. Each game owns

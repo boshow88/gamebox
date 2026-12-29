@@ -218,7 +218,14 @@ function connect(wsUrl) {
         const text = (sel) => evaluate(`document.querySelector(${JSON.stringify(sel)})?.textContent.trim() ?? null`);
         const hidden = (sel) => evaluate(`document.querySelector(${JSON.stringify(sel)}).hidden`);
         const count = (sel) => evaluate(`document.querySelectorAll(${JSON.stringify(sel)}).length`);
-        const clickEl = (sel) => evaluate(`document.querySelector(${JSON.stringify(sel)}).click()`);
+        // Reset and New Game ask first when there is work on the board: the answer here is yes.
+        const clickEl = (sel) => evaluate(`(async () => {
+            document.querySelector(${JSON.stringify(sel)}).click();
+            const yes = document.querySelector('dialog.ask[open] [data-ask="lose"]');
+            if (!yes) return;
+            while (yes.disabled) await new Promise((done) => setTimeout(done, 20));
+            yes.click();
+        })()`);
         // --shots: PNGs of key states in the temp folder, for eyeballing the styling.
         const shot = async (name) => {
             if (!shots) return;

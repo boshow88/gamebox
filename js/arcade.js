@@ -508,9 +508,13 @@
     //   touchGuardRoots  optional elements to protect against double-tap zoom
     //   onStart()    fired after reset when a run begins
     //   onPause() / onResume()
-    //   confirmRestart(restart)  optional; Restart (button / R) during a run pauses
-    //                and calls this instead of restarting, so the game can ask first
-    //                and call restart() once the player confirms (or resume() to stay)
+    //   canRestart() optional; false turns Restart (button / R) off
+    //   hasProgress(enough)  optional; whether Restart would lose something worth asking
+    //                about. `enough` is the shell's own answer: ASK_AFTER seconds played
+    //   restartLoses optional string key: what the question says is lost
+    //   onHeld(ms)   optional; a run that cannot pause (canPause false) was held still
+    //                this long by the question: move the game's own clocks on by as much
+    //   onIdle()     optional; Restart went back to the ready screen (restartToReady)
     //   canRecord()  optional; returning false skips score persistence for this run
     //   onGameOver(result)
     //   overlayContent(state, result) -> { badge, title, message, button, hint }
@@ -521,9 +525,15 @@
     //   shell.keyboard        the shared ArcadeCommon keyboard instance
     //   shell.start()         begin a fresh run
     //   shell.togglePause()
+    //   shell.requestRestart(action)  what the Restart button does: asks first if the run
+    //                         has progress, then runs `action` (default: restart). Any other
+    //                         control that throws the run away goes through this too
+    //   shell.asking          true while that question is up
     //   shell.gameOver(result)
     //   shell.refreshBest()   repaint the #best HUD readout
     // -----------------------------------------------------------------
+
+    const ASK_AFTER = 10;   // seconds played before a run counts as progress worth asking about
 
     function createShell(opts) {
         const gameId = opts.gameId;
@@ -550,6 +560,8 @@
 
         let state = 'idle';
         let lastResult = null;
+        let played = 0;        // seconds of this run actually played
+        let question = null;   // the restart question while it is up
         let analyticsRuns = [];
 
         function finishAnalytics() {
@@ -574,13 +586,14 @@
             stepLead: opts.stepLead,
             steadyStep: opts.steadyStep,
             onFrameStart: opts.onFrameStart,
-            update: (dt) => { if (state === 'playing') update(dt); },
+            update: (dt) => { if (state === 'playing') { played += dt; update(dt); } },
             render: (alpha) => { render(alpha); },
         });
 
         const shell = {
             keyboard,
             get state() { return state; },
+            get asking() { return !!question; },
             isPlaying() { return state === 'playing'; },
             startAnalytics,
             finishAnalytics,
@@ -670,6 +683,7 @@
 
         function start() {
             if (!canRun()) return;
+            dropQuestion();
             finishAnalytics();
             audio.unlock();
             lastResult = null;
@@ -678,6 +692,7 @@
             // i.e. play-again, build a fresh scene.)
             if (!(restartToReady && state === 'idle')) reset();
             state = 'playing';
+            played = 0;
             hideOverlay();
             syncButtons();
             if (typeof opts.onStart === 'function') opts.onStart();
@@ -689,6 +704,7 @@
         // instead of launching straight into play. Used by Restart when the
         // game sets restartToReady.
         function goIdle() {
+            dropQuestion();
             finishAnalytics();
             loop.stop();
             reset();
@@ -696,6 +712,7 @@
             render(0);
             showOverlay('idle');
             syncButtons();
+            if (typeof opts.onIdle === 'function') opts.onIdle();
         }
 
         function pause() {
@@ -729,15 +746,49 @@
             if (restartToReady) goIdle(); else start();
         }
 
-        function requestRestart() {
-            if (opts.confirmRestart && (state === 'playing' || state === 'paused')) {
-                pause();
-                opts.confirmRestart(restart);
-            } else restart();
+        // Whether restarting now would throw away something worth asking about.
+        function hasProgress() {
+            if (state !== 'playing' && state !== 'paused') return false;
+            const enough = played >= ASK_AFTER;
+            return opts.hasProgress ? !!opts.hasProgress(enough) : enough;
+        }
+
+        // Restart by the player: ask first if the run has progress. The run stands still
+        // meanwhile, and carries on (or stays paused) if the answer is no.
+        function requestRestart(action) {
+            const go = action || restart;
+            if (question) return;
+            if (!hasProgress()) { go(); return; }
+            const live = state === 'playing';
+            pause();
+            const held = state === 'playing';   // this run has no pause: stop its loop instead
+            const from = performance.now();
+            if (held) loop.stop();
+            question = core.ask({
+                title: t('askRestart'), message: t(opts.restartLoses || 'askRestartLoses'),
+                confirm: t('restart'), cancel: t(live ? 'askKeep' : 'askCancel'), live,
+                onConfirm() { question = null; if (held) loop.start(); go(); },
+                onCancel() {
+                    question = null;
+                    if (held) {
+                        if (opts.onHeld) opts.onHeld(performance.now() - from);
+                        loop.start();
+                    } else if (live) resume();
+                },
+            });
+        }
+
+        // The run ended or was replaced by something else while the question was up.
+        function dropQuestion() {
+            if (!question) return;
+            const old = question;
+            question = null;
+            old.close();
         }
 
         function gameOver(result) {
             if (state !== 'playing' && state !== 'paused') return;
+            dropQuestion();
             state = 'over';
             analyticsRuns.forEach(run => run.settle()); // Reached an ending; finishing afterwards is not a quit.
             finishAnalytics();
@@ -910,6 +961,7 @@
         shell.pause = pause;
         shell.resume = resume;
         shell.togglePause = togglePause;
+        shell.requestRestart = requestRestart;
         shell.gameOver = gameOver;
         shell.goIdle = goIdle;             // return to the ready screen (stops the loop, re-shows idle overlay)
         shell.refreshBest = refreshBest;

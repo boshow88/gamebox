@@ -43,6 +43,19 @@ the lobby sits on top). Darts is skipped on landscape phones: its board is laid 
 for portrait phones only. A failure names what covers the button, or the card's size
 against the stage with any compaction and zoom the shell applied.
 
+## Restart question checks
+
+```
+node tools/restart-browser-check.js [game ...] [--part 1/3] [--shots folder]
+```
+
+Plays every game on a phone-sized page with real taps and keys and checks when Restart,
+Reset and New Game ask, what the answers do and how the question looks in both languages
+(the rules: DEV.md, "Asking before progress is lost"). Name games to run only those;
+`--part` runs one share, so three can run side by side as CI does; `--shots` keeps a
+picture of each question. A page with one of those buttons that is not listed in the file
+fails it.
+
 ## Shared shell and launcher checks
 
 ```text
