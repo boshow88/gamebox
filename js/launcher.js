@@ -1731,8 +1731,26 @@
         catch (error) { finish(error); }
     }
 
+    // An account's picture is the first character of its nickname, or else of its Google name.
+    // The Google picture stays out: people did not choose it for this site.
+    function initial(user) { return Array.from((user.name || user.email || '?').trim())[0].toUpperCase(); }
+    // The colour behind it, from the account's profile (css/launcher.css has the colours); this
+    // device remembers it so the next visit starts with it. Blue until one is chosen.
+    var FACE_KEY = 'gamebox:face';
+    function paintFace(user, chosen) {
+        var signedIn = !!(user && !user.anon), kept = null;
+        try {
+            if (chosen !== undefined && signedIn) {
+                if (chosen) localStorage.setItem(FACE_KEY, JSON.stringify({ uid: user.uid, id: chosen })); else localStorage.removeItem(FACE_KEY);
+            }
+            kept = JSON.parse(localStorage.getItem(FACE_KEY));
+            if (kept && !(signedIn && kept.uid === user.uid)) { localStorage.removeItem(FACE_KEY); kept = null; }
+        } catch (_) { kept = chosen && signedIn ? { id: chosen } : null; }
+        if (kept) document.documentElement.dataset.face = kept.id; else delete document.documentElement.dataset.face;
+    }
+
     // Account control: hidden when cloud is unavailable; "Sign in" (Google) when signed
-    // out; avatar + name + "Sign out" when signed in with a real account.
+    // out; initial + name + "Sign out" when signed in with a real account.
     function renderAccount(user) {
         var el = document.getElementById('account'); if (!el) return;
         var hadFocus = el.contains(document.activeElement);   // rebuilt below: don't drop focus to <body>
@@ -1745,12 +1763,7 @@
             var status = document.createElement('span'); status.className = 'account-name'; status.setAttribute('role', 'status');
             status.textContent = t(authFailed ? 'accountError' : 'accountLoading'); el.appendChild(status);
         } else if (user && !user.anon) {
-            if (user.photo) {
-                var img = document.createElement('img');
-                img.className = 'account-avatar'; img.src = user.photo; img.alt = '';
-                img.referrerPolicy = 'no-referrer';
-                el.appendChild(img);
-            }
+            var face = textEl('span', 'account-avatar', initial(user)); face.setAttribute('aria-hidden', 'true'); el.appendChild(face);
             var name = document.createElement('span');
             name.className = 'account-name';
             name.textContent = user.name || t('account');
@@ -1779,29 +1792,21 @@
             }
         }
         if (hadFocus) { var again = el.querySelector('button:not(:disabled)'); (again || document.getElementById('drawer-close') || document.body).focus({ preventScroll: true }); }
-        // The header account shortcut shows the avatar when signed in, remembered so
-        // the next visit paints it before Firebase restores the session.
+        // The header account shortcut shows the initial when signed in; index.html paints the
+        // last one before Firebase restores the session.
         var av = document.getElementById('menu-avatar');
         if (av && (user !== undefined || authFailed)) {
-            var photo = !authFailed && user && !user.anon && user.photo;
-            try {
-                if (photo && new URL(photo).protocol === 'https:') localStorage.setItem('gamebox:menu-avatar', photo);
-                else localStorage.removeItem('gamebox:menu-avatar');
-            } catch (_) { /* Storage may be unavailable. */ }
-            if (photo) {
-                if (av.getAttribute('src') !== photo) av.src = photo;
-                av.hidden = false;
-            } else {
-                av.removeAttribute('src'); av.hidden = true;
-            }
+            av.hidden = !!authFailed || !user || !!user.anon;
+            av.textContent = av.hidden ? '' : initial(user);
+            paintFace(av.hidden ? null : user);
         }
         paintHeaderAccount(user);
         paintAdmin();
     }
 
     // Header account shortcut: "Sign in" starts Google sign-in straight away; once
-    // signed in it shows the avatar and name and opens the menu, where Sign out is.
-    // Hidden while the session is still restoring (unless an avatar is remembered)
+    // signed in it shows the initial and opens the menu, where Sign out is.
+    // Hidden while the session is still restoring (unless a name is remembered)
     // and when the cloud is unavailable.
     function paintHeaderAccount(user) {
         var btn = document.getElementById('header-account'); if (!btn) return;
@@ -1817,7 +1822,7 @@
         btn.classList.toggle('signed-in', signedIn);
         if (ico) ico.toggleAttribute('hidden', !!(av && !av.hidden));   // an <svg> has no .hidden property
         label.textContent = text;
-        btn.title = signedIn ? text : '';   // only the picture shows
+        btn.title = signedIn ? text : '';   // only the initial shows
         btn.setAttribute('aria-label', signedIn ? t('account') + ': ' + text : text);
     }
 
@@ -2035,6 +2040,7 @@
                             // Administrators see only whether a birthday is set.
                             if (!u.anon && birthday && N.registerMember) N.registerMember({ birthday: !!window.GameBoxBirthday.normalizeBirthday(profile && profile.birthday) })
                                 .catch(function (error) { console.warn('[GameBox] Member directory:', error); });
+                            paintFace(u, window.GameBoxBirthdaySettings.face(profile));
                             if (personalization) { personalization.setUser(u); personalization.update(profile, uid); }
                             announcements.setUser(u); announcements.update(profile, uid);
                         }

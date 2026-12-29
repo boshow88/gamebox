@@ -122,7 +122,7 @@ function fail(err) {
             authEpoch++; memberPromise = null; authError = null;
             const googleName = u ? u.displayName || null : null;
             user = u ? { uid: u.uid, name: (!u.isAnonymous && cachedNickname(u.uid)) || googleName, googleName,
-                email: u.email || null, photo: u.photoURL || null, anon: u.isAnonymous,
+                email: u.email || null, anon: u.isAnonymous,
                 joined: Date.parse(u.metadata?.creationTime) || null } : null;
             rememberName();
             [...authCbs].forEach(fn => { if (!authCbs.has(fn)) return; try { fn(user); } catch (err) { console.warn('[ArcadeNet] auth subscriber:', err); } });

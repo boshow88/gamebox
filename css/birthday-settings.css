@@ -28,6 +28,15 @@
 .personalization-button.primary { border-color: var(--accent); color: var(--accent); }
 .personalization-button:disabled { cursor: default; opacity: .5; }
 
+/* The colour behind the account's initial: the circles look as the picture will. */
+.personalization-faces { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; border: 0; }
+@media (max-width: 440px) { .personalization-faces { display: grid; grid-template-columns: repeat(4, 44px); gap: 4px 14px; } }
+.personalization-face { position: relative; display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
+.personalization-face input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.personalization-face span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--face); color: var(--face-ink); font-size: 14px; font-weight: 700; line-height: 1; }
+.personalization-face input:checked + span { outline: 2px solid var(--text-primary); outline-offset: 3px; }
+.personalization-face input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 3px; }
+
 /* Small text action in a title row (delete the birthday). */
 .personalization-link { margin-left: auto; flex: none; padding: 2px 0; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .personalization-link.danger:hover, .personalization-link.danger:focus-visible, .personalization-link.armed { color: #f0a4a4; }

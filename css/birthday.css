@@ -49,7 +49,6 @@
 .birthday-paper .birthday-validity { margin: 28px 0 0; padding-top: 14px; border-top: 1px solid #9a856733; color: #897d70; font: 10px/1.8 system-ui, sans-serif; }
 .birthday-ceremony-side { position: sticky; top: 30px; display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 22px; }
 .birthday-player-portrait { position: relative; display: grid; place-items: center; width: 108px; height: 108px; border-radius: 50%; border: 1px solid #ddc595; background: linear-gradient(135deg, #656174, #36394d); box-shadow: 0 0 0 8px #e2c58b09, 0 0 0 9px #e2c58b22; color: #f7e4bc; font: 42px Georgia, serif; }
-.birthday-player-portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 .birthday-player-name { margin: 25px 0 8px; color: #eddaad; font-size: 19px; line-height: 1.5; overflow-wrap: anywhere; max-width: 100%; }
 .birthday-player-date { margin: 0; color: #a8a1a7; font-size: 11px; }
 .birthday-official-seal { display: grid; place-items: center; white-space: pre-line; width: 119px; height: 119px; margin: 31px 0 25px; padding: 5px; border: 4px double #b7796c; color: #c88c7b; font: 500 21px/1.5 Georgia, 'Noto Serif TC', serif; transform: rotate(-7deg); letter-spacing: .13em; }

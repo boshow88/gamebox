@@ -149,12 +149,8 @@
         var day = B.dayKey(new Date());
         if (activeDay !== day) { activeDay = day; B.markEntered(user.uid, new Date()); }
         if (!decoration) decoration = B.confetti(el('birthday-decoration'));
-        var photo = el('birthday-player-photo');
         var attendee = user && !user.anon ? user : {};
         el('birthday-player-initial').textContent = Array.from(attendee.name || TEXT[locale].player)[0].toUpperCase();
-        if (attendee.photo && /^https:\/\//i.test(attendee.photo)) {
-            if (photo.getAttribute('src') !== attendee.photo) { photo.src = attendee.photo; photo.hidden = false; }
-        } else { photo.hidden = true; photo.removeAttribute('src'); }
     }
     function refresh() { clearTimeout(midnight); paint(); midnight = setTimeout(refresh, B.midnightDelay(new Date())); }
     function complete() {
@@ -229,7 +225,6 @@
         Promise.resolve(window.ArcadeNet.signInGoogle()).catch(function () { failed = true; paint(); }).finally(function () { el('birthday-sign-in').disabled = false; });
     });
     el('birthday-retry').addEventListener('click', function () { location.reload(); });
-    el('birthday-player-photo').addEventListener('error', function () { this.hidden = true; });
     // Keep the standalone page's iOS double-tap guard in sync with js/arcade.js.
     (function () {
         var lastT = 0, lastX = 0, lastY = 0;

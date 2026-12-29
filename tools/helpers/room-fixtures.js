@@ -8,7 +8,7 @@ let nextSession = 0;
 
 function gameClient(game, backend, modules, uid = 'account', now = Date.now) {
     const events = {}, errors = [];
-    const client = { user: { uid, name: uid, photo: null, anon: true }, service: null };
+    const client = { user: { uid, name: uid, anon: true }, service: null };
     const sessionId = 'tab-' + ++nextSession;
     const net = {
         ok: true, onAuth: callback => callback(client.user),

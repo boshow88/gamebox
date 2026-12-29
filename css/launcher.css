@@ -177,13 +177,23 @@ button { font-family: inherit; cursor: pointer; }
 @media (hover: hover) { #header-records:hover { background: #303a4c; } }
 .header-account.signed-in, .header-account:has(.menu-avatar:not([hidden])) { width: 38px; padding: 0; justify-content: center; border-radius: 50%; overflow: hidden; }
 .header-account.signed-in .header-label, .header-account:has(.menu-avatar:not([hidden])) .header-label { display: none; }
-.header-account .menu-avatar { width: 100%; height: 100%; }
+.header-account .menu-avatar { width: 100%; height: 100%; font-size: 1rem; }
 @media (max-width: 600px) {
     #header-records { width: 38px; padding: 0; justify-content: center; }
     #header-records-label { display: none; }
 }
 .header-account-ico[hidden] { display: none; }
-.menu-avatar { width: 22px; height: 22px; border-radius: var(--radius-pill); object-fit: cover; background-color: var(--bg-tertiary); }
+/* An account's picture: the first character of its name. */
+.menu-avatar, .account-avatar { display: grid; place-items: center; border-radius: 50%; background: var(--face); color: var(--face-ink); font-weight: 700; line-height: 1; }
+/* The colours to choose from (Personalization); on the page itself, the one chosen. */
+:root, [data-face="blue"] { --face: #6ea8fe; --face-ink: #0e1117; }
+[data-face="green"] { --face: #37d399; --face-ink: #0e1117; }
+[data-face="orange"] { --face: #f5a623; --face-ink: #0e1117; }
+[data-face="red"] { --face: #cc4b45; --face-ink: #fff; }
+[data-face="pink"] { --face: #f48fb8; --face-ink: #0e1117; }
+[data-face="purple"] { --face: #7c5cd6; --face-ink: #fff; }
+[data-face="teal"] { --face: #17808f; --face-ink: #fff; }
+[data-face="grey"] { --face: #3a4456; --face-ink: #fff; }
 .menu-avatar[hidden] { display: none; }
 
 .lang-toggle {
@@ -220,14 +230,7 @@ button { font-family: inherit; cursor: pointer; }
 .account[hidden] { display: none; }
 .account-message { flex-basis: 100%; font-size: 0.82rem; color: var(--text-secondary); }
 
-.account-avatar {
-    flex: none;
-    width: 36px;
-    height: 36px;
-    border-radius: var(--radius-pill);
-    object-fit: cover;
-    border: 1px solid var(--border-color);
-}
+.account-avatar { flex: none; width: 36px; height: 36px; font-size: 0.95rem; }
 
 .account-name {
     /* Fills the row (basis 0, so a long name never wraps the button below it). */

@@ -143,7 +143,7 @@ export function createRoomService({ store, getUser, sessionId, generateCode = ra
         return available[0] || ids[0] || null;
     }
     function member(player, seat) {
-        return { uid: player.uid, name: player.name || null, photo: player.photo || null,
+        return { uid: player.uid, name: player.name || null,
             anon: !!player.anon, [config.layout === 'slots' ? 'slot' : 'order']: seat };
     }
     function seating(ids) {

@@ -58,7 +58,9 @@ actual database authorization.
 The launcher maintains permission state separately from account rendering, so
 language and score redraws neither query membership nor hide verified controls.
 An unknown identity displays a restoration status. The header may show the last
-confirmed avatar from local storage while Auth restores the session. An early WIP
+account's initial from local storage while Auth restores the session. An account's picture is the first
+character of its nickname, or else of its Google name; the Google picture is neither read nor stored. The colour
+behind it is chosen in Personalization: `face` in the profile, colours in `css/launcher.css`. An early WIP
 click opens a cancellable access check, keeps its destination, and continues once an
 administrator or VIP is confirmed. Network errors offer retry. After 12 seconds the pending action stops automatic
 navigation and requires retry; account changes cancel an existing action.

@@ -7,7 +7,7 @@ if (query.has('testAccount')) sessionStorage.setItem('birthday-test-user', query
 const uid = sessionStorage.getItem('birthday-test-user') || 'birthday-browser';
 if (query.has('birthday')) sessionStorage.setItem('birthday-test-dob:' + uid, query.get('birthday'));
 if (query.has('anonymous')) sessionStorage.setItem('birthday-test-anon:' + uid, '1');
-let user = { uid, name: uid === 'screenshot' ? 'Alex Chen' : 'Alex <b>Player</b>', anon: sessionStorage.getItem('birthday-test-anon:' + uid) === '1', photo: null };
+let user = { uid, name: uid === 'screenshot' ? 'Alex Chen' : 'Alex <b>Player</b>', anon: sessionStorage.getItem('birthday-test-anon:' + uid) === '1' };
 if (query.has('suppressAuto')) localStorage.setItem('gamebox:birthday:entered:' + uid + ':2026-11-03', '1');
 if (query.has('locale')) localStorage.setItem('gamebox:lang', JSON.stringify(query.get('locale')));
 window.profileReads = 0; window.feedbackWrites = 0;

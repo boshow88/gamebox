@@ -461,7 +461,7 @@
         var acct = account(), N = net(), epoch = profileEpoch;
         if (!acct || expectedUid && acct.uid !== expectedUid) return Promise.reject(new Error('profile/account-changed'));
         // Keep score payloads under the record engine; this API saves flat metadata.
-        var allowed = ['birthday', 'nickname'];
+        var allowed = ['birthday', 'nickname', 'face'];
         if (!patch || Object.keys(patch).some(function (key) { return allowed.indexOf(key) === -1; })) return Promise.reject(new Error('profile/invalid-fields'));
         var save = Object.assign({}, patch);
         if (!N.profile.saveFields) return Promise.reject(new Error('profile/unavailable'));

@@ -5,7 +5,7 @@ const accountStub = `
 const query = new URLSearchParams(location.search), callbacks = [];
 if (query.has('testAccount')) sessionStorage.setItem('birthday-test-user', query.get('testAccount'));
 const uid = sessionStorage.getItem('birthday-test-user') || 'settings-browser';
-let user = { uid, anon: query.has('anonymous'), name: 'Alex <b>Player</b>', googleName: 'Alex <b>Player</b>', photo: null };
+let user = { uid, anon: query.has('anonymous'), name: 'Alex <b>Player</b>', googleName: 'Alex <b>Player</b>' };
 const key = id => 'birthday-settings-fixture:' + id;
 function profile(id) { return JSON.parse(localStorage.getItem(key(id)) || JSON.stringify({ birthday: { month: 11, day: 4 }, birthdayEnabled: false, birthdayUpdatedAt: 1234567, recordsMigratedAt: Date.now() })); }
 window.profileReads = 0; window.profileWrites = 0; window.signInCalls = 0;
@@ -16,14 +16,14 @@ window.ArcadeNet = { ok: true, currentUser: () => user, onAuth: fn => { callback
   get: async id => { window.profileReads++; return profile(id); },
   save: async (_id, data) => { if ('birthday' in data) throw Error('Score sync overwrote birthday'); },
   saveFields: (id, data) => {
-   if (!['birthday', 'nickname'].includes(Object.keys(data).join(','))) throw Error('Settings saves must write one field and no extra metadata');
+   if (!['birthday', 'nickname', 'face'].includes(Object.keys(data).join(','))) throw Error('Settings saves must write one field and no extra metadata');
    if (window.failSave) return Promise.reject(Error('Simulated write failure'));
    const save = () => { window.profileWrites++; localStorage.setItem(key(id), JSON.stringify(Object.assign(profile(id), data))); };
    if (window.deferSave) return new Promise(resolve => { window.finishSave = () => { save(); resolve(); }; });
    save(); return Promise.resolve();
   },
  },
- signInGoogle: async () => { window.signInCalls++; window.setTestUser({ uid, anon: false, name: 'Alex', photo: null }); }, signOut: async () => window.setTestUser(null),
+ signInGoogle: async () => { window.signInCalls++; window.setTestUser({ uid, anon: false, name: 'Alex' }); }, signOut: async () => window.setTestUser(null),
  isAdmin: async () => false, feedback: async () => { throw Error('Unexpected feedback'); },
  // Same contract as js/net/net.js: the profile's nickname, else the Google name.
  nicknameMax: 20, cleanNickname: value => typeof value === 'string' && value.replace(/\\s+/g, ' ').trim() || null,
@@ -96,10 +96,23 @@ function set(input, value, win) { input.value = String(value); input.dispatchEve
  doc.getElementById('nickname-form').requestSubmit();
  await until(() => win.profileWrites === 4 && shown() === 'Alex <b>Player</b>', 'clear nickname');
  if (win.getFixtureProfile().nickname !== null) throw Error('Clearing the nickname must store null');
+ // The colour of the initial: saved as it is chosen, shown at once, remembered for the next visit; the first colour stores nothing.
+ const face = id => doc.querySelector('.personalization-face input[value="' + id + '"]'), circle = () => win.getComputedStyle(doc.getElementById('menu-avatar')).backgroundColor, first = circle();
+ if (doc.getElementById('menu-avatar').textContent !== 'A' || !face('blue').checked) throw Error('An account starts with its initial on the first colour');
+ set(doc.getElementById('birthday-month'), 7, win);
+ face('red').click(); await until(() => win.profileWrites === 5 && circle() !== first && face('red').checked && !face('red').disabled, 'save colour');
+ if (win.getFixtureProfile().face !== 'red' || win.getFixtureProfile().nickname !== null || win.profileReads !== 1) throw Error('Colour save wrote the wrong fields or read again');
+ if (doc.activeElement !== face('red') || doc.getElementById('birthday-month').value !== '7') throw Error('Choosing a colour must keep the keyboard on it and an unsaved birthday in place');
+ if (JSON.parse(win.localStorage.getItem('gamebox:face')).id !== 'red') throw Error('This device must remember the colour');
+ win.failSave = true; face('green').click(); await until(() => face('red').checked && !face('red').disabled, 'a colour that could not be saved goes back');
+ win.failSave = false; face('blue').click(); await until(() => win.profileWrites === 6 && circle() === first, 'back to the first colour');
+ if (win.getFixtureProfile().face !== null || win.localStorage.getItem('gamebox:face') !== null) throw Error('The first colour must store nothing');
+ face('red').click(); await until(() => win.profileWrites === 7 && circle() !== first && !face('red').disabled, 'red again');
  set(doc.getElementById('birthday-month'), 1, win); set(doc.getElementById('birthday-day'), 2, win);
  win.deferSave = true; doc.getElementById('birthday-manual-form').requestSubmit();
- win.setTestUser({ uid: 'settings-b', anon: false, name: 'B', photo: null });
+ win.setTestUser({ uid: 'settings-b', anon: false, name: 'B' });
  win.finishSave(); await sleep(50);
+ if (circle() !== first) throw Error('Another account must not get the colour');
  if (win.getFixtureProfile().birthday.month !== 11 || Number(doc.getElementById('birthday-month').value) !== 11) throw Error('Late save replaced the new account settings');
  f.remove();
 

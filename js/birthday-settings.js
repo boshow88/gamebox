@@ -6,6 +6,8 @@
             title: '個人化設定',
             nickname: '暱稱', nicknameNote: '顯示在選單和線上房間裡。留空就使用 Google 帳號名稱。', nicknameLabel: '暱稱',
             nicknameSaved: '暱稱已儲存。', nicknameCleared: '已改回 Google 帳號名稱。',
+            face: '頭像底色', faceNote: '頭像是暱稱或名字的第一個字。', faceSaved: '底色已儲存。',
+            faces: { blue: '藍色', green: '綠色', orange: '橘色', red: '紅色', pink: '粉紅色', purple: '紫色', teal: '藍綠色', grey: '灰色' },
             birthday: '生日', note: '選填，用於生日當天的個人化內容，可隨時刪除。',
             month: '月', day: '日', save: '儲存', remove: '刪除', confirm: '確認刪除',
             empty: '未設定', monthDay: function (m, d) { return m + ' 月 ' + d + ' 日'; },
@@ -18,6 +20,8 @@
             title: 'Personalization',
             nickname: 'Nickname', nicknameNote: 'Shown in the menu and in online rooms. Leave it empty to use your Google name.', nicknameLabel: 'Nickname',
             nicknameSaved: 'Nickname saved.', nicknameCleared: 'Back to your Google name.',
+            face: 'Picture colour', faceNote: 'Your picture is the first character of your nickname or name.', faceSaved: 'Colour saved.',
+            faces: { blue: 'Blue', green: 'Green', orange: 'Orange', red: 'Red', pink: 'Pink', purple: 'Purple', teal: 'Teal', grey: 'Grey' },
             birthday: 'Birthday', note: 'Optional, for birthday-specific content on the day. You can delete it at any time.',
             month: 'Month', day: 'Day', save: 'Save', remove: 'Delete', confirm: 'Confirm deletion',
             empty: 'Not set', monthDay: function (m, d) { return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1] + ' ' + d; },
@@ -31,8 +35,11 @@
         var element = document.createElement(tag); if (className) element.className = className;
         if (text != null) element.textContent = text; return element;
     }
+    // The colours are in css/launcher.css. The first stands for none chosen.
+    var FACES = ['blue', 'green', 'orange', 'red', 'pink', 'purple', 'teal', 'grey'];
+    function face(profile) { var id = profile && profile.face; return FACES.indexOf(id) > 0 ? id : null; }
     function create(options) {
-        var user, profile = null, draft = null, nickDraft = null, dirty = false, busy = false, message = '', dialog = null, serial = 0, armed = false, armTimer = null;
+        var user, profile = null, draft = null, nickDraft = null, dirty = false, busy = false, message = '', dialog = null, serial = 0, armed = false, armTimer = null, picked = null;
         function copy() { return COPY[options.getLocale() === 'zh' ? 'zh' : 'en']; }
         function network() { return window.ArcadeAuth || window.ArcadeNet; }
         function signed() { return user && !user.anon; }
@@ -51,10 +58,12 @@
             try { result = operation(uid); } catch (error) { result = Promise.reject(error); }
             Promise.resolve(result).then(function (saved) {
                 if (!current() || saved === false) return;
-                dirty = false; draft = null; message = success; if (done) done();
+                if (!picked) { dirty = false; draft = null; }   // a colour leaves an unsaved birthday alone
+                message = success; if (done) done();
             }).catch(function (error) { if (current()) message = errorKey(error); }).finally(function () {
                 if (!current()) return;
-                busy = false; render();
+                var chosen = picked; busy = false; picked = null; render();
+                if (chosen) { var on = dialog.body.querySelector('.personalization-face input:checked'); if (on) on.focus({ preventScroll: true }); }
             });
         }
         function render() {
@@ -116,6 +125,23 @@
             });
             nick.append(nickForm, node('p', 'personalization-note', text.nicknameNote));
 
+            // The colour behind the initial, saved as it is chosen.
+            var colour = setting('personalization-face', text.face, null), faces = node('div', 'personalization-faces');
+            faces.setAttribute('role', 'radiogroup'); faces.setAttribute('aria-labelledby', 'personalization-face-title');
+            FACES.forEach(function (id) {
+                var label = node('label', 'personalization-face'), input = node('input'), name = user.name || user.email || '?';
+                label.dataset.face = id; label.title = text.faces[id];
+                input.type = 'radio'; input.name = 'face'; input.value = id; input.disabled = busy; input.setAttribute('aria-label', text.faces[id]);
+                input.checked = id === (picked || face(profile) || FACES[0]);
+                input.addEventListener('change', function () {
+                    picked = id;
+                    run(function (uid) { return window.CloudSync.saveProfileFields({ face: id === FACES[0] ? null : id }, uid); }, 'faceSaved');
+                });
+                label.append(input, node('span', '', Array.from(name.trim())[0].toUpperCase())); label.lastChild.setAttribute('aria-hidden', 'true');
+                faces.append(label);
+            });
+            colour.append(faces, node('p', 'personalization-note', text.faceNote));
+
             // Birthday: month and day only.
             var birthday = window.GameBoxBirthday.normalizeBirthday(profile.birthday);
             if (!draft) draft = { month: birthday ? birthday.month : 0, day: birthday ? birthday.day : 0 };
@@ -162,21 +188,21 @@
                 run(function (uid) { return window.CloudSync.saveProfileFields(patch, uid); }, 'saved');
             });
             bday.append(form, node('p', 'personalization-note', text.note));
-            body.append(nick, bday, status());
+            body.append(nick, colour, bday, status());
         }
         return {
             show: function () {
-                serial++; busy = false; message = ''; armed = false; nickDraft = null; clearTimeout(armTimer);
+                serial++; busy = false; picked = null; message = ''; armed = false; nickDraft = null; clearTimeout(armTimer);
                 if (dialog && dialog.ov.isConnected) dialog.close();
                 dialog = options.openModal(copy().title, { form: true }); render();
             },
             setUser: function (next) {
-                if (!next || !user || next.uid !== user.uid || next.anon) { serial++; profile = null; draft = null; nickDraft = null; dirty = false; busy = false; message = ''; armed = false; clearTimeout(armTimer); }
+                if (!next || !user || next.uid !== user.uid || next.anon) { serial++; profile = null; draft = null; nickDraft = null; dirty = false; busy = false; picked = null; message = ''; armed = false; clearTimeout(armTimer); }
                 user = next; render();
             },
             update: function (data, uid) { if (!signed() || user.uid !== uid) return; profile = data || {}; if (!dirty && !busy) draft = null; render(); },
             refreshLocale: render,
         };
     }
-    window.GameBoxBirthdaySettings = { create: create };
+    window.GameBoxBirthdaySettings = { create: create, face: face };
 })();

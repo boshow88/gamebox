@@ -84,17 +84,20 @@
                         <span class="header-label" id="header-records-label">Records &amp; achievements</span>
                     </button>
                     <button type="button" class="header-action header-shortcut header-account" id="header-account" hidden>
-                        <img class="menu-avatar" id="menu-avatar" alt="" referrerpolicy="no-referrer" hidden>
+                        <span class="menu-avatar" id="menu-avatar" aria-hidden="true" hidden></span>
                         <svg class="header-account-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                         <span class="header-label" id="header-account-label"></span>
                     </button>
                     <script>
-                        // Paint the last confirmed avatar while Firebase restores the session.
+                        // Paint the last account's initial while Firebase restores the session (js/net/net.js keeps the name).
                         try {
-                            var avatarUrl = localStorage.getItem('gamebox:menu-avatar');
-                            if (avatarUrl && new URL(avatarUrl).protocol === 'https:') {
+                            localStorage.removeItem('gamebox:menu-avatar');   // the Google picture, kept until 30 December 2026
+                            var account = JSON.parse(localStorage.getItem('gamebox:account-name'));
+                            if (account && account.name) {
                                 var avatar = document.getElementById('menu-avatar');
-                                avatar.src = avatarUrl;
+                                avatar.textContent = Array.from(account.name)[0].toUpperCase();
+                                var face = JSON.parse(localStorage.getItem('gamebox:face'));
+                                if (face && face.uid === account.uid) document.documentElement.dataset.face = face.id;
                                 avatar.hidden = false;
                                 avatar.nextElementSibling.setAttribute('hidden', '');
                                 document.getElementById('header-account').hidden = false;

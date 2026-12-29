@@ -54,7 +54,7 @@ export async function readHealth() { return null; }
 
 async function driver(phone) {
     const wait = ms => new Promise(resolve => setTimeout(resolve, ms)), out = {};
-    const member = { uid: 'u1', name: 'Ann <b>', anon: false, photo: null, email: 'ann@example.test', joined: Date.UTC(2026, 9, 20) };
+    const member = { uid: 'u1', name: 'Ann <b>', anon: false, email: 'ann@example.test', joined: Date.UTC(2026, 9, 20) };
     let view;
     window.world = { errors: [] };
     const doc = () => view.contentDocument, $ = id => doc().getElementById(id);

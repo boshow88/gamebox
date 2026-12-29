@@ -25,7 +25,7 @@ const account = window.ArcadeAuth = {
  signInGoogle: async () => {}, signOut: async () => { window.localStorage.removeItem('gamebox:dev-mode'); window.setTestUser(null); },
 };
 window.dispatchEvent(new CustomEvent('arcade-auth-ready'));
-setTimeout(() => window.setTestUser({uid: 'admin-a', email: 'admin@example.test', name: 'Test Admin', photo: 'https://example.invalid/avatar.png', anon: false}), 2200);
+setTimeout(() => window.setTestUser({uid: 'admin-a', email: 'admin@example.test', name: 'Test Admin', anon: false}), 2200);
 setTimeout(() => {
  window.ArcadeNet = { ...account,
   isAdmin: () => new Promise((resolve, reject) => { record('admin-query'); adminRequests.push({uid:user.uid,resolve,reject}); }),
@@ -39,7 +39,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 function check(ok, message) { if (!ok) throw Error(message); }
 ${IN_PAGE_UNTIL}
 (async () => {
- localStorage.setItem('gamebox:menu-avatar', 'https://example.invalid/avatar.png');
+ localStorage.setItem('gamebox:account-name', JSON.stringify({ uid: 'admin-a', name: '小明' })); localStorage.setItem('gamebox:menu-avatar', 'https://example.invalid/avatar.png');
  const f = document.createElement('iframe'); f.src = '/index.html'; document.body.append(f);
  await until(() => f.contentWindow.ArcadeAuth && f.contentDocument.querySelector('.games-section-wip .game-card'), 'launcher');
  const w = f.contentWindow, d = f.contentDocument;
@@ -53,7 +53,7 @@ ${IN_PAGE_UNTIL}
  const change = uid => w.setTestUser({uid, name:uid, email:uid+'@example.test', anon:false});
  const close = () => d.querySelector('.modal-head button').click();
  const avatar = () => d.getElementById('menu-avatar');
- check(!avatar().hidden && avatar().getAttribute('src') === 'https://example.invalid/avatar.png', 'Remembered avatar must be visible while Auth restores');
+ check(!avatar().hidden && avatar().textContent === '小' && !localStorage.getItem('gamebox:menu-avatar'), 'The first character of the last name shows while Auth restores, and the Google picture kept before is gone');
  const headerAccount = d.getElementById('header-account');
  check(!headerAccount.hidden && headerAccount.contains(avatar()) && headerAccount.querySelector('.header-account-ico').hasAttribute('hidden'), 'The header account shortcut shows the remembered avatar, not the generic icon, while Auth restores');
  d.getElementById('menu-btn').click();
@@ -144,7 +144,7 @@ ${IN_PAGE_UNTIL}
  await w.ArcadeAuth.signOut();
  check(d.getElementById('dev-mode-badge').hidden, 'Logout removes the developer mode badge without a reload');
  check(!roster() && d.querySelector('#account button').textContent === 'Sign in', 'Confirmed logout must render sign-in and clear admin access');
- check(avatar().hidden && !localStorage.getItem('gamebox:menu-avatar'), 'Logout must clear the visible and remembered avatar');
+ check(avatar().hidden && !avatar().textContent, 'Logout must clear the initial');
  check(!headerAccount.hidden && headerAccount.textContent.includes('Sign in') && !headerAccount.classList.contains('signed-in'), 'After logout the header account shortcut offers sign-in');
  d.getElementById('header-records').click();
  check(d.querySelector('.modal-head') && d.querySelector('.modal-head').textContent.includes('Records & achievements'), 'The header records shortcut opens Records & achievements'); close();
