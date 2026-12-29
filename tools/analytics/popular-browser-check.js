@@ -62,7 +62,8 @@ async function run({ plays, status = 200, lang = 'en', shot = false }) {
         assert.ok(dom.includes('games-grid'), 'the home page shows its games');
         const cards = [...dom.matchAll(/<a [^>]*class="game-card"[^>]*data-game="([a-z-]+)"/g)].map(match => match[1]);
         const select = dom.match(/<select[^>]*id="game-sort"[\s\S]*?<\/select>/)[0];
-        return { cards, select, reads };
+        const headings = [...dom.matchAll(/<h2 class="games-section-title">([^<]*)/g)].map(match => match[1]);
+        return { cards, select, reads, headings };
     } finally {
         server.close();
     }
@@ -89,7 +90,7 @@ async function run({ plays, status = 200, lang = 'en', shot = false }) {
     assert.deepEqual(shown.cards.slice(-wipIds.length).sort(), [...wipIds].sort(), 'work in progress last, however popular');
     assert.ok(!shown.cards.slice(0, -wipIds.length).some(id => wipIds.includes(id)));
     assert.match(shown.select, /<option value="popular"[^>]*>Popular<\/option>/);
-    assert.ok(!/class="games-section-title"/.test(shown.cards.join()), 'one unbroken list');
+    assert.deepEqual(shown.headings, ['In progress'], 'one unbroken list, then work in progress under its heading');
 
     // Chinese label.
     const zh = await run({ plays, lang: 'zh' });

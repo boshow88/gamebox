@@ -93,6 +93,25 @@ async function openPage(browser, base, { init } = {}) {
             await page.close();
         }
 
+        // Work in progress is never sorted in among the released games: last, under its own heading.
+        {
+            const page = await openPage(browser, base);
+            await page.go('/index.html');
+            const sorts = JSON.parse(await page.evaluate(`JSON.stringify([...document.getElementById('game-sort').options].map(o => {
+                const select = document.getElementById('game-sort'); select.value = o.value; select.dispatchEvent(new Event('change', { bubbles: true }));
+                const sections = [...document.querySelectorAll('.games-section')], last = sections.pop();
+                return { sort: o.value, last: last.className, heading: last.querySelector('.games-section-title')?.textContent, held: last.querySelectorAll('.game-card').length,
+                    before: sections.flatMap(section => [...section.querySelectorAll('.game-card')]).length, all: document.querySelectorAll('.game-card').length };
+            }))`));
+            assert.ok(sorts.length > 4, 'Every sort is tried');
+            for (const s of sorts) {
+                assert.match(s.last, /games-section-wip/, `Sorted by ${s.sort}, work in progress comes last`);
+                assert.ok(s.heading, `Sorted by ${s.sort}, work in progress has its heading`);
+                assert.deepEqual([s.held, s.before + s.held], [sorts[0].held, s.all], `Sorted by ${s.sort}, all of it is there and nothing else`);
+            }
+            await page.close();
+        }
+
         // One sound switch: muting on the homepage or in a game holds in both.
         {
             const page = await openPage(browser, base);

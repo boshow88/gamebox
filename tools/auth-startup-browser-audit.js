@@ -41,9 +41,9 @@ ${IN_PAGE_UNTIL}
 (async () => {
  localStorage.setItem('gamebox:menu-avatar', 'https://example.invalid/avatar.png');
  const f = document.createElement('iframe'); f.src = '/index.html'; document.body.append(f);
- await until(() => f.contentWindow.ArcadeAuth && f.contentDocument.querySelector('.badge-wip'), 'launcher');
+ await until(() => f.contentWindow.ArcadeAuth && f.contentDocument.querySelector('.games-section-wip .game-card'), 'launcher');
  const w = f.contentWindow, d = f.contentDocument;
- const wip = () => d.querySelector('.badge-wip').closest('a');
+ const wip = () => d.querySelector('.games-section-wip a.game-card');
  const adminSection = d.getElementById('drawer-admin-section');
  const generalSection = d.getElementById('drawer-general-section');
  const settingsSection = d.getElementById('drawer-settings-section');

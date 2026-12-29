@@ -406,7 +406,7 @@ button { font-family: inherit; cursor: pointer; }
 
 /* ---------------- Game grid + cards ---------------- */
 
-/* The catalog is up to three parts (newest, the rest, work in progress), each its
+/* The catalog is up to three parts (newest, the rest, work in progress; sorted, only the last apart), each its
    own grid. They sit close: a small heading trailing off into a faint rule sets
    them apart. */
 .games-catalog { display: flex; flex-direction: column; gap: var(--space-xl); }
@@ -489,6 +489,23 @@ button { font-family: inherit; cursor: pointer; }
 
 .icon { width: 1em; height: 1em; overflow: visible; }
 
+/* In progress: a small barrier on the corner of the game's own icon. */
+.game-icon:has(.wip-mark) { position: relative; }
+.wip-mark {
+    position: absolute;
+    right: -8px;
+    bottom: -8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: #262e3d;
+    color: #c9d0dc;
+    font-size: 14px;
+}
+
 .game-name { font-size: 1.25rem; font-weight: 700; color: var(--text-primary); }
 .game-tagline { font-size: 0.85rem; color: var(--text-secondary); margin-top: 2px; }
 
@@ -562,6 +579,7 @@ button { font-family: inherit; cursor: pointer; }
     }
     .game-card-header > div { display: contents; }
     .game-icon { width: 36px; height: 36px; font-size: 1.2rem; }
+    .wip-mark { right: -6px; bottom: -6px; width: 17px; height: 17px; border-radius: 5px; font-size: 11px; }
     /* Sized to the room beside the icon (card width less the 36px icon and 10px gap),
        so the longest single word in use ("Impressions", about 6.9em) fits on one line. */
     .game-name { font-size: clamp(0.8rem, calc((100cqi - 46px) / 7), 1rem); line-height: 1.2; overflow-wrap: anywhere; }
@@ -606,19 +624,6 @@ button { font-family: inherit; cursor: pointer; }
     color: var(--accent-success);
     border: 1px solid color-mix(in srgb, var(--accent-success) 38%, transparent);
     white-space: nowrap;
-}
-
-.tag.badge-wip {
-    margin-left: auto;
-    font-weight: 600;
-    background: color-mix(in srgb, #f59e0b 18%, transparent);
-    color: #fbbf24;
-    border-color: color-mix(in srgb, #f59e0b 42%, transparent);
-}
-.badge.badge-wip {
-    background: color-mix(in srgb, #f59e0b 18%, transparent);
-    color: #fbbf24;
-    border-color: color-mix(in srgb, #f59e0b 42%, transparent);
 }
 
 /* ---------------- Misc ---------------- */

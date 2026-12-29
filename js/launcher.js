@@ -178,7 +178,6 @@
             claimNote2: 'They\u2019ll be bound to this account and synced to your devices (hidden once you sign out). Each game is claimed only once; games you\u2019ve already played are left untouched.',
             claimYes: 'Add them',
             claimNo: 'No thanks',
-            wip: 'WIP',
             section_newest: 'New',
             section_games: 'All games',
             section_wip: 'In progress',
@@ -340,7 +339,6 @@
             claimNote2: '歸入後會綁定在此帳號並同步到你的其他裝置，登出後就不會再顯示；每個遊戲只歸入一次，已經玩過的不受影響。',
             claimYes: '歸入帳號',
             claimNo: '不用',
-            wip: '開發中',
             section_newest: '最新上架',
             section_games: '所有遊戲',
             section_wip: '開發中',
@@ -476,6 +474,7 @@
         // Three interwoven loops, shared by the launcher, game and dashboard.
         tangle: '<path d="M7.6 7.5C9 1.5 15 1.5 16.4 7.5C17.1 10.8 16.3 14.1 14.4 16.2"/><path transform="rotate(120 12 13.5)" d="M7.6 7.5C9 1.5 15 1.5 16.4 7.5C17.1 10.8 16.3 14.1 14.4 16.2"/><path transform="rotate(240 12 13.5)" d="M7.6 7.5C9 1.5 15 1.5 16.4 7.5C17.1 10.8 16.3 14.1 14.4 16.2"/>',
         // custom: open wastebasket; mirror of js/arcade.js.
+        'construction': '<rect x="2" y="6" width="20" height="8" rx="1"/><path d="M17 14v7M7 14v7M17 3v3M7 3v3M10 14 2.3 6.3M14 6l7.7 7.7M8 6l8 8"/>',
         'trash-2': '<path d="M4 7h16M9 3h6l1 4H8l1-4Zm-3 4 1 14h10l1-14M10 10v7m4-7v7"/>',
         // custom: two rounded links separating along a diagonal.
         unlink: '<path d="m9 15-2 2a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m2 8a3.5 3.5 0 0 0 5 0l4-4a3.5 3.5 0 0 0-5-5l-2 2M9 3v2m-6 0 2 2m14 10 2 2m-6 0v2"/>',
@@ -668,10 +667,8 @@
         }
         if (activeSort === 'popular') {
             var scores = popularScores(), key = window.GameBoxPopularity ? window.GameBoxPopularity.gameKey : String;
-            // Work in progress stays last, as in the default order.
             return games.sort(function (a, b) {
-                return (a.wip ? 1 : 0) - (b.wip ? 1 : 0)
-                    || (scores[key(b.href)] || 0) - (scores[key(a.href)] || 0)
+                return (scores[key(b.href)] || 0) - (scores[key(a.href)] || 0)
                     || byDefaultOrder(a, b);
             });
         }
@@ -824,19 +821,19 @@
     }
 
     // With the Default sort the home page reads in three parts: the newest few released
-    // games first, then the rest, then work in progress last. Any other sort answers a
-    // question of its own (newest, last played, A to Z), so it stays one unbroken list.
+    // games first, then the rest. Any other sort answers a question of its own (newest,
+    // last played, A to Z), so those two are one unbroken list. Work in progress is never
+    // sorted in among them: it comes last, under its own heading.
     var NEWEST_COUNT = 3;
     var newestIds = GAMES.filter(function (g) { return !g.wip && gameDates.released[g.href]; })
         .sort(function (a, b) { return Date.parse(gameDates.released[b.href]) - Date.parse(gameDates.released[a.href]); })
         .slice(0, NEWEST_COUNT).map(function (g) { return g.id; });
     function catalogSections(games) {
-        if (activeSort !== 'default') return [{ id: 'all', games: games }];
-        var parts = { newest: [], games: [], wip: [] };
+        var parts = { all: [], newest: [], games: [], wip: [] };
         games.forEach(function (g) {
-            parts[g.wip ? 'wip' : newestIds.indexOf(g.id) !== -1 ? 'newest' : 'games'].push(g);
+            parts[g.wip ? 'wip' : activeSort !== 'default' ? 'all' : newestIds.indexOf(g.id) !== -1 ? 'newest' : 'games'].push(g);
         });
-        return ['newest', 'games', 'wip'].map(function (id) { return { id: id, games: parts[id] }; })
+        return ['all', 'newest', 'games', 'wip'].map(function (id) { return { id: id, games: parts[id] }; })
             .filter(function (part) { return part.games.length; });
     }
 
@@ -869,8 +866,9 @@
         sections.forEach(function (part) {
             var section = document.createElement('section');
             section.className = 'games-section games-section-' + part.id;
-            // With one part left (a filter or search), the heading would only add noise.
-            if (sections.length > 1) {
+            // With one part left (a filter or search), the heading would only add noise,
+            // except that nothing else on the cards says a game is in progress.
+            if (part.id === 'wip' || part.id !== 'all' && sections.length > 1) {
                 var title = document.createElement('h2');
                 title.className = 'games-section-title';
                 title.textContent = t('section_' + part.id);
@@ -900,17 +898,15 @@
 
         card.innerHTML =
             '<div class="game-card-header">'
-            + '<span class="game-icon">' + iconSvg(g.icon) + '</span>'
+            + '<span class="game-icon">' + iconSvg(g.icon)
+            + (g.wip ? '<span class="wip-mark" role="img" aria-label="' + t('section_wip') + '" title="' + t('section_wip') + '">' + iconSvg('construction') + '</span>' : '') + '</span>'
             + '<div>'
             + '<div class="game-name">' + t(g.id + '_name') + '</div>'
             + '<div class="game-tagline">' + t(g.id + '_tagline') + '</div>'
             + '</div>'
             + '</div>'
             + '<p class="game-card-body">' + t(g.id + '_body') + '</p>'
-            // Work in progress is the only badge (every other game is playable): a tag of
-            // the same size at the right end of the tag row.
-            + '<div class="game-card-tags">' + tagsHtml
-            + (g.wip ? '<span class="tag badge-wip">' + t('wip') + '</span>' : '') + '</div>';
+            + '<div class="game-card-tags">' + tagsHtml + '</div>';
         // Date sorts: the date sits quietly in the card's top-right corner, outside the
         // layout, so cards keep one height and the tags stay at the bottom.
         var date = dates && dates[g.href];

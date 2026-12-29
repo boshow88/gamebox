@@ -486,7 +486,8 @@ page, scripts, generator and stylesheet. After committing a game update, run
 
 ### WIP gating (the `wip` flag)
 
-A game with `wip: true` stays listed in the launcher. Administrators and VIPs can
+A game with `wip: true` stays listed in the launcher, always last under the "In progress"
+heading, whatever the sort or filter, with a small barrier on its icon. Administrators and VIPs can
 open it from the launcher. Other visitors see the WIP dialog. Removing the flag
 releases a game to everyone. Direct game files remain publicly served by GitHub Pages.
 Every `games/` page on the launcher, WIP or not, must already have its play counter

@@ -853,7 +853,7 @@ function connect(wsUrl) {
         const card = await evaluate(`(() => {
             const a = document.querySelector('a.game-card[href="./games/sumbreak.html"]');
             return { name: a.querySelector('.game-name').textContent, tagline: a.querySelector('.game-tagline').textContent,
-                playable: !a.querySelector('.badge-wip'), icon: !!a.querySelector('.game-icon svg') };
+                playable: !a.closest('.games-section-wip'), icon: !!a.querySelector('.game-icon svg') };
         })()`);
         assert.deepEqual(card, { name: 'Sumbreak', tagline: 'Pair them up. End with one.', playable: true, icon: true });
         noErrors('launcher');

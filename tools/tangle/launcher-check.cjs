@@ -37,7 +37,7 @@ async function checkLauncher() {
     for (const url of ['/index.html?backstage', '/index.html?testRole=member']) {
         await open(url);
         await waitFor('document.querySelector(' + JSON.stringify(card) + ')', 'Tangle card');
-        assert.equal(await evaluate('document.querySelector(".games-section-wip [data-game=tangle], [data-game=tangle] .badge-wip") === null'), true);
+        assert.equal(await evaluate('document.querySelector(".games-section-wip [data-game=tangle]") === null'), true);
         for (const id of ['trash-toss', 'memory']) {
             await clickEl('[data-game="' + id + '"]');
             await waitFor('!!document.querySelector(".wip-gate .stay")', 'standard WIP gate');
