@@ -50,8 +50,9 @@ const HOLD=`(()=>{let id=0;const held=new Map();
 const LANG=`try{localStorage.setItem('gamebox:lang','"zh"');}catch{}`;
 
 // fn(page) with everything openChrome gives, plus until(expression) and open(url,{width,height,dpr,mobile}).
-async function chrome(fn,{hold=false,flags=[],bin,scripts=[]}={}){
-    const page=await openChrome({bin,scripts:[LANG,...(hold?[HOLD]:[]),...scripts],
+// options.graphics 'basic': for checks that do not look at the picture. The street is built three times faster.
+async function chrome(fn,{hold=false,flags=[],bin,scripts=[],graphics}={}){
+    const page=await openChrome({bin,...(graphics?{graphics}:{}),scripts:[LANG,...(hold?[HOLD]:[]),...scripts],
         flags:['--js-flags=--expose-gc','--enable-precise-memory-info','--autoplay-policy=no-user-gesture-required',...flags]});
     const {send,navigate}=page;
     const until=(expression,ms=20000)=>page.until(expression,expression,{timeout:ms}).then(()=>true);
