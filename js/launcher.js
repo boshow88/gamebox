@@ -693,6 +693,7 @@
         { id: 'drawer-records', label: 'myRecords', open: function () { showRecords(); } },
         { id: 'drawer-share', label: 'share', open: function () { shareSite(); } },
         { id: 'drawer-feedback', label: 'feedbackLink', open: function () { showFeedback(); } },
+        { id: 'footer-feedback', label: 'feedbackLink', open: function () { showFeedback(); } },   // the foot of the page
         { id: 'drawer-feedback-admin', admin: true },
         { id: 'drawer-announcements-admin', admin: true },
         { id: 'drawer-analytics-admin', label: 'analyticsTitle', admin: true },

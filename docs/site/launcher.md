@@ -27,7 +27,8 @@ another; Back closes the dialog first, then the menu. The `MENU` table in
 entries, which appear after account verification. Feedback and announcements
 own their entries' labels and actions. Sound and language are set once and left alone, so they
 are a quiet line at the bottom of the drawer (`.drawer-quick`), not entries; the page's top right
-keeps only Records & achievements and the account.
+keeps only Records & achievements and the account. Feedback is also a link at the foot of the page
+(`#footer-feedback`), not a floating button: on a phone that would cover a game.
 
 Share with friends (`js/share.js`, also behind the recap's invitations) opens the system's share
 sheet, or copies the message and the address where there is none. The address is always the

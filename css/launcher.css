@@ -649,19 +649,17 @@ button { font-family: inherit; cursor: pointer; }
     color: var(--text-muted);
 }
 
-/* Feedback box entry — a quiet accent link sitting after the footer tagline. */
+/* The feedback box, for whoever has seen the whole page. The padding is for the finger. */
 .footer-link {
     appearance: none;
     background: none;
     border: 0;
-    padding: 0;
+    padding: 12px 10px 12px 5px;
     font: inherit;
-    color: var(--accent);
-    cursor: pointer;
-    text-decoration: underline;
-    text-underline-offset: 2px;
+    color: var(--text-secondary);
 }
-.footer-link:hover { color: var(--text-primary); }
+@media (hover: hover) { .footer-link:hover { color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; } }
+.footer-link:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 8px; }
 
 /* ---------------- Slide-out menu (drawer) ---------------- */
 .drawer-scrim {

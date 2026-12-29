@@ -85,6 +85,12 @@ function frame(uid) { const f = document.createElement('iframe'); f.width = '390
     key('Escape');
     await until(() => !d.getElementById('drawer').classList.contains('open'), 'second Esc closes the menu');
 
+    // --- The same composer from the foot of the page, without the menu
+    const foot = d.getElementById('footer-feedback'); foot.focus(); foot.click();
+    await until(composer, 'composer opens from the foot of the page');
+    key('Escape');
+    check(!composer() && !d.getElementById('drawer').classList.contains('open') && d.activeElement === foot, 'Esc goes back to the foot of the page');
+
     // --- An account change closes an open composer through openDialog
     d.getElementById('menu-btn').click();
     await until(() => d.getElementById('drawer').classList.contains('open'), 'menu reopens');
