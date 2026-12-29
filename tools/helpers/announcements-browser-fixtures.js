@@ -1,4 +1,5 @@
 'use strict';
+const { IN_PAGE_UNTIL } = require('./page-actions.js');
 const base = require('./feedback-browser-fixtures.js');
 const extension = `
 if(query.has('anonymous')) user.anon=true;
@@ -26,7 +27,7 @@ const accountStub = base.accountStub.replace("window.dispatchEvent(new CustomEve
 const runner = `<!doctype html><meta charset="utf-8"><pre id="result">RUNNING</pre><script>
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms)),errors=[];
 addEventListener('message',event=>{if(event.data&&event.data.birthdayError)errors.push(event.data.birthdayError);});
-async function until(test,label){for(let i=0;i<1500;i++){if(errors.length)throw Error(errors.join('; '));if(test())return;await sleep(10);}throw Error('Timed out: '+label);}
+${IN_PAGE_UNTIL}
 function frame(uid,extra=''){const f=document.createElement('iframe');f.width='390';f.height='844';f.src='/index.html?testAccount='+uid+extra;document.body.append(f);return f;}
 function action(root,label){const b=[...root.querySelectorAll('button')].find(b=>b.textContent===label);if(!b)throw Error('Missing '+label);b.click();}
 function close(doc){doc.querySelector('.modal-head button').click();}

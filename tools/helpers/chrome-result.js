@@ -1,22 +1,13 @@
-// Read a browser test's #result using real frame time. Dynamic imports and async
-// room interactions can stall when Chrome's virtual-time --dump-dom is used.
 'use strict';
-const fs = require('node:fs'), path = require('node:path'), devtoolsPort = require('./devtools-port.js');
-module.exports = async function chromeResult(profile, targetUrl, timeoutMs = 40000) {
-    const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-    const deadline = Date.now() + timeoutMs, portFile = path.join(profile, 'DevToolsActivePort');
-    let socket;
+// For checks that run inside a page of their own: wait for its #result to say PASS or FAIL,
+// in real frame time. Dynamic imports and async room interactions can stall when Chrome's
+// virtual time (--dump-dom) is used. `chrome` comes from startChrome in chrome.js.
+const { until, SLOW } = require('./page-actions.js');
+module.exports = async function chromeResult(chrome, targetUrl, timeoutMs = 40000) {
+    let socket, result = 'LOADING';
     try {
-        let port = devtoolsPort(portFile);
-        while (!port && Date.now() < deadline) { await pause(50); port = devtoolsPort(portFile); }
-        if (!port) throw Error('Chrome did not publish its debugging port');
-        let target;
-        while (!target && Date.now() < deadline) {
-            const targets = await (await fetch('http://127.0.0.1:' + port[0] + '/json/list')).json();
-            target = targets.find(item => item.type === 'page' && item.url === targetUrl);
-            if (!target) await pause(50);
-        }
-        if (!target) throw Error('Missing local browser test target');
+        const target = await until(async () => (await (await fetch('http://127.0.0.1:' + chrome.port + '/json/list')).json())
+            .find(item => item.type === 'page' && item.url === targetUrl), 'the check’s page');
         socket = new WebSocket(target.webSocketDebuggerUrl);
         await new Promise((resolve, reject) => {
             socket.addEventListener('open', resolve, { once: true });
@@ -34,13 +25,12 @@ module.exports = async function chromeResult(profile, targetUrl, timeoutMs = 400
             const request = ++id; pending.set(request, { resolve, reject });
             socket.send(JSON.stringify({ id: request, method: 'Runtime.evaluate', params: { expression, returnByValue: true } }));
         });
-        let result = 'LOADING';
-        while (Date.now() < deadline) {
+        for (const deadline = Date.now() + timeoutMs * SLOW; Date.now() < deadline;) {
             const value = await evaluate('document.getElementById("result")?.textContent || "LOADING"');
             result = value.result && value.result.value || 'LOADING';
             if (result.startsWith('PASS') || result.startsWith('FAIL')) return result;
-            await pause(100);
+            await new Promise(resolve => setTimeout(resolve, 100));
         }
-        throw Error('Browser test timed out: ' + result);
+        throw Error(`The page had not finished after ${timeoutMs * SLOW / 1000} s; it was at: ${result}\n${chrome.noise().slice(-800)}`);
     } finally { if (socket) socket.close(); }
 };

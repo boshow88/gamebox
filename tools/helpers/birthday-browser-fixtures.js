@@ -1,5 +1,6 @@
 /* Local account fixtures and end-to-end birthday game scenarios. Never uses Firebase. */
 'use strict';
+const { IN_PAGE_UNTIL } = require('./page-actions.js');
 const accountStub = `
 const query = new URLSearchParams(location.search), callbacks = [];
 if (query.has('testAccount')) sessionStorage.setItem('birthday-test-user', query.get('testAccount'));
@@ -39,7 +40,7 @@ new MutationObserver(() => document.querySelectorAll('.wip-gate-exiting').forEac
 const runner = `<!doctype html><meta charset="utf-8"><pre id="result">RUNNING</pre><script>
 const errors = [], sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 addEventListener('message', e => { if (e.data && e.data.birthdayError) errors.push(e.data.birthdayError); });
-async function until(check, label) { for (let i = 0; i < 1800; i++) { if (errors.length) throw new Error(errors.join('; ')); if (check()) return; await sleep(10); } throw new Error('Timed out: ' + label); }
+${IN_PAGE_UNTIL}
 function frame(uid, path = '/index.html', extra = '') { const f = document.createElement('iframe'); f.width = '768'; f.height = '900'; f.src = path + '?testAccount=' + uid + extra; document.body.append(f); return f; }
 function setDate(f, date) { f.contentWindow.birthdayTestDate = date; f.contentDocument.dispatchEvent(new f.contentWindow.Event('visibilitychange')); }
 (async () => {

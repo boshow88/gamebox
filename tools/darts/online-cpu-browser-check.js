@@ -2,11 +2,9 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const devtoolsPort = require('../helpers/devtools-port.js');
+const { startChrome } = require('../helpers/chrome.js'), pageActions = require('../helpers/page-actions.js');
 const http = require('node:http');
-const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
 const root = path.resolve(__dirname, '../..'), pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const backend = require('../helpers/network-rtdb-fixture.js')();
 const Rules = require('../../js/games/darts/rules.js');
@@ -28,11 +26,8 @@ function instrument(source) {
             probe: seed => {var rng=window.DartsCpuGesture.seeded(seed),p=match.participants[match.active],target=window.DartsCpuStrategy.choose(match,match.active,p.difficulty,rng),samples=cpuGesture.generate(target,p.difficulty,rng).samples;return computeImpact(computeThrow(analyseGesture(samples)));}
         };})();`);
 }
-async function until(check, label, timeout = 15000) {
-    const limit = Date.now() + timeout;
-    while (Date.now() < limit) { if (await check()) return; await pause(35); }
-    throw new Error('Timed out: ' + label);
-}
+let describe;   // what every page is doing, once there are pages
+const until = (check, label) => pageActions.until(check, label, { describe });
 class Protocol {
     constructor(socket) {
         this.socket = socket; this.serial = 0; this.pending = new Map();
@@ -75,17 +70,12 @@ class Protocol {
         } catch (error) { response.writeHead(500); response.end(String(error)); }
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-    const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gamebox-online-cpu-'));
     const chrome = process.argv[2] || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-    const browser = spawn(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
-        '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
-        '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { windowsHide: true, stdio: 'ignore' });
+    const browser = await startChrome({ bin: chrome, flags: ['--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
     let protocol;
-    const deadline = setTimeout(() => { console.error('Browser test exceeded 150 seconds'); browser.kill(); process.exitCode = 1; }, 150000);
+    const deadline = setTimeout(() => { console.error('Browser test exceeded 150 seconds'); browser.process.kill(); process.exitCode = 1; }, 150000 * pageActions.SLOW);
     try {
-        const portFile = path.join(profile, 'DevToolsActivePort'); await until(() => devtoolsPort(portFile), 'Chrome debugger', 60000);
-        const [port, endpoint] = devtoolsPort(portFile);
-        const socket = new WebSocket('ws://127.0.0.1:' + port + endpoint);
+        const socket = new WebSocket('ws://127.0.0.1:' + browser.port + browser.endpoint);
         await new Promise((resolve, reject) => { socket.addEventListener('open', resolve, { once: true }); socket.addEventListener('error', reject, { once: true }); });
         protocol = new Protocol(socket);
         async function page(width, height) {
@@ -106,6 +96,7 @@ class Protocol {
             await client.eval("ArcadeCommon.i18n.setLocale('en')"); return client;
         }
         const a = await page(390, 844), b = await page(1200, 800), c = await page(320, 568), pages = [a, b];
+        describe = () => Promise.all([a, b, c].map(p => p.eval(pageActions.PAGE)));
         const state = p => p.eval('__cpuTest.snapshot()');
         async function click(p, id) {
             await until(() => p.eval(`!!document.getElementById(${JSON.stringify(id)}) && !document.getElementById(${JSON.stringify(id)}).disabled`), 'enabled control ' + id);
@@ -166,7 +157,10 @@ class Protocol {
         assert.notEqual(uidA, uidB, 'Same account in independent contexts has separate device identities');
         await until(async () => (await state(a)).data.participants[cpuB]?.controllerId === uidB, 'guest CPU propagated');
         await click(b, 'lobby-start-btn');
+        // The room says Ready before the guest's own page has finished asking, and until then it
+        // drops the change below.
         await until(() => read().ready[uidB], 'guest Ready');
+        await until(() => b.eval(`[...document.querySelectorAll('.slot-difficulty')].some(el=>el.dataset.cpuSlot===${JSON.stringify(cpuB)}&&!el.disabled)`), 'guest page finished Ready');
         await b.eval(`(()=>{const el=[...document.querySelectorAll('.slot-difficulty')].find(el=>el.dataset.cpuSlot===${JSON.stringify(cpuB)});el.value='14';el.dispatchEvent(new Event('change',{bubbles:true}));})()`);
         await until(() => read().participants[cpuB].difficulty === 14 && !Object.keys(read().ready).length, 'difficulty resets authoritative Ready');
         assert.equal(await a.eval(`__cpuTest.controller().setCpuDifficulty(${JSON.stringify(cpuB)},'easy')`), false);
@@ -333,10 +327,7 @@ class Protocol {
     } finally {
         clearTimeout(deadline);
         if (protocol) { try { await protocol.send('Browser.close'); } catch (_) {} protocol.socket.close(); }
-        if (browser.exitCode === null) browser.kill();
+        await browser.close();
         server.closeAllConnections(); await new Promise(resolve => server.close(resolve));
-        if (path.resolve(profile).startsWith(path.resolve(os.tmpdir()) + path.sep + 'gamebox-online-cpu-')) {
-            try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch (_) {}
-        }
     }
 })().catch(error => { console.error(error); process.exitCode = 1; });

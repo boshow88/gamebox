@@ -4,7 +4,7 @@
 // --raster times whole frames including the pixels (reading one back forces them out), which the per-function timings leave out.
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), http = require('node:http');
-const devtoolsPort=require('../helpers/devtools-port.js');
+const {startChrome}=require('../helpers/chrome.js');
 const { spawn, execFileSync } = require('node:child_process');
 const root = path.resolve(__dirname, '../..'), args = process.argv.slice(2);
 const option = (name, fallback) => args.find(arg => arg.startsWith('--' + name + '='))?.split('=').slice(1).join('=') || fallback;
@@ -77,16 +77,11 @@ function instrument(relative, body) {
         res.writeHead(200, {'Content-Type': file.endsWith('.html') ? 'text/html' : file.endsWith('.css') ? 'text/css' : 'text/javascript', 'Cache-Control':'no-store'}); res.end(body);
     });
     await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
-    const profile = fs.mkdtempSync(path.join(os.tmpdir(),'gamebox-trash-perf-'));
     let browser, socket;
     try {
-        browser = spawn(chrome,['--headless=new','--no-first-run','--no-default-browser-check','--disable-background-networking','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank']);
-        let diagnostics=''; browser.stderr.on('data',chunk=>{diagnostics+=chunk;});
+        browser=await startChrome({bin:chrome,graphics:'hardware'});
         const pause = ms => new Promise(resolve=>setTimeout(resolve,ms));
-        const portFile=path.join(profile,'DevToolsActivePort');
-        for(let i=0;!devtoolsPort(portFile)&&i<150;i++) await pause(100);
-        if(!devtoolsPort(portFile)) throw Error(diagnostics.slice(-2000));
-        const port=devtoolsPort(portFile)[0];
+        const port=browser.port;
         const tabs=await(await fetch('http://127.0.0.1:'+port+'/json/list')).json();
         socket=new WebSocket(tabs.find(t=>t.type==='page').webSocketDebuggerUrl);
         await new Promise((resolve,reject)=>{socket.onopen=resolve;socket.onerror=reject;});
@@ -169,8 +164,7 @@ function instrument(relative, body) {
         fs.writeFileSync(output,JSON.stringify(report,null,2)+'\n'); console.log('Report:',output);
     } finally {
         socket?.close();
-        if(browser&&browser.exitCode===null){const stopped=new Promise(resolve=>browser.once('exit',resolve));browser.kill();await stopped;}
+        await browser?.close();
         await new Promise(resolve=>server.close(resolve));
-        fs.rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100});
     }
 })().catch(error=>{console.error(error);process.exitCode=1;});

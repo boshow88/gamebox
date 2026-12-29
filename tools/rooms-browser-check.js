@@ -3,9 +3,8 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
-const os = require('node:os');
 const path = require('node:path');
-const { spawn, execFileSync } = require('node:child_process');
+const { execFileSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
 const baseline = args.includes('--baseline');
@@ -30,6 +29,7 @@ const preview = args.includes('--darts-mobile') ? 'mobile' : args.includes('--da
 const dartsOnly = args.includes('--darts') || cpuOnly || guideOnly || openingOnly || turnHitOnly || cricketFocusOnly || !!preview;
 const chrome = args.find(arg => !arg.startsWith('--')) || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const database = require('./helpers/browser-rtdb.js');
+const { startChrome, dumpPage } = require('./helpers/chrome.js'), { IN_PAGE_UNTIL } = require('./helpers/page-actions.js');
 
 // Mock only the remote Firebase SDK. net.js, the room modules and both game pages
 // load normally. Browser storage events connect the real pages; Web Locks serialize transactions.
@@ -76,7 +76,7 @@ const cricketFocusOnly = ${cricketFocusOnly};
 let encode = value => value, decode = value => value;
 addEventListener('message', event => { if (event.data && event.data.roomError) errors.push(event.data.roomError); });
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-async function until(check, label) { for (let i = 0; i < 2500; i++) { if (errors.length) throw new Error(errors.join('; ')); if (check()) return; await sleep(10); } throw new Error('Timed out: ' + label); }
+${IN_PAGE_UNTIL}
 function frame(game, uid) { const f = document.createElement('iframe'); f.src = '/games/' + game + '.html?testUser=' + uid; if(game==='darts')f.style.height='900px'; document.body.append(f); return f; }
 function button(f, key) { const label = f.contentWindow.ArcadeCommon.i18n.t(key); const b = [...f.contentDocument.querySelectorAll('#lobby button')].find(b => b.textContent === label); if (!b || b.disabled) throw new Error('Missing/enabled button: ' + label); b.click(); }
 function enabled(f, key) { const label = f.contentWindow.ArcadeCommon.i18n.t(key); return [...f.contentDocument.querySelectorAll('#lobby button')].some(b => b.textContent === label && !b.disabled); }
@@ -358,6 +358,8 @@ async function main() {
             if (file.endsWith(path.join('darts', 'game.js')) && dartsOnly) body = body.toString().replace(/\}\)\(\);\s*$/, `
                 window.__dartsTest = {
                     gesture: function () { if (!canThrow()) return false; if (G.dartState === 'landed') freshDart(); launchThrow(analyseGesture([{t:0,x:0,y:0},{t:.05,x:0,y:50},{t:.1,x:0,y:140},{t:.15,x:0,y:230}])); return true; },
+                    // A dart held in the air: how long the check takes must not decide whether it has landed.
+                    hold: function (on) { TUNING.flightSpeedScale = on ? 0 : 1; },
                     land: function () { update(1); }, controller: function () { return online; },
                     refresh: function () { syncGameUi(); render(); },
                     step: function (ms, dt) { window.__dartsNow += ms || 0; if (shell.isPlaying()) update(dt || 0); else tickCpu(); syncGameUi(); render(); },
@@ -396,7 +398,6 @@ async function main() {
         response.writeHead(200, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-store' }); response.end(body);
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-    const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gamebox-rooms-browser-'));
     let browser;
     try {
         const extra = [];
@@ -412,29 +413,19 @@ async function main() {
             extra.push('--screenshot=' + path.join(target, 'darts-' + (cricketFocusOnly ? 'cricket-focus-' : turnHitOnly ? 'turn-hit-' : openingOnly ? 'opening-' : guideOnly ? 'guide-' : cpuOnly ? 'cpu-' : '') + (lobbyPreview ? 'lobby-' : corkPreview ? 'cork-' : '') + preview + '.png'), '--window-size=' + (preview === 'mobile' ? '390,844' : '1200,800'), '--hide-scrollbars');
         }
         const targetUrl = 'http://127.0.0.1:' + server.address().port + '/__check';
-        browser = spawn(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', ...extra,
-            '--disable-background-networking', '--disable-background-timer-throttling', '--user-data-dir=' + profile,
-            ...(shoot ? ['--dump-dom', '--virtual-time-budget=' + (dartsOnly ? 180000 : 45000)] : ['--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1']),
-            targetUrl], { windowsHide: true });
-        let output = '', diagnostics = '';
-        browser.stdout.on('data', chunk => { output += chunk; }); browser.stderr.on('data', chunk => { diagnostics += chunk; });
-        const timeoutMs = dartsOnly ? 90000 : 45000;
-        const timeout = setTimeout(() => browser.kill(), timeoutMs);
-        try {
-            if (shoot) await new Promise((resolve, reject) => { browser.on('error', reject); browser.on('exit', resolve); });
-            else output = '<pre id="result">' + await require('./helpers/chrome-result.js')(profile, targetUrl, timeoutMs - 5000) + '</pre>';
+        const flags = [...extra, '--disable-background-timer-throttling'];
+        let output;
+        if (shoot) output = await dumpPage({ bin: chrome, flags, url: targetUrl, budget: dartsOnly ? 180000 : 45000, timeout: 90000 });
+        else {
+            browser = await startChrome({ bin: chrome, flags, url: targetUrl });
+            output = '<pre id="result">' + await require('./helpers/chrome-result.js')(browser, targetUrl, dartsOnly ? 180000 : 90000) + '</pre>';
         }
-        finally { clearTimeout(timeout); }
         const match = output.match(/<pre id="result">([\s\S]*?)<\/pre>/);
-        assert(match && match[1].startsWith('PASS ('), (match && match[1]) || diagnostics.slice(-2000) || 'No browser result');
+        assert(match && match[1].startsWith('PASS ('), (match && match[1]) || 'No browser result');
         console.log((baseline ? 'BASELINE HEAD: ' : '') + match[1]);
     } finally {
-        if (browser && browser.exitCode === null) browser.kill();
+        await browser?.close();
         await new Promise(resolve => server.close(resolve));
-        // This is the exact temporary profile we created; never remove a user profile.
-        if (path.resolve(profile).startsWith(path.resolve(os.tmpdir()) + path.sep + 'gamebox-rooms-browser-')) {
-            try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch (_) { /* Chrome may still hold a temporary file */ }
-        }
     }
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

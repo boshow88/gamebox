@@ -6,6 +6,7 @@
  *   node tools/dialogs-browser-check.js [/path/to/chrome]
  */
 'use strict';
+const { IN_PAGE_UNTIL } = require('./helpers/page-actions.js');
 const birthday = require('./helpers/birthday-browser-fixtures.js');
 const feedback = require('./helpers/feedback-browser-fixtures.js');
 
@@ -28,7 +29,7 @@ const hooks = `<script>(function () {
 const runner = `<!doctype html><meta charset="utf-8"><pre id="result">RUNNING</pre><script>
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms)), errors = [];
 addEventListener('message', event => { if (event.data && event.data.birthdayError) errors.push(event.data.birthdayError); });
-async function until(test, label) { for (let i = 0; i < 500; i++) { if (errors.length) throw Error(errors.join('; ')); if (test()) return; await sleep(10); } throw Error('Timed out: ' + label); }
+${IN_PAGE_UNTIL}
 function check(ok, label) { if (!ok) throw Error(label); }
 function frame(uid) { const f = document.createElement('iframe'); f.width = '390'; f.height = '844'; f.src = '/index.html?locale=en&testAccount=' + uid; document.body.append(f); return f; }
 (async () => {

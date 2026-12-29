@@ -1,5 +1,6 @@
 /* End-to-end manual birthday fixtures. All accounts and profile writes are local fakes. */
 'use strict';
+const { IN_PAGE_UNTIL } = require('./page-actions.js');
 const accountStub = `
 const query = new URLSearchParams(location.search), callbacks = [];
 if (query.has('testAccount')) sessionStorage.setItem('birthday-test-user', query.get('testAccount'));
@@ -36,7 +37,7 @@ window.dispatchEvent(new CustomEvent('arcade-net-ready'));
 const runner = `<!doctype html><meta charset="utf-8"><pre id="result">RUNNING</pre><script>
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms)), errors = [];
 addEventListener('message', event => { if (event.data && event.data.birthdayError) errors.push(event.data.birthdayError); });
-async function until(check, label) { for (let i = 0; i < 1600; i++) { if (errors.length) throw Error(errors.join('; ')); if (check()) return; await sleep(10); } throw Error('Timed out: ' + label); }
+${IN_PAGE_UNTIL}
 function frame(uid, path = '/index.html') { const f = document.createElement('iframe'); f.width = '390'; f.height = '844'; f.src = path + (path.includes('?') ? '&' : '?') + 'testAccount=' + uid; document.body.append(f); return f; }
 function set(input, value, win) { input.value = String(value); input.dispatchEvent(new win.Event('change', { bubbles: true })); }
 (async () => {

@@ -53,12 +53,8 @@ const LANG=`try{localStorage.setItem('gamebox:lang','"zh"');}catch{}`;
 async function chrome(fn,{hold=false,flags=[],bin,scripts=[]}={}){
     const page=await openChrome({bin,scripts:[LANG,...(hold?[HOLD]:[]),...scripts],
         flags:['--js-flags=--expose-gc','--enable-precise-memory-info','--autoplay-policy=no-user-gesture-required',...flags]});
-    const {send,run,wait,navigate,errors}=page;
-    const until=async(expression,ms=20000)=>{
-        const end=Date.now()+ms;
-        while(Date.now()<end){if(await run(expression))return true;await wait(20);}
-        throw Error('Timed out: '+expression+' '+errors.join('\n'));
-    };
+    const {send,navigate}=page;
+    const until=(expression,ms=20000)=>page.until(expression,expression,{timeout:ms}).then(()=>true);
     const open=async(url,{width=393,height=852,dpr=3,mobile=true}={})=>{
         await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:dpr,mobile});
         await send('Emulation.setTouchEmulationEnabled',{enabled:mobile});

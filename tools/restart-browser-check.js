@@ -14,7 +14,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), http = require('node:http'), path = require('node:path');
-const { openChrome } = require('./night-market/chrome.js');
+const { openChrome } = require('./helpers/chrome.js');
 
 const root = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
@@ -65,40 +65,17 @@ const HOOK = `(() => {
 })();`;
 
 let page, base;
-async function until(expression, label, ms = 20000) {
-    for (const end = Date.now() + ms; Date.now() < end;) { if (await page.value(expression)) return; await sleep(25); }
-    throw Error('Timed out: ' + label);
-}
+// What the game was doing goes into the error of a wait that never ends.
+const until = (expression, what, timeout = 30000) => page.until(expression, what, { timeout, state: '({ state: window.__shell && __shell.state, steps: window.__steps })' });
+const tap = selector => page.tap(selector);
+// Two drawn frames: the page has handled what was just sent to it, however slow it is.
+const settle = () => page.run('new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))');
+// Whether something happens within a time; for tries that may miss.
+const seen = (expression, ms) => page.until(expression, expression, { timeout: ms }).then(() => true, () => false);
 async function touch(x, y, x2 = x, y2 = y) {
     await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
     if (x2 !== x || y2 !== y) for (const f of [0.35, 0.7, 1]) await page.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + (x2 - x) * f, y: y + (y2 - y) * f }] });
     await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-}
-async function tap(selector) {
-    // Right after a swipe Chrome spends the first tap on stopping the scroll and sends no
-    // click; a player taps again, and so does this.
-    for (let tries = 0; tries < 3; tries++) {
-        const at = await page.run(`(async () => {
-            const el = document.querySelector(${JSON.stringify(selector)});
-            if (!el) return 'missing';
-            if (!el.closest('.ask')) el.scrollIntoView({ block: 'center', behavior: 'instant' });
-            // Some pages scroll smoothly by themselves: wait until the button stands still.
-            let r = el.getBoundingClientRect();
-            for (let still = 0, i = 0; still < 3 && i < 60; i++) {
-                await new Promise(requestAnimationFrame);
-                const now = el.getBoundingClientRect();
-                still = now.top === r.top && now.left === r.left ? still + 1 : 0; r = now;
-            }
-            window.__clicked = false;
-            addEventListener('click', () => { window.__clicked = true; }, { capture: true, once: true });
-            const x = r.left + r.width / 2, y = r.top + r.height / 2, hit = document.elementFromPoint(x, y);
-            return hit && el.contains(hit) ? [x, y] : 'covered by ' + (hit && (hit.id || hit.className || hit.tagName));
-        })()`, true);
-        assert(Array.isArray(at), selector + ' cannot be tapped: ' + at);
-        await touch(...at);
-        for (let i = 0; i < 12; i++) { await sleep(25); if (await page.run('window.__clicked')) { await sleep(40); return; } }
-    }
-    throw Error(selector + ': no click after three taps');
 }
 const CODES = { Escape: 27, Enter: 13, Tab: 9, ' ': 32 };
 async function key(k, mods = {}) {
@@ -107,7 +84,7 @@ async function key(k, mods = {}) {
     const text = k === 'Enter' ? '\r' : k.length === 1 && !mods.modifiers ? k : undefined;
     await page.send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', text, ...event });
     await page.send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
-    await sleep(60);
+    await settle();
 }
 const asking = () => page.run("!!document.querySelector('dialog.ask[open]')");
 const state = () => page.run('__shell.state');
@@ -126,11 +103,11 @@ async function open(game, lang = 'en') {
     }
     await until('!!window.__shell', 'the shell');
 }
-async function size(width, height) { await page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true }); await sleep(120); }
+async function size(width, height) { await page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true }); await settle(); }
 async function shot(name) {
     if (!shots) return;
     fs.mkdirSync(shots, { recursive: true });
-    await sleep(200);
+    await settle();
     fs.writeFileSync(path.join(shots, name + '.png'), Buffer.from((await page.send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
 }
 // The card is whole, and its words are the shell's in the page's language.
@@ -154,8 +131,7 @@ async function throwDart() {
     const [x, y] = await page.run("(() => { const r = document.querySelector('#stage').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.8]; })()");
     for (let i = 0; i < 8; i++) {
         await touch(x, y, x, y - 170);
-        await sleep(900);
-        if (await page.run('window.__progress()')) return;
+        if (await seen('window.__progress()', 2500)) return;
     }
     throw Error('no dart landed');
 }
@@ -189,7 +165,7 @@ async function arcade(game) {
     // The first tap lands where the player was tapping: neither button may take it as "restart".
     assert.equal(await page.run("document.querySelector('.ask [data-ask=\"lose\"]').disabled"), true, game + ': the losing button wakes late');
     assert.equal(await page.run("document.activeElement.dataset.ask"), 'keep', game + ': the safe answer has the focus');
-    await touch(12, 12); await sleep(60);
+    await touch(12, 12); await settle();
     await asked(game + ': a stray tap beside the card still');
     const steps = await page.run('window.__steps || 0');
     await looks(game, ['askRestart', loses, 'askKeep', 'restart'], game);
@@ -228,7 +204,7 @@ async function arcade(game) {
     const after = await state();
     assert(after === 'idle' || after === 'playing', game + ': Restart restarts, not ' + after);
     if (after === 'playing') { await page.run('window.__enough = undefined'); await restart(); await asked(game + ': the fresh run', false); }
-    await sleep(100);
+    await settle();
     await again();   // and the game still starts afterwards
     if (game !== 'darts') {
         // The run ended by itself: Play again throws nothing away.
@@ -255,29 +231,30 @@ async function puzzle(game) {
         const r = await page.run("(() => { const r = document.querySelector('#board').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; })()");
         // Zip only starts from its "1"; the other dragged boards need no taps first.
         const one = game === 'zip' && await page.run("(() => { const e = [...document.querySelectorAll('#board text')].find(e => e.textContent === '1').getBoundingClientRect(); return [e.left + e.width / 2, e.top + e.height / 2]; })()");
-        if (one) { await touch(...one); await sleep(100); if (await moved()) return; }
+        if (one) { await touch(...one); await settle(); if (await moved()) return; }
         const cells = ['unshackle', 'hashi', 'patches', 'sumbreak', 'zip'].includes(game) ? [] : [[.3, .3], [.1, .5], [.6, .2], [.8, .8], [.45, .7]];
-        if (game === 'unshackle') for (let i = 1; i <= 9 && !(await moved()); i++) { await key(String(i)); await sleep(900); }
+        if (game === 'unshackle') for (let i = 1; i <= 9 && !(await moved()); i++) { await key(String(i)); if (await seen("!document.querySelector('#undo-btn').disabled && __history.changed()", 1500)) return; }
         for (const [x, y] of cells) {
-            await touch(r.x + r.w * x, r.y + r.h * y); await sleep(380); await key('1');
+            await touch(r.x + r.w * x, r.y + r.h * y); await sleep(380);   // on purpose: two taps closer than this are a double tap
+            await key('1');
             if (await moved()) return;
         }
         for (let y = .06; y < 1; y += .11) for (let x = .06; x < 1; x += .11) for (const [dx, dy] of [[.2, 0], [0, .2], [-.2, 0], [0, -.2]]) {
             if (await moved()) return;
             await touch(r.x + r.w * x, r.y + r.h * y, r.x + r.w * Math.min(.97, Math.max(.03, x + dx)), r.y + r.h * Math.min(.97, Math.max(.03, y + dy)));
-            await sleep(30);
+            await settle();
         }
-        await sleep(200);
+        await settle();
         assert(await moved(), game + ': no move could be made');
     };
     const url = () => page.run('location.href');
-    const undo = async () => { await tap('#undo-btn'); await sleep(300); await fresh(); };
+    const undo = async () => { await tap('#undo-btn'); await settle(); await fresh(); };
 
     await open(game, 'zh'); await fresh();
     const first = await url();
     await tap('#reset-btn'); await asked(game + ': Reset on an untouched board', false);
     await tap('#new-game-btn'); await asked(game + ': New Game on an untouched board', false);
-    await sleep(100); await fresh();
+    await settle(); await fresh();
     assert.notEqual(await url(), first, game + ': New Game made another puzzle');
 
     await move();
@@ -296,17 +273,17 @@ async function puzzle(game) {
     await tap('#reset-btn'); await asked(game + ': Reset after undoing a Reset'); await answer('lose');
     await tap('#reset-btn'); await asked(game + ': Reset on the board just reset', false);
     await tap('#new-game-btn'); await asked(game + ': New Game on the board just reset', false);
-    await sleep(100); await fresh();
+    await settle(); await fresh();
     await move();
     await tap('#new-game-btn'); await asked(game + ': New Game after a move');
-    await answer('lose'); await sleep(100); await fresh();
+    await answer('lose'); await settle(); await fresh();
     assert.notEqual(await url(), mine, game + ': the answer makes a new puzzle');
     assert.equal(await undoable(), false, game + ': with nothing to undo');
 
     await move();
     for (let i = 0; i < 30 && await undoable(); i++) await undo();
     await tap('#new-game-btn'); await asked(game + ': New Game after undoing every move', false);
-    await sleep(100); await fresh();
+    await settle(); await fresh();
     await move();
     // Solved, as far as the shell knows. Set by the tap itself: games judge the board again a
     // moment after a move, and would take it back.
@@ -318,10 +295,10 @@ async function puzzle(game) {
 async function threshold() {
     await open('colour-ladder', 'en');
     await page.run(click('#overlay-btn'));
-    await sleep(5000);
+    await sleep(5000);   // on purpose: the rule is about seconds played
     await key('r'); await asked('five seconds into a run Restart', false);
     await page.run(click('#overlay-btn'));
-    await sleep(11000);
+    await sleep(11000);   // on purpose: likewise
     await key('r'); await asked('eleven seconds into a run Restart');
     await key('Escape');
 }
@@ -344,7 +321,7 @@ async function clocks() {
     await throwDart();
     const before = await left();
     await held('darts');
-    await sleep(1100);   // the readout is repainted every second
+    await sleep(1100);   // on purpose: the readout is repainted every second
     const spent = before - await left();
     assert(spent <= 3, 'darts: the turn clock waited too (' + spent + 's went by)');
     await open('beam', 'en');
@@ -369,7 +346,7 @@ async function clocks() {
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     base = 'http://127.0.0.1:' + server.address().port;
-    page = await openChrome({ bin, flags: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--mute-audio', '--autoplay-policy=no-user-gesture-required'], scripts: [HOOK] });
+    page = await openChrome({ bin, graphics: 'angle', flags: ['--hide-scrollbars', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--mute-audio', '--autoplay-policy=no-user-gesture-required'], scripts: [HOOK] });
     const failed = [];
     try {
         await page.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });

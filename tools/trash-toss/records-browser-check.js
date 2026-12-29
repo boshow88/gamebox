@@ -1,6 +1,7 @@
 /* Actual launcher/arcade/controller checks; never contacts production Firebase. */
 // node tools/trash-toss/records-browser-check.js /usr/bin/google-chrome
 'use strict';
+const { IN_PAGE_UNTIL } = require('../helpers/page-actions.js');
 const fixtures = require('../helpers/birthday-browser-fixtures.js');
 fixtures.fixedClock = '';
 fixtures.accountStub = "window.ArcadeNet={ok:false};dispatchEvent(new CustomEvent('arcade-net-ready'));";
@@ -18,7 +19,7 @@ fixtures.runner = `<!doctype html><meta charset="utf-8"><pre id="result">RUNNING
  localStorage.setItem(key,saved);
  localStorage.setItem('arcadeGames:migratedAt','9999999999999');localStorage.setItem('gamebox:lang',JSON.stringify('en'));
  const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
- async function until(test,label){for(let i=0;i<1000;i++){if(test())return;await sleep(10);}throw Error(label);}
+${IN_PAGE_UNTIL}
  const frame=document.createElement('iframe');frame.width='1100';frame.height='900';frame.src='/index.html';document.body.append(frame);
  await until(()=>frame.contentDocument?.querySelector('.game-card'),'launcher did not load');
  let doc=frame.contentDocument,rowsChecked=0;

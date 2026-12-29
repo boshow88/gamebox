@@ -9,10 +9,9 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
-const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
 
+const { dumpPage } = require('../helpers/chrome.js');
 const root = path.resolve(__dirname, '../..');
 const chrome = process.argv[2] || 'google-chrome';
 
@@ -174,23 +173,15 @@ async function driver() {
         response.end(body);
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-    const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gamebox-counting-browser-'));
-    let dom = '', diagnostics = '';
+    let dom;
     try {
         const port = server.address().port;
-        const browser = spawn(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
-            '--user-data-dir=' + profile, '--explicitly-allowed-ports=' + port, '--dump-dom', '--virtual-time-budget=20000', 'http://127.0.0.1:' + port + '/'], { windowsHide: true });
-        browser.stdout.on('data', chunk => { dom += chunk; });
-        browser.stderr.on('data', chunk => { diagnostics += chunk; });
-        const timeout = setTimeout(() => browser.kill(), 40000);
-        try { await new Promise((resolve, reject) => { browser.on('error', reject); browser.on('exit', resolve); }); }
-        finally { clearTimeout(timeout); }
+        dom = await dumpPage({ bin: chrome, flags: ['--explicitly-allowed-ports=' + port], url: 'http://127.0.0.1:' + port + '/', budget: 20000 });
     } finally {
         server.close();
-        fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     }
     const text = dom.match(/<pre id="results">([\s\S]*?)<\/pre>/)?.[1];
-    assert.ok(text?.startsWith('{'), (text || dom).slice(0, 1500) + diagnostics.slice(-1500));
+    assert.ok(text?.startsWith('{'), (text || dom).slice(0, 1500));
     const results = JSON.parse(text);
     const sum = (step, page, metric) => Object.entries(step.stats)
         .filter(([field]) => field.startsWith(page + '.') && field.endsWith('.' + metric)).reduce((total, [, value]) => total + value, 0);

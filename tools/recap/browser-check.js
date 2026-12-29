@@ -13,10 +13,11 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
-const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
 
+const { dumpPage, openChrome } = require('../helpers/chrome.js');
+// Errors in the pages end a wait at once.
+const WAITS = `Object.defineProperty(window, 'errors', { get: () => (window.world ? window.world.errors : []) });\n` + require('../helpers/page-actions.js').IN_PAGE_UNTIL;
 const root = path.resolve(__dirname, '../..');
 const engine = process.argv.includes('--engine') ? process.argv[process.argv.indexOf('--engine') + 1] : null;
 const chrome = process.argv[2] || 'google-chrome';
@@ -56,10 +57,6 @@ async function driver(phone) {
     const member = { uid: 'u1', name: 'Ann <b>', anon: false, photo: null, email: 'ann@example.test', joined: Date.UTC(2026, 9, 20) };
     let view;
     window.world = { errors: [] };
-    async function until(check, label) {
-        for (let i = 0; i < 400; i++) { if (check()) return; await wait(20); }
-        throw new Error('timed out: ' + label + ' ' + world.errors.join('; '));
-    }
     const doc = () => view.contentDocument, $ = id => doc().getElementById(id);
     async function open(path) {
         if (view) view.remove();
@@ -265,7 +262,7 @@ async function phoneCheck(base) {
         const page = await browser.newPage({ viewport: size }); await page.goto(base + '?phone');
         run = code => page.evaluate(code); shot = async () => (await page.screenshot()).toString('base64');
     } else {
-        const page = await require('../night-market/chrome').openChrome({ bin: chrome, flags: ['--force-color-profile=srgb', '--explicitly-allowed-ports=' + new URL(base).port] }); close = page.close;
+        const page = await openChrome({ bin: chrome, graphics: 'angle', flags: ['--hide-scrollbars', '--force-color-profile=srgb', '--explicitly-allowed-ports=' + new URL(base).port] }); close = page.close;
         await page.send('Emulation.setDeviceMetricsOverride', { ...size, deviceScaleFactor: 1, mobile: false }); await page.navigate(base + '?phone');
         run = code => page.run(code, true); shot = async () => (await page.send('Page.captureScreenshot', { format: 'png' })).data;
     }
@@ -292,8 +289,8 @@ async function phoneCheck(base) {
     const server = http.createServer((request, response) => {
         const url = new URL(request.url, 'http://localhost'), file = path.join(root, url.pathname);
         let body, type = 'text/html';
-        if (url.pathname === '/' && url.search === '?phone') body = `<!doctype html><meta charset="utf-8"><body><script>(${phoneTools})(); window.ready = (${driver})(true).then(() => 'ok', e => e.stack);</script>`;
-        else if (url.pathname === '/') body = `<!doctype html><meta charset="utf-8"><pre id="results">RUNNING</pre><script>(${driver})().then(r => { results.textContent = JSON.stringify(r).replace(/</g, '\\\\u003c'); }, e => { results.textContent = 'FAILED ' + e.stack; }).finally(() => { document.querySelectorAll('iframe').forEach(f => f.remove()); document.title = 'done'; });</script>`;
+        if (url.pathname === '/' && url.search === '?phone') body = `<!doctype html><meta charset="utf-8"><body><script>${WAITS}(${phoneTools})(); window.ready = (${driver})(true).then(() => 'ok', e => e.stack);</script>`;
+        else if (url.pathname === '/') body = `<!doctype html><meta charset="utf-8"><pre id="results">RUNNING</pre><script>${WAITS}(${driver})().then(r => { results.textContent = JSON.stringify(r).replace(/</g, '\\\\u003c'); }, e => { results.textContent = 'FAILED ' + e.stack; }).finally(() => { document.querySelectorAll('iframe').forEach(f => f.remove()); document.title = 'done'; });</script>`;
         else if (url.pathname === '/js/net/net.js') { body = net; type = 'text/javascript'; }
         else if (url.pathname === '/js/net/monitor.mjs') { body = monitor; type = 'text/javascript'; }
         else if (/^\/(index\.html|games\/|js\/|css\/|docs\/analytics\/|favicon)/.test(url.pathname) && file.startsWith(root) && fs.existsSync(file)) {
@@ -305,23 +302,15 @@ async function phoneCheck(base) {
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     if (process.argv.includes('--phone')) { try { await phoneCheck('http://127.0.0.1:' + server.address().port + '/'); } finally { server.closeAllConnections(); server.close(); } return; }
-    const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gamebox-recap-browser-'));
-    let dom = '', diagnostics = '';
+    let dom;
     try {
         const port = server.address().port;
-        const browser = spawn(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
-            '--user-data-dir=' + profile, '--explicitly-allowed-ports=' + port, '--dump-dom', '--virtual-time-budget=60000', 'http://127.0.0.1:' + port + '/'], { windowsHide: true });
-        browser.stdout.on('data', chunk => { dom += chunk; });
-        browser.stderr.on('data', chunk => { diagnostics += chunk; });
-        const timeout = setTimeout(() => browser.kill(), 50000);
-        try { await new Promise((resolve, reject) => { browser.on('error', reject); browser.on('exit', resolve); }); }
-        finally { clearTimeout(timeout); }
+        dom = await dumpPage({ bin: chrome, flags: ['--explicitly-allowed-ports=' + port], url: 'http://127.0.0.1:' + port + '/', budget: 60000 });
     } finally {
         server.close();
-        fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     }
     const text = dom.match(/<pre id="results">([\s\S]*?)<\/pre>/)?.[1];
-    assert.ok(text?.startsWith('{'), (text || dom).slice(0, 1500) + diagnostics.slice(-800));
+    assert.ok(text?.startsWith('{'), (text || dom).slice(0, 1500));
     const r = JSON.parse(text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
     assert.deepEqual(r.errors, []);
     assert.deepEqual(r.members, [['# 管理員（1）', 'Sample Admin:管理員（你）', '# VIP（1）', 'Sample VIP:vip', '# 一般會員（1）', 'player@example.com:member'], ['# VIP（1）', 'Sample VIP:vip'], [], true, 6, ['# 管理員（1）', 'Sample Admin:管理員（你）'],

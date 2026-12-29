@@ -1,4 +1,5 @@
 // Player configuration integration checks using the shared local Chrome harness.
+const {until}=require('../helpers/page-actions.js');
 module.exports=async function({assert,evaluate,resize,open,base,layout,click,shot,pickPoints,cdp,pause,errors,missing,external}){
  await resize(1280,900);await open(base+'games/tangle.html');
  const readyMs=await evaluate('performance.now()');const generationTimes=[];
@@ -66,7 +67,8 @@ module.exports=async function({assert,evaluate,resize,open,base,layout,click,sho
  await resize(1280,900,true);await evaluate('window.scrollTo(0,0)');await pause(150);
  const resetState=await snapshot(),[mouse]=await pickPoints(1);
  await cdp.send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',buttons:1,clickCount:1,...mouse});
- await cdp.send('Input.dispatchMouseEvent',{type:'mouseMoved',button:'left',buttons:1,x:mouse.x+35,y:mouse.y+20});await pause(100);
+ await cdp.send('Input.dispatchMouseEvent',{type:'mouseMoved',button:'left',buttons:1,x:mouse.x+35,y:mouse.y+20});
+ await until(async()=>await snapshot()!==resetState,'the dragged piece moves');   // before letting go, or a slow page never drags
  await cdp.send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',buttons:0,clickCount:1,x:mouse.x+35,y:mouse.y+20});
  assert.notEqual(await snapshot(),resetState);await click('#reset');assert.equal(await snapshot(),resetState);
  for(const count of [5,10]){

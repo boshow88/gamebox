@@ -2,7 +2,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), http = require('node:http');
-const { spawn } = require('node:child_process');
+const { startChrome } = require('../helpers/chrome.js'), pageActions = require('../helpers/page-actions.js');
 const Categories = require('../../js/games/impressions/categories.js'), Colors = require('../../js/games/impressions/color-variants.js'), Match = require('../../js/games/impressions/match.js');
 const Pitch = require('../../js/games/impressions/pitch.js'), Pitches = require('../../js/games/impressions/pitch-variations.js'), Rules = require('../../js/games/impressions/rules.js');
 const root = path.resolve(__dirname, '../..'), args = process.argv.slice(2);
@@ -12,11 +12,7 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const pitchMode = args.includes('--pitch'), playtestMode = args.includes('--playtest'), focusedMode = args.includes('--focused'), challengeMode=args.includes('--challenge'),v4Mode=args.includes('--v4'),cpuMode=args.includes('--cpu'),uxMode=args.includes('--ux'),flowMode=args.includes('--flow'),rankingMode=args.includes('--ranking'),rematchMode=args.includes('--rematch'),recoveryMode=args.includes('--recovery');
 const variants = args.includes('--connect-only') || focusedMode || challengeMode || v4Mode || cpuMode || uxMode || flowMode || rankingMode || rematchMode || recoveryMode ? [] : pitchMode ? ['three-tone', 'four-tone'] : ['single'];
 const report = { mode: 'localhost website + real Firebase Auth/RTDB', category: cpuMode?'device-owned-cpus':v4Mode?'color-v4-rgb-hsl':challengeMode?'v9-random-quantity-pitch':focusedMode ? 'focused-color-quantity-pitch' : pitchMode ? 'pitch' : 'color', rulesDeployed: false, websitePublished: false, simulatedClock: false, analyticsDisabled: true, variants: [], cleanup: [] };
-async function until(check, label, timeout = 30000) {
-    const end = Date.now() + timeout;
-    while (Date.now() < end) { const value = await check(); if (value) return value; await pause(150); }
-    throw new Error('Timed out: ' + label);
-}
+const until = (check, label, timeout = 30000) => pageActions.until(check, label, { timeout, every: 150 });
 class Protocol {
     constructor(socket) {
         this.socket = socket; this.serial = 0; this.pending = new Map(); this.hosts = new Set();
@@ -55,17 +51,15 @@ addEventListener('arcade-net-ready',()=>{const net=window.ArcadeNet;if(!net?.ok)
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const origin = 'http://localhost:' + server.address().port;
-    const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gamebox-impressions-live-')), clients = [];
+    const clients = [];
     let browser, protocol, watchdog, roomCode, failure;
     fs.mkdirSync(path.join(root, '.cache'), { recursive: true });
     const reportFile = path.join(root, '.cache', recoveryMode?'impressions-live-recovery-smoke.json':rematchMode?'impressions-live-rematch-smoke.json':rankingMode?'impressions-live-ranking-smoke.json':flowMode?'impressions-live-flow-smoke.json':uxMode?'impressions-live-ux-smoke.json':cpuMode?'impressions-live-cpu-smoke.json':v4Mode?'impressions-live-v4-smoke.json':challengeMode?'impressions-live-challenge-smoke.json':focusedMode ? 'impressions-live-focused-smoke.json' : playtestMode ? 'impressions-live-playtest-smoke.json' : pitchMode ? 'impressions-live-pitch-smoke.json' : 'impressions-live-smoke.json');
     report.origin = origin; report.startedAt = new Date().toISOString();
     try {
-        browser = spawn(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { windowsHide: true });
-        browser.on('error', error => { failure = error; }); browser.stderr.on('data', () => {});
-        watchdog = setTimeout(() => browser.kill(), 480000);
-        const debug = await until(() => { try { const lines = fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').trim().split(/\r?\n/); if (lines.length > 1) return lines; } catch (_) {} if (failure) throw failure; }, 'Chrome ready');
-        const socket = new WebSocket('ws://127.0.0.1:' + debug[0] + debug[1]); await new Promise((resolve, reject) => { socket.addEventListener('open', resolve, { once: true }); socket.addEventListener('error', reject, { once: true }); }); protocol = new Protocol(socket);
+        browser = await startChrome({ bin: chrome, flags: ['--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--explicitly-allowed-ports=' + server.address().port] });
+        watchdog = setTimeout(() => browser.process.kill(), 480000);
+        const socket = new WebSocket('ws://127.0.0.1:' + browser.port + browser.endpoint); await new Promise((resolve, reject) => { socket.addEventListener('open', resolve, { once: true }); socket.addEventListener('error', reject, { once: true }); }); protocol = new Protocol(socket);
         async function page(name, width) {
             const { browserContextId } = await protocol.send('Target.createBrowserContext');
             const { targetId } = await protocol.send('Target.createTarget', { url: 'about:blank', browserContextId });
@@ -211,10 +205,8 @@ addEventListener('arcade-net-ready',()=>{const net=window.ArcadeNet;if(!net?.ok)
             report.networkHosts = [...protocol.hosts].filter(host => host !== 'localhost').sort(); protocol.close();
         }
         clearTimeout(watchdog);
-        if (browser && browser.exitCode === null) { const stopped = new Promise(resolve => browser.once('exit', resolve)); browser.kill(); await Promise.race([stopped, pause(3000)]); }
+        await browser?.close();
         server.closeAllConnections(); await new Promise(resolve => server.close(resolve));
-        const resolved = path.resolve(profile), expectedRoot = path.resolve(os.tmpdir()) + path.sep + 'gamebox-impressions-live-';
-        if (resolved.startsWith(expectedRoot)) try { fs.rmSync(resolved, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 }); } catch (_) {}
         report.finishedAt = new Date().toISOString(); if (failure) report.status = 'failed'; if (!report.status) report.status = 'connected'; fs.writeFileSync(reportFile, JSON.stringify(report, null, 2) + '\n');
         console.log('Report: ' + reportFile); if (failure) process.exitCode = 1;
     }

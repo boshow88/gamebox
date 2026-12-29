@@ -5,9 +5,8 @@
      node tools/launcher-state-browser-check.js <chrome> */
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs'), http = require('node:http'), os = require('node:os'), path = require('node:path');
-const { spawn } = require('node:child_process');
-const devtoolsPort = require('./helpers/devtools-port.js');
+const fs = require('node:fs'), http = require('node:http'), path = require('node:path');
+const { startChrome } = require('./helpers/chrome.js'), { until: waitUntil, PAGE } = require('./helpers/page-actions.js');
 
 const root = path.resolve(__dirname, '..'), chrome = process.argv[2] || 'google-chrome';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
@@ -33,10 +32,8 @@ const server = http.createServer((request, response) => {
     response.end(fs.readFileSync(file));
 });
 
-async function connect(profile) {
-    const deadline = Date.now() + 40000;
-    let port; while (!(port = devtoolsPort(path.join(profile, 'DevToolsActivePort')))) { assert.ok(Date.now() < deadline, 'Chrome did not start'); await pause(50); }
-    const socket = new WebSocket('ws://127.0.0.1:' + port[0] + port[1]);
+async function connect(chrome) {
+    const socket = new WebSocket('ws://127.0.0.1:' + chrome.port + chrome.endpoint);
     await new Promise((resolve, reject) => { socket.addEventListener('open', resolve, { once: true }); socket.addEventListener('error', reject, { once: true }); });
     let id = 0; const pending = new Map(), listeners = [];
     socket.addEventListener('message', event => {
@@ -66,12 +63,7 @@ async function openPage(browser, base, { init } = {}) {
         if (exceptionDetails) throw Error(exceptionDetails.exception?.description || exceptionDetails.text);
         return result.value;
     };
-    const until = async (expression, label) => {
-        for (const deadline = Date.now() + 20000; Date.now() < deadline; await pause(50)) {
-            try { if (await evaluate(expression)) return; } catch { /* navigating */ }
-        }
-        throw Error('Timed out: ' + label);
-    };
+    const until = (expression, label) => waitUntil(() => evaluate(expression), label, { describe: () => evaluate(PAGE) });
     const go = async file => {
         await send('Page.navigate', { url: base + file });
         await until(`location.pathname === ${JSON.stringify(file)} && document.readyState === 'complete'`, file);
@@ -82,12 +74,10 @@ async function openPage(browser, base, { init } = {}) {
 (async () => {
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const base = 'http://127.0.0.1:' + server.address().port;
-    const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gamebox-launcher-state-'));
-    const child = spawn(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
-        '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { stdio: 'ignore', windowsHide: true });
+    const child = await startChrome({ bin: chrome, flags: ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1'] });
     let browser;
     try {
-        browser = await connect(profile);
+        browser = await connect(child);
         const subtitle = `document.getElementById('app-subtitle').textContent`;
 
         // Storage blocked (Chrome's "block all cookies", some private modes): every access throws.
@@ -207,8 +197,7 @@ async function openPage(browser, base, { init } = {}) {
         console.log('PASS: the homepage works without storage, shares one sound switch with the games, catches up after Back, names every record once and offers guest records at every sign-in.');
     } finally {
         if (browser) browser.close();
-        child.kill(); server.close(); server.closeAllConnections();
+        await child.close(); server.close(); server.closeAllConnections();
         await pause(300);
-        fs.rmSync(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 200 });
     }
 })().catch(error => { console.error(error); process.exit(1); });

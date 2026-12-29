@@ -6,6 +6,7 @@
  *   node tools/overlay-fit-browser-check.js [/path/to/chrome]
  */
 'use strict';
+const { IN_PAGE_UNTIL } = require('./helpers/page-actions.js');
 const fs = require('node:fs');
 const path = require('node:path');
 const fixtures = require('./helpers/birthday-browser-fixtures.js');
@@ -26,7 +27,7 @@ const landscapePhone = (w, h) => w > h && h < 500;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const frames = n => new Promise(resolve => { const step = () => (n-- > 0 ? requestAnimationFrame(step) : resolve()); step(); });
 const check = (ok, message) => { if (!ok) throw Error(message); };
-async function until(test, label) { for (let i = 0; i < 500; i++) { if (test()) return; await sleep(10); } throw Error('Timed out: ' + label); }
+${IN_PAGE_UNTIL}
 (async () => {
     let shown = 0;
     const lobbies = new Set();

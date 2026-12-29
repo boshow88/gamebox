@@ -94,9 +94,9 @@ const assert = require('node:assert/strict');
                     async remove(code) { rooms.delete(code); notify(code); }, cleanup: async () => 0, isConnected: () => control.online,
                 };
             }
-            async function waitFor(test, description) {
-                const until = Date.now() + 20000;
-                while (Date.now() < until) { if (test()) return; await new Promise(r => setTimeout(r, 30)); }
+            async function waitFor(test, description) {   // by hand: adds the room and the frames to its error
+                const end = Date.now() + 20000;
+                while (Date.now() < end) { if (test()) return; await new Promise(r => setTimeout(r, 30)); }
                 throw new Error('Timed out: ' + description + ' / ' + JSON.stringify({ errors, game: rooms.get('ABCD')?.game?.status, active: rooms.get('ABCD')?.game?.active, frames: frames.map(f => ({ disabled: f.document.getElementById('tt-throw').disabled, status: f.document.getElementById('tt-status').textContent, clock: f.document.getElementById('tt-clock').textContent, overlay: f.document.getElementById('overlay').hidden, lobby: f.document.getElementById('lobby')?.hidden })) }));
             }
             for (let i = 0; i < 2; i++) {

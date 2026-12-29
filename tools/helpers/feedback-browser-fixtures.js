@@ -1,5 +1,6 @@
 /* UI fixtures only. Actual Firestore authorization is tested by feedback-rules-check.mjs. */
 'use strict';
+const { IN_PAGE_UNTIL } = require('./page-actions.js');
 const accountStub = `
 const query = new URLSearchParams(location.search), callbacks = [], noticeCallbacks = [];
 let user = { uid: query.get('testAccount') || 'player-a', name: 'Alex', email: 'alex@example.com', anon: false };
@@ -47,7 +48,7 @@ window.dispatchEvent(new CustomEvent('arcade-net-ready'));
 const runner = `<!doctype html><meta charset="utf-8"><pre id="result">RUNNING</pre><script>
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms)), errors = [];
 addEventListener('message', event => { if (event.data && event.data.birthdayError) errors.push(event.data.birthdayError); });
-async function until(test, label) { for (let i=0;i<1000;i++) { if (errors.length) throw Error(errors.join('; ')); if (test()) return; await sleep(10); } throw Error('Timed out: '+label); }
+${IN_PAGE_UNTIL}
 function frame(uid, admin = false) { const f = document.createElement('iframe'); f.width='390'; f.height='844'; f.src='/index.html?testAccount='+uid+(admin?'&admin=1':''); document.body.append(f); return f; }
 function close(doc) { doc.querySelector('.modal-head button').click(); }
 function dots(doc, active) {

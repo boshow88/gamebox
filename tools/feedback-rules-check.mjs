@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createFeedbackService } from '../js/net/feedback.mjs';
 const require = createRequire(new URL('../.cache/feedback-tests/package.json', import.meta.url));
+const { until } = createRequire(import.meta.url)('./helpers/page-actions.js');
 const { initializeTestEnvironment, assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
 const sdk = require('firebase/firestore');
 sdk.setLogLevel('silent'); // Expected permission-denied probes are asserted below.
@@ -120,14 +121,10 @@ try {
     assert.equal(page.items.length, 20); assert.equal(page.more, true);
     const snapshots = [];
     const subscription = owner.watchAdminUnread(items => snapshots.push(items.map(item => item.id)), error => { throw error; });
-    const until = async test => {
-        const deadline = Date.now() + 5000;
-        while (!test()) { if (Date.now() > deadline) throw new Error('Admin listener timed out'); await new Promise(resolve => setTimeout(resolve, 20)); }
-    };
     try {
-        await until(() => snapshots.some(items => items.length === 20 && items.includes('queue-00')));
+        await until(() => snapshots.some(items => items.length === 20 && items.includes('queue-00')), 'the admin list');
         await owner.markAdminRead('queue-00');
-        await until(() => snapshots.some(items => items.length === 20 && !items.includes('queue-00') && items.includes('queue-20')));
+        await until(() => snapshots.some(items => items.length === 20 && !items.includes('queue-00') && items.includes('queue-20')), 'the admin list');
         const next = await owner.listAdminUnread(page.cursor);
         assert.deepEqual(next.items.map(item => item.id), ['queue-20', 'queue-21', 'queue-22', 'queue-23']);
         await assertFails(sdk.getDocs(sdk.query(sdk.collection(unauth, 'feedback'), sdk.where('adminUnread', '==', true), sdk.limit(20))));

@@ -1,6 +1,7 @@
 // Real launcher UI regression checks with delayed Auth/Firestore/admin fixtures.
 // No real accounts or Firebase reads/writes. Pass a Chrome executable as argv[2].
 'use strict';
+const { IN_PAGE_UNTIL } = require('./helpers/page-actions.js');
 const fixtures = require('./helpers/birthday-browser-fixtures.js');
 fixtures.fixedClock = '';
 // Keep gate coverage even when every shipped game has been released.
@@ -36,7 +37,7 @@ setTimeout(() => {
 fixtures.runner = `<!doctype html><meta charset="utf-8"><pre id="result">RUNNING</pre><script>
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 function check(ok, message) { if (!ok) throw Error(message); }
-async function until(test, label) { for (let i = 0; i < 1800; i++) { if (test()) return; await sleep(10); } throw Error('Timeout: ' + label); }
+${IN_PAGE_UNTIL}
 (async () => {
  localStorage.setItem('gamebox:menu-avatar', 'https://example.invalid/avatar.png');
  const f = document.createElement('iframe'); f.src = '/index.html'; document.body.append(f);

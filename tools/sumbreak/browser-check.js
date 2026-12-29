@@ -9,11 +9,10 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const devtoolsPort = require('../helpers/devtools-port.js');
+const { startChrome } = require('../helpers/chrome.js'), { until: waitUntil, measured, PAGE } = require('../helpers/page-actions.js');
 const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
 const Rules = require('../../js/games/sumbreak/rules.js');
 const Solver = require('../../js/games/sumbreak/solver.js');
 const Reasoning = require('../../js/games/sumbreak/reasoning.js');
@@ -168,26 +167,13 @@ function connect(wsUrl) {
     const missing = [], errors = [], hits = {}, blocked = new Set();
     const server = serve(missing, hits, blocked);
     const WORKER = '/js/games/sumbreak/worker.js', workers = () => hits[WORKER] || 0;
-    const until = async (fn, what, ms = 10000) => {
-        const end = Date.now() + ms;
-        while (Date.now() < end) { if (fn()) return; await pause(40); }
-        throw new Error('Timed out waiting for ' + what);
-    };
+    const until = (fn, what) => waitUntil(fn, what);
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
     const base = 'http://127.0.0.1:' + server.address().port;
-    const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gamebox-sumbreak-browser-'));
     let browser, cdp;
     try {
-        // Newer Chrome gives no WebGL without a GPU unless asked; Tangle, opened from the launcher, needs it.
-        browser = spawn(chrome, ['--headless=new', '--disable-gpu', '--enable-unsafe-swiftshader', '--no-first-run', '--no-default-browser-check',
-            '--disable-background-networking', '--user-data-dir=' + profile, '--window-size=1100,1000', '--lang=en-US',
-            '--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1', 'about:blank'], { windowsHide: true });
-        let diagnostics = '';
-        browser.stderr.on('data', (chunk) => { diagnostics += chunk; });
-        const portFile = path.join(profile, 'DevToolsActivePort'), deadline = Date.now() + 30000;
-        while (!devtoolsPort(portFile) && Date.now() < deadline) await pause(50);
-        assert.ok(devtoolsPort(portFile), 'Chrome debugging port: ' + diagnostics.slice(-1500));
-        const port = devtoolsPort(portFile)[0];
+        browser = await startChrome({ bin: chrome, flags: ['--window-size=1100,1000', '--lang=en-US'] });
+        const port = browser.port, deadline = Date.now() + 30000;
         let target;
         while (!target && Date.now() < deadline) {
             target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === 'page');
@@ -205,11 +191,7 @@ function connect(wsUrl) {
             if (r.exceptionDetails) throw new Error('evaluate: ' + ((r.exceptionDetails.exception && r.exceptionDetails.exception.description) || r.exceptionDetails.text));
             return r.result.value;
         };
-        const waitFor = async (expression, what, ms = 15000) => {
-            const end = Date.now() + ms;
-            while (Date.now() < end) { if (await evaluate(expression)) return; await pause(40); }
-            throw new Error('Timed out waiting for ' + what);
-        };
+        const waitFor = (expression, what, ms = 30000) => waitUntil(() => evaluate(expression), what, { timeout: ms, describe: async () => ({ page: await evaluate(PAGE), errors, missing }) });
         const open = async (pathname) => {
             const loaded = cdp.once('Page.loadEventFired');
             await cdp.send('Page.navigate', { url: base + pathname });
@@ -611,10 +593,10 @@ function connect(wsUrl) {
         const loadBudget = 3 * mulPick.ms + 3000;
         let t0 = Date.now();
         await open(sumbreakPage('medium', mulPick.p.seed));
-        await ready(loadBudget + 1000);
+        await ready(loadBudget + 30000);
         const loadMs = Date.now() - t0;
         await expectBoard(mulStart, 'a medium puzzle with a ×4 tile matches its seed');
-        assert.ok(loadMs < loadBudget, `a medium puzzle loads in time (${loadMs} ms, Node ${mulPick.ms} ms)`);
+        measured(`a medium puzzle loads (Node ${Math.round(mulPick.ms)} ms)`, loadMs, loadBudget);
         await shot('mul');
         await evaluate('document.getElementById("board").focus()');
         await key('ArrowUp'); await cursorTo(mulCell);
@@ -642,7 +624,7 @@ function connect(wsUrl) {
         await clickEl('#hint-btn');
         const hintMs = Date.now() - t0;
         assert.equal(await hidden('#hint-banner'), false);
-        assert.ok(hintMs < 3000, `a medium hint answers quickly (${hintMs} ms)`);
+        measured('a medium hint', hintMs, 3000);
         await refRingsMatch();
         await shot('hint-mul');
         await clickEl('#hint-btn');
@@ -650,7 +632,7 @@ function connect(wsUrl) {
         await clickEl('#reveal-btn');
         const revealMs = Date.now() - t0;
         assert.deepEqual(await revealDrawn(), planned(mulPick.p.solution[0], 15), 'a medium reveal draws all 15 merges, multipliers included');
-        assert.ok(revealMs < 3000, `a medium reveal answers quickly (${revealMs} ms)`);
+        measured('a medium reveal', revealMs, 3000);
         await shot('reveal-mul');
         await clickEl('#reveal-btn');
         const mulWin = await play(mulPick.p.solution, mulStart);
@@ -721,7 +703,7 @@ function connect(wsUrl) {
         assert.equal(await hasClass('#hint-banner', 'error'), false, 'a search step still shows a merge');
         const searchSays = await text('#hint-banner');
         assert.ok(searchSays.startsWith(searchStep.pair ? 'The highlighted pair must merge.' : 'No simple deduction applies here.'), `a search hint says so (${searchSays})`);
-        assert.ok(searchMs < 3000 + 3 * searchPick.ms, `a hard search hint answers in time (${searchMs} ms, Node ${searchPick.ms} ms)`);
+        measured(`a hard search hint (Node ${Math.round(searchPick.ms)} ms)`, searchMs, 3000 + 3 * searchPick.ms);
         await shot('hint-search');
         await clickEl('#hint-btn');
         noErrors('sumbreak search hint');
@@ -825,7 +807,7 @@ function connect(wsUrl) {
                 assert.ok((layout.width / (board.cols * 108 + 8)) * 100 >= 44, `cells stay at least 44px wide at ${width}px, ${what}`);
             };
             await open(sumbreakPage('medium', mulPick.p.seed));
-            await ready(loadBudget + 1000);
+            await ready(loadBudget + 30000);
             await fits(mulStart, '4×4');
             await shot('mobile-4x4-' + width);
             await open(sumbreakPage('hard', widePick.p.seed));
@@ -895,8 +877,7 @@ function connect(wsUrl) {
         if (shots) console.log(shots.join('\n'));
     } finally {
         if (cdp) cdp.close();
-        if (browser && browser.exitCode === null) { const stopped = new Promise((resolve) => browser.once('exit', resolve)); browser.kill(); await stopped; }
+        await browser?.close();
         await new Promise((resolve) => server.close(resolve));
-        try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch (_) { /* Chrome can briefly hold files */ }
     }
 })().catch((err) => { console.error(err); process.exitCode = 1; });

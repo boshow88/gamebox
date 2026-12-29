@@ -117,9 +117,10 @@ function dartsRoomTools(code, frames) {
     const active = () => frames.find(f => dartsApi(f).snapshot().uid === read().game.owners[read().game.active]);
     async function throwAt(x, y, beforeLand, keepTurnHit = false) {
         syncClock(); dartsConfirmHandoff(active()); const old = read().game.seq;
+        if (beforeLand) frames.forEach(f => dartsApi(f).hold(true));
         dartsAssert(await dartsApi(active()).controller().submit(dartsFlight(x, y)), 'Controlling device throw rejected');
         await until(() => frames.every(f => dartsApi(f).snapshot().match && dartsApi(f).snapshot().match.seq > old), 'accepted Darts throw sync');
-        if (beforeLand) await beforeLand();
+        if (beforeLand) { await beforeLand(); frames.forEach(f => dartsApi(f).hold(false)); }
         frames.forEach(f => dartsApi(f).land());
         if (!keepTurnHit) frames.forEach(dartsSettleTurnHit);
     }

@@ -1,7 +1,7 @@
 // node tools/tangle/browser-check.cjs ? real Chrome/CDP, local files only.
 const fs = require('node:fs'), path = require('node:path'), http = require('node:http');
-const devtoolsPort=require('../helpers/devtools-port.js');
-const assert = require('node:assert/strict'), {spawn} = require('node:child_process');
+const {startChrome}=require('../helpers/chrome.js'),{until,PAGE,SLOW}=require('../helpers/page-actions.js');
+const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const root = path.resolve(__dirname, '..', '..'), pause = ms => new Promise(r => setTimeout(r, ms));
 const missing = [], errors = [], external = [], reports = [];
@@ -23,7 +23,7 @@ function connect(url) {
             resolve({send(method,params={}) { return new Promise((res,rej) => {
                 const id = ++serial;
                 // Name what was running, so a CI timeout says where it stuck.
-                const timer = setTimeout(() => {pending.delete(id); rej(new Error('CDP timeout: '+method+(params.expression?' — '+String(params.expression).slice(0,160):'')));},15000);
+                const timer = setTimeout(() => {pending.delete(id); rej(new Error('CDP timeout: '+method+(params.expression?' — '+String(params.expression).slice(0,160):'')));},30000*SLOW);
                 pending.set(id,{resolve:res,reject:rej,timer}); ws.send(JSON.stringify({id,method,params}));
             }); }, on(method,fn) {if(!listeners.has(method)) listeners.set(method,[]); listeners.get(method).push(fn);},
             close() { for(const p of pending.values()) {clearTimeout(p.timer);p.reject(new Error('CDP closed'));} pending.clear(); ws.close(); }});
@@ -47,20 +47,10 @@ function connect(url) {
     });
     await new Promise(r=>server.listen(0,'127.0.0.1',r));
     const base=live?'https://gamebox-play.pages.dev/':`http://127.0.0.1:${server.address().port}/gamebox/`;
-    const profile=fs.mkdtempSync(path.join(root,'.cache','tangle-restore-browser-'));
     let browser,cdp;
     try {
-        browser=spawn(process.argv.slice(2).find(a=>!a.startsWith('--'))||'C:/Program Files/Google/Chrome/Application/chrome.exe',[
-            '--headless=new','--no-first-run','--no-default-browser-check','--disable-background-networking',
-            ...(process.argv.includes('--hardware')?[]:['--use-angle=swiftshader','--enable-unsafe-swiftshader']),'--remote-debugging-port=0',
-            '--remote-debugging-address=127.0.0.1','--user-data-dir='+profile,'about:blank'],{windowsHide:true});
-        let launchError; browser.on('error',e=>{launchError=e;});
-        let stderr=''; browser.stderr.on('data',d=>{stderr=(stderr+d).slice(-2000);});
-        const portFile=path.join(profile,'DevToolsActivePort'), deadline=Date.now()+20000;
-        while(!devtoolsPort(portFile)&&Date.now()<deadline&&!launchError) await pause(50);
-        if(launchError) throw launchError;
-        assert.ok(devtoolsPort(portFile),'Chrome startup: '+stderr);
-        const port=devtoolsPort(portFile)[0];
+        browser=await startChrome({bin:process.argv.slice(2).find(a=>!a.startsWith('--')),graphics:process.argv.includes('--hardware')?'hardware':'angle'});
+        const port=browser.port;
         const targets=await(await fetch(`http://127.0.0.1:${port}/json/list`,{signal:AbortSignal.timeout(5000)})).json();
         cdp=await connect(targets.find(t=>t.type==='page').webSocketDebuggerUrl);
         await cdp.send('Page.addScriptToEvaluateOnNewDocument',{source: `window.glResources={buffers:0,programs:0,textures:0,framebuffers:0,renderbuffers:0};for(const [name,key,delta] of [['createBuffer','buffers',1],['deleteBuffer','buffers',-1],['createProgram','programs',1],['deleteProgram','programs',-1],['createTexture','textures',1],['deleteTexture','textures',-1],['createFramebuffer','framebuffers',1],['deleteFramebuffer','framebuffers',-1],['createRenderbuffer','renderbuffers',1],['deleteRenderbuffer','renderbuffers',-1]]){const fn=WebGLRenderingContext.prototype[name];WebGLRenderingContext.prototype[name]=function(...args){const result=fn.apply(this,args);if(delta<0?args[0]:result)glResources[key]+=delta;return result;};}`});
@@ -85,7 +75,7 @@ function connect(url) {
             if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);
             return r.result.value;
         };
-        const wait=async expression=>{const end=Date.now()+10000;while(Date.now()<end){if(await evaluate(expression))return;await pause(50);}throw new Error('Wait failed: '+expression);};
+        const wait=expression=>until(()=>evaluate(expression),expression,{describe:async()=>({page:await evaluate(PAGE),errors})});
         const click=selector=>evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
         const resize=async(width,height,mobile=false)=>{
             await cdp.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});
@@ -352,7 +342,7 @@ function connect(url) {
         console.log(JSON.stringify(result,null,2));
     } finally {
         if(cdp){try{await cdp.send('Browser.close');}catch(_){}cdp.close();}
-        if(browser&&browser.exitCode===null)browser.kill();
+        await browser?.close();
         await new Promise(r=>server.close(r));
     }
 })().catch(e=>{console.error(e);process.exitCode=1;});

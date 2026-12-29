@@ -13,8 +13,8 @@ const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
 
+const { startChrome } = require('./helpers/chrome.js'), { SLOW } = require('./helpers/page-actions.js');
 const root = path.resolve(__dirname, '..');
 const engine = process.argv.includes('--engine') ? process.argv[process.argv.indexOf('--engine') + 1] : null;
 const chrome = process.argv[2] || 'google-chrome';
@@ -179,34 +179,28 @@ async function driver(PAGES, FIRST, DAY) {
         send(page || fs.readFileSync(file, 'utf8').replace(/<head>/, '<head>' + PRELUDE), 'text/html', { 'Last-Modified': new Date(modified).toUTCString() });
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-    const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gamebox-update-browser-'));
     let text, timer, diagnostics = '';
     try {
         const port = server.address().port;
-        const late = new Promise(resolve => { timer = setTimeout(resolve, 90_000); });
+        const late = new Promise(resolve => { timer = setTimeout(resolve, 90_000 * SLOW); });
         if (engine) {
             // A profile of its own, or WebKit keeps no files; a dead proxy against other hosts,
             // because Playwright's own routing would turn the cache off.
+            const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gamebox-update-browser-'));
             const other = await require('playwright')[engine].launchPersistentContext(profile, { proxy: { server: 'http://127.0.0.1:1', bypass: '127.0.0.1' } });
             try {
                 const page = await other.newPage();
                 page.on('pageerror', error => { diagnostics += error.message + '\n'; });
                 await page.goto('http://127.0.0.1:' + port + '/');
                 text = await Promise.race([reported, late]);
-            } finally { clearTimeout(timer); await other.close(); }
+            } finally { clearTimeout(timer); await other.close(); fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); }
         } else {
-            const browser = spawn(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
-                '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--user-data-dir=' + profile, '--explicitly-allowed-ports=' + port,
-                '--remote-debugging-port=0', 'http://127.0.0.1:' + port + '/'], { windowsHide: true });
-            browser.stderr.on('data', chunk => { diagnostics += chunk; });
-            const closed = new Promise((resolve, reject) => { browser.on('error', reject); browser.on('exit', resolve); });
-            try { text = await Promise.race([reported, late, closed]); } finally { clearTimeout(timer); browser.kill(); }
-            await closed;
+            const browser = await startChrome({ bin: chrome, flags: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--explicitly-allowed-ports=' + port], url: 'http://127.0.0.1:' + port + '/' });
+            try { text = await Promise.race([reported, late, browser.exited]); } finally { clearTimeout(timer); diagnostics = browser.noise(); await browser.close(); }
         }
     } finally {
         server.closeAllConnections();
         server.close();
-        fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     }
     assert.ok(typeof text === 'string' && text.startsWith('{'), String(text).slice(0, 1500) + diagnostics.slice(-1500));
     const { results, real } = JSON.parse(text);

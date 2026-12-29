@@ -10,10 +10,10 @@ const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
 const { accountStub } = require('../helpers/birthday-browser-fixtures.js');
 const popularity = require('../../js/game-popularity.js');
 
+const { dumpPage } = require('../helpers/chrome.js');
 const root = path.resolve(__dirname, '../..');
 const args = process.argv.slice(2);
 const chrome = args.find(arg => !arg.startsWith('--')) || 'google-chrome';
@@ -55,27 +55,16 @@ async function run({ plays, status = 200, lang = 'en', shot = false }) {
         response.end(body);
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-    const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gamebox-popular-browser-'));
     try {
-        const flags = ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
-            '--user-data-dir=' + profile, '--window-size=1100,1400', '--explicitly-allowed-ports=' + server.address().port,
-            '--dump-dom', '--virtual-time-budget=4000'];
+        const flags = ['--window-size=1100,1400', '--explicitly-allowed-ports=' + server.address().port];
         if (screenshot && shot) flags.push('--screenshot=' + screenshot);
-        flags.push('http://127.0.0.1:' + server.address().port + '/index.html?testAccount=popular&suppressAuto=1');
-        const browser = spawn(chrome, flags, { windowsHide: true });
-        let dom = '', diagnostics = '';
-        browser.stdout.on('data', chunk => { dom += chunk; });
-        browser.stderr.on('data', chunk => { diagnostics += chunk; });
-        const timeout = setTimeout(() => browser.kill(), 40000);
-        try { await new Promise((resolve, reject) => { browser.on('error', reject); browser.on('exit', resolve); }); }
-        finally { clearTimeout(timeout); }
-        assert.ok(dom.includes('games-grid'), diagnostics.slice(-2000));
+        const dom = await dumpPage({ bin: chrome, flags, url: 'http://127.0.0.1:' + server.address().port + '/index.html?testAccount=popular&suppressAuto=1', budget: 4000 });
+        assert.ok(dom.includes('games-grid'), 'the home page shows its games');
         const cards = [...dom.matchAll(/<a [^>]*class="game-card"[^>]*data-game="([a-z-]+)"/g)].map(match => match[1]);
         const select = dom.match(/<select[^>]*id="game-sort"[\s\S]*?<\/select>/)[0];
         return { cards, select, reads };
     } finally {
         server.close();
-        fs.rmSync(profile, { recursive: true, force: true });
     }
 }
 

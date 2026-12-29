@@ -6,11 +6,9 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
-const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
-const devtoolsPort = require('../helpers/devtools-port.js');
+const { startChrome } = require('../helpers/chrome.js'), { until, PAGE } = require('../helpers/page-actions.js');
 
 const root = path.resolve(__dirname, '..', '..');
 const [chrome = '/usr/bin/google-chrome', ...only] = process.argv.slice(2);
@@ -37,11 +35,7 @@ async function evaluate(expression) {
     if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
     return result.result.value;
 }
-async function wait(expression, timeout = 60000) {
-    const end = Date.now() + timeout;
-    while (Date.now() < end) { if (await evaluate(expression)) return; await pause(25); }
-    throw new Error('Timed out: ' + expression);
-}
+const wait = (expression, timeout = 60000) => until(() => evaluate(expression), expression, { timeout, describe: async () => ({ page: await evaluate(PAGE), errors }) });
 const click = selector => evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
 const settled = "document.readyState === 'complete' && document.querySelector('.puzzle-progress')?.hidden && !document.querySelector('#new-game-btn').disabled";
 async function open(query, { origin = base, ready = settled } = {}) {
@@ -197,16 +191,9 @@ async function main() {
         });
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve)); base = `http://127.0.0.1:${server.address().port}`;
-    const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'unshackle-check-'));
-    const browser = spawn(chrome, ['--headless=new', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-first-run', '--no-default-browser-check',
-        '--disable-background-networking', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1',
-        '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { stdio: 'ignore' });
-    const closed = new Promise(resolve => browser.once('close', resolve));
+    const browser = await startChrome({ bin: chrome, graphics: 'angle', flags: ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1'] });
     try {
-        let port;
-        for (const end = Date.now() + 20000; !port && Date.now() < end;) { await pause(50); port = devtoolsPort(path.join(profile, 'DevToolsActivePort')); }
-        assert(port, 'Chrome did not publish its debugging port');
-        socket = new WebSocket(`ws://127.0.0.1:${port[0]}${port[1]}`);
+        socket = new WebSocket(`ws://127.0.0.1:${browser.port}${browser.endpoint}`);
         socket.onmessage = ({ data }) => {
             const message = JSON.parse(data);
             if (message.id) {
@@ -222,9 +209,8 @@ async function main() {
             catch (error) { process.exitCode = 1; console.error(`FAIL ${name}: ${error.message}`); }
         }
     } finally {
-        socket?.close(); browser.kill(); await closed;
+        socket?.close(); await browser.close();
         server.closeAllConnections(); server.close();
-        fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

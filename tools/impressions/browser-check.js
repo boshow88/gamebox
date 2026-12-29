@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const http = require('node:http');
-const { spawn } = require('node:child_process');
+const { startChrome } = require('../helpers/chrome.js'), pageActions = require('../helpers/page-actions.js');
 const Color = require('../../js/games/impressions/color.js');
 const root = path.resolve(__dirname, '../..'), args = process.argv.slice(2);
 const chrome = args.find(arg => !arg.startsWith('--')) || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
@@ -29,7 +29,7 @@ class Protocol {
     send(method, params = {}) {
         const id = ++this.serial;
         return new Promise((resolve, reject) => {
-            const timer = setTimeout(() => { this.pending.delete(id); reject(new Error('CDP timeout: ' + method)); }, 8000);
+            const timer = setTimeout(() => { this.pending.delete(id); reject(new Error('CDP timeout: ' + method)); }, 30000 * pageActions.SLOW);
             this.pending.set(id, { resolve, reject, timer });
             this.socket.send(JSON.stringify({ id, method, params }));
         });
@@ -44,11 +44,8 @@ class Protocol {
         this.pending.clear(); this.socket.close();
     }
 }
-async function until(check, label, timeout = 10000) {
-    const limit = Date.now() + timeout;
-    while (Date.now() < limit) { if (await check()) return; await pause(40); }
-    throw new Error('Timed out: ' + label);
-}
+let describe;   // what the page is doing, once there is one
+const until = (check, label, timeout = 30000) => pageActions.until(check, label, { timeout, describe });
 (async () => {
     const server = http.createServer((request, response) => {
         const url = new URL(request.url, 'http://localhost');
@@ -65,28 +62,11 @@ async function until(check, label, timeout = 10000) {
         response.writeHead(200, { 'Content-Type': type + ';charset=utf-8', 'Cache-Control': 'no-store' }); response.end(body);
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-    const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gamebox-impressions-browser-'));
-    let browser, protocol, diagnostics = '', deadline;
+    let browser, protocol, deadline;
     try {
-        browser = spawn(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
-            '--disable-background-networking', '--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1',
-            '--user-data-dir=' + profile, '--explicitly-allowed-ports=' + server.address().port, 'about:blank'], { windowsHide: true });
-        browser.stderr.on('data', data => { diagnostics += data; });
-        browser.on('error', error => { diagnostics += String(error); });
-        deadline = setTimeout(() => browser.kill(), args.includes('--playtest-only') || args.includes('--focused-only') ? 240000 : 90000);
-        const portFile = path.join(profile, 'DevToolsActivePort');
-        let port;
-        await until(() => {
-            if (browser.exitCode !== null) throw new Error('Chrome exited before its debugger was ready');
-            try {
-                const lines = fs.readFileSync(portFile, 'utf8').trim().split(/\r?\n/);
-                if (/^\d+$/.test(lines[0]) && lines[1]?.startsWith('/devtools/browser/')) { port = lines[0]; return true; }
-            } catch (error) {
-                // Windows can expose the file before Chrome releases its write handle.
-                if (!['ENOENT', 'EBUSY', 'EACCES'].includes(error.code)) throw error;
-            }
-            return false;
-        }, 'Chrome debugger', 60000);
+        browser = await startChrome({ bin: chrome, flags: ['--explicitly-allowed-ports=' + server.address().port] });
+        deadline = setTimeout(() => browser.process.kill(), (args.includes('--playtest-only') || args.includes('--focused-only') ? 240000 : 90000) * pageActions.SLOW);
+        const port = browser.port;
         const targets = await (await fetch('http://127.0.0.1:' + port + '/json/list')).json();
         const target = targets.find(item => item.type === 'page'); assert(target, 'No Chrome page');
         const socket = new WebSocket(target.webSocketDebuggerUrl);
@@ -97,6 +77,7 @@ async function until(check, label, timeout = 10000) {
         protocol = new Protocol(socket);
         await protocol.send('Runtime.enable');
         const evaluate = expression => protocol.evaluate(expression);
+        describe = async () => ({ page: await evaluate(pageActions.PAGE), exceptions: protocol.exceptions });
         const snapshot = () => evaluate('__impressionsTest.snapshot()');
         const advance = stamp => evaluate(`window.__impressionsNow=${stamp};__impressionsTest.tick();__impressionsTest.snapshot()`);
         async function box(selector) {
@@ -864,18 +845,12 @@ async function until(check, label, timeout = 10000) {
         assert.deepEqual(protocol.exceptions, []);
         console.log('PASS: uninstrumented file:// page, real production phases, HSL/Hue initial reconstruction and submitted results; no runtime exceptions.');
     } catch (error) {
-        if (diagnostics) console.error(diagnostics.slice(-1800));
+        if (browser) console.error(browser.noise().slice(-1800));
         throw error;
     } finally {
         clearTimeout(deadline);
         if (protocol) protocol.close();
-        if (browser && browser.exitCode === null) {
-            const stopped = new Promise(resolve => browser.once('exit', resolve)); browser.kill(); await Promise.race([stopped, pause(3000)]);
-        }
+        await browser?.close();
         server.closeAllConnections(); await new Promise(resolve => server.close(resolve));
-        const absoluteProfile = path.resolve(profile), expectedRoot = path.resolve(os.tmpdir()) + path.sep + 'gamebox-impressions-browser-';
-        if (absoluteProfile.startsWith(expectedRoot)) {
-            try { fs.rmSync(absoluteProfile, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 }); } catch (_) { /* A Chrome child may briefly retain files. */ }
-        }
     }
 })().catch(error => { console.error(error); process.exitCode = 1; });

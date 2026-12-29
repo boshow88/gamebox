@@ -1,6 +1,7 @@
 // Real homepage login controls with fake Auth; no Google/Firebase traffic.
 // node tools/auth-login-browser-check.js /usr/bin/google-chrome
 'use strict';
+const { IN_PAGE_UNTIL } = require('./helpers/page-actions.js');
 const fixtures = require('./helpers/birthday-browser-fixtures.js');
 fixtures.fixedClock = '';
 fixtures.accountStub = `
@@ -34,7 +35,7 @@ window.dispatchEvent(new CustomEvent('arcade-net-ready'));
 fixtures.runner = `<!doctype html><meta charset="utf-8"><pre id="result">RUNNING</pre><script>
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const check = (ok, message) => { if (!ok) throw Error(message); };
-async function until(test, label) { for (let i = 0; i < 1800; i++) { if (test()) return; await sleep(10); } throw Error('Timeout: ' + label); }
+${IN_PAGE_UNTIL}
 (async () => {
  localStorage.setItem('gamebox:lang', JSON.stringify('en'));
  const f = document.createElement('iframe'); f.style.width = '320px'; f.style.height = '850px'; f.src = '/index.html'; document.body.append(f);

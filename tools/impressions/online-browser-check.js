@@ -5,7 +5,6 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
-const { spawn } = require('node:child_process');
 const Color = require('../../js/games/impressions/color.js'), Match=require('../../js/games/impressions/match.js');
 const Quantity = require('../../js/games/impressions/quantity.js');
 const root = path.resolve(__dirname, '../..'), args = process.argv.slice(2);
@@ -33,17 +32,15 @@ class Protocol {
     send(method, params = {}, sessionId) {
         const id = ++this.serial;
         return new Promise((resolve, reject) => {
-            const timer = setTimeout(() => { this.pending.delete(id); reject(new Error('CDP timeout: ' + method)); }, 10000);
+            const timer = setTimeout(() => { this.pending.delete(id); reject(new Error('CDP timeout: ' + method)); }, 30000 * pageActions.SLOW);
             this.pending.set(id, { resolve, reject, timer }); this.socket.send(JSON.stringify({ id, method, params, sessionId }));
         });
     }
     close() { for (const task of this.pending.values()) { clearTimeout(task.timer); task.reject(new Error('Browser closed')); } this.pending.clear(); this.socket.close(); }
 }
-async function until(check, label, timeout = 15000) {
-    const limit = Date.now() + timeout;
-    while (Date.now() < limit) { if (await check()) return; await pause(35); }
-    throw new Error('Timed out: ' + label);
-}
+const { startChrome } = require('../helpers/chrome.js'), pageActions = require('../helpers/page-actions.js');
+let describe;   // what every page is doing, once there are pages
+const until = (check, label, timeout = 30000) => pageActions.until(check, label, { timeout, describe });
 (async () => {
     const codec = await import('../../js/net/rtdb-values.mjs');
     let canonicalTime = 100000;
@@ -88,21 +85,11 @@ async function until(check, label, timeout = 15000) {
         } catch (error) { response.writeHead(500); response.end(String(error)); }
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-    const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gamebox-impressions-online-'));
-    let browser, protocol, deadline, diagnostics = '';
+    let browser, protocol, deadline;
     try {
-        browser = spawn(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
-            '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
-            '--remote-debugging-port=0', '--explicitly-allowed-ports=' + server.address().port, '--user-data-dir=' + profile, 'about:blank'], { windowsHide: true });
-        browser.stderr.on('data', chunk => { diagnostics += chunk; });
-        deadline = setTimeout(() => browser.kill(), args.includes('--ux') ? 600000 : args.includes('--cpu') ? 360000 : args.includes('--pitch-variations') ? 450000 : args.includes('--color-variants') ? 360000 : 180000);
-        let debug;
-        await until(() => {
-            try { const lines = fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').trim().split(/\r?\n/); if (lines.length >= 2) { debug = lines; return true; } }
-            catch (e) { if (!['ENOENT', 'EBUSY', 'EACCES'].includes(e.code)) throw e; }
-            return false;
-        }, 'Chrome debugger', 60000);
-        const socket = new WebSocket('ws://127.0.0.1:' + debug[0] + debug[1]);
+        browser = await startChrome({ bin: chrome, flags: ['--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--explicitly-allowed-ports=' + server.address().port] });
+        deadline = setTimeout(() => browser.process.kill(), pageActions.SLOW * (args.includes('--ux') ? 600000 : args.includes('--cpu') ? 360000 : args.includes('--pitch-variations') ? 450000 : args.includes('--color-variants') ? 360000 : 180000));
+        const socket = new WebSocket('ws://127.0.0.1:' + browser.port + browser.endpoint);
         await Promise.race([new Promise((resolve, reject) => { socket.addEventListener('open', resolve, { once: true }); socket.addEventListener('error', reject, { once: true }); }), pause(10000).then(() => { throw new Error('Debugger connection timed out'); })]);
         protocol = new Protocol(socket);
         const allPages = [], pages = [];
@@ -886,12 +873,10 @@ async function until(check, label, timeout = 15000) {
         assert.deepEqual(await a.eval('window.__pageErrors'), []);
         console.log('PASS: viable host departure, same-page reconnect in memorization/answer/results, immutable receipts, frozen-page resume without replay, late auto submission rejection, missing-answer zero and safe completion.');
     } catch (error) {
-        if (diagnostics) console.error(diagnostics.slice(-1400)); throw error;
+        if (browser) console.error(browser.noise().slice(-1400)); throw error;
     } finally {
         clearTimeout(deadline); if (protocol) protocol.close();
-        if (browser && browser.exitCode === null) { const stopped = new Promise(resolve => browser.once('exit', resolve)); browser.kill(); await Promise.race([stopped, pause(3000)]); }
+        await browser?.close();
         server.closeAllConnections(); await new Promise(resolve => server.close(resolve));
-        const resolved = path.resolve(profile), expected = path.resolve(os.tmpdir()) + path.sep + 'gamebox-impressions-online-';
-        if (resolved.startsWith(expected)) { try { fs.rmSync(resolved, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 }); } catch (_) {} }
     }
 })().catch(error => { console.error(error); process.exitCode = 1; });

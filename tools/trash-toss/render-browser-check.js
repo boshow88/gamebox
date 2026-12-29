@@ -1,6 +1,7 @@
 // Compare cached artwork with direct vector rendering in a real Canvas browser.
 // node tools/trash-toss/render-browser-check.js /usr/bin/google-chrome
 'use strict';
+const { IN_PAGE_UNTIL } = require('../helpers/page-actions.js');
 const fixtures = require('../helpers/birthday-browser-fixtures.js');
 fixtures.fixedClock = '';
 fixtures.accountStub = `window.ArcadeNet={ok:false}; dispatchEvent(new CustomEvent('arcade-net-ready'));`;
@@ -100,7 +101,7 @@ fixtures.runner = `<!doctype html><meta charset="utf-8"><pre id="result">RUNNING
   facingChecks++;
  }
  const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
- async function until(test,label){for(let i=0;i<500;i++){if(test())return;await sleep(10);}throw Error(label);}
+${IN_PAGE_UNTIL}
  localStorage.setItem('arcadeGames:prefs:trash-toss',JSON.stringify({motion:'efficient'}));
  const frame=document.createElement('iframe');frame.style.width='375px';frame.src='/games/trash-toss.html';document.body.append(frame);
  const w=()=>frame.contentWindow,d=()=>frame.contentDocument;
