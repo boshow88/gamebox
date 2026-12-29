@@ -117,6 +117,7 @@ export const CHECKS = [
     // ---- browser (headless Chrome) -------------------------------------------
     // Estimates until CI timings replace them; each check starts its own server and
     // Chrome profile, so several run side by side safely.
+    { group: 'browser', ms: 2500, cmd: ['tools/ci/page-actions-browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 16100, cmd: ['tools/tangle/browser-check.cjs', '$CHROME'] },
     { group: 'browser', ms: 35000, cmd: ['tools/tangle/browser-check.cjs', '$CHROME', '--appearance'] },
     { group: 'browser', ms: 29400, cmd: ['tools/sumbreak/browser-check.js', '$CHROME'] },

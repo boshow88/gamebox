@@ -3,7 +3,8 @@
 // and nothing else:
 //   until(expr | function, what, { timeout, state })   wait for something, never for a time
 //   press(selector | {find})   click once the control is there and enabled
-//   tap(selector)              a real touch, once the control stands still with nothing on top
+//   tap(selector)              a real touch, once the control stands still with nothing on top;
+//                              a touch that would land on anything else never reaches the page
 // Waiting on the server's data and then pressing is not enough: the page may still be busy
 // and drop the press, and no later wait brings it back.
 //
@@ -48,11 +49,12 @@ module.exports = function pageActions({ evaluate, send, errors = [] }) {
     }
     async function tap(target, options) {
         await usable(target, options);
+        let beside = '';
         // Right after a swipe Chrome spends the first tap on stopping the scroll and sends no
         // click; a player taps again, and so does this.
         for (let tries = 0; tries < 3; tries++) {
             const at = await evaluate(`(async () => {
-                const el = ${element(target)};
+                const find = () => ${element(target)}, el = find();
                 if (!el) return 'gone';
                 if (!el.closest('dialog')) el.scrollIntoView({ block: 'center', behavior: 'instant' });
                 let r = el.getBoundingClientRect();
@@ -61,17 +63,30 @@ module.exports = function pageActions({ evaluate, send, errors = [] }) {
                     const now = el.getBoundingClientRect();
                     still = now.top === r.top && now.left === r.left ? still + 1 : 0; r = now;
                 }
-                window.__clicked = false;
-                addEventListener('click', () => { window.__clicked = true; }, { capture: true, once: true });
+                // The page may still move before the finger is down (Trash Toss scrolls smoothly as
+                // it starts). What then lies under the finger must not be pressed instead.
+                window.__tap?.end();
+                const tap = window.__tap = { clicked: false, beside: '', end() { for (const type of TYPES) removeEventListener(type, guard, { capture: true }); } };
+                const TYPES = ['pointerdown', 'touchstart', 'pointerup', 'touchend', 'click'];
+                const guard = e => {
+                    if (!tap.beside && find()?.contains(e.target)) { if (e.type === 'click') tap.clicked = true; return; }
+                    tap.beside ||= e.target.id || e.target.className || e.target.tagName || 'the page';
+                    e.stopImmediatePropagation();
+                    if (e.cancelable) e.preventDefault();
+                };
+                for (const type of TYPES) addEventListener(type, guard, { capture: true, passive: false });
                 const x = r.left + r.width / 2, y = r.top + r.height / 2, hit = document.elementFromPoint(x, y);
                 return hit && el.contains(hit) ? [x, y] : 'covered by ' + (hit && (hit.id || hit.className || hit.tagName));
             })()`);
-            if (!Array.isArray(at)) throw Error(name(target) + ' cannot be tapped: ' + at);
+            if (!Array.isArray(at)) { await evaluate('window.__tap?.end()'); throw Error(name(target) + ' cannot be tapped: ' + at); }
             await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: at[0], y: at[1] }] });
             await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-            if (await until(() => evaluate('window.__clicked'), 'a click', { timeout: 300 }).catch(() => false)) return;
+            const clicked = await until(() => evaluate('window.__tap.clicked || window.__tap.beside && "beside"'), 'a click', { timeout: 300 }).catch(() => false);
+            beside = clicked === 'beside' ? await evaluate('window.__tap.beside') : '';
+            await evaluate('window.__tap?.end()');
+            if (clicked === true) return;
         }
-        throw Error(name(target) + ': no click after three taps');
+        throw Error(name(target) + ': no click after three taps' + (beside ? '; it moved away and the last touch was over ' + beside : ''));
     }
     return { until: wait, usable, press, tap };
 };
