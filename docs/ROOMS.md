@@ -13,7 +13,7 @@ Load it when the player goes online, never on the homepage.
 
 A game's own match protocol is with the game: [Darts](darts/README.md#room-and-match-protocol),
 [Impressions](impressions/README.md#room-and-match-protocol),
-[Trash Toss](trash-toss/README.md#rooms). Beam and Rune Stones have no document of their own:
+[Trash Toss](trash-toss/README.md#rooms). The table below covers [Beam](beam/RULES.md) and [Rune Stones](rune-stones/RULES.md).
 
 | | Beam (`beam_rooms`) | Rune Stones (`duel_rooms`) |
 | --- | --- | --- |

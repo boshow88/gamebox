@@ -47,7 +47,6 @@ tools/*.html          Puzzle dev tools (generators/solvers test harnesses)
 tools/*.js            Shared and room Node.js/browser checks (no packages required)
 tools/<game>/         Game-owned checks, diagnostic pages, helpers and fixtures
 docs/
-  rules.md            Full player-facing rules for every game (merged)
   CONVENTION.md       Organization, module boundaries & refactoring method
   DEV.md              What the games share: engines, conventions, adding a game
   CI.md               Automatic checks: running, writing and trusting them
@@ -56,17 +55,16 @@ docs/
   announcement-style.md  How announcements to players are written
   site/               The website's own features: homepage, accounts, feedback, recap
   analytics/          Admin panel, site statistics & popularity counts
-  <game>/             One folder per larger game (list: docs/DEV.md#games)
+  <game>/RULES.md     Player rules and controls for each game
 ```
 
 ## Documentation
 
 Start with [CONVENTION.md](docs/CONVENTION.md) for organization and refactoring,
 [DEV.md](docs/DEV.md) for shared engine/UI conventions,
-[CI.md](docs/CI.md) for checks, or [rules.md](docs/rules.md) for game rules.
-The [room reference](docs/ROOMS.md) owns online-room APIs and Firebase setup;
-a larger game has its own folder ([list](docs/DEV.md#games)). Feature changes update
-these references rather than creating a document per feature.
+[CI.md](docs/CI.md) for checks, or the [game index](docs/DEV.md#games) for rules and game-specific notes.
+The [room reference](docs/ROOMS.md) owns online-room APIs and Firebase setup.
+Update the relevant reference when a feature changes.
 
 ## Themes
 

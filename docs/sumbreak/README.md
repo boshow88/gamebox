@@ -1,7 +1,7 @@
 # Sumbreak
 
 Single-player puzzle on the shared `PuzzleCommon` shell; no Firebase or network use
-(solves are logged locally like the other puzzles). Rules for players live in [rules.md](../rules.md#sumbreak); checks in
+(solves are logged locally like the other puzzles). Rules for players live in [RULES.md](RULES.md); checks in
 [TESTING.md](TESTING.md); how the numbers were chosen in [TUNING.md](TUNING.md).
 
 The player-facing name is **Sumbreak** in both languages, after LinkedIn's puzzle with

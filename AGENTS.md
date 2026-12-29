@@ -3,7 +3,7 @@
 ## Docs
 
 - One game: `docs/<game>/README.md`. Before changing a number or retrying an idea, also `TUNING.md` or `HISTORY.md` there.
-- All games, adding a game: `docs/DEV.md`. Online rooms: `docs/ROOMS.md`. Player rules: `docs/rules.md`.
+- All games, adding a game: `docs/DEV.md`. Online rooms: `docs/ROOMS.md`. Rules: `docs/<game>/RULES.md`.
 - Homepage, accounts, feedback: `docs/site/`. Checks: `docs/CI.md`.
 - Files are long: `grep -n "^##" <file>`, then read only the section you need.
 - When writing, correct the outdated sentence; don't append. Details of one game or website feature stay in its own file. Fold a finished plan into README or HISTORY and delete it.

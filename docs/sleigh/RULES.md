@@ -276,4 +276,4 @@ sky over the countryside on the first night.
 
 Stages, hazards, health and the presents bar live at the top of `js/games/sleigh/world.js`;
 each boss's attacks in `js/games/sleigh/bosses.js`. See
-[sleigh/README.md](sleigh/README.md) for how they fit together and the balance checks.
+[sleigh/README.md](README.md) for how they fit together and the balance checks.

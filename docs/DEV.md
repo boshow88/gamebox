@@ -51,8 +51,8 @@ js/games/colour-ladder.js    Small game entry with logic + Canvas 2D rendering
 js/games/unshackle/          Larger subsystem split into engine, view and game (docs/unshackle/)
 js/games/sumbreak/           Sumbreak rules, exact solver, human reasoning and view
                              (generator: js/generators/sumbreak.js; docs/sumbreak/)
-docs/rules.md                Player-facing rules
-docs/<game>/                 One folder per larger game (see Games below)
+docs/<game>/RULES.md         Player rules and controls (see Games below)
+docs/<game>/README.md        Optional developer notes
 docs/site/                   The website's own features: homepage, accounts, feedback, recap
 docs/CI.md                   Automatic checks
 docs/DEV.md                  This file
@@ -136,7 +136,7 @@ Switching tabs mid-run auto-pauses.
 
 Beam and Rune Stones use `ArcadeNet.rooms.create(options)` for configurable
 membership, seats, readiness, starts and room subscriptions. `rooms.lobby()` renders
-their common lobby layout using game-supplied text, badges and actions.
+the shared lobby for Rune Stones. Beam supplies its own lobby.
 Both use guest readiness, host-controlled starts and same-room rematches; their
 different departure policies live in each game's configuration. See
 [ROOMS.md](ROOMS.md) for the API, trust limits and publishing the rules.
@@ -155,6 +155,14 @@ different departure policies live in each game's configuration. See
 
 Both engines share these conventions; cross-cutting fixes must be kept in sync
 in `js/puzzle.js` and `js/arcade.js`.
+
+Language and mute settings carry across games. In the standard puzzles, **New Game**
+clears undo history. **Reset** restarts the same puzzle and timer and counts as one
+undoable move until the puzzle is solved. **Undo** (Ctrl/⌘+Z) keeps 20 moves by default.
+**Reveal** toggles a solution overlay. Using it still lets you log a solve but rules
+out a best time for that attempt. Red conflict marks can appear after a short delay
+to avoid flicker while cycling a cell. Solving stops the timer and shows the win
+badge. Each game highlights its own solution.
 
 ### Asking before progress is lost
 
@@ -333,28 +341,34 @@ frame by frame.
 
 ## Games
 
-Each game with a document of its own is described there: how it is built, its room protocol and
-its checks. Read the one you are changing and leave the others.
+Each game has player rules. Larger games also have notes on implementation and testing.
 
-| Game | Documents |
-| --- | --- |
-| Colour Ladder | [README](colour-ladder/README.md) |
-| Darts | [README](darts/README.md), [checks](darts/TESTING.md) |
-| Impressions | [README](impressions/README.md), [checks](impressions/TESTING.md), [analytics](impressions/ANALYTICS.md) |
-| Night Market Dash | [README](night-market/README.md) |
-| Sleigh Express | [README](sleigh/README.md) |
-| Sumbreak | [README](sumbreak/README.md), [checks](sumbreak/TESTING.md), [tuning log](sumbreak/TUNING.md) |
-| Tangle | [README](tangle/README.md), [research log](tangle/HISTORY.md) |
-| Trash Toss | [README](trash-toss/README.md), [checks](trash-toss/TESTING.md), [reasons](trash-toss/HISTORY.md) |
-| Unshackle | [README](unshackle/README.md) |
+| Game | Rules | Developer notes |
+| --- | --- | --- |
+| Beam | [Rules](beam/RULES.md) |  |
+| Bullet Storm | [Rules](bullet-storm/RULES.md) |  |
+| Colour Ladder | [Rules](colour-ladder/RULES.md) | [README](colour-ladder/README.md) |
+| Darts | [Rules](darts/RULES.md) | [README](darts/README.md), [checks](darts/TESTING.md) |
+| Guards | [Rules](guards/RULES.md) |  |
+| Hashi | [Rules](hashi/RULES.md) |  |
+| Impressions | [Rules](impressions/RULES.md) | [README](impressions/README.md), [checks](impressions/TESTING.md), [analytics](impressions/ANALYTICS.md) |
+| Night Market Dash | [Rules](night-market/RULES.md) | [README](night-market/README.md) |
+| Nonogram | [Rules](nonogram/RULES.md) |  |
+| Patches | [Rules](patches/RULES.md) |  |
+| Prime Zuma | [Rules](prime-zuma/RULES.md) |  |
+| Queens | [Rules](queens/RULES.md) |  |
+| Rune Stones | [Rules](rune-stones/RULES.md) |  |
+| Sleigh Express | [Rules](sleigh/RULES.md) | [README](sleigh/README.md) |
+| Sudoku | [Rules](sudoku/RULES.md) |  |
+| Sumbreak | [Rules](sumbreak/RULES.md) | [README](sumbreak/README.md), [checks](sumbreak/TESTING.md), [tuning log](sumbreak/TUNING.md) |
+| Tangle | [Rules](tangle/RULES.md) | [README](tangle/README.md), [research log](tangle/HISTORY.md) |
+| Tango | [Rules](tango/RULES.md) |  |
+| Trash Toss | [Rules](trash-toss/RULES.md) | [README](trash-toss/README.md), [checks](trash-toss/TESTING.md), [reasons](trash-toss/HISTORY.md) |
+| Unshackle | [Rules](unshackle/RULES.md) | [README](unshackle/README.md) |
+| Zip | [Rules](zip/RULES.md) |  |
 
-The other games are one or two files each (`js/games/<game>.js`, and `js/generators/<game>.js`
-for a puzzle) and are documented by their own comments. Players' rules for every game are in
-[rules.md](rules.md).
-
-When a game outgrows its comments, give it `docs/<game>/README.md` and a row here; never add its
-details to this file. Keep the README to how the game works now, and put measurements and
-abandoned attempts in a second file (`TUNING.md`, `HISTORY.md`).
+When a game outgrows its comments, link its `docs/<game>/README.md` here. Keep current
+behaviour in the README and measurements and abandoned attempts in `TUNING.md` or `HISTORY.md`.
 
 ## The website around the games
 
@@ -428,8 +442,8 @@ page, scripts, generator and stylesheet. After committing a game update, run
    `fitCanvas()`.
 5. **Launcher strings** (`<id>_name` / `_tagline` / `_body`, EN + 中) go in
    `STRINGS` in `js/launcher.js`; per-game gameplay strings stay in the game file.
-6. Add a rules section to `docs/rules.md` (what players need) and, for a larger game, a
-   `docs/<id>/README.md` listed under [Games](#games).
+6. Write `docs/<game>/RULES.md` for players, using the HTML filename without `.html` for
+   `<game>`. Add a row under [Games](#games) linking the rules and any developer README.
 7. Register the game's checks in `tools/ci/checks.mjs` so CI runs them.
 8. **Plays and statistics**: load `../js/site-analytics.js` with
    `data-analytics-page="<id>"` in the page's `<head>`, and list the game in `GAMES` in

@@ -774,7 +774,7 @@ The page loads Firebase, cloud sync and site
 analytics like the other game pages and counts plays as `sleigh` (in
 `js/site-stats-model.js`, `statsPages()` in `firestore.rules` and the `plays` rule in
 `database.rules.json`; see [analytics](../analytics/PLAN.md) for publishing those rules).
-The player's rules are in [docs/rules.md](../rules.md#sleigh-express).
+The player's rules are in [RULES.md](RULES.md).
 
 A night can start at any point reached, in the order they are met: each district,
 then the fights after it; the final night's are its fights (`POINTS` in

@@ -1,6 +1,6 @@
 # Trash Toss
 
-Page: `games/trash-toss.html`. What players are told is in [rules.md](../rules.md#trash-toss),
+Page: `games/trash-toss.html`. What players are told is in [RULES.md](RULES.md),
 checks are in [TESTING.md](TESTING.md). Trash Toss is marked WIP in the launcher and grey
 (`#92969e`), matching its page accent. It uses the arcade shell, no packages and no assets.
 

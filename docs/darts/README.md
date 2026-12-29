@@ -1,6 +1,6 @@
 # Darts
 
-Page: `games/darts.html`. Rules for players are in [rules.md](../rules.md#darts), checks in
+Page: `games/darts.html`. Rules for players are in [RULES.md](RULES.md), checks in
 [TESTING.md](TESTING.md), the shared room service in [ROOMS.md](../ROOMS.md).
 
 The existing relative mouse/touch flick, release smoothing, ballistics and camera

@@ -1,7 +1,7 @@
 # Impressions implementation
 
 This is the maintained implementation reference, not a development-phase log.
-Player rules belong in [rules.md](../rules.md#impressions); commands and diagnostic
+Player rules belong in [RULES.md](RULES.md); commands and diagnostic
 tools are in [TESTING.md](TESTING.md), and analytics administration is in
 [ANALYTICS.md](ANALYTICS.md). Update these files rather than adding phase reports.
 
@@ -46,7 +46,7 @@ Category weights are Off/Low/Medium/High = 0/1/2/4. The weighted bag limits long
 repeats; all-Off cannot start. Challenge conditions sample easy/normal/hard with
 default weights 20/60/20 and levels 2–4/4–7/7–9. They do not adapt to scores.
 Quantity has its separate exact-count progression, documented with the current
-stage ranges in [player rules](../rules.md#quantity-memory).
+stage ranges in [player rules](RULES.md#quantity-memory).
 
 ## Implementation ownership
 

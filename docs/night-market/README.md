@@ -1,6 +1,6 @@
 # Night Market Dash (夜市逃亡)
 
-A 3D endless runner: `games/night-market.html`. Rules for players are in [rules.md](../rules.md#night-market-dash).
+A 3D endless runner: `games/night-market.html`. Rules for players are in [RULES.md](RULES.md).
 
 | Part | Where |
 |---|---|

@@ -1,5 +1,7 @@
 # Tangle
 
+[Player rules](RULES.md)
+
 Public casual 3D toy at `games/tangle.html`; guests can open it. Players drag pieces of a
 twisting tube, pin others or use several fingers, and turn the view by dragging empty space.
 There is no goal, score or end.

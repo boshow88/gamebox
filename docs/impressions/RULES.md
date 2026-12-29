@@ -2,29 +2,27 @@
 
 [Developer notes](README.md)
 
-Practice Color, Quantity or Pitch locally, or play an online match with 2–8
-participants, including at least one human. One human can play against CPUs.
-Category frequencies Off/Low/Medium/High use weights 0/1/2/4; all-Off cannot
-start. A weighted bag limits long repeats but does not promise exact totals.
+Memorize a color, count or melody, then recreate it with the wheels.
+Closer answers earn more points, up to 100. Practice locally or play
+online with 2–8 participants, including at least one human. CPUs get
+more accurate from Easy through Normal and Hard to Expert.
 
-### Color memory
+Choose how often each category appears. Off, Low, Medium and High have
+relative weights of 0, 1, 2 and 4. Enable at least one. Question difficulty
+varies independently of your score.
 
-Memorize one color, then reconstruct it with HSL or RGB wheels. Both edit the
-same RGB8 answer; switching controls alone does not change the preview/score.
-Each question starts from the same target-independent initial color. Scoring
-uses Oklab similarity with Color V4; closer answers score higher. Target numeric
-values and other players' answers are hidden in the interface while answering.
+## Color memory
 
-### Quantity memory
+Match a single color by adjusting the HSL or RGB wheels. Switching
+between them preserves your answer. Your score depends on how similar
+the colors look.
 
-Reconstruct one count or separate counts for up to three groups: circle, square,
-triangle. Each group has its own control. Impressions and reconstruction use the
-same deterministic ordered position pool; equal counts reproduce the same dots,
-and changing a count adds/removes one dot without moving the rest. Shapes have
-equal filled areas; the current palette is blue, orange and green respectively.
+## Quantity memory
 
-Grouped scoring uses equal-weight RMS of each group's relative count error,
-not error in the summed total. There are four shared stages, starting at zero:
+Estimate one count or use a separate wheel for each group of shapes.
+Each group's percentage error counts equally, so equal totals alone
+won't give you a perfect score. Each entry shows the possible target
+range followed by the range you can enter.
 
 | Stage | Single target / answer range | Two groups, each | Three groups, each |
 |---|---|---|---|
@@ -33,60 +31,46 @@ not error in the summed total. There are four shared stages, starting at zero:
 | 2 | 40–150 / 0–190 | 20–60 / 0–80 | 15–45 / 0–60 |
 | 3 | 50–190 / 0–230 | 25–75 / 0–100 | 18–55 / 0–70 |
 
-These are envelopes; seeded challenge conditions select a subrange within them.
-Stage advances only when every human required at round start submits every count
-exactly, manually and before cutoff. Auto/missing/invalid submissions or departures
-prevent advancement; CPUs do not qualify it. Wrong answers do not lower stage.
-Group count is a separate random draw, not a stage increase. New matches reset it.
+Start at stage 0. Advance one stage when every human playing at the start
+of the round submits every count exactly by hand before time runs out.
+A departure, missed answer, automatic submission or wrong count keeps
+the stage unchanged. CPU answers have no effect. The number of groups
+can vary at any stage. A new match resets the stage.
 
-### Pitch memory
+## Pitch memory
 
-Listen to a 3/4-tone melody with one fixed reference, then tune the other notes
-using their independent wheels. Adjustable notes start at 440 Hz. Coarse/Fine,
-individual previews and sequence playback help adjustment; the full original
-is replayable only after results. Scoring uses RMS cents error across adjustable
-notes, excluding references. No microphone is needed.
+Listen to three or four tones twice. One stays fixed as a reference.
+Tune the others from 440 Hz with Coarse or Fine controls. Tap a note
+to hear it or play your whole answer. Only adjustable notes count,
+and larger pitch errors cost more. Replay the original after scoring.
 
-When Pitch is enabled, each human uses **Play test sound → I can hear it**.
-Guests then Ready; hosts do not need a separate Ready action. CPUs and Pitch-Off
-rooms are exempt. Usable audio confirmation survives normal lobby changes and
-rematches; mute, explicit reset or failed recovery require another confirmation.
+With Pitch enabled, each human must play the test sound and confirm
+**I can hear it**. Repeat the check after muting, resetting sound or a
+failed audio recovery.
 
-### Online matches and results
+## Online matches
 
-The host chooses categories, capacity, HP, round cap and timing; guests Ready,
-then the host explicitly Starts. The room need not be full. Lobby changes clear
-Ready. Defaults are 500 HP, 12 rounds, 3s preparation and **15s results**; base
-Color impressions/answer windows are 4s/25s. Actual memory windows vary by category,
-variant and seeded challenge, and are the same for every participant. Challenge
-conditions are not score-driven adaptation. Frozen older matches keep their rules.
+The host sets categories, capacity, HP, round limit and timers. Guests
+select Ready, then the host starts, even if the room isn't full. Lobby
+changes clear Ready. Defaults are 500 HP, 12 rounds, 3 seconds to prepare
+and 15 seconds for results. Color starts from 4 seconds to memorize and
+25 to answer. Timing varies by question and is shared by all players.
 
-Each participant can lock one final answer. Auto-submit begins 350ms before
-cutoff to allow network transit; unaccepted drafts count as missing, scored zero.
-When all eligible answers arrive, current matches may settle early. Disconnect,
-dialogs and review do not pause timers or grant more exposure/answer time.
+Lock in one answer. The game tries to send an unlocked answer 350 ms
+before the deadline. Missing answers score zero. The round can end early
+once all answers arrive. Disconnecting or opening a dialog won't stop
+the clock. Refreshing the same tab can restore your seat.
 
-All tied round leaders take zero damage. Others lose
-`(highestScore − ownScore) × multiplier` HP, clamped at zero. Default multipliers
-are 1 in rounds 1–2, 1.3 in 3–4, 1.7 in 5–6, 2.2 in 7–8 and 3 from round 9.
-Eliminated players can watch. Results reveal scores, score gaps/damage and HP;
-small screens may require scrolling inside the panel.
+Round leaders take no damage. Everyone else loses HP equal to the gap
+from the best score times the round multiplier. By default it rises
+from ×1 in rounds 1–2 to ×1.3 in 3–4, ×1.7 in 5–6, ×2.2 in 7–8 and
+×3 from round 9. At zero HP you can watch. Leaving withdraws your CPUs too.
 
-Last eligible survivor wins; at the cap, highest remaining HP wins, with exact
-ties sharing victory. Victory is separate from placement: v14 ranks survivors
-first, then later eliminations and closer survival margins. A first placement
-does not invent a winner in a no-winner match. Non-winners see neutral completion
-text and their placement. CPU owners leaving withdraw their human and CPUs.
+The last survivor wins. At the round limit, the highest remaining HP
+wins and tied leaders share victory. Survivors rank ahead of eliminated
+players. Among eliminated players, a later exit ranks higher. In the same
+round, losing fewer HP beyond zero breaks the tie. A match can end
+without a winner even if someone ranks first.
 
-The Room button stays in the game card's sticky upper-right header. Host
-**Prepare next match** returns everyone to the same lobby; guests Ready again,
-then host Starts. Roster/settings/usable audio remain. Previous match results
-are viewable in lobby until the next Start replaces them, without changing Ready.
-Same-tab refresh can resume an existing seat while membership remains. Sound
-may need confirmation again, and the shared timers keep running.
-
-Online play uses Firebase over HTTP(S); offline practice does not require it.
-For balancing, the browser may save completed questions, answers and results
-without account IDs/names as unverified, best-effort internal analytics. It does
-not guarantee delivery. [Implementation/scoring](impressions/README.md) and
-[analytics/privacy](impressions/ANALYTICS.md) describe the maintained details.
+The host can prepare another match in the same room. Guests ready up
+again. Previous results remain available until the next start.

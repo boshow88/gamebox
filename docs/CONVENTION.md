@@ -82,11 +82,11 @@ rather than leaving several competing explanations of the current system.
 | [CI.md](CI.md) | Automatic checks: running, writing and trusting them |
 | `docs/site/` ([list](DEV.md#the-website-around-the-games)) | One website feature each: homepage, page loading, accounts, announcements, feedback, birthday, seasons, recap |
 | [DEBUG.md](DEBUG.md) | Tool pages, Firebase emulators on this computer |
-| [rules.md](rules.md) | Current player-facing rules and controls |
+| `docs/<game>/RULES.md` ([index](DEV.md#games)) | Current player-facing rules and controls |
 | [ROOMS.md](ROOMS.md) | Shared room API, trust limits, publishing the database rules |
 | [announcement-style.md](announcement-style.md) | How announcements to players are written |
 | [analytics/](analytics/PLAN.md) | Admin panel, site statistics, popularity counts and their free-tier limits |
-| `docs/<game>/` ([list](DEV.md#games)) | One game: how it is built, its room protocol, checks and tuning |
+| `docs/<game>/README.md` and related notes | One game: how it is built, its room protocol, checks and tuning |
 
 A game's details never go into the shared files, and neither do a website feature's. In a game's folder, `README.md` says how it works
 now, `TESTING.md` its checks when they need the room, and `TUNING.md` or `HISTORY.md` the

@@ -1,5 +1,7 @@
 # Unshackle
 
+[Player rules](RULES.md)
+
 ## Integration and ownership
 
 Static, offline, vanilla JS; no packages, CDN, build or account requirement.
