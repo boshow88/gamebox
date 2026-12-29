@@ -1,0 +1,81 @@
+# Colour Ladder: rules
+
+[Developer notes](README.md)
+
+A real-time **ghost leg** (amidakuji). Colour-coded balls fall down a
+ladder of vertical lanes; you **move** a fixed set of horizontal **rungs**
+to steer each ball into the basket of its own colour.
+
+### The board
+
+- **Lanes**: vertical lines the balls fall down.
+- **Rung zone**: on each lane the brighter segment (with a cap at the top and
+  bottom) marks where rungs live; a rung can sit between any two neighbouring
+  lanes, at any height within that band.
+- **Baskets**: one per lane at the bottom, each a **distinct** colour in a
+  **fixed order** every run (lanes = colours). Every ball's colour matches one.
+
+### Rungs
+
+- A **rung** is a bar joining two neighbouring lanes; a ball that meets it
+  **steps across** to the next lane. You have a fixed set you **move** (never add
+  or remove), so you redirect the falls by repositioning them.
+- On **Easy / Normal** the rungs are **plain** (colour-agnostic) — they step
+  *every* ball. On **Hard** the rungs are **colour-coded** and a rung lets its
+  **own colour pass straight through** (a "safe gate"), so you juggle the whole
+  set's side-effects.
+- After you move a rung it briefly **recharges** (the end-rings sweep back to
+  full) before it can move again — so you can't just shuffle one rung for
+  everything. The lock shortens as the **wave rate** climbs, keeping pace late.
+- A few **fixed obstacle rungs** (thin, muted grey cross-bars) are scattered
+  near the top each run. They **block every colour**, can't be moved, and you
+  route around them.
+- **Pick up / drop**: press and hold a rung (mouse or touch), drag it, and
+  release to drop it. You can place it at **any height** — not just on a node.
+  While you hold it the rung stays where it was (still steering balls) and a
+  translucent **ghost** shows where it will land.
+- **Auto-dodge**: if the ghost gets too close to another rung that shares a
+  lane, it slides to the nearest free height to make room, so rungs never
+  conflict. Only if a column is completely full does the ghost turn red (and
+  the rung snaps back on release).
+
+### Goal & scoring
+
+- Steer each falling ball into the basket matching **its colour**. Each correct
+  delivery scores **one point** (so the score is simply the number of balls
+  delivered), capped at 999999.
+- A **wrong basket** costs one **life** (shown as **pips**, not a number); the
+  run ends when lives reach zero and the score goes to the per-difficulty
+  **Best**.
+- A **heal ball** (marked `+`, and faster than normal) is a bonus that arrives
+  **on its own timing** — about one every dozen waves, a bit more often as it
+  gets busier — and never replaces a normal ball. Land it in its matching
+  colour to **regain a life** (max 5); misplacing or ignoring one costs nothing.
+
+### Difficulty
+
+Pick **Easy / Normal / Hard** on the game page (each keeps its own Best).
+Each difficulty has one **fixed layout** (lanes = colours, so every basket is
+a distinct colour). **Every ball falls at the same constant speed** — the same
+across all three difficulties — so difficulty comes from the layout, how often
+balls spawn, and the wave makeup:
+
+- **Easy**: 3×3. Every wave is a single ball.
+- **Normal**: 4×4. A wave is **occasionally two** balls; same spawn-rate curve
+  as Easy.
+- **Hard**: 5×5. Two-ball waves come **more often**, and the overall spawn rate
+  is a little higher.
+
+A wave is never more than **two** balls. In a two-ball wave each ball picks a
+lane independently (always different colours), so they sometimes land **stacked
+in one lane** — peel one off with its colour's rung — and sometimes on two. The spawn rate
+**rises over time** on an unbounded, ever-gentler curve — it never plateaus but
+keeps slowing, so the late game stays fair; the rhythm itself stays even. Each run opens with a short
+**3‑2‑1 countdown** over the frozen board, and a ball or two is seeded at the
+top of the ladder, so the first moments aren't a scramble.
+
+Because each rung deflects every colour but its own, every rung on the board
+acts on the balls at once — you juggle the whole set, dropping a ball's
+own-colour rung in its path when you need it to pass straight through.
+
+How it is built and tuned: [Colour Ladder](colour-ladder/README.md).
