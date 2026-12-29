@@ -48,7 +48,7 @@ don't stick after a tap. The card takes initial focus for titled dialogs and the
 feedback composer. Confirm prompts can place focus on a button through `openDialog`.
 
 List dialogs pass `tall` to keep the card height stable while loading, filtering
-or refreshing. On a computer they are 720px wide, for reading, and `wide` (My records)
+or refreshing. On a computer they are 720px wide, for reading, and `wide` (Records & achievements)
 1000px, all its records on one page: a table for the puzzles and one for the rest, side by side; `form` (Personalization, writing feedback) is 560px, and
 questions stay small. Phones give every
 dialog the full width. The feedback inbox keeps the previous page visible while loading,

@@ -82,7 +82,7 @@ ${IN_PAGE_UNTIL}
  check(roster(), 'Verified admin menu must survive locale redraw');
  check(d.getElementById('drawer-admin-label').textContent === '管理員專區', 'The admin section must use the Chinese label');
  check(labels(settingsSection) === '個人化設定', 'Settings sit in their own section above the content items');
- check(labels(generalSection) === '公告欄 | 意見箱 | 我的意見 | 我的紀錄', 'General items keep their fixed order');
+ check(labels(generalSection) === '公告欄 | 意見箱 | 我的意見 | 紀錄與成就', 'General items keep their fixed order');
  check(labels(adminSection) === '意見箱（管理） | 公告管理 | 管理後台 | 開發者模式', 'Admin items keep their fixed order');
  const devSwitch = d.getElementById('drawer-dev-mode'), devBadge = d.getElementById('dev-mode-badge');
  check(devSwitch.getAttribute('aria-checked') === 'false' && devBadge.hidden, 'Developer mode starts off with no badge');
@@ -98,7 +98,7 @@ ${IN_PAGE_UNTIL}
   check(!adminSection.contains(d.getElementById(id)), id + ' must stay in the regular menu');
  }
  d.querySelector('[data-lang="en"]').click();
- check(labels(generalSection) === 'Announcements | Feedback | My feedback | My records', 'General items keep their fixed order in English');
+ check(labels(generalSection) === 'Announcements | Feedback | My feedback | Records & achievements', 'General items keep their fixed order in English');
  check(labels(adminSection) === 'Feedback inbox | Manage announcements | Admin | Developer mode', 'Admin items keep their fixed order in English');
  check(w.adminRequests.length === 1, 'Verified locale redraw must not refetch');
  const click = new w.MouseEvent('click', {bubbles:true,cancelable:true});
@@ -147,7 +147,7 @@ ${IN_PAGE_UNTIL}
  check(avatar().hidden && !localStorage.getItem('gamebox:menu-avatar'), 'Logout must clear the visible and remembered avatar');
  check(!headerAccount.hidden && headerAccount.textContent.includes('Sign in') && !headerAccount.classList.contains('signed-in'), 'After logout the header account shortcut offers sign-in');
  d.getElementById('header-records').click();
- check(d.querySelector('.modal-head') && d.querySelector('.modal-head').textContent.includes('My records'), 'The header records shortcut opens My records'); close();
+ check(d.querySelector('.modal-head') && d.querySelector('.modal-head').textContent.includes('Records & achievements'), 'The header records shortcut opens Records & achievements'); close();
  check(w.localStorage.getItem('gamebox:dev-mode') === null, 'Logout turns developer mode off');
 
  // Keep the original click and continue automatically exactly once after approval.

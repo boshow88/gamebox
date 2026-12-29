@@ -1,6 +1,6 @@
 /* The homepage as a player's settings and storage change around it, in real headless Chrome:
    storage blocked by the browser, the sound switch shared with the games,
-   Back from a game that changed settings, the names in "My records", the offer to claim guest records. Runs offline: every host but the
+   Back from a game that changed settings, the names in "Records & achievements", the offer to claim guest records. Runs offline: every host but the
    local server is unresolvable, so nothing reaches Firebase.
      node tools/launcher-state-browser-check.js <chrome> */
 'use strict';
@@ -140,7 +140,7 @@ async function openPage(browser, base, { init } = {}) {
             await page.close();
         }
 
-        // "My records": within a game no two rows carry the same name, difficulties are called what the
+        // "Records & achievements": within a game no two rows carry the same name, difficulties are called what the
         // games call them, puzzles show their fastest time alone, and Sumbreak's from when it had board sizes join their difficulty.
         {
             const page = await openPage(browser, base), puzzles = ['queens', 'hashi', 'tango', 'zip', 'guards', 'nonogram', 'sudoku', 'patches', 'unshackle'];

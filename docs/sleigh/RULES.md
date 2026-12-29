@@ -131,7 +131,7 @@ Phoenix**, the **Ice Queen** and **Mad Santa No. 2**, and for **completing** eac
 night: from its start to dawn in a single run, without starting from a later point.
 The results say where the night ended and anything done for the first time: a boss
 beaten, a new starting point, an achievement, a night opened. They sync across devices
-when you are signed in, and **My records** on the homepage lists them under Achievements.
+when you are signed in, and **Records & achievements** on the homepage lists them.
 Those of nights not yet open show only as outlines.
 
 ### Starting later

@@ -37,6 +37,11 @@ assert.deepEqual(JSON.parse(store.get(KEY)), { best: { reach1: 7, default: 100, 
 A.earn('sleigh', 'phoenix');
 assert.deepEqual(ids(), ['dragon', 'night1', 'phoenix'], 'One earned early counts as within reach');
 assert.equal(A.count('sleigh'), '2 / 3');
+assert.deepEqual(plain(A.latest()), { game: 'sleigh', id: 'phoenix' }, 'The last one earned here');
+store.delete('gamebox:latest-achievement'); A.earn('prime-zuma', 'world1'); A.earn('sleigh', 'night1');
+assert.deepEqual([plain(A.latest()), A.count()], [{ game: 'sleigh', id: 'night1' }, '4 / ' + (3 + A.all['prime-zuma'].length)], 'whichever game it is from');
+store.delete('arcadeGames:scores:prime-zuma'); store.set('gamebox:latest-achievement', 'prime-zuma/world1');
+assert.deepEqual(plain(A.latest()), { game: 'sleigh', id: 'phoenix' }, 'and never one this player has not');
 document.documentElement.lang = 'zh-Hant';
 assert.equal(A.name('sleigh', 'dragon'), '冰龍', 'Names follow the language of the page');
 store.set(KEY, 'not json');

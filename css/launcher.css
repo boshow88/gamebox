@@ -858,7 +858,7 @@ button { font-family: inherit; cursor: pointer; }
 }
 .modal-card-tall { height: min(80vh, 680px); height: min(80dvh, 680px); }
 /* A computer has the room: lists to read (announcements, feedback) get a comfortable line,
-   My records (`wide`) spreads out sideways instead of scrolling, and forms (`form`) get
+   Records & achievements (`wide`) spreads out sideways instead of scrolling, and forms (`form`) get
    room to type. Questions stay small. */
 @media (min-width: 768px) {
     .modal-card-tall { max-width: 720px; height: min(86vh, 860px); height: min(86dvh, 860px); max-height: none; }
@@ -872,7 +872,7 @@ button { font-family: inherit; cursor: pointer; }
 .modal-head { display: flex; align-items: center; justify-content: space-between; }
 .modal-title { font-size: 1.1rem; font-weight: 700; color: var(--text-primary); }
 .modal-body { overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: var(--space-md); padding-right: 18px; }
-/* My records takes in the dialog's side margins: the scrollbar runs along the edge instead of
+/* Records & achievements takes in the dialog's side margins: the scrollbar runs along the edge instead of
    narrowing the tables, and the badges' arrows have somewhere to be. */
 .modal-card-wide .modal-body { margin-inline: calc(-1 * var(--space-lg)); padding-inline: var(--space-lg); }
 /* Dialogs are always dark: native checkboxes, selects, scrollbars and the textarea
@@ -889,6 +889,22 @@ button { font-family: inherit; cursor: pointer; }
 .drawer::-webkit-scrollbar-track, .modal-body::-webkit-scrollbar-track { background: transparent; }
 .drawer::-webkit-scrollbar-thumb, .modal-body::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--text-muted) 55%, transparent); border-radius: 999px; }
 .drawer::-webkit-scrollbar-thumb:hover, .modal-body::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--text-muted) 80%, transparent); }
+
+/* Records | Achievements: two halves, the highlight slides under the one shown. */
+.rec-tabs { position: relative; flex: none; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border: 1px solid var(--border-strong); border-radius: 14px; background: rgba(0, 0, 0, 0.28); }
+.rec-tabs::before { content: ''; position: absolute; inset: 4px auto 4px 4px; width: calc(50% - 4px); border-radius: 10px; background: color-mix(in srgb, var(--accent) 24%, var(--bg-elevated)); transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.rec-tabs.second::before { transform: translateX(100%); }
+.rec-tab { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 44px; padding: 0 8px; border: 0; border-radius: 10px; background: none; color: var(--text-secondary); font: inherit; font-size: 0.95rem; font-weight: 600; white-space: nowrap; cursor: pointer; transition: color 200ms ease; }
+.rec-tab:active { scale: 0.96; }
+.rec-tab[aria-pressed="true"] { color: var(--text-primary); }
+@media (hover: hover) { .rec-tab:hover { color: var(--text-primary); } }
+.rec-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.rec-tab-badge { flex: none; width: 28px; height: 28px; }
+.rec-tab-count { font-size: 0.8rem; font-variant-numeric: tabular-nums; color: #ffc861; }
+@media (max-width: 400px) { .rec-tab { gap: 6px; padding: 0 4px; font-size: 0.88rem; } .rec-tab-badge { width: 24px; height: 24px; } :lang(en) .rec-tab-badge { display: none; } }   /* the English word needs its room */
+@media (max-width: 380px) { .rec-tab:lang(en) { gap: 4px; padding: 0 2px; font-size: 0.8rem; } }
+@media (max-width: 340px) { .rec-tab:lang(en) .rec-tab-count { display: none; } }
+@media (prefers-reduced-motion: reduce) { .rec-tabs::before, .rec-tab { transition: none; } .rec-tab:active { scale: none; } }
 
 /* Records: one page, a table for the puzzles and one for the rest. Lines only between games. */
 .rec-sheet { display: grid; gap: 28px; }

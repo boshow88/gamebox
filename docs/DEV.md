@@ -314,7 +314,7 @@ Signed-in players' bests sync through `js/cloud-sync.js` ([how](site/accounts.md
 ### Achievements
 
 `js/achievements.js` holds every game's achievements in one list, with their names and
-conditions in both languages. My records shows them on the homepage under its second tab, the admin panel shows all of them in
+conditions in both languages. Records & achievements shows them on the homepage under its second tab, which carries the count and the badge last earned on this device, the admin panel shows all of them in
 full (`docs/analytics/preview.html#achievements`), and a
 game that has some gets a trophy in its top bar, beside the sound control, the one place every
 game page has. Each achievement has a badge drawn for it; one not earned yet shows drained of
@@ -334,7 +334,7 @@ colour. To add some to a game:
   largest prime met there. Check it at 88 pixels, drained of
   colour, and as an outline.
 - If a feat needs several steps, keep each step beside the bests too (`AC.scores.raise`, as Prime Zuma's
-  `clear_<level>`), show the player which are done, and leave those keys out of My records (`scoreGroups` in
+  `clear_<level>`), show the player which are done, and leave those keys out of Records & achievements (`scoreGroups` in
   `js/launcher.js`). Check them again in `CloudSync.onApplied`: the last step may come from another device.
 - They are stored as `ach_<id>` among the game's bests, so they sync like any best. Beam and Rune
   Stones keep their records elsewhere (`EXCLUDE` in `js/cloud-sync.js`), so theirs would not sync yet.

@@ -1,10 +1,11 @@
 /**
  * Achievements of every game: the one list of them, whether each is earned, and how they
- * are shown. The launcher ("My records", Achievements) and the games that have some load it.
+ * are shown. The launcher ("Records & achievements", Achievements) and the games that have some load it.
  *
  *   GameBoxAchievements.games()          ids of the games with something to show, in order
  *   GameBoxAchievements.list(game)       [{ id, name, how, got, soon }]
- *   GameBoxAchievements.count(game)      '1 / 2': earned, of those within reach
+ *   GameBoxAchievements.count(game)      '1 / 2': earned, of those within reach; of every game without one
+ *   GameBoxAchievements.latest()         { game, id } of the last one earned on this device, or null
  *   GameBoxAchievements.has(game, id)
  *   GameBoxAchievements.earn(game, id)   true the first time; keeps it and syncs
  *   GameBoxAchievements.name(game, id)   in the page's language
@@ -62,6 +63,7 @@
 
     const language = () => (/^zh/i.test(document.documentElement.lang) ? 'zh' : 'en');
     const word = key => WORDS[language()][key];
+    const LATEST = 'gamebox:latest-achievement';
     const storeKey = game => 'arcadeGames:scores:' + game;
     function stored(game) {
         let data = null;
@@ -77,8 +79,16 @@
         if (data.best['ach_' + id] > 0) return false;
         data.best['ach_' + id] = 1;
         try { localStorage.setItem(storeKey(game), JSON.stringify(data)); } catch (e) { return false; }
+        try { localStorage.setItem(LATEST, game + '/' + id); } catch (e) { /* only picks a picture */ }
         if (global.CloudSync) global.CloudSync.sync();
         return true;
+    }
+    // Earned elsewhere or by another account here: the last in the list this player has.
+    function latest() {
+        let kept = null;
+        try { kept = localStorage.getItem(LATEST); } catch (e) { /* blocked */ }
+        const got = Object.keys(GAMES).flatMap(game => list(game).filter(a => a.got).map(a => ({ game, id: a.id })));
+        return got.find(a => a.game + '/' + a.id === kept) || got.pop() || null;
     }
     function list(game) {
         const best = stored(game).best;
@@ -184,7 +194,7 @@
         node.append(line);
         return node;
     }
-    function count(game) { const all = list(game).filter(a => !a.soon); return all.filter(a => a.got).length + ' / ' + all.length; }
+    function count(game) { const all = (game ? [game] : Object.keys(GAMES)).flatMap(list).filter(a => !a.soon); return all.filter(a => a.got).length + ' / ' + all.length; }
     function won(game, ids) {
         const node = part('span', 'ach-won');
         ids.forEach(id => {
@@ -241,5 +251,5 @@
         return button;
     }
 
-    global.GameBoxAchievements = { games: () => Object.keys(GAMES).filter(game => list(game).length), list, count, has, earn, name, view, won, mount, badge, all: GAMES };
+    global.GameBoxAchievements = { games: () => Object.keys(GAMES).filter(game => list(game).length), list, count, latest, has, earn, name, view, won, mount, badge, all: GAMES };
 })(window);

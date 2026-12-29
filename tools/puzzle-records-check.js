@@ -1,4 +1,4 @@
-/* Puzzle records in "My records": js/puzzle.js keeps solves and the fastest time per
+/* Puzzle records in "Records & achievements": js/puzzle.js keeps solves and the fastest time per
    board; CloudSync carries them to a signed-in account (max count, min time), keeps a
    guest's solves out of the account, and writes the profile only when the cloud lacks
    something. */

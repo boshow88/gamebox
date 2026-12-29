@@ -206,7 +206,7 @@
             feedbackKindOther: 'Other',
             feedbackGameAny: 'Not specified',
             menu: 'Menu',
-            myRecords: 'My records',
+            myRecords: 'Records & achievements',
             recordsEmpty: 'No records yet — play a few rounds!',
             recPieces: '{n} pieces',
             recSandbag: 'Sandbag', recVersus: 'Versus CPU', recFastestWin: 'Fewest rounds',
@@ -368,7 +368,7 @@
             feedbackKindOther: '其他',
             feedbackGameAny: '不指定',
             menu: '選單',
-            myRecords: '我的紀錄',
+            myRecords: '紀錄與成就',
             recordsEmpty: '還沒有紀錄，先去玩幾場吧！',
             recPieces: '{n} 件',
             recSandbag: '沙包', recVersus: '對戰電腦', recFastestWin: '最少回合獲勝',
@@ -1061,7 +1061,7 @@
         b.setAttribute('aria-label', label); b.title = label;
     }
 
-    // --- "My records" — reads the live localStorage, i.e. the CURRENT identity's
+    // --- "Records & achievements" — reads the live localStorage, i.e. the CURRENT identity's
     // records (sign-in swaps these to the account's cloud data; see cloud-sync.js).
     // Returns per-game blocks, each with a line per difficulty / mode. --------------
     function rdLocal(k) { try { var r = localStorage.getItem(k); return r == null ? null : JSON.parse(r); } catch (e) { return null; } }
@@ -1438,28 +1438,39 @@
             return g;
         });
     }
-    // "My records": two tabs. It opens on the records, or on the achievements for someone
+    // "Records & achievements": two tabs. It opens on the records, or on the achievements for someone
     // who has only those.
     function showRecords() {
-        var m = openModal(t('myRecords'), { tall: true, wide: true }), tabs = document.createElement('div');
-        tabs.className = 'feedback-toolbar';
-        var views = [['recordsTab', recordBlocks], ['achievementsTab', achievementBlocks]].map(function (v) {
-            var b = textEl('button', 'feedback-action', t(v[0])); b.type = 'button';
-            b.addEventListener('click', function () { show(b); });
+        var m = openModal(t('myRecords'), { tall: true, wide: true }), tabs = document.createElement('div'), A = window.GameBoxAchievements, latest = A.latest();
+        tabs.className = 'rec-tabs';
+        var views = [['recordsTab', recordBlocks], ['achievementsTab', achievementBlocks]].map(function (v, i) {
+            var b = document.createElement('button'); b.type = 'button'; b.className = 'rec-tab';
+            if (i && latest) {
+                var badge = document.createElement('img'); badge.className = 'rec-tab-badge'; badge.src = A.badge(latest.game, latest.id); badge.alt = ''; b.appendChild(badge);
+            }
+            b.appendChild(textEl('span', '', t(v[0])));
+            if (i) b.appendChild(textEl('span', 'rec-tab-count', A.count()));
+            b.addEventListener('click', function () { show(i, true); });
             tabs.appendChild(b);
             return { button: b, blocks: v[1] };
         });
-        function show(button) {
-            views.forEach(function (v) {
-                v.button.setAttribute('aria-pressed', String(v.button === button));
-                if (v.button === button) m.body.replaceChildren.apply(m.body, v.blocks());
-            });
+        var on = -1;
+        function show(n, moving) {
+            if (n === on) return;
+            on = n;
+            views.forEach(function (v, i) { v.button.setAttribute('aria-pressed', String(i === n)); });
+            tabs.classList.toggle('second', n === 1);
+            m.body.replaceChildren.apply(m.body, views[n].blocks());
             if (!m.body.firstChild) m.body.appendChild(textEl('p', 'records-empty', t('recordsEmpty')));
             m.body.scrollTop = 0;
+            // The new page comes in from its own tab's side, in time with the tabs' highlight.
+            if (!moving || !m.body.animate || (reducedMotion && reducedMotion.matches)) return;
+            Array.from(m.body.children).forEach(function (el) {
+                el.animate([{ opacity: 0, transform: 'translateX(' + (n ? 16 : -16) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+            });
         }
+        show(latest && !collectRecords().length ? 1 : 0);
         m.card.insertBefore(tabs, m.body);
-        var A = window.GameBoxAchievements, some = A.games().some(function (id) { return A.list(id).some(function (a) { return a.got; }); });
-        show(views[some && !collectRecords().length ? 1 : 0].button);
     }
 
 

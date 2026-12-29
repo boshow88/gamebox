@@ -1,6 +1,6 @@
 /* Achievements as a player meets them, on a phone-sized page in real headless Chrome: the
    trophy in Sleigh Express's top bar opens the badges, the run pauses and the game's keys sleep
-   behind them, the game's name still fits beside it, and My records on the homepage keeps them in a tab of their own. Offline.
+   behind them, the game's name still fits beside it, and Records & achievements on the homepage keeps them in a tab of their own. Offline.
      node tools/achievements-browser-check.js [/path/to/chrome] [--shots=<folder>] */
 'use strict';
 const assert = require('node:assert/strict');
@@ -199,8 +199,8 @@ const server = http.createServer((request, response) => {
         await page.run(`localStorage.removeItem('arcadeGames:scores:prime-zuma')`);
 
         // The homepage. Someone with nothing but achievements sees those first.
-        const home = async () => { await page.navigate(base + '/index.html'); await page.press('#header-records'); await page.until(`!!document.querySelector('.modal-card')`, 'My records opens'); };
-        const tab = () => page.run(`document.querySelector('.modal-card [aria-pressed="true"]').textContent`);
+        const home = async () => { await page.navigate(base + '/index.html'); await page.press('#header-records'); await page.until(`!!document.querySelector('.modal-card')`, 'Records & achievements opens'); };
+        const tab = () => page.run(`document.querySelector('.modal-card [aria-pressed="true"] > span').textContent`);
         await size(390, 844, true);
         await home();
         assert.equal(await tab(), '成就');
@@ -214,8 +214,9 @@ const server = http.createServer((request, response) => {
         assert.equal(await tab(), '紀錄');
         assert.equal(await page.run(`document.querySelectorAll('.modal-card .rec-game').length`), 1, 'Achievements are not among the records');
         await shot('home-records');
-        await page.press({ find: `document.querySelectorAll('.modal-card .feedback-action')[1]`, name: 'the achievements tab' });
+        await page.press({ find: `document.querySelectorAll('.modal-card .rec-tab')[1]`, name: 'the achievements tab' });
         assert.equal((await list('.modal-card')).length, 8 + ZUMA.length);
+        assert.deepEqual(await page.run(`[document.querySelector('.rec-tab-badge').src.split('/').slice(-3).join('/'), document.querySelector('.rec-tab-count').textContent === GameBoxAchievements.count()]`), ['sleigh/badges/dragon.svg', true], 'Its tab shows a badge earned and how many');
         // The admin panel shows every one in full, also those players only see the outline of.
         await size(1280, 900, false);
         await page.navigate(base + '/docs/analytics/preview.html?sample#achievements');
@@ -225,5 +226,5 @@ const server = http.createServer((request, response) => {
         await shot('admin-achievements');
         assert.deepEqual(page.errors.filter(error => !/ERR_|net::|Failed to fetch|firebase/i.test(error)), []);
     } finally { await page.close(); server.close(); }
-    console.log('PASS: the trophy opens the badges and pauses the run, its keys stay out of the game, and My records keeps achievements in their own tab.');
+    console.log('PASS: the trophy opens the badges and pauses the run, its keys stay out of the game, and Records & achievements keeps achievements in their own tab.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
