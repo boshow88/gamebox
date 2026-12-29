@@ -33,7 +33,7 @@ const net = `
 const world = top.world, callbacks = [];
 const user = () => world.user;
 window.ArcadeNet = window.ArcadeAuth = { ok: true, authState: () => 'ready', currentUser: user, onAuth(fn) { callbacks.push(fn); queueMicrotask(() => fn(user())); return () => {}; },
-    signInGoogle: async () => { world.user = world.member; callbacks.forEach(fn => fn(user())); }, signOut: async () => {}, field: { delete: () => null },
+    signInGoogle: async () => { world.user = world.member; callbacks.forEach(fn => fn(user())); }, signOut: async () => { world.user = null; callbacks.forEach(fn => fn(user())); }, field: { delete: () => null },
     isAdmin: async () => !!world.admin, isVip: async () => false, applyNickname() {}, cleanNickname: v => v || null,
     registerMember: async details => { world.registered.push(details || null); },
     memberStats: async uid => { world.reads++; if (world.fail) throw new Error('offline'); return world.stats; },
@@ -165,6 +165,13 @@ async function driver(phone) {
     await open('/index.html'); await wait(200); out.finalReads = world.reads; await open('/games/recap.html'); await slides();
     out.kept = [world.reads, world.saved.length]; await last(); $('recap-back').click(); $('recap-back').click();
     out.solves = doc().querySelector('.recap-records b').textContent;
+
+    // The banner promises a recap only to a member: signed out it invites, and it follows signing in and out.
+    reset(local(2026, 11, 30, 12), { user: null }); await open('/index.html');
+    const words = () => ['h2', 'p'].map(tag => $('recap-entry').querySelector(tag)?.textContent), auth = () => view.contentWindow.ArcadeAuth;
+    const titled = async (title, when) => { await until(() => words()[0] === title, when); out.guestBanner.push(words()); }; out.guestBanner = [];
+    await titled('2026 年度回顧來了', 'signed-out banner'); await auth().signInGoogle(); await titled('你的 2026 年度回顧來了', 'the banner after signing in');
+    await auth().signOut(); await titled('2026 年度回顧來了', 'the banner after signing out');
 
     // Signed out, no numbers, and outside the dates.
     reset(local(2026, 11, 30, 12), { user: null }); localStorage.setItem('gamebox:muted', '1'); await open('/games/recap.html');
@@ -335,6 +342,9 @@ async function phoneCheck(base) {
     assert.match(r.means, /管理員可以/); assert.deepEqual(r.refused, [['# 管理員（1）', 'Boss:管理員（你）', '# VIP（1）', 'Pat <i>:vip'], 1], 'A refused change leaves the role as it was');
     assert.deepEqual(r.banner, [[false, 0, 0], [true, 0, 0], [false, 1, 1]]);
     assert.deepEqual(r.year, [true, 'Your 2026 recap is here', '2026']);
+    const invites = ['2026 年度回顧來了', '有帳號的話，登入就能看你的這一年。還沒有？現在加入，明年就有你的份。'];
+    assert.deepEqual([r.guestBanner[0], r.guestBanner[2]], [invites, invites], 'Signed out the banner invites');
+    assert.ok(r.guestBanner[1][1] && r.guestBanner[1][1] !== invites[1], 'A member is not invited');
     assert.deepEqual(r.menu, [true, '2026 年度回顧', 1, true], 'The menu takes over from the banner');
     assert.deepEqual([r.sameDay, r.off], [1, 1]); assert.equal(r.finalReads, 1);
     assert.deepEqual([r.birthday.at(-1), r.noBirthday], [{ birthday: true }, { birthday: false }], 'Only whether a birthday is set leaves the profile');
