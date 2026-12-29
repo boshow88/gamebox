@@ -43,7 +43,8 @@ function frame(uid) { const f = document.createElement('iframe'); f.width = '390
     // --- WIP gate (locked): a dialog, focus on the safe button, Tab wraps, Esc closes
     const link = d.querySelector('a[href="./games/trash-toss.html"]');
     link.focus(); link.click();
-    await until(gate, 'WIP gate opens');
+    // Clicked before the account's role is known, a dialog that says so comes first and gives way to the gate.
+    await until(() => gate() && gate().querySelector('.wip-gate-card'), 'WIP gate opens');
     const card = gate().querySelector('.wip-gate-card');
     check(card.getAttribute('role') === 'dialog' && card.getAttribute('aria-modal') === 'true', 'gate card is a modal dialog');
     check(!gate().classList.contains('unlocked'), 'locked gate without ?backstage');
