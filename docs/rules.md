@@ -1118,16 +1118,17 @@ cleared while the camera looks back at Santa.
   arms. It takes turns between a **grid barrage**, machined snowballs on every other point of a
   checkerboard across the sky, of a new size and place each time, then on the points the
   first wave left empty (step across to a neighbouring gap as each wave comes), and a **sweep**: a line of them, a column from top to
-  bottom sliding sideways or a row right across sliding up or down, as it comes (be away
-  from where it will end up); hurt, it fires three waves, and a column and a row at once.
+  bottom sliding sideways as it comes (be away from where it will end up); hurt, it fires
+  three waves, and a second column follows the first just after, from the other side.
 - **Ice Dragon** (two bars of health): on the first, ice twisters set down where you
   are, fast warned lunges that swerve after you until close, thin icicles, and long
   blades of ice flying around where you were (not always right through it) —
   never while twisters are on their way. A blade's cut lingers for a moment as a bright
   line where it passed; crossing it then still hurts. On the second, a stream of icicles,
   wisps that home in, blades now and then, and a tracking ice beam with fixed lilac
-  shafts. When its first bar runs out it rears up and roars, the ground shaking and the
-  air darkening, and its eyes burn red from then on. It is the night's hardest fight,
+  shafts. When its first bar runs out it rears up, wings spread, and roars, and its eyes
+  burn red from then on (nothing about it means you were hit). Its icicles are big
+  faceted spikes of glowing ice. It is the night's hardest fight,
   the night's great boss: you are taken through a whiteout to its own arena, a
   **frozen lake** at dawn.
 
@@ -1183,10 +1184,11 @@ crowned with holly, escorted by ordinary birds (two sparrows, two geese and an o
 weak points are the robin's crown and breast and the two sparrows. It sends
 **murmurations**, a run of small
 clouds of starlings one after another from either side, each drifting across the sky as
-it comes, often two at once from opposite sides (watch where each is heading and get out
-of its way); **V formations**, two or three at a time, one pointing at you and the others
-at spots around you, arms spreading back, the birds keeping their places loosely as real
-birds do (move past a point, not across an arm); and,
+it comes, in quick succession from alternate sides (watch where each is heading and get
+out of its way); **V formations**, one after another in quick succession, pointing at
+spots anywhere in the sky rather than at you, so nowhere is safer than anywhere else, arms
+spreading back, the birds keeping their places loosely as real birds do (move past a
+point, not across an arm); and,
 most often, **mobs**: birds that set off one after another and chase you, steering
 after you until close, then flying straight (keep moving and change direction). Its
 clouds and Vs fly in from far off, so you can see them coming.
@@ -1198,20 +1200,21 @@ above it or past its tip). Its weak points are its brow, the bell on its collar 
 front paws. Mostly it plays with yarn: smallish **yarn balls** that bounce high,
 straight up and down, trailing their yarn (be out of their column, or under them when
 they're high), and **webs of yarn**, four to six strands pulled right across the sky at
-different slants, woven every which way, one of them near you (slip through a gap
-between them). Now and then it **swipes
+different slants, woven every which way and reaching past the edges of the sky, every
+spot as likely to be crossed as any other (slip through a gap between them). Now and then it **swipes
 its claws**: a single scratch at a slant, then more at other slants (once it is hurt,
 sometimes two scratches side by side). It never pounces.
 
 Then, over the snow outside the town, a little winged **gingerbread man** in a Santa hat
 hops about, his sweets each coming on their own, so they keep crossing one another:
-swarms of little gingerbread men, let go a few at a time over a few seconds, flitting
-every which way as they come; **syrup** from the bottle in his right hand and **cream**
+small swarms of little gingerbread men, let go a few at a time over a few seconds,
+fluttering as they come; **syrup** from the bottle in his right hand and **cream**
 from the piping bag in his left, each squeezed out on its own in a smooth ribbon that
 sweeps across the sky from one end to the other along a wavy line through near you, too
 tight to slip through (get off its line, or cross where it has already passed; hurt, a
 second ribbon crosses the first); and small **candy canes**, one after another at
-uneven moments and often, scattered widely, each flying in to spin like a propeller about a spot around you, either
+uneven moments and often, each flying in to spin like a propeller about a spot anywhere
+in the sky, every spot as likely as any other, either
 way (watch which way each cane will lie and keep off its line — the curled crook hits
 too).
 
@@ -1234,22 +1237,30 @@ more.
 
 The **mech soldier squad** is the nutcracker captain and two of his men, rebuilt and
 flying toy biplanes; its weak points are the captain's face, his popgun's red sight and
-his men's chests. Its soldiers come on from far ahead, anywhere across, much thicker than
-the pines in a district: big nutcrackers standing on pedestals of toy drums, as tall as
-the whole sky you fly in (fly round them). Each acts when it is about as far off as the
-squad, after a clear warning, so you see its attack coming from well out. Most are red
-**gunners**: a hatch in the chest opens on a barrel, which fires a pair of walnuts side by
-side at a spot near you, sometimes right at you (move clear of the pair). Blue
-**musicians** raise a horn and blow two or three **rings of sound** at once, one inside
-another, centred where the horn is and widening as they come (be inside, outside or
-between them as they arrive). Green **chargers** are giants that break into a run at
-you, steering after you across the sky until close (dodge late). In between, the three on
-the planes take turns raising their popguns to fire **golden walnuts** in a short row
-through where you are (move off the row). Hurt, the musicians blow three rings.
+his men's chests. Its soldiers come on from far ahead, anywhere across: big nutcrackers
+as tall as the whole sky you fly in, each riding a tracked carrier on a chrome piston
+(fly round them). Red **gunners** and blue **musicians** come on slower than you fly,
+their carriers driving the same way as you, and attack as they pass the squad, after a
+clear warning, so you see each attack from well out; what they send hangs where it was
+let go, coming at you no faster than the ground. Most are gunners: a hatch in the chest
+opens on a barrel, which fires a row of three walnuts at a spot near you, sometimes right
+at you (move clear of the row), then draws back in. Musicians drop their jaw and put out
+a trumpet, blowing two or three **rings of sound** at once, one inside another (the
+outer half as wide again as the inner), centred where the trumpet is and widening as they
+come (be inside, outside or between them as they arrive). Green **chargers** ride at you
+all the way from far off, faster than the ground, steering after you across the sky until
+close (dodge late). Now and then the squad calls a **wall**: no more soldiers come; every
+soldier still ahead flies back on jets to line up in a row right across the sky in front
+of the squad, leaving one gap (more fly in from far off to fill the row, any extra fly
+off to the side), then the whole row charges at you very fast (watch where the gap forms
+and be there). In between, the three on the planes take turns raising their popguns to
+fire **golden walnuts** in a short row through where you are (move off the row). Hurt,
+the musicians blow three rings and the wall's gap is narrower.
 
 The **mech bird squad** is the bird squad cast in gleaming metal — glowing cyan eyes and
 cores, rockets on the geese's backs — with the same weak points. Its **lanes** of tin
-birds fill the sky in three rows, each with two openings sliding across (be in an
+birds come in from far off and fill the sky in three rows, each with two openings
+sliding across (be in an
 opening at your height when it arrives, or move to another one); like the bird squad it
 sends **murmurations** — rigid lattices of metal birds — and **V formations**; and the geese fire
 **bird-rockets**, each going off with a flash of flame at its goose, that steer after

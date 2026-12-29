@@ -213,7 +213,7 @@
     // and the lost health shows as a pale piece of its bar that drains after a moment.
     // A boss going on to its next bar: the bar refills over BAR_FILL seconds.
     const FLASH = 0.6, QUAKE = 0.45, HEAL_GLOW = 0.8, HEART_FX = 0.6, GIFT_FX = 0.6, WHEEL_TIME = 0.6, BOSS_HIT = 0.28, BAR_FILL = 1.1;
-    let popups = [], sparks = [], wheels = [], banner = null, nextBanner = null, flash = 0, whiteout = 0, redout = 0, quake = 0, healGlow = 0, heartFx = null, giftFx = 0, giftShown = 0, arenaFx = null;
+    let popups = [], sparks = [], wheels = [], banner = null, nextBanner = null, flash = 0, whiteout = 0, quake = 0, healGlow = 0, heartFx = null, giftFx = 0, giftShown = 0, arenaFx = null;
     // The arena's whiteout clears over ARENA_CLEAR once the world beyond is swapped.
     const ARENA_CLEAR = 1.3;
     let bossHit = 0, bossJolt = 0, barTrail = 1, barHold = 0, barFill = 1, hpTrail = 1, hpHold = 0;
@@ -796,7 +796,6 @@
         if (flash > 0) edgeGlow('255,45,45', 0.7 * flash / FLASH, 0.22);
         if (healGlow > 0) edgeGlow('255,140,190', 0.5 * healGlow / HEAL_GLOW, 0.3);
         if (whiteout > 0) { hud.fillStyle = `rgba(255,250,235,${(whiteout * 0.7).toFixed(3)})`; hud.fillRect(0, 0, width, height); }
-        if (redout > 0) { hud.fillStyle = `rgba(90,8,16,${(Math.min(1, redout) * 0.35).toFixed(3)})`; hud.fillRect(0, 0, width, height); }
         if (arenaFx) {
             const a = arenaFx.t < K.ARENA_SWAP ? arenaFx.t / K.ARENA_SWAP : 1 - (arenaFx.t - K.ARENA_SWAP) / ARENA_CLEAR;
             hud.fillStyle = `rgba(240,248,255,${smooth(0, 1, a).toFixed(3)})`; hud.fillRect(0, 0, width, height);
@@ -922,6 +921,10 @@
         gunner() { A.tone(620, 0.07, { type: 'sine', slideTo: 260, volume: 0.05 }); A.noise(0.05, { volume: 0.05, filter: { type: 'bandpass', freq: 1700 } }); clack(0.03); },
         horn() { [0, 400, 800].forEach(ms => later(ms, () => A.tone(233, 0.32, { type: 'sawtooth', slideTo: 247, detune: 12, attack: 0.03, volume: 0.04, filter: { type: 'lowpass', freq: 1600 } }))); },
         charge() { for (let i = 0; i < 6; i++) later(i * 70, () => clack(0.04)); whoosh(0.06, 300, 1100, 0.5); },
+        // The squad's wall: a whistle and a snare roll as the soldiers fly in to line up; a rush
+        // as the row charges.
+        wall() { A.tone(2400, 0.25, { type: 'sine', slideTo: 2900, volume: 0.05 }); later(260, () => A.tone(2400, 0.4, { type: 'sine', slideTo: 2200, volume: 0.05 })); for (let i = 0; i < 16; i++) later(500 + i * 60, () => snare(0.02 + i * 0.002)); },
+        wallCharge() { A.noise(1.1, { volume: 0.12, attack: 0.08, filter: { type: 'bandpass', freq: 500, to: 1800 } }); kick(70, 0.12, 0.3); for (let i = 0; i < 6; i++) later(i * 70, () => clack(0.04)); },
         goldnuts() { [0, 40, 80].forEach(ms => later(ms, () => { A.tone(880, 0.06, { type: 'sine', slideTo: 420, volume: 0.05 }); A.noise(0.04, { volume: 0.05, filter: { type: 'bandpass', freq: 2200 } }); })); },
         // The Yule Cat: a hiss and a rush as it pounces; soft bounces of yarn; a pine's
         // creak and crash; a spire's stone cracking and its blocks tumbling; the rake of its
@@ -978,10 +981,16 @@
         // A boss going on to its next bar: a roar and a crack of ice; the phoenix reborn: a
         // burst of cold flame and its cry, rising.
         else if (name === 'bossBar' && e.kind === 'icebird') {
-            A.noise(1.2, { volume: 0.2, filter: { type: 'bandpass', freq: 400, to: 3200 } }); kick(60, 0.24, 0.7);
+            A.noise(1.4, { volume: 0.06, attack: 0.5, filter: { type: 'highpass', freq: 3500 } }); A.tone(660, 1.2, { type: 'sine', slideTo: 1320, attack: 0.4, volume: 0.03 });
             later(250, () => BOSS_CALLS.icebird()); later(700, () => arpeggio([1046, 1319, 1568, 2093, 2637], 70, 0.06, 'sine'));
         }
-        else if (name === 'bossBar') { A.tone(55, 1.4, { type: 'sawtooth', slideTo: 40, detune: 20, attack: 0.3, volume: 0.07, filter: { type: 'lowpass', freq: 400 } }); later(450, () => { BOSS_CALLS.dragon(); A.noise(0.7, { volume: 0.2, filter: { type: 'lowpass', freq: 2400, to: 150 } }); kick(60, 0.25, 0.7); }); }
+        // The dragon on its second bar: a deep swell, then a roar that rises (a knock falls),
+        // and ice ringing.
+        else if (name === 'bossBar') {
+            A.tone(48, 1.6, { type: 'sine', slideTo: 62, attack: 0.6, volume: 0.09 });
+            later(400, () => { A.tone(70, 1.1, { type: 'sawtooth', slideTo: 118, detune: 25, attack: 0.35, volume: 0.07, filter: { type: 'lowpass', freq: 700, to: 1500 } }); A.noise(1.1, { volume: 0.05, attack: 0.45, filter: { type: 'bandpass', freq: 800, to: 1600 } }); });
+            later(1000, () => [2637, 3136, 3951].forEach((f, i) => later(i * 90, () => A.tone(f, 0.4, { type: 'sine', volume: 0.02 }))));
+        }
         else if (name === 'beam') {
             const aim = B.constants.BEAM_AIM;
             A.tone(200, aim, { type: 'sine', slideTo: 900, attack: aim * 0.85, volume: 0.07 }); A.tone(400, aim, { type: 'triangle', slideTo: 1800, attack: aim * 0.85, volume: 0.03 });
@@ -1057,12 +1066,11 @@
             sound('bossDown');
         } else if (e.type === 'bossBar') {
             e.debris.slice(0, 30).forEach(p => burst(p, '#bff6ff', 5));
-            burst(e.at, '#8ff3ff', 30); whiteout = 0.35; quake = 0.4; barFill = 0; barTrail = 0;
-            // The phoenix is reborn without a word: its own blaze of light (gl.js) and a
-            // shower of violet and white.
-            if (e.kind === 'icebird') { burst(e.at, '#b9a3ff', 30); burst(e.at, '#ffffff', 16); whiteout = 0.2; }
-            // The dragon: no blaze, but the air darkens and the ground shakes as it rears and roars.
-            if (e.kind === 'dragon') { whiteout = 0; redout = 1.6; later(450, () => { quake = Math.max(quake, 0.9); }); }
+            // Nothing that could pass for a knock (no shake, no red, no thud): the boss's own
+            // show (gl.js) and a shower of ice from it. The phoenix is reborn in a blaze of light,
+            // violet and white; the dragon rears and roars.
+            burst(e.at, '#8ff3ff', 30); barFill = 0; barTrail = 0;
+            if (e.kind === 'icebird') { burst(e.at, '#b9a3ff', 30); burst(e.at, '#ffffff', 16); whiteout = 0.15; }
             sound('bossBar', e);
         } else if (e.type === 'boss') {
             // Reaching a boss, or (beating it) the next district, makes it a starting point.
@@ -1094,7 +1102,7 @@
         else if (e.type === 'volley') { banner = { text: t('sleighVolley'), color: '#c9a7ff', t: 0, life: 1.2 }; sound('volley'); }
     }
     function stepEffects(dt) {
-        flash = Math.max(0, flash - dt); whiteout = Math.max(0, whiteout - dt); redout = Math.max(0, redout - dt); quake = Math.max(0, quake - dt); healGlow = Math.max(0, healGlow - dt);
+        flash = Math.max(0, flash - dt); whiteout = Math.max(0, whiteout - dt); quake = Math.max(0, quake - dt); healGlow = Math.max(0, healGlow - dt);
         selfHit = Math.max(0, selfHit - dt); selfGlint = Math.max(0, selfGlint - dt);
         if (heartFx && (heartFx.t += dt) > HEART_FX) heartFx = null;
         giftFx = Math.max(0, giftFx - dt);
@@ -1186,7 +1194,7 @@
         S.step(run, 0, {});
         ended = false; endedFor = 0; fireQueued = false; u = 0; v = 0; drag = null; keysHeld = false;
         show = 1; showUntil = -1; wasShowing = true; opening = false; openT = 0; lead = 0; pickShowView();
-        popups = []; sparks = []; wheels = []; banner = null; nextBanner = null; flash = 0; whiteout = 0; redout = 0; quake = 0; healGlow = 0; heartFx = null; arenaFx = null;
+        popups = []; sparks = []; wheels = []; banner = null; nextBanner = null; flash = 0; whiteout = 0; quake = 0; healGlow = 0; heartFx = null; arenaFx = null;
         bossHit = 0; bossJolt = 0; barTrail = 1; barHold = 0; barFill = 1; hpTrail = 1; hpHold = 0; selfHit = 0; selfGlint = 0; taught = 0; giftFx = 0; giftShown = 0; newest = -1;
         lesson = null; flown = 0; lessonEnd = -9; giftsAt = 0; hurtAt = 0; threatMark = null; dom.lesson.textContent = '';
         updateHud();

@@ -127,7 +127,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             yarns: M.yarnBalls().map(upload), yarnDots: M.yarnDots().map(upload), spireBlocks: M.spireBlocks().map(upload), claw: upload(M.slash('#fff4f8')), clawGlow: upload(M.slash('#ff8fbf')), spoke: upload(new Mesh().box(-1, -1, -0.04, 1, 1, 0.04, '#7fe6ff', 1)), spokeCore: upload(new Mesh().box(-1, -1, -0.05, 1, 1, 0.05, '#f4fdff', 1)),
             spokeHaze: upload(new Mesh().box(-1, -1, -0.02, 1, 1, 0.02, '#a98bff', 1)), streak: upload(M.streak()), frostStreak: upload(M.streak('#b98bff', '#f0e6ff')),
             frostGlow: upload(new Mesh().sphere(0, 0, 0, 1, '#b9a3ff', 1, null, null, 10, 7)), redEye: upload(new Mesh().sphere(0, 0, 0, 1, '#ff3030', 1, [0.9, 0.7, 1.3], null, 8, 6)),
-            drums: ['#d83a3a', '#2f62c8', '#f2c14e'].map(c => upload(M.toyDrum(c))), towerMen: { gunner: upload(M.soldierGunner()), musician: upload(M.soldierMusician()), charger: upload(M.soldierCharger()) },
+            cart: upload(M.cartBase()), piston: upload(M.piston()), jet: upload(M.jetFlame()), soldierJaw: upload(M.soldierJaw()), towerMen: { gunner: upload(M.soldierGunner()), musician: upload(M.soldierMusician()), charger: upload(M.soldierCharger()) },
             hatchDoor: upload(M.hatchDoor()), soldierBarrel: upload(M.soldierBarrel()), soldierHorn: upload(M.soldierHorn()), walnut: upload(M.walnut()), goldnut: upload(M.walnut(true)),
             waveBit: upload(new Mesh().box(-0.5, -0.5, -0.12, 0.5, 0.5, 0.12, '#ffe9a8', 1)), popgun: upload(M.popgun()), muzzle: upload(M.muzzleFlash()),
             planeRed: upload(M.toyPlane('#d83a3a')), planeBlue: upload(M.toyPlane('#3f6fd8')), propeller: upload(M.propeller()),
@@ -200,6 +200,30 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
         }
         // How far one of the mech squad (0 the captain, ∓1 his men) is rocked back by its last shot.
         function kick(b, who) { return b.shot && b.shot.who === who ? Math.max(0, 1 - (b.time - b.shot.at) / 0.3) : 0; }
+        // How far a soldier's hatch or jaw stands open: opening over its warning, held while it
+        // fires, closing after; shut once it is stowed for the wall.
+        function opened(h, t) {
+            if (!h.warnAt) return 0;
+            const shut = h.stowAt || (h.firedAt ? h.firedAt + 0.35 : Infinity);
+            return Math.max(0, Math.min(1, (t - h.warnAt) / 0.3, 1 - (t - shut) / 0.3));
+        }
+        function drawSoldier(h, time, run) {
+            const C = B.constants, sx = h.hx / 1.3, lift = h.lift || 0, base = h.base, k = (h.top - base) / 20, toward = h.soldier === 'charger' && !h.formation;
+            const lean = h.charging ? -0.12 : toward ? -0.1 : 0, bob = toward || h.charging ? Math.abs(Math.sin(time * 9 + h.ph)) * 0.4 : 0;
+            draw(up.cart, model([h.x, lift + bob * 0.3, h.z], toward ? 0 : Math.PI, 0, 0, [sx, 1, sx]));
+            if (h.flying) [-0.8, 0.8].forEach(dz => draw(up.jet, model([h.x, lift + 0.3, h.z + dz * sx], 0, 0, 0, [sx * 0.9, 1.2 + Math.sin(time * 40 + dz) * 0.25 + (h.charging ? 1 : 0), sx * 0.9])));
+            draw(up.piston, model([h.x, lift + M.CART_H, h.z], 0, 0, 0, [sx * 0.9, base - M.CART_H, sx * 0.9]));
+            const y0 = lift + base + bob, at = (px, py, pz) => [h.x + px * sx, y0 + py * k, h.z + pz * sx];
+            draw(up.towerMen[h.soldier], model([h.x, y0, h.z], 0, lean, 0, [sx, k, sx]));
+            const open = opened(h, run.time);
+            if (h.soldier === 'gunner') {
+                [-1, 1].forEach(s => draw(up.hatchDoor, model(at(s * 0.75, 11, -0.97), s * 1.9 * open, 0, 0, [s * sx, k, sx])));
+                if (open) draw(up.soldierBarrel, model(at(0, 11, -0.9), 0, -Math.PI / 2, 0, [sx * 1.4, 2.3 * open * sx, sx * 1.4]));
+            } else if (h.soldier === 'musician') {
+                draw(up.soldierJaw, model(at(0, 14.9, 0), 0, -0.85 * open, 0, [sx, k, sx]));
+                if (open) draw(up.soldierHorn, model(at(0, 14.4, -0.4 - 1.6 * open), 0, -Math.PI / 2, 0, [sx * 0.8 * open, k * 0.9, sx * 0.8 * open]));
+            }
+        }
         function drawHazard(h, time, run) {
             if (up[h.bird || h.kind] && up[h.bird || h.kind].body) return drawBird(h, time);
             // A lane of the bird squad's little birds, bobbing as it comes.
@@ -251,30 +275,11 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             else if (h.kind === 'ironball') draw(up.ironball, model([h.x, h.y, h.z], h.spin + time * 2.2, 0, 0, h.r));
             else if (h.kind === 'coal') draw(up.coal, model([h.x, h.y, h.z], h.spin + time * 4, time * 3, 0, h.r));
             else if (h.kind === 'icicle') draw(up.icicle, model([h.x, h.y, h.z], 0, 0, time * 2, [h.hx / 0.5, h.hy / 0.5, 1]));
-            // A soldier of the mech squad, 20 tall on a pedestal of toy drums: a gunner whose
-            // chest hatch swings open on a barrel run out before it fires; a musician lifting
-            // its horn as it blows. A charger is a giant standing on the ground.
-            else if (h.kind === 'soldiertower') {
-                const C = B.constants;
-                if (h.soldier === 'charger') { draw(up.towerMen.charger, model([h.x, 0, h.z], 0, 0, 0, [C.CHARGER_HALF / 1.3, h.top / 20, C.CHARGER_HALF / 1.3])); return; }
-                const base = h.top - 20, wide = C.SOLDIER_HALF / 1.3, n = Math.max(1, Math.round(base / 2.6)), each = base / n, at = (px, py, pz) => [h.x + px * wide, base + py, h.z + pz * wide];
-                for (let i = 0; i < n; i++) draw(up.drums[(i + h.seed) % 3], model([h.x, i * each, h.z], h.seed, 0, 0, [wide, each, wide]));
-                if (h.soldier === 'gunner') {
-                    const open = h.openAt ? Math.min(1, (run.time - h.openAt) / 0.25) : 0;
-                    draw(up.towerMen.gunner, model([h.x, base, h.z], 0, 0, 0, [wide, 1, wide]));
-                    [-1, 1].forEach(s => draw(up.hatchDoor, model(at(s * 0.75, 11, -0.97), s * 1.9 * open, 0, 0, [s * wide, 1, wide])));
-                    if (open) draw(up.soldierBarrel, model(at(0, 11, -0.9), 0, -Math.PI / 2, 0, [wide * 1.4, (0.3 + 2) * open * wide, wide * 1.4]));
-                } else {
-                    const blow = h.playAt ? Math.min(1, (run.time - h.playAt) / 0.25) : 0, puff = h.playAt && run.time - h.playAt < 1 ? 1 + 0.15 * Math.abs(Math.sin((run.time - h.playAt) * 12)) : 1;
-                    draw(up.towerMen.musician, model([h.x, base, h.z], 0, 0, 0, [wide, 1, wide]));
-                    draw(up.soldierHorn, model(at(0.25, 15.1 - 1.5 * (1 - blow), -0.9), 0, -Math.PI / 2 + 0.5 * (1 - blow), 0, [wide * puff, 1.2, wide * puff]));
-                }
-            }
-            // A charging giant, leaning into its run, bobbing and rocking with each stride.
-            else if (h.kind === 'charger') {
-                const C = B.constants, stride = time * 9 + h.ph;
-                draw(up.towerMen.charger, model([h.x, Math.abs(Math.sin(stride)) * 0.8, h.z], Math.atan2(h.vx, 8) * 0.6, -0.18, Math.sin(stride) * 0.06, [C.CHARGER_HALF / 1.3, h.top / 20, C.CHARGER_HALF / 1.3]));
-            }
+            // A soldier of the mech squad on its carrier: the tracked chassis facing the way it
+            // drives (with the sleigh for a gunner or musician, at it for a charger), a piston up
+            // to the soldier's feet, the soldier standing the band's height; jets under the
+            // chassis while it flies; leaning in as the wall charges or a charger rides.
+            else if (h.kind === 'soldiertower' || h.kind === 'charger') drawSoldier(h, time, run);
             else if (h.kind === 'goldnut') draw(up.goldnut, model([h.x, h.y, h.z], h.spin + time * 3, 0, h.spin + time * 5, h.r));
             // A mech goose's bird-rocket, spinning, turned a little the way it steers.
             else if (h.kind === 'rocket') draw(up.rocket, model([h.x, h.y, h.z], -h.vx * 0.04, h.vy * 0.04, time * 6, h.r));

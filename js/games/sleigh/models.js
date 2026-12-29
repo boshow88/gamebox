@@ -425,12 +425,22 @@
         for (let i = 0; i < 7; i++) { const a = rand() * 6.28, b = rand() * 3.14, p = [Math.sin(b) * Math.cos(a) * 0.9, Math.cos(b) * 0.8, Math.sin(b) * Math.sin(a) * 0.9]; m.box(p[0] - 0.13, p[1] - 0.13, p[2] - 0.13, p[0] + 0.13, p[1] + 0.13, p[2] + 0.13, '#ff7a2f', 1); }
         return m;
     }
-    // Glowing ice blue, so it never blends into the snow.
+    // The dragon's icicle, a spike of glowing ice pointing at the sleigh (along −z, about 5
+    // long and 1 across where it is widest, drawn stretched to what hits; glowing blue so it
+    // never blends into the snow): six facets in two blues tapering to a needle point, a short
+    // tapered butt, three small crystals splaying from its back and a bright core inside.
     function icicle() {
-        const m = new Mesh(), h = 0.5, base = [[-h, -h], [h, -h], [h, h], [-h, h]];
-        for (let i = 0; i < 4; i++) { const a = base[i], b = base[(i + 1) % 4]; m.tri([a[0], a[1], 2.4], [0, 0, -2.4], [b[0], b[1], 2.4], '#38c8ff', 0.8); }
-        m.quad([-h, -h, 2.4], [h, -h, 2.4], [h, h, 2.4], [-h, h, 2.4], '#9fe9ff', 0.9, 0, [0, 0, 1]);
-        return m;
+        const m = new Mesh(), r = 0.55, ring = [];
+        for (let i = 0; i < 6; i++) { const a = (i + 0.5) / 6 * Math.PI * 2; ring.push([Math.cos(a) * r, Math.sin(a) * r, 1.3]); }
+        for (let i = 0; i < 6; i++) {
+            const p = ring[i], q = ring[(i + 1) % 6];
+            m.tri(p, [0, 0, -2.6], q, i % 2 ? '#38c8ff' : '#8ae6ff', 0.85).tri(q, [0, 0, 2.5], p, i % 2 ? '#2aa8e0' : '#5fd2ff', 0.8);
+        }
+        [0, 2.09, 4.19].forEach(a => {
+            const c = Math.cos(a), s = Math.sin(a), l = [c * 0.3 - s * 0.18, s * 0.3 + c * 0.18, 1.6], rr = [c * 0.3 + s * 0.18, s * 0.3 - c * 0.18, 1.6], tip = [c * 0.95, s * 0.95, 2.7];
+            m.tri(l, tip, rr, '#bff4ff', 0.9).tri(rr, tip, l, '#bff4ff', 0.9);
+        });
+        return m.sphere(0, 0, 0.1, 0.26, '#f4fdff', 1, [1, 1, 5], null, 6, 4);
     }
     // The dragon's wisp: a bright core in a paler glow (drawn with a fading trail).
     function wisp() { return new Mesh().sphere(0, 0, 0, 1, '#7ff6ff', 1, null, null, 10, 7).sphere(0, 0, -0.35, 0.55, '#ffffff', 1, null, null, 8, 5); }
@@ -1273,33 +1283,58 @@
         [0, Math.PI].forEach(a => m.blob(Math.cos(a) * 1.15, Math.sin(a) * 1.15, 0, 1.05, 0.22, 0.06, '#8a5a32', 0.35, 0.5, 8, 4));
         return m;
     }
-    // A toy drum 1 tall (stretched to its share of a tower) and 1.3 round: its shell in
-    // `color`, gold hoops at top and bottom and a white cord zigzagging between.
-    function toyDrum(color) {
-        const m = new Mesh().cone(0, 0, 0, 1.3, 1, 16, color, 0.3, 1.3);
-        [0, 0.86].forEach(y => m.cone(0, y, 0, 1.36, y + 0.14, 16, '#e3be6a', 0.45, 1.36));
-        for (let i = 0; i < 8; i++) {
-            const a = i / 8 * Math.PI * 2, b = (i + 0.5) / 8 * Math.PI * 2, c = (i + 1) / 8 * Math.PI * 2;
-            m.bar([Math.cos(a) * 1.33, 0.16, Math.sin(a) * 1.33], [Math.cos(b) * 1.33, 0.84, Math.sin(b) * 1.33], 0.05, '#f6f1e8', 0.5);
-            m.bar([Math.cos(b) * 1.33, 0.84, Math.sin(b) * 1.33], [Math.cos(c) * 1.33, 0.16, Math.sin(c) * 1.33], 0.05, '#f6f1e8', 0.5);
-        }
-        return m.cone(0, 1, 0, 1.25, 1.01, 16, '#f2ede0', 0.4, 1.25);
+    // A soldier's carrier, facing −z, about 3.2 across and 4.4 long at the origin's scale: a
+    // tracked chassis CART_H tall (steel hull, a tread down each side over three road wheels,
+    // yellow and black hazard stripes and two headlamps at the front, exhaust stacks at the
+    // back, a collar on top for the piston); its piston, 1 tall (stretched to its height) from
+    // the collar up, three chrome sleeves each narrower than the one below; and a jet of
+    // flame 1 long down from the hull, for when it flies.
+    const CART_H = 1.9;
+    function cartBase() {
+        const m = new Mesh().box(-1.25, 0.45, -2.1, 1.25, CART_H, 2.1, '#4c5463', 0.3).box(-1.3, CART_H - 0.12, -2.15, 1.3, CART_H, 2.15, '#6a7384', 0.35);
+        [-1, 1].forEach(s => {
+            m.box(s * 1.25, 0, -2.2, s * 1.7, 0.95, 2.2, '#1c1e24', 0.1);
+            for (let z = -1.9; z <= 1.9; z += 0.38) m.box(s * 1.24, 0.92, z - 0.12, s * 1.71, 1.0, z + 0.12, '#2c2f37', 0.1);
+            [-1.4, 0, 1.4].forEach(z => m.limb([s * 1.72, 0.5, z], [s * 1.76, 0.5, z], 0.42, 0.42, 10, '#8a93a3', 0.35));
+        });
+        for (let i = 0; i < 5; i++) m.box(-1.2 + i * 0.5, 1.05, -2.13, -0.95 + i * 0.5, 1.4, -2.1, i % 2 ? '#1c1c1c' : '#f2c14e', 0.5);
+        [-0.8, 0.8].forEach(x => m.sphere(x, 1.6, -2.14, 0.18, '#fff3c0', 1, [1, 1, 0.4], null, 8, 5));
+        [-0.7, 0.7].forEach(x => m.cone(x, CART_H, 1.8, 0.14, CART_H + 0.7, 8, '#3a3f4a', 0.2, 0.12));
+        return m.cone(0, CART_H, 0, 0.95, CART_H + 0.25, 14, '#3d434e', 0.2, 0.95);
     }
-    // The squad's soldiers, 20 tall as the ranks are: the gunner (red, a hatch in its chest
-    // whose two doors, `hatchDoor`, each 0.7 wide from its hinge at the origin toward −x,
-    // swing open on a chrome barrel, `soldierBarrel`, built along +y, run out along −z); the
-    // musician (blue, a brass horn at its lips, built along +y to be turned to face −z,
-    // `soldierHorn`); the charger (green, a spiked silver helmet over its hat and a bayonet
-    // levelled forward).
+    function piston() {
+        const m = new Mesh();
+        [[0, 0.4, 0.78], [0.36, 0.72, 0.62], [0.68, 1, 0.46]].forEach(([y0, y1, r], i) => {
+            m.cone(0, y0, 0, r, y1, 12, i % 2 ? '#7d8796' : '#9aa5b4', 0.3, r);
+            m.cone(0, y1 - 0.03, 0, r * 1.08, y1, 12, '#3d434e', 0.15, r * 1.08);
+        });
+        return m;
+    }
+    function jetFlame() { return new Mesh().cone(0, -1, 0, 0.02, 0, 10, '#ff9a3c', 1, 0.6).cone(0, -0.7, 0, 0.02, 0.02, 8, '#fff6d8', 1, 0.32); }
+    // The squad's soldiers, 20 tall as the ranks are (stretched to stand the band's height):
+    // the gunner (red, a hatch in its chest whose two doors, `hatchDoor`, each 0.7 wide from its
+    // hinge at the origin toward −x, swing open on a chrome barrel, `soldierBarrel`, built along
+    // +y, run out along −z); the musician (blue, its beard a jaw, `soldierJaw`, that drops about
+    // its back edge to put out a trumpet, `soldierHorn`, built along +y to be turned to face
+    // −z: a silver mouthpiece, a lead pipe and a tuning slide below it, three valve casings
+    // with pearl buttons on top, and a bell flaring to a rolled rim); the charger (green, a
+    // spiked silver helmet over its hat and a bayonet levelled forward).
     function soldierGunner() { return nutcracker(new Mesh(), 0, false, '#d83a3a').box(-0.75, 10.2, -0.97, 0.75, 11.8, -0.93, '#2a1212'); }
     function hatchDoor() { return new Mesh().box(-0.7, -0.75, -0.06, 0, 0.75, 0.04, '#c22f36', 0.3).box(-0.7, -0.75, -0.08, 0, -0.62, 0.05, '#e3be6a', 0.5).box(-0.7, 0.62, -0.08, 0, 0.75, 0.05, '#e3be6a', 0.5); }
     function soldierBarrel() { return new Mesh().cone(0, 0, 0, 0.36, 1, 10, CHROME, 0.5, 0.36).cone(0, 1, 0, 0.42, 1.18, 10, '#5a6270', 0.3, 0.42).cone(0, 1.17, 0, 0.24, 1.19, 10, '#141418', 0.1, 0.24); }
-    function soldierMusician() { return nutcracker(new Mesh(), 0, false, '#2f62c8'); }
+    function soldierMusician() { return nutcracker(new Mesh(), 0, false, '#2f62c8', true); }
+    function soldierJaw() { return new Mesh().box(-1.02, -1.2, -1.22, 1.02, 0, 0, '#f6f6f6').box(-0.8, -0.2, -1.24, 0.8, 0, -1.1, '#2a1212'); }
     function soldierHorn() {
-        const m = new Mesh().bar([0, 0, 0], [0, 2.6, 0], 0.2, '#e8c25a', 0.6);
-        m.cone(0, 2.4, 0, 0.22, 3.6, 14, '#f2d27a', 0.7, 1.15);
-        [0.5, 1.0, 1.5].forEach(y => m.box(-0.12, y - 0.12, 0.15, 0.12, y + 0.12, 0.65, '#d4a944', 0.6));
-        return m;
+        const brass = '#e8c25a', light = '#f8e08e', m = new Mesh().cone(0, 0, 0, 0.1, 0.3, 8, '#dcdfe4', 0.7, 0.17);
+        m.limb([0, 0.3, 0], [0, 2.3, 0], 0.09, 0.1, 8, brass, 0.65);
+        m.limb([0, 0.7, -0.42], [0, 2.1, -0.42], 0.09, 0.09, 8, brass, 0.6);
+        [[0.7, 0], [2.1, -0.42]].forEach(([y, z]) => m.limb([0, y, z], [0, y, z === 0 ? -0.42 : 0], 0.09, 0.09, 6, brass, 0.6));
+        [1.05, 1.4, 1.75].forEach(y => {
+            m.limb([0, y, -0.62], [0, y, 0.32], 0.15, 0.15, 10, light, 0.7);
+            m.limb([0, y, 0.32], [0, y, 0.52], 0.05, 0.05, 6, '#dcdfe4', 0.6).sphere(0, y, 0.56, 0.11, '#fff8ee', 0.8, [1, 1, 0.5], null, 8, 5);
+        });
+        m.cone(0, 2.3, 0, 0.1, 3.2, 16, brass, 0.7, 0.55).cone(0, 3.2, 0, 0.55, 3.55, 16, light, 0.75, 1.05);
+        return m.cone(0, 3.5, 0, 1.12, 3.6, 16, '#c99a38', 0.6, 1.05);
     }
     function soldierCharger() {
         const m = nutcracker(new Mesh(), 0, false, '#2f8a4a');
@@ -1607,7 +1642,7 @@
         mechBirds: () => Object.fromEntries(['owl', 'sparrow', 'goose', 'starling', 'robin'].map(k => ['mech' + k, { base: BIRDS[k].base, body: mechBird(BIRDS[k].body(), k), wing: mechWing(BIRDS[k].wing()) }])),
         plane, jet, balloon, blimp, snowball, coal, icicle, wisp, beam, ring, twister, slash, personBody, personArm, PERSON_SHOULDER, ledge, heart, stack, soldier: () => nutcracker(new Mesh(), 0, false),
         blocks: () => TOYS.map(toyBlock), aimedBlock,
-        ironball, lakeTile, canyonTile, flock, yarnBalls: () => YARN.map(yarnBall), yuleCatTail, catPaw, catLeg, catHat, strands, CAT_TAIL_ROOT, yarnDots: () => YARN.map(yarnDot), giantPine, spireBlocks, toyPlane, propeller, toyDrum, soldierGunner, hatchDoor, soldierBarrel, soldierMusician, soldierHorn, soldierCharger, popgun, muzzleFlash, walnut, rocketPack, birdRocket, chainLinks, cowbell, birchRod,
+        ironball, lakeTile, canyonTile, flock, yarnBalls: () => YARN.map(yarnBall), yuleCatTail, catPaw, catLeg, catHat, strands, CAT_TAIL_ROOT, yarnDots: () => YARN.map(yarnDot), giantPine, spireBlocks, toyPlane, propeller, cartBase, CART_H, piston, jetFlame, soldierGunner, hatchDoor, soldierBarrel, soldierMusician, soldierJaw, soldierHorn, soldierCharger, popgun, muzzleFlash, walnut, rocketPack, birdRocket, chainLinks, cowbell, birchRod,
         bosses: () => ({ snowman: snowmanBoss(), mechSnowman: mechSnowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss(), icebird: iceBird(), icebirdReborn: iceBirdReborn(), gingerbread: gingerBoss(), yuleCat: yuleCat(), mechSoldiers: mechSoldiersBoss(), krampus: krampusBoss() }),
         dragonWing, birdWing, birdWingFlare, iceFeather, streak, iceCrystal, phoenixShard, curtain, CURTAIN_STEP, sheet, cuteWing, gingerling, candyCane, ribbons: () => Object.fromEntries(Object.entries(RIBBON).map(([k, c]) => [k, { drop: ribbonDrop(c), tube: ribbonTube(c) }])), syrupBottle, creamBag, weakPoint, SNOW,
         debris: { birds: ['#ff6a2a', '#8a6a48', '#f1e7d2', '#3d9bff', '#2f8a4a'], snowman: ['#f4f7fc', '#e1e8f2', '#1d1d1d', '#ff8a2f', '#d8343c'], mechSnowman: ['#edf2f8', '#c8f6ff', '#9aa6b4', '#ff8a2f', '#d8343c'], nutcracker: ['#d83a3a', '#f2ede0', '#e3be6a', '#1a1a1e'],
