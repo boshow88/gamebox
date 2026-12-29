@@ -68,9 +68,10 @@ export function related(files) {
         const everyGame = /readdirSync\([^)]*['"]games['"]/.test(text);
         const owners = ownedBy(check), mine = [...games].filter(game => owners.length ? owners.includes(game) : everyGame || names(text, game));   // another game's check may mention this one
         const named = !owners.length && words.some(word => names(text, word));
-        if (!mine.length && !named && !tools.some(file => own.has(file))) continue;
+        const rules = check.cmd[0] === 'tools/ci/check-rules.mjs' && (tools.length || site.length);   // reads every script in tools/, new ones too; under a second
+        if (!mine.length && !named && !rules && !tools.some(file => own.has(file))) continue;
         // The game's own checks first, then those of all games, then those that only mention it.
-        const rank = tools.includes(check.cmd[0]) || [...games].some(game => owners.includes(game) || check.cmd.some(word => word.startsWith('--' + game))) ? 0 : everyGame ? 1 : 2;
+        const rank = rules || tools.includes(check.cmd[0]) || [...games].some(game => owners.includes(game) || check.cmd.some(word => word.startsWith('--' + game))) ? 0 : everyGame ? 1 : 2;
         chosen.push({ ...check, rank, games: mine });
     }
     // A check that goes game by game does only these games, unless it or half the games changed.

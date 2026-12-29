@@ -1138,6 +1138,9 @@ checks were written, not a game that was broken. These rules stop those mistakes
 The slowed run cannot prove a check is reliable, only catch the ones that need a fast page.
 Checks not driven by our Chrome starter (Playwright's Firefox and WebKit) are not slowed.
 
+`AGENTS.md` (read by Codex, Cursor and others; `CLAUDE.md` points Claude Code to it) holds only what
+nothing enforces. When a rule there can be enforced, move it to `check-rules.mjs` and delete it there.
+
 ### WIP gating (the `wip` flag)
 
 A game with `wip: true` stays listed in the launcher. Administrators and VIPs can
