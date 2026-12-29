@@ -29,7 +29,7 @@ const preview = args.includes('--darts-mobile') ? 'mobile' : args.includes('--da
 const dartsOnly = args.includes('--darts') || cpuOnly || guideOnly || openingOnly || turnHitOnly || cricketFocusOnly || !!preview;
 const chrome = args.find(arg => !arg.startsWith('--')) || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const database = require('./helpers/browser-rtdb.js');
-const { startChrome, dumpPage } = require('./helpers/chrome.js'), { IN_PAGE_UNTIL } = require('./helpers/page-actions.js');
+const { startChrome, dumpPage } = require('./helpers/chrome.js'), { IN_PAGE_UNTIL, IN_PAGE_HOLD_CLOCK } = require('./helpers/page-actions.js');
 
 // Mock only the remote Firebase SDK. net.js, the room modules and both game pages
 // load normally. Browser storage events connect the real pages; Web Locks serialize transactions.
@@ -77,6 +77,7 @@ let encode = value => value, decode = value => value;
 addEventListener('message', event => { if (event.data && event.data.roomError) errors.push(event.data.roomError); });
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 ${IN_PAGE_UNTIL}
+${IN_PAGE_HOLD_CLOCK}
 function frame(game, uid) { const f = document.createElement('iframe'); f.src = '/games/' + game + '.html?testUser=' + uid; if(game==='darts')f.style.height='900px'; document.body.append(f); return f; }
 function button(f, key) { const label = f.contentWindow.ArcadeCommon.i18n.t(key); const b = [...f.contentDocument.querySelectorAll('#lobby button')].find(b => b.textContent === label); if (!b || b.disabled) throw new Error('Missing/enabled button: ' + label); b.click(); }
 function enabled(f, key) { const label = f.contentWindow.ArcadeCommon.i18n.t(key); return [...f.contentDocument.querySelectorAll('#lobby button')].some(b => b.textContent === label && !b.disabled); }

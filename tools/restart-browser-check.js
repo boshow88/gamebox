@@ -14,7 +14,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), http = require('node:http'), path = require('node:path');
-const { openChrome } = require('./helpers/chrome.js');
+const { openChrome } = require('./helpers/chrome.js'), { IN_PAGE_HOLD_CLOCK } = require('./helpers/page-actions.js');
 
 const root = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
@@ -72,9 +72,9 @@ const tap = selector => page.tap(selector);
 const settle = () => page.run('new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))');
 // Whether something happens within a time; for tries that may miss.
 const seen = (expression, ms) => page.until(expression, expression, { timeout: ms }).then(() => true, () => false);
-async function touch(x, y, x2 = x, y2 = y) {
+async function touch(x, y, x2 = x, y2 = y, beforeMove = () => {}) {
     await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-    if (x2 !== x || y2 !== y) for (const f of [0.35, 0.7, 1]) await page.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + (x2 - x) * f, y: y + (y2 - y) * f }] });
+    if (x2 !== x || y2 !== y) for (const f of [0.35, 0.7, 1]) { await beforeMove(); await page.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + (x2 - x) * f, y: y + (y2 - y) * f }] }); }
     await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 }
 const CODES = { Escape: 27, Enter: 13, Tab: 9, ' ': 32 };
@@ -125,15 +125,15 @@ async function looks(game, keys, name) {
     await shot(name);
 }
 
-// Flick a dart up the board until one has landed.
+// Flick one dart up the board, always equally fast, and wait until it has landed.
 async function throwDart() {
+    await until("!document.querySelector('.darts-dialog[open]')", 'the board is free');
     await page.run("document.querySelector('#match-panel').scrollIntoView({ block: 'end', behavior: 'instant' })");
     const [x, y] = await page.run("(() => { const r = document.querySelector('#stage').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.8]; })()");
-    for (let i = 0; i < 8; i++) {
-        await touch(x, y, x, y - 170);
-        if (await seen('window.__progress()', 2500)) return;
-    }
-    throw Error('no dart landed');
+    await page.run('window.__clock = holdClock(window); true');
+    await touch(x, y, x, y - 170, () => page.run('__clock.step(60)'));
+    await page.run('__clock.release()');
+    await until('window.__progress()', 'the dart lands');
 }
 async function arcade(game) {
     const how = ARCADE[game];
@@ -346,7 +346,7 @@ async function clocks() {
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     base = 'http://127.0.0.1:' + server.address().port;
-    page = await openChrome({ bin, graphics: 'angle', flags: ['--hide-scrollbars', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--mute-audio', '--autoplay-policy=no-user-gesture-required'], scripts: [HOOK] });
+    page = await openChrome({ bin, graphics: 'angle', flags: ['--hide-scrollbars', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--mute-audio', '--autoplay-policy=no-user-gesture-required'], scripts: [HOOK, IN_PAGE_HOLD_CLOCK] });
     const failed = [];
     try {
         await page.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });

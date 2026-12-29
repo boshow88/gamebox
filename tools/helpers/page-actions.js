@@ -89,3 +89,11 @@ module.exports.IN_PAGE_UNTIL = `async function until(check, what, timeout = ${30
         await new Promise(done => setTimeout(done, 10));
     }
 }`;
+
+// A flick's speed comes from the page's clock. Held and moved by hand, a busy machine cannot
+// turn the same flick into one too slow to count. Also for code inside a page; w is its window.
+module.exports.IN_PAGE_HOLD_CLOCK = `function holdClock(w) {
+    const at = w.performance.now(); let passed = 0;
+    w.performance.now = () => at + passed;
+    return { step(ms) { passed += ms; }, release() { delete w.performance.now; } };
+}`;
