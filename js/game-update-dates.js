@@ -10,10 +10,10 @@ window.GameBoxGameUpdates = {
     "./games/night-market.html": "2026-12-28T14:42:36.000Z", // 91f85a2
     "./games/nonogram.html": "2026-10-20T17:10:25.000Z", // bf3ceb1
     "./games/patches.html": "2026-10-20T17:10:25.000Z", // bf3ceb1
-    "./games/prime-zuma.html": "2026-11-27T09:33:32.000Z", // 22e5c5c
+    "./games/prime-zuma.html": "2026-12-29T18:07:28.000Z", // 139938f
     "./games/queens.html": "2026-10-20T17:10:25.000Z", // bf3ceb1
     "./games/rune-stones.html": "2026-11-10T19:54:24.000Z", // 6897781
-    "./games/sleigh.html": "2026-12-29T08:32:58.000Z", // 7bf4682
+    "./games/sleigh.html": "2026-12-29T18:07:28.000Z", // 139938f
     "./games/sudoku.html": "2026-10-20T14:19:33.000Z", // 0dd87cb
     "./games/sumbreak.html": "2026-12-07T08:09:11.000Z", // a544a9d
     "./games/tangle.html": "2026-12-13T20:14:29.000Z", // 7f97841
