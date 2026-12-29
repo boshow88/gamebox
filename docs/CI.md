@@ -71,6 +71,7 @@ and goes. A check that was red before is fixed before anything else is pushed.
 Between 9 and 29 December 2026, 67 of 119 runs on `main` were red. 59 were
 the same check, which nobody looked at for four days, and almost all the others were the way
 checks were written, not a game that was broken. These rules stop those mistakes; each has something that enforces it.
+A new mistake that could happen in another check gets a rule in `check-rules.mjs` too.
 
 | Rule | Why | Enforced by |
 | --- | --- | --- |
