@@ -221,8 +221,12 @@ const server = http.createServer((request, response) => {
         await size(1280, 900, false);
         await page.navigate(base + '/docs/analytics/preview.html?sample#achievements');
         await page.until(`(all => all.length > 0 && all.every(img => img.complete && img.naturalWidth > 0))([...document.querySelectorAll('#view-achievements:not([hidden]) .ach-panel-list img')])`, 'the panel shows the badges');
-        assert.deepEqual(await page.run(`[...document.querySelectorAll('.ach-panel-list li')].map(li => [li.querySelector('b').textContent, li.querySelector('.badge').classList.contains('wait')])`),
+        assert.deepEqual(await page.run(`[...document.querySelectorAll('.ach-panel-list li')].map(li => [li.querySelector('b').textContent, !!li.querySelector('.ach-panel-soon')])`),
             await page.run(`Object.values(GameBoxAchievements.all).flat().map(a => [a.zh[0], !!a.soon])`), 'All of them, by name');
+        // How to earn it shows on pointing, in the second game's second row as well, right over that badge.
+        await pointAt('.ach-panel-game:nth-child(2) li:nth-child(10)');
+        await page.until(`document.querySelectorAll('.ach-tip')[1].textContent === '無盡單場100萬分'`, 'the mouse on a badge of the panel tells how to earn it');
+        assert(await page.run(`(() => { const t = document.querySelectorAll('.ach-tip')[1], a = t.getBoundingClientRect(), b = document.querySelector('.ach-panel-game:nth-child(2) li:nth-child(10)').getBoundingClientRect(); return !t.hidden && Math.abs(a.bottom - b.top) < 8 && a.left < b.right && a.right > b.left; })()`), 'over the badge it is about');
         await shot('admin-achievements');
         assert.deepEqual(page.errors.filter(error => !/ERR_|net::|Failed to fetch|firebase/i.test(error)), []);
     } finally { await page.close(); server.close(); }

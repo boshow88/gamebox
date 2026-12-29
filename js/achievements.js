@@ -146,8 +146,8 @@
         return node;
     }
     // How to earn it: over a badge while the mouse or the keyboard is on it, on a phone from a tap to the next.
-    // It hangs on the row, as the wall cuts off what sticks out, and stays between the row's ends.
-    function tips(node, wall) {
+    // It hangs on `node`, the box around the wall, as the wall cuts off what sticks out, and stays between its ends.
+    function tips(node, wall, which) {
         const tip = part('span', 'ach-tip');
         let on = null, touch = false;
         tip.hidden = true; tip.setAttribute('aria-hidden', 'true');   // a screen reader has it with the name
@@ -156,7 +156,7 @@
             const r = on.getBoundingClientRect(), w = wall.getBoundingClientRect(), n = node.getBoundingClientRect(), middle = r.left + r.width / 2 - n.left;
             tip.hidden = r.left < w.left - 1 || r.right > w.right + 1;
             const left = Math.max(0, Math.min(n.width - tip.offsetWidth, middle - tip.offsetWidth / 2));
-            tip.style.left = left + 'px'; tip.style.setProperty('--at', middle - left + 'px');
+            tip.style.bottom = n.bottom - r.top - 1 + 'px'; tip.style.left = left + 'px'; tip.style.setProperty('--at', middle - left + 'px');
         };
         const elsewhere = e => { if (!on || !on.contains(e.target)) show(null); };
         const show = li => {
@@ -167,7 +167,7 @@
             place();
             document.addEventListener('pointerdown', elsewhere, true);
         };
-        const at = e => e.target.closest('.ach:not(.soon)');
+        const at = e => e.target.closest(which);
         wall.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') show(at(e)); });
         wall.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') show(null); });
         wall.addEventListener('pointerdown', e => { touch = e.pointerType !== 'mouse'; });
@@ -190,7 +190,7 @@
             wall.append(li);
         });
         const line = row(wall);
-        tips(line, wall);
+        tips(line, wall, '.ach:not(.soon)');
         node.append(line);
         return node;
     }
@@ -251,5 +251,5 @@
         return button;
     }
 
-    global.GameBoxAchievements = { games: () => Object.keys(GAMES).filter(game => list(game).length), list, count, latest, has, earn, name, view, won, mount, badge, all: GAMES };
+    global.GameBoxAchievements = { games: () => Object.keys(GAMES).filter(game => list(game).length), list, count, latest, has, earn, name, view, tips, won, mount, badge, all: GAMES };
 })(window);
