@@ -71,11 +71,11 @@ const [k, n] = (opt('shard', '1/1')).split('/').map(Number);
 const jobs = Number(opt('jobs', 0)) || os.availableParallelism?.() || os.cpus().length;
 const timeoutMs = Number(opt('timeout', 15 * 60 * 1000));
 
+const SLOWED = 4, usesChrome = c => c.group === 'browser';
 // While working here, browser checks and the others run side by side, and leave some of the machine free.
 const BROWSERS = Number(opt('jobs', 3)), OTHERS = Math.max(1, Math.floor(os.cpus().length / 4));
 let inGroup = changed ? pickRelated() : CHECKS.filter(c => (only ? ['node', 'browser'].includes(c.group) && only.split(',').some(part => label(c).includes(part)) : c.group === group));
 if (!inGroup.length) { console.error(only ? `No check is named like "${only}"` : `No checks in group "${group}"`); process.exit(2); }
-const SLOWED = 4, usesChrome = c => c.group === 'browser';
 if (argv.includes('--slow')) inGroup = inGroup.map(c => (usesChrome(c) ? { ...c, slow: true, ms: c.ms * 2 } : c));
 if (opt('slow-changed')) {
     let changed = [];

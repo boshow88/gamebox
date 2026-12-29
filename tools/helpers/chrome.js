@@ -71,11 +71,12 @@ function launch({ bin, flags = [], url = 'about:blank', graphics = 'basic', debu
     };
     process.once('SIGINT', stop); process.once('SIGTERM', stop); process.once('exit', leave);
     const close = async () => {
-        process.off('SIGINT', stop); process.off('SIGTERM', stop); process.off('exit', leave);
+        process.off('SIGINT', stop); process.off('SIGTERM', stop);
         child.kill();
         const hard = setTimeout(() => child.kill('SIGKILL'), 5000);
         await exited; clearTimeout(hard);
         for (let i = 0; i < 50 && !clean(); i++) await wait(100);   // on purpose: files, not a page
+        process.off('exit', leave);   // only now: a check may call process.exit() without waiting for close()
     };
     return { child, profile, exited, close, ended: () => ended, noise: () => noise.split('\n').filter(line => !/dbus|XNNPACK/i.test(line)).join('\n'), output: () => output };
 }

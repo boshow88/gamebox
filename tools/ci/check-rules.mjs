@@ -4,9 +4,11 @@
 //   node tools/ci/check-rules.mjs --lower    after removing fixed waits: write down the lower numbers
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CHECKS, UNSTABLE } from './checks.mjs';
+import { related } from './related.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
@@ -75,6 +77,11 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
     wrong.push(...badExcuses(UNSTABLE, CHECKS.map(c => c.cmd.filter(a => a !== '$CHROME').join(' '))));
     const stub = createRequire(import.meta.url)('../helpers/shell-stub.js')(), missing = shellMethods(read('js/arcade.js')).filter(name => !(name in stub));
     if (missing.length) wrong.push(`tools/helpers/shell-stub.js lacks ${missing.join(', ')}, which the shell in js/arcade.js has. Add it there; every check that stands in for the shell uses that file.`);
+    // `run.mjs --changed` is for people at work, so no run on GitHub would notice that it broke.
+    const picked = spawnSync(process.execPath, [fileURLToPath(new URL('./run.mjs', import.meta.url)), '--files', 'js/games/zip.js', '--minutes', '0'], { encoding: 'utf8' });
+    if (picked.status !== 0 || !/games: zip\./.test(picked.stdout)) wrong.push('run.mjs --changed does not work: ' + (picked.stderr || picked.stdout).trim());
+    for (const [file, check] of [['js/games/sleigh/game.js', 'tools/sleigh/rules-check.js'], ['js/arcade.js', 'tools/rune-room-check.js'], ['js/launcher.js', 'tools/launcher-state-browser-check.js']])
+        if (!related([file]).checks.some(c => c.cmd[0] === check)) wrong.push(`related.mjs: a change to ${file} no longer picks ${check}`);
     if (wrong.length) { console.error(wrong.map(text => 'Error: ' + text).join('\n')); process.exit(1); }
     console.log(`PASS: ${files.length} scripts start Chrome and wait the shared way; the stand-in shell matches js/arcade.js`);
 }
