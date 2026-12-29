@@ -14,18 +14,14 @@
     'use strict';
 
     // ---------------------------------------------------------------
-    // Tag taxonomy. `order` fixes the chip order. A tag with zero games
-    // is automatically hidden from the filter bar (see renderFilter), so
-    // "casual" / "progression" stay defined here for future games without
-    // showing an empty category today.
+    // Tag taxonomy, in the order of the chips. A game has one kind (logic, action or
+    // casual), so choosing one narrows the list; `multi` is the only tag added to it.
     // ---------------------------------------------------------------
     var TAGS = [
-        { id: 'puzzle',      order: 1 },
-        { id: 'action',      order: 2 },
-        { id: 'casual',      order: 3 },
-        { id: 'progression', order: 4 },
-        { id: 'timeattack',  order: 5 },
-        { id: 'multi',       order: 6 },
+        { id: 'logic',  order: 1 },
+        { id: 'action', order: 2 },
+        { id: 'casual', order: 3 },
+        { id: 'multi',  order: 4 },
     ];
 
     // ---------------------------------------------------------------
@@ -52,7 +48,7 @@
         {
             id: 'rune-stones', theme: 'arcade', icon: 'stone', color: '#86cfc6',
             href: './games/rune-stones.html',
-            tags: ['puzzle', 'timeattack', 'multi'],
+            tags: ['casual', 'multi'],
         },
         {
             id: 'colour-ladder', theme: 'arcade', icon: 'ladder', color: '#f472b6',
@@ -67,12 +63,12 @@
         {
             id: 'beam', theme: 'arcade', icon: 'zap', color: '#22d3ee',
             href: './games/beam.html',
-            tags: ['timeattack', 'multi'],
+            tags: ['casual', 'multi'],
         },
         {
             id: 'prime-zuma', theme: 'arcade', icon: 'coins', color: '#f97316',
             href: './games/prime-zuma.html',
-            tags: ['action', 'puzzle'],
+            tags: ['action'],
         },
         {
             id: 'darts', theme: 'arcade', icon: 'darts', color: '#22c55e',
@@ -83,57 +79,57 @@
             // Keep the existing feedback/record identity across the Impressions rename.
             id: 'memory', theme: 'arcade', icon: 'blend', color: '#d7b98e',
             href: './games/impressions.html',
-            tags: ['puzzle', 'timeattack', 'multi'], wip: true,
+            tags: ['casual', 'multi'], wip: true,
         },
         {
             id: 'patches', theme: 'puzzle', icon: 'layout-template-ccw', color: '#e5484d',
             href: './games/patches.html',
-            tags: ['puzzle'],
+            tags: ['logic'],
         },
         {
             id: 'hashi', theme: 'puzzle', icon: 'graph-star', color: '#8a5a2c',
             href: './games/hashi.html',
-            tags: ['puzzle'],
+            tags: ['logic'],
         },
         {
             id: 'tango', theme: 'puzzle', icon: 'sun-moon-balance', color: '#f5a623',
             href: './games/tango.html',
-            tags: ['puzzle'],
+            tags: ['logic'],
         },
         {
             id: 'sudoku', theme: 'puzzle', icon: 'grid-3x3', color: '#2e7d32',
             href: './games/sudoku.html',
-            tags: ['puzzle'],
+            tags: ['logic'],
         },
         {
             id: 'zip', theme: 'puzzle', icon: 'route', color: '#3b82f6',
             href: './games/zip.html',
-            tags: ['puzzle'],
+            tags: ['logic'],
         },
         {
             id: 'guards', theme: 'puzzle', icon: 'user', color: '#4f46e5',
             href: './games/guards.html',
-            tags: ['puzzle'],
+            tags: ['logic'],
         },
         {
             id: 'nonogram', theme: 'puzzle', icon: 'image', color: '#7c3aed',
             href: './games/nonogram.html',
-            tags: ['puzzle'],
+            tags: ['logic'],
         },
         {
             id: 'queens', theme: 'puzzle', icon: 'crown', color: '#b341d1',
             href: './games/queens.html',
-            tags: ['puzzle'],
+            tags: ['logic'],
         },
         {
             id: 'unshackle', theme: 'puzzle', icon: 'unlink', color: '#b5684e',
             href: './games/unshackle.html',
-            tags: ['puzzle', 'casual'],
+            tags: ['casual'],
         },
         {
             id: 'fuse', theme: 'puzzle', icon: 'combine', color: '#0d9488',
             href: './games/sumbreak.html',
-            tags: ['puzzle'],
+            tags: ['logic'],
         },
     ];
 
@@ -232,10 +228,9 @@
             close: 'Close',
 
             tag_puzzle: 'Puzzle',
+            tag_logic: 'Logic',
             tag_action: 'Action',
             tag_casual: 'Casual',
-            tag_progression: 'Progression',
-            tag_timeattack: 'Timed',
             tag_multi: 'Multiplayer',
 
             'rune-stones_name': 'Rune Stones',
@@ -393,10 +388,9 @@
             close: '關閉',
 
             tag_puzzle: '益智',
+            tag_logic: '邏輯',
             tag_action: '動作',
             tag_casual: '休閒',
-            tag_progression: '成長',
-            tag_timeattack: '計時',
             tag_multi: '多人',
 
             'rune-stones_name': '盧恩符石',
@@ -649,6 +643,7 @@
         var name = g.id + '_name';
         var hay = STRINGS.en[name] + ' ' + STRINGS.zh[name] + ' ' + t(g.id + '_tagline') + ' ' + t(g.id + '_body');
         for (var j = 0; j < g.tags.length; j++) hay += ' ' + t('tag_' + g.tags[j]);
+        if (g.theme === 'puzzle') hay += ' ' + t('tag_puzzle');
         return hay.toLowerCase().indexOf(query) !== -1;
     }
 
