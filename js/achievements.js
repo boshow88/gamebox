@@ -145,9 +145,10 @@
         node.append(wall, ...arrows);
         return node;
     }
-    // How to earn it: over a badge while the mouse or the keyboard is on it, on a phone from a tap to the next.
+    // How to earn it: over a badge while the mouse or the keyboard is on it. A click, tap or Enter hands the
+    // badge to `choose`; without one a tap shows the tip, until the next.
     // It hangs on `node`, the box around the wall, as the wall cuts off what sticks out, and stays between its ends.
-    function tips(node, wall, which) {
+    function tips(node, wall, which, choose) {
         const tip = part('span', 'ach-tip');
         let on = null, touch = false;
         tip.hidden = true; tip.setAttribute('aria-hidden', 'true');   // a screen reader has it with the name
@@ -171,11 +172,50 @@
         wall.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') show(at(e)); });
         wall.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') show(null); });
         wall.addEventListener('pointerdown', e => { touch = e.pointerType !== 'mouse'; });
-        wall.addEventListener('click', e => { if (touch) show(at(e) === on ? null : at(e)); });
+        wall.addEventListener('click', e => {
+            if (choose && at(e)) { show(null); choose(at(e)); } else if (touch) show(at(e) === on ? null : at(e));
+        });
         wall.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) show(at(e)); });
         wall.addEventListener('focusout', () => show(null));
         wall.addEventListener('scroll', place, { passive: true });
         node.append(tip);
+    }
+    // A badge up close: it lifts off the wall to the middle of the screen, with its name and how to earn it.
+    // The next click anywhere, or Esc, puts it back where it was.
+    let near = null, putBack = null;
+    function zoom(game, a, li) {
+        if (near && near.isConnected) return;
+        const layer = part('dialog', 'ach-near' + (a.got ? ' got' : '')), shade = part('div', 'ach-near-shade'), art = picture(game, a.id);
+        const words = part('div', 'ach-near-words'), title = part('strong', 'ach-near-name', a.name), how = part('span', 'ach-near-how', a.how), from = li.querySelector('.ach-badge');
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        title.id = 'ach-near-name'; how.id = 'ach-near-how'; art.decoding = 'sync';
+        layer.setAttribute('aria-labelledby', title.id); layer.setAttribute('aria-describedby', how.id);
+        words.append(title, how); layer.append(shade, art, words);
+        // From here to there, wherever the wall's own badge is by then.
+        const home = () => {
+            const r = from.getBoundingClientRect(), x = art.offsetLeft + art.offsetWidth / 2, y = art.offsetTop + art.offsetHeight / 2;
+            return `translate(${r.left + r.width / 2 - x}px, ${r.top + r.height / 2 - y}px) scale(${r.width / art.offsetWidth})`;
+        };
+        const move = (node, frames, duration, easing) => node.animate(frames, { duration: still ? 0 : duration, easing, fill: 'both' });
+        let leaving = false;
+        putBack = () => {
+            if (leaving) return;
+            leaving = true;
+            const now = getComputedStyle(art).transform, faint = [shade, words].map(node => getComputedStyle(node).opacity);
+            [shade, words].forEach((node, i) => move(node, [{ opacity: faint[i] }, { opacity: 0 }], i ? 110 : 240, 'ease-out'));
+            move(art, [{ transform: now }, { transform: home() }], 260, 'cubic-bezier(0.4, 0, 0.2, 1)').onfinish = () => layer.close();
+        };
+        // The second half of a double click is not a wish to close it.
+        layer.addEventListener('click', e => { if (e.detail < 2) putBack(); });
+        layer.addEventListener('cancel', e => { e.preventDefault(); putBack(); });
+        layer.addEventListener('close', () => { near = null; from.style.visibility = ''; layer.remove(); });
+        near = layer;
+        li.closest('.ach-view').append(layer);
+        layer.showModal();
+        from.style.visibility = 'hidden';
+        move(shade, [{ opacity: 0 }, { opacity: 1 }], 240, 'ease-out');
+        move(words, [{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], 380, 'ease-out');
+        move(art, [{ transform: home() }, { transform: 'none' }], 420, 'cubic-bezier(0.2, 1.2, 0.35, 1)');
     }
     function view(game) {
         const node = part('div', 'ach-view'), wall = part('ul', 'ach-wall');
@@ -190,7 +230,8 @@
             wall.append(li);
         });
         const line = row(wall);
-        tips(line, wall, '.ach:not(.soon)');
+        const all = list(game);
+        tips(line, wall, '.ach:not(.soon)', global.HTMLDialogElement && (li => zoom(game, all[[...wall.children].indexOf(li)], li)));   // no <dialog> before Safari 15.4
         node.append(line);
         return node;
     }
@@ -208,10 +249,17 @@
     // A game page's dialog. While it is up the page's own shortcuts sleep: this file loads
     // before the games, so this listener comes before theirs. Esc still closes it.
     let shown = null;
-    window.addEventListener('keydown', e => { if (shown) e.stopImmediatePropagation(); }, true);
+    // The same goes for the homepage's dialog behind a badge up close.
+    window.addEventListener('keydown', e => {
+        const up = near && near.isConnected, press = e.key === 'Enter' || e.key === ' ', li = press && !up && e.target.matches && e.target.matches('.ach-view .ach') && e.target;
+        if (shown || up || li) e.stopImmediatePropagation();
+        if (!(press && up) && !li) return;
+        e.preventDefault();
+        if (!e.repeat) { if (up) putBack(); else li.click(); }
+    }, true);
     function open(game, onClose) {
         const dialog = document.createElement('dialog');
-        if (shown || !dialog.showModal) return;   // no <dialog> before Safari 15.4
+        if (shown || !dialog.showModal) return;
         const card = part('div', 'ach-card'), head = part('div', 'ach-head'), title = part('h2', 'ach-title', word('title')), close = part('button', 'ach-close');
         title.id = 'ach-title';
         close.type = 'button'; close.setAttribute('aria-label', word('close')); close.append(icon('x'));

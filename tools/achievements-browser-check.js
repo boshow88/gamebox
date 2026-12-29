@@ -80,14 +80,23 @@ const server = http.createServer((request, response) => {
         assert.equal(await page.run(`document.querySelector('.ach-dialog .ach-count').textContent`), '1 / 2');
         assert(await page.run(`(() => { const r = document.querySelector('.ach-card').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; })()`), 'The list fits the phone');
         await shot('sleigh-list');
-        // How to earn one shows on asking: a tap brings it, the next takes it away.
-        const tip = `(t => t && !t.hidden ? t.textContent : '')(document.querySelector('[data-game="sleigh"] .ach-tip'))`, badgeAt = n => ({ find: `document.querySelectorAll('.ach-dialog .ach')[${n}]`, name: 'badge ' + n });
+        const tip = `(t => t && !t.hidden ? t.textContent : '')(document.querySelector('[data-game="sleigh"] .ach-tip'))`, badgeAt = (n, where = '.ach-dialog') => ({ find: `document.querySelectorAll('${where} .ach')[${n}]`, name: 'badge ' + n });
         const tipFits = `(t => { const r = t.getBoundingClientRect(), v = t.closest('.ach-view').getBoundingClientRect(); return r.left >= v.left && r.right <= v.right && r.top >= v.top; })(document.querySelector('.ach-tip'))`;
-        assert.equal(await page.run(tip), '');
-        for (const [n, text] of [[0, '擊敗第一夜的王'], [1, '一次飛到天亮'], [1, ''], [0, '擊敗第一夜的王'], [2, '']]) {
-            await page.tap(badgeAt(n)); assert.equal(await page.run(tip), text, 'after a tap on badge ' + n);
-            if (text) assert(await page.run(tipFits), 'and none of it is cut off');
+        // A tap lifts a badge to the middle of the screen, with how to earn it; the next, anywhere, puts it back.
+        const near = `(n => n ? n.querySelector('.ach-near-words').innerText.split('\\n').filter(Boolean).join('|') : '')(document.querySelector('.ach-near[open]'))`;
+        const settled = `document.querySelector('.ach-near').getAnimations({ subtree: true }).every(a => a.playState === 'finished')`;
+        const large = `(r => { const w = document.querySelector('.ach-near-words').getBoundingClientRect(); return r.width > 2 * document.querySelector('.ach-view .ach .ach-badge').offsetWidth && Math.abs(r.left + r.width / 2 - document.documentElement.clientWidth / 2) < 2 && r.top >= 0 && w.top >= r.bottom && w.bottom <= innerHeight && w.left >= 0 && w.right <= innerWidth; })(document.querySelector('.ach-near .ach-badge').getBoundingClientRect())`;
+        const away = where => `[...document.querySelectorAll('${where} .ach .ach-badge')].filter(b => getComputedStyle(b).visibility === 'hidden').length`;
+        const corner = () => page.run(`document.elementFromPoint(4, 4).click()`);
+        for (const [n, words] of [[0, WALL[0][0] + '|擊敗第一夜的王'], [1, WALL[1][0] + '|一次飛到天亮']]) {
+            await page.tap(badgeAt(n)); await page.until(`${near} === '${words}' && ${settled}`, 'a tap brings badge ' + n + ' up close');
+            assert(await page.run(large), 'It is large, in the middle, with its words under it');
+            assert.equal(await page.run(away('.ach-dialog')), 1, 'and its place on the wall is empty meanwhile');
+            if (n === 0) await shot('sleigh-badge-near');
+            await corner(); await page.until(`${near} === '' && ${away('.ach-dialog')} === 0`, 'a tap elsewhere puts it back');
+            assert(await page.run(open), 'and the list stays open');
         }
+        await page.tap(badgeAt(2)); assert.equal(await page.run(near), '', 'One not open yet does not come closer');
         assert(await inOneRow('.ach-dialog'), 'One row on a phone too');
         assert.equal(await page.run(inView(7)), false, 'which does not hold them all');
         assert.equal(await page.run(`document.querySelector('.ach-arrow.back').hidden`), true, 'nothing to go back to yet');
@@ -117,6 +126,10 @@ const server = http.createServer((request, response) => {
         await shot('sleigh-list-wide');
         await pointAt('.ach-title'); await page.until(`${tip} === ''`, 'and it goes with the mouse');
         await key('Tab'); await key('Tab'); await page.until(`${tip} === '一次飛到天亮'`, 'the Tab key reaches it too');
+        await key('Enter'); await page.until(`${near} !== '' && ${settled}`, 'Enter brings that badge up close');
+        assert(await page.run(large), 'It is large on a computer too');
+        await key('Escape'); await page.until(`${near} === ''`, 'Esc puts it back');
+        assert(await page.run(open), 'and only the badge, not the list');
         await wholeBadges([1920, 1060, 1024, 900, 768, 700, 430, 390, 360, 320]);
         await size(1280, 800, false);
         await key('Escape'); await page.until(closed, 'Esc closes the list');
@@ -209,6 +222,10 @@ const server = http.createServer((request, response) => {
         await wholeBadges([1920, 1060, 900, 768, 430, 360]);
         await size(390, 844, true);
         await shot('home-achievements');
+        await page.tap(badgeAt(0, '.modal-card')); await page.until(`${near} !== '' && ${settled}`, 'a badge comes up close on the homepage');
+        await shot('home-badge-near');
+        await key('Escape'); await page.until(`${near} === '' && ${away('.modal-card')} === 0`, 'Esc puts it back');
+        assert(await page.run(`!!document.querySelector('.modal-card .ach-view')`), 'and leaves the dialog open');
         await page.run(`localStorage.setItem('arcadeGames:scores:colour-ladder', '{"best":{"easy":5},"recent":[]}')`);
         await home();
         assert.equal(await tab(), '紀錄');
