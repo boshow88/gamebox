@@ -120,8 +120,19 @@ create these **collection-scope** composite indexes on collection `feedback` in
 - `uid` Ascending, `at` Descending (account history).
 - `uid` Ascending, `unread` Ascending (notification query).
 
-Wait until the indexes are enabled before the two-account acceptance check in
-[DEBUG.md](../DEBUG.md#feedback-checks). The standard Firebase client API key is not
+Wait until the indexes are enabled before [trying it by hand](#by-hand-after-changing-the-rules). The standard Firebase client API key is not
 a secret or an admin credential. These controls isolate access; they do not add
 server-side spam throttling or prevent a legitimate account from creating many
 submissions. That pre-existing abuse/billing concern would need a separate policy.
+
+## By hand, after changing the rules
+
+With account A, account B and an administrator in separate browsers:
+
+- A sends a note. The administrator's inbox and menu dots light; only text on screen for half a
+  second counts as seen, and one administrator's view clears it for all. The handled box stays as it
+  was.
+- The administrator replies. A gets a dot, and only expanding the reply clears it. A changed reply
+  notifies again.
+- B never sees any of it, and signing out removes A's private views at once.
+- A guest can still send a note.

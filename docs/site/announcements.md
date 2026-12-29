@@ -67,4 +67,10 @@ existing feedback indexes. The CLI command in
 [feedback deployment](feedback.md#publish-feedback-rules-and-indexes) publishes both sets.
 There is no data migration or RTDB change. The admin UI creates documents when
 used; implementation does not seed or publish real announcements automatically.
-Checks and the two-role acceptance flow are in [DEBUG.md](../DEBUG.md#announcement-checks).
+
+## By hand, after changing the rules
+
+Save a draft: visitors must not see it. Publish it: the menu and Announcements dots light for a
+reader, opening the board alone does not clear them, expanding the post does. Edit it: readers are
+told again. Withdraw it: it disappears. A visitor's read mark survives a reload, a signed-in one a
+sign-out and sign-in.

@@ -141,9 +141,9 @@ No production analytics test write is part of these room smoke tests.
 For Firestore analytics Rules/export tests use the **demo loopback emulator**
 commands in [ANALYTICS.md](ANALYTICS.md#tests-and-deployment). Existing
 `tools/impressions/rtdb-rules-check.mjs` tests the separate RTDB policy; its emulator
-setup follows the shared [room checks](../DEBUG.md#room-checks).
+setup is in [DEBUG.md](../DEBUG.md#firebase-rules-on-this-computer).
 
 Report fixtures, emulator, real Firebase, deployed website and physical-device
 checks separately. Do not redeploy unchanged Rules. Analytics production Rules
 or test writes require explicit approval; see the shared
-[deployment policy](../ROOMS.md#development-stage-deployment-policy).
+[deployment policy](../ROOMS.md#deployment).

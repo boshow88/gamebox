@@ -17,7 +17,7 @@ within the shared repository.
 index.html            Unified launcher (tag-driven game picker)
 favicon.svg           GameBox mark
 firestore.rules       Firestore security rules (profiles, records, admin and feedback)
-database.rules.json   RTDB room rules (setup: docs/ROOMS.md#deployment-and-firebase-configuration)
+database.rules.json   RTDB room rules (setup: docs/ROOMS.md#deployment)
 css/
   common.css          Shared base + BOTH themes, scoped under [data-theme="…"]
   launcher.css        Launcher-only hub theme
@@ -51,8 +51,8 @@ docs/
   CONVENTION.md       Organization, module boundaries & refactoring method
   DEV.md              What the games share: engines, conventions, adding a game
   CI.md               Automatic checks: running, writing and trusting them
-  DEBUG.md            Checks, fixtures & debugging procedures of the shared parts
-  ROOMS.md            Shared online rooms, policies & Firebase deployment
+  DEBUG.md            Tool pages & Firebase emulators
+  ROOMS.md            Shared online rooms & publishing their rules
   announcement-style.md  How announcements to players are written
   site/               The website's own features: homepage, accounts, feedback, recap
   analytics/          Admin panel, site statistics & popularity counts
@@ -63,7 +63,7 @@ docs/
 
 Start with [CONVENTION.md](docs/CONVENTION.md) for organization and refactoring,
 [DEV.md](docs/DEV.md) for shared engine/UI conventions,
-[DEBUG.md](docs/DEBUG.md) for shared checks, or [rules.md](docs/rules.md) for game rules.
+[CI.md](docs/CI.md) for checks, or [rules.md](docs/rules.md) for game rules.
 The [room reference](docs/ROOMS.md) owns online-room APIs and Firebase setup;
 a larger game has its own folder ([list](docs/DEV.md#games)). Feature changes update
 these references rather than creating a document per feature.
@@ -133,7 +133,7 @@ The announcement board, account feedback inbox and admin replies use Firestore. 
 feature, publish `firestore.rules` and create the indexes in `firestore.indexes.json`;
 a Pages deployment does not publish either. See
 [feedback deployment](docs/site/feedback.md#publish-feedback-rules-and-indexes) and
-[checks](docs/DEBUG.md#feedback-checks), plus the
+[rules checks](docs/DEBUG.md#firebase-rules-on-this-computer), plus the
 [announcement reference](docs/site/announcements.md). Players read only their own submissions;
 admins reply or mark handled while original submission text remains unchanged.
 

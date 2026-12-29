@@ -139,10 +139,7 @@ membership, seats, readiness, starts and room subscriptions. `rooms.lobby()` ren
 their common lobby layout using game-supplied text, badges and actions.
 Both use guest readiness, host-controlled starts and same-room rematches; their
 different departure policies live in each game's configuration. See
-[`ROOMS.md`](ROOMS.md) for the API, policy comparison, RTDB deployment and
-Firestore room retirement. Test commands live in [DEBUG.md](DEBUG.md#room-checks).
-Rooms use RTDB exclusively.
-Authentication, account records, admin settings and feedback remain unchanged.
+[ROOMS.md](ROOMS.md) for the API, trust limits and publishing the rules.
 
 ### i18n conventions
 
@@ -457,8 +454,8 @@ and statistics entries (step 8 of [Adding a new game](#adding-a-new-game)); CI c
 
 No debug URL flags or cheat console remain. The only arcade logging left is
 defensive `console.warn` in `js/shell-core.js` (storage read/write + i18n
-subscriber failures) plus `[duel]` / `[lobby]` network warnings in the online games. The full
-inventory (both engines + dev tools) lives in [`DEBUG.md`](DEBUG.md).
+subscriber failures) plus `[duel]` / `[lobby]` network warnings in the online games.
+Tool pages for the puzzle generators are in [DEBUG.md](DEBUG.md).
 
 ## Run locally & deploy
 
@@ -466,5 +463,5 @@ inventory (both engines + dev tools) lives in [`DEBUG.md`](DEBUG.md).
 python -m http.server 8000   # then open http://localhost:8000
 ```
 
-GitHub Pages: Settings → Pages → Source `main` / root. All paths are
-relative, so pushes to `main` redeploy automatically. No build step.
+A push to `main` deploys both sites by itself ([README](../README.md#deploy)). No build step;
+all paths are relative.

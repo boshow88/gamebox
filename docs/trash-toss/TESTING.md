@@ -125,7 +125,7 @@ same-code post-match map selection, scene and score synchronization, active-seat
 charged release with 200 ms delayed snapshot delivery, first visible opponent
 flight age, dominant Ready/Start versus Leave geometry, forfeit results and return to lobby. It never signs into or
 writes to production Firebase. For a live two-device check, first publish
-`database.rules.json` as documented in [ROOMS.md](../ROOMS.md#deployment-and-firebase-configuration).
+`database.rules.json` as documented in [ROOMS.md](../ROOMS.md#deployment).
 
 ## By hand
 

@@ -138,3 +138,9 @@ everything; it loads on the launcher and every arcade game (right after `net/net
   Firebase's *Authorized domains* over https — i.e. `localhost` or the deployed site.
   A phone hitting a LAN-IP `http` dev server **can't** sign in (the popup flashes and
   vanishes); test sign-in on the deployed site or an https tunnel.
+
+## By hand, after changing sign-in
+
+Chrome with a fake SDK cannot prove this. On a real iPhone, both in Safari and as a Home Screen app:
+sign out and in, cancel the Google window, come back from it, then close the app fully and open it
+again.

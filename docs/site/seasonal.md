@@ -47,4 +47,4 @@ To add a holiday:
 4. Add its boundaries (just before and at `from` and `to`) to `tools/season-check.js`.
 
 Setting localStorage `gamebox:season-preview` to a season id shows it at any time,
-for testing only (see [DEBUG.md](../DEBUG.md#seasonal-checks)).
+for testing only.

@@ -260,5 +260,5 @@ and blur do, with a message.
 
 **Deployment:** `trash_toss_rooms` is in the collection allowlist of `database.rules.json`,
 which has to be published in the Firebase Console (see
-[ROOMS.md](../ROOMS.md#deployment-and-firebase-configuration)). The UI reports a permission
+[ROOMS.md](../ROOMS.md#deployment)). The UI reports a permission
 denial. Local fixtures do not prove deployed authorization.

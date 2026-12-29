@@ -56,7 +56,8 @@ Daily markers are local to the browser origin, account and local calendar date:
 Both markers are written to localStorage and sessionStorage, and either copy
 counts. Changing the birthday does not clear them; a new local day uses new keys.
 Old keys are currently retained but ignored. These flags never write to Firebase.
-For manual verification and first-entry resets, see [DEBUG.md](../DEBUG.md#birthday-checks).
+To see the first entry again on the same day, remove that day's `entered` and `completed` keys
+from both storages and reload.
 The ceremony keeps its bilingual formal register, pointer/keyboard controls,
 mobile scroll cue and brief finished-cake pause; detailed mechanics live in
 `js/birthday-cake.js` and its checks rather than a duplicate feature manual.

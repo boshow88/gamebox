@@ -27,7 +27,7 @@ Rules deployment is required for the rename.
 
 The launcher entry is currently marked WIP while presentation is reviewed. It
 retains the existing RTDB honor-system permissions and their accepted known
-limitations; see the [shared security boundary](../ROOMS.md#rtdb-security-boundary).
+limitations; see the [shared security boundary](../ROOMS.md#security-boundary).
 
 New online matches use protocol **v14** and CPU model **v1**. Local practice and
 new matches share Color scoring **V4**, seeded challenge policy **v1** and
@@ -148,7 +148,7 @@ checks. UI hiding is not anti-cheat protection.
 room transactions. Its Firestore create-only Rules/indexes are a separate
 deployment, require explicit approval and do not make room data trusted.
 See [tests](TESTING.md#real-firebase-and-rules) and the
-[shared deployment policy](../ROOMS.md#development-stage-deployment-policy).
+[shared deployment policy](../ROOMS.md#deployment).
 
 ## Same-tab recovery
 
@@ -268,7 +268,7 @@ the room. Do not join a new question with an old `lastResult`. Browser review is
 bounded; only [analytics](ANALYTICS.md) attempts persistent full-match capture.
 The RTDB browser trust model and deployment policy live in [ROOMS.md](../ROOMS.md).
 
-For publication, use the [shared release gates](../ROOMS.md#release-gates), the
+For publication, use the [shared deployment steps](../ROOMS.md#deployment), the
 regression commands in [TESTING.md](TESTING.md), and the separate
 [analytics upload/export verification](ANALYTICS.md#tests-and-deployment).
 Confirm the integrated release branch and published Firebase configuration before
