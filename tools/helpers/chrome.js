@@ -53,10 +53,12 @@ function launch({ bin, flags = [], url = 'about:blank', graphics = 'basic', debu
     for (const pipe of [child.stdio[3], child.stdio[4]]) { pipe.on('error', () => {}); pipe.unref?.(); }
     child.stdio[4].resume();
     const clean = () => { try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* Windows: Chrome may still hold a file */ } };
-    const stop = () => { child.kill('SIGKILL'); clean(); process.exit(130); };
-    process.once('SIGINT', stop); process.once('SIGTERM', stop);
+    const stop = () => process.exit(130);   // cleans up in leave()
+    // A check that ends without close(). Chrome's helpers write for a moment after the kill.
+    const leave = () => { child.kill('SIGKILL'); Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200); clean(); };
+    process.once('SIGINT', stop); process.once('SIGTERM', stop); process.once('exit', leave);
     const close = async () => {
-        process.off('SIGINT', stop); process.off('SIGTERM', stop);
+        process.off('SIGINT', stop); process.off('SIGTERM', stop); process.off('exit', leave);
         child.kill();
         const hard = setTimeout(() => child.kill('SIGKILL'), 5000);
         await exited; clearTimeout(hard); clean();
