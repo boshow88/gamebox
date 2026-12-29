@@ -21,7 +21,7 @@ function gameClient(game, backend, modules, uid = 'account', now = Date.now) {
         'buildLobby = function () { lobbyEl = { hidden: true }; };',
         'renderLobby = renderPlayersBar = setControlsForMatch = applyHudMode = syncHud = function () {};',
         'startLocalRound = function (round, data) { om.round = round; om.localStart = performance.now(); om.memo = 3; om.answerSec = 6; om.replay = 1; om.puzzle = { exit: { r: 0, c: 0, side: 0 } }; };',
-        'shell = { isPlaying: function () { return false; }, start: function () {}, goIdle: function () { toReady(); }, refreshOverlay: function () {} };',
+        'shell = window.shellStub({ isPlaying: function () { return false; }, goIdle: function () { toReady(); } });',
         'setupOnline();',
         'window.roomTest = { create: doCreate, join: doJoin, attach: attachRoom, ready: doReady, start: hostStart, answer: submitAnswer, tick: watchdog, leave: doLeave, rematch: doRematch, tally: hostTally, advance: hostNextRound, finish: hostCommitOver,',
         'snapshot: function () { return { room: room, om: om, uid: netUser.uid }; } };',
@@ -30,8 +30,7 @@ function gameClient(game, backend, modules, uid = 'account', now = Date.now) {
         'buildLobby = function () { lobbyEl = { hidden: true }; };',
         'renderLobby = markDirty = updateHud = setOnlineBtnEnabled = function () {};',
         "resetRun = function () { G.phase = 'defense'; G.round = 1; };",
-        "shell = { isPlaying: function () { return true; }, syncButtons: function () {}, goIdle: function () { G.phase = 'idle'; },",
-        "    startAnalytics: function () {}, finishAnalytics: function () {} };",
+        "shell = window.shellStub({ isPlaying: function () { return true; }, goIdle: function () { G.phase = 'idle'; } });",
         'setupOnline();',
         'window.roomTest = { create: doCreate, join: doJoin, attach: attachRoom, ready: doReady, start: hostStart, rematch: doRematch, close: closeLobby, leave: doLeave, gameUpdate: onRoomGame, tick: heartbeatAndGc, resolve: hostResolve,',
         'snapshot: function () { return { room: room, om: G.online, phase: G.phase, uid: netUser.uid, result: lobbyResult, reason: lobbyReason }; } };',
@@ -39,6 +38,7 @@ function gameClient(game, backend, modules, uid = 'account', now = Date.now) {
     ];
     const sandbox = {
         window: {
+            shellStub: require('./shell-stub.js'),
             ArcadeCommon: { i18n: { STRINGS: { en: {}, zh: {} }, t: key => key }, whenParsed() { /* page never finishes parsing here: boot stays off, as before */ }, audio: { tone() {}, noise() {} }, math: { clamp: (v, lo, hi) => Math.max(lo, Math.min(hi, v)) } },
             ArcadeNet: net, addEventListener: (name, fn) => { events[name] = fn; },
         },

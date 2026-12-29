@@ -52,13 +52,12 @@ function fixture(mobile = false, savedPrefs = { mode: 'local', scene: 'park', it
             shell: { create(opts) {
                 options = opts;
                 assert.match(opts.mode(), /^(practice|cpu|local|online|qa)-(office|living|park|arena|construction|truck)-(standard|easy|normal|hard)$/, 'Record modes use stable scene/difficulty keys without rule-version suffixes');
-                shell = { state: 'idle', keyboard: { isDown: (...keys) => keys.some(key => heldKeys.has(key)) }, isPlaying: () => shell.state === 'playing', refreshBest() {}, refreshOverlay() {},
+                shell = require('../helpers/shell-stub.js')({ keyboard: { isDown: (...keys) => keys.some(key => heldKeys.has(key)) },
                     start() { shell.state = 'playing'; opts.onStart(); opts.render(); },
                     pause() { shell.state = 'paused'; opts.onPause(); opts.render(); },
                     resume() { shell.state = 'playing'; opts.onResume(); opts.render(); },
                     goIdle() { opts.reset(); shell.state = 'idle'; opts.render(); },
-                    requestRestart(action) { action(); },   // the question itself: tools/restart-browser-check.js
-                    gameOver(value) { result = value; shell.state = 'over'; opts.render(); }, syncButtons() {} };
+                    gameOver(value) { result = value; shell.state = 'over'; opts.render(); } });
                 return shell;
             } },
         } };
