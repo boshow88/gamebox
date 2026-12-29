@@ -121,14 +121,14 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             plane: upload(M.plane()), jet: upload(M.jet()), blimp: upload(M.blimp()), balloons: [0, 1, 2].map(i => upload(M.balloon(i))),
             snowball: upload(M.snowball()), coal: upload(M.coal()), icicle: upload(M.icicle()), soldier: upload(M.soldier()), heart: upload(M.heart()),
             wing: upload(M.dragonWing()), birdWing: upload(M.birdWing()), birdWingFlare: upload(M.birdWingFlare()), feather: upload(M.iceFeather()), crystal: upload(M.iceCrystal()), shard: upload(M.phoenixShard()), curtainSheet: upload(M.sheet('#bff6ff')), curtainEdge: upload(M.sheet('#ffffff')),
-            cuteWing: upload(M.cuteWing()), gingerling: upload(M.gingerling()), cane: upload(M.candyCane(B.constants.CANE_W / B.constants.CANE_LEN, B.constants.CANE_HOOK / B.constants.CANE_LEN)), syrupDrop: upload(M.syrupDrop()), syrupBottle: upload(M.syrupBottle()), weakOn: upload(M.weakPoint('#ffd54a', 1)), weakOff: upload(M.weakPoint('#3a3f55', 0.2)),
+            cuteWing: upload(M.cuteWing()), gingerling: upload(M.gingerling()), cane: upload(M.candyCane(B.constants.CANE_W / B.constants.CANE_LEN, B.constants.CANE_HOOK / B.constants.CANE_LEN)), ribbons: Object.fromEntries(Object.entries(M.ribbons()).map(([k, r]) => [k, { drop: upload(r.drop), tube: upload(r.tube) }])), syrupBottle: upload(M.syrupBottle()), creamBag: upload(M.creamBag()), weakOn: upload(M.weakPoint('#ffd54a', 1)), weakOff: upload(M.weakPoint('#3a3f55', 0.2)),
             eye: upload(M.weakPoint('#ff2a2a', 1)), blocks: M.blocks().map(upload), aimedBlock: upload(M.aimedBlock()), ironball: upload(M.ironball()),
             catTail: upload(M.yuleCatTail()), catPaw: upload(M.catPaw()), catLeg: upload(M.catLeg()),
             yarns: M.yarnBalls().map(upload), yarnDots: M.yarnDots().map(upload), spireBlocks: M.spireBlocks().map(upload), claw: upload(M.slash('#fff4f8')), clawGlow: upload(M.slash('#ff8fbf')), spoke: upload(new Mesh().box(-1, -1, -0.04, 1, 1, 0.04, '#7fe6ff', 1)), spokeCore: upload(new Mesh().box(-1, -1, -0.05, 1, 1, 0.05, '#f4fdff', 1)),
             spokeHaze: upload(new Mesh().box(-1, -1, -0.02, 1, 1, 0.02, '#a98bff', 1)), streak: upload(M.streak()), frostStreak: upload(M.streak('#b98bff', '#f0e6ff')),
             frostGlow: upload(new Mesh().sphere(0, 0, 0, 1, '#b9a3ff', 1, null, null, 10, 7)), redEye: upload(new Mesh().sphere(0, 0, 0, 1, '#ff3030', 1, [0.9, 0.7, 1.3], null, 8, 6)),
             drums: ['#d83a3a', '#2f62c8', '#f2c14e'].map(c => upload(M.toyDrum(c))), towerMen: { gunner: upload(M.soldierGunner()), musician: upload(M.soldierMusician()), charger: upload(M.soldierCharger()) },
-            soldierJaw: upload(M.soldierJaw()), soldierBarrel: upload(M.soldierBarrel()), soldierHorn: upload(M.soldierHorn()), walnut: upload(M.walnut()), goldnut: upload(M.walnut(true)),
+            hatchDoor: upload(M.hatchDoor()), soldierBarrel: upload(M.soldierBarrel()), soldierHorn: upload(M.soldierHorn()), walnut: upload(M.walnut()), goldnut: upload(M.walnut(true)),
             waveBit: upload(new Mesh().box(-0.5, -0.5, -0.12, 0.5, 0.5, 0.12, '#ffe9a8', 1)), popgun: upload(M.popgun()), muzzle: upload(M.muzzleFlash()),
             planeRed: upload(M.toyPlane('#d83a3a')), planeBlue: upload(M.toyPlane('#3f6fd8')), propeller: upload(M.propeller()),
             rocketPack: upload(M.rocketPack()), rocket: upload(M.birdRocket()), cowbell: upload(M.cowbell()), birch: upload(M.birchRod(B.constants.ROD_LEN, B.constants.ROD_W)),
@@ -141,7 +141,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
         Object.keys(bosses).forEach(k => { bosses[k] = upload(bosses[k]); });
         const chips = {};
         Object.keys(M.debris).forEach(k => { chips[k] = M.debris[k].map(c => upload(new Mesh().box(-0.5, -0.5, -0.5, 0.5, 0.5, 0.5, c, 0.2))); });
-        const buildings = new Map(), pillars = new Map(), stacks = new Map(), curtains = new Map(), flocks = new Map(), fallen = new Map();
+        const buildings = new Map(), pillars = new Map(), stacks = new Map(), curtains = new Map(), flocks = new Map(), fallen = new Map(), links = new Map();
         let bound = null, debris = [], lastTime = 0;
 
         function draw(m, matrix, lit) {
@@ -234,39 +234,46 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             else if (h.kind === 'bell') draw(up.cowbell, model([h.x, h.y, h.z], h.spin + time * 4, 0, Math.sin(time * 12 + h.spin) * 0.5, h.r));
             else if (h.kind === 'birch') draw(up.birch, model([h.x, h.y, h.z], 0, 0, Math.atan2(h.ay, h.ax), 1));
             else if (h.kind === 'comet') draw(up.crystal, model([h.x, h.y, h.z], h.spin + time * 2, time * 1.5, 0, h.r * 2));
-            else if (h.kind === 'syrup') draw(up.syrupDrop, model([h.x, h.y, h.z], 0, 0, h.turn, [h.r * 1.45, h.r * (0.9 + 0.08 * Math.sin(time * 9 + h.rank)), h.r]));
+            // A drop of syrup or cream, and the length of its ribbon on to the next one let go;
+            // none of it right by the eye, where it would fill the view.
+            else if (h.kind === 'syrup' || h.kind === 'cream') {
+                const rb = up.ribbons[h.kind], next = links.get(h.ribbon + ':' + (h.rank + 1));
+                if (h.z < eye[2] + 1.5) return;
+                draw(rb.drop, model([h.x, h.y, h.z], 0, 0, 0, h.r));
+                if (next && next.z >= eye[2] + 1.5) {
+                    const d = [next.x - h.x, next.y - h.y, next.z - h.z], len = Math.hypot(d[0], d[1], d[2]);
+                    if (len > 0.01 && len < 6) draw(rb.tube, model([h.x, h.y, h.z], Math.atan2(d[0], d[2]), Math.asin(-d[1] / len), 0, [h.r, h.r, len]));
+                }
+            }
             else if (h.kind === 'cane') draw(up.cane, model([h.x, h.y, h.z], 0, 0, h.turn, h.len));
             // The phoenix's icicle, a frost-fire shard pointing the way it drifts.
             else if (h.kind === 'crystal') draw(up.shard, model([h.x, h.y, h.z], 0, Math.sin(time * 3 + h.spin) * 0.25, Math.atan2(h.vy, h.vx), h.r * 1.2));
             else if (h.kind === 'ironball') draw(up.ironball, model([h.x, h.y, h.z], h.spin + time * 2.2, 0, 0, h.r));
             else if (h.kind === 'coal') draw(up.coal, model([h.x, h.y, h.z], h.spin + time * 4, time * 3, 0, h.r));
             else if (h.kind === 'icicle') draw(up.icicle, model([h.x, h.y, h.z], 0, 0, time * 2, [h.hx / 0.5, h.hy / 0.5, 1]));
-            // A tower of toy drums and the soldier on it: a gunner dropping its jaw, its
-            // barrel run out, before it fires; a musician lifting its horn as it blows; a
-            // charger crouching, until it leaps and leaves the tower bare.
+            // A soldier of the mech squad, 20 tall on a pedestal of toy drums: a gunner whose
+            // chest hatch swings open on a barrel run out before it fires; a musician lifting
+            // its horn as it blows. A charger is a giant standing on the ground.
             else if (h.kind === 'soldiertower') {
-                const C = B.constants, n = Math.max(1, Math.round(h.top / 2.6)), each = h.top / n, k = C.SOLDIER_H / 20, wide = [0.6, k, 0.6];
-                for (let i = 0; i < n; i++) draw(up.drums[(i + h.seed) % 3], model([h.x, i * each, h.z], h.seed, 0, 0, [1, each, 1]));
-                if (h.soldier === 'charger' && h.left) return;
-                const at = (px, py, pz) => [h.x + px * wide[0], h.top + py * k, h.z + pz * wide[2]];
+                const C = B.constants;
+                if (h.soldier === 'charger') { draw(up.towerMen.charger, model([h.x, 0, h.z], 0, 0, 0, [C.CHARGER_HALF / 1.3, h.top / 20, C.CHARGER_HALF / 1.3])); return; }
+                const base = h.top - 20, wide = C.SOLDIER_HALF / 1.3, n = Math.max(1, Math.round(base / 2.6)), each = base / n, at = (px, py, pz) => [h.x + px * wide, base + py, h.z + pz * wide];
+                for (let i = 0; i < n; i++) draw(up.drums[(i + h.seed) % 3], model([h.x, i * each, h.z], h.seed, 0, 0, [wide, each, wide]));
                 if (h.soldier === 'gunner') {
-                    const open = h.openAt ? Math.min(1, (run.time - h.openAt) / 0.2) : 0;
-                    draw(up.towerMen.gunner, model([h.x, h.top, h.z], 0, 0, 0, wide));
-                    draw(up.soldierJaw, model(at(0, 14.9, 0), 0, -0.85 * open, 0, wide));
-                    if (open) draw(up.soldierBarrel, model(at(0, 14.2, -0.4), 0, -Math.PI / 2, 0, [wide[0], (0.4 + 1.2 * open) * wide[2] * 1.6, wide[0]]));
-                } else if (h.soldier === 'musician') {
-                    const blow = h.playAt ? Math.min(1, (run.time - h.playAt) / 0.25) : 0, puff = h.playAt ? 1 + 0.12 * Math.max(0, Math.sin((run.time - h.playAt) / C.WAVE_EVERY * Math.PI * 2)) : 1;
-                    draw(up.towerMen.musician, model([h.x, h.top, h.z], 0, 0, 0, wide));
-                    draw(up.soldierHorn, model(at(0.2, 15.1 - 1.5 * (1 - blow), -0.9), 0, -Math.PI / 2 + 0.5 * (1 - blow), 0, [wide[0] * puff, k * 1.4, wide[0] * puff]));
+                    const open = h.openAt ? Math.min(1, (run.time - h.openAt) / 0.25) : 0;
+                    draw(up.towerMen.gunner, model([h.x, base, h.z], 0, 0, 0, [wide, 1, wide]));
+                    [-1, 1].forEach(s => draw(up.hatchDoor, model(at(s * 0.75, 11, -0.97), s * 1.9 * open, 0, 0, [s * wide, 1, wide])));
+                    if (open) draw(up.soldierBarrel, model(at(0, 11, -0.9), 0, -Math.PI / 2, 0, [wide * 1.4, (0.3 + 2) * open * wide, wide * 1.4]));
                 } else {
-                    const crouch = Math.max(0, Math.min(1, (h.at + 12 - (h.z - run.z)) / 12));
-                    draw(up.towerMen.charger, model([h.x, h.top, h.z], 0, 0.25 * crouch, Math.sin(time * 30) * 0.05 * crouch, [wide[0], k * (1 - 0.15 * crouch), wide[2]]));
+                    const blow = h.playAt ? Math.min(1, (run.time - h.playAt) / 0.25) : 0, puff = h.playAt && run.time - h.playAt < 1 ? 1 + 0.15 * Math.abs(Math.sin((run.time - h.playAt) * 12)) : 1;
+                    draw(up.towerMen.musician, model([h.x, base, h.z], 0, 0, 0, [wide, 1, wide]));
+                    draw(up.soldierHorn, model(at(0.25, 15.1 - 1.5 * (1 - blow), -0.9), 0, -Math.PI / 2 + 0.5 * (1 - blow), 0, [wide * puff, 1.2, wide * puff]));
                 }
             }
-            // A charging soldier, leaning into its run, bobbing and rocking with each stride.
+            // A charging giant, leaning into its run, bobbing and rocking with each stride.
             else if (h.kind === 'charger') {
-                const k = B.constants.SOLDIER_H / 20, stride = time * 14 + h.ph;
-                draw(up.towerMen.charger, model([h.x, h.y - B.constants.SOLDIER_H / 2 + Math.abs(Math.sin(stride)) * 0.5, h.z], Math.atan2(h.vx, 6) * 0.5, -0.35, Math.sin(stride) * 0.12, [0.6, k, 0.6]));
+                const C = B.constants, stride = time * 9 + h.ph;
+                draw(up.towerMen.charger, model([h.x, Math.abs(Math.sin(stride)) * 0.8, h.z], Math.atan2(h.vx, 8) * 0.6, -0.18, Math.sin(stride) * 0.06, [C.CHARGER_HALF / 1.3, h.top / 20, C.CHARGER_HALF / 1.3]));
             }
             else if (h.kind === 'goldnut') draw(up.goldnut, model([h.x, h.y, h.z], h.spin + time * 3, 0, h.spin + time * 5, h.r));
             // A mech goose's bird-rocket, spinning, turned a little the way it steers.
@@ -395,13 +402,16 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                 });
             }
             if (b.kind === 'gingerbread') {
-                // Little wings, fluttering fast; his bottle of syrup in his right hand, aimed
-                // at the sleigh and squeezed in pulses while he pours.
+                // Little wings, fluttering fast; his bottle of syrup in his right hand and his
+                // piping bag of cream in his left, each aimed at the sleigh and squeezed in pulses
+                // while it pours.
                 const flap = Math.sin(time * 16) * 0.35;
                 const k = b.scale || 1;
                 [1, -1].forEach(s => draw(up.cuteWing, model([x + s * 1.3 * k, y + 0.2 * k, z + 0.9 * k], 0, 0, s * (0.45 + flap), s > 0 ? 1.3 * k : [-1.3 * k, 1.3 * k, 1.3 * k])));
-                const pouring = b.squeeze && b.time < b.squeeze.end, squash = pouring ? 1 - 0.22 * Math.abs(Math.sin((b.time - b.squeeze.start) * 14)) : 1;
-                draw(up.syrupBottle, model([x + 3.1 * k, y - 0.4 * k, z - 1.2 * k], 0, pouring ? -1.35 : -0.4, pouring ? 0 : -0.35, [0.9 * k * squash, 0.9 * k, 0.9 * k * squash]));
+                [['syrup', 1, up.syrupBottle], ['cream', -1, up.creamBag]].forEach(([kind, s, mesh]) => {
+                    const p = b.squeeze && b.squeeze[kind] && b.time < b.squeeze[kind].end ? b.squeeze[kind] : null, squash = p ? 1 - 0.22 * Math.abs(Math.sin((b.time - p.start) * 14)) : 1;
+                    draw(mesh, model([x + s * 3.1 * k, y - 0.4 * k, z - 1.2 * k], 0, p ? -1.35 : -0.4, p ? 0 : -s * 0.35, [0.9 * k * squash, 0.9 * k, 0.9 * k * squash]));
+                });
             }
             if (b.kind === 'icebird') {
                 // Spread wide and beating slowly and strongly, quicker once reborn, when it
@@ -494,6 +504,8 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             flockOf = cached(flocks, run.hazards.filter(h => h.kind === 'flock'), h => M.flock(h.hx, h.hy, h.hz, h.seed, h.tin));
             // While the camera shows Santa, whatever sits right on the sleigh (what hit it)
             // is left out so it does not hide him.
+            links.clear();
+            run.hazards.forEach(h => { if (h.ribbon) links.set(h.ribbon + ':' + h.rank, h); });
             run.hazards.forEach(h => { if (!(scene.spotlight && Math.hypot(h.x - run.x, h.y - run.y, h.z - run.z) < 4.5)) drawHazard(h, time, run); });
             // A yarn ball's strand, dotted back along where it has been.
             run.hazards.forEach(h => { if (h.path) h.path.forEach(p => draw(up.yarnDots[h.tint || 0], model([p[0], p[1], run.z + p[2]]))); });

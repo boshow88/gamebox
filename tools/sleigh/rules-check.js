@@ -1633,53 +1633,62 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
     const vs = [...vees.values()];
     const L = T.V_LOOSE, off = (h, apex) => Math.hypot(h.x - apex.x, h.y - apex.y) - T.V_SPACING * h.rank;
     assert(vs.length >= 6 && vs.every(v => {
-        const apex = v.birds.find(h => h.rank === 0);
-        return v.birds.length === T.V_BIRDS && apex && Math.hypot(apex.x - v.at[0], apex.y - v.at[1]) < 0.01 && v.birds.every(h => {
+        const apex = v.birds.find(h => h.rank === 0), d = Math.hypot(apex.x - v.at[0], apex.y - v.at[1]);
+        return v.birds.length === T.V_BIRDS && apex && (apex.around ? d <= T.V_AROUND[1] + 0.01 : d < 0.01) && v.birds.every(h => {
             if (!h.rank) return true;
             const d = Math.hypot(h.x - apex.x, h.y - apex.y), least = T.V_SPACING * h.rank * (1 - L[1]), slack = Math.atan2(L[0], least);
             return d >= least - 1e-6 && d <= Math.hypot(T.V_SPACING * h.rank * (1 + L[1]), L[0]) + 1e-6 && h.z > apex.z
                 && Math.abs(Math.cos(Math.atan2(h.y - apex.y, h.x - apex.x) - h.way)) > Math.cos(T.V_SPREAD + slack) - 1e-6;
         });
     }) && new Set(vs.map(v => v.birds[0].way.toFixed(2))).size >= 3 && vs.every(v => v.birds.some(h => h.rank && Math.abs(off(h, v.birds.find(o => !o.rank))) > 0.2)),
-    'Its V formations point at where the sleigh was, arms spreading back from it any of the four ways, the point first, each bird keeping its place only loosely');
+    'Its V formations point at where the sleigh was (or, launched with it, at spots around it), arms spreading back any of the four ways, the point first, each bird keeping its place only loosely');
+    const launches = new Map();
+    vs.forEach(v => { const k = v.birds[0].z.toFixed(0) + ':' + v.at.join(); launches.set(k, (launches.get(k) || 0) + 1); });
+    assert([...launches.values()].some(n => n >= 3) && vs.filter(v => !v.birds[0].around).length < vs.length * 0.6, 'Its Vs come several at a time (' + vs.length + ' in ' + launches.size + ' launches)');
     const bot = expert(5);
     stepUntil(run, () => bot(run), () => { run.hp = C.HP; return !run.boss || run.boss.kind !== 'birds'; }, 'the bird squad falling', 150);
 }
 // The mech soldier squad (fourth on the second night, on open ground, flying well up in
-// the band): its drum towers are set down as far off as it is, anywhere across, far
-// thicker than a district's pines, each in the way up to its soldier's head, with a gunner
-// (most), a musician or (fewest) a charger on top; a gunner drops its jaw GUN_WARN before
-// it fires a walnut at a spot near the sleigh (within GUN_SPREAD, often right at it, not
-// always); a musician blows WAVES rings WAVE_EVERY apart, each staying round where its horn
-// is and widening as it comes; a charger leaps off and runs at the sleigh faster than the
-// ground goes by, steering after it, leaving its tower bare; the squad's golden walnuts
-// come BURST at a time in a short row through where the sleigh was, too close to slip
-// between, the three taking turns. An expert beats it.
+// the band): its soldiers come on from TOWER_FAR ahead, anywhere across, thick, filling the
+// band's height (the gunner and the musician on drum pedestals up to SOLDIER_TOP above it,
+// the charger a giant as tall), the gunners far the most, and each acts about as far off as
+// the squad (within ACT_SPREAD), having warned GUN_WARN before: a gunner fires a pair of
+// walnuts GUN_PAIR either side of a spot near the sleigh (within GUN_SPREAD, often right at
+// it, not always), too close to slip between; a musician blows WAVES rings at once, one
+// inside another, round where its horn is, widening together as they come; a charger runs
+// at the sleigh, across only, faster than the ground goes by, steering after it; the
+// squad's golden walnuts come BURST at a time in a short row through where the sleigh was,
+// too close to slip between, the three taking turns. An expert beats it.
 {
     const run = S.create(5, 2);
     S.jumpToFight(run, run.route.findIndex(f => f.name === 'mechSoldiers'));
     run.keepSafe = true;
-    const towers = [], nuts = [], rings = new Map(), chargers = [], bursts = [];
-    let flying = Infinity, steered = false, fixed = true, shooters = [];
+    const towers = [], pairs = new Map(), rings = new Map(), chargers = [], bursts = [], shooters = [];
+    let flying = Infinity, steered = false, fixed = true;
     stepUntil(run, () => ({ aim: { x: Math.sin(run.time * 0.9) * 12, y: S.band(run)[0] + 11 + Math.cos(run.time * 0.7) * 6 } }), () => {
         const b = run.boss;
         if (!b) return false;
-        const hurt = b.hp <= b.max / 2, at = [Math.max(-C.X_MAX, Math.min(C.X_MAX, run.x)), Math.max(S.band(run)[0], Math.min(S.band(run)[1], run.y))];
+        const at = [Math.max(-C.X_MAX, Math.min(C.X_MAX, run.x)), Math.max(S.band(run)[0], Math.min(S.band(run)[1], run.y))];
         flying = Math.min(flying, b.y - S.band(run)[0]);
         if (b.shot && b.shot.at === b.time) shooters.push(b.shot.who);
         for (const h of run.hazards) {
-            if (h.kind === 'soldiertower' && !h.seen) { h.seen = true; towers.push({ h, ahead: h.z - run.z, dist: b.dist, tall: 2 * h.hy }); }
+            if (h.kind === 'soldiertower' && !h.seen) { h.seen = true; towers.push({ h, ahead: h.z - run.z, tall: 2 * h.hy, top: S.band(run)[1] + T.SOLDIER_TOP, kind: h.soldier, hx: h.hx }); }
             if (h.kind === 'walnut' && !h.seen) {
                 h.seen = true;
                 const t = (h.z - run.z) / (run.speed - h.vz), tower = towers.find(o => o.h.seed === h.from).h;
-                nuts.push({ off: Math.hypot(h.x + h.vx * t - at[0], h.y + h.vy * t - at[1]), warned: run.time - tower.openAt, gunner: tower.soldier === 'gunner' });
+                const p = pairs.get(h.from) || { land: [], at: h.at, sleigh: at, warned: run.time - tower.openAt, near: tower.z - run.z, dist: b.dist };
+                p.land.push([h.x + h.vx * t, h.y + h.vy * t]); pairs.set(h.from, p);
             }
             if (h.kind === 'wave') {
-                if (!h.seen) { h.seen = { x: h.x, y: h.y, r: h.r, time: run.time }; const tower = towers.find(o => o.h.seed === h.from).h; rings.set(h.from, (rings.get(h.from) || { hurt: tower.waves === T.WAVES[1], tower, list: [] })); rings.get(h.from).list.push(h); }
+                if (!h.seen) {
+                    h.seen = { x: h.x, y: h.y, r: h.r, time: run.time };
+                    const tower = towers.find(o => o.h.seed === h.from).h, r = rings.get(h.from) || { list: [], waves: tower.waves, near: tower.z - run.z, dist: b.dist, warned: run.time - tower.playAt };
+                    r.list.push(h); rings.set(h.from, r);
+                }
                 if (h.x !== h.seen.x || h.y !== h.seen.y || !near(h.r, h.seen.r + T.WAVE_GROW * (run.time - h.seen.time))) fixed = false;
             }
             if (h.kind === 'charger') {
-                if (!h.seen) { h.seen = true; const tower = towers.find(o => o.h.seed === h.from).h; chargers.push({ h, bare: tower.left && near(2 * tower.hy, tower.top) }); }
+                if (!h.counted) { h.counted = true; chargers.push({ h, near: h.z - run.z, dist: b.dist }); }
                 if (h.vx) steered = true;
             }
             if (h.kind === 'goldnut' && !h.seen) {
@@ -1693,16 +1702,22 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
         return b.time > 90;
     }, 'ninety seconds of the mech soldier squad', 110);
     assert(run.boss.kind === 'mechSoldiers' && !run.route[run.fight].over && flying > T.MS_FLY - 2, 'The mech soldier squad fights on open ground, flying well up in the band');
-    const count = k => towers.filter(o => o.h.soldier === k).length;
-    assert(towers.length >= 45 && towers.every(o => Math.abs(o.ahead - o.dist) < 1 && Math.abs(o.h.x) <= T.TOWER_X && near(o.tall, o.h.top + T.SOLDIER_H) && o.h.top >= 2 - 1e-9)
-        && count('gunner') > count('musician') && count('musician') > count('charger') && count('charger') > 0,
-        'Its drum towers are set down as far off as it is, anywhere across, thick, in the way up to the soldier on each (' + ['gunner', 'musician', 'charger'].map(count).join(' / ') + ')');
-    assert(nuts.length >= 20 && nuts.every(n => n.gunner && n.warned >= T.GUN_WARN - 0.02 && n.off <= T.GUN_SPREAD + 0.6) && nuts.filter(n => n.off < 1.5).length > nuts.length * 0.3 && nuts.filter(n => n.off > 3).length > nuts.length * 0.1,
-        'A gunner drops its jaw before it fires a walnut at a spot near the sleigh, often right at it, not always (' + nuts.length + ')');
-    const rs = [...rings.values()].filter(r => r.list.length);
-    assert(rs.length >= 8 && fixed && rs.every(r => r.list.length === T.WAVES[r.hurt ? 1 : 0] && r.list.every((h, i) => h.seen.x === r.list[0].seen.x && h.seen.y === r.list[0].seen.y && (!i || Math.abs(h.seen.time - r.list[i - 1].seen.time - T.WAVE_EVERY) < 0.03))),
-        'A musician blows its rings one after another, each staying round where its horn is, widening as it comes (' + rs.length + ')');
-    assert(chargers.length >= 2 && steered && chargers.every(c => c.bare && c.h.vz === -T.RUN_SPEED && c.h.homing), 'A charger leaps off its tower and runs at the sleigh faster than the ground goes by, steering after it (' + chargers.length + ')');
+    const count = k => towers.filter(o => o.kind === k).length;
+    assert(towers.length >= 120 && towers.every(o => Math.abs(o.ahead - T.TOWER_FAR) < 1 && Math.abs(o.h.x) <= T.TOWER_X && near(o.tall, o.top) && o.hx === (o.kind === 'charger' ? T.CHARGER_HALF : T.SOLDIER_HALF))
+        && count('gunner') > 4 * count('musician') && count('musician') > 0 && count('charger') > 0,
+        'Its soldiers come on from far off, anywhere across, thick, filling the band\'s height, the gunners far the most (' + ['gunner', 'musician', 'charger'].map(count).join(' / ') + ')');
+    const ps = [...pairs.values()].filter(p => p.land.length === 2), miss = p => Math.hypot(p.at[0] - p.sleigh[0], p.at[1] - p.sleigh[1]);
+    assert(ps.length >= 60 && ps.every(p => {
+        const mid = [(p.land[0][0] + p.land[1][0]) / 2, (p.land[0][1] + p.land[1][1]) / 2], apart = Math.hypot(p.land[0][0] - p.land[1][0], p.land[0][1] - p.land[1][1]);
+        return Math.hypot(mid[0] - p.at[0], mid[1] - p.at[1]) < 0.3 && Math.abs(apart - 2 * T.GUN_PAIR) < 0.4 && miss(p) <= T.GUN_SPREAD + 0.6 && p.warned >= T.GUN_WARN - 0.05 && Math.abs(p.near - p.dist) <= T.ACT_SPREAD + 0.5;
+    }) && 2 * T.GUN_PAIR - 2 * T.NUT_R < 2 * C.HALF_W && ps.filter(p => miss(p) < 1.5).length > ps.length * 0.2 && ps.filter(p => miss(p) > 3).length > ps.length * 0.1,
+        'A gunner warns, then fires a pair of walnuts either side of a spot near the sleigh, too close to slip between, about as far off as the squad (' + ps.length + ')');
+    const rs = [...rings.values()];
+    assert(rs.length >= 8 && fixed && rs.every(r => r.list.length === r.waves && T.WAVES.includes(r.waves) && r.warned >= T.GUN_WARN - 0.05 && Math.abs(r.near - r.dist) <= T.ACT_SPREAD + 0.5
+        && r.list.every((h, i) => h.seen.x === r.list[0].seen.x && h.seen.y === r.list[0].seen.y && h.seen.time === r.list[0].seen.time && near(h.seen.r - r.list[0].seen.r, i * T.WAVE_GAP))),
+        'A musician blows its rings at once, one inside another, round where its horn is, widening together as they come (' + rs.length + ')');
+    assert(chargers.length >= 5 && steered && chargers.every(c => c.h.vz === -T.RUN_SPEED && c.h.homing && c.h.level && Math.abs(c.near - c.dist) <= T.ACT_SPREAD + 0.5),
+        'A charger runs at the sleigh, across only, faster than the ground goes by, steering after it (' + chargers.length + ')');
     assert(bursts.length >= 12 && bursts.every(v => v.nuts.length === T.BURST && v.nuts.every((n, i) => Math.abs(Math.hypot(n.land[0] - n.at[0], n.land[1] - n.at[1]) - Math.abs(i - (T.BURST - 1) / 2) * T.BURST_SPREAD) < 0.4 && Math.hypot(n.at[0] - n.sleigh[0], n.at[1] - n.sleigh[1]) < 0.6) && T.BURST_SPREAD < 2 * (T.GOLD_R + C.HALF_W))
         && shooters.every((w, i) => !i || w !== shooters[i - 1]) && new Set(shooters).size === 3,
         'Its golden walnuts come ' + T.BURST + ' at a time in a row through where the sleigh was, the three taking turns (' + bursts.length + ')');
@@ -1860,7 +1875,7 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
 }
 // The playful Yule Cat (second on the second night, over the forest village): it never
 // pounces; mostly yarn, bouncing straight up and down, and webs of yarn, four to six strands
-// at different slants each pulled across near the sleigh; its swipes are one claw, now and
+// at different slants pulled across, one near the sleigh and the rest crossing all over; its swipes are one claw, now and
 // then two once hurt; landing by one of the forest's giant pines, it shoves it over: the
 // pine is gone and in its place one falls about its foot on the ground toward the middle,
 // down before it gets here. An expert beats it.
@@ -1892,9 +1907,11 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
     assert(run.boss.kind === 'yuleCat' && run.route[run.fight].over && S.stages[run.stage].id === 'forest', 'The Yule Cat fights over the forest village');
     assert(!charged && !picks.pounce && (picks.yarn || 0) >= (picks.claw || 0) && bounced && !sideways, 'Playful, it never pounces; its yarn bounces straight up and down, and comes most (' + JSON.stringify(picks) + ')');
     const ws = [...webs.values()];
-    assert(ws.length >= 3 && ws.every(w => w.strands.length >= c.webs[w.hurt ? 1 : 0][0] && w.strands.length <= c.webs[w.hurt ? 1 : 0][1] && w.strands.every((s, i) => Math.abs(s.x * s.ay - s.y * s.ax - (w.at[0] * s.ay - w.at[1] * s.ax)) <= Math.SQRT2 * T.WEB_NEAR + 1e-6
-        && w.strands.every((o, j) => i === j || Math.abs(o.ax * s.ay - o.ay * s.ax) >= T.WEB_APART - 1e-9))) && ws.some(w => w.strands.length >= 5),
-        'Its webs of yarn: four to six strands at different slants, each near the sleigh (' + ws.map(w => w.strands.length).join('') + ')');
+    const off = (w, s) => Math.abs(s.x * s.ay - s.y * s.ax - (w.at[0] * s.ay - w.at[1] * s.ax));
+    assert(ws.length >= 3 && ws.every(w => w.strands.length >= c.webs[w.hurt ? 1 : 0][0] && w.strands.length <= c.webs[w.hurt ? 1 : 0][1]
+        && w.strands.every((s, i) => off(w, s) <= (i ? Math.hypot(T.WEB_SPREAD[0], T.WEB_SPREAD[1]) : Math.SQRT2 * T.WEB_NEAR) + 1e-6 && w.strands.every((o, j) => i === j || Math.abs(o.ax * s.ay - o.ay * s.ax) >= T.WEB_APART - 1e-9)))
+        && ws.some(w => w.strands.length >= 5) && ws.filter(w => w.strands.slice(1).some(s => off(w, s) > 2 * T.WEB_NEAR)).length > ws.length / 2,
+        'Its webs of yarn: four to six strands at different slants, one near the sleigh, the rest crossing all over (' + ws.map(w => w.strands.length).join('') + ')');
     const sw = [...swipes.values()].map(l => l.length);
     assert(sw.length >= 2 && sw.every(n => n === 1 || n === 2) && sw.filter(n => n === 1).length > sw.length / 2, 'Its swipes are one claw, now and then two (' + sw.join('') + ')');
     const fell = trees.filter(t => t.down);
@@ -1907,10 +1924,9 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
 // The gingerbread man (third on the second night, over open snow): his three sweets come
 // each on its own clock, so they cross one another; his little men come MINIS at a time,
 // let go one after another over a few seconds about one spot, and sway about their lines
-// as they come; his syrup comes in ribbons, drop after drop in order along a line through
-// near where the sleigh was, too close together to slip between, two crossing once he is
-// hurt; his small canes come one at a time, unevenly, about three times as often as two or
-// three used to, each flying in straight to spin, either way, about a spot around where
+// as they come; his syrup (right hand) and cream (left) come in ribbons, drop after drop in
+// order along a line through near where the sleigh was, too close together to slip between,
+// two crossing once he is hurt; his small canes come one at a time, unevenly and often, each flying in straight to spin, either way, about a spot around where
 // the sleigh was rather than at it.
 {
     const run = S.create(8, 2);
@@ -1934,9 +1950,9 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
                 h.seen = { vx: h.vx, vy: h.vy };
                 canes.push({ h, land: [h.x + h.vx * t, h.y + h.vy * t], t, seen: b.time });
             }
-            if (h.kind === 'syrup' && !h.seen) {
+            if ((h.kind === 'syrup' || h.kind === 'cream') && !h.seen) {
                 h.seen = true;
-                const t = (h.z - run.z) / (run.speed - h.vz), r = ribbons.get(h.ribbon) || { drops: [], at: h.at, slant: h.turn, start: b.time, sleigh: at, hurt: b.hp <= b.max / 2 };
+                const t = (h.z - run.z) / (run.speed - h.vz), r = ribbons.get(h.ribbon) || { drops: [], at: h.at, slant: h.turn, start: b.time, sleigh: at, hurt: b.hp <= b.max / 2, kind: h.kind, hand: Math.sign(h.x - b.x) };
                 r.drops.push({ rank: h.rank, land: [h.x + h.vx * t, h.y + h.vy * t], arrive: run.time + t }); ribbons.set(h.ribbon, r);
             }
         }
@@ -1966,12 +1982,13 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
             && d.every(p => Math.abs((p.land[1] - r.at[1]) * u[0] - (p.land[0] - r.at[0]) * u[1]) <= T.SYRUP_WAVE + 0.3)
             && d.every((p, i) => !i || (p.arrive > d[i - 1].arrive && Math.hypot(p.land[0] - d[i - 1].land[0], p.land[1] - d[i - 1].land[1]) < 2 * (T.SYRUP_R + C.HALF_W)))
             && Math.abs(d[d.length - 1].arrive - d[0].arrive - T.SYRUP_TIME) < 0.1;
-    }), 'His syrup comes in ribbons, drop after drop in order along a line through near where the sleigh was, too close to slip between (' + rs.length + ')');
-    const pairs = rs.filter((r, i) => r.hurt && rs[i + 1] && rs[i + 1].hurt && Math.abs(rs[i + 1].start - r.start - T.SYRUP_CROSS) < 0.1);
-    assert(pairs.length >= 2 && pairs.every(r => { const o = rs[rs.indexOf(r) + 1]; return Math.abs(Math.sin(o.slant - r.slant)) >= 0.85 - 1e-9; }) && !rs.some((r, i) => !r.hurt && rs[i + 1] && Math.abs(rs[i + 1].start - r.start - T.SYRUP_CROSS) < 0.1),
+    }), 'His syrup and cream come in ribbons, drop after drop in order along a line through near where the sleigh was, too close to slip between (' + rs.length + ')');
+    assert(rs.some(r => r.kind === 'syrup' && r.hand > 0) && rs.some(r => r.kind === 'cream' && r.hand < 0) && rs.every(r => r.hand === (r.kind === 'cream' ? -1 : 1)), 'Syrup from his right hand, cream from his left, each on its own clock');
+    const partner = r => rs.find(o => o.kind === r.kind && Math.abs(o.start - r.start - T.SYRUP_CROSS) < 0.1), pairs = rs.filter(r => r.hurt && partner(r));
+    assert(pairs.length >= 2 && pairs.every(r => Math.abs(Math.sin(partner(r).slant - r.slant)) >= 0.85 - 1e-9) && !rs.some(r => !r.hurt && partner(r)),
         'Once he is hurt, a second ribbon crosses the first (' + pairs.length + ')');
     // His sweets cross one another rather than taking turns.
-    const starts = [...canes.map(c => ['canes', c.seen]), ...rs.map(r => ['syrup', r.start]), ...fs.map(f => ['minis', f.at[0]])].sort((p, q) => p[1] - q[1]);
+    const starts = [...canes.map(c => ['canes', c.seen]), ...rs.map(r => [r.kind, r.start]), ...fs.map(f => ['minis', f.at[0]])].sort((p, q) => p[1] - q[1]);
     assert(starts.filter((s, i) => i && s[0] !== starts[i - 1][0] && s[1] - starts[i - 1][1] < 1.2).length >= 3, 'His sweets come on their own clocks, crossing one another');
     const bot = expert(8);
     stepUntil(run, () => bot(run), () => { run.hp = C.HP; return !run.boss || run.boss.kind !== 'gingerbread'; }, 'the gingerbread man falling', 120);

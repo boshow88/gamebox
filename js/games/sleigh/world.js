@@ -55,7 +55,7 @@
     // Health is a bar of HP. A knock costs DAMAGE by what did it, bigger things more, a
     // typical one a little under a third of the bar (as if it held three and a half);
     // later bosses hit no harder, they are only harder to dodge.
-    var HP = 100, DAMAGE = { tossed: 20, sparrow: 22, crystal: 22, syrup: 22, crow: 25, flock: 25, squadbird: 25, yarn: 25, claw: 25, walnut: 25, rocket: 25, coal: 25, present: 25, feather: 25, gingerling: 25, strand: 22, bell: 25, birch: 25, icicle: 27, chain: 30, comet: 33, wisp: 27, goose: 27, slash: 27, cane: 27, spoke: 27, curtain: 30,
+    var HP = 100, DAMAGE = { tossed: 20, sparrow: 22, crystal: 22, syrup: 22, cream: 22, crow: 25, flock: 25, squadbird: 25, yarn: 25, claw: 25, walnut: 25, rocket: 25, coal: 25, present: 25, feather: 25, gingerling: 25, strand: 22, bell: 25, birch: 25, icicle: 27, chain: 30, comet: 33, wisp: 27, goose: 27, slash: 27, cane: 27, spoke: 27, curtain: 30,
         owl: 30, block: 30, ironball: 30, fallentree: 33, soldiertower: 33, charger: 30, wave: 25, goldnut: 25, spireblock: 30, yuleCat: 35, rageCat: 35, snowball: 33, stack: 33, rail: 33, soldier: 33, twister: 33, balloon: 33, roof: 33, dragon: 35, plane: 38, blimp: 40, pillar: 40, rival: 40, jet: 43 };
     function damageOf(kind, thing) { return thing && thing.thrown ? DAMAGE.tossed : DAMAGE[kind] || 30; }
     // Smoke clouds the view for SMOKE_HAZE seconds after the sleigh leaves it.

@@ -899,8 +899,10 @@
         twister() { A.noise(1.4, { volume: 0.09, attack: 0.4, filter: { type: 'bandpass', freq: 300, to: 1100 } }); A.tone(140, 1.2, { type: 'sawtooth', slideTo: 210, detune: 25, attack: 0.3, volume: 0.025, filter: { type: 'lowpass', freq: 600 } }); },
         slash() { whoosh(0.06, 900, 3800, 0.16); A.tone(2400, 0.08, { type: 'sine', slideTo: 3600, volume: 0.02 }); },
         gingerlings() { [0, 90, 180, 270].forEach((ms, i) => later(ms, () => A.tone(1300 + i * 220, 0.09, { type: 'square', slideTo: 1900 + i * 220, volume: 0.03 }))); },
-        // The gingerbread man's syrup: a squelchy squeeze and a glug; a cane: a light whirr.
+        // The gingerbread man's syrup: a squelchy squeeze and a glug; his cream: a soft hiss;
+        // a cane: a light whirr.
         syrup() { A.tone(180, 0.35, { type: 'sine', slideTo: 90, volume: 0.08 }); A.noise(0.3, { volume: 0.05, attack: 0.05, filter: { type: 'lowpass', freq: 700, to: 250 } }); [0, 140, 280].forEach(ms => later(ms + 200, () => A.tone(260, 0.12, { type: 'sine', slideTo: 170, volume: 0.05 }))); },
+        cream() { A.noise(0.35, { volume: 0.05, attack: 0.05, filter: { type: 'bandpass', freq: 900, to: 400 } }); A.tone(300, 0.25, { type: 'sine', slideTo: 200, volume: 0.05 }); },
         cane() { whoosh(0.05, 900, 2600, 0.3); A.tone(1500, 0.2, { type: 'triangle', slideTo: 1200, volume: 0.015 }); },
         feathers() { whoosh(0.07, 1200, 4200, 0.3); for (let i = 0; i < 3; i++) later(i * 40, () => A.tone(2600 + i * 400, 0.1, { type: 'sine', volume: 0.02 })); },
         // A frost-fire pinwheel: a roar of cold flame, each spoke whooshing round, a high

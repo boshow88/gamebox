@@ -1183,9 +1183,10 @@ crowned with holly, escorted by ordinary birds (two sparrows, two geese and an o
 weak points are the robin's crown and breast and the two sparrows. It sends
 **murmurations**, a run of small
 clouds of starlings one after another from either side, each drifting across the sky as
-it comes (watch where each is heading and get out of its way); **V formations** whose
-point comes at you, arms spreading back, the birds keeping their places loosely as real
-birds do (move past the point, not across an arm); and,
+it comes, often two at once from opposite sides (watch where each is heading and get out
+of its way); **V formations**, two or three at a time, one pointing at you and the others
+at spots around you, arms spreading back, the birds keeping their places loosely as real
+birds do (move past a point, not across an arm); and,
 most often, **mobs**: birds that set off one after another and chase you, steering
 after you until close, then flying straight (keep moving and change direction). Its
 clouds and Vs fly in from far off, so you can see them coming.
@@ -1197,18 +1198,20 @@ above it or past its tip). Its weak points are its brow, the bell on its collar 
 front paws. Mostly it plays with yarn: smallish **yarn balls** that bounce high,
 straight up and down, trailing their yarn (be out of their column, or under them when
 they're high), and **webs of yarn**, four to six strands pulled right across the sky at
-different slants near you (slip through a gap between them). Now and then it **swipes
+different slants, woven every which way, one of them near you (slip through a gap
+between them). Now and then it **swipes
 its claws**: a single scratch at a slant, then more at other slants (once it is hurt,
 sometimes two scratches side by side). It never pounces.
 
 Then, over the snow outside the town, a little winged **gingerbread man** in a Santa hat
 hops about, his sweets each coming on their own, so they keep crossing one another:
 swarms of little gingerbread men, let go a few at a time over a few seconds, flitting
-every which way as they come; **syrup**, squeezed from his bottle in a thick ribbon that
+every which way as they come; **syrup** from the bottle in his right hand and **cream**
+from the piping bag in his left, each squeezed out on its own in a smooth ribbon that
 sweeps across the sky from one end to the other along a wavy line through near you, too
 tight to slip through (get off its line, or cross where it has already passed; hurt, a
 second ribbon crosses the first); and small **candy canes**, one after another at
-uneven moments, each flying in to spin like a propeller about a spot around you, either
+uneven moments and often, scattered widely, each flying in to spin like a propeller about a spot around you, either
 way (watch which way each cane will lie and keep off its line — the curled crook hits
 too).
 
@@ -1231,16 +1234,18 @@ more.
 
 The **mech soldier squad** is the nutcracker captain and two of his men, rebuilt and
 flying toy biplanes; its weak points are the captain's face, his popgun's red sight and
-his men's chests. Towers of toy drums, each with a soldier on top, keep appearing far
-ahead, anywhere across, much thicker than the pines in a district (fly round or over
-them). Each soldier is one of three: a red **gunner** drops its jaw to show the barrel in
-its mouth, then fires a walnut near you, sometimes right at you; a blue **musician**
-raises its horn and blows widening **rings of sound** centred where the horn is (be
-inside a ring, outside it or between two as it arrives); and now and then a green
-**charger** leaps off its tower and runs at you, steering after you until close (dodge
-late). In between, the three on the planes take turns raising their popguns to fire
-**golden walnuts** in a short row through where you are (move off the row). Hurt, the
-musicians blow more rings and the volleys come sooner.
+his men's chests. Its soldiers come on from far ahead, anywhere across, much thicker than
+the pines in a district: big nutcrackers standing on pedestals of toy drums, as tall as
+the whole sky you fly in (fly round them). Each acts when it is about as far off as the
+squad, after a clear warning, so you see its attack coming from well out. Most are red
+**gunners**: a hatch in the chest opens on a barrel, which fires a pair of walnuts side by
+side at a spot near you, sometimes right at you (move clear of the pair). Blue
+**musicians** raise a horn and blow two or three **rings of sound** at once, one inside
+another, centred where the horn is and widening as they come (be inside, outside or
+between them as they arrive). Green **chargers** are giants that break into a run at
+you, steering after you across the sky until close (dodge late). In between, the three on
+the planes take turns raising their popguns to fire **golden walnuts** in a short row
+through where you are (move off the row). Hurt, the musicians blow three rings.
 
 The **mech bird squad** is the bird squad cast in gleaming metal — glowing cyan eyes and
 cores, rockets on the geese's backs — with the same weak points. Its **lanes** of tin

@@ -1126,25 +1126,36 @@
         });
         return m;
     }
-    // A little gingerbread man about 2 tall with tiny wings; a drop of the gingerbread
-    // man's syrup and his squeeze bottle of it; a small spinning candy cane along x.
+    // A little gingerbread man about 2 tall with tiny wings; the gingerbread man's ribbons
+    // of syrup and cream, his squeeze bottle and piping bag; a small spinning candy cane
+    // along x.
     function gingerling() { return gingerMan(new Mesh(), 0.24, true); }
-    // A drop of thick amber syrup, radius 1: a glossy blob, darker at its heart, with a
-    // bright highlight (drawn out along its ribbon).
-    function syrupDrop() {
-        const m = new Mesh().sphere(0, 0, 0, 1, '#d98a1e', 0.55, null, null, 12, 8);
-        m.sphere(0, 0, 0.15, 0.72, '#a85a12', 0.35, null, null, 10, 6);
-        return m.sphere(-0.35, 0.4, -0.78, 0.26, '#fff3d6', 1, [1.5, 0.8, 0.4], null, 8, 4);
+    // A drop of a ribbon of syrup (amber) or cream (white), radius 1; and the length of ribbon
+    // joining it to the next, radius 1 from the origin to 1 along z (stretched between them),
+    // a glossy streak along its top, so a ribbon pours smooth rather than beaded.
+    const RIBBON = { syrup: ['#d98a1e', '#ffd99a'], cream: ['#fff6e6', '#ffffff'] };
+    function ribbonDrop([color]) { return new Mesh().sphere(0, 0, 0, 1, color, 0.6, null, null, 12, 8); }
+    function ribbonTube([color, shine]) {
+        return new Mesh().limb([0, 0, 0], [0, 0, 1], 1, 1, 10, color, 0.6).limb([-0.42, 0.8, 0], [-0.42, 0.8, 1], 0.2, 0.2, 5, shine, 0.9);
     }
     // His bottle of syrup, about 2.6 tall along +y: an amber squeeze bottle with a cream
     // label and a red stripe, a red cap and a nozzle at the top.
+    // His piping bag of cream, about 3.3 tall along +y: a cream-white cone of cloth twisted
+    // shut at the wide end, a striped band, and a silver star nozzle at the top.
+    function creamBag() {
+        const m = new Mesh().cone(0, -1.3, 0, 0.8, 1.3, 12, '#f6efe2', 0.45, 0.2).sphere(0, -1.45, 0, 0.28, '#e9dcc6', 0.4, [1, 0.8, 1], null, 8, 5);
+        m.cone(0, -0.4, 0, 0.62, -0.15, 12, '#e86a8a', 0.45, 0.56);
+        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; m.cone(Math.cos(a) * 0.09, 1.3, Math.sin(a) * 0.09, 0.08, 2, 4, '#cfd6e0', 0.6, 0.02); }
+        return m.cone(0, 1.25, 0, 0.24, 1.6, 8, '#cfd6e0', 0.6, 0.14);
+    }
     function syrupBottle() {
         const m = new Mesh().cone(0, -1.3, 0, 0.62, 0.9, 12, '#c8741a', 0.5, 0.62);
         m.cone(0, 0.9, 0, 0.62, 1.2, 12, '#c8741a', 0.5, 0.36);
         m.cone(0, -0.6, 0, 0.66, 0.4, 12, '#fff3dc', 0.4, 0.66).cone(0, -0.2, 0, 0.67, 0, 12, '#d8343c', 0.4, 0.67);
         m.cone(0, 1.2, 0, 0.4, 1.55, 10, '#d8343c', 0.35, 0.4).cone(0, 1.55, 0, 0.14, 2.1, 8, '#f6f1e8', 0.45, 0.04);
         return m.sphere(-0.3, 0.2, -0.5, 0.16, '#fff3d6', 0.9, [1, 3, 0.4], null, 6, 4);
-    }    // Straight from -1 to 1 along x (scaled by the cane's length either side of its
+    }
+    // Straight from -1 to 1 along x (scaled by the cane's length either side of its
     // middle), `w` round (as a share of that), striped red and white with a thin green
     // stripe now and then and a glossy streak along it, its crook a round curl `hook` across
     // beyond the +1 end (to +y), sweeping up and back over and ending in a rounded tip; it
@@ -1274,13 +1285,14 @@
         }
         return m.cone(0, 1, 0, 1.25, 1.01, 16, '#f2ede0', 0.4, 1.25);
     }
-    // The soldiers on the drum towers, 20 tall as the ranks are: the gunner (red, its beard
-    // a jaw that drops about its back edge, `soldierJaw`, a chrome barrel in its mouth,
-    // `soldierBarrel`, built along +y, run out along −z as it opens); the musician (blue, a brass horn at its
-    // lips, built along +y to be turned to face −z, `soldierHorn`); the charger (green, a spiked silver helmet
-    // over its hat and a bayonet levelled forward).
-    function soldierGunner() { return nutcracker(new Mesh(), 0, false, '#d83a3a', true); }
-    function soldierJaw() { return new Mesh().box(-1.02, -1.2, -1.22, 1.02, 0, 0, '#f6f6f6').box(-0.8, -0.2, -1.24, 0.8, 0, -1.1, '#2a1212'); }
+    // The squad's soldiers, 20 tall as the ranks are: the gunner (red, a hatch in its chest
+    // whose two doors, `hatchDoor`, each 0.7 wide from its hinge at the origin toward −x,
+    // swing open on a chrome barrel, `soldierBarrel`, built along +y, run out along −z); the
+    // musician (blue, a brass horn at its lips, built along +y to be turned to face −z,
+    // `soldierHorn`); the charger (green, a spiked silver helmet over its hat and a bayonet
+    // levelled forward).
+    function soldierGunner() { return nutcracker(new Mesh(), 0, false, '#d83a3a').box(-0.75, 10.2, -0.97, 0.75, 11.8, -0.93, '#2a1212'); }
+    function hatchDoor() { return new Mesh().box(-0.7, -0.75, -0.06, 0, 0.75, 0.04, '#c22f36', 0.3).box(-0.7, -0.75, -0.08, 0, -0.62, 0.05, '#e3be6a', 0.5).box(-0.7, 0.62, -0.08, 0, 0.75, 0.05, '#e3be6a', 0.5); }
     function soldierBarrel() { return new Mesh().cone(0, 0, 0, 0.36, 1, 10, CHROME, 0.5, 0.36).cone(0, 1, 0, 0.42, 1.18, 10, '#5a6270', 0.3, 0.42).cone(0, 1.17, 0, 0.24, 1.19, 10, '#141418', 0.1, 0.24); }
     function soldierMusician() { return nutcracker(new Mesh(), 0, false, '#2f62c8'); }
     function soldierHorn() {
@@ -1595,9 +1607,9 @@
         mechBirds: () => Object.fromEntries(['owl', 'sparrow', 'goose', 'starling', 'robin'].map(k => ['mech' + k, { base: BIRDS[k].base, body: mechBird(BIRDS[k].body(), k), wing: mechWing(BIRDS[k].wing()) }])),
         plane, jet, balloon, blimp, snowball, coal, icicle, wisp, beam, ring, twister, slash, personBody, personArm, PERSON_SHOULDER, ledge, heart, stack, soldier: () => nutcracker(new Mesh(), 0, false),
         blocks: () => TOYS.map(toyBlock), aimedBlock,
-        ironball, lakeTile, canyonTile, flock, yarnBalls: () => YARN.map(yarnBall), yuleCatTail, catPaw, catLeg, catHat, strands, CAT_TAIL_ROOT, yarnDots: () => YARN.map(yarnDot), giantPine, spireBlocks, toyPlane, propeller, toyDrum, soldierGunner, soldierJaw, soldierBarrel, soldierMusician, soldierHorn, soldierCharger, popgun, muzzleFlash, walnut, rocketPack, birdRocket, chainLinks, cowbell, birchRod,
+        ironball, lakeTile, canyonTile, flock, yarnBalls: () => YARN.map(yarnBall), yuleCatTail, catPaw, catLeg, catHat, strands, CAT_TAIL_ROOT, yarnDots: () => YARN.map(yarnDot), giantPine, spireBlocks, toyPlane, propeller, toyDrum, soldierGunner, hatchDoor, soldierBarrel, soldierMusician, soldierHorn, soldierCharger, popgun, muzzleFlash, walnut, rocketPack, birdRocket, chainLinks, cowbell, birchRod,
         bosses: () => ({ snowman: snowmanBoss(), mechSnowman: mechSnowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss(), icebird: iceBird(), icebirdReborn: iceBirdReborn(), gingerbread: gingerBoss(), yuleCat: yuleCat(), mechSoldiers: mechSoldiersBoss(), krampus: krampusBoss() }),
-        dragonWing, birdWing, birdWingFlare, iceFeather, streak, iceCrystal, phoenixShard, curtain, CURTAIN_STEP, sheet, cuteWing, gingerling, candyCane, syrupDrop, syrupBottle, weakPoint, SNOW,
+        dragonWing, birdWing, birdWingFlare, iceFeather, streak, iceCrystal, phoenixShard, curtain, CURTAIN_STEP, sheet, cuteWing, gingerling, candyCane, ribbons: () => Object.fromEntries(Object.entries(RIBBON).map(([k, c]) => [k, { drop: ribbonDrop(c), tube: ribbonTube(c) }])), syrupBottle, creamBag, weakPoint, SNOW,
         debris: { birds: ['#ff6a2a', '#8a6a48', '#f1e7d2', '#3d9bff', '#2f8a4a'], snowman: ['#f4f7fc', '#e1e8f2', '#1d1d1d', '#ff8a2f', '#d8343c'], mechSnowman: ['#edf2f8', '#c8f6ff', '#9aa6b4', '#ff8a2f', '#d8343c'], nutcracker: ['#d83a3a', '#f2ede0', '#e3be6a', '#1a1a1e'],
             bear: ['#a8703f', '#ecd3a8', '#e3be6a', '#d8343c'], dragon: ['#bfe1f0', '#9fcbe2', '#6ee7ff', '#e6f6fc', '#8fe8ff'], rival: ['#24222e', '#8a63ff', '#2b2420', '#ff3030'], icebird: ['#a9d8f0', '#f4fbff', '#8fe8ff', '#b9a3ff', '#ffd36e'], gingerbread: ['#b8743c', '#fffaf2', '#e0473f', '#4cb86a'],
             yuleCat: ['#34303f', '#454054', '#ffd23f', '#c8323a', '#f0c44c'], rageCat: ['#34303f', '#454054', '#ffd23f', '#c8323a', '#f0c44c'], mechSoldiers: ['#b8262e', '#f2ede0', '#cfd6e0', '#e3be6a', '#ff3b3b'],
