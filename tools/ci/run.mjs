@@ -1,10 +1,15 @@
 #!/usr/bin/env node
 // Run a group of checks from tools/ci/checks.mjs, several at a time.
 //
+//   node tools/ci/run.mjs --changed                  # while working: only what your changes touch, minutes
 //   node tools/ci/run.mjs --group node [--shard 2/3] [--jobs 4] [--chrome /usr/bin/google-chrome]
 //   node tools/ci/run.mjs --only darts,rooms         # the checks whose name has one of these, any group but emulators
 //   node tools/ci/run.mjs --group browser --slow     # the same with every page slowed four times
 //   node tools/ci/run.mjs --list                     # print each group's size and total time
+//
+// --changed [commit] picks the checks that have to do with the files changed since that commit
+// (default: since this branch left main), committed or not (tools/ci/related.mjs), and stops
+// adding them after about --minutes 5. --files a,b asks about these files instead. It says what it left out. The full list is GitHub's job.
 //
 // --slow finds checks that only pass on a fast machine; a new or changed browser check must
 // pass it. On GitHub --slow-changed <commit> does that by itself: browser checks whose own
@@ -34,6 +39,7 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { CHECKS, UNSTABLE } from './checks.mjs';
 import { getChrome } from './get-chrome.mjs';
+import { changedFiles, related } from './related.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const argv = process.argv.slice(2);
@@ -59,13 +65,15 @@ if (argv.includes('--list')) {
     process.exit(0);
 }
 
-const only = opt('only'), group = only ? 'chosen' : opt('group');
+const only = opt('only'), changed = argv.includes('--changed') || argv.includes('--files'), group = only || changed ? 'chosen' : opt('group');
 if (!group) { console.error('Usage: run.mjs --group <name> [--shard k/n] [--jobs n] [--chrome path]'); process.exit(2); }
 const [k, n] = (opt('shard', '1/1')).split('/').map(Number);
 const jobs = Number(opt('jobs', 0)) || os.availableParallelism?.() || os.cpus().length;
 const timeoutMs = Number(opt('timeout', 15 * 60 * 1000));
 
-let inGroup = CHECKS.filter(c => (only ? ['node', 'browser'].includes(c.group) && only.split(',').some(part => label(c).includes(part)) : c.group === group));
+// While working here, browser checks and the others run side by side, and leave some of the machine free.
+const BROWSERS = Number(opt('jobs', 3)), OTHERS = Math.max(1, Math.floor(os.cpus().length / 4));
+let inGroup = changed ? pickRelated() : CHECKS.filter(c => (only ? ['node', 'browser'].includes(c.group) && only.split(',').some(part => label(c).includes(part)) : c.group === group));
 if (!inGroup.length) { console.error(only ? `No check is named like "${only}"` : `No checks in group "${group}"`); process.exit(2); }
 const SLOWED = 4, usesChrome = c => c.group === 'browser';
 if (argv.includes('--slow')) inGroup = inGroup.map(c => (usesChrome(c) ? { ...c, slow: true, ms: c.ms * 2 } : c));
@@ -74,6 +82,20 @@ if (opt('slow-changed')) {
     try { changed = execFileSync('git', ['diff', '--name-only', opt('slow-changed'), 'HEAD', '--', 'tools'], { cwd: root, encoding: 'utf8' }).split('\n'); }
     catch { console.log('The commit before this push is not here; no check runs slowed.'); }
     inGroup.push(...inGroup.filter(c => usesChrome(c) && changed.includes(c.cmd[0])).map(c => ({ ...c, slow: true, ms: c.ms * 2 })));
+}
+function pickRelated() {
+    const base = opt('changed'), files = opt('files')?.split(',') || changedFiles(base && !base.startsWith('--') ? base : undefined), { games, checks } = related(files);
+    const minutes = Number(opt('minutes', 5)), limit = minutes * 60000;
+    const time = list => {   // side by side, and never less than the longest one
+        const sum = kind => list.filter(kind).reduce((total, c) => total + c.ms, 0);
+        return Math.max(sum(usesChrome) / BROWSERS, sum(c => !usesChrome(c)) / OTHERS, ...list.map(c => c.ms), 0);
+    };
+    const taken = [], left = [];
+    for (const c of checks) (time([...taken, c]) <= limit ? taken : left).push(c);
+    console.log(`${files.length} changed files${games.length ? ', games: ' + games.join(', ') : ''}. ${taken.length} checks have to do with them, about ${Math.ceil(time(taken) / 60000)} min.`);
+    if (left.length) console.log(`Left to GitHub, over ${minutes} minutes: ${left.map(label).join(', ')}`);
+    if (!taken.length) { console.log('No check to run here.'); process.exit(0); }
+    return taken;
 }
 const mine = plan(inGroup, n)[k - 1].checks;
 fs.mkdirSync(path.join(root, '.cache'), { recursive: true });   // several checks keep scratch files there
@@ -102,7 +124,7 @@ if (mine.some(usesChrome)) {
         if (said) { console.log(onCI ? '::error title=Chrome::' + said : said); process.exit(1); }
     }
 }
-console.log(`Group ${group}, shard ${k}/${n}: ${mine.length} checks, ${jobs} at a time`);
+console.log(group === 'chosen' ? `${mine.length} checks: ${BROWSERS} browsers and ${OTHERS} others at a time` : `Group ${group}, shard ${k}/${n}: ${mine.length} checks, ${jobs} at a time`);
 
 const today = new Date().toISOString().slice(0, 10);
 const excused = check => UNSTABLE.find(entry => label({ ...check, slow: false }) === entry.check && today < entry.until);
@@ -152,7 +174,8 @@ async function work(queue, workers, done) {
         for (let c = queue.shift(); c; c = queue.shift()) done(await run(c));
     }));
 }
-await work([...mine], jobs, r => {
+const lanes = group === 'chosen' ? [[mine.filter(usesChrome), BROWSERS], [mine.filter(c => !usesChrome(c)), OTHERS]] : [[[...mine], jobs]];
+await Promise.all(lanes.map(([queue, workers]) => work(queue, workers, r => {
     if (r.ok) { r.status = 'PASS'; results.push(r); show('PASS', r); return; }
     const entry = excused(r.check);
     if (entry) {
@@ -162,7 +185,7 @@ await work([...mine], jobs, r => {
         return;
     }
     again.push(r); show('FAILED ONCE', r, true);
-});
+})));
 if (again.length) {
     console.log(`\nOnce more: ${again.map(r => label(r.check)).join(', ')}`);
     // A few at a time on a quiet machine; many at once are no hiccup, so no time is spent on being gentle.

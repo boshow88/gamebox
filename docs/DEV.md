@@ -1056,6 +1056,18 @@ page, scripts, generator and stylesheet. After committing a game update, run
 never delays the site: Pages deploys from `main` by itself, alongside it, and a
 newer push cancels the older run on the same branch.
 
+**While working, run only what your change touches:**
+
+```text
+node tools/ci/run.mjs --changed
+```
+
+It finds the checks that have to do with the changed files (`tools/ci/related.mjs`; nothing is
+listed by hand), runs the closest ones first and stops at about five minutes, saying what it
+left out. GitHub runs all of them on every push in about five minutes, on 11 machines; on one
+computer the same takes most of an hour, so do not run whole groups locally for one game's
+change. Only a change to the checks' own shared tools is worth that.
+
 All checks are listed once, in `tools/ci/checks.mjs`, with a group (`node`,
 `browser`, or a Firebase emulator) and a measured duration. `tools/ci/run.mjs`
 splits each group across parallel machines, longest checks first onto the

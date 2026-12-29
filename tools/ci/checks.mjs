@@ -9,6 +9,8 @@
 //   firestore / database / analytics   need a Firebase emulator (see the workflow;
 //             database also runs the Auth emulator for the play counters)
 //
+// perGame: the check also takes names of games; run.mjs --changed then does only those.
+//
 // Not listed on purpose (see EXCLUDED below): live-site smoke tests, calibration /
 // benchmark / search tools, checks that need a manually started browser, and
 // comparisons against historical commits that aren't in this repository.
@@ -144,9 +146,9 @@ export const CHECKS = [
     { group: 'browser', ms: 4000, cmd: ['tools/rooms-browser-check.js', '$CHROME', '--darts-turn-hit'] },
     { group: 'browser', ms: 5000, cmd: ['tools/dialogs-browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 13000, cmd: ['tools/overlay-fit-browser-check.js', '$CHROME'] },
-    { group: 'browser', ms: 95000, cmd: ['tools/restart-browser-check.js', '$CHROME', '--part', '1/3'] },
-    { group: 'browser', ms: 85000, cmd: ['tools/restart-browser-check.js', '$CHROME', '--part', '2/3'] },
-    { group: 'browser', ms: 95000, cmd: ['tools/restart-browser-check.js', '$CHROME', '--part', '3/3'] },
+    { group: 'browser', ms: 95000, perGame: true, cmd: ['tools/restart-browser-check.js', '$CHROME', '--part', '1/3'] },
+    { group: 'browser', ms: 85000, perGame: true, cmd: ['tools/restart-browser-check.js', '$CHROME', '--part', '2/3'] },
+    { group: 'browser', ms: 95000, perGame: true, cmd: ['tools/restart-browser-check.js', '$CHROME', '--part', '3/3'] },
     { group: 'browser', ms: 4000, cmd: ['tools/launcher-state-browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 50000, cmd: ['tools/unshackle/browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 5500, cmd: ['tools/feedback-browser-check.js', '$CHROME'] },
