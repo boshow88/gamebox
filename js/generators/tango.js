@@ -49,7 +49,7 @@
  * actual K. See `generateFromMaxOnSolution` for the formulas.
  *
  * Tactic tiers (the underlying game rules they apply are documented in
- * docs/rules.md):
+ * docs/tango/RULES.md):
  *   L1   one-glance deductions:
  *     T-count : a row/col already has N/2 of one symbol → every empty
  *               cell in that line must be the other.
