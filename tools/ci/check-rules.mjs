@@ -1,0 +1,69 @@
+// Rules for the checks themselves. Each one stops a mistake that turned GitHub red without
+// any game being wrong (docs/DEV.md, "Checks that can be trusted").
+//   node tools/ci/check-rules.mjs            fails on a broken rule
+//   node tools/ci/check-rules.mjs --lower    after removing fixed waits: write down the lower numbers
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const LIST = 'tools/ci/fixed-waits.json';
+const HOW = 'const page = await openChrome({ bin }) or startChrome() from tools/helpers/chrome.js';
+
+// name and source of every script in tools/ -> what is wrong with them
+export function broken(files, allowed = {}) {
+    const wrong = [];
+    for (const [file, source] of files) {
+        const lines = source.split('\n'), at = i => `${file}:${i + 1}`;
+        // One way to start Chrome. 16 files each started their own; when Chrome began to need
+        // a flag for WebGL, the one that lacked it failed 59 runs.
+        if (file !== 'tools/helpers/chrome.js') lines.forEach((line, i) => {
+            if (/['"`]--(headless|remote-debugging-port|user-data-dir)/.test(line)) wrong.push(`${at(i)} starts its own Chrome. Use ${HOW}; a flag every check needs goes in there.`);
+        });
+        // One way to wait. A wait written by hand gives up after a time that a slow machine
+        // exceeds, and says "timed out" without saying what the page was doing.
+        if (!['tools/helpers/chrome.js', 'tools/helpers/page-actions.js', 'tools/ci/check-rules.mjs'].includes(file)) lines.forEach((line, i) => {
+            if (/(function|const|let|var)\s+(until|waitFor|waitUntil)\b/.test(line) && !/pageActions|waitUntil\(|page\.until|p\.until|IN_PAGE_UNTIL|require\(/.test(line) && !/\/\/ by hand: \S/.test(line)) {
+                wrong.push(`${at(i)} waits in its own way. Use page.until(expression, what), until() from tools/helpers/page-actions.js, or \${IN_PAGE_UNTIL} in a page's script.`);
+            }
+        });
+        // No new fixed waits: 100 ms is enough here and too short on a busy machine.
+        const fixed = lines.flatMap((line, i) => (/\b(pause|sleep|wait|delay)\(\d+\)/.test(line) && !/\/\/ on purpose: \S/.test(line) ? [i] : []));
+        if (fixed.length > (allowed[file] || 0)) {
+            wrong.push(`${file} waits a fixed time in ${fixed.length} lines (${fixed.slice(0, 8).map(i => i + 1).join(', ')}${fixed.length > 8 ? ', …' : ''}); ${allowed[file] || 0} are allowed. `
+                + 'Wait for what should happen: page.until(expression, what). If the time itself is what is tested, end the line with "// on purpose: why".');
+        }
+    }
+    return wrong;
+}
+// Methods the real arcade shell has.
+export function shellMethods(source) {
+    const literal = source.match(/const shell = \{([\s\S]*?)\n {8}\};/)[1];
+    return [...new Set([...[...literal.matchAll(/^ {12}(?:get )?(\w+)/gm)].map(m => m[1]), ...[...source.matchAll(/^ {8}shell\.(\w+) = /gm)].map(m => m[1])])];
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+    const names = [];
+    (function walk(folder) {
+        for (const entry of fs.readdirSync(path.join(root, folder), { withFileTypes: true })) {
+            if (entry.name === 'node_modules') continue;
+            if (entry.isDirectory()) walk(folder + '/' + entry.name); else if (/\.(js|cjs|mjs)$/.test(entry.name)) names.push(folder + '/' + entry.name);
+        }
+    })('tools');
+    const files = names.sort().map(name => [name, read(name)]);
+    const allowed = fs.existsSync(path.join(root, LIST)) ? JSON.parse(read(LIST)) : null;
+    if (process.argv.includes('--lower')) {
+        const now = Object.fromEntries(files.map(([name, source]) => [name, source.split('\n').filter(line => /\b(pause|sleep|wait|delay)\(\d+\)/.test(line) && !/\/\/ on purpose: \S/.test(line)).length])
+            .map(([name, count]) => [name, allowed ? Math.min(count, allowed[name] || 0) : count]).filter(([, count]) => count));
+        fs.writeFileSync(path.join(root, LIST), JSON.stringify(now, null, 4) + '\n');
+        console.log(`${LIST}: ${Object.values(now).reduce((a, b) => a + b, 0)} fixed waits in ${Object.keys(now).length} files`);
+        process.exit(0);
+    }
+    const wrong = broken(files, allowed || {});
+    const stub = createRequire(import.meta.url)('../helpers/shell-stub.js')(), missing = shellMethods(read('js/arcade.js')).filter(name => !(name in stub));
+    if (missing.length) wrong.push(`tools/helpers/shell-stub.js lacks ${missing.join(', ')}, which the shell in js/arcade.js has. Add it there; every check that stands in for the shell uses that file.`);
+    if (wrong.length) { console.error(wrong.map(text => 'Error: ' + text).join('\n')); process.exit(1); }
+    console.log(`PASS: ${files.length} scripts start Chrome and wait the shared way; the stand-in shell matches js/arcade.js`);
+}

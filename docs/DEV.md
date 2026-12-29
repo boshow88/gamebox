@@ -1072,13 +1072,41 @@ node tools/ci/run.mjs --list                                  # groups and sizes
 node tools/ci/run.mjs --group node                            # one group, locally
 node tools/ci/run.mjs --group browser --chrome /path/to/chrome --jobs 2
 node tools/ci/run.mjs --group node --shard 2/3                # what CI machine 2 runs
+node tools/ci/run.mjs --only darts,rooms                      # checks with these words in their name
+node tools/ci/run.mjs --only darts,rooms --slow               # the same on slowed pages
+node tools/ci/red-since.mjs                                   # newest run on main: new or already broken?
 ```
+
+Before browser checks `run.mjs` opens Chrome and draws a little WebGL. If that fails it says
+so in one line and runs nothing: it is the browser, not a game.
 
 A new check goes into `checks.mjs` with its rough duration. Every listed check must
 pass: there is no allowed-to-fail list. CI runs Node 24, the version the Impressions
 fixtures were recorded with (Node 22's math differs in the last bit of some
 floats), and installs a CJK font for the browser checks. `EXCLUDED` lists what deliberately stays out of CI (live
 site and real Firebase, benchmarks, tools that need a hand-started browser).
+
+When something is red, read the last job, "new or already broken?", first. It says for each
+failed check whether this push broke it, since which commit it has been red, or that it comes
+and goes. A check that was red before is fixed before anything else is pushed.
+
+### Checks that can be trusted
+
+Between 9 and 29 December 2026, 67 of 119 runs on `main` were red. 59 were
+the same check, which nobody looked at for four days, and almost all the others were the way
+checks were written, not a game that was broken. These rules stop those mistakes; each has something that enforces it.
+
+| Rule | Why | Enforced by |
+| --- | --- | --- |
+| Only `tools/helpers/chrome.js` starts Chrome (`openChrome`, `startChrome`, `dumpPage`). A flag every check needs goes there. | 16 files each started their own; Chrome began to need a flag for WebGL and the one without it failed 59 runs. | `tools/ci/check-rules.mjs` |
+| Wait with `until()` of `tools/helpers/page-actions.js` (`page.until`, or `${IN_PAGE_UNTIL}` in a page's own script). | "Timed out" did not say what the page was doing. The shared wait does, and waits longer on slowed pages. | `tools/ci/check-rules.mjs` |
+| Wait for what should happen, never for a time. | 100 ms is enough on one machine and too short on the next. | `tools/ci/check-rules.mjs`: `fixed-waits.json` holds how many each older file has. The number may only fall; after removing some run it with `--lower`. If time itself is tested, end the line with `// on purpose: why`. |
+| Before pressing, wait until the page can take the press: `page.press`, `page.tap`, or a wait on that page's own control. The server being ready is not enough. | A busy page drops the press and no later wait brings it back (Darts, 3 runs). | A check whose own file a push changes runs a second time on slowed pages. Locally: `--slow`. |
+| Speed is written down with `measured()`, never judged. | A shared machine decides it, not the game. | Review |
+| Code that needs the arcade shell without a page uses `tools/helpers/shell-stub.js`. | Hand-made copies missed methods the shell had gained (4 runs). | `tools/ci/check-rules.mjs` compares it with `js/arcade.js` |
+
+The slowed run cannot prove a check is reliable, only catch the ones that need a fast page.
+Checks not driven by our Chrome starter (Playwright's Firefox and WebKit) are not slowed.
 
 ### WIP gating (the `wip` flag)
 
