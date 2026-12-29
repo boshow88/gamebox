@@ -4,7 +4,7 @@
 // --raster times whole frames including the pixels (reading one back forces them out), which the per-function timings leave out.
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), http = require('node:http');
-const {startChrome}=require('../helpers/chrome.js');
+const {startChrome}=require('../helpers/chrome.js'),{until}=require('../helpers/page-actions.js');
 const { spawn, execFileSync } = require('node:child_process');
 const root = path.resolve(__dirname, '../..'), args = process.argv.slice(2);
 const option = (name, fallback) => args.find(arg => arg.startsWith('--' + name + '='))?.split('=').slice(1).join('=') || fallback;
@@ -105,7 +105,7 @@ function instrument(relative, body) {
         await command('Emulation.setDeviceMetricsOverride',{width:desktop?1200:390,height:desktop?900:844,deviceScaleFactor:dpr,mobile:!desktop});
         await command('Emulation.setCPUThrottlingRate',{rate:throttle});
         await command('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/games/trash-toss.html'});
-        for(let i=0;i<150;i++){if(await evaluate('!!window.__ttPerf?.setup')) break;if(i===149)throw Error('Game did not initialize');await pause(100);}
+        await until(()=>evaluate('!!window.__ttPerf?.setup'),'the game is ready to measure');
         const rows=[];
         if(args.includes('--raster')) {
             const raster=await evaluate(`(()=>{

@@ -24,7 +24,7 @@
     "tools/night-market/night/loading-browser.js": 3,
     "tools/night-market/night/one-layer-browser.js": 5,
     "tools/night-market/night/recover-browser.js": 4,
-    "tools/night-market/night/screen-browser.js": 4,
+    "tools/night-market/night/screen-browser.js": 3,
     "tools/night-market/night/sound-browser.js": 11,
     "tools/night-market/night/video-out-browser.js": 16,
     "tools/overlay-fit-browser-check.js": 1,
@@ -35,9 +35,8 @@
     "tools/tangle/browser-check.cjs": 7,
     "tools/tangle/release-browser.cjs": 5,
     "tools/trash-toss/online-browser-check.js": 2,
-    "tools/trash-toss/performance-check.js": 3,
+    "tools/trash-toss/performance-check.js": 2,
     "tools/trash-toss/render-browser-check.js": 4,
     "tools/unshackle/browser-check.js": 2,
-    "tools/unshackle/input-check.js": 1,
     "tools/update-browser-check.js": 4
 }

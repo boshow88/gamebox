@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
+const { until } = require('../helpers/page-actions.js');
 const root = path.resolve(__dirname, '../..');
 const endpoint = process.argv[2];
 if (!endpoint || !/^wss?:\/\//.test(endpoint)) throw new Error('Pass the browser CDP WebSocket URL as the first argument');
@@ -36,11 +37,7 @@ async function evaluate(expression) {
     if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
     return result.result.value;
 }
-async function wait(expression, timeout = 20000) {
-    const end = Date.now() + timeout;
-    while (Date.now() < end) { if (await evaluate(expression)) return; await pause(30); }
-    throw new Error(`Timed out: ${expression}`);
-}
+const wait = (expression, timeout = 30000) => until(() => evaluate(expression), expression, { timeout });
 async function open(query) {
     const params = new URLSearchParams(query), mode = params.get('mode') || 'classic', size = Number(params.get('size'));
     await createPage();

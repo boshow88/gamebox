@@ -39,10 +39,12 @@ const GRAPHICS = {
 
 function launch({ bin, flags = [], url = 'about:blank', graphics = 'basic', debug = true }) {
     const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gamebox-chrome-'));
+    // Chrome's own temporary files go in there too, unless that makes its socket's path too long.
+    const env = process.platform === 'linux' && profile.length < 40 ? { ...process.env, TMPDIR: profile } : process.env;
     const child = spawn(bin || CHROME, ['--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
         ...GRAPHICS[graphics], '--user-data-dir=' + profile,
         ...(debug ? ['--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1', '--remote-debugging-pipe'] : []),
-        ...flags, url], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe', 'pipe', 'pipe'] });
+        ...flags, url], { windowsHide: true, env, stdio: ['ignore', 'pipe', 'pipe', 'pipe', 'pipe'] });
     let noise = '', output = '', ended = false;
     const exited = new Promise(resolve => {
         child.once('exit', () => { ended = true; resolve(); });
@@ -52,16 +54,26 @@ function launch({ bin, flags = [], url = 'about:blank', graphics = 'basic', debu
     child.stderr.on('data', chunk => { noise = (noise + chunk).slice(-20000); });   // noise() leaves out a machine without a desktop bus
     for (const pipe of [child.stdio[3], child.stdio[4]]) { pipe.on('error', () => {}); pipe.unref?.(); }
     child.stdio[4].resume();
-    const clean = () => { try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* Windows: Chrome may still hold a file */ } };
+    // Chrome's helper processes write for a moment after it has gone, so once may not be enough.
+    const clean = () => {
+        try { fs.rmSync(profile, { recursive: true, force: true }); } catch { /* still being written; Windows: still open */ }
+        return !fs.existsSync(profile);
+    };
     const stop = () => process.exit(130);   // cleans up in leave()
-    // A check that ends without close(). Chrome's helpers write for a moment after the kill.
-    const leave = () => { child.kill('SIGKILL'); Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200); clean(); };
+    // A check that ends without close().
+    const leave = () => {
+        child.kill('SIGKILL');
+        const rest = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+        rest(200);
+        for (let i = 0; i < 20 && !clean(); i++) rest(100);
+    };
     process.once('SIGINT', stop); process.once('SIGTERM', stop); process.once('exit', leave);
     const close = async () => {
         process.off('SIGINT', stop); process.off('SIGTERM', stop); process.off('exit', leave);
         child.kill();
         const hard = setTimeout(() => child.kill('SIGKILL'), 5000);
-        await exited; clearTimeout(hard); clean();
+        await exited; clearTimeout(hard);
+        for (let i = 0; i < 50 && !clean(); i++) await wait(100);   // on purpose: files, not a page
     };
     return { child, profile, exited, close, ended: () => ended, noise: () => noise.split('\n').filter(line => !/dbus|XNNPACK/i.test(line)).join('\n'), output: () => output };
 }
@@ -115,7 +127,9 @@ async function startChrome(options = {}) {
                 } catch { /* closed already */ }
             });
             await slower.send('Target.setDiscoverTargets', { discover: true });
-            await Promise.race([slowed, wait(START_MS)]);
+            let late;
+            await Promise.race([slowed, new Promise(resolve => { late = setTimeout(resolve, START_MS); })]);
+            clearTimeout(late);
         }
         return { process: chrome.child, profile: chrome.profile, port, endpoint, exited: chrome.exited, noise: chrome.noise, close };
     } catch (error) { await close(); throw error; }

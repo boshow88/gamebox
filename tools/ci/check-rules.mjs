@@ -25,7 +25,8 @@ export function broken(files, allowed = {}) {
         // One way to wait. A wait written by hand gives up after a time that a slow machine
         // exceeds, and says "timed out" without saying what the page was doing.
         if (!['tools/helpers/chrome.js', 'tools/helpers/page-actions.js', 'tools/ci/check-rules.mjs'].includes(file)) lines.forEach((line, i) => {
-            if (/(function|const|let|var)\s+(until|waitFor|waitUntil)\b/.test(line) && !/pageActions|waitUntil\(|page\.until|p\.until|IN_PAGE_UNTIL|require\(/.test(line) && !/\/\/ by hand: \S/.test(line)) {
+            const loop = /if ?\((await |test\()[^;]*\) ?\{? ?(return|break)\b.*\b(wait|sleep|pause)\(/.test(line);
+            if ((loop || /(function|const|let|var)\s+(until|waitFor|waitUntil)\b/.test(line)) && !/pageActions|waitUntil\(|page\.until|p\.until|IN_PAGE_UNTIL|require\(/.test(line) && !/\/\/ by hand: \S/.test(line)) {
                 wrong.push(`${at(i)} waits in its own way. Use page.until(expression, what), until() from tools/helpers/page-actions.js, or \${IN_PAGE_UNTIL} in a page's script.`);
             }
         });

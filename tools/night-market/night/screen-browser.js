@@ -6,10 +6,7 @@ const {IPHONE}=require('../perf/lib');
 const out=require('./output')+'/shots';
 withBrowser(process.argv[2]||'/usr/bin/google-chrome',async p=>{
     const {open,run,send}=p;
-    const wait=async expr=>{
-        for(let i=0;i<200;i++){if(await run(expr))return;await p.wait(40);}
-        throw Error(expr+': '+JSON.stringify(p.take()));
-    };
+    const wait=expr=>p.until(expr);
     const base=p.base+'/games/night-market.html';
     const rect=id=>run('document.querySelector('+JSON.stringify(id)+').getBoundingClientRect().toJSON()');
     async function tap(id){
@@ -18,7 +15,7 @@ withBrowser(process.argv[2]||'/usr/bin/google-chrome',async p=>{
     }
     const shot=async name=>fs.writeFileSync(out+'/'+name+'.jpg',Buffer.from((await send('Page.captureScreenshot',{format:'jpeg',quality:85})).data,'base64'));
     async function checkWarning(){
-        const result=await run(`(()=>{
+        const measure=()=>run(`(()=>{
             const {G,render}=NightMarketDebug, canvas=document.querySelector('#stage');
             const ctx=canvas.getContext('2d'), bounds=canvas.getBoundingClientRect();
             const bottom=Math.max(...Array.from(document.querySelectorAll('.hud,.control-row,#run-clock,#practice-tag'),
@@ -35,8 +32,12 @@ withBrowser(process.argv[2]||'/usr/bin/google-chrome',async p=>{
             Object.assign(G,saved);render();
             return {corners,bar:bounds.top+y*bounds.height/h,bottom,top:bounds.top,height:bounds.height};
         })()`);
-        assert(result.corners.every(a=>a>0),JSON.stringify(result));
-        assert(result.bar>result.bottom && result.bar<result.bottom+20,JSON.stringify(result));
+        // The game places the bar a frame after the row above it has moved.
+        let result;
+        await p.until(async()=>{
+            result=await measure();
+            return result.corners.every(a=>a>0) && result.bar>result.bottom && result.bar<result.bottom+20;
+        },'the warning covers the corners and its bar sits just under the top row',{describe:()=>result});
     }
     const inFull="document.querySelector('.game-shell').classList.contains('expanded')";
     const home=base+'?lab=live&home=1';

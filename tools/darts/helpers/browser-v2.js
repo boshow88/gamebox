@@ -92,11 +92,12 @@ async function dartsReturn(f) {
     await until(() => dartsData(f).phase === 'lobby' && dartsDoc(f).getElementById('lobby').open, 'return to persistent lobby');
 }
 async function dartsFlick(f, target) {
-    const w = f.contentWindow, bounds = target.getBoundingClientRect(), x = bounds.left + bounds.width / 2, y = bounds.bottom - 8;
+    const w = f.contentWindow, bounds = target.getBoundingClientRect(), x = bounds.left + bounds.width / 2, y = bounds.bottom - 8, clock = dartsHoldClock(w);
     target.dispatchEvent(new w.PointerEvent('pointerdown', { bubbles: true, clientX: x, clientY: y, pointerId: 1, isPrimary: true }));
-    await sleep(60); w.dispatchEvent(new w.PointerEvent('pointermove', { clientX: x, clientY: y - 60, pointerId: 1, isPrimary: true }));
-    await sleep(60); w.dispatchEvent(new w.PointerEvent('pointermove', { clientX: x, clientY: y - 140, pointerId: 1, isPrimary: true }));
+    await sleep(60); clock.step(60); w.dispatchEvent(new w.PointerEvent('pointermove', { clientX: x, clientY: y - 60, pointerId: 1, isPrimary: true }));
+    await sleep(60); clock.step(60); w.dispatchEvent(new w.PointerEvent('pointermove', { clientX: x, clientY: y - 140, pointerId: 1, isPrimary: true }));
     w.dispatchEvent(new w.PointerEvent('pointerup', { clientX: x, clientY: y - 140, pointerId: 1, isPrimary: true }));
+    clock.release();
     dartsApi(f).land();
 }
 function dartsFlight(x, y) {
@@ -1615,17 +1616,25 @@ function dartsGuidePointer(f, target, type, x, y, id = 73) {
         pointerId: id, isPrimary: true, pointerType: f.contentWindow.matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse' });
     target.dispatchEvent(event); dartsApi(f).refresh(); return event;
 }
+// A flick's speed comes from the page's clock. Held and moved by hand, a busy machine cannot
+// turn the same flick into one too slow to count.
+function dartsHoldClock(w) {
+    const at = w.performance.now(); let passed = 0;
+    w.performance.now = () => at + passed;
+    return { step(ms) { passed += ms; }, release() { delete w.performance.now; } };
+}
 async function dartsGuideFlick(f, target) {
     const api = dartsApi(f), w = f.contentWindow, rect = target.getBoundingClientRect();
-    const x = rect.left + rect.width / 2, y = rect.bottom - 7;
+    const x = rect.left + rect.width / 2, y = rect.bottom - 7, clock = dartsHoldClock(w);
     const down = dartsGuidePointer(f, target, 'pointerdown', x, y);
     dartsAssert(down.defaultPrevented && api.snapshot().gestureActive && !dartsDoc(f).getElementById('gesture-contact').hasAttribute('hidden'),
         'A valid throw region tracks the actual pointer and prevents scrolling');
-    await sleep(60); dartsGuidePointer(f, w, 'pointermove', x + 3, y - 60);
-    await sleep(60); dartsGuidePointer(f, w, 'pointermove', x + 6, y - 140);
+    await sleep(60); clock.step(60); dartsGuidePointer(f, w, 'pointermove', x + 3, y - 60);
+    await sleep(60); clock.step(60); dartsGuidePointer(f, w, 'pointermove', x + 6, y - 140);
     const samples = structuredClone(api.input().gesture.samples), expected = api.physics(samples);
     dartsAssert(expected.analysis.valid && samples.length === 3, 'Visual feedback adds no extra gesture samples');
     dartsGuidePointer(f, w, 'pointerup', x + 6, y - 140);
+    clock.release();
     const actual = api.input();
     if (!api.snapshot().room) {
         dartsAssert(JSON.stringify(actual.analysis.samples) === JSON.stringify(expected.analysis.samples) &&
