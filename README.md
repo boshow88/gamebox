@@ -136,3 +136,8 @@ a Pages deployment does not publish either. See
 [checks](docs/DEBUG.md#feedback-checks), plus the
 [announcement reference](docs/DEV.md#announcements). Players read only their own submissions;
 admins reply or mark handled while original submission text remains unchanged.
+
+## License
+
+Copyright © 2026 GameBox contributors. All rights reserved. The code is public to read, not open source:
+see [LICENSE](LICENSE).
