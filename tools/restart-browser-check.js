@@ -42,9 +42,23 @@ const PUZZLES = ['guards', 'hashi', 'nonogram', 'patches', 'queens', 'sudoku', '
 // Restart-like controls that deliberately do not ask.
 const NOT_ASKED = { tangle: 'a fidget toy: no goal, score or clock, and Reset is part of playing with it' };
 
-// Before the page's scripts: keep the shell, count the simulation's steps, and let a check say
-// whether enough has been played (window.__enough) instead of playing ten seconds each time.
+// Before the page's scripts: keep the shell, count the simulation's steps and seconds, and let a
+// check say whether enough has been played (window.__enough) instead of playing ten seconds each
+// time. The page notes itself what the question did and when (window.__asked): by the time a
+// check asks a busy page, the moment has gone.
 const HOOK = `(() => {
+    const { showModal, close } = HTMLDialogElement.prototype;
+    HTMLDialogElement.prototype.showModal = function () {
+        if (this.matches('.ask')) {
+            const lose = this.querySelector('[data-ask="lose"]'), asked = window.__asked = { at: performance.now(), asleep: lose.disabled };
+            new MutationObserver(() => { asked.awakeAfter ??= performance.now() - asked.at; }).observe(lose, { attributeFilter: ['disabled'] });
+        }
+        return showModal.call(this);
+    };
+    HTMLDialogElement.prototype.close = function (...args) {
+        if (this.matches('.ask')) window.__asked.up = performance.now() - window.__asked.at;
+        return close.apply(this, args);
+    };
     for (const name of ['ArcadeCommon', 'PuzzleCommon']) {
         let api;
         Object.defineProperty(window, name, { configurable: true, get: () => api, set(value) {
@@ -54,7 +68,7 @@ const HOOK = `(() => {
                 const own = opts.hasProgress, update = opts.update;
                 const more = name === 'ArcadeCommon' ? {
                     hasProgress(enough) { enough = window.__enough ?? enough; return own ? own(enough) : enough; },
-                    update(dt) { window.__steps = (window.__steps || 0) + 1; return update(dt); },
+                    update(dt) { window.__steps = (window.__steps || 0) + 1; window.__played = (window.__played || 0) + dt; return update(dt); },
                 } : {};
                 if (opts.onHeld) more.onHeld = ms => { window.__held = ms; opts.onHeld(ms); };
                 window.__progress = () => !!own && !!own(true);
@@ -163,7 +177,7 @@ async function arcade(game) {
     assert.equal(await page.run('__shell.asking'), true);
     assert.equal(await state(), how.held ? 'playing' : 'paused', game + ': the run is held');
     // The first tap lands where the player was tapping: neither button may take it as "restart".
-    assert.equal(await page.run("document.querySelector('.ask [data-ask=\"lose\"]').disabled"), true, game + ': the losing button wakes late');
+    assert.equal(await page.run('__asked.asleep'), true, game + ': the losing button is asleep at first');
     assert.equal(await page.run("document.activeElement.dataset.ask"), 'keep', game + ': the safe answer has the focus');
     await touch(12, 12); await settle();
     await asked(game + ': a stray tap beside the card still');
@@ -174,6 +188,8 @@ async function arcade(game) {
     await asked(game + ': with the page’s keys asleep it still');
     assert.equal(await page.run('ArcadeCommon.audio.isMuted()'), muted, game + ': M sleeps');
     assert.equal(await page.run('window.__steps || 0'), steps, game + ': nothing moves meanwhile');
+    await until('__asked.awakeAfter', game + ': the losing button wakes');
+    assert(await page.run('__asked.awakeAfter') > 900, game + ': the losing button wakes late, a second after the question');
     await answer('keep');
     assert.equal(await state(), 'playing', game + ': Keep playing carries on');
     await until(`window.__steps > ${steps}`, game + ' moves again');
@@ -291,15 +307,17 @@ async function puzzle(game) {
     await tap('#new-game-btn'); await asked(game + ': New Game after solving', false);
 }
 
-// The shell's own rule, with real time: nothing to lose in the first seconds, then something.
+// The shell's own rule: nothing to lose in the first seconds of play, then something. The game
+// counts what it has played, and on a busy machine that is less than the time gone by.
 async function threshold() {
+    const played = seconds => until(`window.__played >= ${seconds}`, seconds + ' seconds of play', 90000);
     await open('colour-ladder', 'en');
     await page.run(click('#overlay-btn'));
-    await sleep(5000);   // on purpose: the rule is about seconds played
+    await played(5);
     await key('r'); await asked('five seconds into a run Restart', false);
-    await page.run(click('#overlay-btn'));
-    await sleep(11000);   // on purpose: likewise
-    await key('r'); await asked('eleven seconds into a run Restart');
+    await page.run('window.__played = 0; ' + click('#overlay-btn'));
+    await played(10.1);
+    await key('r'); await asked('ten seconds into a run Restart');
     await key('Escape');
 }
 // Two games whose clocks cannot be paused: the time the question took must be given back.
@@ -310,8 +328,8 @@ async function clocks() {
         await key('r'); await asked(name + ': R');
         await sleep(WAIT);
         await key('Escape');
-        const ms = await page.run('window.__held');
-        assert(ms >= WAIT && ms < WAIT + 1500, name + ': given back ' + ms + ' ms');
+        const [ms, up] = await page.run('[window.__held, __asked.up]');
+        assert(up >= WAIT && ms >= up && ms < up + 500, name + ': given back ' + ms + ' ms for a question that was up ' + up + ' ms');
     };
     await open('darts', 'en');
     await page.run(`(() => { const s = document.querySelector('#timer-select'); s.value = '30000'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);

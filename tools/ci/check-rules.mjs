@@ -39,6 +39,12 @@ export function broken(files, allowed = {}) {
             wrong.push(`${file} waits a fixed time in ${fixed.length} lines (${fixed.slice(0, 8).map(i => i + 1).join(', ')}${fixed.length > 8 ? ', …' : ''}); ${allowed[file] || 0} are allowed. `
                 + 'Wait for what should happen: page.until(expression, what). If the time itself is what is tested, end the line with "// on purpose: why".');
         }
+        // A long wait on purpose always meant "until the game has got that far", which a busy
+        // machine reaches later: 11 s of waiting were 6 s of play.
+        lines.forEach((line, i) => {
+            const long = /\b(pause|sleep|wait|delay)\((\d+)\).*\/\/ on purpose: \S/.exec(line);
+            if (long && long[2] > 2000) wrong.push(`${at(i)} waits ${long[2]} ms for the game to get somewhere. Let the page count it and wait for that: page.until('window.__played >= 10'), as in tools/restart-browser-check.js.`);
+        });
     }
     return wrong;
 }
