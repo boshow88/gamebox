@@ -1,7 +1,7 @@
 # Year recap
 
 ```text
-js/recap.js                  Year recap: open dates, one year's numbers, year-end snapshot, launcher banner
+js/recap.js                  Year recap: open dates, one year's numbers, year-end snapshot, launcher banner and menu entry
 js/games/recap/              Recap page: story.js (all wording, pure), card.js (share picture), game.js;
                              overlay.js floats it over the home page or the admin panel (css/recap-overlay.css)
 css/recap.css, css/recap-entry.css  Recap page and its launcher banner
@@ -9,9 +9,12 @@ css/recap.css, css/recap-entry.css  Recap page and its launcher banner
 
 `games/recap.html` tells a signed-in member's year in a few slides and ends with a
 picture to share. Administrators decide in the admin panel (年度回顧) whether members can
-open it and on which Taipei days; the setting is `recaps/2026` (`on`, `from`, `to`), and
-without one the recap stays closed. The launcher shows its banner while it is open and
-remembers the last setting so the banner needs no wait. localStorage
+open it and on which Taipei days; the setting is `recaps/2026` (`on`, `from`,
+`banner`, `to`), and without one the recap stays closed. The launcher shows its banner through
+`banner` (15 January unless set otherwise), then an entry in the menu through `to`; a setting
+without `banner` keeps the banner to the end. The launcher remembers the last setting, so neither needs a wait.
+The banner's year rolls up to its digits once, when the page opens (not under a mouse: the banner
+is in the way to the games); it stands still with reduced motion. localStorage
 `gamebox:season-preview` = `recap` opens it at any time, for testing only. Administrators can
 open their own at any time from the panel (先看我的回顧, `games/recap.html?own`); for anyone else
 that address behaves like the plain one.

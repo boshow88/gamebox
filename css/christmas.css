@@ -17,7 +17,7 @@
 .season-christmas .app-title { text-shadow: 0 0 28px rgba(255, 122, 122, 0.28); }
 .season-christmas .app-title .title-accent { color: #ff7a7a; }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    .season-christmas .app-title:hover .title-wordmark { text-shadow: 0 0 24px rgba(255, 122, 122, 0.6); }
+    .season-christmas .app-title:hover .title-wordmark { text-shadow: 0 0 14px rgba(255, 255, 255, 0.22), 0 0 28px rgba(255, 122, 122, 0.78); }
 }
 /* Snow resting along the top edge of each card. */
 .season-christmas .game-card::after {

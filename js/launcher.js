@@ -1919,7 +1919,7 @@
         });
         var soundBtn = document.getElementById('sound-btn'); if (soundBtn) soundBtn.addEventListener('click', function () { setMuted(!isMuted()); });
         document.addEventListener('keydown', function (ev) {
-            if (!isDrawerOpen() || document.querySelector('.wip-gate')) return;
+            if (!isDrawerOpen() || document.querySelector('.wip-gate, .recap-overlay')) return;
             if (ev.key === 'Escape') closeDrawer();
             else trapTab(document.getElementById('drawer'), ev);
         });

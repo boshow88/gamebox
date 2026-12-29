@@ -280,6 +280,8 @@ try {
     const dates = (db, y = year) => sdk.doc(db, 'recaps', String(y)), open = (more = {}) => ({ on: true, from: '2026-12-29', to: '2027-01-31', at: sdk.serverTimestamp(), ...more });
     await assertFails(sdk.setDoc(dates(annDb), open()));
     await assertSucceeds(sdk.setDoc(dates(admin), open()));
+    await assertSucceeds(sdk.setDoc(dates(admin), open({ banner: '2027-01-15' })));
+    for (const banner of ['', '2026-12-28', '2027-02-01', 15]) await assertFails(sdk.setDoc(dates(admin), open({ banner })), 'the banner ends while the recap is open');
     await assertSucceeds(sdk.setDoc(dates(admin), open({ on: false })));
     for (const more of [{ on: 'yes' }, { from: '2027-02-01' }, { to: '' }, { to: '2027/01/31' }, { by: 'admin' }, { at: new Date(0) }]) await assertFails(sdk.setDoc(dates(admin), open(more)));
     await assertFails(sdk.setDoc(dates(admin, 'x'), open())); await assertFails(sdk.deleteDoc(dates(admin)));

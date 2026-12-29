@@ -93,6 +93,13 @@ async function driver(phone) {
     reset(local(2026, 11, 30, 12)); delete world.profile.birthday; await open('/index.html'); await until(() => world.registered.length > 1, 'no birthday');
     out.noBirthday = world.registered.at(-1);
 
+    // After the banner's last day the menu has it, and it opens over the home page from there too.
+    reset(local(2027, 0, 16, 12), { release: { on: true, from: '2026-12-29', banner: '2027-01-15', to: '2027-01-31' } }); await open('/index.html');
+    await until(() => !$('drawer-recap').hidden, 'menu entry'); $('menu-btn').click();
+    out.menu = [$('recap-entry').hidden, $('drawer-recap').textContent, $('drawer-recap').getClientRects().length]; $('drawer-recap').click();
+    await until(() => doc().querySelector('.recap-overlay iframe')?.contentDocument?.querySelector('.is-intro'), 'opened from the menu');
+    doc().querySelector('.recap-overlay iframe').contentDocument.getElementById('recap-home').click(); await until(() => !doc().querySelector('.recap-overlay'), 'back in the menu'); out.menu.push($('drawer').classList.contains('open'));
+
     // The whole recap in December.
     reset(local(2026, 11, 30, 12)); await open('/games/recap.html'); await slides();
     out.name = [doc().querySelector('.recap-title').textContent, doc().querySelectorAll('.recap-slide b').length];
@@ -133,6 +140,10 @@ async function driver(phone) {
 
     // The banner opens it over the home page: music from the first slide, and closing leaves the home page there.
     reset(local(2026, 11, 30, 12)); delete world.profile.birthday; await open('/index.html'); await until(() => doc().querySelector('#recap-entry a') && world.registered.length > 1, 'banner');
+    // The year rolls once, to its own digits; a redraw (another language here) must not start it over.
+    const rolling = doc().querySelector('.recap-entry-art'); doc().querySelector('[data-lang="en"]').click(); const english = $('recap-entry').querySelector('h2').textContent; doc().querySelector('[data-lang="zh"]').click();
+    rolling.getAnimations({ subtree: true }).forEach(a => a.finish());
+    out.year = [doc().querySelector('.recap-entry-art') === rolling, english, [...rolling.querySelectorAll('i')].map(cell => { const top = cell.getBoundingClientRect().top; return [...cell.firstChild.children].find(n => Math.abs(n.getBoundingClientRect().top - top) < 1)?.textContent; }).join('')];
     const inside = () => doc().querySelector('.recap-overlay iframe')?.contentDocument, press1 = id => inside().getElementById(id).click();
     const float = async () => { doc().querySelector('#recap-entry a').click(); await until(() => inside()?.querySelector('.is-intro'), 'floating'); };
     await float(); out.float = [inside().defaultView.GameBoxRecapMusic.isPlaying(), inside().querySelectorAll('.is-done').length, inside().getElementById('recap-home').textContent];
@@ -191,6 +202,7 @@ async function driver(phone) {
     set('release-on', 'on'); set('release-from', '2027-02-10'); out.release.push([$('release').checkValidity(), $('release-save').disabled]);
     set('release-from', '2026-12-31'); $('release-save').click(); await until(() => $('release-note').textContent, 'saved');
     out.release.push([$('release-badge').textContent, $('release-text').textContent, $('release-save').disabled]);
+    set('release-banner', '2027-02-01'); out.release.push([$('release').checkValidity(), $('release-banner').validationMessage]);
     set('release-to', ''); set('release-on', 'off'); $('release-save').click(); await until(() => $('release-badge').textContent === '未上線', 'off again'); out.release.push($('release-to').value);
     set('release-to', '2027-12-31'); set('release-on', 'on'); out.release.push([$('release').checkValidity(), $('release-to').validationMessage]);
     set('release-to', '2027-01-31'); set('release-on', 'off');
@@ -198,7 +210,7 @@ async function driver(phone) {
     const part = name => $('recap-parts').querySelector(`[data-part=${name}]`).click(), seen = id => $(id).getClientRects().length > 0;
     const picks = () => [...$('recap-choose').options], text = () => $('view-recap').textContent;
     out.parts = ['settings', 'words', 'preview'].map(name => { part(name); return [seen('release'), seen('recap-words'), seen('recap-slides')]; });
-    part('settings'); const fields = ['release-from', 'release-to'].map(id => $(id).getBoundingClientRect()), panel = $('recaps').getBoundingClientRect();
+    part('settings'); const fields = ['release-from', 'release-banner', 'release-to'].map(id => $(id).getBoundingClientRect()), panel = $('recaps').getBoundingClientRect();
     out.dates = [fields[0].bottom <= fields[1].top, fields.every(f => f.left > panel.left && f.right <= panel.right - 12)]; part('preview');
     out.list = [picks().length, $('recap-choose').querySelectorAll('optgroup').length, seen('recap-samples'), /Sample Admin|example\.com/.test(text())];
     const frames = () => [...$('recap-slides').querySelectorAll('iframe')];
@@ -322,6 +334,8 @@ async function phoneCheck(base) {
     assert.deepEqual(r.role, ['已把 Pat <i> 改成「VIP」。', ['# 管理員（1）', 'Boss:管理員（你）', '# VIP（1）', 'Pat <i>:vip'], [['p', 'vip']]]);
     assert.match(r.means, /管理員可以/); assert.deepEqual(r.refused, [['# 管理員（1）', 'Boss:管理員（你）', '# VIP（1）', 'Pat <i>:vip'], 1], 'A refused change leaves the role as it was');
     assert.deepEqual(r.banner, [[false, 0, 0], [true, 0, 0], [false, 1, 1]]);
+    assert.deepEqual(r.year, [true, 'Your 2026 recap is here', '2026']);
+    assert.deepEqual(r.menu, [true, '2026 年度回顧', 1, true], 'The menu takes over from the banner');
     assert.deepEqual([r.sameDay, r.off], [1, 1]); assert.equal(r.finalReads, 1);
     assert.deepEqual([r.birthday.at(-1), r.noBirthday], [{ birthday: true }, { birthday: false }], 'Only whether a birthday is set leaves the profile');
     assert.deepEqual(r.name, ['Ann <b>，這是你的年度回顧', 0], 'The name is text, never markup');
@@ -359,7 +373,7 @@ async function phoneCheck(base) {
     assert.deepEqual([r.parts, r.dates], [[[true, false, false], [false, true, false], [false, false, true]], [true, true]]);
     assert.deepEqual(r.words, [true, 10, true, 0]);
     assert.deepEqual(r.next, [[false, true], [true, false]]); assert.match(r.nextCopy, /2027 年度回顧[\s\S]*Next year’s recap[\s\S]*5\. /);
-    assert.deepEqual(r.release, [['未上線', true, true], [false, false], ['預計上線', '2026/12/31 到 2027/1/31 開放給會員，台北時間。', true], '2027-01-31', [false, '這份是 2026 年的內容，只能開放到 2027/6/30。2027 年的回顧要先照下面的清單做好。']]);
+    assert.deepEqual(r.release, [['未上線', true, true], [false, false], ['預計上線', '2026/12/31 到 2027/1/31 開放給會員，台北時間。首頁橫幅放到 2027/1/15，之後收進左側選單。', true], [false, '橫幅的最後一天要在開始和結束日期之間。'], '2027-01-31', [false, '這份是 2026 年的內容，只能開放到 2027/6/30。2027 年的回顧要先照下面的清單做好。']]);
     assert.equal(r.framesBefore, 0, 'No slides are built before they are asked for');
     assert.deepEqual([r.large, r.back], [[2], [true, true]]);
     console.log('PASS: year recap banner dates, slides, language, music, opening over the home page, sharing, new-year snapshot, sign-in, failure, closing, the birthday reminder, the admin panel and member roles');

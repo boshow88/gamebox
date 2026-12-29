@@ -48,7 +48,8 @@ ${IN_PAGE_UNTIL}
  const generalSection = d.getElementById('drawer-general-section');
  const settingsSection = d.getElementById('drawer-settings-section');
  const roster = () => !adminSection.hidden && !d.getElementById('drawer-analytics-admin').hidden;
- const labels = section => Array.from(section.querySelectorAll('.drawer-item'), item => item.textContent.trim()).join(' | ');
+ // The year recap's entry is there for two weeks a year, named after that year.
+ const labels = section => Array.from(section.querySelectorAll('.drawer-item:not(#drawer-recap)'), item => item.textContent.trim()).join(' | ');
  const change = uid => w.setTestUser({uid, name:uid, email:uid+'@example.test', anon:false});
  const close = () => d.querySelector('.modal-head button').click();
  const avatar = () => d.getElementById('menu-avatar');

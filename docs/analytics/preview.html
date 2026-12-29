@@ -441,6 +441,7 @@
                         <label><span data-text="releaseOn">給會員看</span>
                             <select class="catalog-select gb-select" id="release-on"><option value="off" data-text="releaseNo">不上線</option><option value="on" data-text="releaseYes">上線</option></select></label>
                         <label><span data-text="releaseFrom">開始日期</span><input type="date" class="catalog-select" id="release-from" required></label>
+                        <label><span data-text="releaseBanner">橫幅放到</span><input type="date" class="catalog-select" id="release-banner" required></label>
                         <label><span data-text="releaseTo">結束日期</span><input type="date" class="catalog-select" id="release-to" required></label>
                         <button type="submit" class="account-btn primary" id="release-save" data-text="releaseSave">儲存</button>
                     </div>
@@ -554,10 +555,10 @@
                 roleMeans_admin: '管理員可以進這個後台、看會員資料、更改別人的身分，也能處理意見和公告。', roleMeans_vip: 'VIP 可以先玩開發中的遊戲，不能進這個後台。', roleMeans_member: '一般會員不能進這個後台，也不能玩開發中的遊戲。',
                 roleDone: '已把 {who} 改成「{to}」。', roleSample: '示意資料，沒有真的更改。', roleFailed: '身分沒有改成功：{why}',
                 colBirthday: '生日', birthdaySet: '已設定', birthdayUnset: '未設定',
-                recap: window.GameBoxRecap.YEAR + ' 年度回顧', releaseOn: '給會員看', releaseNo: '不上線', releaseYes: '上線', releaseFrom: '開始日期', releaseTo: '結束日期（含當天）', releaseSave: '儲存',
+                recap: window.GameBoxRecap.YEAR + ' 年度回顧', releaseOn: '給會員看', releaseNo: '不上線', releaseYes: '上線', releaseFrom: '開始日期', releaseBanner: '首頁橫幅放到（含當天）', releaseTo: '結束日期（含當天）', releaseSave: '儲存',
                 release_off: '未上線', release_off_text: '會員看不到，只有這裡看得到。', release_scheduled: '預計上線', release_scheduled_text: '{from} 到 {to} 開放給會員，台北時間。',
                 release_open: '上線中', release_open_text: '會員現在看得到，開放到 {to}，台北時間。', release_over: '已結束', release_over_text: '開放時間是 {from} 到 {to}，會員現在看不到。',
-                releaseFailed: '沒有儲存：{why}', releaseSaved: '已儲存。會員重新打開首頁就會照這個設定。', releaseSample: '示意模式，沒有真的儲存。', releaseOrder: '結束日期要在開始日期之後。',
+                releaseFailed: '沒有儲存：{why}', releaseSaved: '已儲存。會員重新打開首頁就會照這個設定。', releaseSample: '示意模式，沒有真的儲存。', releaseOrder: '結束日期要在開始日期之後。', releaseBannerOrder: '橫幅的最後一天要在開始和結束日期之間。', releaseThenMenu: '首頁橫幅放到 {banner}，之後收進左側選單。',
                 releaseSpan: '這份是 {year} 年的內容，只能開放到 {to}。{next} 年的回顧要先照下面的清單做好。', releaseEarly: '最早可以從 {from} 開始。',
                 recapOwn: '先看我的回顧', recapOwnOpen: '看我的回顧', partPreview: '看回顧', partWords: '所有文字', partSettings: '上線設定', recapChoose: '選一個範例', recapSwipe: '共 {n} 頁，左右滑著看，點一下放大。', recapPage: '放大第 {n} 頁', recapStats: '用會員數字拼出來的人', recapMade: '完全虛構的人', recapText: '文字', recapWords: '所有句子', recapWordsCount: '{n} 句',
                 recapStatsNote: '這個人是拼出來的，不是某一位會員。', recapMadeNote: '這位會員不存在，數字是編的。',
@@ -621,10 +622,10 @@
                 roleMeans_admin: 'Administrators can open this page, see member data, change other people’s roles, and handle feedback and announcements.', roleMeans_vip: 'VIPs can play games still in development. They can’t open this page.', roleMeans_member: 'Members can’t open this page or play games still in development.',
                 roleDone: '{who} is now {to}.', roleSample: 'Sample data; nothing was changed.', roleFailed: 'The role wasn’t changed: {why}',
                 colBirthday: 'Birthday', birthdaySet: 'Set', birthdayUnset: 'Not set',
-                recap: window.GameBoxRecap.YEAR + ' recap', releaseOn: 'Members', releaseNo: 'Hidden', releaseYes: 'Can open it', releaseFrom: 'First day', releaseTo: 'Last day', releaseSave: 'Save',
+                recap: window.GameBoxRecap.YEAR + ' recap', releaseOn: 'Members', releaseNo: 'Hidden', releaseYes: 'Can open it', releaseFrom: 'First day', releaseBanner: 'Banner’s last day', releaseTo: 'Last day', releaseSave: 'Save',
                 release_off: 'Not live', release_off_text: 'Members can’t see it; it shows only here.', release_scheduled: 'Scheduled', release_scheduled_text: 'Open to members from {from} to {to}, Taipei time.',
                 release_open: 'Live', release_open_text: 'Members can open it until {to}, Taipei time.', release_over: 'Ended', release_over_text: 'It was open from {from} to {to}; members can’t see it now.',
-                releaseFailed: 'Not saved: {why}', releaseSaved: 'Saved. Members get it the next time they open the home page.', releaseSample: 'Sample mode: nothing was saved.', releaseOrder: 'The last day must not be before the first.',
+                releaseFailed: 'Not saved: {why}', releaseSaved: 'Saved. Members get it the next time they open the home page.', releaseSample: 'Sample mode: nothing was saved.', releaseOrder: 'The last day must not be before the first.', releaseBannerOrder: 'The banner’s last day must be between the first and the last day.', releaseThenMenu: ' The home page banner stays until {banner}; after that it is in the menu.',
                 releaseSpan: 'This is the {year} recap, so it can stay open until {to} at the latest. Finish the list below for {next} first.', releaseEarly: 'It can open from {from} at the earliest.',
                 recapOwn: 'See mine early', recapOwnOpen: 'See mine', partPreview: 'Preview', partWords: 'Wording', partSettings: 'Settings', recapChoose: 'Sample', recapSwipe: '{n} slides. Swipe sideways; tap one to enlarge it.', recapPage: 'Enlarge slide {n}', recapStats: 'Pieced together from members’ numbers', recapMade: 'Entirely made up', recapText: 'Wording', recapWords: 'Every sentence', recapWordsCount: '{n} sentences',
                 recapStatsNote: 'Pieced together; not any one member.', recapMadeNote: 'This member doesn’t exist; the numbers are invented.',
@@ -1111,14 +1112,19 @@
         // ---------- year recap ----------
         // Whether members can open the recap, and when. undefined: not read; null: never set.
         const dateLabel = day => new Intl.DateTimeFormat(locale(), { year: 'numeric', month: 'numeric', day: 'numeric', timeZone: 'UTC' }).format(new Date(day + 'T00:00:00Z'));
-        const releaseForm = () => ({ on: byId('release-on').value === 'on', from: byId('release-from').value, to: byId('release-to').value });
+        const releaseForm = () => ({ on: byId('release-on').value === 'on', from: byId('release-from').value, banner: byId('release-banner').value, to: byId('release-to').value });
         const YEAR = window.GameBoxRecap.YEAR, SPAN = window.GameBoxRecap.SPAN;
-        const releaseBefore = () => loaded.release || { on: false, from: YEAR + '-12-29', to: (YEAR + 1) + '-01-31' };
+        // The banner makes way for the menu after half a month, unless set otherwise.
+        const releaseBefore = () => {
+            const release = loaded.release || { on: false, from: YEAR + '-12-29', to: (YEAR + 1) + '-01-31' }, half = (YEAR + 1) + '-01-15';
+            return { ...release, banner: release.banner || (half < release.from || half > release.to ? release.to : half) };
+        };
         let saving = false;
         function fillRelease() {
             const release = releaseBefore();
             byId('release-on').value = release.on ? 'on' : 'off';
             byId('release-from').value = release.from;
+            byId('release-banner').value = release.banner;
             byId('release-to').value = release.to;
             byId('release-note').textContent = '';
         }
@@ -1129,14 +1135,16 @@
             byId('recap-own').hidden = sample || !loaded.me;      // only the real panel has an account
             byId('recap-own').textContent = t(phase === 'open' ? 'recapOwnOpen' : 'recapOwn');
             byId('release-badge').textContent = t('release_' + phase);
-            byId('release-text').textContent = t('release_' + phase + '_text', release ? { from: dateLabel(release.from), to: dateLabel(release.to) } : {});
-            byId('release-from').disabled = byId('release-to').disabled = !form.on;
+            byId('release-text').textContent = t('release_' + phase + '_text', release ? { from: dateLabel(release.from), to: dateLabel(release.to) } : {})
+                + (['scheduled', 'open'].includes(phase) && release.banner && release.banner < release.to ? t('releaseThenMenu', { banner: dateLabel(release.banner) }) : '');
+            byId('release-from').disabled = byId('release-banner').disabled = byId('release-to').disabled = !form.on;
             // Last year's wording must not go out as this year's.
             const late = form.on && [form.from, form.to].some(day => day > SPAN[1]);
             byId('release-from').setCustomValidity(form.on && form.from && form.from < SPAN[0] ? t('releaseEarly', { from: dateLabel(SPAN[0]) }) : '');
             byId('release-to').setCustomValidity(late ? t('releaseSpan', { year: YEAR, next: YEAR + 1, to: dateLabel(SPAN[1]) })
                 : form.on && form.from && form.to && form.from > form.to ? t('releaseOrder') : '');
-            byId('release-save').disabled = saving || (release ? ['on', 'from', 'to'].every(key => release[key] === form[key]) : !form.on);
+            byId('release-banner').setCustomValidity(form.on && form.from && form.banner && form.to && form.from <= form.to && (form.banner < form.from || form.banner > form.to) ? t('releaseBannerOrder') : '');
+            byId('release-save').disabled = saving || (form.on ? !!release && ['on', 'from', 'banner', 'to'].every(key => release[key] === form[key]) : !release?.on);
         }
 
         // What next year's recap needs. From November it opens by itself and marks the tab.
@@ -1508,12 +1516,12 @@
 
         byId('period').addEventListener('change', () => { state.days = Number(byId('period').value); renderStats(); renderOnline(); });
         byId('cohort').addEventListener('change', () => { state.cohort = byId('cohort').value; renderStats(); renderOnline(); });
-        ['release-on', 'release-from', 'release-to'].forEach(id => byId(id).addEventListener('input', () => { byId('release-note').textContent = ''; renderRelease(); }));
+        ['release-on', 'release-from', 'release-banner', 'release-to'].forEach(id => byId(id).addEventListener('input', () => { byId('release-note').textContent = ''; renderRelease(); }));
         byId('release').addEventListener('submit', async event => {
             event.preventDefault();
             let form = releaseForm();
             // Closing it needs no dates: half-edited ones go back to what they were.
-            if (!form.on) { const { from, to } = releaseBefore(); form = { on: false, from, to }; }
+            if (!form.on) { const { from, banner, to } = releaseBefore(); form = { on: false, from, banner, to }; }
             saving = true;
             byId('release-note').textContent = '';
             renderRelease();

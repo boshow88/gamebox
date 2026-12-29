@@ -86,7 +86,7 @@ export async function openMonitor() {
         }
     }
 
-    // Whether and when members can open a year's recap: { on, from, to, at }, or null.
+    // Whether and when members can open a year's recap: { on, from, banner, to, at }, or null.
     async function readRecapRelease(year) {
         try {
             const snapshot = await fs.getDocFromServer(fs.doc(db, 'recaps', String(year)));
@@ -95,9 +95,9 @@ export async function openMonitor() {
             throw firestoreError(error);
         }
     }
-    async function saveRecapRelease(year, { on, from, to }) {
+    async function saveRecapRelease(year, { on, from, banner, to }) {
         try {
-            await fs.setDoc(fs.doc(db, 'recaps', String(year)), { on, from, to, at: fs.serverTimestamp() });
+            await fs.setDoc(fs.doc(db, 'recaps', String(year)), { on, from, banner, to, at: fs.serverTimestamp() });
         } catch (error) {
             throw firestoreError(error);
         }

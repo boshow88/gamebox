@@ -1,14 +1,30 @@
-/* Launcher banner for the year recap (js/recap.js). Layout comes from the shared
+/* Launcher banner and menu entry for the year recap (js/recap.js). Layout comes from the shared
    holiday banner in css/christmas.css; only the colours and the year differ. */
-.recap-entry {
+.recap-entry, #drawer-recap {
     border-color: transparent; color: #1b1033;
     background: linear-gradient(100deg, #ffd23f, #ff8a5c 55%, #ff5d8f) border-box;
 }
+/* The menu entry that takes over from the banner wears the same colours. */
+#drawer-recap { font-weight: 700; }
+#drawer-recap::before { opacity: 1; }
+#drawer-recap:active { filter: brightness(.94); }
+@media (hover: hover) { #drawer-recap:hover { filter: brightness(1.06); } }
 .recap-entry .christmas-entry-link:focus-visible { outline-color: #1b1033; }
 .recap-entry .christmas-entry-body { color: #1b1033; }
 .recap-entry .christmas-entry-cta { border-color: transparent; background: #1b1033; color: #fff; }
 .recap-entry .christmas-entry-link:hover .christmas-entry-cta,
 .recap-entry .christmas-entry-link:focus-visible .christmas-entry-cta { background: #35215c; }
 .recap-entry-art { flex: none; display: grid; margin-right: 8px; font-size: 58px; line-height: .82; letter-spacing: -.05em; }
-.recap-entry-art b { font-weight: 900; }
+.recap-entry-art b { display: flex; font-weight: 900; }
+/* One digit high, cut above and below only: the digits' sides may reach past their own width. */
+.recap-entry-art i { height: .82em; font-style: normal; clip-path: inset(0 -.1em); }
+.recap-entry-art span { display: block; }
+/* Taller steps than the cell, so the digits either side stay out of sight at rest. */
+.recap-entry-art i span span { height: 1em; }
+.recap-entry-art i > span { transform: translateY(calc(var(--steps) * -1em)); }
+@media (prefers-reduced-motion: no-preference) {
+    /* All four move from the first frame and stop one after another: a digit that waits its turn reads as a wrong year. */
+    .recap-entry-art i > span { animation: recap-year-roll calc(1.1s + var(--order) * .2s) cubic-bezier(.2, .75, .25, 1.02); }
+    @keyframes recap-year-roll { from { transform: none; } }
+}
 @media (max-width: 700px) { .recap-entry-art { margin-right: 0; font-size: 42px; } }

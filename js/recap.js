@@ -3,7 +3,7 @@
  *   - when members can open it (an administrator's setting), and one year's numbers out of memberStats/{uid};
  *   - the copy kept once a year is over, which only that member can read;
  *   - EDITIONS: the wording that belongs to one year only;
- *   - the launcher's banner.
+ *   - the launcher's banner, and the menu entry that takes over from it.
  * The story and its wording live in js/games/recap/.
  */
 (function (root, factory) {
@@ -40,14 +40,15 @@
     var COPY_KEY = 'gamebox:recap-copy';             // the last year this device knows is kept
     var METRICS = ['s', 't', 'e'];
     var COPY = {
-        zh: { title: '你的 ' + YEAR + ' 年度回顧來了', body: EDITIONS[YEAR].zh.banner, cta: '看我的回顧',
+        zh: { title: '你的 ' + YEAR + ' 年度回顧來了', body: EDITIONS[YEAR].zh.banner, cta: '看我的回顧', menu: YEAR + ' 年度回顧',
             guest: '登入之後才看得到你的。沒登入的話，我們真的不知道你是誰。' },
-        en: { title: 'Your ' + YEAR + ' recap is here', body: EDITIONS[YEAR].en.banner, cta: 'See my recap',
+        en: { title: 'Your ' + YEAR + ' recap is here', body: EDITIONS[YEAR].en.banner, cta: 'See my recap', menu: YEAR + ' recap',
             guest: 'Sign in to see yours. Without that, we honestly have no idea who you are.' },
     };
 
-    // recaps/{YEAR}: { on, from, to }, set in the admin panel. Dates are Taipei days, both
-    // included. Without a setting the recap stays closed.
+    // recaps/{YEAR}: { on, from, banner, to }, set in the admin panel. Dates are Taipei days, all
+    // included. Without a setting the recap stays closed. `banner` is the home page banner's last
+    // day; from then to `to` the recap is in the menu. Without it the banner stays to the end.
     function taipeiDay(ms) { return new Date(ms + 8 * 3600000).toISOString().slice(0, 10); }
     // 'off', 'scheduled', 'open' or 'over'.
     function phase(release, ms) {
@@ -61,6 +62,12 @@
     function nextDue(ms) { return taipeiDay(ms) >= (YEAR + 1) + '-11-01'; }
     function previewing() { try { return localStorage.getItem(PREVIEW_KEY) === 'recap'; } catch (e) { return false; } }
     function isOpen(release, ms) { return previewing() || phase(release, ms) === 'open'; }
+    // Where the home page has it: 'banner', 'menu' or '' (closed).
+    function place(release, ms) {
+        if (previewing()) return 'banner';
+        if (phase(release, ms) !== 'open') return '';
+        return release.banner && taipeiDay(ms) > release.banner ? 'menu' : 'banner';
+    }
     function remembered(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
     function remember(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* no storage */ } }
     // Statistics are kept by Taipei day, so the year turns on Taipei time as well.
@@ -134,24 +141,48 @@
     }
 
     function create(options) {
-        var root = document.getElementById('recap-entry');
+        var root = document.getElementById('recap-entry'), item = document.getElementById('drawer-recap');
         var now = options.now || function () { return new Date(); };
-        var user = null, asked = null, timer = null, release = remembered(RELEASE_KEY);
+        var user = null, asked = null, timer = null, banner = null, release = remembered(RELEASE_KEY);
         function node(tag, name, text) { var n = document.createElement(tag); n.className = name; if (text) n.textContent = text; return n; }
         function render() {
+            var where = place(release, now().getTime()), copy = COPY[options.getLocale() === 'zh' ? 'zh' : 'en'], signed = user && !user.anon;
+            if (item) { item.hidden = where !== 'menu'; item.textContent = copy.menu; }
             if (!root) return;
-            root.hidden = !isOpen(release, now().getTime());
-            root.replaceChildren();
+            root.hidden = where !== 'banner';
             if (root.hidden) return;
-            var copy = COPY[options.getLocale() === 'zh' ? 'zh' : 'en'], signed = user && !user.anon;
             root.setAttribute('aria-label', copy.title);
-            var link = node('a', 'christmas-entry-link'); link.href = './games/recap.html';
-            var text = node('div', 'christmas-entry-copy');
-            text.append(node('h2', 'christmas-entry-title', copy.title), node('p', 'christmas-entry-body', signed ? copy.body : copy.guest), node('span', 'christmas-entry-cta', copy.cta));
-            var art = node('span', 'recap-entry-art'); art.setAttribute('aria-hidden', 'true');
-            String(YEAR).match(/../g).forEach(function (pair) { art.append(node('b', '', pair)); });
-            link.append(text, art); root.append(link);
+            // Built once: signing in or another language only changes the words, so the year
+            // isn't cut short while it rolls.
+            if (!banner) { banner = buildBanner(); root.append(banner.link); }
+            banner.title.textContent = copy.title;
+            banner.body.textContent = signed ? copy.body : copy.guest;
+            banner.cta.textContent = copy.cta;
+        }
+        function buildBanner() {
+            var link = node('a', 'christmas-entry-link'), text = node('div', 'christmas-entry-copy'), art = yearArt();
+            var title = node('h2', 'christmas-entry-title'), body = node('p', 'christmas-entry-body'), cta = node('span', 'christmas-entry-cta');
+            link.href = './games/recap.html';
+            text.append(title, body, cta); link.append(text, art);
             if (window.GameBoxRecapOverlay) window.GameBoxRecapOverlay.bind(link, options.overlay);
+            return { link: link, title: title, body: body, cta: cta };
+        }
+        // The year in two rows. Each digit is a strip that rolls whole turns up to its number
+        // (css/recap-entry.css), so it never starts from another year, with one more digit below for
+        // the moment it overshoots.
+        function yearArt() {
+            var art = node('span', 'recap-entry-art'); art.setAttribute('aria-hidden', 'true');
+            String(YEAR).match(/../g).forEach(function (pair, row) {
+                var line = node('b', '');
+                pair.split('').forEach(function (digit, column) {
+                    var order = row * 2 + column, steps = order < 2 ? 10 : 20, cell = node('i', ''), strip = node('span', '');
+                    for (var i = 0; i <= steps + 1; i++) strip.append(node('span', '', String((+digit - steps + i + 100) % 10)));
+                    strip.style.setProperty('--steps', steps); strip.style.setProperty('--order', order);
+                    cell.append(strip); line.append(cell);
+                });
+                art.append(line);
+            });
+            return art;
         }
         function refresh() {
             clearTimeout(timer); render();
@@ -161,6 +192,7 @@
         function visible() { if (document.visibilityState !== 'hidden') refresh(); }
         document.addEventListener('visibilitychange', visible);
         window.addEventListener('pageshow', visible);
+        if (item && window.GameBoxRecapOverlay) window.GameBoxRecapOverlay.bind(item, options.overlay);
         refresh();
         return {
             refreshLocale: render,
@@ -168,7 +200,7 @@
             // The administrators' setting, once per page.
             connect: function (N) {
                 if (!N || !N.recaps) return;
-                N.recaps.release(YEAR).then(function (next) { release = next; remember(RELEASE_KEY, next && { on: next.on, from: next.from, to: next.to }); refresh(); })
+                N.recaps.release(YEAR).then(function (next) { release = next; remember(RELEASE_KEY, next && { on: next.on, from: next.from, banner: next.banner, to: next.to }); refresh(); })
                     .catch(function (error) { console.warn('[GameBox] Recap dates:', error); });
             },
             // Keeps the year that just ended, once per member and device. Every year is kept,
@@ -188,5 +220,5 @@
             destroy: function () { clearTimeout(timer); document.removeEventListener('visibilitychange', visible); window.removeEventListener('pageshow', visible); },
         };
     }
-    return { YEAR: YEAR, EDITIONS: EDITIONS, COPY: COPY, SPAN: SPAN, nextDue: nextDue, isOpen: isOpen, phase: phase, previewing: previewing, taipeiYear: taipeiYear, yearOf: yearOf, build: build, load: load, create: create };
+    return { YEAR: YEAR, EDITIONS: EDITIONS, COPY: COPY, SPAN: SPAN, nextDue: nextDue, isOpen: isOpen, phase: phase, place: place, previewing: previewing, taipeiYear: taipeiYear, yearOf: yearOf, build: build, load: load, create: create };
 });

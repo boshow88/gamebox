@@ -18,6 +18,9 @@ assert.deepEqual(R.yearOf(null, 2026), { stats: {}, days: 0 });
 // Taipei days, both included; closed without a setting.
 const release = { on: true, from: '2026-12-29', to: '2027-01-31' }, taipei = text => Date.parse(text + '+08:00');
 assert.deepEqual(['2026-12-28T23:59', '2026-12-29T00:00', '2027-01-31T23:59', '2027-02-01T00:00'].map(at => R.phase(release, taipei(at))), ['scheduled', 'open', 'open', 'over']);
+// The banner gives way to the menu after its last day; an older setting without one keeps it to the end.
+assert.deepEqual(['2026-12-28T23:59', '2026-12-29T00:00', '2027-01-15T23:59', '2027-01-16T00:00', '2027-01-31T23:59', '2027-02-01T00:00'].map(at => R.place({ ...release, banner: '2027-01-15' }, taipei(at))), ['', 'banner', 'banner', 'menu', 'menu', '']);
+assert.deepEqual([R.place(release, taipei('2027-01-31T23:59')), R.place({ ...release, on: false, banner: '2027-01-15' }, taipei('2027-01-20T12:00'))], ['banner', '']);
 for (const none of [null, undefined, {}, { ...release, on: false }, { on: true }]) assert.equal(R.phase(none, taipei('2027-01-05T12:00')), 'off');
 
 (async () => {
