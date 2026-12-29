@@ -4,30 +4,35 @@ Only what nothing else enforces.
 
 ## Looking things up
 
-Changing one game? Its own document, if it has one, is `docs/<game>/README.md`: how it works
-now. `TUNING.md` and `HISTORY.md` beside it say why; look there before changing a number or
-trying something again, not otherwise. What every game shares is in `docs/DEV.md`, online rooms
-in `docs/ROOMS.md`, the shared checks in `docs/DEBUG.md`, what players are told in `docs/rules.md`.
-The website itself (homepage, accounts, feedback, recap) is in `docs/site/`; a game never needs it.
+| To find | Look in |
+| --- | --- |
+| How one game works now | `docs/<game>/README.md`, if it has one; otherwise its code |
+| Why a number is what it is, what was tried and dropped | `TUNING.md` or `HISTORY.md` beside it; only before changing that number or trying something again |
+| What every game shares, how to add a game, a list of all documents | `docs/DEV.md` |
+| Online rooms | `docs/ROOMS.md` |
+| The website itself: homepage, accounts, feedback, recap | `docs/site/`; changing a game seldom needs it |
+| What players are told | `docs/rules.md` |
+| Running and writing checks | `docs/CI.md`; the shared checks one by one: `docs/DEBUG.md` |
 
-**Do not read these from start to end**; several are 15,000 tokens or more. List the headings,
-then read the one section you need, if the code does not already answer it:
+**Read the section you need, not the whole file.** `docs/rules.md` is about 25,000 tokens, Sleigh's
+README 17,000 and Tangle's history 29,000. List the headings, then read those lines:
 
 ```text
-grep -n "^##" docs/DEV.md
-sed -n '180,220p' docs/DEV.md   # the lines of that section
+grep -n "^##" docs/sleigh/README.md
+sed -n '413,466p' docs/sleigh/README.md   # one section
 ```
 
 **Writing something down?** One game's details go in its own folder and a website feature's in
-`docs/site/`, never in the shared files.
-Correct the sentence that is no longer true instead of adding a newer one below it.
+`docs/site/`, never in the shared files. Correct the sentence that is no longer true instead of
+adding a newer one below it. A finished plan does not stay as a file: what is true now goes into the
+README, the reasons worth keeping into `HISTORY.md`.
 
 ## Testing
 
 - **After a change, run `node tools/ci/run.mjs --changed`.** It picks the checks that have to do
   with your changes, committed or not, and takes seconds to about five minutes. Do not run
   whole groups (`--group browser`, `--group node`) on someone's computer for one game's change:
-  that takes most of an hour, and GitHub runs everything on every push in about five minutes.
+  that takes most of an hour, and GitHub runs everything on every push, except one that only changes docs.
 - **Something is red? First find out whose fault it is.** Read the run's last job, "new or
   already broken?" (or `node tools/ci/report.mjs`). Red means it failed twice.
   - It passed before this push and this push touches it: treat it as a real bug.
