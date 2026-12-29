@@ -90,6 +90,9 @@ button { font-family: inherit; cursor: pointer; }
 .app-title, .app-subtitle { cursor: default; user-select: none; -webkit-user-select: none; }
 
 .app-title {
+    display: flex;
+    align-items: center;
+    gap: 0.32em;
     width: fit-content;
     margin-inline: auto;
     font-size: 2.5rem;
@@ -100,8 +103,12 @@ button { font-family: inherit; cursor: pointer; }
 
 .app-title .title-accent { color: var(--accent); }
 .title-wordmark { display: inline-block; }
+.title-mark { flex: none; width: 0.78em; height: 0.78em; margin-top: 0.06em; overflow: visible; }   /* favicon.svg without its plate, level with the capitals */
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     .title-wordmark { transition: transform 220ms ease, text-shadow 220ms ease; }
+    .title-mark { transition: transform 220ms ease, filter 220ms ease; }
+    /* Fainter than the words' glow: the squares are bright as they are. */
+    .app-title:hover .title-mark { transform: translateY(-2px); filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.2)) drop-shadow(0 0 10px var(--title-glow, rgba(110, 168, 254, 0.4))); }
     .app-title:hover .title-wordmark {
         transform: translateY(-2px);
         text-shadow: 0 0 14px rgba(255, 255, 255, 0.22), 0 0 28px rgba(110, 168, 254, 0.75);
