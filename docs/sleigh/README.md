@@ -794,7 +794,7 @@ the reached ones brighter; the choice is remembered in the game's prefs (`start`
 Restart button for it. A boss start jumps straight to its fight.
 
 The record is achievements ([shared by all games](../DEV.md#achievements): listed in
-`js/achievements.js`, each `ach_<id>` 1 once earned, kept and synced like the others), named plainly ("Defeat the Ice Dragon", "Complete night one"): defeating the
+`js/achievements.js`, each `ach_<id>` 1 once earned, kept and synced like the others), named after the boss or the night ("Ice Dragon", "Night one"): defeating the
 ice dragon, the Frost Phoenix, the Ice Queen and Mad Santa No. 2 (`ACH_BEATS`, by name),
 and completing each night (`ACH_NIGHT`): from its very start to dawn in one run
 (`runFrom` 0), none of its fights a stand-in. A

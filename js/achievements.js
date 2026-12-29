@@ -22,19 +22,19 @@
 (function (global) {
     'use strict';
 
-    // Each language: what to do, then a few words on it. In the order a player meets them.
+    // Each language: its name, then how to earn it, shown when the badge is pointed at or tapped. In the order a player meets them.
     // `soon`: not in players' reach yet. Only its badge's outline, lit in its colours, shows: to
     // look forward to without telling what it is. It is not counted unless already earned (administrators and VIPs meet it early).
     const GAMES = {
         'sleigh': [
-            { id: 'dragon', en: ['Defeat the Ice Dragon', 'The boss of night one'], zh: ['擊敗冰龍', '第一夜的王'] },
-            { id: 'night1', en: ['Complete night one', 'To dawn in a single run'], zh: ['完成第一夜', '一次飛到天亮'] },
-            { id: 'phoenix', soon: true, en: ['Defeat the Frost Phoenix', 'The boss of night two'], zh: ['擊敗冰鳳凰', '第二夜的王'] },
-            { id: 'night2', soon: true, en: ['Complete night two', 'To dawn in a single run'], zh: ['完成第二夜', '一次飛到天亮'] },
-            { id: 'queen', soon: true, en: ['Defeat the Ice Queen', 'The boss of night three'], zh: ['擊敗冰女', '第三夜的王'] },
-            { id: 'night3', soon: true, en: ['Complete night three', 'To dawn in a single run'], zh: ['完成第三夜', '一次飛到天亮'] },
-            { id: 'santa', soon: true, en: ['Defeat Mad Santa No. 2', 'The boss of the final night'], zh: ['擊敗瘋狂聖誕老人2號', '最終夜的王'] },
-            { id: 'final', soon: true, en: ['Complete the final night', 'To dawn in a single run'], zh: ['完成最終夜', '一次飛到天亮'] },
+            { id: 'dragon', en: ['Ice Dragon', 'Defeat the boss of night one'], zh: ['冰龍', '擊敗第一夜的王'] },
+            { id: 'night1', en: ['Night one', 'To dawn in a single run'], zh: ['第一夜', '一次飛到天亮'] },
+            { id: 'phoenix', soon: true, en: ['Frost Phoenix', 'Defeat the boss of night two'], zh: ['冰鳳凰', '擊敗第二夜的王'] },
+            { id: 'night2', soon: true, en: ['Night two', 'To dawn in a single run'], zh: ['第二夜', '一次飛到天亮'] },
+            { id: 'queen', soon: true, en: ['Ice Queen', 'Defeat the boss of night three'], zh: ['冰女', '擊敗第三夜的王'] },
+            { id: 'night3', soon: true, en: ['Night three', 'To dawn in a single run'], zh: ['第三夜', '一次飛到天亮'] },
+            { id: 'santa', soon: true, en: ['Mad Santa No. 2', 'Defeat the boss of the final night'], zh: ['瘋狂聖誕老人2號', '擊敗最終夜的王'] },
+            { id: 'final', soon: true, en: ['Final night', 'To dawn in a single run'], zh: ['最終夜', '一次飛到天亮'] },
         ],
         'prime-zuma': [
             { id: 'world1', en: ['Complete world one', '1-1 to 1-6'], zh: ['完成第一世界', '1-1～1-6'] },
@@ -130,16 +130,53 @@
         node.append(wall, ...arrows);
         return node;
     }
+    // How to earn it: over a badge while the mouse or the keyboard is on it, on a phone from a tap to the next.
+    // It hangs on the row, as the wall cuts off what sticks out, and stays between the row's ends.
+    function tips(node, wall) {
+        const tip = part('span', 'ach-tip');
+        let on = null, touch = false;
+        tip.hidden = true; tip.setAttribute('aria-hidden', 'true');   // a screen reader has it with the name
+        const place = () => {
+            if (!on) return;
+            const r = on.getBoundingClientRect(), w = wall.getBoundingClientRect(), n = node.getBoundingClientRect(), middle = r.left + r.width / 2 - n.left;
+            tip.hidden = r.left < w.left - 1 || r.right > w.right + 1;
+            const left = Math.max(0, Math.min(n.width - tip.offsetWidth, middle - tip.offsetWidth / 2));
+            tip.style.left = left + 'px'; tip.style.setProperty('--at', middle - left + 'px');
+        };
+        const elsewhere = e => { if (!on || !on.contains(e.target)) show(null); };
+        const show = li => {
+            on = li; tip.hidden = !li;
+            document.removeEventListener('pointerdown', elsewhere, true);
+            if (!li) return;
+            tip.textContent = li.querySelector('.ach-how').textContent;
+            place();
+            document.addEventListener('pointerdown', elsewhere, true);
+        };
+        const at = e => e.target.closest('.ach:not(.soon)');
+        wall.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') show(at(e)); });
+        wall.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') show(null); });
+        wall.addEventListener('pointerdown', e => { touch = e.pointerType !== 'mouse'; });
+        wall.addEventListener('click', e => { if (touch) show(at(e) === on ? null : at(e)); });
+        wall.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) show(at(e)); });
+        wall.addEventListener('focusout', () => show(null));
+        wall.addEventListener('scroll', place, { passive: true });
+        node.append(tip);
+    }
     function view(game) {
         const node = part('div', 'ach-view'), wall = part('ul', 'ach-wall');
         node.dataset.game = game;
         list(game).forEach(a => {
             const li = part('li', 'ach' + (a.got ? ' got' : a.soon ? ' soon' : ''));
             li.append(a.soon ? outline(game, a.id) : picture(game, a.id), part('span', 'ach-name', a.soon ? word('soon') : a.name));
-            if (!a.soon) li.append(part('span', 'ach-how', a.how), part('span', 'ach-state', word(a.got ? 'got' : 'not')));
+            if (!a.soon) {
+                li.append(part('span', 'ach-how', a.how), part('span', 'ach-state', word(a.got ? 'got' : 'not')));
+                li.tabIndex = 0;
+            }
             wall.append(li);
         });
-        node.append(row(wall));
+        const line = row(wall);
+        tips(line, wall);
+        node.append(line);
         return node;
     }
     function count(game) { const all = list(game).filter(a => !a.soon); return all.filter(a => a.got).length + ' / ' + all.length; }

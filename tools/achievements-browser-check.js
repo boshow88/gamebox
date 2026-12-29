@@ -21,13 +21,13 @@ const server = http.createServer((request, response) => {
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const base = 'http://127.0.0.1:' + server.address().port;
     const page = await openChrome({ bin, flags: ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1'] });
-    const key = async (name, code = name) => { for (const type of ['keyDown', 'keyUp']) await page.send('Input.dispatchKeyEvent', { type, key: name, code, windowsVirtualKeyCode: { Escape: 27, ' ': 32, Enter: 13 }[name], text: type === 'keyDown' && name !== 'Escape' ? (name === 'Enter' ? '\r' : name) : undefined }); };
+    const key = async (name, code = name) => { for (const type of ['keyDown', 'keyUp']) await page.send('Input.dispatchKeyEvent', { type, key: name, code, windowsVirtualKeyCode: { Escape: 27, ' ': 32, Enter: 13, Tab: 9 }[name], text: type === 'keyDown' && !['Escape', 'Tab'].includes(name) ? (name === 'Enter' ? '\r' : name) : undefined }); };
     const size = (width, height, mobile) => page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile });
     const shot = async name => { if (!shots) return; await page.until(`document.getAnimations().every(a => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity)`, 'the page has settled'); fs.writeFileSync(path.join(shots, name + '.png'), Buffer.from((await page.send('Page.captureScreenshot', { format: 'png' })).data, 'base64')); };
     const keep = best => page.run(`localStorage.setItem('arcadeGames:scores:sleigh', ${JSON.stringify(JSON.stringify({ best, recent: [] }))})`);
     const open = `!!document.querySelector('.ach-dialog[open]')`, closed = `!document.querySelector('.ach-dialog')`, playing = `document.getElementById('overlay').hidden`;
     const list = where => page.run(`[...document.querySelectorAll('${where} .ach')].map(li => [li.querySelector('.ach-name').textContent, li.classList.contains('got')])`);
-    const WALL = [['擊敗冰龍', true], ['完成第一夜', false], ...Array(6).fill(['敬請期待', false])];
+    const WALL = [['冰龍', true], ['第一夜', false], ...Array(6).fill(['敬請期待', false])];
     const pictures = `(all => all.length === 8 && all.every(img => img.complete && img.naturalWidth > 0))([...document.querySelectorAll('[data-game="sleigh"] .ach img')])`;
     const inOneRow = where => page.run(`new Set([...document.querySelectorAll('${where} .ach')].map(li => li.getBoundingClientRect().top)).size === 1`);
     const inView = n => `(li => { const r = li.getBoundingClientRect(), w = li.parentElement.getBoundingClientRect(); return r.left >= w.left - 1 && r.right <= w.right + 1; })(document.querySelectorAll('[data-game="sleigh"] .ach')[${n}])`;
@@ -80,6 +80,14 @@ const server = http.createServer((request, response) => {
         assert.equal(await page.run(`document.querySelector('.ach-dialog .ach-count').textContent`), '1 / 2');
         assert(await page.run(`(() => { const r = document.querySelector('.ach-card').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; })()`), 'The list fits the phone');
         await shot('sleigh-list');
+        // How to earn one shows on asking: a tap brings it, the next takes it away.
+        const tip = `(t => t && !t.hidden ? t.textContent : '')(document.querySelector('[data-game="sleigh"] .ach-tip'))`, badgeAt = n => ({ find: `document.querySelectorAll('.ach-dialog .ach')[${n}]`, name: 'badge ' + n });
+        const tipFits = `(t => { const r = t.getBoundingClientRect(), v = t.closest('.ach-view').getBoundingClientRect(); return r.left >= v.left && r.right <= v.right && r.top >= v.top; })(document.querySelector('.ach-tip'))`;
+        assert.equal(await page.run(tip), '');
+        for (const [n, text] of [[0, '擊敗第一夜的王'], [1, '一次飛到天亮'], [1, ''], [0, '擊敗第一夜的王'], [2, '']]) {
+            await page.tap(badgeAt(n)); assert.equal(await page.run(tip), text, 'after a tap on badge ' + n);
+            if (text) assert(await page.run(tipFits), 'and none of it is cut off');
+        }
         assert(await inOneRow('.ach-dialog'), 'One row on a phone too');
         assert.equal(await page.run(inView(7)), false, 'which does not hold them all');
         assert.equal(await page.run(`document.querySelector('.ach-arrow.back').hidden`), true, 'nothing to go back to yet');
@@ -103,7 +111,12 @@ const server = http.createServer((request, response) => {
         assert.equal(await page.run(playing), false, 'No run starts behind the list');
         assert(await inOneRow('.ach-dialog'), 'One row on a computer');
         assert(await page.run(`${inView(0)} && ${inView(7)} && !document.querySelector('.ach-arrow:not([hidden])')`), 'with all eight in view and no arrow');
+        const pointAt = async find => { const [x, y] = await page.run(`(r => [r.left + r.width / 2, r.top + r.height / 2])(document.querySelector('${find}').getBoundingClientRect())`); await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y }); };
+        await pointAt('.ach-dialog .ach'); await page.until(`${tip} === '擊敗第一夜的王'`, 'the mouse on a badge tells how to earn it');
+        assert(await page.run(tipFits), 'and none of it is cut off');
         await shot('sleigh-list-wide');
+        await pointAt('.ach-title'); await page.until(`${tip} === ''`, 'and it goes with the mouse');
+        await key('Tab'); await key('Tab'); await page.until(`${tip} === '一次飛到天亮'`, 'the Tab key reaches it too');
         await wholeBadges([1920, 1060, 1024, 900, 768, 700, 430, 390, 360, 320]);
         await size(1280, 800, false);
         await key('Escape'); await page.until(closed, 'Esc closes the list');

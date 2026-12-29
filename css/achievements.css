@@ -29,12 +29,19 @@
 .ach-name { margin-top: 7px; font-size: 0.82rem; font-weight: 600; line-height: 1.35; color: var(--text-secondary); text-wrap: balance; }
 .ach.got .ach-name { color: var(--text-primary); }
 .ach.soon .ach-name { font-size: 0.76rem; font-weight: 400; color: var(--text-muted); }
-.ach-how { margin-top: 2px; font-size: 0.72rem; line-height: 1.4; color: var(--text-muted); text-wrap: balance; }
-/* Said by screen readers; the colour shows it. */
-.ach-state { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* How to earn the one pointed at or tapped. */
+.ach-tip { position: absolute; bottom: calc(100% - 7px); left: 0; z-index: 2; padding: 5px 10px; border: 1px solid color-mix(in srgb, var(--text-primary) 26%, var(--bg-hover)); border-radius: 8px; background: var(--bg-hover); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); color: var(--text-primary); font-size: 0.76rem; line-height: 1.35; white-space: nowrap; pointer-events: none; animation: ach-in 120ms ease-out; }
+.ach-tip[hidden] { display: none; }
+.ach-tip::after { content: ''; position: absolute; top: 100%; left: var(--at); width: 8px; height: 8px; margin: -4px 0 0 -4px; border: solid color-mix(in srgb, var(--text-primary) 26%, var(--bg-hover)); border-width: 0 1px 1px 0; background: inherit; transform: rotate(45deg); }
+.ach { cursor: default; }
+.ach-arrow:active, .ach-close:active { background: color-mix(in srgb, var(--text-primary) 22%, transparent); }
+.ach:focus-visible { outline: 2px solid var(--accent-primary, currentColor); outline-offset: -2px; border-radius: 10px; }
+.ach:focus:not(:focus-visible) { outline: none; }
+/* Said by screen readers; the tip and the colour show them. */
+.ach-how, .ach-state { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ach-count { font-size: 0.85rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-muted); white-space: nowrap; }
 .rec-game-name .ach-count { margin-left: auto; }
-.rec-game > .ach-view { margin-top: 14px; }
+.rec-game > .ach-view { margin-top: 24px; }   /* room for the tip under the game's name */
 .ach-icon { flex: none; display: inline-flex; }
 .ach-icon svg { width: 18px; height: 18px; }
 .ach-arrow svg { width: 15px; height: 15px; }
@@ -63,8 +70,8 @@
 .ach-dialog::backdrop { background: transparent; }
 @keyframes ach-in { from { opacity: 0; } }
 .ach-card { display: flex; flex-direction: column; gap: 16px; margin: auto; width: min(var(--many, 8) * 118px + 32px, 100%); max-height: 100%; padding: 18px; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--bg-secondary); box-shadow: var(--shadow-lg); }
-.ach-card .ach-view { margin-inline: -18px; padding-inline: 18px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-.ach-head { display: flex; align-items: center; gap: 10px; }
+.ach-card .ach-view { margin: -16px -18px 0; padding: 22px 18px 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.ach-head { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; }
 .ach-title { margin: 0; font-size: 1.1rem; font-weight: 700; }
 .ach-close { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: -8px -8px -8px auto; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-secondary); cursor: pointer; }
 @media (hover: hover) { .ach-close:hover { background: var(--bg-hover); } }
@@ -80,4 +87,4 @@
 .overlay-compact .ach-won { margin-top: 4px; }
 .overlay-compact .ach-won .ach-badge { width: 72px; height: 72px; }
 @keyframes ach-won { from { opacity: 0; transform: scale(0.3) rotate(-18deg); } }
-@media (prefers-reduced-motion: reduce) { .ach-dialog, .ach-won .ach-badge { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ach-dialog, .ach-tip, .ach-won .ach-badge { animation: none; } }

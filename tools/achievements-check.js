@@ -38,7 +38,7 @@ A.earn('sleigh', 'phoenix');
 assert.deepEqual(ids(), ['dragon', 'night1', 'phoenix'], 'One earned early counts as within reach');
 assert.equal(A.count('sleigh'), '2 / 3');
 document.documentElement.lang = 'zh-Hant';
-assert.equal(A.name('sleigh', 'dragon'), '擊敗冰龍', 'Names follow the language of the page');
+assert.equal(A.name('sleigh', 'dragon'), '冰龍', 'Names follow the language of the page');
 store.set(KEY, 'not json');
 assert.equal(A.count('sleigh'), '0 / 2', 'Damaged storage counts as nothing earned');
 

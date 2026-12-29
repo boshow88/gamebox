@@ -320,7 +320,7 @@ game that has some gets a trophy in its top bar, beside the sound control, the o
 game page has. Each achievement has a badge drawn for it; one not earned yet shows drained of
 colour. To add some to a game:
 
-- Add its rows to `GAMES` there: what to do, then a few words on it. As many as the game has real feats, each one thing done, such as a boss beaten. No totals like
+- Add its rows to `GAMES` there: its name, then in a few words how to earn it, which shows when the badge is pointed at or tapped. As many as the game has real feats, each one thing done, such as a boss beaten. No totals like
   "play 100 times": two devices' counts don't add up. `soon` shows one
   players cannot reach yet as an outline without its name, not counted. List them in the order a
   player meets them; each game has one row, eight in view on a
