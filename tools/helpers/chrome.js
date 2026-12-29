@@ -28,7 +28,9 @@ const { spawn } = require('node:child_process');
 const devtoolsPort = require('./devtools-port.js');
 const actions = require('./page-actions.js'), { SLOW } = actions;
 
-const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
+// The checks' own fixed version when it has been downloaded, else the machine's Chrome.
+const pinned = require('./pinned-chrome.js').pinnedChrome();
+const CHROME = process.env.CHROME || (pinned.installed ? pinned.bin : '/usr/bin/google-chrome');
 const START_MS = 60000;   // a cold GitHub machine has taken over 15 s
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const GRAPHICS = {

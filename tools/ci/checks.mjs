@@ -13,6 +13,14 @@
 // benchmark / search tools, checks that need a manually started browser, and
 // comparisons against historical commits that aren't in this repository.
 
+// Checks taken off the must-pass list for a while because they fail now and then without
+// anything being wrong. They still run and still show, but do not turn a push red. From
+// `until` (three weeks at most) they count again, so this is time to repair one, not a place
+// to forget it. tools/ci/report.mjs says when a check belongs here; a person decides.
+//   { check: 'tools/darts/online-cpu-browser-check.js', since: '2026-12-29', until: '2027-01-12', why: '…' }
+export const UNSTABLE = [
+];
+
 export const CHECKS = [
     // ---- node ---------------------------------------------------------------
     { group: 'node', ms: 91700, cmd: ['tools/tangle/feel-check.cjs'] },

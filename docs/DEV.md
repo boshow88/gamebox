@@ -1070,23 +1070,40 @@ with its time.
 ```text
 node tools/ci/run.mjs --list                                  # groups and sizes
 node tools/ci/run.mjs --group node                            # one group, locally
-node tools/ci/run.mjs --group browser --chrome /path/to/chrome --jobs 2
+node tools/ci/run.mjs --group browser --jobs 3                # downloads its own Chrome the first time
 node tools/ci/run.mjs --group node --shard 2/3                # what CI machine 2 runs
 node tools/ci/run.mjs --only darts,rooms                      # checks with these words in their name
 node tools/ci/run.mjs --only darts,rooms --slow               # the same on slowed pages
-node tools/ci/red-since.mjs                                   # newest run on main: new or already broken?
+node tools/ci/report.mjs                                      # newest run on main: new or already broken?
 ```
 
 Before browser checks `run.mjs` opens Chrome and draws a little WebGL. If that fails it says
 so in one line and runs nothing: it is the browser, not a game.
 
-A new check goes into `checks.mjs` with its rough duration. Every listed check must
-pass: there is no allowed-to-fail list. CI runs Node 24, the version the Impressions
+A new check goes into `checks.mjs` with its rough duration.
+
+**Red means: failed twice on the same code and the same Chrome.** No browser check is
+certain to pass every time. With 60 of them, a one in 200 chance of a hiccup in each would
+turn every fourth push red. So:
+
+- **One Chrome.** Checks run on the version in `tools/ci/chrome-version.txt`, not on
+  whichever Chrome a machine has that day. Players' Chrome updates by itself, so upgrade
+  about once a month: `node tools/ci/get-chrome.mjs --latest`, run the browser checks, commit
+  the file. `--chrome <path>` tries another one.
+- **A second try.** A check that fails runs once more after the others. Failing again is red;
+  passing is *unstable*: not red, but written on the run's page with its error, since it may
+  also be a game that really fails now and then.
+- **Off the list, for a while.** `report.mjs` counts. A check that was unstable or failed in 3
+  of the last 30 runs should go into `UNSTABLE` in `checks.mjs`, with a reason and an end date
+  at most 21 days away. It still runs and shows, but does not block. A person decides that, and
+  from the end date it counts again by itself.
+
+CI runs Node 24, the version the Impressions
 fixtures were recorded with (Node 22's math differs in the last bit of some
 floats), and installs a CJK font for the browser checks. `EXCLUDED` lists what deliberately stays out of CI (live
 site and real Firebase, benchmarks, tools that need a hand-started browser).
 
-When something is red, read the last job, "new or already broken?", first. It says for each
+When something is red, read the last job, "new or already broken?" (`report.mjs`), first. It says for each
 failed check whether this push broke it, since which commit it has been red, or that it comes
 and goes. A check that was red before is fixed before anything else is pushed.
 
@@ -1102,6 +1119,7 @@ checks were written, not a game that was broken. These rules stop those mistakes
 | Wait with `until()` of `tools/helpers/page-actions.js` (`page.until`, or `${IN_PAGE_UNTIL}` in a page's own script). | "Timed out" did not say what the page was doing. The shared wait does, and waits longer on slowed pages. | `tools/ci/check-rules.mjs` |
 | Wait for what should happen, never for a time. | 100 ms is enough on one machine and too short on the next. | `tools/ci/check-rules.mjs`: `fixed-waits.json` holds how many each older file has. The number may only fall; after removing some run it with `--lower`. If time itself is tested, end the line with `// on purpose: why`. |
 | Before pressing, wait until the page can take the press: `page.press`, `page.tap`, or a wait on that page's own control. The server being ready is not enough. | A busy page drops the press and no later wait brings it back (Darts, 3 runs). | A check whose own file a push changes runs a second time on slowed pages. Locally: `--slow`. |
+| Checks run on one fixed Chrome. | A new Chrome turned every run red for four days. | `run.mjs` uses `chrome-version.txt` |
 | Speed is written down with `measured()`, never judged. | A shared machine decides it, not the game. | Review |
 | Code that needs the arcade shell without a page uses `tools/helpers/shell-stub.js`. | Hand-made copies missed methods the shell had gained (4 runs). | `tools/ci/check-rules.mjs` compares it with `js/arcade.js` |
 

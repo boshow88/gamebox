@@ -10,6 +10,14 @@
 // pass it. On GitHub --slow-changed <commit> does that by itself: browser checks whose own
 // file changed since that commit run once more, slowed.
 //
+// A check that fails runs once more, after the others. Only failing twice counts: with 60
+// browser checks, a one in 200 chance of a hiccup in each would turn every fourth push red.
+// One that passes the second time is shown as UNSTABLE and counted by tools/ci/report.mjs,
+// because it may also be a game that really fails now and then.
+//
+// Browser checks use the Chrome in chrome-version.txt, downloaded when missing (get-chrome.mjs);
+// --chrome <path> uses another.
+//
 // Before browser checks it opens Chrome once and draws a little WebGL, so a Chrome that
 // cannot says so in one line instead of failing some check in a way that looks like a game's fault.
 //
@@ -24,7 +32,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { CHECKS } from './checks.mjs';
+import { CHECKS, UNSTABLE } from './checks.mjs';
+import { getChrome } from './get-chrome.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const argv = process.argv.slice(2);
@@ -54,7 +63,6 @@ const only = opt('only'), group = only ? 'chosen' : opt('group');
 if (!group) { console.error('Usage: run.mjs --group <name> [--shard k/n] [--jobs n] [--chrome path]'); process.exit(2); }
 const [k, n] = (opt('shard', '1/1')).split('/').map(Number);
 const jobs = Number(opt('jobs', 0)) || os.availableParallelism?.() || os.cpus().length;
-const chrome = opt('chrome', process.env.CHROME || '/usr/bin/google-chrome');
 const timeoutMs = Number(opt('timeout', 15 * 60 * 1000));
 
 let inGroup = CHECKS.filter(c => (only ? ['node', 'browser'].includes(c.group) && only.split(',').some(part => label(c).includes(part)) : c.group === group));
@@ -70,7 +78,10 @@ if (opt('slow-changed')) {
 const mine = plan(inGroup, n)[k - 1].checks;
 fs.mkdirSync(path.join(root, '.cache'), { recursive: true });   // several checks keep scratch files there
 
+let chrome = opt('chrome', process.env.CHROME);
 if (mine.some(usesChrome)) {
+    chrome ||= await getChrome();
+    process.env.CHROME = chrome;   // for the checks that take no path
     const { openChrome } = createRequire(import.meta.url)('../helpers/chrome.js');
     for (const graphics of ['basic', 'angle']) {
         let said = '';
@@ -93,6 +104,8 @@ if (mine.some(usesChrome)) {
 }
 console.log(`Group ${group}, shard ${k}/${n}: ${mine.length} checks, ${jobs} at a time`);
 
+const today = new Date().toISOString().slice(0, 10);
+const excused = check => UNSTABLE.find(entry => label({ ...check, slow: false }) === entry.check && today < entry.until);
 function run(check) {
     const limit = timeoutMs * (check.slow || argv.includes('--slow') ? 2 : 1);
     return new Promise(resolve => {
@@ -117,33 +130,61 @@ function annotation(r) {
     const reason = lines.findIndex(line => /^\s*(FAIL\b|\w*Error\b)|\[ci\] timed out/.test(line));
     const said = reason < 0 ? [] : lines.slice(reason, reason + 3).map(line => line.slice(0, 600));
     const tail = lines.slice(-8).filter(line => !said.includes(line));
-    const text = [...said, ...tail, `exited with ${r.code}`].join('\n');
+    return escaped([...said, ...tail, `exited with ${r.code}`].join('\n'));
+}
+function escaped(text) {
     return text.slice(0, 3000).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
 }
 
-const queue = [...mine], results = [];
-async function worker() {
-    for (let c = queue.shift(); c; c = queue.shift()) {
-        const r = await run(c); results.push(r);
-        const status = r.ok ? 'PASS' : 'FAIL';
-        const head = `${status}  ${label(c)}  (${(r.ms / 1000).toFixed(1)}s)`;
-        if (onCI) console.log(`::group::${head}`); else console.log(head);
-        // Speeds a check wrote down (measured() in tools/helpers/page-actions.js): shown, never judged.
-        r.speeds = r.out.split('\n').filter(line => line.startsWith('MEASURED ')).map(line => line.slice(9));
-        if (!onCI && r.ok) for (const speed of r.speeds) console.log('      ' + speed);
-        if (onCI || !r.ok) process.stdout.write(r.out.endsWith('\n') || !r.out ? r.out : r.out + '\n');
-        if (onCI) console.log('::endgroup::');
-        if (onCI && !r.ok) console.log(`::error title=${label(c)}::${annotation(r)}`);
-    }
+const results = [], again = [];
+const seconds = r => `(${(r.ms / 1000).toFixed(1)}s)`;
+function show(status, r, open) {
+    const head = `${status}  ${label(r.check)}  ${seconds(r)}`;
+    if (onCI) console.log(`::group::${head}`); else console.log(head);
+    // Speeds a check wrote down (measured() in tools/helpers/page-actions.js): shown, never judged.
+    r.speeds = r.out.split('\n').filter(line => line.startsWith('MEASURED ')).map(line => line.slice(9));
+    if (!onCI && !open) for (const speed of r.speeds) console.log('      ' + speed);
+    if (onCI || open) process.stdout.write(r.out.endsWith('\n') || !r.out ? r.out : r.out + '\n');
+    if (onCI) console.log('::endgroup::');
 }
-await Promise.all(Array.from({ length: Math.min(jobs, mine.length) }, worker));
+async function work(queue, workers, done) {
+    await Promise.all(Array.from({ length: Math.min(workers, queue.length) }, async () => {
+        for (let c = queue.shift(); c; c = queue.shift()) done(await run(c));
+    }));
+}
+await work([...mine], jobs, r => {
+    if (r.ok) { r.status = 'PASS'; results.push(r); show('PASS', r); return; }
+    const entry = excused(r.check);
+    if (entry) {
+        r.status = 'EXCUSED'; r.note = `failed, but is off the must-pass list until ${entry.until}: ${entry.why}`;
+        results.push(r); show('EXCUSED', r, true);
+        if (onCI) console.log(`::warning title=${label(r.check)}::${escaped(r.note + '\n')}${annotation(r)}`);
+        return;
+    }
+    again.push(r); show('FAILED ONCE', r, true);
+});
+if (again.length) {
+    console.log(`\nOnce more: ${again.map(r => label(r.check)).join(', ')}`);
+    // A few at a time on a quiet machine; many at once are no hiccup, so no time is spent on being gentle.
+    await work(again.map(r => r.check), again.length > 3 ? jobs : 1, r => {
+        const first = again.find(entry => entry.check === r.check);
+        r.ms += first.ms; results.push(r);
+        r.status = r.ok ? 'UNSTABLE' : 'FAIL';
+        r.note = r.ok ? 'failed, then passed on the same code' : 'failed twice';
+        show(r.status, r, !r.ok);
+        if (!onCI) return;
+        if (r.ok) console.log(`::warning title=${label(r.check)}::${escaped(r.note + '. The first time:\n')}${annotation(first)}`);
+        else console.log(`::error title=${label(r.check)}::${annotation(r)}`);
+    });
+}
 
-const failed = results.filter(r => !r.ok);
-const tally = `${results.length - failed.length} passed` + (failed.length ? `, ${failed.length} failed` : '');
+const having = status => results.filter(r => r.status === status), failed = having('FAIL');
+const tally = [['PASS', 'passed'], ['UNSTABLE', 'unstable (passed the second time)'], ['EXCUSED', 'failed while off the must-pass list'], ['FAIL', 'failed twice']]
+    .map(([status, words]) => [having(status), words]).filter(([list], i) => list.length || !i).map(([list, words]) => `${list.length} ${words}`).join(', ');
 results.sort((a, b) => b.ms - a.ms);
-const rows = results.map(r => `| ${r.ok ? '✅' : '❌'} | \`${label(r.check)}\` | ${(r.ms / 1000).toFixed(1)}s |`);
+const rows = results.map(r => `| ${{ PASS: '✅', FAIL: '❌' }[r.status] || '⚠️'} | \`${label(r.check)}\`${r.note ? ' ' + r.note : ''} | ${(r.ms / 1000).toFixed(1)}s |`);
 const summary = [`### ${group} ${k}/${n}: ${tally}`, '', '| | check | time |', '|---|---|---|', ...rows, '',
     ...results.filter(r => r.speeds.length).flatMap(r => [`Speeds in \`${label(r.check)}\` (for information, they decide nothing):`, '', ...r.speeds.map(speed => '- ' + speed), ''])].join('\n');
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
-console.log(`\n${tally}` + (failed.length ? `: ${failed.map(r => label(r.check)).join(', ')}` : ''));
+console.log(`\n${tally}` + ['FAIL', 'UNSTABLE', 'EXCUSED'].map(status => having(status).map(r => `\n  ${status}  ${label(r.check)}`).join('')).join(''));
 process.exit(failed.length ? 1 : 0);

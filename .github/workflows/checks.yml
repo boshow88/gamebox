@@ -6,7 +6,9 @@
 #   node      3 machines, every core busy
 #   browser   5 machines, 2 headless Chromes each
 #   emulators one machine per emulator setup (the checks take seconds; startup dominates)
-# When something failed, `red-since` says whether this push broke it or it was red already.
+# A check that fails runs once more and only counts when it fails again (tools/ci/run.mjs).
+# At the end `report` says whether this push broke it or it was red already, and which checks
+# fail now and then.
 name: checks
 
 on:
@@ -65,12 +67,17 @@ jobs:
             echo "::warning::apt attempt $attempt failed; retrying"; sleep $((attempt * 15))
           done
           fc-list | grep -qi "Noto Sans CJK" || { echo "::error::CJK font fonts-noto-cjk could not be installed"; exit 1; }
+      # One fixed Chrome (tools/ci/chrome-version.txt), not whichever this machine has today.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/gamebox-chrome
+          key: chrome-${{ runner.os }}-${{ hashFiles('tools/ci/chrome-version.txt') }}
       # run.mjs opens Chrome once before the checks: that warms up a fresh machine (the first
       # start can take over 15s) and stops here, with a plain message, if it cannot draw WebGL.
       # Browser checks this push changed run a second time on slowed pages.
       - run: |
           fc-cache -f > /dev/null
-          node tools/ci/run.mjs --group browser --shard ${{ matrix.shard }}/5 --jobs 2 --chrome "$(command -v google-chrome)" ${BEFORE:+--slow-changed "$BEFORE"}
+          node tools/ci/run.mjs --group browser --shard ${{ matrix.shard }}/5 --jobs 2 ${BEFORE:+--slow-changed "$BEFORE"}
         env:
           BEFORE: ${{ github.event.before }}
 
@@ -110,10 +117,10 @@ jobs:
           emulators:exec --config firebase.json --only ${{ matrix.only }} --project demo-gamebox
           "node tools/ci/run.mjs --group ${{ matrix.group }} --shard ${{ matrix.shard }} --jobs 1"
 
-  red-since:
+  report:
     name: new or already broken?
     needs: [node, browser, emulator]
-    if: failure()
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -124,6 +131,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - run: node tools/ci/red-since.mjs
+      - run: node tools/ci/report.mjs
         env:
           GITHUB_TOKEN: ${{ github.token }}

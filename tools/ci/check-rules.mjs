@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { CHECKS, UNSTABLE } from './checks.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
@@ -39,6 +40,14 @@ export function broken(files, allowed = {}) {
     }
     return wrong;
 }
+// Checks off the must-pass list: named exactly, with a reason, and for three weeks at most.
+export function badExcuses(list, names) {
+    return list.flatMap(({ check, since, until, why }) => {
+        const days = (new Date(until) - new Date(since)) / 864e5;
+        return [!names.includes(check) && 'is no check in CHECKS (write its command without $CHROME)', !(days > 0 && days <= 21) && 'needs since and until, at most 21 days apart',
+            !(why && why.length > 9) && 'needs a why'].filter(Boolean).map(problem => `UNSTABLE in tools/ci/checks.mjs: ${check} ${problem}.`);
+    });
+}
 // Methods the real arcade shell has.
 export function shellMethods(source) {
     const literal = source.match(/const shell = \{([\s\S]*?)\n {8}\};/)[1];
@@ -63,6 +72,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
         process.exit(0);
     }
     const wrong = broken(files, allowed || {});
+    wrong.push(...badExcuses(UNSTABLE, CHECKS.map(c => c.cmd.filter(a => a !== '$CHROME').join(' '))));
     const stub = createRequire(import.meta.url)('../helpers/shell-stub.js')(), missing = shellMethods(read('js/arcade.js')).filter(name => !(name in stub));
     if (missing.length) wrong.push(`tools/helpers/shell-stub.js lacks ${missing.join(', ')}, which the shell in js/arcade.js has. Add it there; every check that stands in for the shell uses that file.`);
     if (wrong.length) { console.error(wrong.map(text => 'Error: ' + text).join('\n')); process.exit(1); }
