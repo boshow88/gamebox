@@ -37,11 +37,16 @@
             { id: 'final', soon: true, en: ['Final night', 'To dawn in a single run'], zh: ['最終夜', '一次飛到天亮'] },
         ],
         'prime-zuma': [
-            { id: 'world1', en: ['Complete world one', '1-1 to 1-6'], zh: ['完成第一世界', '1-1～1-6'] },
-            { id: 'world2', en: ['Complete world two', '2-1 to 2-6'], zh: ['完成第二世界', '2-1～2-6'] },
-            { id: 'world3', en: ['Complete world three', '3-1 to 3-6'], zh: ['完成第三世界', '3-1～3-6'] },
-            { id: 'world4', en: ['Complete world four', '4-1 to 4-6'], zh: ['完成第四世界', '4-1～4-6'] },
-            { id: 'world5', en: ['Complete world five', '5-A to 5-D'], zh: ['完成第五世界', '5-A～5-D'] },
+            { id: 'world1', en: ['World one', '1-1 to 1-6'], zh: ['第一世界', '1-1～1-6'] },
+            { id: 'world2', en: ['World two', '2-1 to 2-6'], zh: ['第二世界', '2-1～2-6'] },
+            { id: 'world3', en: ['World three', '3-1 to 3-6'], zh: ['第三世界', '3-1～3-6'] },
+            { id: 'world4', en: ['World four', '4-1 to 4-6'], zh: ['第四世界', '4-1～4-6'] },
+            { id: 'world5', en: ['World five', '5-A to 5-D'], zh: ['第五世界', '5-A～5-D'] },
+            { id: 'endless100k', en: ['Six Figures', '100,000 in one endless run'], zh: ['十萬火急', '無盡單場10萬分'] },
+            { id: 'everywhere', en: ['Thirty-Six Ways', '4 styles on 9 boards'], zh: ['三十六計', '4種玩法×9個場地'] },
+            { id: 'styles100k', en: ['Clean Sweep', '100,000 in each style'], zh: ['四大皆空', '四種玩法各10萬分'] },
+            { id: 'prime', en: ['The Chosen Prime', 'A prime score over 100,000'], zh: ['天選之質', '10萬分以上的質數'] },
+            { id: 'endless1m', en: ['No End in Sight', '1,000,000 in one endless run'], zh: ['永無止境', '無盡單場100萬分'] },
         ],
     };
     const WORDS = { en: { title: 'Achievements', close: 'Close', got: 'Earned', not: 'Not earned yet', next: 'Show more', back: 'Show previous', soon: 'Stay tuned', won: 'New achievement' }, zh: { title: '成就', close: '關閉', got: '已取得', not: '尚未取得', next: '往右看更多', back: '往左看', soon: '敬請期待', won: '新成就' } };

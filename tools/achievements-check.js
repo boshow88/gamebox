@@ -2,7 +2,7 @@
    Every one is complete in both languages, belongs to a game that exists and loads the list;
    and has a badge; earning happens once, keeps the game's other records and syncs; `soon` ones
    are not counted until earned; Sleigh Express earns, and has released, exactly what the list says;
-   and Prime Zuma has one for each of its worlds. */
+   and Prime Zuma has one for each of its worlds and names the right number of endless styles and boards. */
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -51,8 +51,10 @@ assert.deepEqual(plain(A.all.sleigh.filter(a => !a.soon).map(a => a.id)).sort(),
 const levels = { window: {} };
 vm.runInNewContext(read('js/games/prime-zuma-levels.js'), levels);
 const data = levels.window.PrimeZumaData;
-assert.deepEqual(plain(A.all['prime-zuma'].map(a => [a.id, a.en[1], a.zh[1]])), Array.from({ length: data.worlds }, (_, i) => {
+assert.deepEqual(plain(A.all['prime-zuma'].filter(a => a.id.startsWith('world')).map(a => [a.id, a.en[1], a.zh[1]])), Array.from({ length: data.worlds }, (_, i) => {
     const name = at => `${i + 1}-${data.level(i + 1, at).label}`;
     return ['world' + (i + 1), `${name(0)} to ${name(data.levelsPerWorld(i + 1) - 1)}`, `${name(0)}～${name(data.levelsPerWorld(i + 1) - 1)}`];
 }), 'Prime Zuma has one for every world, naming its first and last level');
+const styles = Object.keys(data.ENDLESS).length, boards = data.FIELDS.length, everywhere = A.all['prime-zuma'].find(a => a.id === 'everywhere');
+assert.deepEqual(plain([everywhere.en[1], everywhere.zh[1]]), [`${styles} styles on ${boards} boards`, `${styles}種玩法×${boards}個場地`], 'and counts the endless styles and boards');
 console.log('PASS: achievements are complete, earned once, synced, and match what Sleigh Express has released and the worlds of Prime Zuma.');

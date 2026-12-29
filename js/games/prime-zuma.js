@@ -18,7 +18,7 @@
             pzName: 'Prime Zuma', pzScore: 'Score', pzMode: 'Mode',
             pzLevelMode: 'Levels', pzEndless: 'Endless', pzEasy: 'Easy', pzNormal: 'Normal', pzHard: 'Hard',
             pzBalanced: 'Balanced', pzGnarly: 'Heavy', pzBlitz: 'Blitz', pzHardPrimes: 'Tricky',
-            pzPickLevel: 'Pick a level', pzCleared: 'cleared', pzClear: 'Cleared!', pzFailed: 'Failed', pzOk: 'OK', pzGameOver: 'Game Over', pzSpeed: 'Speed',
+            pzPickLevel: 'Pick a level', pzCleared: 'cleared', pzClear: 'Cleared!', pzFailed: 'Not cleared', pzWorld: function (w) { return 'World ' + ['one', 'two', 'three', 'four', 'five'][w - 1]; }, pzOk: 'OK', pzGameOver: 'Game Over', pzSpeed: 'Speed',
             pzHelp1Html: 'A turret fires <strong>prime</strong> balls; the chain spirals inward and you lose if it reaches the <strong>core</strong>.',
             pzHelp2Html: 'Fire a prime into a run of <strong>three or more</strong> balls all divisible by it — each is divided once, and any that reach <strong>1</strong> pop.',
             pzHelp3Html: '<strong>Levels</strong>: clear the chain to win. <strong>Endless</strong>: last as long as you can as it speeds up. <kbd>P</kbd> pause · <kbd>R</kbd> restart.',
@@ -27,7 +27,7 @@
             pzName: '質數祖瑪', pzScore: '分數', pzMode: '模式',
             pzLevelMode: '一般', pzEndless: '無盡', pzEasy: '簡單', pzNormal: '普通', pzHard: '困難',
             pzBalanced: '均衡', pzGnarly: '繁瑣', pzBlitz: '高速', pzHardPrimes: '刁鑽',
-            pzPickLevel: '選擇關卡', pzCleared: '已過關', pzClear: '過關！', pzFailed: '失敗', pzOk: '確定', pzGameOver: '遊戲結束', pzSpeed: '速度',
+            pzPickLevel: '選擇關卡', pzCleared: '已過關', pzClear: '過關！', pzFailed: '未過關', pzWorld: function (w) { return '第' + '一二三四五'[w - 1] + '世界'; }, pzOk: '確定', pzGameOver: '遊戲結束', pzSpeed: '速度',
             pzHelp1Html: '砲台發射<strong>質數</strong>球；球鏈向內盤旋，一旦抵達<strong>核心</strong>就算輸。',
             pzHelp2Html: '朝一段<strong>三顆以上</strong>、且都能被你發射的質數整除的連續球鏈開火——每顆各除以該質數一次，被除到 <strong>1</strong> 的球就消失。',
             pzHelp3Html: '<strong>一般</strong>：清空球鏈即過關。<strong>無盡</strong>：隨節奏加快盡量撐久。<kbd>P</kbd> 暫停 · <kbd>R</kbd> 重來。',
@@ -630,7 +630,7 @@
         cannon.aim = Math.atan2(y - CAN.y, x - CAN.x);
     }
 
-    // ---------------- levels cleared, and the achievements for whole worlds (js/achievements.js) ----------------
+    // ---------------- levels cleared, and the achievements (js/achievements.js) ----------------
     // A level's best score says nothing about winning: losing runs score too. So a win is kept beside
     // them as clear_<world>-<label> 1, and syncs like a best.
     var ACH = window.GameBoxAchievements;
@@ -648,6 +648,23 @@
     function keepClear() {
         if (AC.scores.raise('prime-zuma', 'clear_' + levelName(sel.world, sel.fieldIdx), 1) && window.CloudSync) window.CloudSync.sync();
         return earnWorlds();
+    }
+    // Endless: all told by the best scores kept for each style and field, so what was reached before
+    // these achievements, or on another device, counts too.
+    function earnEndless() {
+        var HIGH = 100000, styles = Object.keys(DATA.ENDLESS), all = [], high = styles.filter(function (d) {
+            var mine = DATA.FIELDS.map(function (f) { return AC.scores.best('prime-zuma', 'E-' + d + '-' + f.id); });
+            all = all.concat(mine);
+            return Math.max.apply(null, mine) >= HIGH;
+        });
+        var top = Math.max.apply(null, all), done = {
+            endless100k: top >= HIGH,
+            everywhere: all.every(function (s) { return s > 0; }),
+            styles100k: high.length === styles.length,
+            prime: all.concat(!R.isLevel && over ? score : 0).some(function (s) { return s >= HIGH && isPrime(s); }),   // also a run that was not its field's best
+            endless1m: top >= 1000000
+        };
+        return Object.keys(done).filter(function (id) { return done[id] && ACH.earn('prime-zuma', id); });
     }
 
     // ---------------- selection panel (modes / level grid / endless pickers / paused) ----------------
@@ -676,6 +693,14 @@
         b.style.padding = '4px'; b.style.lineHeight = '0'; b.title = DATA.FIELDS[fi].name || ''; b.setAttribute('aria-label', b.title);
         b.appendChild(fieldThumb(fi, 42)); b.addEventListener('click', fn); return b;
     }
+    function worldHead(w, n) {   // over a world's levels: its name, and how many are cleared
+        var head = document.createElement('div'), name = document.createElement('span'), count = document.createElement('span'), done = 0;
+        for (var f = 0; f < n; f++) if (isCleared(w, f)) done++;
+        head.className = 'pz-world' + (done === n ? ' done' : '');
+        name.textContent = t('pzWorld', w); count.className = 'pz-world-count'; count.textContent = done + ' / ' + n;
+        head.appendChild(name); head.appendChild(count);
+        return head;
+    }
     function renderPanel() {
         var card = $('pz-card'); if (!card) return;
         card.innerHTML = '';
@@ -685,7 +710,7 @@
             return;
         }
         if (resultView && lastResult) {   // dedicated end-of-game screen; its OK button stays dimmed for 1s so a panicked click can't skip it
-            var rr = document.createElement('div'); rr.className = 'pz-result' + (lastResult.win ? ' win' : ''); rr.textContent = lastResult.win ? t('pzClear') : t('pzGameOver'); card.appendChild(rr);
+            var rr = document.createElement('div'); rr.className = 'pz-result' + (lastResult.win ? ' win' : ''); rr.textContent = t(lastResult.win ? 'pzClear' : lastResult.level ? 'pzFailed' : 'pzGameOver'); card.appendChild(rr);
             var scr = document.createElement('div'); scr.className = 'pz-title'; scr.textContent = t('pzScore') + ' ' + AC.format.score(lastResult.score); card.appendChild(scr);
             if (lastResult.earned.length) card.insertAdjacentHTML('beforeend', ACH.won('prime-zuma', lastResult.earned));
             var ok = document.createElement('button'); ok.type = 'button'; ok.className = 'btn btn-primary'; ok.textContent = t('pzOk');
@@ -697,8 +722,9 @@
         var title = document.createElement('div'); title.className = 'pz-title'; title.textContent = mode === 'level' ? t('pzPickLevel') : t('pzEndless'); card.appendChild(title);
         if (mode === 'level') {
             for (var w = 1; w <= DATA.worlds; w++) {
-                var row = document.createElement('div'); row.className = 'pz-row';
-                for (var f = 0; f < DATA.levelsPerWorld(w); f++) (function (w, f) { var b = document.createElement('button'); b.type = 'button'; var done = isCleared(w, f); b.className = 'pz-lvl' + (done ? ' cleared' : ''); b.textContent = levelName(w, f); if (done) b.setAttribute('aria-label', levelName(w, f) + ' ' + t('pzCleared')); b.addEventListener('click', function () { AC.audio.unlock(); startLevel(w, f); }); row.appendChild(b); })(w, f);
+                var row = document.createElement('div'), n = DATA.levelsPerWorld(w); row.className = 'pz-levels';
+                card.appendChild(worldHead(w, n));
+                for (var f = 0; f < n; f++) (function (w, f) { var b = document.createElement('button'); b.type = 'button'; var done = isCleared(w, f); b.className = 'pz-lvl' + (done ? ' cleared' : ''); b.textContent = levelName(w, f); if (done) b.setAttribute('aria-label', levelName(w, f) + ' ' + t('pzCleared')); b.addEventListener('click', function () { AC.audio.unlock(); startLevel(w, f); }); row.appendChild(b); })(w, f);
                 card.appendChild(row);
             }
         } else {
@@ -755,20 +781,20 @@
             onIdle: function () { paused = false; syncFF(); showPanel(); },   // Restart goes back to the level/field select
             onPause: function () { paused = true; syncFF(); showPanel(); },
             onResume: function () { paused = false; syncFF(); hidePanel(); },
-            onGameOver: function (result) { paused = false; speed = 1; syncFF(); var win = !!(result && result.win); lastResult = { win: win, score: result ? result.score : score, earned: win ? keepClear() : [] }; resultView = true; gameOverAt = Date.now(); showPanel(); },
+            onGameOver: function (result) { paused = false; speed = 1; syncFF(); var win = !!(result && result.win); lastResult = { win: win, level: R.isLevel, score: result ? result.score : score, earned: !R.isLevel ? earnEndless() : win ? keepClear() : [] }; resultView = true; gameOverAt = Date.now(); showPanel(); },
         });
 
         var seg = $('mode-seg');
         if (seg) seg.addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('button[data-mode]') : null; if (b) { AC.audio.unlock(); mode = b.getAttribute('data-mode'); persist(); syncModeSeg(); refreshBest(); syncModeHud(); if (!shell.isPlaying()) showPanel(); } });
         syncModeSeg();
         ACH.mount('prime-zuma', function () { shell.pause(); });
-        if (window.CloudSync) window.CloudSync.onApplied(function () { earnWorlds(); if (!shell.isPlaying()) renderPanel(); });
+        if (window.CloudSync) window.CloudSync.onApplied(function () { earnWorlds(); earnEndless(); if (!shell.isPlaying()) renderPanel(); });
         var ff = $('ff-btn'); if (ff) ff.addEventListener('click', function () { if (shell.isPlaying()) { AC.audio.unlock(); cycleSpeed(); } });
         syncFF();
 
         AC.i18n.subscribe(function () { syncModeHud(); if (!shell.isPlaying()) { renderPanel(); shell.refreshOverlay && shell.refreshOverlay(); } });
         pending = mode === 'level' ? { kind: 'level', world: 1, fieldIdx: 0 } : { kind: 'endless', diff: endlessSel.diff, fieldIdx: endlessSel.fieldIdx };
-        newGame(); shell.refreshBest && shell.refreshBest(); render(); showPanel();
+        newGame(); earnEndless(); shell.refreshBest && shell.refreshBest(); render(); showPanel();
     }
     // Boot once the page is parsed, not at DOMContentLoaded (which also waits for
     // module scripts): the game is drawn in the first frame.

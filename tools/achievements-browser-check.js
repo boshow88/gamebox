@@ -129,13 +129,21 @@ const server = http.createServer((request, response) => {
         // Prime Zuma: winning the last level a world lacks shows its badge on the result. Only the
         // chain is shortened to one that three twos clear; the level is won by shooting it.
         await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `if (location.pathname.endsWith('/prime-zuma.html')) { let data; Object.defineProperty(window, 'PrimeZumaData', { get: () => data, set(value) {
-            const level = value.level; value.level = (w, i) => Object.assign(level(w, i), { primes: [2], cap: 2, maxOmega: 1, quota: 3 }); data = value; } }); }` });
+            const level = value.level; value.level = (w, i) => Object.assign(level(w, i), { primes: [2], cap: 2, maxOmega: 1, quota: 3 }, window.__rush ? { feed: 4000 } : {});
+            // Endless: a slow start worth a lot, then a chain nobody can stop (faster than a ball a frame it would break up).
+            const stage = (t, feed) => ({ t, feed, primes: [2], cap: 2, omega: 1, bias: 1, mult: 1e6 }); value.ENDLESS.balanced.stages = [stage(0, 20), stage(9, 20), stage(10, 1200)]; data = value; } }); }` });
         await size(390, 844, true);
         await page.run(`localStorage.setItem('arcadeGames:scores:prime-zuma', JSON.stringify({ best: { 'L1-6': 5, 'clear_1-1': 1, 'clear_1-2': 1, 'clear_1-3': 1, 'clear_1-4': 1, 'clear_5-A': 1 }, recent: [] }))`);
         await page.navigate(base + '/games/prime-zuma.html');
         await page.until(`document.querySelectorAll('.pz-lvl').length === 28`, 'the levels to pick from');
         const cleared = () => page.run(`[...document.querySelectorAll('.pz-lvl.cleared')].map(b => b.textContent)`);
         assert.deepEqual(await cleared(), ['1-1', '1-2', '1-3', '1-4', '5-A'], 'Cleared levels are marked, one only scored on is not');
+        // Over its levels each world shows its name and how many are cleared, lit once all are.
+        const worlds = () => page.run(`[...document.querySelectorAll('.pz-world')].map(w => [...w.querySelectorAll('span')].map(s => s.textContent).join(' ') + (w.classList.contains('done') ? ' lit' : ''))`);
+        assert.deepEqual(await worlds(), ['第一世界 4 / 6', '第二世界 0 / 6', '第三世界 0 / 6', '第四世界 0 / 6', '第五世界 1 / 4']);
+        await size(1280, 900, false);
+        assert(await page.run(`(o => o.scrollHeight <= o.clientHeight)(document.getElementById('pz-panel'))`), 'On a computer every world fits the board');
+        await size(390, 844, true);
         const win = async level => {
             await page.run(`[...document.querySelectorAll('.pz-lvl')].find(b => b.textContent === '${level}').click()`);
             await page.until(`(() => { if (document.querySelector('.pz-result')) return true; const stage = document.getElementById('stage'), r = stage.getBoundingClientRect(), a = (window.__turn = (window.__turn || 0) + 0.7);
@@ -145,16 +153,49 @@ const server = http.createServer((request, response) => {
         const next = () => page.press({ find: `document.querySelector('#pz-card .btn:not(:disabled)')`, name: 'OK' });
         assert.deepEqual(await win('1-5'), [true, ''], 'A level cleared, its world not yet complete');
         await next();
-        assert.deepEqual(await win('1-6'), [true, '完成第一世界'], 'The last one brings the badge');
+        assert.deepEqual(await win('1-6'), [true, '第一世界'], 'The last one brings the badge');
         assert(await page.run(`(o => o.scrollHeight <= o.clientHeight)(document.getElementById('pz-panel'))`), 'The result with its badge fits the board');
         await shot('zuma-won');
         await next();
         assert.deepEqual(await cleared(), ['1-1', '1-2', '1-3', '1-4', '1-5', '1-6', '5-A']);
+        assert.equal((await worlds())[0], '第一世界 6 / 6 lit');
         assert.deepEqual(await win('1-6'), [true, ''], 'It is new only once');
-        const ZUMA = [['完成第一世界', true], ['完成第二世界', false], ['完成第三世界', false], ['完成第四世界', false], ['完成第五世界', false]];
+        await next();
+        // Losing says that the level is not cleared, and does not tick it.
+        await page.run(`window.__rush = true; [...document.querySelectorAll('.pz-lvl')].find(b => b.textContent === '2-1').click();
+            for (let i = 0; i < 3; i++) document.getElementById('ff-btn').click();`);   // at 4x
+        await page.until(`document.querySelector('.pz-result')?.textContent === '未過關'`, 'a level let through is lost');
+        await next();
+        assert.equal((await worlds())[1], '第二世界 0 / 6');
+        const ZUMA = [['第一世界', true], ['第二世界', false], ['第三世界', false], ['第四世界', false], ['第五世界', false],
+            ['十萬火急', false], ['三十六計', false], ['四大皆空', false], ['天選之質', false], ['永無止境', false]];
         await page.tap('.ach-open'); await page.until(open, 'its trophy opens the list');
         assert.deepEqual(await list('.ach-dialog'), ZUMA);
         await page.tap('.ach-close'); await page.until(closed, 'the list closes');
+        // Endless goes by the best scores: those from before the achievements count as the page opens.
+        const endless = async best => {
+            await page.run(`localStorage.setItem('arcadeGames:scores:prime-zuma', JSON.stringify({ best: ${JSON.stringify(best)}, recent: [] }))`);
+            await page.navigate(base + '/games/prime-zuma.html');
+            await page.until(`!!document.querySelector('#pz-card button')`, 'the panel is up');
+            return page.run(`['endless100k', 'everywhere', 'styles100k', 'prime', 'endless1m'].filter(id => GameBoxAchievements.has('prime-zuma', id))`);
+        };
+        const every = score => Object.fromEntries(['balanced', 'gnarly', 'blitz', 'hardPrimes'].flatMap(d => ['vortex', 'box', 'serpent', 'star', 'twin', 'tri', 'maze', 'duo', 'trine'].map(f => [`E-${d}-${f}`, score(d, f)])));
+        assert.deepEqual(await endless({ 'E-balanced-vortex': 99991, 'L1-1': 100003 }), [], 'Not yet 100,000, and a level is not endless');
+        assert.deepEqual(await endless({ 'E-balanced-vortex': 100000, 'E-gnarly-box': 100000, 'E-blitz-box': 1000000 }), ['endless100k', 'endless1m'], 'three styles of four, a few boards, no prime');
+        assert.deepEqual(await endless({ ...every(() => 4), 'E-blitz-duo': 0 }), [], 'one board short of all');
+        assert.deepEqual(await endless(every((d, f) => (f === 'star' ? 100000 : 4))), ['endless100k', 'everywhere', 'styles100k']);
+        assert.deepEqual(await endless({ 'E-hardPrimes-duo': 100003 }), ['endless100k', 'prime'], '100,003 is a prime');
+        // A run that ends on a prime counts though its board has a higher best. The score is steered there: only
+        // what a shot earns in this run is above 1e7.
+        assert.deepEqual(await endless({ 'E-balanced-vortex': 200000 }), ['endless100k']);
+        await page.run(`(() => { const round = Math.round; let first = true; Math.round = x => { if (x < 1e7) return round(x); if (!first) return 0; first = false; return 100003; };
+            document.querySelector('[data-mode="endless"]').click(); document.querySelector('#pz-card .btn').click(); })()`);
+        await page.until(`(() => { if (document.getElementById('score').textContent === '100,003') return true; const stage = document.getElementById('stage'), r = stage.getBoundingClientRect(), a = (window.__turn = (window.__turn || 0) + 0.7);
+            stage.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, clientX: r.left + r.width / 2 + 100 * Math.cos(a), clientY: r.top + r.height / 2 + 100 * Math.sin(a) })); return false; })()`, 'the first balls pop');
+        await page.run(`for (let i = 0; i < 3; i++) document.getElementById('ff-btn').click()`);
+        await page.until(`!!document.querySelector('.pz-result')`, 'the endless run ends');
+        assert.deepEqual(await page.run(`[document.querySelector('.pz-result').textContent, ...[...document.querySelectorAll('#pz-card .ach-won-name')].map(n => n.textContent)]`), ['遊戲結束', '天選之質']);
+        await shot('zuma-prime');
         await page.run(`localStorage.removeItem('arcadeGames:scores:prime-zuma')`);
 
         // The homepage. Someone with nothing but achievements sees those first.

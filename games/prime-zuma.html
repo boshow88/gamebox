@@ -56,14 +56,24 @@
         .pz-result { font-size: 15px; font-weight: 700; color: #fca5a5; }
         .pz-result.win { color: #86efac; }
         .pz-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 2px 0; }
-        .pz-lvl { min-width: 52px; padding: 9px 8px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.07); color: #e2e8f0; font-weight: 700; }
-        /* A level cleared at least once: its world's achievement needs them all. */
-        .pz-lvl.cleared { position: relative; border-color: rgba(134,239,172,0.55); color: #86efac; }
-        .pz-lvl.cleared::after { content: '✓'; position: absolute; top: -6px; right: -5px; width: 16px; height: 16px; border-radius: 50%; background: #22c55e; color: #052e16; font-size: 11px; line-height: 16px; text-align: center; }
+        .pz-lvl { min-width: 0; padding: 9px 0; border-radius: 9px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.03); color: #c3bbdc; font-weight: 700; }
+        /* A world: its name and levels cleared, then its levels in one row. All five fit the board on a computer. */
+        #pz-panel:has(.pz-levels) { padding-block: 12px; }
+        #pz-panel:has(.pz-levels) .overlay-card { gap: 5px; padding-block: 14px 18px; }
+        .pz-world { display: flex; width: 100%; margin-top: 5px; font-size: 14px; line-height: 26px; font-weight: 700; color: var(--text-secondary); }
+        .pz-world.done { color: var(--text-primary); }
+        .pz-world-count { margin-left: auto; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+        .pz-world.done .pz-world-count { color: #fdba74; }
+        .pz-levels { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; width: 100%; }
+        @media (min-width: 481px) { .pz-lvl { padding-block: 7px; } }
+        @media (max-width: 480px) { .pz-levels { gap: 6px; } .pz-lvl { font-size: 13px; } }
+        @media (max-width: 359px) { .pz-levels { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } }
+        /* Lit in the game's colour: a level cleared at least once, the endless style and field picked. The rest stay plain, and just as open to play. */
+        .pz-lvl.cleared, .pz-opt.active { background: linear-gradient(180deg, rgba(251,146,60,0.32), rgba(249,115,22,0.17)); border-color: rgba(253,186,116,0.45); color: #ffe6cc; }
         @media (max-width: 480px) { #pz-card .ach-won { margin: 0; } #pz-card .ach-won .ach-badge { width: 76px; height: 76px; } }   /* the whole result fits the board */
-        .pz-opt { padding: 8px 12px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.07); color: #e2e8f0; }
+        .pz-opt { padding: 8px 12px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.03); color: #c3bbdc; }
         .pz-lvl:hover, .pz-opt:hover { background: rgba(255,255,255,0.14); }
-        .pz-opt.active { background: var(--game-color); color: #0a1322; border-color: var(--game-color); font-weight: 700; }
+        .pz-lvl.cleared:hover, .pz-opt.active:hover { background: linear-gradient(180deg, rgba(251,146,60,0.46), rgba(249,115,22,0.28)); }
     </style>
 </head>
 
