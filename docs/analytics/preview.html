@@ -25,6 +25,16 @@
         .side-name { flex-basis: 100%; order: 1; padding-left: 12px; color: var(--text-secondary); font-size: .94rem; }
         .side-name .app-title { margin: 0; color: var(--text-primary); font-size: 1.9rem; line-height: 1.3; }
         .side-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; margin-top: auto; padding-left: 12px; color: var(--text-muted); font-size: .78rem; line-height: 1.5; }
+        /* As quiet as in the menu of the home page, and at the bottom where there is a side. */
+        .admin-side .lang-toggle { justify-content: flex-end; border: 0; border-radius: 0; background: none; }
+        .admin-side .lang-toggle button { min-width: 40px; min-height: 40px; padding: 0 8px; border: 0; border-radius: var(--radius-sm); color: var(--text-muted); font-size: .85rem; }
+        .admin-side .lang-toggle button.active { background: none; color: var(--text-primary); }
+        .admin-side .lang-toggle button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+        @media (hover: hover) { .admin-side .lang-toggle button:hover { background: var(--bg-hover); color: var(--text-primary); } }
+        @media (min-width: 1081px) {
+            .admin-side { padding-bottom: 57px; }
+            .admin-side .lang-toggle { position: absolute; inset: auto 0 0; padding-top: 8px; border-top: 1px solid var(--border-color); }
+        }
         /* Two kinds of sections: numbers to watch, and what players are given. */
         .views { display: grid; gap: 22px; }
         .view-group { display: grid; gap: 2px; }
@@ -227,6 +237,7 @@
             .admin { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: var(--space-xl) var(--space-lg) var(--space-lg); }
             .admin-side { display: contents; }
             .side-top { flex-wrap: nowrap; }
+            .admin-side .lang-toggle { margin-right: -8px; }
             .side-name { flex: none; order: 0; padding: 0; text-align: center; }
             .side-name .app-title { margin: 0 auto; font-size: 1.6rem; }
             .side-foot { justify-content: center; margin: 6px 0 2px; padding: 0; }
