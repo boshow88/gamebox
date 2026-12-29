@@ -119,7 +119,7 @@
             if (shape === '#' || shape === '○' || seen[id + shape]) return;
             seen[id + shape] = 1; (groups[id] = groups[id] || []).push(text);
         }
-        [copy.title, copy.body, copy.cta, copy.guest].forEach(function (text) { add('banner', text); });
+        [copy.title, copy.body, copy.cta, copy.guestTitle, copy.guest].forEach(function (text) { add('banner', text); });
         var people = FICTIONAL.concat(DAYS.map(function (day, i) { return person('joined' + i, '', '', {}, { joined: noon(day) }); }),
             [1, 2, 6, 100, 130, 300].map(function (minutes) { return person('time' + minutes, '', '', { stats: stats([['zip', 2, minutes]]), days: 2, games: { fuse: { solves: { a: 1 }, fastest: { a: 65000 } } } }); }),
             [person('first', '', '', { games: { nonogram: { solves: { a: 1 } } } })]);

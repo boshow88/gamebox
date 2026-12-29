@@ -41,9 +41,11 @@
     var METRICS = ['s', 't', 'e'];
     var COPY = {
         zh: { title: '你的 ' + YEAR + ' 年度回顧來了', body: EDITIONS[YEAR].zh.banner, cta: '看我的回顧', menu: YEAR + ' 年度回顧',
-            guest: '登入之後才看得到你的。沒登入的話，我們真的不知道你是誰。' },
+            guestTitle: YEAR + ' 年度回顧來了',
+            guest: '有帳號的話，登入就能看你的這一年。還沒有？現在加入，明年就有你的份。' },
         en: { title: 'Your ' + YEAR + ' recap is here', body: EDITIONS[YEAR].en.banner, cta: 'See my recap', menu: YEAR + ' recap',
-            guest: 'Sign in to see yours. Without that, we honestly have no idea who you are.' },
+            guestTitle: 'The ' + YEAR + ' recap is here',
+            guest: 'Have an account? Sign in to see your year. New here? Join now and next year’s will have you in it.' },
     };
 
     // recaps/{YEAR}: { on, from, banner, to }, set in the admin panel. Dates are Taipei days, all
@@ -146,16 +148,16 @@
         var user = null, asked = null, timer = null, banner = null, release = remembered(RELEASE_KEY);
         function node(tag, name, text) { var n = document.createElement(tag); n.className = name; if (text) n.textContent = text; return n; }
         function render() {
-            var where = place(release, now().getTime()), copy = COPY[options.getLocale() === 'zh' ? 'zh' : 'en'], signed = user && !user.anon;
+            var where = place(release, now().getTime()), copy = COPY[options.getLocale() === 'zh' ? 'zh' : 'en'], signed = user && !user.anon, title = signed ? copy.title : copy.guestTitle;
             if (item) { item.hidden = where !== 'menu'; item.textContent = copy.menu; }
             if (!root) return;
             root.hidden = where !== 'banner';
             if (root.hidden) return;
-            root.setAttribute('aria-label', copy.title);
+            root.setAttribute('aria-label', title);
             // Built once: signing in or another language only changes the words, so the year
             // isn't cut short while it rolls.
             if (!banner) { banner = buildBanner(); root.append(banner.link); }
-            banner.title.textContent = copy.title;
+            banner.title.textContent = title;
             banner.body.textContent = signed ? copy.body : copy.guest;
             banner.cta.textContent = copy.cta;
         }
