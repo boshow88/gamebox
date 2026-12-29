@@ -65,7 +65,11 @@ nobody can sneak it somewhere unseen; it flies only once the view is in his seat
 (the picture's own clock, `clock()`, keeps the bob and the stars going meanwhile). A
 click, tap or throw key skips to the swing. The sleigh flies forward on its own; the player
 steers it like a stick (`input.steer`): it flies toward the pointer, faster the
-further from the middle, and keys or a touch drag do the same. The mouse counts
+further from the middle past a small dead zone (`DEAD` in `game.js`), at full speed from
+`FULL` out (sooner for the mouse than for a finger's drag), and keys or a touch drag do
+the same. Full speed is `DRIFT` across and 0.85 of it up and down, reached quickly
+(`ACCEL`); the checks' bots fly by `input.aim` at the speed they were measured at
+(`AIM_DRIFT`), a little slower, so their measures stay comparable. The mouse counts
 anywhere on the page, measured against the stage (past its edge is full
 deflection), and while flying a click anywhere but on a control throws, so a hand
 that strays off the stage in a tight spot keeps steering and throwing. A frosty glow on the

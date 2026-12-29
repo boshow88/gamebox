@@ -39,9 +39,10 @@
     var Bosses = typeof module === 'object' && module.exports ? require('./bosses.js') : root.SleighBosses;
     var AHEAD = 170, BEHIND = 14, CHUNK = 12, FIELD = 30;
     // Steering: `input.steer` (-1..1 each way, the player) sets a velocity the sleigh eases
-    // into at ACCEL; `input.aim` (a spot, the test bots) closes on it at FOLLOW. Both top
-    // out at DRIFT across and 0.85 × DRIFT up and down.
-    var X_MAX = 22, Y_MIN = 6, Y_MAX = 28, FOLLOW = 4.5, DRIFT = 18, ACCEL = 12, LIFT_RATE = 2;
+    // into at ACCEL, topping out at DRIFT across and 0.85 × DRIFT up and down; `input.aim` (a
+    // spot, the test bots) closes on it at FOLLOW, topping out at AIM_DRIFT (the speed the
+    // checks were measured at, so they stay comparable).
+    var X_MAX = 22, Y_MIN = 6, Y_MAX = 28, FOLLOW = 4.5, DRIFT = 24, AIM_DRIFT = 18, ACCEL = 18, LIFT_RATE = 2;
     // The sleigh hits as almost a point, at the middle of the first-person view: whatever
     // crosses the middle of the view hits, and nothing else does. Everything that can
     // hurt it has a real size of its own.
@@ -646,8 +647,8 @@
             run.tx = run.x; run.ty = run.y;
         } else {
             if (input.aim) { run.tx = clamp(input.aim.x, -X_MAX, X_MAX); run.ty = clamp(input.aim.y, lo, hi); }
-            run.vx = clamp((run.tx - run.x) * FOLLOW, -DRIFT, DRIFT);
-            wantY = clamp((run.ty - run.y) * FOLLOW, -DRIFT * 0.85, DRIFT * 0.85);
+            run.vx = clamp((run.tx - run.x) * FOLLOW, -AIM_DRIFT, AIM_DRIFT);
+            wantY = clamp((run.ty - run.y) * FOLLOW, -AIM_DRIFT * 0.85, AIM_DRIFT * 0.85);
         }
         if (run.bounce > 0) { run.bounce = Math.max(0, run.bounce - dt); run.vy = 9; }
         else run.vy = wantY;
@@ -912,7 +913,7 @@
 
     var api = { create: create, step: step, progress: progress, hookAt: hookAt, bounceAt: bounceAt, weaveAt: weaveAt, swingAt: swingAt, quotaOf: quotaOf, speedOf: speedOf, homingAim: homingAim, jumpTo: jumpTo, jumpToFight: jumpToFight, nights: NIGHTS, routeOf: routeOf, arenas: ARENAS, fightOf: fightOf, band: band, untilPerfect: untilPerfect, heightUnder: heightUnder, pillarHalfAt: pillarHalfAt, surfaceBelow: surfaceBelow,
         roofAt: roofAt, muzzle: muzzle, hazardHits: hazardHits, blockedAt: blockedAt, tossAt: tossAt, stages: STAGES,
-        constants: { FILL: FILL, X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, DRIFT: DRIFT, ACCEL: ACCEL, HALF_W: HALF_W, HALF_H: HALF_H, BACK: BACK, FRONT: FRONT, HP: HP, DAMAGE: DAMAGE,
+        constants: { FILL: FILL, X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, DRIFT: DRIFT, AIM_DRIFT: AIM_DRIFT, ACCEL: ACCEL, HALF_W: HALF_W, HALF_H: HALF_H, BACK: BACK, FRONT: FRONT, HP: HP, DAMAGE: DAMAGE,
             COOLDOWN: COOLDOWN, MISS_COOLDOWN: MISS_COOLDOWN, MISS_MAX: MISS_MAX, CHIMNEY: CHIMNEY, CHIMNEY_H: CHIMNEY_H, SMOKE_R: SMOKE_R, SMOKE_HAZE: SMOKE_HAZE, START_CLEAR: START_CLEAR, MEND: MEND, MEND_GONE: MEND_GONE, MEND_FAR: MEND_FAR, MEND_ARRIVE: MEND_ARRIVE, MEND_AHEAD: MEND_AHEAD, MEND_LIGHT: MEND_LIGHT, MEND_AFTER: MEND_AFTER,
             LEAD: LEAD, THROW_AT: THROW_AT, THROW_RISE: THROW_RISE, THROW_HANG: THROW_HANG, THROW_SPREAD: THROW_SPREAD, SHOWN: SHOWN, PERFECT_DZ: PERFECT_DZ, RING_SIDE: RING_SIDE, RING_GAP: RING_GAP, AHEAD: AHEAD,
             ARENA_SWAP: ARENA_SWAP, ARENA_AFTER: ARENA_AFTER, SCENERY: SCENERY, FLIGHT: FLIGHT, AIMED: AIMED, EASE1: EASE1 } };

@@ -148,7 +148,7 @@ function safeRoute(run, x, y, skill) {
     // exponentially), or later while its speed is capped.
     const d = Math.hypot(x - run.x, y - run.y);
     for (const f of [0.1, 0.25, 0.45, 0.65, 0.85]) {
-        const px = run.x + (x - run.x) * f, py = run.y + (y - run.y) * f, t = Math.max(-Math.log(1 - f) / 4.5, f * d / C.DRIFT);
+        const px = run.x + (x - run.x) * f, py = run.y + (y - run.y) * f, t = Math.max(-Math.log(1 - f) / 4.5, f * d / C.AIM_DRIFT);
         if (danger(run, px, py, Math.max(0, t - 0.08), t + 0.15, skill.margin * 0.5)) return false;
     }
     return true;
@@ -351,7 +351,7 @@ function printPressure(casualHits, sloppyHits) {
 // the spots from which some path stays clear for the next HORIZON seconds moving at
 // HUMAN speed (well under the sleigh's top speed, for reaction time). That share of the
 // band is the room to escape; near zero means wherever you are, you will be hit.
-const ESC_STEP = 0.1, HORIZON = 3, HUMAN = 0.55 * C.DRIFT;
+const ESC_STEP = 0.1, HORIZON = 3, HUMAN = 0.55 * C.AIM_DRIFT;
 function escapeRoom(stage, boss, seed, seconds, bar, fight) {
     const nx = 2 * C.X_MAX + 1, ny = C.Y_MAX - C.Y_MIN + 1, masks = [];
     let acc = 0;
@@ -523,8 +523,8 @@ assert(C.X_MAX === T.X_MAX && C.Y_MIN === T.Y_MIN && C.Y_MAX === T.Y_MAX, 'The b
 {
     const run = S.create(2);
     run.god = true;
-    for (let i = 0; i < 60; i++) { S.step(run, DT, { steer: { x: 1, y: 0 } }); run.invuln = 99; }
-    assert(run.vx > C.DRIFT * 0.95 && run.x > 10, 'Holding right speeds the sleigh up to top speed');
+    for (let i = 0; i < 35; i++) { S.step(run, DT, { steer: { x: 1, y: 0 } }); run.invuln = 99; }
+    assert(run.vx > C.DRIFT * 0.95 && run.x > 10 && run.x < C.X_MAX, 'Holding right speeds the sleigh up to top speed');
     for (let i = 0; i < 120; i++) { S.step(run, DT, { steer: { x: 1, y: 0 } }); run.invuln = 99; }
     assert(run.x === C.X_MAX && run.vx === 0, 'It stops at the edge of the box');
     for (let i = 0; i < 60; i++) { S.step(run, DT, { steer: { x: 0, y: 0 } }); run.invuln = 99; }
