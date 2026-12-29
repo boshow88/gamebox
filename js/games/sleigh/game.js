@@ -274,10 +274,11 @@
         if (view) view.resize(width, height, Math.min(dpr, 1.5));
     }
     // The stick steers: the sleigh flies toward where it points, faster the further from
-    // the middle, past a small dead zone. The camera looks down +z, so screen right is
+    // the middle, past a small dead zone, at full speed from FULL out (the mouse sooner than a
+    // finger's drag, which has its own reach). The camera looks down +z, so screen right is
     // world −x.
-    const DEAD = 0.1;
-    function axis(a) { const m = Math.abs(a); return m < DEAD ? 0 : Math.sign(a) * Math.min(1, (m - DEAD) / (0.85 - DEAD)); }
+    const DEAD = 0.07, FULL = { mouse: 0.6, touch: 0.85 };
+    function axis(a) { const m = Math.abs(a), full = drag || keysHeld ? FULL.touch : FULL.mouse; return m < DEAD ? 0 : Math.sign(a) * Math.min(1, (m - DEAD) / (full - DEAD)); }
     function steer() { return { x: -axis(u), y: axis(v) }; }
     // First person from where the sleigh hits (almost a point), so whatever crosses the
     // middle of the view hits it and nothing else does. The reindeer is drawn DEER_DROP
