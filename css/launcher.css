@@ -114,7 +114,7 @@ button { font-family: inherit; cursor: pointer; }
     margin-top: var(--space-sm);
 }
 
-/* Top control row: menu button (left), sound + identity (right). */
+/* Top control row: menu button (left), records + account (right). */
 .header-top {
     display: flex;
     align-items: center;
@@ -125,7 +125,7 @@ button { font-family: inherit; cursor: pointer; }
 .header-actions {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-sm);
+    gap: 12px;
 }
 
 .header-action {
@@ -146,9 +146,6 @@ button { font-family: inherit; cursor: pointer; }
 @media (hover: hover) { .header-action:hover { background: var(--bg-hover); color: var(--text-primary); border-color: var(--accent); } }
 .header-action svg { width: 14px; height: 14px; }
 .header-action.icon-only { padding: 7px; }
-/* Everything on the right of the top row (records, account, sound, language) shares
-   the row's height, so the text buttons are as tall as the icon ones. */
-.header-actions > .header-action { align-self: stretch; }
 .header-action.icon-only svg { width: 16px; height: 16px; }
 
 /* Global mute toggle — swaps between the "on" and "off" speaker glyphs. */
@@ -161,17 +158,22 @@ button { font-family: inherit; cursor: pointer; }
    it also shows the account avatar (so identity is glanceable with one control). */
 .menu-btn { gap: 7px; padding: 7px 12px; }
 .menu-btn svg { width: 19px; height: 19px; }
-/* Header shortcuts (My records, account): icon + label, icon only on phones. */
-.header-shortcut { padding: 6px 11px; }
+/* Header shortcuts. Records & achievements is the one to notice: a solid plate, with gold in
+   the trophy alone. The account is its picture; signed out, it asks in words, on phones too,
+   where records is the trophy alone. */
+.header-shortcut { box-sizing: border-box; height: 38px; padding: 0 15px; gap: 8px; font-size: 0.88rem; }
 .header-shortcut:disabled { opacity: 0.6; cursor: default; }
-.header-label { max-width: 10em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.header-account.signed-in { padding-left: 6px; }
-.header-account .menu-avatar { width: 18px; height: 18px; margin: -2px 0; }
+.header-shortcut svg { flex: none; width: 18px; height: 18px; translate: 0 -0.4px; }   /* level with the words, which the browser keeps on whole pixels */
+.header-label { white-space: nowrap; }
+#header-records { border-color: transparent; background: #262e3d; color: var(--text-primary); font-weight: 500; }
+#header-records svg { color: #f2bf5e; }
+@media (hover: hover) { #header-records:hover { background: #303a4c; } }
+.header-account.signed-in, .header-account:has(.menu-avatar:not([hidden])) { width: 38px; padding: 0; justify-content: center; border-radius: 50%; overflow: hidden; }
+.header-account.signed-in .header-label, .header-account:has(.menu-avatar:not([hidden])) .header-label { display: none; }
+.header-account .menu-avatar { width: 100%; height: 100%; }
 @media (max-width: 600px) {
-    .header-shortcut, .header-account.signed-in { padding: 7px; }
-    .header-shortcut svg { width: 16px; height: 16px; }
-    .header-shortcut .menu-avatar { width: 16px; height: 16px; margin: 0; }
-    .header-label { display: none; }
+    #header-records { width: 38px; padding: 0; justify-content: center; }
+    #header-records-label { display: none; }
 }
 .header-account-ico[hidden] { display: none; }
 .menu-avatar { width: 22px; height: 22px; border-radius: var(--radius-pill); object-fit: cover; background-color: var(--bg-tertiary); }
@@ -212,8 +214,9 @@ button { font-family: inherit; cursor: pointer; }
 .account-message { flex-basis: 100%; font-size: 0.82rem; color: var(--text-secondary); }
 
 .account-avatar {
-    width: 26px;
-    height: 26px;
+    flex: none;
+    width: 36px;
+    height: 36px;
     border-radius: var(--radius-pill);
     object-fit: cover;
     border: 1px solid var(--border-color);
@@ -232,7 +235,7 @@ button { font-family: inherit; cursor: pointer; }
 
 .account-btn {
     appearance: none;
-    padding: 6px 12px;
+    padding: 6.5px 12px 5.5px;   /* the words sit high in their line at this size */
     border-radius: var(--radius-sm);
     border: 1px solid var(--border-color);
     background: var(--bg-elevated);
@@ -746,6 +749,16 @@ button { font-family: inherit; cursor: pointer; }
     border-top: 1px solid var(--border-color);
 }
 .drawer-admin-section[hidden] { display: none; }
+/* Sound and language: set once and left alone, so no boxes and no weight. */
+.drawer-quick { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: var(--space-sm); border-top: 1px solid var(--border-color); }
+.drawer-quick button { appearance: none; display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; padding: 0 8px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-muted); font-size: 0.85rem; cursor: pointer; }
+.drawer-quick .sound-toggle { margin-left: -10px; color: var(--text-secondary); }
+.drawer-quick .sound-toggle.is-muted { color: var(--text-muted); }
+.drawer-quick svg { width: 18px; height: 18px; }
+.drawer-quick .lang-toggle { margin-right: -8px; border: 0; background: none; }
+.drawer-quick .lang-toggle button.active { background: none; color: var(--text-primary); }
+@media (hover: hover) { .drawer-quick button:hover, .drawer-quick .lang-toggle button:hover { background: var(--bg-hover); color: var(--text-primary); } }
+.drawer-quick button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 .drawer-item {
     appearance: none;

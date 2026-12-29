@@ -91,14 +91,6 @@
                             }
                         } catch (_) { /* Storage may be unavailable. */ }
                     </script>
-                    <button type="button" class="header-action icon-only sound-toggle" id="sound-btn" aria-label="Sound">
-                        <svg class="snd-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg>
-                        <svg class="snd-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="m23 9-6 6"/><path d="m17 9 6 6"/></svg>
-                    </button>
-                    <div class="lang-toggle" id="lang-toggle" role="radiogroup" aria-label="Language">
-                        <button type="button" data-lang="en" role="radio" aria-checked="true">EN</button>
-                        <button type="button" data-lang="zh" role="radio" aria-checked="false">中</button>
-                    </div>
                 </div>
             </div>
             <h1 class="app-title"><span class="title-wordmark">Game<span class="title-accent">Box</span></span></h1>
@@ -175,6 +167,17 @@
                 <span class="drawer-switch" aria-hidden="true"></span>
             </button>
         </section>
+        <!-- Set once and left alone, so a quiet line at the bottom rather than items of their own. -->
+        <div class="drawer-quick">
+            <button type="button" class="sound-toggle" id="sound-btn" aria-label="Sound">
+                <svg class="snd-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg>
+                <svg class="snd-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="m23 9-6 6"/><path d="m17 9 6 6"/></svg>
+            </button>
+            <div class="lang-toggle" id="lang-toggle" role="radiogroup" aria-label="Language">
+                <button type="button" data-lang="en" role="radio" aria-checked="true">EN</button>
+                <button type="button" data-lang="zh" role="radio" aria-checked="false">中</button>
+            </div>
+        </div>
     </aside>
 
     <script src="./js/firebase-config.js"></script>

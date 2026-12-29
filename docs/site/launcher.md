@@ -25,7 +25,9 @@ Closing the dialog lands back in the menu with focus on the entry, so you can op
 another; Back closes the dialog first, then the menu. The `MENU` table in
 `js/launcher.js` lists launcher-owned labels and actions alongside the admin
 entries, which appear after account verification. Feedback and announcements
-own their entries' labels and actions.
+own their entries' labels and actions. Sound and language are set once and left alone, so they
+are a quiet line at the bottom of the drawer (`.drawer-quick`), not entries; the page's top right
+keeps only Records & achievements and the account.
 
 Back (Android button, browser ←) closes the topmost overlay instead of leaving the
 page. While the drawer or any dialog is open, one `{ gameboxOverlay: true }` history

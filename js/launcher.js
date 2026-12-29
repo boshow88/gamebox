@@ -1813,6 +1813,7 @@
         btn.classList.toggle('signed-in', signedIn);
         if (ico) ico.toggleAttribute('hidden', !!(av && !av.hidden));   // an <svg> has no .hidden property
         label.textContent = text;
+        btn.title = signedIn ? text : '';   // only the picture shows
         btn.setAttribute('aria-label', signedIn ? t('account') + ': ' + text : text);
     }
 
