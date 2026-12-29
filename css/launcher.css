@@ -54,7 +54,7 @@
     padding: 0;
 }
 
-html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+html { font-size: 16px; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }   /* no blue box over what is tapped, Android's own */
 
 body {
     font-family: var(--font-body);

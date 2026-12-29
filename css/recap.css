@@ -2,13 +2,13 @@
    sets --bg, --ink and --pop per slide. */
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 body {
     height: 100vh; height: 100dvh; display: grid; place-items: center; overflow: hidden; background: #14101f;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
 }
-button, a { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+button, a { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 

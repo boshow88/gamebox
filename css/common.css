@@ -21,6 +21,7 @@
 }
 
 html {
+    -webkit-tap-highlight-color: transparent;   /* Android's own: a bright blue box over whatever is tapped */
     font-size: 16px;
     -webkit-text-size-adjust: 100%;
 }
