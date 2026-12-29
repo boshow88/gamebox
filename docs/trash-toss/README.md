@@ -4,16 +4,8 @@ Page: `games/trash-toss.html`. What players are told is in [rules.md](../rules.m
 checks are in [TESTING.md](TESTING.md). Trash Toss is marked WIP in the launcher and grey
 (`#92969e`), matching its page accent. It uses the arcade shell, no packages and no assets.
 
-Finished plans and measurements, in Chinese, for the reasons behind a number. Where they
-differ from this file, this file and the code are right:
-
-| File | What it holds |
-| --- | --- |
-| [UNIFIED-FLIGHT-PLAN.md](UNIFIED-FLIGHT-PLAN.md) | Why every object flies the same arc, the wind classes, rare events; ends with a to-do list |
-| [IMPROVEMENT-PLAN.md](IMPROVEMENT-PLAN.md) | The December review: bin points from measured precision, turn order, recorded online flights |
-| [FEEL.md](FEEL.md) | November tuning of the angle buttons, charge, distances and bin places |
-| [PERFORMANCE.md](PERFORMANCE.md) | Measurements before and after the drawing and networking work |
-| [ROOM-FIXES.md](ROOM-FIXES.md) | Release, rematch and reconnection fixes |
+Why a number is what it is, what was tried and dropped, and what is still to do:
+[HISTORY.md](HISTORY.md).
 
 ## Files
 
@@ -238,7 +230,8 @@ browser and written as-is; RTDB Rules check membership, not physics. A modified
 client could write any result. Trash Toss has no public leaderboard or rewards, so
 this is accepted for now. Before adding either, re-run `rules.js` on the server (or a
 trusted peer) to verify `outcome` against `shot`, and reject mismatches.
-The outcome boundary plus 0.45 s result pause advances to the next turn once;
+The outcome boundary plus the result pause (0.45 s, longer for some results on the truck map:
+`resultHold`) advances to the next turn once;
 any connected participant can commit that guarded boundary or a timeout. The
 world and moving actors continue through aims/throws/results, without resetting
 on A/B handoff. Both players share the round item and weather. Last released
@@ -256,7 +249,7 @@ shared service. Session detach invalidates old callbacks and page exit closes
 owned listeners. Online play cannot be paused/restarted via the offline shell.
 Transient watch/poll/throw errors show an inline message and permit reconnect or
 retry, without opening the create/join panel. A deleted room and permission errors
-open recovery with specific messages. See [the regression checks](ROOM-FIXES.md).
+open recovery with specific messages.
 
 Replay skips ticks of an unchanging field up to the next exact cleaning event when nothing
 is flying or moving; every collision step stays. Heartbeat snapshots update only the lobby. A

@@ -28,8 +28,8 @@ node tools/trash-toss/performance-check.js --online --throttle=1 --output=/tmp/t
 
 ## What each check covers
 
-For measured hotspots, comparisons with the former 60 FPS and 30 FPS versions,
-and limits of desktop measurements, see [Trash Toss performance](PERFORMANCE.md).
+Reference timings are in [HISTORY.md](HISTORY.md#drawing-and-speed); `--revision=<commit>` measures
+an older version for comparison. Run benchmarks one at a time.
 The real-canvas check compares cached artwork with direct vector rendering and
 loads the actual CPU worker URL, checking its result and main-thread responsiveness.
 The CPU check also covers cancellation, failed worker creation and cooperative
@@ -46,8 +46,7 @@ and non-CPU Trash Toss modes finish without writing scores or triggering high-sc
 It also checks capture-loss/touchend release and removal of the former FPS setting.
 The two-page online fixture adds 200 ms snapshot delay, ack-before-snapshot input
 locking, continuous held-object rendering, temporary disconnect/submit retry,
-one-click rematch scene selection and explicit removed-room recovery; see
-[the room and input fixes](ROOM-FIXES.md).
+one-click rematch scene selection and explicit removed-room recovery.
 
 ### Rules and controller
 

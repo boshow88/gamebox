@@ -348,7 +348,7 @@ its checks. Read the one you are changing and leave the others.
 | Sleigh Express | [README](sleigh/README.md) |
 | Sumbreak | [README](sumbreak/README.md), [checks](sumbreak/TESTING.md), [tuning log](sumbreak/TUNING.md) |
 | Tangle | [README](tangle/README.md), [research log](tangle/HISTORY.md) |
-| Trash Toss | [README](trash-toss/README.md), [checks](trash-toss/TESTING.md) |
+| Trash Toss | [README](trash-toss/README.md), [checks](trash-toss/TESTING.md), [reasons](trash-toss/HISTORY.md) |
 | Unshackle | [README](unshackle/README.md) |
 
 The other games are one or two files each (`js/games/<game>.js`, and `js/generators/<game>.js`
