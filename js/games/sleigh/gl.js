@@ -103,6 +103,10 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
         // The ice crystal canyon (the phoenix's arena): tiles as long, in three variants
         // taken in turn (M.canyonTile).
         const canyon = [5, 11, 23].map(seed => upload(M.canyonTile(ICE_TILE, seed)));
+        // The North Pole (the final night's arena): tiles of Santa's village in a few variants.
+        const northpole = [7, 13, 29, 41].map(seed => upload(M.northPoleTile(ICE_TILE, seed)));
+        // The ice palace (the third night's): tiles of its hall in a few variants.
+        const palace = [3, 17, 31].map(seed => upload(M.palaceTile(ICE_TILE, seed)));
         const tree = new Mesh().box(-0.18, 0, -0.18, 0.18, 0.7, 0.18, '#5a3d28').cone(0, 0.6, 0, 1.4, 3.3, 7, '#1f4d3a').cone(0, 2.2, 0, 1.0, 4.3, 7, '#24573f').cone(0, 3.4, 0, 0.5, 4.4, 7, M.SNOW);
         const gifts = ['#d6453f', '#3e9a63', '#4f7bd9', '#c9852f'].map(c => upload(new Mesh().box(-0.28, -0.28, -0.28, 0.28, 0.28, 0.28, c)
             .box(-0.07, -0.3, -0.3, 0.07, 0.3, 0.3, '#f4d77c').box(-0.3, -0.3, -0.07, 0.3, 0.3, 0.07, '#f4d77c')));
@@ -459,6 +463,8 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             draw(up.ground, model([0, 0, eye[2] - 40]));
             if (run.arena === 'lake') for (let z = Math.floor((eye[2] - 40) / ICE_TILE) * ICE_TILE, k = 0; k < 8; k++) draw(up.ice, model([0, 0.02, z + k * ICE_TILE]));
             if (run.arena === 'canyon') for (let i = Math.floor((eye[2] - 40) / ICE_TILE), k = 0; k < 8; k++) draw(canyon[((i + k) % 3 + 3) % 3], model([0, 0, (i + k) * ICE_TILE]));
+            if (run.arena === 'northpole') for (let i = Math.floor((eye[2] - 40) / ICE_TILE), k = 0; k < 8; k++) draw(northpole[((i + k) % 4 + 4) % 4], model([0, 0, (i + k) * ICE_TILE]));
+            if (run.arena === 'palace') for (let i = Math.floor((eye[2] - 40) / ICE_TILE), k = 0; k < 8; k++) draw(palace[((i + k) % 3 + 3) % 3], model([0, 0, (i + k) * ICE_TILE]));
             // A pine the Yule Cat's landing knocks over topples away from it.
             run.decor.forEach(d => {
                 if (!d.fallAt) return draw(up.tree, model([d.x, 0, d.z], d.spin, 0, 0, d.size));

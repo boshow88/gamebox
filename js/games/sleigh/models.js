@@ -664,6 +664,155 @@
         });
         return m;
     }
+    // A stretch `len` long of the North Pole (the final night's arena), made to tile end to
+    // end, in a few variants (`seed`): packed snow with a road of glazed ice down the middle,
+    // lined POLE_LAMP out with candy-cane lamp posts whose lanterns glow warm on the snow;
+    // either side, from POLE_IN out, Santa's village: elves' cottages in red, green and cream
+    // under heavy snow, windows lit, a wreath on each door and a chimney; now and then a toy
+    // workshop (a long hall under a sawtooth roof, striped smokestacks, a gold gear over its
+    // doors); giant decorated trees with a star on top; heaps of presents; candy-cane fences;
+    // behind, low snowy hills; and on some stretches a great candy-cane arch over the road,
+    // hung with lights, well above the band.
+    const POLE_IN = 30, POLE_LAMP = 26;
+    function northPoleTile(len, seed) {
+        const m = new Mesh(), rand = seeded(seed), up = [0, 1, 0], flat = (x0, z0, x1, z1, y, c, e) => m.quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], c, e, 0, up);
+        const pick = a => a[Math.floor(rand() * a.length)], snow = ['#eef3fa', '#e6eef7', '#f4f8fc'], road = ['#cfe2ef', '#d8e9f4', '#c6dcec'];
+        for (let i = 0; i < 16; i++) for (let j = 0; j < 6; j++) {
+            const x0 = -80 + 10 * i, z0 = len * j / 6, mid = x0 >= -20 && x0 < 20;
+            flat(x0, z0, x0 + 10, z0 + len / 6, 0.02, pick(mid ? road : snow), mid ? 0.32 : 0.2);
+        }
+        const stripe = k => k % 2 ? '#ffffff' : '#d8343c';
+        // Candy-cane lamp posts, a pool of warm light on the snow under each lantern.
+        for (let z = 3; z < len; z += 10) [-1, 1].forEach(s => {
+            const x = s * POLE_LAMP;
+            for (let k = 0; k < 8; k++) m.limb([x, k * 0.9, z], [x, (k + 1) * 0.9, z], 0.2, 0.2, 8, stripe(k), 0.45);
+            for (let k = 0; k < 6; k++) { const a0 = k / 6 * Math.PI, a1 = (k + 1) / 6 * Math.PI; m.limb([x - s * 0.7 + s * Math.cos(a0) * 0.7, 7.2 + Math.sin(a0) * 0.7, z], [x - s * 0.7 + s * Math.cos(a1) * 0.7, 7.2 + Math.sin(a1) * 0.7, z], 0.2, 0.2, 8, stripe(k + 8), 0.45); }
+            m.box(x - s * 1.4 - 0.3, 6.1, z - 0.3, x - s * 1.4 + 0.3, 6.9, z + 0.3, '#ffe08a', 1).box(x - s * 1.4 - 0.36, 6.9, z - 0.36, x - s * 1.4 + 0.36, 7.05, z + 0.36, '#2f6b45', 0.4);
+            m.quad([x - s * 1.4 - 2.4, 0.04, z - 2.4], [x - s * 1.4 + 2.4, 0.04, z - 2.4], [x - s * 1.4 + 2.4, 0.04, z + 2.4], [x - s * 1.4 - 2.4, 0.04, z + 2.4], '#ffe9b8', 0.75, 0, up);
+        });
+        // A cottage: walls, a steep snowy gable roof over the eaves, a chimney, a door with a
+        // wreath and lit windows on the side facing the road.
+        const walls = ['#c8473e', '#3f7d55', '#efe4cf', '#b65a3a'], trims = ['#ffffff', '#e3be6a'];
+        const cottage = (x, z, w, d, h, s) => {
+            const c = pick(walls), x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2, face = s > 0 ? x0 - 0.05 : x1 + 0.05, n = [-s, 0, 0];
+            m.box(x0, 0, z0, x1, h, z1, c, 0.25);
+            const ridge = h + w * 0.55;
+            [[z0 - 0.4, z1 + 0.4]].forEach(([a, b2]) => {
+                m.quad([x0 - 0.5, h - 0.2, a], [x, ridge, a], [x, ridge, b2], [x0 - 0.5, h - 0.2, b2], '#f7f9fc', 0.35, 0, [-0.7, 0.7, 0]);
+                m.quad([x, ridge, a], [x1 + 0.5, h - 0.2, a], [x1 + 0.5, h - 0.2, b2], [x, ridge, b2], '#f7f9fc', 0.35, 0, [0.7, 0.7, 0]);
+            });
+            [z0, z1].forEach((zz, i) => m.tri([x0, h, zz], [x, ridge - 0.2, zz], [x1, h, zz], c, 0.25, 0, [0, 0, i ? 1 : -1]));
+            m.box(x + w * 0.2, h, z - 0.5, x + w * 0.2 + 0.9, ridge + 0.8, z + 0.4, '#7a4a38', 0.2).box(x + w * 0.2 - 0.1, ridge + 0.8, z - 0.6, x + w * 0.2 + 1, ridge + 1.1, z + 0.5, '#f7f9fc', 0.35);
+            m.quad([face, 0, z - 0.7], [face, 0, z + 0.7], [face, 2.4, z + 0.7], [face, 2.4, z - 0.7], '#5a3626', 0.3, 0, n);
+            m.sphere(face - s * 0.05, 1.9, z, 0.45, '#2f7d4a', 0.4, [0.3, 1, 1], null, 8, 4).sphere(face - s * 0.1, 1.55, z, 0.12, '#d8343c', 0.8, null, null, 5, 3);
+            [z - d * 0.32, z + d * 0.32].forEach(wz => m.quad([face, h * 0.45, wz - 0.55], [face, h * 0.45, wz + 0.55], [face, h * 0.8, wz + 0.55], [face, h * 0.8, wz - 0.55], '#ffd27a', 0.95, 0, n));
+            m.box(x0 - 0.05, h - 0.25, z0 - 0.05, x1 + 0.05, h, z1 + 0.05, pick(trims), 0.4);
+        };
+        [-1, 1].forEach(s => {
+            for (let z = rand() * 4; z < len - 4; z += 9 + rand() * 5) cottage(s * (POLE_IN + 5 + rand() * 6), z + 3, 6 + rand() * 2, 6 + rand() * 2, 3.8 + rand() * 1.2, s);
+            for (let z = rand() * 6; z < len - 6; z += 13 + rand() * 6) cottage(s * (POLE_IN + 20 + rand() * 10), z + 4, 8 + rand() * 3, 8 + rand() * 3, 5 + rand() * 2, s);
+            // Candy-cane fence along the front.
+            for (let z = 0; z < len; z += 2.5) m.limb([s * (POLE_IN - 1), 0, z], [s * (POLE_IN - 1), 1.6, z], 0.12, 0.12, 6, stripe(Math.round(z / 2.5)), 0.4);
+            m.limb([s * (POLE_IN - 1), 1.3, 0], [s * (POLE_IN - 1), 1.3, len], 0.08, 0.08, 6, '#d8343c', 0.4);
+            // Heaps of presents.
+            for (let k = 0; k < 3; k++) {
+                const gx = s * (POLE_IN + 1 + rand() * 2), gz = rand() * len;
+                for (let p = 0; p < 4; p++) {
+                    const w = 0.6 + rand() * 0.6, px = gx + (rand() - 0.5) * 1.6, pz = gz + (rand() - 0.5) * 1.6, py = p > 2 ? 0.9 : 0, c = pick(['#d8343c', '#3f8fd8', '#f2c14e', '#4cb86a', '#a462d8']);
+                    m.box(px - w / 2, py, pz - w / 2, px + w / 2, py + w, pz + w / 2, c, 0.35).box(px - 0.08, py, pz - w / 2 - 0.02, px + 0.08, py + w + 0.02, pz + w / 2 + 0.02, '#fff4d6', 0.6);
+                }
+            }
+            // Snowy hills behind.
+            for (let k = 0; k < 3; k++) m.blob(s * (72 + rand() * 20), -6, rand() * len, 18 + rand() * 10, 12 + rand() * 8, 14, '#e4ecf6', 0.22, 0.6, 12, 6);
+        });
+        // A toy workshop on one side: a long hall, a sawtooth roof, striped smokestacks and a
+        // gold gear over its doors.
+        if (rand() < 0.7) {
+            const s = rand() < 0.5 ? -1 : 1, x = s * (POLE_IN + 13), z = 10 + rand() * (len - 30), w = 10, d = 22, h = 7, face = x - s * w / 2 - 0.05;
+            m.box(x - w / 2, 0, z, x + w / 2, h, z + d, '#9c3b36', 0.25).box(x - w / 2 - 0.1, h - 0.3, z - 0.1, x + w / 2 + 0.1, h, z + d + 0.1, '#e3be6a', 0.4);
+            for (let k = 0; k < 4; k++) {
+                const z0 = z + k * d / 4, z1 = z0 + d / 4;
+                m.quad([x - w / 2, h, z0], [x + w / 2, h, z0], [x + w / 2, h + 3, z1], [x - w / 2, h + 3, z1], '#f4f7fb', 0.35, 0, [0, 0.8, -0.6]);
+                m.quad([x - w / 2, h, z1], [x + w / 2, h, z1], [x + w / 2, h + 3, z1], [x - w / 2, h + 3, z1], '#ffd27a', 0.9, 0, [0, 0, -1]);
+            }
+            [z + 4, z + d - 4].forEach((sz, i) => { for (let k = 0; k < 6; k++) m.limb([x + s * 2, h + 3 + k * 1.4, sz], [x + s * 2, h + 3 + (k + 1) * 1.4, sz], 0.8, 0.75, 10, stripe(k + i), 0.35); });
+            m.quad([face, 0, z + d / 2 - 2], [face, 0, z + d / 2 + 2], [face, 4.5, z + d / 2 + 2], [face, 4.5, z + d / 2 - 2], '#4a2a1e', 0.3, 0, [-s, 0, 0]);
+            for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; m.box(face - s * 0.2, 5.8 + Math.sin(a) * 1.5 - 0.25, z + d / 2 + Math.cos(a) * 1.5 - 0.25, face - s * 0.05, 5.8 + Math.sin(a) * 1.5 + 0.25, z + d / 2 + Math.cos(a) * 1.5 + 0.25, '#f2c14e', 0.8); }
+            m.limb([face - s * 0.1, 5.8, z + d / 2], [face - s * 0.15, 5.8, z + d / 2 + 0.01], 1.1, 1.1, 12, '#e3be6a', 0.8);
+        }
+        // A giant decorated tree, a star on top.
+        {
+            const s = rand() < 0.5 ? -1 : 1, x = s * (POLE_IN + 3 + rand() * 4), z = rand() * len, bulbs = ['#ff5f5f', '#ffd45c', '#6cb6ff', '#62d98f', '#ff9ad5'];
+            m.box(x - 0.6, 0, z - 0.6, x + 0.6, 2.5, z + 0.6, '#5a3d28');
+            [[2, 5, 9], [7, 4, 13], [11.5, 3, 17], [15.5, 2, 20.5]].forEach(t => m.cone(x, t[0], z, t[1], t[2], 10, '#1f5a3d', 0.15));
+            for (let i = 0; i < 40; i++) { const y = 2.5 + rand() * 17, a = rand() * Math.PI * 2, r = 5 * (1 - y / 21) + 0.1; m.sphere(x + Math.cos(a) * r, y, z + Math.sin(a) * r, 0.22, bulbs[i % 5], 1, null, null, 5, 3); }
+            m.star(x, 21.4, z, 1.4, '#ffd04a', 1);
+        }
+        // A great candy-cane arch over the road, lit along its curve.
+        if (rand() < 0.5) {
+            const z = 10 + rand() * (len - 20), n = 28, at = k => { const a = Math.PI * k / n; return [-Math.cos(a) * 32, Math.sin(a) * 44, z]; };
+            for (let k = 0; k < n; k++) m.limb(at(k), at(k + 1), 1.1, 1.1, 10, stripe(k), 0.5);
+            for (let k = 1; k < n; k += 2) { const p = at(k + 0.5); m.sphere(p[0], p[1] - 1.6, p[2], 0.4, ['#ffd45c', '#ff6b6b', '#7fd0ff'][k % 3], 1, null, null, 6, 4); }
+            m.star(0, 45.8, z, 2.2, '#ffd04a', 1);
+        }
+        return m;
+    }
+    // A stretch `len` long of the ice palace (the third night's arena), made to tile end to
+    // end, in a few variants (`seed`): a floor of polished ice in pale checks with a deep
+    // blue runner down the middle edged in silver; either side, from PALACE_IN out, a
+    // colonnade of tall six-sided ice columns on plinths under crystal capitals, joined by
+    // arches; behind them a wall of ice with tall glowing windows; braziers of blue fire
+    // along the runner's edge; now and then a crystal statue on a plinth; and high over
+    // the hall, well above the band, chandeliers of hanging crystals.
+    const PALACE_IN = 28;
+    function palaceTile(len, seed) {
+        const m = new Mesh(), rand = seeded(seed), up = [0, 1, 0], flat = (x0, z0, x1, z1, y, c, e) => m.quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], c, e, 0, up);
+        for (let i = 0; i < 16; i++) for (let j = 0; j < 6; j++) flat(-80 + 10 * i, len * j / 6, -70 + 10 * i, len * (j + 1) / 6, 0.02, (i + j) % 2 ? '#cfe6f4' : '#e4f2fa', 0.35);
+        flat(-9, 0, 9, len, 0.04, '#24427a', 0.3);
+        [-1, 1].forEach(s => flat(s * 9 - (s > 0 ? 0.5 : 0), 0, s * 9 + (s > 0 ? 0 : 0.5), len, 0.05, '#dfe8f4', 0.6));
+        const ice = ['#a9d6ee', '#bfe3f5', '#98cbe6'];
+        [-1, 1].forEach(s => {
+            const x = s * PALACE_IN, step = 10;
+            for (let z = 0; z < len; z += step) {
+                const c = ice[Math.floor(rand() * 3)];
+                m.box(x - 2.2, 0, z - 2.2, x + 2.2, 1.6, z + 2.2, '#dcebf6', 0.3);
+                m.cone(x, 1.6, z, 1.5, 30, 6, c, 0.35, 1.3);
+                m.cone(x, 30, z, 1.4, 32.5, 6, '#e8f7ff', 0.5, 2.6);
+                m.shard([x, 32.5, z], 3 + rand() * 2, 0.6, 0, '#c9f4ff', 0.75);
+                const at = k => { const a = Math.PI * k / 8; return [x, 28 + Math.sin(a) * 4.5, z + step / 2 - Math.cos(a) * step / 2]; };
+                for (let k = 0; k < 8; k++) m.limb(at(k), at(k + 1), 0.5, 0.5, 6, '#d6effb', 0.45);
+            }
+            // The wall behind, with tall glowing windows.
+            const wx = s * (PALACE_IN + 9);
+            m.quad([wx, 0, 0], [wx, 0, len], [wx, 40, len], [wx, 40, 0], '#8fbfdc', 0.3, 0, [-s, 0, 0]);
+            for (let z = 5; z < len; z += 10) {
+                m.quad([wx - s * 0.05, 6, z - 1.6], [wx - s * 0.05, 6, z + 1.6], [wx - s * 0.05, 24, z + 1.6], [wx - s * 0.05, 24, z - 1.6], '#e8fbff', 0.9, 0, [-s, 0, 0]);
+                m.tri([wx - s * 0.05, 24, z - 1.6], [wx - s * 0.05, 26.5, z], [wx - s * 0.05, 24, z + 1.6], '#e8fbff', 0.9, 0, [-s, 0, 0]);
+            }
+            // Braziers of blue fire along the runner.
+            for (let z = 5; z < len; z += 20) {
+                const bx = s * 22;
+                m.cone(bx, 0, z, 0.35, 4, 6, '#9fb4c8', 0.3, 0.25).cone(bx, 4, z, 0.4, 5, 10, '#c8d6e4', 0.4, 1.3);
+                m.cone(bx, 5, z, 1.1, 7.6, 8, '#5fe0ff', 1, 0.05).cone(bx, 5, z, 0.6, 7, 8, '#e8fdff', 1, 0.02);
+            }
+            // A crystal statue now and then.
+            if (rand() < 0.6) {
+                const sx = s * (PALACE_IN + 4.5), sz = 5 + rand() * (len - 10);
+                m.box(sx - 1.5, 0, sz - 1.5, sx + 1.5, 2.5, sz + 1.5, '#dcebf6', 0.3);
+                for (let k = 0; k < 5; k++) m.shard([sx + (rand() - 0.5) * 1.6, 2.5, sz + (rand() - 0.5) * 1.6], 3 + rand() * 4, 0.5 + rand() * 0.4, (rand() - 0.5) * 0.8, k % 2 ? '#bff6ff' : '#9fe8ff', 0.8);
+            }
+        });
+        // Chandeliers high over the hall.
+        for (let z = 15; z < len; z += 30) {
+            for (let k = 0; k < 10; k++) {
+                const a = k / 10 * Math.PI * 2, x = Math.cos(a) * 5, zz = z + Math.sin(a) * 5;
+                m.cone(x, 41, zz, 0.05, 44, 5, '#dff6ff', 0.7, 0.5);
+                m.limb([x, 44, zz], [0, 48, z], 0.06, 0.06, 4, '#cfe6f4', 0.5);
+            }
+            m.sphere(0, 44, z, 1.2, '#e8fbff', 1, null, null, 8, 6);
+        }
+        return m;
+    }
     // A lane of the bird squad's little birds (a box `hx` × `hy`, `hz` deep): round little
     // birds of the country's colours packed in loose rows, wings out, so it reads as a
     // flock rather than a wall; seeded so each lane differs. `tin`: the mech birds' clockwork
@@ -1642,7 +1791,7 @@
         mechBirds: () => Object.fromEntries(['owl', 'sparrow', 'goose', 'starling', 'robin'].map(k => ['mech' + k, { base: BIRDS[k].base, body: mechBird(BIRDS[k].body(), k), wing: mechWing(BIRDS[k].wing()) }])),
         plane, jet, balloon, blimp, snowball, coal, icicle, wisp, beam, ring, twister, slash, personBody, personArm, PERSON_SHOULDER, ledge, heart, stack, soldier: () => nutcracker(new Mesh(), 0, false),
         blocks: () => TOYS.map(toyBlock), aimedBlock,
-        ironball, lakeTile, canyonTile, flock, yarnBalls: () => YARN.map(yarnBall), yuleCatTail, catPaw, catLeg, catHat, strands, CAT_TAIL_ROOT, yarnDots: () => YARN.map(yarnDot), giantPine, spireBlocks, toyPlane, propeller, cartBase, CART_H, piston, jetFlame, soldierGunner, hatchDoor, soldierBarrel, soldierMusician, soldierJaw, soldierHorn, soldierCharger, popgun, muzzleFlash, walnut, rocketPack, birdRocket, chainLinks, cowbell, birchRod,
+        ironball, lakeTile, canyonTile, northPoleTile, palaceTile, flock, yarnBalls: () => YARN.map(yarnBall), yuleCatTail, catPaw, catLeg, catHat, strands, CAT_TAIL_ROOT, yarnDots: () => YARN.map(yarnDot), giantPine, spireBlocks, toyPlane, propeller, cartBase, CART_H, piston, jetFlame, soldierGunner, hatchDoor, soldierBarrel, soldierMusician, soldierJaw, soldierHorn, soldierCharger, popgun, muzzleFlash, walnut, rocketPack, birdRocket, chainLinks, cowbell, birchRod,
         bosses: () => ({ snowman: snowmanBoss(), mechSnowman: mechSnowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss(), icebird: iceBird(), icebirdReborn: iceBirdReborn(), gingerbread: gingerBoss(), yuleCat: yuleCat(), mechSoldiers: mechSoldiersBoss(), krampus: krampusBoss() }),
         dragonWing, birdWing, birdWingFlare, iceFeather, streak, iceCrystal, phoenixShard, curtain, CURTAIN_STEP, sheet, cuteWing, gingerling, candyCane, ribbons: () => Object.fromEntries(Object.entries(RIBBON).map(([k, c]) => [k, { drop: ribbonDrop(c), tube: ribbonTube(c) }])), syrupBottle, creamBag, weakPoint, SNOW,
         debris: { birds: ['#ff6a2a', '#8a6a48', '#f1e7d2', '#3d9bff', '#2f8a4a'], snowman: ['#f4f7fc', '#e1e8f2', '#1d1d1d', '#ff8a2f', '#d8343c'], mechSnowman: ['#edf2f8', '#c8f6ff', '#9aa6b4', '#ff8a2f', '#d8343c'], nutcracker: ['#d83a3a', '#f2ede0', '#e3be6a', '#1a1a1e'],

@@ -467,8 +467,8 @@
     var SQUAD_WEAK = [[0, 3.3, -3.9], [0, -0.5, -3.9], [-8, 3, 0.4], [8, 3, 0.4]];
     var CLOUD_BIRDS = 22, CLOUD_RX = 4, CLOUD_RY = 2.9, CLOUD_SWAY = 0.8, CLOUD_FREQ = [2, 3.2], CLOUD_DRIFT = 6, CLOUD_R = 0.6, CLOUD_TIME = 3.4, CLOUD_DEPTH = 3;
     var V_BIRDS = 9, V_SPACING = 2.6, V_SPREAD = 0.6, V_R = 1, V_TIME = 2.4, V_LOOSE = [0.7, 0.2, 1.4], V_MARGIN = 2;
-    var SQUAD_MOVES = { cloud: 1, vee: 1, mob: 1.3 }, SQUAD_COUNT = { cloud: [18, 22], vee: [20, 26], mob: [18, 22] }, SQUAD_AGAIN = { cloud: 0.19, vee: 0.15, mob: 0.22 }, MECH_GRID = 1.5;
-    var MB_COUNT = { cloud: [34, 40], vee: [22, 28] }, MB_AGAIN = { cloud: 0.11, vee: 0.14 };
+    var SQUAD_MOVES = { cloud: 1, vee: 1, mob: 1.3 }, SQUAD_COUNT = { cloud: [15, 18], vee: [20, 26], mob: [16, 20] }, SQUAD_AGAIN = { cloud: 0.19, vee: 0.15, mob: 0.22 }, MECH_GRID = 1.5;
+    var MB_COUNT = { cloud: [34, 40], vee: [26, 34] }, MB_AGAIN = { cloud: 0.11, vee: 0.117 };
     var MOB_R = 0.75, MOB_LAT = 10, MOB_TURN = 14, MOB_COMMIT = 9, MOB_CLOSING = 24, MOB_LEAD = 0.5, MOB_OFF = 1.8;
     // The mech bird squad's lanes (LANES high, LANE_HOLES openings each, LANE_HOLE across,
     // at least LANE_APART between, LANE_SLIDE, coming in from LANE_FAR at LANE_CLOSING): see
@@ -547,29 +547,31 @@
     // over. On the second night (`yuleCat`, over the forest village, in a little Santa
     // hat) it is playful and its hops modest: mostly yarn balls and webs of yarn, now and
     // then a swipe of one claw (two, more often the more it is hurt, up to half the time),
-    // and it never pounces. On the third (`rageCat`, over the town) it is the raging one:
+    // everything it throws coming on at its temper's `pace` of the usual speed, and it never
+    // pounces. On the third (`rageCat`, over the town) it is the raging one:
     // in turn, never the same twice running and seldom a pounce, with calm spells between,
     // a pounce (a warning, POUNCE_WARN, as it crouches and eyes where the sleigh is, then a
     // lunge back along the route at POUNCE_SPEED in an arc POUNCE_ARC high, to GRAB_DIST in
     // front of where the sleigh was; there it reaches out a paw and swipes, grabbing for
     // GRAB_TIME GRAB_HALF either way of that spot, and backs off home at BACK_SPEED); a few
     // yarn balls (more once hurt), each over a spot within YARN_SPREAD across of the sleigh
-    // and flung up to bounce high off the floor of the band under YARN_G as balls do (up to
-    // YARN_TOP short of the top), only ever straight up and down, closing at YARN_CLOSING
+    // and flung up to bounce high off the floor of the band under YARN_G as balls do (topping
+    // out anywhere from YARN_TOP under the top of the band to YARN_OVER over it, so the top
+    // of the band is no haven), only ever straight up and down, closing at YARN_CLOSING
     // YARN_GAP apart; a spire of the town struck at the sleigh (`smashSpire`); or a swipe
     // of its claws, `lines` parallel scratches `gap` apart at any slant, the middle one
     // within CLAW_NEAR of the sleigh, closing at CLAW_CLOSING, `swipes` of them (more once
     // hurt) CLAW_AGAIN apart at well different slants.
     var CAT_SCALE = 0.62, CAT_DIST = 46, CAT_HOP = 0.9, CAT_HOP_Z = 5, CAT_MID = 9 * CAT_SCALE, CAT_SETTLE = 6;
     var CATS = {
-        yuleCat: { calm: [0.6, 0.42], moves: [['yarn', 1.35], ['web', 1.17], ['claw', 0.75]], yarns: [[3, 4], [4, 5]], yarnR: 1.9, webs: [[4, 5], [5, 6]],
+        yuleCat: { calm: [0.95, 0.7], pace: 0.75, moves: [['yarn', 1.35], ['web', 1.17], ['claw', 0.75]], yarns: [[3, 4], [4, 5]], yarnR: 1.9, webs: [[4, 5], [5, 6]],
             claw: { lines: [1, 2], gap: 6.5, swipes: [2, 3] }, jump: 4, hopX: [4, 10], lively: 0.5 },
         rageCat: { calm: [0.85, 0.65], moves: [['pounce', 0.5], ['yarn', 1.2], ['spire', 1], ['claw', 1.5]], yarns: [[2, 3], [3, 4]], yarnR: 2.3, webs: [[2, 3], [2, 3]],
             claw: { lines: [3, 3], gap: 4.6, swipes: [3, 4] }, jump: 7, hopX: [6, 16], lively: 1 }
     };
     var STRAND_W = 0.35, WEB_OVER = 4, WEB_CLOSING = 20;
     var POUNCE_SPEED = 48, POUNCE_ARC = 3, POUNCE_WARN = 1, GRAB_DIST = 17, GRAB_TIME = 0.45, GRAB_HALF = [2.8, 2.8], BACK_SPEED = 30;
-    var YARN_CLOSING = 18, YARN_G = 16, YARN_TOP = 1.5, YARN_SPREAD = 9, YARN_GAP = 6;
+    var YARN_CLOSING = 18, YARN_G = 16, YARN_TOP = 1.5, YARN_OVER = 1.5, YARN_SPREAD = 9, YARN_GAP = 6;
     var TREE_LEN = 17, TREE_W = 1.5, TREE_DONE = 9, TOPPLE_X = 12, TOPPLE_Z = 10, TOPPLE_AGAIN = 1.5, TOPPLE_LIE = [0.35, 0.9];
     var SPIRE_REACH = 20, SPIRE_NEAR = 30, SPIRE_CHUNKS = 7, SPIRE_GAP = 2.6, SPIRE_R = 1.3, SPIRE_CLOSING = 24;
     var CLAW_W = 0.45, CLAW_LEN = 26, CLAW_NEAR = 2.5, CLAW_CLOSING = 36, CLAW_AGAIN = 0.6;
@@ -581,7 +583,7 @@
         for (var i = 0; i < lines; i++) {
             var off = d + (i - (lines - 1) / 2) * c.gap;
             run.hazards.push({ kind: 'claw', shape: 'line', x: x - Math.sin(a) * off, y: y + Math.cos(a) * off, ax: Math.cos(a), ay: Math.sin(a), len: CLAW_LEN, w: CLAW_W,
-                z: b.z - 6 - Math.abs(i - (lines - 1) / 2) * 0.6, vz: run.speed - CLAW_CLOSING, hz: 0.3, aimed: true });
+                z: b.z - 6 - Math.abs(i - (lines - 1) / 2) * 0.6, vz: run.speed - CLAW_CLOSING * (b.pace || 1), hz: 0.3, aimed: true });
         }
         events.push({ type: 'throw', what: 'claw' });
     }
@@ -612,19 +614,19 @@
         for (var i = 0; i < n; i++) {
             var l = webLine(b.rng, [lo(run), hi(run)]);
             run.hazards.push({ kind: 'strand', shape: 'line', x: l.x, y: l.y, ax: l.ax, ay: l.ay, len: l.len, w: STRAND_W,
-                z: b.z - 6 - i * 0.5, vz: run.speed - WEB_CLOSING, hz: 0.3, tint: Math.floor(b.rng() * 4), aimed: true });
+                z: b.z - 6 - i * 0.5, vz: run.speed - WEB_CLOSING * (b.pace || 1), hz: 0.3, tint: Math.floor(b.rng() * 4), aimed: true });
         }
         events.push({ type: 'throw', what: 'web' });
     }
     // Each yarn ball (of radius `r`) is batted out over its spot and flung up to top out
-    // within YARN_TOP of the top of the band, and every bounce after reaches as high,
+    // between YARN_TOP under the top of the band and YARN_OVER over it, every bounce after as high,
     // straight up and down.
     function yarns(b, run, events, counts, r) {
         var many = counts[b.hp <= b.max / 2 ? 1 : 0], n = many[0] + Math.floor(b.rng() * (many[1] - many[0] + 1)), floor = lo(run) + r, top = hi(run) - r;
         for (var i = 0; i < n; i++) {
             var z = b.z - 4 - i * YARN_GAP, tx = clamp(run.x + range(b.rng, -YARN_SPREAD, YARN_SPREAD), -X_MAX, X_MAX);
-            var y = clamp(b.y + CAT_MID * 0.5, floor + 1, top), peak = range(b.rng, top - YARN_TOP, top);
-            run.hazards.push({ kind: 'yarn', shape: 'sphere', x: tx, y: y, z: z, vz: run.speed - YARN_CLOSING, r: r,
+            var y = clamp(b.y + CAT_MID * 0.5, floor + 1, top), peak = range(b.rng, hi(run) - YARN_TOP, hi(run) + YARN_OVER);
+            run.hazards.push({ kind: 'yarn', shape: 'sphere', x: tx, y: y, z: z, vz: run.speed - YARN_CLOSING * (b.pace || 1), r: r,
                 glide: true, bounce: true, gravity: YARN_G, band: [lo(run), hi(run)], vx: 0, vy: Math.sqrt(Math.max(0, 2 * YARN_G * (peak - y))), tint: Math.floor(b.rng() * 4), spin: b.rng() * 6, path: [] });
         }
         events.push({ type: 'throw', what: 'yarn' });
@@ -684,7 +686,7 @@
     // (MB_MOVES weighs them all). The geese also see each wave of lanes off with ESCORT
     // rockets, reaching the sleigh ESCORT_PASS after the lanes have gone by.
     var MB_CALM = [0.7, 0.5], MB_MOVES = { lanes: 1.3, rockets: 1, cloud: 0.8, vee: 0.8 };
-    var ROCKETS = [10, 13], ROCKET_R = 1.2, ROCKET_EVERY = 0.32, ROCKET_LAT = 10, ROCKET_TURN = 14, ROCKET_COMMIT = 12, ROCKET_CLOSING = 22, ROCKET_LEAD = 0.6, ROCKET_OFF = 1.5, ESCORT = [2, 3], ESCORT_PASS = 1.4;
+    var ROCKETS = [12, 15], ROCKET_R = 1.2, ROCKET_EVERY = 0.32, ROCKET_LAT = 10, ROCKET_TURN = 14, ROCKET_COMMIT = 12, ROCKET_CLOSING = 22, ROCKET_LEAD = 0.6, ROCKET_OFF = 1.5, ESCORT = [2, 3], ESCORT_PASS = 1.4;
     function rocket(b, run, events, side) {
         var g = SQUAD[side < 0 ? 3 : 4][1];
         run.hazards.push({ kind: 'rocket', shape: 'sphere', x: b.x + g[0], y: b.y + g[1], z: b.z + g[2] - 2, vz: run.speed - ROCKET_CLOSING, r: ROCKET_R,
@@ -706,9 +708,9 @@
     //   pass the squad, having warned GUN_WARN before; what they send stands still where it
     //   was let go, so it comes on at the sleigh's own speed, drawing away from them:
     //   - the gunner opens a hatch in its chest on a barrel, fires NUTS walnuts (`walnut`,
-    //     NUT_R) in a row GUN_GAP apart at any slant about a spot near the sleigh (GUN_AIMED of
-    //     them right at it, within GUN_TRUE, the rest anywhere within GUN_SPREAD), then draws
-    //     the barrel back in;
+    //     NUT_R): one at a spot near the sleigh (GUN_AIMED of the time right at it, within
+    //     GUN_TRUE, else anywhere within GUN_SPREAD) and the rest scattered within GUN_SCATTER
+    //     of it, GUN_APART apart at the least; then draws the barrel back in;
     //   - the musician drops its jaw and puts out a trumpet, blows WAVES rings of sound at
     //     once (more once hurt; `wave`, `ring`s WAVE_W either side of their line), round where
     //     the trumpet's bell is and never following, sized WAVE_RATIO to one another (the
@@ -721,17 +723,18 @@
     // wall (`callWall`): no more come meanwhile; every soldier still WALL_NEAR or more ahead
     // flies back on its carrier's jets over WALL_GATHER to a place in a row right across the
     // route in front of the squad (WALL_STEP apart), all but a gap WALL_GAP across inside the
-    // band (narrower once hurt), stowing what it held; places left over are filled by
+    // band (narrower once hurt) within WALL_REACH across of where the sleigh is, so it is in
+    // sight and within reach, stowing what it held; places left over are filled by
     // soldiers flying in fast from far off, and any not needed fly off to the side
     // (WALL_LEAVE); after WALL_HOLD the row charges at the sleigh at WALL_CLOSING and new
     // soldiers come on again: be at the gap.
-    var MS_DIST = 58, MS_SCALE = 0.9, MS_FLANK = 6.5, MS_FLY = 7, MS_CALM = [2.8, 2];
-    var TOWER_FAR = 130, TOWER_EVERY = [0.76, 0.59], TOWER_X = 24, SOLDIER_TOP = 2, SOLDIER_HALF = 1.6, CHARGER_HALF = 2.1, SOLDIER_CLOSING = 0.55, TOWER_KINDS = [['gunner', 3], ['musician', 0.45], ['charger', 0.35]];
-    var GUN_WARN = 0.6, GUN_AIMED = 0.25, GUN_TRUE = 1, GUN_SPREAD = 5, GUN_GAP = 2.4, NUTS = 3, NUT_R = 0.9;
+    var MS_DIST = 58, MS_SCALE = 0.9, MS_FLANK = 6.5, MS_FLY = 7, MS_CALM = [1.9, 1.35];
+    var TOWER_FAR = 130, TOWER_EVERY = [0.49, 0.38], TOWER_X = 24, SOLDIER_TOP = 2, SOLDIER_HALF = 1.6, CHARGER_HALF = 2.1, SOLDIER_CLOSING = 0.7, TOWER_KINDS = [['gunner', 4.5], ['musician', 0.9], ['charger', 0.525]];
+    var GUN_WARN = 0.6, GUN_AIMED = 0.25, GUN_TRUE = 1, GUN_SPREAD = 5, GUN_SCATTER = 5, GUN_APART = 2.6, NUTS = 5, NUT_R = 0.9;
     var WAVES = [2, 3], WAVE_RATIO = { 2: [1, 1.5], 3: [1, 1.25, 1.5] }, WAVE_R0 = 1.2, WAVE_GROW = 1.9, WAVE_W = 0.4;
     var RUN_SPEED = 7, CHARGE_TURN = 10, CHARGE_LAT = 5, CHARGE_COMMIT = 17;
-    var WALL_FIRST = 9, WALL_EVERY = [14, 11], WALL_NEAR = 5, WALL_GATHER = 1.6, WALL_HOLD = 0.35, WALL_STEP = 3.6, WALL_GAP = [7.5, 6.5], WALL_CLOSING = 42, WALL_LEAVE = 30, WALL_LIFT = 5;
-    var BURSTS = [3, 3], BURST = 3, BURST_EVERY = 0.45, BURST_SPREAD = 1.8, GOLD_R = 0.8, GOLD_CLOSING = 22;
+    var WALL_FIRST = 9, WALL_EVERY = [14, 11], WALL_NEAR = 5, WALL_GATHER = 1.6, WALL_HOLD = 0.35, WALL_STEP = 3.6, WALL_GAP = [7.5, 6.5], WALL_REACH = 10, WALL_CLOSING = 42, WALL_LEAVE = 30, WALL_LIFT = 5;
+    var BURSTS = [3, 3], BURST = 5, BURST_EVERY = 0.45, BURST_SPREAD = 1.8, GOLD_R = 0.8, GOLD_CLOSING = 22;
     function soldierTower(b, run) {
         var total = 0, roll, top = hi(run) + SOLDIER_TOP;
         TOWER_KINDS.forEach(function (k) { total += k[1]; });
@@ -753,9 +756,13 @@
         t.shots = 1; t.firedAt = run.time;
         if (t.soldier === 'gunner') {
             var chest = [t.x, t.base + 11 * k, t.z - 1.6], d = b.rng() < GUN_AIMED ? GUN_TRUE * b.rng() : GUN_SPREAD * Math.sqrt(b.rng()), a = b.rng() * Math.PI * 2;
-            var tx = clamp(run.x, -X_MAX, X_MAX) + Math.cos(a) * d, ty = clamp(clamp(run.y, lo(run), hi(run)) + Math.sin(a) * d, lo(run), hi(run)), slant = b.rng() * Math.PI, time = (chest[2] - run.z) / run.speed;
-            for (var i = 0; i < NUTS; i++) {
-                var off = (i - (NUTS - 1) / 2) * GUN_GAP, px = tx + Math.cos(slant) * off, py = ty + Math.sin(slant) * off;
+            var tx = clamp(run.x, -X_MAX, X_MAX) + Math.cos(a) * d, ty = clamp(clamp(run.y, lo(run), hi(run)) + Math.sin(a) * d, lo(run), hi(run)), time = (chest[2] - run.z) / run.speed, spots = [[tx, ty]];
+            for (var tries = 0; spots.length < NUTS && tries < 200; tries++) {
+                var sa = b.rng() * Math.PI * 2, sd = Math.sqrt(b.rng()) * GUN_SCATTER, sp = [tx + Math.cos(sa) * sd, ty + Math.sin(sa) * sd];
+                if (spots.every(function (q) { return Math.hypot(q[0] - sp[0], q[1] - sp[1]) >= GUN_APART; })) spots.push(sp);
+            }
+            for (var i = 0; i < spots.length; i++) {
+                var px = spots[i][0], py = spots[i][1];
                 run.hazards.push({ kind: 'walnut', shape: 'sphere', x: chest[0], y: chest[1], z: chest[2], vz: 0, r: NUT_R, glide: true, vx: (px - chest[0]) / time, vy: (py - chest[1]) / time,
                     spin: b.rng() * 6, aimed: true, from: t.seed, at: [tx, ty] });
             }
@@ -771,7 +778,7 @@
     // The wall called in: its places and gap, who takes each place (the nearest soldiers,
     // matched in order across; fill-ins from far off; the rest away to the side).
     function callWall(b, run, events, hurt) {
-        var gap = WALL_GAP[hurt ? 1 : 0], g = range(b.rng, -X_MAX + gap / 2 + 1, X_MAX - gap / 2 - 1), places = [];
+        var gap = WALL_GAP[hurt ? 1 : 0], g = clamp(clamp(run.x, -X_MAX, X_MAX) + range(b.rng, -WALL_REACH, WALL_REACH), -X_MAX + gap / 2 + 1, X_MAX - gap / 2 - 1), places = [];
         for (var x = g - gap / 2 - SOLDIER_HALF; x >= -X_MAX - 4; x -= WALL_STEP) places.unshift(x);
         for (x = g + gap / 2 + SOLDIER_HALF; x <= X_MAX + 4; x += WALL_STEP) places.push(x);
         var men = run.hazards.filter(function (h) { return (h.kind === 'soldiertower' || h.kind === 'charger') && !h.leaving && !h.formation && h.z - run.z >= WALL_NEAR; }).sort(function (p, q) { return p.z - q.z; });
@@ -896,6 +903,7 @@
             },
             step: function (b, run, dt, events) {
                 var hurt = b.hp <= b.max / 2;
+                b.pace = c.pace || 1;
                 // Landing: the pines near where it lands go over.
                 if (b.hop && b.hop.landed) {
                     b.hop.landed = false;
@@ -1533,11 +1541,11 @@
             BELLS: BELLS, BELL_R: BELL_R, BELL_EVERY: BELL_EVERY, BELL_CLOSING: BELL_CLOSING, BELL_LEAD: BELL_LEAD, LASHES: LASHES, LASH_EVERY: LASH_EVERY, RODS: RODS, ROD_W: ROD_W, ROD_LEN: ROD_LEN, LASH_CLOSING: LASH_CLOSING,
             ROCKETS: ROCKETS, ROCKET_R: ROCKET_R, ROCKET_EVERY: ROCKET_EVERY, ROCKET_LAT: ROCKET_LAT, ROCKET_TURN: ROCKET_TURN, ROCKET_COMMIT: ROCKET_COMMIT, ROCKET_CLOSING: ROCKET_CLOSING, ROCKET_LEAD: ROCKET_LEAD, ROCKET_OFF: ROCKET_OFF, ESCORT: ESCORT, ESCORT_PASS: ESCORT_PASS, LANE_HOLES: LANE_HOLES, LANE_APART: LANE_APART,
             MS_DIST: MS_DIST, MS_CALM: MS_CALM, MS_SCALE: MS_SCALE, MS_FLY: MS_FLY, MS_FLANK: MS_FLANK, TOWER_FAR: TOWER_FAR, TOWER_EVERY: TOWER_EVERY, TOWER_X: TOWER_X, SOLDIER_TOP: SOLDIER_TOP, SOLDIER_HALF: SOLDIER_HALF, CHARGER_HALF: CHARGER_HALF, SOLDIER_CLOSING: SOLDIER_CLOSING, TOWER_KINDS: TOWER_KINDS,
-            GUN_WARN: GUN_WARN, GUN_AIMED: GUN_AIMED, GUN_TRUE: GUN_TRUE, GUN_SPREAD: GUN_SPREAD, GUN_GAP: GUN_GAP, NUTS: NUTS, NUT_R: NUT_R, WAVES: WAVES, WAVE_RATIO: WAVE_RATIO, WAVE_R0: WAVE_R0, WAVE_GROW: WAVE_GROW, WAVE_W: WAVE_W,
+            GUN_WARN: GUN_WARN, GUN_AIMED: GUN_AIMED, GUN_TRUE: GUN_TRUE, GUN_SPREAD: GUN_SPREAD, GUN_SCATTER: GUN_SCATTER, GUN_APART: GUN_APART, WALL_REACH: WALL_REACH, NUTS: NUTS, NUT_R: NUT_R, WAVES: WAVES, WAVE_RATIO: WAVE_RATIO, WAVE_R0: WAVE_R0, WAVE_GROW: WAVE_GROW, WAVE_W: WAVE_W,
             RUN_SPEED: RUN_SPEED, CHARGE_TURN: CHARGE_TURN, CHARGE_LAT: CHARGE_LAT, CHARGE_COMMIT: CHARGE_COMMIT, WALL_FIRST: WALL_FIRST, WALL_EVERY: WALL_EVERY, WALL_NEAR: WALL_NEAR, WALL_GATHER: WALL_GATHER, WALL_HOLD: WALL_HOLD, WALL_STEP: WALL_STEP, WALL_GAP: WALL_GAP, WALL_CLOSING: WALL_CLOSING, WALL_LEAVE: WALL_LEAVE, WALL_LIFT: WALL_LIFT,
             BURSTS: BURSTS, BURST: BURST, BURST_EVERY: BURST_EVERY, BURST_SPREAD: BURST_SPREAD, GOLD_R: GOLD_R, GOLD_CLOSING: GOLD_CLOSING,
             CAT_SCALE: CAT_SCALE, CAT_DIST: CAT_DIST, CAT_HOP: CAT_HOP, CAT_HOP_Z: CAT_HOP_Z, CAT_MID: CAT_MID, CAT_SETTLE: CAT_SETTLE, POUNCE_SPEED: POUNCE_SPEED, POUNCE_ARC: POUNCE_ARC, POUNCE_WARN: POUNCE_WARN, GRAB_DIST: GRAB_DIST, GRAB_TIME: GRAB_TIME, GRAB_HALF: GRAB_HALF, BACK_SPEED: BACK_SPEED,
-            CATS: CATS, STRAND_W: STRAND_W, WEB_OVER: WEB_OVER, WEB_CLOSING: WEB_CLOSING, webLine: webLine, TOPPLE_X: TOPPLE_X, TOPPLE_Z: TOPPLE_Z, TOPPLE_AGAIN: TOPPLE_AGAIN, TOPPLE_LIE: TOPPLE_LIE, SPIRE_REACH: SPIRE_REACH, SPIRE_NEAR: SPIRE_NEAR, SPIRE_CHUNKS: SPIRE_CHUNKS, SPIRE_GAP: SPIRE_GAP, SPIRE_R: SPIRE_R, SPIRE_CLOSING: SPIRE_CLOSING, YARN_CLOSING: YARN_CLOSING, YARN_G: YARN_G, YARN_TOP: YARN_TOP, YARN_SPREAD: YARN_SPREAD, TREE_LEN: TREE_LEN, TREE_W: TREE_W, TREE_DONE: TREE_DONE,
+            CATS: CATS, STRAND_W: STRAND_W, WEB_OVER: WEB_OVER, WEB_CLOSING: WEB_CLOSING, webLine: webLine, TOPPLE_X: TOPPLE_X, TOPPLE_Z: TOPPLE_Z, TOPPLE_AGAIN: TOPPLE_AGAIN, TOPPLE_LIE: TOPPLE_LIE, SPIRE_REACH: SPIRE_REACH, SPIRE_NEAR: SPIRE_NEAR, SPIRE_CHUNKS: SPIRE_CHUNKS, SPIRE_GAP: SPIRE_GAP, SPIRE_R: SPIRE_R, SPIRE_CLOSING: SPIRE_CLOSING, YARN_CLOSING: YARN_CLOSING, YARN_G: YARN_G, YARN_TOP: YARN_TOP, YARN_OVER: YARN_OVER, YARN_SPREAD: YARN_SPREAD, TREE_LEN: TREE_LEN, TREE_W: TREE_W, TREE_DONE: TREE_DONE,
             YARN_GAP: YARN_GAP, CLAW_W: CLAW_W, CLAW_LEN: CLAW_LEN, CLAW_NEAR: CLAW_NEAR, CLAW_CLOSING: CLAW_CLOSING, CLAW_AGAIN: CLAW_AGAIN,
             SQUAD: SQUAD, SQUAD_WEAK: SQUAD_WEAK, SQUAD_SWAY: SQUAD_SWAY, V_LOOSE: V_LOOSE, SQUAD_DIST: SQUAD_DIST, CLOUD_BIRDS: CLOUD_BIRDS, CLOUD_RX: CLOUD_RX, CLOUD_RY: CLOUD_RY, CLOUD_SWAY: CLOUD_SWAY, CLOUD_DRIFT: CLOUD_DRIFT, CLOUD_R: CLOUD_R, CLOUD_TIME: CLOUD_TIME, SQUAD_FAR: SQUAD_FAR, CLOUD_DEPTH: CLOUD_DEPTH, LANES: LANES, LANE_HOLE: LANE_HOLE, LANE_SLIDE: LANE_SLIDE, LANE_CLOSING: LANE_CLOSING, LANE_AGAIN: LANE_AGAIN,
             SQUAD_MOVES: SQUAD_MOVES, SQUAD_COUNT: SQUAD_COUNT, SQUAD_AGAIN: SQUAD_AGAIN, MB_COUNT: MB_COUNT, MB_AGAIN: MB_AGAIN, V_MARGIN: V_MARGIN, LANE_FAR: LANE_FAR, MECH_GRID: MECH_GRID, MOB_R: MOB_R, MOB_LAT: MOB_LAT, MOB_TURN: MOB_TURN, MOB_COMMIT: MOB_COMMIT, MOB_CLOSING: MOB_CLOSING, MOB_LEAD: MOB_LEAD, MOB_OFF: MOB_OFF,

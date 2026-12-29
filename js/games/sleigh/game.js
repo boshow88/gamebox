@@ -378,6 +378,45 @@
             sky.lineTo(x, horizon - height * (0.05 + 0.03 * Math.sin(w) + 0.02 * Math.sin(w * 2.7 + 1)));
         }
         sky.lineTo(width, horizon); sky.fill();
+        if (run.arena === 'northpole') drawPole(horizon, pal);
+        if (run.arena === 'palace') drawSpires(horizon, pal);
+    }
+    // At the ice palace, far ahead through the snow: its spires of ice, pale against the
+    // sky, their tips glowing.
+    function drawSpires(horizon, pal) {
+        const u = height / 560, cx = width * 0.5 - run.x * 3, base = horizon - height * 0.03;
+        [[-150, 14, 90], [-105, 18, 130], [-60, 22, 175], [0, 30, 230], [60, 22, 175], [105, 18, 130], [150, 14, 90]].forEach(([dx, w, h], i) => {
+            const x = cx + dx * u, g = sky.createLinearGradient(0, base - h * u, 0, base);
+            g.addColorStop(0, 'rgba(214,240,255,.75)'); g.addColorStop(1, 'rgba(150,190,220,.45)');
+            sky.fillStyle = g;
+            sky.beginPath(); sky.moveTo(x - w / 2 * u, base); sky.lineTo(x - w * 0.35 * u, base - h * 0.75 * u); sky.lineTo(x, base - h * u); sky.lineTo(x + w * 0.35 * u, base - h * 0.75 * u); sky.lineTo(x + w / 2 * u, base); sky.fill();
+            const glow = sky.createRadialGradient(x, base - h * u, 1, x, base - h * u, 18 * u);
+            glow.addColorStop(0, 'rgba(180,240,255,.8)'); glow.addColorStop(1, 'rgba(180,240,255,0)');
+            sky.fillStyle = glow; sky.fillRect(x - 18 * u, base - h * u - 18 * u, 36 * u, 36 * u);
+        });
+    }
+    // At the North Pole, far over the snow: Santa's castle, its towers' windows lit, and
+    // beside it the Pole itself, striped red and white, a golden ball glowing on top.
+    function drawPole(horizon, pal) {
+        const u = height / 560, cx = width * 0.46 - run.x * 3, base = horizon - height * 0.03, dark = css(pal.hills.map(v => Math.round(v * 0.72)));
+        sky.fillStyle = dark;
+        sky.fillRect(cx - 70 * u, base - 46 * u, 140 * u, 46 * u);
+        [[-80, 22, 66], [-46, 20, 92], [0, 26, 128], [46, 20, 92], [80, 22, 66]].forEach(([dx, w, h]) => {
+            const x = cx + dx * u;
+            sky.fillRect(x - w / 2 * u, base - h * u, w * u, h * u);
+            sky.beginPath(); sky.moveTo(x - (w / 2 + 3) * u, base - h * u); sky.lineTo(x, base - (h + w * 1.3) * u); sky.lineTo(x + (w / 2 + 3) * u, base - h * u); sky.fill();
+        });
+        sky.fillStyle = 'rgba(255,214,130,.85)';
+        for (let i = 0; i < 26; i++) {
+            const tower = i % 5, dx = [-80, -46, 0, 46, 80][tower], h = [66, 92, 128, 92, 66][tower], y = base - (12 + hash(i + 40) * (h - 22)) * u;
+            sky.fillRect(cx + (dx + (hash(i + 70) - 0.5) * 10) * u - 1.5 * u, y, 3 * u, 4.5 * u);
+        }
+        const px = cx + 150 * u, top = base - 170 * u;
+        for (let y = base, k = 0; y > top; y -= 12 * u, k++) { sky.fillStyle = k % 2 ? 'rgba(244,240,236,.85)' : 'rgba(200,60,64,.85)'; sky.fillRect(px - 3 * u, Math.max(top, y - 12 * u), 6 * u, Math.min(12 * u, y - top)); }
+        const glow = sky.createRadialGradient(px, top - 6 * u, 2, px, top - 6 * u, 40 * u);
+        glow.addColorStop(0, 'rgba(255,220,120,.75)'); glow.addColorStop(1, 'rgba(255,220,120,0)');
+        sky.fillStyle = glow; sky.fillRect(px - 40 * u, top - 46 * u, 80 * u, 80 * u);
+        sky.fillStyle = '#ffd35a'; sky.beginPath(); sky.arc(px, top - 6 * u, 8 * u, 0, Math.PI * 2); sky.fill();
     }
     function edgeGlow(rgb, alpha, inner) {
         const g = hud.createRadialGradient(width / 2, height / 2, Math.min(width, height) * inner, width / 2, height / 2, Math.hypot(width, height) / 2);

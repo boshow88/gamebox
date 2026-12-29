@@ -160,10 +160,15 @@ the **final night**. Each night keeps its own starting points.
   take longer to beat.
 - **Night three**, in a **blizzard** (driven snow, closer fog): thicker still, with a
   treant, Krampus, the raging Yule Cat (over the town), a mech teddy and a mech sleigh
-  (over downtown), and last the **Ice Queen** in her ice palace.
+  (over downtown), and last the **Ice Queen** in her ice palace: a hall of polished ice
+  between colonnades of ice columns and arches, braziers of blue fire, crystal statues and
+  chandeliers overhead, the palace's spires rising far ahead.
 - **The final night** has no districts: at the North Pole, **Santa No. 2**, then the
   dragon, phoenix and ice queen he calls up, made stronger, and last **Mad Santa No. 2**,
-  with a heart between fights.
+  with a heart between fights. It is fought over Santa's village: an ice road lined with
+  candy-cane lamp posts, elves' cottages, toy workshops, giant decorated trees and heaps of
+  presents, great candy-cane arches overhead, and Santa's castle and the striped Pole
+  itself on the horizon.
 
 No birds or aircraft come during a boss fight, even one over a district's houses.
 
@@ -185,7 +190,8 @@ Over the forest village the playful **Yule Cat**, in a little Santa hat, hops fr
 to roof with small, easy jumps, knocking little pines over as it lands; landing beside
 one of the village's **giant pines**, it shoves it over to fall across your way (go
 above it or past its tip). Its weak points are its brow, the bell on its collar and its
-front paws. Mostly it plays with yarn: smallish **yarn balls** that bounce high,
+front paws. Everything it throws comes at an easy pace. Mostly it plays with yarn:
+smallish **yarn balls** that bounce high, some arcing up past the top of the sky,
 straight up and down, trailing their yarn (be out of their column, or under them when
 they're high), and **webs of yarn**, four to six strands pulled right across the sky at
 different slants, woven every which way and reaching past the edges of the sky, every
@@ -231,18 +237,19 @@ as tall as the whole sky you fly in, each riding a tracked carrier on a chrome p
 their carriers driving the same way as you, and attack as they pass the squad, after a
 clear warning, so you see each attack from well out; what they send hangs where it was
 let go, coming at you no faster than the ground. Most are gunners: a hatch in the chest
-opens on a barrel, which fires a row of three walnuts at a spot near you, sometimes right
-at you (move clear of the row), then draws back in. Musicians drop their jaw and put out
+opens on a barrel, which fires five walnuts, one at a spot near you (sometimes right at
+you) and the rest scattered round it (find the room between them), then draws back in. Musicians drop their jaw and put out
 a trumpet, blowing two or three **rings of sound** at once, one inside another (the
 outer half as wide again as the inner), centred where the trumpet is and widening as they
 come (be inside, outside or between them as they arrive). Green **chargers** ride at you
 all the way from far off, faster than the ground, steering after you across the sky until
 close (dodge late). Now and then the squad calls a **wall**: no more soldiers come; every
 soldier still ahead flies back on jets to line up in a row right across the sky in front
-of the squad, leaving one gap (more fly in from far off to fill the row, any extra fly
-off to the side), then the whole row charges at you very fast (watch where the gap forms
-and be there). In between, the three on the planes take turns raising their popguns to
-fire **golden walnuts** in a short row through where you are (move off the row). Hurt,
+of the squad, leaving one gap not far from where you are, always in sight (more fly in
+from far off to fill the row, any extra fly off to the side), then the whole row charges
+at you very fast (watch where the gap forms and be there). In between, the three on the
+planes take turns raising their popguns to fire **golden walnuts**, five in a short row
+through where you are (move off the row). Hurt,
 the musicians blow three rings and the wall's gap is narrower.
 
 The **mech bird squad** is the bird squad cast in gleaming metal — glowing cyan eyes and

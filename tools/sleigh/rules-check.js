@@ -1685,7 +1685,7 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
         const at = [Math.max(-C.X_MAX, Math.min(C.X_MAX, run.x)), Math.max(S.band(run)[0], Math.min(S.band(run)[1], run.y))], band = S.band(run);
         flying = Math.min(flying, b.y - band[0]);
         if (b.shot && b.shot.at === b.time) shooters.push(b.shot.who);
-        if (b.wall && !wall) { wall = { w: b.wall, hurt: b.hp <= b.max / 2, band, start: b.time }; walls.push(wall); }
+        if (b.wall && !wall) { wall = { w: b.wall, hurt: b.hp <= b.max / 2, band, start: b.time, x0: at[0] }; walls.push(wall); }
         if (wall && !b.wall && !wall.row) {
             const men = wall.w.men;
             wall.row = { z: men.map(h => h.z - run.z), xs: men.map(h => h.x).sort((p, q) => p - q), charging: men.every(h => h.charging && h.vz === run.speed - T.WALL_CLOSING), dist: b.dist };
@@ -1732,10 +1732,11 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
         'Its soldiers come on from far off on their carriers, standing the band\'s height, gunners and musicians slower than the sleigh, chargers faster, the gunners far the most (' + ['gunner', 'musician', 'charger'].map(count).join(' / ') + ')');
     const vs = [...volleys.values()].filter(v => v.land.length === T.NUTS), miss = v => Math.hypot(v.at[0] - v.sleigh[0], v.at[1] - v.sleigh[1]);
     assert(vs.length >= 18 && vs.every(v => {
-        const mid = v.land[1], ends = Math.hypot(v.land[0][0] - v.land[2][0], v.land[0][1] - v.land[2][1]);
-        return Math.hypot(mid[0] - v.at[0], mid[1] - v.at[1]) < 0.3 && Math.abs(ends - 2 * T.GUN_GAP) < 0.5 && miss(v) <= T.GUN_SPREAD + 0.6 && v.vz === 0 && v.warned >= T.GUN_WARN - 0.05 && Math.abs(v.near - v.dist) < 0.5;
+        const d = p => Math.hypot(p[0] - v.at[0], p[1] - v.at[1]);
+        return d(v.land[0]) < 0.3 && v.land.every((p, i) => d(p) <= T.GUN_SCATTER + 0.3 && v.land.every((q, j) => i === j || Math.hypot(p[0] - q[0], p[1] - q[1]) >= T.GUN_APART - 0.3))
+            && miss(v) <= T.GUN_SPREAD + 0.6 && v.vz === 0 && v.warned >= T.GUN_WARN - 0.05 && Math.abs(v.near - v.dist) < 0.5;
     }) && vs.filter(v => miss(v) < 1.5).length > vs.length * 0.15 && vs.filter(v => miss(v) > 3).length > vs.length * 0.1,
-        'A gunner warns, then as it passes the squad fires a row of walnuts that stand where they were let go, about a spot near the sleigh (' + vs.length + ')');
+        'A gunner warns, then as it passes the squad fires its walnuts, one at a spot near the sleigh and the rest scattered about it, standing where they were let go (' + vs.length + ')');
     const rs = [...rings.values()];
     assert(rs.length >= 4 && fixed && rs.every(r => r.list.length === r.waves && T.WAVES.includes(r.waves) && r.warned >= T.GUN_WARN - 0.05 && Math.abs(r.near - r.dist) < 0.5
         && r.list.every((h, i) => h.vz === 0 && h.seen.x === r.list[0].seen.x && h.seen.y === r.list[0].seen.y && h.seen.time === r.list[0].seen.time && near(h.seen.r / r.list[0].seen.r, T.WAVE_RATIO[r.waves][i]) && near(h.grow / r.list[0].grow, T.WAVE_RATIO[r.waves][i])))
@@ -1746,7 +1747,7 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
     assert(done.length >= 2 && !spawnedInWall && !firedInWall && done.every(w => {
         const xs = w.row.xs, gaps = xs.slice(1).map((x, i) => [xs[i], x]).filter(([p, q]) => q - p > T.WALL_STEP + 1e-6), [g0, g1] = gaps.length === 1 ? gaps[0] : [0, 0];
         return w.row.charging && w.row.z.every(z => Math.abs(z - (w.row.dist - 6)) < 1) && gaps.length === 1 && Math.abs(g1 - g0 - 2 * T.SOLDIER_HALF - T.WALL_GAP[w.hurt ? 1 : 0]) < 1e-6
-            && g0 + T.SOLDIER_HALF >= -C.X_MAX - 1e-6 && g1 - T.SOLDIER_HALF <= C.X_MAX + 1e-6 && xs[0] <= -C.X_MAX && xs[xs.length - 1] >= C.X_MAX
+            && g0 + T.SOLDIER_HALF >= -C.X_MAX - 1e-6 && g1 - T.SOLDIER_HALF <= C.X_MAX + 1e-6 && xs[0] <= -C.X_MAX && xs[xs.length - 1] >= C.X_MAX && Math.abs((g0 + g1) / 2 - w.x0) <= T.WALL_REACH + 0.5
             && xs.slice(1).every((x, i) => x - xs[i] > T.WALL_STEP - 1e-6) && T.WALL_STEP - 2 * T.SOLDIER_HALF < 2 * C.HALF_W;
     }), 'Its walls: no new soldiers but fill-ins and nothing fired meanwhile, a row right across in front of the squad with one gap inside the band, charging at the sleigh (' + done.length + ')');
     assert(bursts.length >= 12 && bursts.every(v => v.nuts.length === T.BURST && v.nuts.every((n, i) => Math.abs(Math.hypot(n.land[0] - n.at[0], n.land[1] - n.at[1]) - Math.abs(i - (T.BURST - 1) / 2) * T.BURST_SPREAD) < 0.4 && Math.hypot(n.at[0] - n.sleigh[0], n.at[1] - n.sleigh[1]) < 0.6) && T.BURST_SPREAD < 2 * (T.GOLD_R + C.HALF_W))
@@ -1871,7 +1872,7 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
         if (b.charge === 'grab' && pounce && !pounce.grab) { pounce.grab = { dist: b.dist, x: b.x, y: b.y + T.CAT_MID }; pounces.push(pounce); }
         if (!b.charge && pounce && pounce.grab) { if (b.dist === T.CAT_DIST) homeAgain++; pounce = null; }
         for (const h of run.hazards) {
-            if (h.kind === 'yarn') { if (h.y < h.band[0] + h.r - 1e-6 || h.y > h.band[1] - h.r + 1e-6 || h.vx) yarnOut = true; if (h.vy0 === undefined) h.vy0 = h.vy; else if (h.vy > 0 && h.lastVy < 0) bounced = true; h.lastVy = h.vy; }
+            if (h.kind === 'yarn') { if (h.y < h.band[0] + h.r - 1e-6 || h.y > h.band[1] + T.YARN_OVER + 1e-6 || h.vx) yarnOut = true; if (h.vy0 === undefined) h.vy0 = h.vy; else if (h.vy > 0 && h.lastVy < 0) bounced = true; h.lastVy = h.vy; }
             if (h.kind === 'spireblock' && !h.seen) {
                 const all = run.hazards.filter(o => o.kind === 'spireblock' && !o.seen), t = (h.z - run.z) / (run.speed - h.vz), x0 = Math.max(-C.X_MAX, Math.min(C.X_MAX, run.x));
                 const lost = standing.filter(p => !run.pillars.includes(p) && p.z > run.z + 5);
@@ -1893,7 +1894,7 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
     assert(pounces.length >= 2 && pounces.every(p => p.off < 0.5 && near(p.grab.dist, T.GRAB_DIST) && Math.abs(p.grab.x - p.at.x) < 1e-6 && Math.abs(p.grab.y - p.at.y) < 1e-6)
         && closest >= T.GRAB_DIST - 1e-9 && homeAgain >= pounces.length - 1, 'Its pounce grabs at where the sleigh was as it crouched, from just in front, then it backs off home (' + pounces.length + ')');
     assert((picks.pounce || 0) < Math.min(picks.yarn || 0, picks.spire || 0, picks.claw || 0), 'It pounces less often than it does anything else (' + JSON.stringify(picks) + ')');
-    assert(!yarnOut && bounced, 'Its yarn balls bounce straight up and down off the floor of the band, never leaving it');
+    assert(!yarnOut && bounced, 'Its yarn balls bounce straight up and down off the floor of the band, never higher than YARN_OVER over it');
     assert(spires.length >= 2 && spires.every(s => s.n === T.SPIRE_CHUNKS && s.gone && s.together && s.column && s.up[s.n - 1] - s.up[0] > (T.SPIRE_CHUNKS - 2) * T.SPIRE_GAP * 0.85 - 1),
         'A spire it strikes breaks off and comes in blocks from where it stood, a column about where the sleigh was (' + spires.length + ')');
     const ss = [...swipes.values()];

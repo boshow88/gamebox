@@ -322,8 +322,22 @@ A boss still being built has another standing in for it under its name ("(in the
 works)" beside it), and only a `preview` run meets it (administrators and VIPs:
 `insider` on the page); anyone else's route skips it (`routeOf`). The first and second
 nights are all built; of the third Krampus and the raging Yule Cat are so far, and the final night is
-all stand-ins;
-the palace and North Pole are open snow until built. Each night's table (`NIGHTS`) is the
+all stand-ins. The ice palace (`palaceTile` in `models.js`, tiles fixed to the ground
+like the canyon's): a floor of polished ice in pale checks with a deep blue runner edged
+in silver down the middle, colonnades of tall six-sided ice columns on plinths under
+crystal capitals from `PALACE_IN` out, joined by arches, a wall of ice behind with tall
+glowing windows, braziers of blue fire along the runner, crystal statues now and then and
+chandeliers of hanging crystals high over the hall; its spires of ice rise pale on the
+horizon, tips glowing (`drawSpires` in `game.js`). The North Pole (`northPoleTile`):
+packed snow with a road of glazed ice down the middle, lined `POLE_LAMP` out with
+candy-cane lamp posts whose lanterns light the snow warm, then from `POLE_IN` out Santa's
+village, elves' cottages in red, green and cream under heavy snow with lit windows,
+wreaths and chimneys, now and then a toy workshop (a long hall under a sawtooth roof,
+striped smokestacks, a gold gear over its doors), giant decorated trees, heaps of
+presents and candy-cane fences, low snowy hills behind, and on some stretches a great
+candy-cane arch hung with lights over the road, well above the band; on the horizon,
+Santa's castle with its windows lit and the striped Pole itself, a golden ball glowing on
+top (`drawPole`). Neither has anything loose on it (`arenaChunk`). Each night's table (`NIGHTS`) is the
 one place for its numbers: each district's presents bar and speed (`districts`: `quota`,
 `speed`) and each fight's health and speed (`hp`, and `first` for a boss with two bars;
 `speed`). The sleigh eases toward the district's speed while it is delivered and the
@@ -401,11 +415,11 @@ one that is easy but comes often. Even so the bots read some attacks far better 
 person does and some far worse, so the numbers were set from how hard each boss felt in
 play (a climb from the bird squad, the playful Yule Cat, the gingerbread man and the
 mech soldier squad to the mech bird squad and the phoenix), not from one curve in hits
-a minute: about 2.3 (bird squad), 1.8 (Yule Cat), 2.75 (gingerbread man), 4.55 (mech
-soldier squad), 9.5 (mech bird squad), and 1.9 and 2.2 on the phoenix's two bars (120
+a minute: about 1.95 (bird squad), 1.3 (Yule Cat), 2.75 (gingerbread man), 5.5 (mech
+soldier squad), 8.4 (mech bird squad), and 1.9 and 2.2 on the phoenix's two bars (120
 seeds). The bird squads, the mech soldier squad and the gingerbread man were made
-harder and the phoenix gentler on request, from play, so the order of these numbers no
-longer follows how hard each felt: the bots find the many small threats of the bird squads
+harder and the phoenix and the Yule Cat gentler on request, from play, so the order of
+these numbers no longer follows how hard each felt: the bots find the many small threats of the bird squads
 and the mech soldiers much harder, and the phoenix's sweeping moves much easier, than a
 person does. Every second-night boss, once built or made
 stronger for it, must press them at least `NIGHT2_MARK` (1.1) and hit a sleigh that
@@ -527,7 +541,8 @@ points are its brow, its bell and its front paws. In
 turn, never the same twice running (weighted by its temper's `moves`), with calm spells
 between (`calm`): yarn balls (`yarn`, a few, more once hurt, its temper's `yarnR` round, `YARN_GAP`
 apart in depth) batted from its paws, each out over a spot within `YARN_SPREAD` across
-of the sleigh and flung up to top out within `YARN_TOP` of the top of the band,
+of the sleigh and flung up to top out anywhere from `YARN_TOP` under the top of the band
+to `YARN_OVER` over it (so the top of the band is no haven),
 `bounce`-ing off its floor under `gravity` (`YARN_G`) as a ball does, as high every
 time, only ever straight up and down (so where it will be is easy to read), never
 higher than the band (`bounceAt` gives where it will be, for the check and the threat
@@ -542,7 +557,7 @@ yarn's colours, each a line picked evenly among all those crossing the band, `we
 its slant and its distance from the band's middle along its normal each even, picked
 again if it misses the band, so every spot of the band is as likely to be crossed as any
 other; drawn across the band and `WEB_OVER` on past its edges, so the web closes round
-the whole band; closing at `WEB_CLOSING`, the way through a gap between them); its yarn balls are smaller; its swipes are a single claw (two now and
+the whole band; closing at `WEB_CLOSING`, the way through a gap between them); its yarn balls are smaller, everything it throws comes on at its `pace` (three quarters of the usual speed), and its calm spells are longer; its swipes are a single claw (two now and
 then once hurt, up to half the time when nearly beaten), and it never pounces. The raging
 one pounces now and then (a
 `charge`: it crouches for `POUNCE_WARN` while yellow corners close in on where the
@@ -583,9 +598,10 @@ band's height and they all fire from the same height:
   `GUN_WARN` before; what it sends stands still where it was let go, so it comes on at the
   sleigh's own speed and draws away from the soldier: the gunner swings open the two doors
   of a hatch in its chest (`hatchDoor`) on a chrome barrel (`soldierBarrel`), fires
-  `NUTS` walnuts (`walnut`, `NUT_R`) in a row `GUN_GAP` apart at any slant about a spot
-  near the sleigh (`GUN_AIMED` of them right at it, within `GUN_TRUE`, the rest anywhere
-  within `GUN_SPREAD`), then draws the barrel in and shuts the hatch; the musician drops
+  `NUTS` walnuts (`walnut`, `NUT_R`), one at a spot near the sleigh (`GUN_AIMED` of the
+  time right at it, within `GUN_TRUE`, else anywhere within `GUN_SPREAD`) and the rest
+  scattered within `GUN_SCATTER` of it, `GUN_APART` apart at the least, then draws the
+  barrel in and shuts the hatch; the musician drops
   its jaw (`soldierJaw`) and puts out a trumpet (`soldierHorn`: a silver mouthpiece, a
   lead pipe and tuning slide, three valve casings with pearl buttons, a bell flaring to a
   rolled rim), blows `WAVES` rings of sound at once (more once hurt; `wave`, a `ring`
@@ -602,7 +618,8 @@ Every `WALL_EVERY` or so (the first at `WALL_FIRST`) the squad calls a wall (`ca
 `moveWall`): no new soldiers come meanwhile; every soldier still `WALL_NEAR` or more ahead
 lifts off on its carrier's jets (`jetFlame`, `flying`) and flies back over `WALL_GATHER`
 to a place in a row right across the route in front of the squad, `WALL_STEP` apart out
-from the edges of one gap `WALL_GAP` across inside the band (narrower once hurt), stowing
+from the edges of one gap `WALL_GAP` across inside the band (narrower once hurt), within
+`WALL_REACH` across of where the sleigh is, so it is in sight and within reach, stowing
 what it held; places left over are filled by soldiers flying in fast from far off
 (`fill`), the nearest soldiers take the places and any left over fly off to the side
 (`leaving`, `WALL_LEAVE`); after `WALL_HOLD` the whole row charges at the sleigh at
