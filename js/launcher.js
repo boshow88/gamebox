@@ -202,6 +202,9 @@
             feedbackGameAny: 'Not specified',
             menu: 'Menu',
             myRecords: 'Records & achievements',
+            share: 'Share with friends',
+            shareText: 'Come and play GameBox, right in your browser, nothing to install:',
+            shareCopied: 'Message and link copied. Paste it to a friend',
             recordsEmpty: 'No records yet — play a few rounds!',
             recPieces: '{n} pieces',
             recSandbag: 'Sandbag', recVersus: 'Versus CPU', recFastestWin: 'Fewest rounds',
@@ -362,6 +365,9 @@
             feedbackGameAny: '不指定',
             menu: '選單',
             myRecords: '紀錄與成就',
+            share: '分享給朋友',
+            shareText: '來玩 GameBox，打開網頁就能玩，不用下載：',
+            shareCopied: '文字和網址複製好了，貼給朋友吧',
             recordsEmpty: '還沒有紀錄，先去玩幾場吧！',
             recPieces: '{n} 件',
             recSandbag: '沙包', recVersus: '對戰電腦', recFastestWin: '最少回合獲勝',
@@ -685,6 +691,7 @@
     var MENU = [
         { id: 'drawer-personalization', label: 'personalization', open: function () { if (personalization) personalization.show(); } },
         { id: 'drawer-records', label: 'myRecords', open: function () { showRecords(); } },
+        { id: 'drawer-share', label: 'share', open: function () { shareSite(); } },
         { id: 'drawer-feedback', label: 'feedbackLink', open: function () { showFeedback(); } },
         { id: 'drawer-feedback-admin', admin: true },
         { id: 'drawer-announcements-admin', admin: true },
@@ -995,6 +1002,11 @@
             el.classList.remove('show');
             setTimeout(function () { el.remove(); }, 300);
         }, 2600);
+    }
+
+    function shareSite() {
+        var S = window.GameBoxShare;
+        S.site(t('shareText')).then(function (how) { if (how !== 'shared') showToast(how === 'copied' ? t('shareCopied') : S.SITE); });
     }
 
     // Feedback submission; account history and replies live in js/feedback.js.

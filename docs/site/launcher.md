@@ -29,6 +29,11 @@ own their entries' labels and actions. Sound and language are set once and left 
 are a quiet line at the bottom of the drawer (`.drawer-quick`), not entries; the page's top right
 keeps only Records & achievements and the account.
 
+Share with friends (`js/share.js`, also behind the recap's invitations) opens the system's share
+sheet, or copies the message and the address where there is none. The address is always the
+public site. Chat apps make the link's preview from the `og:` lines in `index.html` and `share.png`
+(1200 × 630) and keep it for days, so give a new picture a new file name.
+
 Back (Android button, browser ←) closes the topmost overlay instead of leaving the
 page. While the drawer or any dialog is open, one `{ gameboxOverlay: true }` history
 entry sits on top; closing from the UI pops it again. New launcher dialogs get this

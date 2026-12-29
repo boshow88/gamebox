@@ -28,6 +28,7 @@ The **Arcade engine** is `js/arcade.js` (`window.ArcadeCommon`), the **Puzzle en
 ```
 index.html                   Unified launcher (tag-driven game picker)
 favicon.svg                  GameBox mark
+share.png                    Picture under a shared link (docs/site/launcher.md)
 css/common.css               Theme tokens (both themes, scoped under [data-theme]) + toast
 css/launcher.css             Launcher-only hub styles
 css/arcade.css               Arcade game-page chrome: topbar, HUD pills, stamina bar,

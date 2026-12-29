@@ -27,8 +27,7 @@
     // Set when this page floats over the home page or the admin panel (overlay.js): { sound, close, paint, leave }.
     var over = null;
     try { over = (window.frameElement && window.frameElement.recap) || null; } catch (e) { /* framed by another site */ }
-    // What gets shared is always the public site, also when this page runs somewhere else.
-    var SITE = 'https://gamebox-play.pages.dev/';
+    var SITE = window.GameBoxShare.SITE;
 
     function readLocale() {
         var saved = null;
@@ -56,12 +55,10 @@
         if (gate === 'failed') slide.append(button(t.retry, '', function () { location.reload(); }));
     }
     function copy(text) { return navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject(new Error('recap/clipboard')); }
-    // Recommend the site itself: the system's own share sheet, or a copied message where the browser has none.
+    // Recommend the site itself.
     function invite(status) {
-        var t = TEXT[locale], text = story.card.invite;
-        function copied() { copy(text + '\n' + SITE).then(function () { status.textContent = t.invited; }, function () { status.textContent = SITE; }); }
-        if (!navigator.share) { copied(); return; }
-        navigator.share({ text: text, url: SITE }).catch(function (error) { if (error.name !== 'AbortError') copied(); });
+        var t = TEXT[locale];
+        window.GameBoxShare.site(story.card.invite).then(function (how) { if (how !== 'shared') status.textContent = how === 'copied' ? t.invited : SITE; });
     }
     // iPhones and iPads (which say Macintosh): a download there goes to Files or opens the bare
     // picture; the way into Photos is the share sheet with nothing but the picture.

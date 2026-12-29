@@ -112,6 +112,33 @@ async function openPage(browser, base, { init } = {}) {
             await page.close();
         }
 
+        // Share with friends: the system's share sheet; where there is none the message is copied, and a refused copy shows the address.
+        {
+            const page = await openPage(browser, base), site = 'https://gamebox-play.pages.dev/';
+            await page.go('/index.html');
+            const press = (share, clipboard) => page.evaluate(`new Promise(done => {
+                window.given = null; document.querySelectorAll('.wip-toast').forEach(n => n.remove());
+                Object.defineProperty(navigator, 'share', { configurable: true, value: ${share} });
+                Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: ${clipboard} } });
+                document.getElementById('drawer-share').click();
+                setTimeout(() => done(JSON.stringify([given, document.querySelector('.wip-toast')?.textContent || ''])));   // on purpose: after the promises
+            })`).then(JSON.parse);
+            const keep = `async data => { given = data; }`, refuse = name => `async () => { throw new DOMException('', '${name}'); }`;
+            const [sheet, quiet] = await press(keep, refuse('NotAllowedError'));
+            assert.equal(sheet.url, site); assert.match(sheet.text, /GameBox/); assert.equal(quiet, '');
+            assert.deepEqual(await press(refuse('AbortError'), keep), [null, ''], 'Closing the share sheet is not a failure');
+            for (const share of ['undefined', refuse('NotAllowedError')]) {
+                const [copied, said] = await press(share, keep);
+                assert.equal(copied, sheet.text + '\n' + site); assert.match(said, /copied/);
+            }
+            assert.deepEqual(await press('undefined', refuse('NotAllowedError')), [null, site]);
+            // The preview chat apps make: whole addresses, and the picture is there.
+            const [url, image] = JSON.parse(await page.evaluate(`JSON.stringify(['url', 'image'].map(p => document.querySelector('meta[property="og:' + p + '"]').content))`));
+            assert.equal(url, site); assert.ok(image.startsWith(site));
+            assert.equal(await page.evaluate(`fetch('/${image.slice(site.length)}').then(r => r.ok)`), true, 'The preview picture exists');
+            await page.close();
+        }
+
         // One sound switch: muting on the homepage or in a game holds in both.
         {
             const page = await openPage(browser, base);

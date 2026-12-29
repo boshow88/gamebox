@@ -17,6 +17,16 @@
         })();
     </script>
     <title>GameBox</title>
+    <!-- What a chat app shows under a shared link. They read this file as it is, so one language, and whole addresses. -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="GameBox">
+    <meta property="og:title" content="GameBox">
+    <meta property="og:description" content="解謎、動作、多人對戰，隨時來一局。">
+    <meta property="og:url" content="https://gamebox-play.pages.dev/">
+    <meta property="og:image" content="https://gamebox-play.pages.dev/share.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js" crossorigin>
@@ -156,6 +166,7 @@
             <button type="button" class="drawer-item" id="drawer-feedback-mine" hidden>My feedback</button>
             <p id="feedback-notification-error" class="feedback-notification-error" hidden role="status"></p>
             <button type="button" class="drawer-item" id="drawer-records">Records &amp; achievements</button>
+            <button type="button" class="drawer-item" id="drawer-share">Share with friends</button>
         </section>
         <section class="drawer-section drawer-admin-section" id="drawer-admin-section" aria-labelledby="drawer-admin-label" hidden>
             <h3 class="drawer-label" id="drawer-admin-label">Administration</h3>
@@ -188,6 +199,7 @@
     <script src="./js/shell-core.js"></script>
     <script src="./js/christmas.js"></script>
     <script src="./js/recap.js"></script>
+    <script src="./js/share.js"></script>
     <script src="./js/games/recap/overlay.js"></script>
     <script src="./js/notifications.js"></script>
     <script src="./js/feedback.js"></script>
