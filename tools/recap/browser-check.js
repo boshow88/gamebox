@@ -178,10 +178,12 @@ async function driver(phone) {
     // The admin panel shows the same slides for any member, without their account.
     reset(local(2026, 11, 30, 12)); await open('/docs/analytics/preview.html?sample'); await until(() => $('kpis')?.children.length, 'panel');
     // One kind of data at a time; the tab stays in the address, and the filters go where they do nothing.
-    const views = () => [...doc().querySelectorAll('.view:not([hidden])')].map(v => v.id) + ($('controls').hidden ? '' : ' filters');
+    // Every section's first panel starts at the same height.
+    const tops = new Set(), views = () => tops.add(doc().querySelector('.view:not([hidden]) .panel').getBoundingClientRect().top) && [...doc().querySelectorAll('.view:not([hidden])')].map(v => v.id) + ($('controls').hidden ? '' : ' filters');
     out.framesBefore = doc().querySelectorAll('iframe').length;
     out.views = [views()]; for (const id of ['games', 'members', 'system', 'recap']) { $('tab-' + id).click(); out.views.push(views()); }
-    $('tab-recap').dispatchEvent(new view.contentWindow.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    $('tab-achievements').click(); views(); out.tops = tops.size;
+    $('tab-members').click(); $('tab-members').dispatchEvent(new view.contentWindow.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     out.viewKey = [views(), view.contentWindow.location.hash, $('system-count').textContent]; $('tab-recap').click();
     // Going live is set right here.
     const set = (id, value) => { $(id).value = value; $(id).dispatchEvent(new view.contentWindow.Event('input')); };
@@ -349,6 +351,7 @@ async function phoneCheck(base) {
     assert.deepEqual(r.ownLink, [false, '先看我的回顧', '../../games/recap.html?own']);
     assert.deepEqual([r.link, r.hash], ['../index.html#personalization', '']);
     assert.deepEqual(r.views, ['view-overview filters', 'view-games filters', 'view-members', 'view-system', 'view-recap']);
+    assert.equal(r.tops, 1, 'The panels start at one height in every section');
     assert.deepEqual(r.viewKey, ['view-system', '#system', '4'], 'One full quota, one failed deploy, two kinds of errors');
     assert.deepEqual(r.panel, ['範例會員，這是你的年度回顧', true, true, '什麼都最多的人']); assert.match(r.fine, /自動產生.*偷看.*AI/);
     assert.match(r.how, /最大的數字.*不是某一位會員/);
