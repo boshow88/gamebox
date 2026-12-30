@@ -7,6 +7,10 @@
     'use strict';
     // launchX is where every throw leaves the thrower's hand; minimap distances count from it.
     const WORLD = Object.freeze({ width: 960, height: 540, floor: 466, launchX: 96, binFloor: 8, gravity: 700, step: 1 / 240, chargeSeconds: 1.3, turnSeconds: 12, resultSeconds: .45, debrisLimit: 40 });
+    // A throw's angle in degrees. A match is ROUNDS rounds, then up to EXTRA more while tied; its score counts the
+    // first ROUNDS only. A throw that hits something on its way pays PENALTY.
+    const ANGLE = Object.freeze({ min: 15, max: 80 }), ROUNDS = 5, EXTRA = 3, PENALTY = -5;
+    const aimAngle = angle => clamp(angle, ANGLE.min, ANGLE.max);
     // Unified flight: in calm air every object flies the same arc for the same angle and power.
     // Objects differ only in how hard the wind pushes them (wind class); grams are shown, not simulated.
     // radius is the visible size and still decides whether the whole object fits through a bin opening.
@@ -524,7 +528,7 @@
         }
     }
     function launch(scene, angle, power, releaseAt) {
-        const item = properties(scene), radians = clamp(angle, 15, 80) * Math.PI / 180;
+        const item = properties(scene), radians = aimAngle(angle) * Math.PI / 180;
         const speed = (100 + clamp(power, 0, 100) * 4.8) * item.speed * 1.64 * (scene.launchScale || SCENES[scene.scene].launchScale);
         const ball = { x: WORLD.launchX, y: scene.launchY || SCENES[scene.scene].launchY, vx: Math.cos(radians) * speed, vy: Math.sin(radians) * speed,
             time: releaseAt || 0, age: 0, rotation: 0, radius: item.radius, item: scene.item, grams: item.grams,
@@ -709,7 +713,7 @@
             const level = (bin.y || 0) + bin.height + ball.radius;
             if (ball.entries[bin.id]) {
                 if (ball.vy < 0 && ball.y + ball.radius <= (bin.y || 0) + bin.height && Math.abs(ball.x - bin.x) <= bin.width / 2 - 6 - ball.radius) {
-                    const penalty = ball.hits.length ? -5 : 0;
+                    const penalty = ball.hits.length ? PENALTY : 0;
                     ball.result = { kind: 'basket', bin: bin.id, points: bin.points + penalty, basketPoints: bin.points, penalty, flung: !!ball.flung }; return;
                 }
                 if (Math.abs(ball.x - bin.x) > bin.width / 2 + ball.radius || ball.y > level) delete ball.entries[bin.id];
@@ -734,7 +738,7 @@
         }
     }
     function missResult(ball) {
-        return { kind: ball.hits.length ? 'obstacle' : 'miss', obstacle: ball.hits[0], points: ball.hits.length ? -5 : 0, rim: ball.rim, blocked: ball.blocked, flung: !!ball.flung };
+        return { kind: ball.hits.length ? 'obstacle' : 'miss', obstacle: ball.hits[0], points: ball.hits.length ? PENALTY : 0, rim: ball.rim, blocked: ball.blocked, flung: !!ball.flung };
     }
     // A step may move the trash at most this far, so it can never cross a 6-unit bin wall's
     // midline (3 + the smallest radius, 6) in one step and be pushed out on the wrong side.
@@ -843,7 +847,7 @@
             }
         }
         const off = size => (rng() * 2 - 1) * size;
-        return { angle: clamp(best.angle + off(skill.angle), 15, 80), power: clamp(best.power + off(skill.power), 1, 100), releaseAt: Math.max(1.4, best.releaseAt + off(skill.time)) };
+        return { angle: aimAngle(best.angle + off(skill.angle)), power: clamp(best.power + off(skill.power), 1, 100), releaseAt: Math.max(1.4, best.releaseAt + off(skill.time)) };
     }
     function* cpuPlanSteps(scene, difficulty, seed, worldTime, debris) {
         if (scene.truck) return yield* truckPlanSteps(scene, difficulty, seed, worldTime);
@@ -863,13 +867,13 @@
         }
         const coarse = Object.assign({}, best);
         for (let a = -4; a <= 4; a += 2) for (let p = -4; p <= 4; p += 2) {
-            evaluate(clamp(coarse.angle + a, 15, 80), clamp(coarse.power + p, 0, 100), coarse.releaseAt); yield;
+            evaluate(aimAngle(coarse.angle + a), clamp(coarse.power + p, 0, 100), coarse.releaseAt); yield;
         }
         const error = ({ easy: [7, 10], normal: [3, 4], hard: [0.8, 1.2] }[difficulty] || [3, 4])
             // Scenes with many high-value bins let a near-perfect CPU run away with the score: widen its hand there.
             .map(e => e * (difficulty === 'hard' ? SCENES[scene.scene].hardSpread || 1 : 1));
         // One imperfect input, with no post-launch correction or retry.
-        return { angle: clamp(best.angle + (rng() * 2 - 1) * error[0], 15, 80),
+        return { angle: aimAngle(best.angle + (rng() * 2 - 1) * error[0]),
             power: clamp(best.power + (rng() * 2 - 1) * error[1], 1, 100), releaseAt: best.releaseAt };
     }
     function cpuPlan(...args) {
@@ -891,12 +895,14 @@
         if (next.config.mode === 'practice' || next.config.mode === 'qa') { next.round++; return next; }
         if (next.turn === 0) { next.turn = 1; next.active = 1 - next.active; return next; }
         // Rounds alternate who throws first, so neither seat always sees the other's shot first.
-        if (next.round >= 5 && (next.scores[0] !== next.scores[1] || next.round >= 8)) {
+        if (next.round >= ROUNDS && (next.scores[0] !== next.scores[1] || next.round >= ROUNDS + EXTRA)) {
             next.over = true; next.winner = next.scores[0] === next.scores[1] ? null : next.scores[0] > next.scores[1] ? 0 : 1;
         } else {
             next.round++; next.turn = 0; next.active = firstThrower(next.round);
         }
         return next;
     }
-    return { WORLD, ITEMS, WIND_CLASSES, FLIGHT, SCENES, TRUCK, CYCLE, ROAD, createTruck, truckWait, truckAt, blastAge, truckHit, eachPickup, blocked, promise, prize, binsAt, resultHold, CLEANER_SETTINGS, WEATHER, EVENTS, tornadoAt, fieldWidth, playLimit, createCleaning, advanceCleaning, cleaner, clamp, random, config, chargePower, scenario, properties, obstacles, launch, acceleration, advance, drift, simulate, traceFlight, binContents, cpuPlanSteps, cpuPlan, createMatch, settle };
+    // What a player scored in the match proper, extra rounds left out.
+    const matchScore = (match, player) => match.history.filter(entry => entry.player === player && entry.round <= ROUNDS).reduce((total, entry) => total + entry.result.points, 0);
+    return { WORLD, ANGLE, ROUNDS, aimAngle, matchScore, ITEMS, WIND_CLASSES, FLIGHT, SCENES, TRUCK, CYCLE, ROAD, createTruck, truckWait, truckAt, blastAge, truckHit, eachPickup, blocked, promise, prize, binsAt, resultHold, CLEANER_SETTINGS, WEATHER, EVENTS, tornadoAt, fieldWidth, playLimit, createCleaning, advanceCleaning, cleaner, clamp, random, config, chargePower, scenario, properties, obstacles, launch, acceleration, advance, drift, simulate, traceFlight, binContents, cpuPlanSteps, cpuPlan, createMatch, settle };
 });

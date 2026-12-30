@@ -390,7 +390,7 @@
     function syncTurn() {
         if (unchanged('turn', match, AC.i18n.locale)) return;
         const practice = isFree();
-        putText('tt-round', practice ? '∞' : match.round > 5 ? t('ttExtra', match.round - 5) : match.round + ' / 5');
+        putText('tt-round', practice ? '∞' : match.round > R.ROUNDS ? t('ttExtra', match.round - R.ROUNDS) : match.round + ' / ' + R.ROUNDS);
         putText('tt-turn', isQa() ? t('ttQaName') : practice ? t('ttPractice') : t('ttTurn', playerName(match.active)));
         putText('tt-turn-order', practice ? '' : t(match.turn === 0 ? 'ttFirstThrow' : 'ttSecondThrow'));
     }
@@ -532,7 +532,7 @@
         if (g.status === 'over' && netFinished !== g.matchId) {
             netFinished = g.matchId;
             const seat = online.seat();
-            const score = match.history.filter(entry => entry.player === seat && entry.round <= 5).reduce((total, entry) => total + entry.result.points, 0);
+            const score = R.matchScore(match, seat);
             shell.gameOver({ score, win: match.winner === seat, meta: { scene: match.config.scene, rounds: match.round, online: true, endReason: g.endReason || 'score' } });
         }
     }
@@ -553,7 +553,7 @@
             // A short tap is exactly one degree; sustained input repeats after a grace period.
             const repeatSeconds = Math.max(0, angleHeldSeconds - ANGLE_REPEAT_DELAY) - Math.max(0, previous - ANGLE_REPEAT_DELAY);
             angleCarry += direction * repeatSeconds * ANGLE_REPEAT_SPEED;
-            if (Math.abs(angleCarry) >= 1) { const delta = Math.trunc(angleCarry); angle = R.clamp(angle + delta, 15, 80); angleCarry -= delta; }
+            if (Math.abs(angleCarry) >= 1) { const delta = Math.trunc(angleCarry); angle = R.aimAngle(angle + delta); angleCarry -= delta; }
         }
     }
     function rememberFrame() {
@@ -591,8 +591,7 @@
                 if (trail.length > 1) ghosts[previousPlayer] = trail.slice();
                 match = pendingMatch;
                 if (match.over) {
-                    const regulationScore = match.history.filter(entry => entry.player === 0 && entry.round <= 5).reduce((total, entry) => total + entry.result.points, 0);
-                    phase = 'over'; shell.gameOver({ score: regulationScore, win: match.winner === 0,
+                    phase = 'over'; shell.gameOver({ score: R.matchScore(match, 0), win: match.winner === 0,
                         meta: { scene: match.config.scene, rounds: match.round } }); sync(false); return;
                 }
                 beginTurn(match.config.mode === 'local' && previousPlayer !== match.active);
@@ -677,7 +676,7 @@
             e.preventDefault();
             if (!e.repeat && canAim()) {
                 resetAngleRepeat();
-                angle = R.clamp(angle + (['ArrowRight', 'ArrowUp'].includes(e.key) ? 1 : -1), 15, 80); sync();
+                angle = R.aimAngle(angle + (['ArrowRight', 'ArrowUp'].includes(e.key) ? 1 : -1)); sync();
             }
         }
         if (e.code !== 'Space' && !(e.code === 'Enter' && e.target === $('tt-throw'))) return;
@@ -751,12 +750,12 @@
         button.addEventListener('pointerdown', e => {
             // A second finger may adjust the angle while the first one holds the throw button.
             if (e.button !== 0 || (e.isPrimary === false && phase !== 'charge') || !canAim()) return;
-            e.preventDefault(); angle = R.clamp(angle + delta, 15, 80); resetAngleRepeat();
+            e.preventDefault(); angle = R.aimAngle(angle + delta); resetAngleRepeat();
             angleHold = { id: e.pointerId, delta }; button.setPointerCapture(e.pointerId); sync();
         });
         for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(type, e => { if (angleHold && angleHold.id === e.pointerId) { angleHold = null; resetAngleRepeat(); } });
         button.addEventListener('click', e => {
-            if (e.detail === 0 && canAim()) { angle = R.clamp(angle + delta, 15, 80); sync(); }
+            if (e.detail === 0 && canAim()) { angle = R.aimAngle(angle + delta); sync(); }
         });
     }
     $('tt-throw').addEventListener('pointerdown', e => {

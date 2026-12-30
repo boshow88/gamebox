@@ -203,7 +203,7 @@
             return !!(g && g.status === 'aim' && g.seats[g.active] === uid && service.isConnected() && now() < g.turnStartedAt + R.WORLD.turnSeconds * 1000);
         }
         function submit(angle, power) {
-            if (!canControl() || !Number.isFinite(angle) || !Number.isFinite(power) || angle < 15 || angle > 80 || power < 0 || power > 100) return Promise.resolve(false);
+            if (!canControl() || !Number.isFinite(angle) || !Number.isFinite(power) || angle < R.ANGLE.min || angle > R.ANGLE.max || power < 0 || power > 100) return Promise.resolve(false);
             const game = room.data.game, at = now();
             return guarded(game, (data, uid) => {
                 const g = data.game;

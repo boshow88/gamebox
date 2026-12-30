@@ -58,7 +58,7 @@
         }
         function read() {
             const item = R.ITEMS[$('tt-qa-item').value] ? $('tt-qa-item').value : 'paper';
-            return { item, grams: R.ITEMS[item].grams, angle: number('tt-qa-angle', 45, 15, 80),
+            return { item, grams: R.ITEMS[item].grams, angle: number('tt-qa-angle', 45, R.ANGLE.min, R.ANGLE.max),
                 power: number('tt-qa-power', 65, 0, 100), wind: number('tt-qa-wind', 30, -100, 100), freeFlight: $('tt-qa-freeflight').checked === true,
                 event: ['hurricane', 'tornado'].includes($('tt-qa-event').value) ? $('tt-qa-event').value : null };
         }
