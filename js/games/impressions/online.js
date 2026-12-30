@@ -141,18 +141,7 @@
             if (!loading) loading = (async function () {
                 onlineStage = 'module';
                 if (location.protocol === 'file:') throw new Error('file-protocol');
-                if (!window.ArcadeNet) {
-                    var cleanup;
-                    var ready = new Promise(function (resolve, reject) {
-                        var timeout = setTimeout(function () { cleanup(); reject(onlineError('room/init-timeout', 'Online initialization timed out')); }, 15000);
-                        function loaded() { cleanup(); resolve(); }
-                        cleanup = function () { clearTimeout(timeout); window.removeEventListener('arcade-net-ready', loaded); };
-                        window.addEventListener('arcade-net-ready', loaded, { once: true });
-                    });
-                    try { await Promise.all([import(new URL('../js/net/net.js', location.href).href), ready]); } finally { cleanup(); }
-                }
-                net = window.ArcadeNet;
-                if (net && net.ok && net.rooms && net.rooms.ready) await net.rooms.ready();
+                net = await window.ArcadeCommon.online.service();
                 if (!net || !net.ok || !net.rooms || !net.rooms.ok) {
                     var reason = net && (net.rooms && net.rooms.error || net.error);
                     throw reason instanceof Error ? reason : onlineError('room/module-unavailable', String(reason || 'Online unavailable'));

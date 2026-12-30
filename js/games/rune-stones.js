@@ -3231,12 +3231,8 @@
         renderLobby();
     }
     function showLobbyError(e) {
-        const m = String((e && e.message) || e);
-        let msg = t('rdNetErr');
-        if (m.indexOf('not found') !== -1) msg = t('rdRoomNotFound');
-        else if (m.indexOf('full') !== -1) msg = t('rdRoomFull');
-        else if (m.indexOf('already') !== -1) msg = t('rdAlreadyStarted');
-        if (lobbyRefs) lobbyRefs.status.textContent = msg;
+        const key = { 'room/not-found': 'rdRoomNotFound', 'room/full': 'rdRoomFull', 'room/started': 'rdAlreadyStarted' }[e && e.code] || 'rdNetErr';
+        if (lobbyRefs) lobbyRefs.status.textContent = t(key);
         console.warn('[lobby]', e);
     }
     async function doSignIn(kind) {

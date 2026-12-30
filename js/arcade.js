@@ -936,6 +936,29 @@
     }
 
     // -----------------------------------------------------------------
+    // Online: the service behind rooms (window.ArcadeNet, js/net/net.js)
+    // -----------------------------------------------------------------
+
+    // Resolves with it once it and its rooms have finished loading, which a tap right after the page
+    // opens has to wait for. It may say `ok: false` (no Firebase): that is for the game to explain.
+    // Rejects when it does not arrive, at the latest after 15 seconds; asking again tries again.
+    async function onlineService() {
+        if (!window.ArcadeNet) {
+            let done;
+            const loaded = new Promise((resolve, reject) => {
+                const late = setTimeout(() => reject(Object.assign(new Error('Online initialization timed out'), { code: 'room/init-timeout' })), 15000);
+                window.addEventListener('arcade-net-ready', resolve, { once: true });
+                done = () => { clearTimeout(late); window.removeEventListener('arcade-net-ready', resolve); };
+            });
+            // Both observed at once, so a failed import cannot leave a rejected timer behind.
+            try { await Promise.all([import(new URL('../js/net/net.js', location.href).href), loaded]); } finally { done(); }
+        }
+        const net = window.ArcadeNet;
+        if (net && net.ok && net.rooms && net.rooms.ready) await net.rooms.ready();
+        return net;
+    }
+
+    // -----------------------------------------------------------------
     // Stage: a 2D canvas drawn in units of its own (W × H), whatever its size on the page
     // -----------------------------------------------------------------
 
@@ -1025,6 +1048,7 @@
         input: { keyboard: createKeyboard },
         loop: { create: createLoop },
         audio,
+        online: { service: onlineService },
         stage: { create: createStage },
         choice: { create: createChoice },
         shell: { create: createShell },

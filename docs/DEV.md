@@ -77,6 +77,7 @@ docs/DEV.md                  This file
 | `input.keyboard(opts)` | Window-level key state + edge (`onPress`) callbacks. |
 | `loop.create(opts)` | Fixed-timestep rAF loop (accumulator). |
 | `audio` | WebAudio blip synth. `play(name)`; `unlock()`; `isMuted` / `toggleMuted`. |
+| `online.service()` | Resolves with `window.ArcadeNet` once it and its rooms are loaded; every online action awaits it. |
 | `stage.create(canvas, W, H)` | A 2D canvas drawn in `W`×`H` units: `ctx`, `fit()` (sharpness, after a resize), `point(event)`, `roundRect`, `font()`. |
 | `choice.create(opts)` | A row of buttons picking the difficulty or mode of the next run, remembered in prefs: `value`, `sync()`. |
 | `shell.create(opts)` | Lifecycle + overlay + loop glue (below). |

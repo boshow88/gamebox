@@ -1627,21 +1627,8 @@
     }
     async function ensureOnline() {
         if (!onlineLoading) onlineLoading = (async function () {
-            if (!window.ArcadeNet) {
-                var cleanupLoad;
-                var loaded = new Promise(function (resolve, reject) {
-                    var timeout = setTimeout(function () { window.removeEventListener('arcade-net-ready', ready); reject(new Error('Online unavailable')); }, 15000);
-                    function ready() { clearTimeout(timeout); resolve(); }
-                    window.addEventListener('arcade-net-ready', ready, { once: true });
-                    cleanupLoad = function () { clearTimeout(timeout); window.removeEventListener('arcade-net-ready', ready); };
-                });
-                // Observe both promises immediately so an import failure cannot leave a rejected timer behind.
-                try { await Promise.all([import(new URL('../js/net/net.js', location.href).href), loaded]); }
-                finally { cleanupLoad(); }
-            }
-            net = window.ArcadeNet;
+            net = await AC.online.service();
             if (!net || !net.ok) throw new Error('Online unavailable');
-            if (net.rooms.ready) await net.rooms.ready();
             if (net.rooms.ok === false) throw new Error('Online unavailable');
             online = window.createDartsRoom({ net: net, onChange: onRoom, onError: showNetError,
                 resolveThrow: function (th) { var impact = computeImpact(th); return { impact: impact, result: scoreAt(impact.x, impact.y) }; } });

@@ -1089,12 +1089,8 @@
     function attachRoom(code, spectate) { detachRoom(); room = roomSession.attach(code, { spectate: !!spectate }); renderLobby(); }
     function renderLobby() { if (lobby) lobby.render(); }
     function showLobbyError(e) {
-        var m = String((e && e.message) || e), msg = t('beamNetErr');
-        if (m.indexOf('not found') !== -1) msg = t('beamRoomNotFound');
-        else if (m.indexOf('full') !== -1) msg = t('beamRoomFull');
-        else if (m.indexOf('already') !== -1) msg = t('beamAlreadyStarted');
-        else if (m.indexOf('online unavailable') !== -1) msg = t('beamOnlineUnavailable');
-        if (lobby) lobby.refs.status.textContent = msg;
+        var key = window.ArcadeNet && !(e && e.offline) ? { 'room/not-found': 'beamRoomNotFound', 'room/full': 'beamRoomFull', 'room/started': 'beamAlreadyStarted' }[e && e.code] || 'beamNetErr' : 'beamOnlineUnavailable';
+        if (lobby) lobby.refs.status.textContent = t(key);
         console.warn('[beam lobby]', e);
     }
 
@@ -1340,25 +1336,14 @@
         net.onAuth(function (uu) { netUser = uu ? matchmaking.currentPlayer() : uu; renderLobby(); });
         return true;
     }
-    // Mirrors Darts: every online action awaits this, so it WAITS for ArcadeNet's async Firebase init
-    // (cached in onlineLoading, reset on failure for retry) instead of reading `net` synchronously —
-    // which is why a quick Create/Join right after load no longer fails with "online unavailable".
+    // Every online action awaits this, so Create or Join right after the page opens works too.
+    // Kept in onlineLoading; forgotten on failure so a later attempt can retry.
     var onlineLoading = null;
-    function onNetReady() {   // resolve once ArcadeNet has finished loading (or is already present)
-        if (window.ArcadeNet) return Promise.resolve();
-        return new Promise(function (resolve, reject) {
-            var timer = setTimeout(function () { window.removeEventListener('arcade-net-ready', ok); reject(new Error('online unavailable')); }, 15000);
-            function ok() { clearTimeout(timer); window.removeEventListener('arcade-net-ready', ok); resolve(); }
-            window.addEventListener('arcade-net-ready', ok, { once: true });
-        });
-    }
     function ensureOnline() {
         if (initNet()) return Promise.resolve();
-        if (!onlineLoading) onlineLoading = onNetReady().then(async function () {
-            var N = window.ArcadeNet;
-            if (N && N.ok && N.rooms.ready) await N.rooms.ready();
-            if (!initNet()) throw new Error('online unavailable');   // loaded but Firebase/rooms are unavailable
-        }).catch(function (e) { onlineLoading = null; throw e; });    // reset so a later attempt can retry
+        if (!onlineLoading) onlineLoading = AC.online.service().then(function () {
+            if (!initNet()) throw Object.assign(new Error('online unavailable'), { offline: true });   // loaded but Firebase/rooms are unavailable
+        }).catch(function (e) { onlineLoading = null; throw e; });
         return onlineLoading;
     }
     function setupOnline() {
