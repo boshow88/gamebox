@@ -584,7 +584,7 @@
         state.grid = new Int8Array(shell.size * shell.size);
         state.dragging = null;
         state.won = false;
-        state.hint = null;
+        clearHint();
         renderBoard();
         updateStatusRow();
     }

@@ -864,8 +864,8 @@
     function showPuzzle(puzzle) {
         state.puzzle = puzzle;
         parsePuzzle(state.puzzle);
-        state.dragging = null; state.won = false; state.hint = null;
-        clearViolations();
+        state.dragging = null; state.won = false;
+        clearViolations(); clearHint();
         renderBoard();
         updateStatusRow();
     }

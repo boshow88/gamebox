@@ -976,7 +976,7 @@
         state.puzzle = puzzle;
         rebuildPuzzleIndices();
         resetPath();
-        state.hint = null;
+        clearHint();
         renderBoard();
         updateStatusRow();
     }
