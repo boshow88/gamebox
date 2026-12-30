@@ -82,8 +82,8 @@ ${IN_PAGE_UNTIL}
  check(roster(), 'Verified admin menu must survive locale redraw');
  check(d.getElementById('drawer-admin-label').textContent === '管理員專區', 'The admin section must use the Chinese label');
  check(labels(settingsSection) === '個人化設定', 'Settings sit in their own section above the content items');
- check(labels(generalSection) === '公告欄 | 意見箱 | 我的意見 | 紀錄與成就 | 分享給朋友', 'General items keep their fixed order');
- check(labels(adminSection) === '意見箱（管理） | 公告管理 | 管理後台 | 開發者模式', 'Admin items keep their fixed order');
+ check(labels(generalSection) === '意見箱 | 我的意見 | 紀錄與成就 | 分享給朋友', 'General items keep their fixed order');
+ check(labels(adminSection) === '管理後台 | 開發者模式', 'Admin items keep their fixed order');
  const devSwitch = d.getElementById('drawer-dev-mode'), devBadge = d.getElementById('dev-mode-badge');
  check(devSwitch.getAttribute('aria-checked') === 'false' && devBadge.hidden, 'Developer mode starts off with no badge');
  devSwitch.click();
@@ -91,15 +91,15 @@ ${IN_PAGE_UNTIL}
  devSwitch.click();
  check(devSwitch.getAttribute('aria-checked') === 'false' && devBadge.hidden && w.localStorage.getItem('gamebox:dev-mode') === null, 'Developer mode turns off and clears the flag');
  check(settingsSection.nextElementSibling === generalSection, 'Settings come right before the content items');
- for (const id of ['drawer-feedback-admin', 'drawer-announcements-admin', 'drawer-analytics-admin']) {
+ for (const id of ['drawer-analytics-admin', 'drawer-dev-mode']) {
   check(adminSection.contains(d.getElementById(id)), id + ' must be grouped under Administration');
  }
  for (const id of ['drawer-personalization', 'drawer-records', 'drawer-feedback', 'drawer-feedback-mine']) {
   check(!adminSection.contains(d.getElementById(id)), id + ' must stay in the regular menu');
  }
  d.querySelector('[data-lang="en"]').click();
- check(labels(generalSection) === 'Announcements | Feedback | My feedback | Records & achievements | Share with friends', 'General items keep their fixed order in English');
- check(labels(adminSection) === 'Feedback inbox | Manage announcements | Admin | Developer mode', 'Admin items keep their fixed order in English');
+ check(labels(generalSection) === 'Feedback | My feedback | Records & achievements | Share with friends', 'General items keep their fixed order in English');
+ check(labels(adminSection) === 'Admin | Developer mode', 'Admin items keep their fixed order in English');
  check(w.adminRequests.length === 1, 'Verified locale redraw must not refetch');
  const click = new w.MouseEvent('click', {bubbles:true,cancelable:true});
  wip().addEventListener('click', e => e.preventDefault(), {once:true}); wip().dispatchEvent(click);

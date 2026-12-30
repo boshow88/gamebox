@@ -35,7 +35,9 @@ js/
   net/rtdb-values.mjs Lossless RTDB value encoding
   cloud-sync.js       Cross-device high-score sync (window.CloudSync)
   notifications.js   Shared unread-source aggregation and UI indicators
-  announcements.js   Public announcement board and admin publishing UI
+  announcement-bell.js Announcements under the bell, on the homepage and in every game
+  feedback.js         A player's own feedback and replies
+  admin/              Announcements and the feedback inbox in the admin panel
   birthday.js         Birthday-only homepage entry (see docs/site/birthday.md)
   birthday-cake.js    Reusable directional candle interaction
   birthday-settings.js Optional manual birthday account settings
@@ -127,8 +129,7 @@ The old GitHub Pages site (<https://boshow88.github.io/gamebox/>, Settings → P
 `main` branch, `/` root) still deploys from the same branch. Firebase authorized
 domains must list both hosts, or Google sign-in fails there.
 
-The announcement board, account feedback inbox and admin replies use Firestore. Before deploying these
-feature, publish `firestore.rules` and create the indexes in `firestore.indexes.json`;
+Announcements, feedback and admin replies use Firestore. Before deploying a change to them, publish `firestore.rules` and create the indexes in `firestore.indexes.json`;
 a Pages deployment does not publish either. See
 [feedback deployment](docs/site/feedback.md#publish-feedback-rules-and-indexes) and
 [rules checks](docs/DEBUG.md#firebase-rules-on-this-computer), plus the

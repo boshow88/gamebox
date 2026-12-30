@@ -15,8 +15,6 @@
     var PROFILE_IDS = { fuse: 'sumbreak', memory: 'impressions' };   // record ids that differ from the page id
     var OLD_IDS = { 'rune-clash': 'rune-stones', 'ladder-connect': 'colour-ladder' };   // before a rename: played, but scored differently
     var UNRELEASED = { 'trash-toss': 1, 'night-market': 1 };                 // still behind the "in development" notice: never recommended
-    var ZH_NAMES = { 'rune-stones': '盧恩符石', 'colour-ladder': '彩球梯', 'bullet-storm': '彈幕風暴', 'trash-toss': '丟垃圾', 'night-market': '夜市逃亡', sleigh: '雪橇快遞',
-        beam: '追光', 'prime-zuma': '質數祖瑪', darts: '飛鏢', impressions: '印象派', unshackle: '枷鎖' };
     // [title, line] for the game of the year.
     var TITLES = {
         zh: {
@@ -68,7 +66,7 @@
     };
 
     function gameById(id) { return model.GAMES.filter(function (g) { return g.id === id; })[0] || null; }
-    function gameName(id, zh) { var g = gameById(id); return zh && ZH_NAMES[id] || (g ? g.name : id); }
+    var gameName = model.gameName;
     function sum(values) { return Object.keys(values || {}).reduce(function (n, k) { return n + values[k]; }, 0); }
     function hash(text) { var h = 7; for (var i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) >>> 0; return h; }
     function dayNumber(day) { return Date.parse(day + 'T00:00:00Z') / 86400000; }
@@ -210,5 +208,5 @@
                 : 'This recap made itself from your own records. No staff peeked, because we have no staff. An AI wrote the jokes in advance and finds them hilarious.' });
         return { facts: f, slides: zh ? tidy(slides) : slides, card: zh ? tidy(card) : card };
     }
-    return { tell: tell, facts: facts, gameName: gameName, ZH_NAMES: ZH_NAMES, TITLES: TITLES, OPENED: OPENED };
+    return { tell: tell, facts: facts, gameName: gameName, ZH_NAMES: model.ZH_NAMES, TITLES: TITLES, OPENED: OPENED };
 });

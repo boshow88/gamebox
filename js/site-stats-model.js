@@ -60,6 +60,9 @@
         ['trash-toss', 'Trash Toss', '#92969e', 'trash-2'], ['unshackle', 'Unshackle', '#b5684e', 'unlink']
     ].map(([id, name, color, icon]) => ({ id, key: statsKey(id), name, color, icon }));
     // Launcher card ids that differ from the page id.
+    // Games without a Chinese name keep the English one.
+    const ZH_NAMES = { 'rune-stones': '盧恩符石', 'colour-ladder': '彩球梯', 'bullet-storm': '彈幕風暴', 'trash-toss': '丟垃圾', 'night-market': '夜市逃亡', sleigh: '雪橇快遞',
+        beam: '追光', 'prime-zuma': '質數祖瑪', darts: '飛鏢', impressions: '印象派', unshackle: '枷鎖' };
     const LAUNCHER_IDS = { impressions: 'memory', sumbreak: 'fuse' };
     const PAGES = ['home', ...GAMES.map(game => game.id)];
     const COHORTS = ['guest', 'signed', 'unknown'];
@@ -321,9 +324,12 @@
         }).sort((a, b) => (b.last || 0) - (a.last || 0));
     }
 
-    function gameName(page) {
+    // A game's page, from the launcher's id for it (or from the page's own).
+    const pageOf = id => Object.keys(LAUNCHER_IDS).find(page => LAUNCHER_IDS[page] === id) || id;
+    function gameName(page, zh) {
         if (page === 'home') return 'GameBox';
-        return GAMES.find(game => game.id === page)?.name || page;
+        const id = pageOf(page);
+        return (zh && ZH_NAMES[id]) || GAMES.find(game => game.id === id)?.name || id;
     }
 
     function iconSvg(name) {
@@ -334,9 +340,9 @@
     }
 
     return {
-        GAMES, LAUNCHER_IDS, ICONS, PAGES, COHORTS, METRICS, STEP_LIMITS, VARIANT_LIMITS, VISIT_LIMITS, SOURCES, DEVICES, MAX_VARIANTS,
+        GAMES, ZH_NAMES, LAUNCHER_IDS, ICONS, PAGES, COHORTS, METRICS, STEP_LIMITS, VARIANT_LIMITS, VISIT_LIMITS, SOURCES, DEVICES, MAX_VARIANTS,
         MEMBER_LIMITS, MONTH_LIMITS, MEMBER_DAILY_WRITES, STATS_CAP, ERRORS_CAP,
         statsKey, variantKey, taipeiDay, shiftDay, dayRange, nextTaipeiMidnight, nextPacificMidnight,
-        summarize, quotaLevel, projectedFull, summarizeErrors, summarizeMembers, gameName, iconSvg
+        summarize, quotaLevel, projectedFull, summarizeErrors, summarizeMembers, pageOf, gameName, iconSvg
     };
 });

@@ -1,7 +1,17 @@
-/* Account-owned feedback and admin replies. SDK injection keeps rules tests local. */
+/* Feedback as players use it, on every page: sending, their own notes and the replies to them. An
+   administrator's inbox is js/net/feedback-admin.mjs. The SDK is injected, so the rules check runs it locally. */
+export const item = snapshot => ({ ...snapshot.data(), id: snapshot.id });
+// One page of notes, newest first.
+export function pages({ getDocs, query, orderBy, limit, startAfter }, root) {
+    return async function page(filters, cursor, size) {
+        const snapshot = await getDocs(query(root(), ...filters, orderBy('at', 'desc'), ...(cursor ? [startAfter(cursor)] : []), limit(size)));
+        return { items: snapshot.docs.map(item), cursor: snapshot.docs.at(-1) || null, more: snapshot.docs.length === size };
+    };
+}
+
 export function createFeedbackService({ sdk, db, getUser }) {
-    const { collection, doc, getDocs, query, where, orderBy, limit, startAfter,
-        setDoc, updateDoc, deleteDoc, onSnapshot, runTransaction, serverTimestamp } = sdk;
+    const { collection, doc, getDocs, query, where, limit,
+        setDoc, onSnapshot, runTransaction, serverTimestamp } = sdk;
     const root = () => collection(db, 'feedback');
     function account() {
         const user = getUser();
@@ -13,13 +23,7 @@ export function createFeedbackService({ sdk, db, getUser }) {
         if (!result || result.length > 2000) throw new Error('feedback/invalid-text');
         return result;
     }
-    function item(snapshot) { return Object.assign({}, snapshot.data(), { id: snapshot.id }); }
-    async function page(filters, cursor, size) {
-        const clauses = [...filters, orderBy('at', 'desc')];
-        if (cursor) clauses.push(startAfter(cursor));
-        const snapshot = await getDocs(query(root(), ...clauses, limit(size)));
-        return { items: snapshot.docs.map(item), cursor: snapshot.docs.at(-1) || null, more: snapshot.docs.length === size };
-    }
+    const page = pages(sdk, root);
     return {
         async send(input) {
             const user = getUser();
@@ -36,7 +40,6 @@ export function createFeedbackService({ sdk, db, getUser }) {
             return ref.id;
         },
         listMine(cursor = null) { return page([where('uid', '==', account().uid)], cursor, 20); },
-        listAdmin(cursor = null) { account(); return page([], cursor, 50); },
         async listUnread() {
             const snapshot = await getDocs(query(root(), where('uid', '==', account().uid), where('unread', '==', true), limit(20)));
             return { items: snapshot.docs.map(item), cursor: null, more: false };
@@ -46,34 +49,11 @@ export function createFeedbackService({ sdk, db, getUser }) {
             return onSnapshot(query(root(), where('uid', '==', uid), where('unread', '==', true), limit(20)),
                 snapshot => next(snapshot.docs.map(item)), error);
         },
-        async listAdminUnread(cursor = null) {
-            account();
-            const clauses = [where('adminUnread', '==', true)];
-            if (cursor) clauses.push(startAfter(cursor));
-            const snapshot = await getDocs(query(root(), ...clauses, limit(20)));
-            return { items: snapshot.docs.map(item), cursor: snapshot.docs.at(-1) || null, more: snapshot.docs.length === 20 };
-        },
+        // The dot on an administrator's own menu (js/feedback.js): notes nobody has looked at yet.
         watchAdminUnread(next, error) {
             account();
             return onSnapshot(query(root(), where('adminUnread', '==', true), limit(20)),
                 snapshot => next(snapshot.docs.map(item)), error);
-        },
-        markAdminRead(id) {
-            account();
-            // Idempotent: concurrent admins may view the same submission. No extra read.
-            return updateDoc(doc(db, 'feedback', id), { adminUnread: false });
-        },
-        async reply(id, value, expectedVersion) {
-            const user = account(), replyText = text(value), ref = doc(db, 'feedback', id);
-            return runTransaction(db, async transaction => {
-                const snapshot = await transaction.get(ref);
-                if (!snapshot.exists()) throw new Error('feedback/not-found');
-                const oldVersion = snapshot.data().replyVersion || 0;
-                if (oldVersion !== expectedVersion) throw new Error('feedback/reply-changed');
-                transaction.update(ref, { reply: { text: replyText, by: user.uid, at: serverTimestamp() },
-                    replyVersion: oldVersion + 1, unread: true });
-                return oldVersion + 1;
-            });
         },
         async markRead(id, expectedVersion) {
             const user = account(), ref = doc(db, 'feedback', id);
@@ -86,7 +66,5 @@ export function createFeedbackService({ sdk, db, getUser }) {
                 return true;
             });
         },
-        setResolved(id, resolved) { account(); return updateDoc(doc(db, 'feedback', id), { resolved: !!resolved }); },
-        remove(id) { account(); return deleteDoc(doc(db, 'feedback', id)); },
     };
 }

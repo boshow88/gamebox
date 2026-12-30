@@ -10,7 +10,7 @@
     "tools/helpers/birthday-browser-fixtures.js": 18,
     "tools/helpers/birthday-settings-browser-fixtures.js": 4,
     "tools/helpers/chrome.js": 1,
-    "tools/helpers/feedback-browser-fixtures.js": 6,
+    "tools/helpers/feedback-browser-fixtures.js": 1,
     "tools/helpers/network-rtdb-fixture.js": 1,
     "tools/impressions/browser-check.js": 15,
     "tools/impressions/live-smoke.js": 1,

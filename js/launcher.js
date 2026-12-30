@@ -685,7 +685,7 @@
     // Render
     // ---------------------------------------------------------------
     // Menu entries in index.html. The launcher labels and opens its own entries;
-    // feedback.js and announcements.js label and open theirs (no `label`/`open` here).
+    // feedback.js labels and opens My feedback (not listed here).
     // `admin` entries are shown only once the account is confirmed as an admin.
     var MENU = [
         { id: 'drawer-personalization', label: 'personalization', open: function () { if (personalization) personalization.show(); } },
@@ -693,8 +693,6 @@
         { id: 'drawer-share', label: 'share', open: function () { shareSite(); } },
         { id: 'drawer-feedback', label: 'feedbackLink', open: function () { showFeedback(); } },
         { id: 'footer-feedback', label: 'feedbackLink', open: function () { showFeedback(); } },   // the foot of the page
-        { id: 'drawer-feedback-admin', admin: true },
-        { id: 'drawer-announcements-admin', admin: true },
         { id: 'drawer-analytics-admin', label: 'analyticsTitle', admin: true },
         { id: 'drawer-dev-mode', admin: true, open: function () { setDevMode(!devMode()); } },
     ];
@@ -1338,7 +1336,7 @@
         var el = document.createElement(tag); el.className = className; el.textContent = text; return el;
     }
 
-    // Titled modal (records, admins, feedback inbox, announcements, birthday settings).
+    // Titled modal (records, my feedback, birthday settings).
     // Menu entries open it on top of the still-open drawer, and closing it lands back
     // in the menu (focus returns to the entry). Returns { ov, card, body, close, onClose }.
     function openModal(titleText, opts) {
@@ -2004,7 +2002,7 @@
         personalization = window.GameBoxBirthdaySettings && window.GameBoxBirthdaySettings.create({ getLocale: function () { return lang; }, openModal: openModal });
         notifications = window.GameBoxNotifications.create({ getLocale: function () { return lang; } });
         notifications.bind(document.getElementById('menu-btn'), 'menu', function (state) { return t('menu') + (state.unread ? ' · ' + notifications.describe(state) : ''); });
-        feedback = window.GameBoxFeedback && window.GameBoxFeedback.create({ getLocale: function () { return lang; }, translate: t, gameName: gameName, openModal: openModal, notifications: notifications });
+        feedback = window.GameBoxFeedback && window.GameBoxFeedback.create({ getLocale: function () { return lang; }, gameName: gameName, openModal: openModal, notifications: notifications });
         window.GameBoxBell.mount(document.querySelector('.header-actions'), { bell: document.getElementById('header-announcements'), opened: overlayOpened, closed: overlayClosed });
         // Auth can finish before Firestore and rooms. Subscribe to its small facade first.
         if (window.ArcadeAuth) observeAccount(window.ArcadeAuth);

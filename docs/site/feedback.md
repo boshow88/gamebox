@@ -1,12 +1,14 @@
 # Feedback ownership, replies and notifications
 
-`js/net/feedback.mjs` owns the Firestore operations, injected with the Firebase SDK
-and current user. `ArcadeNet.feedbackBox` exposes `send`, `listMine`, `listAdmin`,
-`listUnread`, `watchUnread`, `listAdminUnread`, `watchAdminUnread`, `markAdminRead`,
-`reply`, `markRead`, `setResolved` and `remove`.
-`ArcadeNet.feedback(data)` remains the submission entry point. `js/feedback.js`
-owns the account/admin inbox UI and notification lifetime; `css/feedback.css`
-extends the launcher's modal styling. Messages are rendered with `textContent`.
+Players and administrators have separate code, joined only by the stored note:
+
+| | Player | Administrator |
+| --- | --- | --- |
+| Where | Homepage: feedback box, My feedback | 意見箱 in the [admin panel](../analytics/PLAN.md) |
+| Screen | `js/feedback.js`, `css/feedback.css` | `js/admin/feedback.js`, `css/admin.css` |
+| Store | `js/net/feedback.mjs` (`ArcadeNet.feedbackBox`, every page with rooms) | `js/net/feedback-admin.mjs`, over the panel's own connection (`js/net/monitor.mjs`) |
+
+`ArcadeNet.feedback(data)` is the submission entry point. Text is set with `textContent`.
 
 Each `feedback/{id}` document keeps the immutable original submission (`uid`,
 `text`, `at`, account metadata and optional `kind`/`game`), plus:
@@ -20,7 +22,7 @@ Each `feedback/{id}` document keeps the immutable original submission (`uid`,
 | `adminUnread` | New submission awaiting any admin's first view; independent of handled status and player reply unread state |
 
 This is a submission with one replaceable admin response, not a chat archive.
-The admin editor says that only the latest response is retained. Updating it
+The inbox says that a new response replaces the last one. Updating it
 notifies the player again without changing handled status. Legacy submissions
 with a valid original UID remain visible; their first response initializes the
 new fields. Anonymous submissions remain accepted but have no account history,
@@ -36,18 +38,19 @@ submissions. Administrators are verified-email accounts whose `members/{uid}` ro
 Lists require a limit no greater than 100. Owner queries include the exact UID;
 Firestore rules are not result filters.
 
-Admin cards separate author/date, status/category/game badges and submission text.
-Each card has one native `details` reply editor, collapsed by default, with a
-replied/no-reply indicator. Expanding and folding preserves an unsent draft.
-Saving folds the editor and returns focus to its summary; the latest response
-remains available when reopened. Player reply expansion and read acknowledgement
-keep their existing behavior.
+The inbox is a list with the open note beside it, as a conversation. 待處理, what it opens on, is
+every loaded note without `resolved`; its count appears only when everything is loaded, since older
+notes may be waiting too. A note marked as handled stays in the list until another filter or
+Refresh, so a slip can be taken back. On a narrow screen the list and the note take turns, and the
+note is one step in the history, like an open announcement. An unsent reply survives another note,
+another filter and Refresh, and the browser asks before the tab closes on one. Deleting asks first:
+the note goes for the player too.
 
 An admin response uses a transaction with the editor's captured `replyVersion`.
 Another admin's newer response rejects a stale save. Read acknowledgement also
 uses a transaction and captured version; viewing an old response cannot mark a
 newer one read. Opening the inbox alone does not acknowledge anything: the player
-must expand the response. Signing out or changing account closes feedback views,
+must expand the response. Signing out or changing account closes My feedback,
 clears notifications and discards delayed old-account results.
 
 Only the homepage watches unread items (`uid == currentUid`, `unread == true`,
@@ -68,11 +71,10 @@ Other game pages initialize the service but do not subscribe to feedback.
 
 ## Admin submission notifications
 
-After the launcher's existing verified-admin check succeeds, `setAdmin(true, uid)`
-enables a separate `feedback-admin` source under `menu`. It drives the Feedback
-inbox entry and New submissions tab, without affecting announcement management or
-the admin roster. Ordinary accounts never start the admin listener. Account changes
-and stale admin-check/listener callbacks cannot restore another account's source.
+After the launcher's verified-admin check succeeds, `setAdmin(true, uid)` starts a separate
+`feedback-admin` source under `menu`. It lights 管理後台 in the menu, and while there is something new
+that entry leads straight to the inbox (`preview.html#feedback`). Ordinary accounts never start the
+listener. Account changes and late answers cannot restore another account's source.
 
 New submissions, including anonymous ones, set `adminUnread: true` in their original
 create operation. Only an admin can clear it; clients cannot submit it as false,
@@ -81,22 +83,15 @@ viewing a submission once clears its notification for every admin. This is an
 inbox triage marker, not a personal per-admin reading history. `resolved` remains
 an independent workflow decision; replies do not implicitly change either flag.
 
-The homepage watches `adminUnread == true`, limited to 20 documents; a full batch
-reports `20+`. New submissions uses the same bounded filter, with cursor pagination
-in Firestore's default document order. All feedback retains chronological history
-and 50-item pages. Both the listener and filtered list use the standard single-field
-index; no additional composite index is required. An item leaving a full listener
-batch must not be assumed read: it may have been displaced by another pending item.
+The homepage watches `adminUnread == true`, limited to 20 documents; a full batch reports `20+`.
+The panel listens to nothing: it counts the new notes once per load (one read, up to 100) for the
+number on its tab. Notes come 50 at a time, newest first; the filters pick among those loaded and
+ask for nothing. The single-field index is enough.
 
-Opening the menu or loading the list does not bulk-acknowledge posts. The submission
-text must intersect the modal's scroll viewport for 500ms, or the admin must focus
-or interact with that card. Offscreen posts retain their markers. Without
-IntersectionObserver, card interaction still acknowledges the post. Closing the
-modal, backgrounding, or changing identity cancels pending view timers. An
-acknowledgement performs one idempotent field update, without a preliminary
-document read. Duplicate concurrent views are harmless. Failed writes retain the
-marker; listener failures retain known outer indicators and offer Refresh in the
-inbox. Background pages unsubscribe and reconnect on return, with no polling.
+A new note counts as seen once it has been open for 500 ms; being in the list is not enough. On a
+wide screen the first note is open from the start. Hiding the page cancels a pending
+half second. The mark is one idempotent write without a read before it, so two administrators at
+once do no harm. A failed write keeps the note new and says so.
 
 Publish the updated rules **before** serving the new sender. Legacy documents and
 already-open older senders may lack `adminUnread`; they remain in history but are
@@ -129,7 +124,7 @@ submissions. That pre-existing abuse/billing concern would need a separate polic
 
 With account A, account B and an administrator in separate browsers:
 
-- A sends a note. The administrator's inbox and menu dots light; only text on screen for half a
+- A sends a note. The dots on the administrator's menu button and 管理後台 light; only text on screen for half a
   second counts as seen, and one administrator's view clears it for all. The handled box stays as it
   was.
 - The administrator replies. A gets a dot, and only expanding the reply clears it. A changed reply

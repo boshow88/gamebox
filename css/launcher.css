@@ -814,8 +814,6 @@ button { font-family: inherit; cursor: pointer; }
 #drawer-feedback-mine { --drawer-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='22 12 16 12 14 15 10 15 8 12 2 12'/%3E%3Cpath d='M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'/%3E%3C/svg%3E"); } /* inbox */
 #drawer-records { --drawer-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9H4.5a2.5 2.5 0 0 1 0-5H6'/%3E%3Cpath d='M18 9h1.5a2.5 2.5 0 0 0 0-5H18'/%3E%3Cpath d='M4 22h16'/%3E%3Cpath d='M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22'/%3E%3Cpath d='M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22'/%3E%3Cpath d='M18 2H6v7a6 6 0 0 0 12 0V2Z'/%3E%3C/svg%3E"); } /* trophy */
 #drawer-share { --drawer-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='18' cy='5' r='3'/%3E%3Ccircle cx='6' cy='12' r='3'/%3E%3Ccircle cx='18' cy='19' r='3'/%3E%3Cpath d='m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98'/%3E%3C/svg%3E"); } /* share-2 */
-#drawer-feedback-admin { --drawer-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z'/%3E%3Cpath d='M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1'/%3E%3C/svg%3E"); } /* messages-square */
-#drawer-announcements-admin { --drawer-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7'/%3E%3Cpath d='M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z'/%3E%3C/svg%3E"); } /* square-pen */
 #drawer-analytics-admin { --drawer-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3v16a2 2 0 0 0 2 2h16'/%3E%3Cpath d='m19 9-5 5-4-4-3 3'/%3E%3C/svg%3E"); } /* chart-line */
 /* Administration reads as a separate area: a faint amber tint on its items. */
 .drawer-admin-section .drawer-item {
@@ -867,7 +865,7 @@ button { font-family: inherit; cursor: pointer; }
 }
 .dev-mode-badge[hidden] { display: none; }
 
-/* Shared modal shell for the records overview and feedback inbox. Sits above the
+/* Shared modal shell for the records overview and My feedback. Sits above the
    drawer (which stays open behind it) thanks to the .wip-gate z-index. */
 .modal-card {
     width: 100%;
@@ -981,38 +979,6 @@ button { font-family: inherit; cursor: pointer; }
 }
 @media (max-width: 360px) { .rec-table { font-size: 0.7rem; } .rec-table th, .rec-table td, .rec-part > .rec-game > tr > .rec-label { padding-left: 4px; } .rec-table thead th { font-size: 0.64rem; } .rec-game-name { font-size: 0.74rem; } .rec-pairs { column-gap: 12px; } }
 
-/* Shared list cards for feedback and the admin roster. */
-.fb-item {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 12px 14px;
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-md);
-    background: var(--bg-tertiary);
-}
-.fb-text { color: var(--text-primary); font-size: 0.9rem; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
-.fb-meta { color: var(--text-muted); font-size: 0.74rem; }
-.fb-item.is-resolved { border-color: var(--accent); }
-.fb-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); margin-top: 4px; }
-.fb-resolved { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; color: var(--text-secondary); font-size: 0.78rem; cursor: pointer; }
-.fb-resolved input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
-.fb-item.is-resolved .fb-resolved { color: var(--accent); }
-.fb-resolved:has(input:disabled) { cursor: wait; opacity: 0.6; }
-.fb-del {
-    align-self: flex-end;
-    appearance: none;
-    padding: 3px 10px;
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text-secondary);
-    font-size: 0.78rem;
-    cursor: pointer;
-    transition: color var(--transition-fast), border-color var(--transition-fast);
-}
-.fb-del:hover, .fb-del.armed { border-color: #e5484d; color: #e5484d; }
-
 .records-empty { margin: 0; color: var(--text-muted); font-size: 0.86rem; }
 
 @media (max-width: 600px) {
@@ -1114,16 +1080,14 @@ button { font-family: inherit; cursor: pointer; }
 .account-btn:active:not(:disabled),
 .wip-gate-btn:active:not(:disabled),
 .feedback-action:active:not(:disabled),
-.personalization-button:active:not(:disabled),
-.announcement-action:active:not(:disabled),
-.fb-del:active:not(:disabled) { scale: 0.96; }
+.personalization-button:active:not(:disabled) { scale: 0.96; }
 .drawer-close:active { background: var(--bg-hover); color: var(--text-primary); }
 
 @media (prefers-reduced-motion: reduce) {
     .wip-gate, .wip-gate > *, .wip-gate-exiting, .wip-gate-exiting > * { animation: none; }
     .drawer-item:active, .drawer-close:active, .menu-btn:active, .header-action:active,
     .account-btn:active, .wip-gate-btn:active, .feedback-action:active,
-    .personalization-button:active, .announcement-action:active, .fb-del:active { scale: none; }
+    .personalization-button:active { scale: none; }
 }
 
 /* ---------------- WIP soft-gate (confirm dialog + unlock toast) ---------------- */

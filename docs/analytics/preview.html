@@ -11,6 +11,9 @@
     <link rel="stylesheet" href="../../css/launcher.css">
     <link rel="stylesheet" href="../../css/recap-overlay.css">
     <link rel="stylesheet" href="../../css/achievements.css">
+    <!-- A post and a note look here as they do for players. -->
+    <link rel="stylesheet" href="../../css/announcement-bell.css">
+    <link rel="stylesheet" href="../../css/admin.css">
     <style>
         .number { font-variant-numeric: tabular-nums; }
         [hidden] { display: none !important; }
@@ -173,12 +176,6 @@
         .role-head th { text-align: left; color: var(--text-primary); font-size: .88rem; font-weight: 600; }
         .role-head span { position: sticky; left: var(--space-md); }
         .member-role { min-height: 34px; font-size: .84rem; }
-        .role-dialog { width: min(420px, 100vw - 32px); margin: auto; padding: var(--space-lg); border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--bg-card); color: var(--text-primary); }
-        .role-dialog::backdrop { background: rgba(6, 8, 12, .7); }
-        .role-dialog h3 { font-size: 1.05rem; line-height: 1.5; overflow-wrap: anywhere; }
-        .role-dialog p { margin: var(--space-sm) 0 var(--space-lg); color: var(--text-secondary); font-size: .9rem; line-height: 1.6; }
-        .role-actions { display: flex; justify-content: flex-end; gap: var(--space-sm); }
-        .role-actions button { min-height: 44px; padding: 0 18px; }
         .recap-view { display: grid; grid-template-columns: 250px minmax(0, 1fr); align-items: start; gap: var(--space-lg); }
         /* Each kind of sample in its own box; its heading stays in view while the list scrolls. */
         #recap-samples { display: grid; gap: var(--space-md); max-height: 760px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border-color) transparent; }
@@ -315,6 +312,8 @@
                 </div>
                 <div class="view-group" role="presentation">
                     <span class="view-kind" data-text="kindContent" aria-hidden="true">內容</span>
+                    <button type="button" class="view-tab" role="tab" id="tab-feedback" aria-controls="view-feedback" data-view="feedback"><span data-text="view_feedback">意見箱</span><b class="view-count number" id="feedback-count" hidden></b></button>
+                    <button type="button" class="view-tab" role="tab" id="tab-announcements" aria-controls="view-announcements" data-view="announcements"><span data-text="view_announcements">公告</span></button>
                     <button type="button" class="view-tab" role="tab" id="tab-achievements" aria-controls="view-achievements" data-view="achievements"><span data-text="view_achievements">成就</span></button>
                     <button type="button" class="view-tab" role="tab" id="tab-recap" aria-controls="view-recap" data-view="recap"><span data-text="view_recap">年度回顧</span><b class="view-count number" id="recap-count" hidden>1</b></button>
                 </div>
@@ -431,11 +430,14 @@
                 <p class="note" id="member-none" data-text="memberNone" hidden></p>
                 <p class="note" data-text="membersNote"></p>
             </section>
-            <dialog class="role-dialog" id="role-dialog" aria-labelledby="role-title">
-                <h3 id="role-title"></h3>
-                <p id="role-means"></p>
-                <div class="role-actions"><button type="button" class="header-action" id="role-cancel" data-text="roleCancel">取消</button><button type="button" class="account-btn primary" id="role-confirm" data-text="roleConfirm">確定更改</button></div>
-            </dialog>
+        </div>
+
+        <div class="view" id="view-feedback" role="tabpanel" aria-labelledby="tab-feedback" hidden>
+            <section class="panel" id="feedback-panel" aria-labelledby="tab-feedback"></section>
+        </div>
+
+        <div class="view" id="view-announcements" role="tabpanel" aria-labelledby="tab-announcements" hidden>
+            <section class="panel" id="announcement-panel" aria-labelledby="tab-announcements"></section>
         </div>
 
         <div class="view" id="view-achievements" role="tabpanel" aria-labelledby="tab-achievements" hidden>
@@ -540,6 +542,10 @@
     <script src="../../js/game-popularity.js"></script>
     <script src="../../js/recap.js"></script>
     <script src="../../js/achievements.js"></script>
+    <script src="../../js/announcement-bell.js"></script>
+    <script src="../../js/admin/kit.js"></script>
+    <script src="../../js/admin/announcements.js"></script>
+    <script src="../../js/admin/feedback.js"></script>
     <script src="../../js/games/recap/story.js"></script>
     <script src="../../js/games/recap/samples.js"></script>
     <script src="../../js/games/recap/viewer.js"></script>
@@ -548,7 +554,7 @@
         const model = window.GameBoxStatsModel;
         const TEXT = {
             zh: {
-                view_overview: '總覽', view_games: '遊戲', view_members: '會員', view_achievements: '成就', about_members: '加入的人和他們玩了什麼，也在這裡改身分', about_system: '額度、部署和錯誤', about_achievements: '每一枚徽章的完整樣子', about_recap: '會員會看到的回顧，和上線時間', achievementsNote: '這裡看得到每一枚徽章的完整樣子。玩家看到的不同：還沒取得的是灰色，有鎖頭的尚未開放，只有剪影和「敬請期待」。', achCount: '{n} 枚，已開放 {open} 枚', achSoon: '尚未開放', view_recap: '年度回顧', view_system: '系統', views: '分頁', kindData: '數據', kindContent: '內容', attention: '{n} 項要看一下',
+                view_overview: '總覽', view_games: '遊戲', view_members: '會員', view_feedback: '意見箱', about_feedback: '玩家寫來的意見，回覆和標記已處理', newNotes: '{n} 則新意見', view_announcements: '公告', about_announcements: '寫公告、發布和下架', view_achievements: '成就', about_members: '加入的人和他們玩了什麼，也在這裡改身分', about_system: '額度、部署和錯誤', about_achievements: '每一枚徽章的完整樣子', about_recap: '會員會看到的回顧，和上線時間', achievementsNote: '這裡看得到每一枚徽章的完整樣子。玩家看到的不同：還沒取得的是灰色，有鎖頭的尚未開放，只有剪影和「敬請期待」。', achCount: '{n} 枚，已開放 {open} 枚', achSoon: '尚未開放', view_recap: '年度回顧', view_system: '系統', views: '分頁', kindData: '數據', kindContent: '內容', attention: '{n} 項要看一下',
                 back: '← GameBox', refresh: '重新整理', title: '管理後台', days7: '近 7 天', days30: '近 30 天', period: '期間', cohort: '玩家',
                 gTraffic: '流量', gPlay: '遊玩', gPlayers: '玩家', close: '關閉',
                 all: '全部玩家', signedIn: '登入的', guest: '訪客', quota: '免費額度', quotaStats: '今日統計寫入', quotaErrors: '今日錯誤紀錄',
@@ -608,13 +614,13 @@
                 quotaOut: '今日 Firestore 免費讀取額度已用完，台灣時間 {t} 重置。不靠 Firestore 的區塊照常顯示。',
                 failed: '{what}讀不到：{why}', quotaWhy: '今日 Firestore 免費讀取額度已用完。',
                 rateLimited: 'GitHub 暫時限制查詢，{t} 後可再查。', rateLimitedSoon: 'GitHub 暫時限制查詢，最多 1 小時後恢復。',
-                wStats: '統計', wErrors: '錯誤紀錄', wRooms: '房間資料', wHealth: '部署狀態', wRecaps: '年度回顧', wMembers: '會員資料',
+                wStats: '統計', wErrors: '錯誤紀錄', wRooms: '房間資料', wHealth: '部署狀態', wRecaps: '年度回顧', wMembers: '會員資料', wFeedback: '意見箱',
                 noErrors: '近 7 天沒有錯誤紀錄。', noMembers: '還沒有會員資料。', noRecord: '查無紀錄',
                 running: '執行中', success: '成功', failure: '失敗', cancelled: '已取消', checks: 'CI checks', pages: 'GitHub Pages 部署',
                 minutes: '{m} 分 {s} 秒', hours: '{h} 小時 {m} 分'
             },
             en: {
-                view_overview: 'Overview', view_games: 'Games', view_members: 'Members', view_achievements: 'Achievements', about_members: 'Who joined and what they play; change roles here', about_system: 'Quotas, deploys and errors', about_achievements: 'Every badge in full', about_recap: 'What members will see, and when', achievementsNote: 'Every badge as it really looks. Players see less: grey until earned, and only an outline reading “Stay tuned” for those with a lock, not open yet.', achCount: '{n} badges, {open} open', achSoon: 'Not open yet', view_recap: 'Recap', view_system: 'System', views: 'Sections', kindData: 'Data', kindContent: 'Content', attention: '{n} to look at',
+                view_overview: 'Overview', view_games: 'Games', view_members: 'Members', view_feedback: 'Feedback', about_feedback: 'What players wrote: reply and mark as handled', newNotes: 'New notes: {n}', view_announcements: 'Announcements', about_announcements: 'Write, publish and withdraw posts', view_achievements: 'Achievements', about_members: 'Who joined and what they play; change roles here', about_system: 'Quotas, deploys and errors', about_achievements: 'Every badge in full', about_recap: 'What members will see, and when', achievementsNote: 'Every badge as it really looks. Players see less: grey until earned, and only an outline reading “Stay tuned” for those with a lock, not open yet.', achCount: '{n} badges, {open} open', achSoon: 'Not open yet', view_recap: 'Recap', view_system: 'System', views: 'Sections', kindData: 'Data', kindContent: 'Content', attention: '{n} to look at',
                 back: '← GameBox', refresh: 'Refresh', title: 'Admin', days7: '7 days', days30: '30 days', period: 'Period', cohort: 'Players',
                 gTraffic: 'Traffic', gPlay: 'Play', gPlayers: 'Players', close: 'Close',
                 all: 'Everyone', signedIn: 'Signed in', guest: 'Guests', quota: 'Free quota', quotaStats: 'Statistics writes today',
@@ -676,7 +682,7 @@
                 quotaOut: 'Today’s free Firestore reads are used up; they reset at {t} Taipei time. Sections that don’t use Firestore still show.',
                 failed: '{what} unavailable: {why}', quotaWhy: 'today’s free Firestore reads are used up.',
                 rateLimited: 'GitHub is rate-limiting; try again after {t}.', rateLimitedSoon: 'GitHub is rate-limiting; it recovers within an hour.',
-                wStats: 'Statistics', wErrors: 'Error reports', wRooms: 'Rooms', wHealth: 'Deploy status', wMembers: 'Members', wRecaps: 'Recaps',
+                wStats: 'Statistics', wErrors: 'Error reports', wRooms: 'Rooms', wHealth: 'Deploy status', wMembers: 'Members', wFeedback: 'Feedback', wRecaps: 'Recaps',
                 noErrors: 'No errors in the last 7 days.', noMembers: 'No member data yet.', noRecord: 'No runs found',
                 running: 'Running', success: 'Passed', failure: 'Failed', cancelled: 'Cancelled', checks: 'CI checks', pages: 'GitHub Pages deploy',
                 minutes: '{m}m {s}s', hours: '{h}h {m}m'
@@ -1041,7 +1047,7 @@
         }
 
         const ROLES = ['admin', 'vip', 'member'];
-        let roleChange = null, roleSaving = false;
+        let roleSaving = false;
         function renderMembers() {
             const rows = loaded.members ? model.summarizeMembers(loaded.members.stats, loaded.members.people) : [];
             const find = byId('member-search').value.trim().toLowerCase(), only = byId('member-filter').value;
@@ -1070,7 +1076,7 @@
                     select.addEventListener('change', () => {
                         const to = select.value;
                         select.value = row.role;                      // until it is confirmed and saved
-                        askRole({ uid: row.uid, who, from: row.role, to, select });
+                        changeRole({ uid: row.uid, who, from: row.role, to, select });
                     });
                     role.append(select);
                 }
@@ -1098,18 +1104,11 @@
                 return [tr, ...group.map(line)];
             }));
         }
-        function askRole(change) {
+        async function changeRole({ uid, who, from, to }) {
             if (roleSaving) return;
-            roleChange = change;
             byId('member-status').textContent = '';
-            byId('role-title').textContent = t('roleAsk', { who: change.who, from: t('role_' + change.from), to: t('role_' + change.to) });
-            byId('role-means').textContent = t('roleMeans_' + change.to);
-            byId('role-dialog').showModal();
-            byId('role-cancel').focus();
-        }
-        async function saveRole() {
-            const { uid, who, to } = roleChange;
-            byId('role-dialog').close();
+            const sure = await window.GameBoxAdmin.confirm({ title: t('roleAsk', { who, from: t('role_' + from), to: t('role_' + to) }), text: t('roleMeans_' + to), yes: t('roleConfirm'), no: t('roleCancel') });
+            if (!sure) return;
             roleSaving = true;
             byId('member-rows').querySelectorAll('select').forEach(select => { select.disabled = true; });
             let result;
@@ -1329,7 +1328,7 @@
             zone.className = 'about-more'; zone.textContent = t('zone');
             about.replaceChildren(...(range ? [t('range', range), zone] : []));
         }
-        const FILTERED = ['overview', 'games'];
+        const FILTERED = ['overview', 'games'], NUMBERS = [...FILTERED, 'members', 'system'];
         const VIEWS = [...document.querySelectorAll('#views [data-view]')].map(tab => tab.dataset.view);
         function showView(name, focus) {
             const view = VIEWS.includes(name) ? name : VIEWS[0];
@@ -1344,10 +1343,13 @@
             // The period and visitor filters only change these.
             byId('controls').hidden = !FILTERED.includes(view);
             renderPageHead();
-            byId('footnote').hidden = ['achievements', 'recap'].includes(view);   // it is about the numbers
+            byId('footnote').hidden = !NUMBERS.includes(view);
             renderRecaps();
+            if (view === 'feedback') inbox.show();
+            if (view === 'announcements') posts.show();
         }
-        function openView(name, focus) {
+        async function openView(name, focus) {
+            if (openSheet() && !await leaveSheet()) return;
             // Kept in the address for reloads, without a history step: Back still leaves the panel.
             history.replaceState(history.state, '', '#' + name);
             const from = window.scrollY;   // the browser may move the page itself while the sections change
@@ -1359,6 +1361,29 @@
             const above = document.querySelector('.side-foot'), stacked = matchMedia('(max-width: 1080px)').matches;
             window.scrollTo(0, Math.min(from, stacked ? above.offsetTop + above.offsetHeight : 0));
         }
+        // ---------- announcements and feedback (js/admin/) ----------
+        const content = name => ({ service: async () => (sample ? await samples() : await connect())[name], lang: () => state.lang, explain: error => (error?.code ? reason(error) : null) });
+        const samples = () => import('../../js/admin/samples.js').then(() => window.GameBoxAdminSamples);
+        // An open post, or on a narrow screen an open note, is one step in the history: Back closes it and stays in the panel.
+        const sheet = view => ({ leave: () => leaveSheet(), opened() { history.pushState({ sheet: true }, '', '#' + view); toTop(); } });
+        const posts = window.GameBoxAdminAnnouncements.create({ root: byId('announcement-panel'), ...content('announcements'), ...sheet('announcements') });
+        const inbox = window.GameBoxAdminFeedback.create({ root: byId('feedback-panel'), ...content('feedback'), ...sheet('feedback'),
+            seen() { loaded.newNotes = Math.max(0, loaded.newNotes - 1); renderNewNotes(); } });
+        const openSheet = () => [posts, inbox].find(one => one.open);
+        function renderNewNotes() {
+            const count = byId('feedback-count');
+            count.hidden = !loaded.newNotes; count.textContent = loaded.newNotes; count.title = t('newNotes', { n: loaded.newNotes });
+        }
+        // Closes what is open, after asking when something would be lost. Every way out comes here.
+        let leaving = null;
+        const leaveSheet = () => leaving ||= (async () => {
+            const open = openSheet();
+            if (!await open.mayClose()) return false;
+            open.close();
+            if (history.state?.sheet) await new Promise(done => { window.addEventListener('popstate', done, { once: true }); history.back(); });
+            return true;
+        })().finally(() => { leaving = null; });
+
         // What needs a look in System, shown on its tab: nearly full quotas, failed runs and kinds of errors.
         function renderAttention() {
             const quotas = document.querySelectorAll('.quota-item[data-level="high"], .quota-item[data-level="full"]').length;
@@ -1382,6 +1407,9 @@
             renderAchievements();
             renderRecaps();
             renderAttention();
+            posts.relabel();
+            inbox.relabel();
+            renderNewNotes();
             renderStatus();
         }
 
@@ -1451,6 +1479,7 @@
                     () => { renderErrors(); renderQuota(); }),
                 part('rooms', monitor.readRooms(now), value => { loaded.rooms = value || null; }, () => { renderOnline(); renderQuota(); }),
                 part('members', monitor.readMembers(), value => { loaded.members = value || null; }, () => { renderMembers(); renderRecaps(); }),
+                part('feedback', monitor.feedback.countNew(), value => { if (value != null) loaded.newNotes = value; }, renderNewNotes),
                 part('plays', readPlays(), value => { loaded.plays = value || null; }, renderStats),
                 part('recaps', monitor.readRecapRelease(window.GameBoxRecap.YEAR), (value, ok) => { loaded.release = ok ? value : undefined; fillRelease(); }, renderRecaps)
             ]);
@@ -1539,6 +1568,7 @@
             fillRelease();
             status = { key: 'sample' };
             renderAll();
+            samples().then(async made => { loaded.newNotes = await made.feedback.countNew(); renderNewNotes(); });
         }
 
         byId('period').addEventListener('change', () => { state.days = Number(byId('period').value); renderStats(); renderOnline(); });
@@ -1565,8 +1595,6 @@
         });
         byId('member-search').addEventListener('input', renderMembers);
         byId('member-filter').addEventListener('change', renderMembers);
-        byId('role-cancel').addEventListener('click', () => byId('role-dialog').close());
-        byId('role-confirm').addEventListener('click', saveRole);
         byId('recap-choose').addEventListener('change', event => { recapView.id = event.target.value; recapView.picked = true; renderRecaps(); });
         byId('recap-parts').addEventListener('click', event => {
             const button = event.target.closest('button');
@@ -1604,10 +1632,19 @@
             openView(VIEWS[to], true);
         });
         window.GameBoxRecapOverlay.bind(byId('recap-own'));
-        window.addEventListener('hashchange', () => showView(location.hash.slice(1)));
+        window.addEventListener('popstate', async () => {
+            const name = location.hash.slice(1), open = openSheet();
+            if (!open) { showView(name); return; }
+            if (history.state?.sheet) return;
+            // Back from an open post, or another section typed into the address: stand on the post again while it asks.
+            const same = name === (open === posts ? 'announcements' : 'feedback');
+            if (open.dirty) { if (same) history.forward(); else history.back(); } else open.close();
+            if (openSheet() && !await leaveSheet()) return;
+            if (same) showView(name); else openView(name);
+        });
         showView(location.hash.slice(1));
         byId('refresh').hidden = sample;
-        byId('refresh').addEventListener('click', () => loadLive(true));
+        byId('refresh').addEventListener('click', () => { loadLive(true); posts.refresh(); inbox.refresh(); });
         applyText();
         renderStats();
         renderAchievements();   // needs no data, so it is there while the rest loads

@@ -16,8 +16,7 @@ sideways-scrolling or draggable widget on the launcher. The closed drawer is
 focus to its opener. Every launcher dialog is built on
 `openDialog(card, opts)`, and behaves the same way: focus moves in, Tab stays
 inside, Esc and a backdrop click close only the topmost, and focus goes back to the
-opener. `openModal(title, { tall, wide, form })` (records, members, the feedback inbox, announcements,
-birthday settings) adds a titled card with a close button; `confirmCard(...)` builds
+opener. `openModal(title, { tall, wide, form })` (records, My feedback, birthday settings) adds a titled card with a close button; `confirmCard(...)` builds
 the message + two-button card used by the WIP gate, feedback composer and claim
 prompt. Build new dialogs on these rather than by hand. On touch devices the page behind an open drawer or dialog doesn't scroll.
 Menu entries open their dialog on top of the drawer, which stays open behind it.
@@ -59,7 +58,7 @@ List dialogs pass `tall` to keep the card height stable while loading, filtering
 or refreshing. On a computer they are 720px wide, for reading, and `wide` (Records & achievements)
 1000px, all its records on one page: a table for the puzzles and one for the rest, side by side; `form` (Personalization, writing feedback) is 560px, and
 questions stay small. Phones give every
-dialog the full width. The feedback inbox keeps the previous page visible while loading,
+dialog the full width. My feedback keeps the previous page visible while loading,
 dims it after 120 ms, and announces the loading state through a visually hidden
 status. Its tab buttons stay mounted and update `aria-pressed`.
 

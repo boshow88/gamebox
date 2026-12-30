@@ -46,10 +46,10 @@ window.dispatchEvent(new CustomEvent('arcade-auth-ready')); window.dispatchEvent
 // The admin panel's data with an account, without Firebase: world.roles are the saved changes.
 const monitor = `
 window.FIREBASE_ROOMS = null;
-export async function openMonitor() { const world = parent.world; return { uid: 'boss', readStats: async () => ({}), readErrors: async () => ({}), readRooms: async () => [], readRecapRelease: async () => null,
+export async function openMonitor() { const world = parent.world; return { uid: 'boss', readStats: async () => ({}), readErrors: async () => ({}), readRooms: async () => { if (world.silent) await new Promise(() => {}); return []; }, readRecapRelease: async () => null, feedback: { countNew: async () => 0 },
     readMembers: async () => ({ stats: {}, people: { boss: { name: 'Boss', email: 'boss@example.test', role: 'admin' }, p: { name: 'Pat <i>', email: 'pat@example.test', role: 'member' } } }),
     setMemberRole: async (uid, role) => { if (world.fail) throw Object.assign(new Error('no'), { code: 'denied' }); world.roles.push([uid, role]); } }; }
-export async function readHealth() { return null; }
+export async function readHealth() { return parent.world.silent ? new Promise(() => {}) : null; }
 `;
 
 async function driver(phone) {
@@ -256,15 +256,20 @@ async function driver(phone) {
     reset(local(2026, 11, 30, 12)); world.roles = [];
     const rows = () => [...$('member-rows').rows].map(row => row.className ? '# ' + row.textContent : row.cells[0].firstChild.textContent + ':' + (row.querySelector('select')?.value || row.cells[1].textContent));
     const type = (id, value, event) => { $(id).value = value; $(id).dispatchEvent(new view.contentWindow.Event(event)); return rows(); };
-    const ask = to => { const select = $('member-rows').querySelector('select'); select.value = to; select.dispatchEvent(new view.contentWindow.Event('change')); return [$('role-dialog').open, $('role-title').textContent, select.value]; };
+    const asked = () => view.contentDocument.querySelector('.admin-ask[open]'), decide = yes => asked().querySelector(yes ? 'button:last-child' : 'button').click();
+    const ask = to => { const select = $('member-rows').querySelector('select'); select.value = to; select.dispatchEvent(new view.contentWindow.Event('change')); return [!!asked(), asked().querySelector('h3').textContent, select.value]; };
     await open('/docs/analytics/preview.html?sample#members'); await until(() => $('member-rows').rows.length, 'sample members');
     out.members = [rows(), type('member-search', 'VIP@example', 'input'), type('member-search', 'nobody', 'input'), !$('member-none').hidden, type('member-search', '', 'input').length,
         type('member-filter', 'admin', 'change'), [...$('member-filter').options].map(o => o.textContent)];
     await open('/docs/analytics/preview.html#members'); await until(() => $('member-rows').rows.length, 'live members');
     out.ownLink = [$('recap-own').hidden, $('recap-own').textContent, $('recap-own').getAttribute('href')];
-    out.ask = ask('vip'); $('role-cancel').click(); out.cancelled = [$('role-dialog').open, rows(), world.roles.length];
-    ask('vip'); $('role-confirm').click(); await until(() => $('member-status').textContent, 'role saved'); out.role = [$('member-status').textContent, rows(), world.roles];
-    world.fail = true; ask('admin'); out.means = $('role-means').textContent; $('role-confirm').click(); await until(() => /沒有改成功/.test($('member-status').textContent), 'role refused'); out.refused = [rows(), world.roles.length];
+    out.ask = ask('vip'); decide(false); out.cancelled = [!!asked(), rows(), world.roles.length];
+    ask('vip'); decide(true); await until(() => $('member-status').textContent, 'role saved'); out.role = [$('member-status').textContent, rows(), world.roles];
+    world.fail = true; ask('admin'); out.means = asked().querySelector('p').textContent; decide(true); await until(() => /沒有改成功/.test($('member-status').textContent), 'role refused'); out.refused = [rows(), world.roles.length];
+    // One source that never answers holds up only its own part.
+    reset(local(2026, 11, 30, 12), { silent: true }); await open('/docs/analytics/preview.html#members'); await until(() => $('member-rows').rows.length, 'members without the rooms and GitHub');
+    await until(() => $('kpis').textContent.includes('0'), 'statistics without the rooms and GitHub');
+    out.silent = [$('health-state').textContent, $('online-state').textContent, $('members-state').textContent, $('quota-rooms').querySelector('.quota-note').textContent, $('quota-stats').querySelector('.quota-note').textContent];
     out.errors = world.errors;
     return out;
 }
@@ -389,6 +394,7 @@ async function phoneCheck(base) {
     assert.deepEqual(r.closed, [true, 0]);
     assert.deepEqual(r.refusedOwn, [0, 0], 'Members and guests are not let in early');
     assert.deepEqual(r.own, [true, '返回後台', '../docs/analytics/preview.html#recap', 1, 0]);
+    assert.deepEqual(r.silent, ['讀取中…', '讀取中…', '', '讀取中…', '正常'], 'The admin panel shows each part as soon as its answer is in');
     assert.deepEqual(r.ownLink, [false, '先看我的回顧', '../../games/recap.html?own']);
     assert.deepEqual([r.link, r.hash], ['../index.html#personalization', '']);
     assert.deepEqual(r.views, ['view-overview filters', 'view-games filters', 'view-members', 'view-system', 'view-recap']);

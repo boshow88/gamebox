@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createFeedbackService } from '../js/net/feedback.mjs';
+import { createFeedbackInbox } from '../js/net/feedback-admin.mjs';
 const require = createRequire(new URL('../.cache/feedback-tests/package.json', import.meta.url));
 const { until } = createRequire(import.meta.url)('./helpers/page-actions.js');
 const { initializeTestEnvironment, assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
@@ -20,7 +21,8 @@ const guest = env.authenticatedContext('guest', { firebase: { sign_in_provider: 
 const unauth = env.unauthenticatedContext().firestore();
 const ref = (db, id) => sdk.doc(db, 'feedback', id);
 const user = uid => ({ uid, name: uid, email: uid + '@example.com', anon: false });
-const box = (db, u) => createFeedbackService({ sdk, db, getUser: () => u });
+// Both halves: what decides is the rules, not which page has which module.
+const box = (db, u) => ({ ...createFeedbackService({ sdk, db, getUser: () => u }), ...createFeedbackInbox({ sdk, db, getUser: () => u }) });
 const mine = box(a, user('player-a')), other = box(b, user('player-b')), owner = box(admin, user('admin'));
 const create = overrides => Object.assign({ uid: 'player-a', name: 'Player A', email: 'player-a@example.com', anon: false,
     text: 'An idea', lang: 'en', kind: 'idea', game: null, at: sdk.serverTimestamp(), resolved: false, replyVersion: 0, unread: false, adminUnread: true }, overrides);
@@ -42,7 +44,7 @@ try {
     await assertFails(sdk.getDocs(sdk.query(sdk.collection(a, 'feedback'), sdk.where('uid', '==', 'player-a'), sdk.limit(101))));
     assert.equal((await mine.listMine()).items.length, 1);
     assert.equal((await other.listMine()).items[0].text, 'Private B');
-    assert.equal((await owner.listAdmin()).items.length, 2);
+    assert.equal((await owner.list()).items.length, 2);
     // Rules may be published before the website: the old submission/triage payloads still work.
     const oldPayload = create({ text: 'Submission from an already-open old page' });
     delete oldPayload.resolved; delete oldPayload.replyVersion; delete oldPayload.unread; delete oldPayload.adminUnread;
@@ -65,19 +67,19 @@ try {
     let data = (await sdk.getDoc(ref(a, id))).data();
     assert.equal(data.uid, 'player-a'); assert.equal(data.unread, false); assert.equal(data.replyVersion, 0);
     assert.equal(data.adminUnread, true);
-    assert.deepEqual(new Set((await owner.listAdminUnread()).items.map(item => item.id)), new Set(['guest-note', id]));
-    await assertFails(mine.listAdminUnread());
-    await assertFails(other.listAdminUnread());
-    await assertFails(mine.markAdminRead(id));
-    await assertFails(other.markAdminRead(id));
+    assert.equal(await owner.countNew(), 2);
+    await assertFails(mine.countNew());
+    await assertFails(mine.list());
+    await assertFails(mine.markSeen(id));
+    await assertFails(other.markSeen(id));
     await assertFails(sdk.updateDoc(ref(guest, 'guest-note'), { adminUnread: false }));
     await assertFails(sdk.updateDoc(ref(admin, id), { adminUnread: false, text: 'Edited original' }));
-    await owner.markAdminRead(id);
-    await owner.markAdminRead(id); // Idempotent if two admins saw the same note.
+    await owner.markSeen(id);
+    await owner.markSeen(id); // Idempotent if two admins saw the same note.
     data = (await sdk.getDoc(ref(a, id))).data();
     assert.equal(data.adminUnread, false); assert.equal(data.resolved, false); assert.equal(data.unread, false);
     await assertFails(sdk.updateDoc(ref(admin, id), { adminUnread: true }));
-    assert.deepEqual((await owner.listAdminUnread()).items.map(item => item.id), ['guest-note']);
+    assert.equal(await owner.countNew(), 1);
     await assertFails(sdk.updateDoc(ref(a, id), { text: 'Changed original' }));
     await assertFails(sdk.updateDoc(ref(a, id), { uid: 'player-b' }));
     await assertFails(sdk.updateDoc(ref(a, id), { resolved: true }));
@@ -107,9 +109,9 @@ try {
     assert.equal((await sdk.getDoc(ref(a, id))).data().resolved, true);
     await owner.setResolved('guest-note', true);
     assert.equal((await sdk.getDoc(ref(admin, 'guest-note'))).data().adminUnread, true, 'Handled status must not acknowledge a submission');
-    await owner.markAdminRead('guest-note');
+    await owner.markSeen('guest-note');
     assert.equal((await sdk.getDoc(ref(admin, 'guest-note'))).data().resolved, true);
-    // Test bounded listeners, refill and cursors after earlier unread docs leave the query.
+    // A bounded listener refills after earlier unread notes leave the query; the count covers them all.
     await env.withSecurityRulesDisabled(async context => {
         const batch = sdk.writeBatch(context.firestore());
         for (let i = 0; i < 24; i++) batch.set(ref(context.firestore(), 'queue-' + String(i).padStart(2, '0')), {
@@ -117,16 +119,13 @@ try {
         });
         await batch.commit();
     });
-    const page = await owner.listAdminUnread();
-    assert.equal(page.items.length, 20); assert.equal(page.more, true);
+    assert.equal(await owner.countNew(), 24);
     const snapshots = [];
     const subscription = owner.watchAdminUnread(items => snapshots.push(items.map(item => item.id)), error => { throw error; });
     try {
         await until(() => snapshots.some(items => items.length === 20 && items.includes('queue-00')), 'the admin list');
-        await owner.markAdminRead('queue-00');
+        await owner.markSeen('queue-00');
         await until(() => snapshots.some(items => items.length === 20 && !items.includes('queue-00') && items.includes('queue-20')), 'the admin list');
-        const next = await owner.listAdminUnread(page.cursor);
-        assert.deepEqual(next.items.map(item => item.id), ['queue-20', 'queue-21', 'queue-22', 'queue-23']);
         await assertFails(sdk.getDocs(sdk.query(sdk.collection(unauth, 'feedback'), sdk.where('adminUnread', '==', true), sdk.limit(20))));
     } finally { subscription(); }
     await owner.reply('old-a', 'Reply to a legacy submission', 0);

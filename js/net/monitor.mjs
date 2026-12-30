@@ -2,6 +2,8 @@
 // Everything here uses the existing Firebase project and GitHub's public API:
 // no extra service, token or paid plan. Each call reads once; nothing listens.
 import { getAnalyticsAuth } from './analytics-auth.mjs';
+import { createAnnouncementService } from './announcements.mjs';
+import { createFeedbackInbox } from './feedback-admin.mjs';
 
 const sdk = 'https://www.gstatic.com/firebasejs/10.14.1';
 const ROOM_GROUPS = [
@@ -103,8 +105,11 @@ export async function openMonitor() {
         }
     }
 
+    const content = { sdk: fs, db, getUser: () => user };
     return {
         uid: user.uid,
+        announcements: createAnnouncementService(content),
+        feedback: createFeedbackInbox(content),
         readRecapRelease, saveRecapRelease,
         readMembers, setMemberRole,
         readStats: (from, to, max) => readDays('siteStats', from, to, max),
