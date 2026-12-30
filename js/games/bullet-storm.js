@@ -128,13 +128,12 @@
 
     let seedCounter = 1;
     let shell = null;
-    let staged = 'normal';      // difficulty chosen for the NEXT run
+    let picked = null;          // the difficulty chosen in the toolbar (AC.choice)
     let drag = null;            // { ax, ay, sx, sy } relative-control anchor
     let accentCache = null;
-    let fontCache = null;
 
     const canvas = document.getElementById('stage');
-    const ctx = canvas.getContext('2d');
+    const stage = AC.stage.create(canvas, W, H), { ctx, roundRect } = stage;
     const dom = {
         time: document.getElementById('time'),
         lives: document.getElementById('lives'),
@@ -142,19 +141,6 @@
     };
     const livesStat = dom.lives ? dom.lives.closest('.hud-stat') : null;
 
-    function fitCanvas() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = W * dpr;
-        canvas.height = H * dpr;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    function getFont() {
-        if (!fontCache) {
-            fontCache = getComputedStyle(document.body).getPropertyValue('--font-display')
-                || '"Segoe UI", system-ui, sans-serif';
-        }
-        return fontCache;
-    }
     function accent() {
         if (!accentCache) {
             accentCache = (getComputedStyle(document.body).getPropertyValue('--game-color') || '').trim()
@@ -163,15 +149,6 @@
         return accentCache;
     }
     function mix(a, b, t) { return Math.round(a + (b - a) * t); }
-    function roundRect(x, y, w, h, r) {
-        ctx.beginPath();
-        ctx.moveTo(x + r, y);
-        ctx.arcTo(x + w, y, x + w, y + h, r);
-        ctx.arcTo(x + w, y + h, x, y + h, r);
-        ctx.arcTo(x, y + h, x, y, r);
-        ctx.arcTo(x, y, x + w, y, r);
-        ctx.closePath();
-    }
 
     // =================================================================
     // Difficulty-over-time curves (softplus: flat early, then ~linear)
@@ -201,14 +178,6 @@
     // Input — relative drag control (press anchors, motion steers)
     // =================================================================
 
-    function fieldPos(e) {
-        const rect = canvas.getBoundingClientRect();
-        return {
-            x: (e.clientX - rect.left) / rect.width * W,
-            y: (e.clientY - rect.top) / rect.height * H,
-            rect,
-        };
-    }
     function clampField(x, y) {
         return {
             x: AC.math.clamp(x, CONFIG.playerRadius, W - CONFIG.playerRadius),
@@ -231,18 +200,18 @@
         if (e.pointerType === 'mouse') return;         // mouse is handled by move-tracking
         if (!e.target.closest('.stage-pad')) return;   // touch starts a drag only in the play zone
         AC.audio.unlock();
-        const p = fieldPos(e);
+        const p = stage.point(e);
         drag = { ax: p.x, ay: p.y, sx: G.px, sy: G.py };
         G.tx = G.px; G.ty = G.py;
         if (e.cancelable) e.preventDefault();
     }
     function onPointerMove(e) {
         if (!shell.isPlaying()) return;
-        const p = fieldPos(e);
+        const p = stage.point(e);
         if (e.pointerType === 'mouse') {
             // Track only while the cursor is over the board (+ a small margin),
             // so reaching up for Pause doesn't drag the dot away.
-            const r = p.rect, pad = 60;
+            const r = canvas.getBoundingClientRect(), pad = 60;
             if (e.clientX >= r.left - pad && e.clientX <= r.right + pad &&
                 e.clientY >= r.top - pad && e.clientY <= r.bottom + pad) {
                 const c = clampField(p.x, p.y);
@@ -597,7 +566,7 @@
         const n = Math.ceil(G.countdown);
         ctx.save();
         ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-        ctx.font = `800 120px ${getFont()}`;
+        ctx.font = `800 120px ${stage.font()}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(n > 0 ? n : '', W / 2, H / 2);
@@ -624,29 +593,6 @@
         let html = '';
         for (let i = 0; i < max; i++) html += '<i class="life-pip' + (i < cur ? '' : ' lost') + '"></i>';
         dom.lives.innerHTML = html;
-    }
-
-    function syncDiffButtons() {
-        if (!dom.diffSeg) return;
-        for (const b of dom.diffSeg.querySelectorAll('button[data-diff]')) {
-            const d = b.dataset.diff;
-            b.classList.toggle('active', d === staged);
-            b.classList.toggle('committed', d === G.difficulty && G.difficulty !== staged);
-            b.setAttribute('aria-checked', d === staged ? 'true' : 'false');
-        }
-    }
-    // Picking a difficulty stages it; it applies on the next run (or right away
-    // on the ready screen, so the preview + Start match the choice).
-    function setDifficulty(d) {
-        if (!DIFFICULTIES[d] || d === staged) return;
-        staged = d;
-        AC.prefs.set('bullet-storm', { difficulty: d });
-        if (shell && shell.state === 'idle') {
-            resetRun();
-            render();
-        } else {
-            syncDiffButtons();
-        }
     }
 
     // =================================================================
@@ -684,7 +630,7 @@
 
     function resetRun() {
         G.rng = AC.rng.make(seedCounter++);
-        G.difficulty = staged;
+        G.difficulty = picked.value;
         G.diffCfg = DIFFICULTIES[G.difficulty];
         G.lives = G.maxLives = G.diffCfg.lives;
         G.px = G.tx = W / 2;
@@ -704,16 +650,18 @@
         setPlayingInput(false);           // ready/idle: show cursor, allow page scroll
         updateHud();
         if (shell) shell.refreshBest();   // Best reflects the committed difficulty
-        syncDiffButtons();
+        picked.sync();
     }
 
     function init() {
-        const pref = AC.prefs.get('bullet-storm');
-        staged = DIFFICULTIES[pref.difficulty] ? pref.difficulty : 'normal';
-        G.difficulty = staged;
+        picked = AC.choice.create({
+            gameId: 'bullet-storm', pref: 'difficulty', seg: dom.diffSeg, attr: 'diff',
+            valid: d => !!DIFFICULTIES[d], first: 'normal', running: () => G.difficulty,
+            // On the ready screen it applies at once, so the preview and Start match the choice.
+            picked: () => { if (shell && shell.state === 'idle') { resetRun(); render(); } else picked.sync(); },
+        });
 
-        fitCanvas();
-        window.addEventListener('resize', () => { fitCanvas(); render(); });
+        window.addEventListener('resize', () => { stage.fit(); render(); });
 
         shell = AC.shell.create({
             gameId: 'bullet-storm',
@@ -740,16 +688,8 @@
         window.addEventListener('pointerup', onPointerUp);
         window.addEventListener('pointercancel', () => { drag = null; });
 
-        if (dom.diffSeg) {
-            dom.diffSeg.addEventListener('click', (e) => {
-                const btn = e.target.closest('button[data-diff]');
-                if (btn) { AC.audio.unlock(); setDifficulty(btn.dataset.diff); }
-            });
-        }
-
         AC.i18n.subscribe(() => { updateHud(); });
 
-        syncDiffButtons();
         resetRun();
         render();
     }

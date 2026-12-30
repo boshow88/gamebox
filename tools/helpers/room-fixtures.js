@@ -39,11 +39,12 @@ function gameClient(game, backend, modules, uid = 'account', now = Date.now) {
     const sandbox = {
         window: {
             shellStub: require('./shell-stub.js'),
-            ArcadeCommon: { i18n: { STRINGS: { en: {}, zh: {} }, t: key => key }, whenParsed() { /* page never finishes parsing here: boot stays off, as before */ }, audio: { tone() {}, noise() {} }, math: { clamp: (v, lo, hi) => Math.max(lo, Math.min(hi, v)) } },
+            ArcadeCommon: { i18n: { STRINGS: { en: {}, zh: {} }, t: key => key }, whenParsed() { /* page never finishes parsing here: boot stays off, as before */ }, audio: { tone() {}, noise() {} },
+                stage: { create: () => ({ ctx: {}, fit() {}, point: e => e, roundRect() {}, font: () => 'serif' }) }, math: { clamp: (v, lo, hi) => Math.max(lo, Math.min(hi, v)) } },
             ArcadeNet: net, addEventListener: (name, fn) => { events[name] = fn; },
         },
         document: { readyState: 'loading', addEventListener() {},
-            getElementById: id => id === 'stage' ? { getContext: () => ({}) } : null },
+            getElementById: () => null },
         Path2D: class { arc() {} },
         setInterval() {}, setTimeout, clearTimeout, performance, Date: class extends Date { static now() { return now(); } },
         console: { ...console, warn: (...args) => errors.push(args) },

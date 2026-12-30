@@ -230,7 +230,7 @@
 
     // ---- state ----
     var om = null;                         // the running match (solo-vs-bots when om.local, else online)
-    var canvas, ctx, DPR = Math.min(window.devicePixelRatio || 1, 2), shell = null;
+    var stage, ctx, roundRect, shell = null;
 
     // ---- roster: humans (service `players`) + CPUs (top-level `bots`) share one match loop ----
     // Humans are real connections; CPUs live in `data.bots` (id → { name, order, level, strength })
@@ -813,9 +813,7 @@
     function onPointer(ev) {
         if (!om || !om.alive || !om.puzzle) return;                 // may re-pick until the window ends
         if (phaseAt(performance.now()).phase !== 'answer') return;
-        var rect = canvas.getBoundingClientRect();
-        var cx = (ev.clientX - rect.left) / rect.width * CW, cy = (ev.clientY - rect.top) / rect.height * CH;
-        var p1 = hitPort(cx, cy, om.puzzle.N); if (!p1 || samePort(p1, om.puzzle.entry)) return;
+        var at = stage.point(ev), p1 = hitPort(at.x, at.y, om.puzzle.N); if (!p1 || samePort(p1, om.puzzle.entry)) return;
         if (om.choice && samePort(p1, om.choice)) return;           // tapped the same tile → no change
         ev.preventDefault(); submitAnswer(p1);
     }
@@ -824,7 +822,6 @@
     // render helpers
     // ===============================================================
     function clear() { ctx.clearRect(0, 0, CW, CH); }
-    function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
     function drawGrid(N) {
         var cs = GRID / N;
         roundRect(GX - 4, GY - 4, GRID + 8, GRID + 8, 12); ctx.fillStyle = 'rgba(148,163,184,0.08)'; ctx.fill();
@@ -1374,8 +1371,8 @@
     // boot
     // ===============================================================
     function setupCanvas() {
-        canvas = $('stage'); canvas.width = CW * DPR; canvas.height = CH * DPR;
-        ctx = canvas.getContext('2d'); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        var canvas = $('stage');
+        stage = AC.stage.create(canvas, CW, CH); ctx = stage.ctx; roundRect = stage.roundRect;
         canvas.addEventListener('pointerdown', onPointer);
     }
     function boot() {

@@ -308,7 +308,7 @@
 
     // ---------------- state ----------------
     // lanes: [{ path:{pts,arc,len}, qs:[ {vals:[ball..], head, imp} ... ] }]  — each lane is an independent chain.
-    var canvas, ctx, shell, lanes, shots, cannon, score, over, fx, frame, combo, lastElimFrame, R, CAN = { x: CX, y: CY };
+    var canvas, stage, ctx, shell, lanes, shots, cannon, score, over, fx, frame, combo, lastElimFrame, R, CAN = { x: CX, y: CY };
     var mode = 'level', sel = { world: 1, fieldIdx: 0 }, endlessSel = { diff: 'balanced', fieldIdx: 0 }, pending = null, lastResult = null, paused = false, countdown = 0, resultView = false, gameOverAt = 0;
     var speed = 1;   // fast-forward multiplier (1/2/3/4): how many physics ticks run per rendered frame — "time flows faster", stays stable via sub-stepping
     function makeBall(v, x, y) { return { v: v, rx: x, ry: y, pop: 0, mult: (R && R.mult != null) ? R.mult : 1 }; }   // bank the current score multiplier at spawn time (surviving deeper = higher mult)
@@ -626,9 +626,8 @@
 
     // ---------------- input ----------------
     function aimTo(clientX, clientY) {
-        var r = canvas.getBoundingClientRect();
-        var x = (clientX - r.left) / r.width * CW, y = (clientY - r.top) / r.height * CH;
-        cannon.aim = Math.atan2(y - CAN.y, x - CAN.x);
+        var at = stage.point({ clientX: clientX, clientY: clientY });
+        cannon.aim = Math.atan2(at.y - CAN.y, at.x - CAN.x);
     }
 
     // ---------------- levels cleared, and the achievements (js/achievements.js) ----------------
@@ -757,8 +756,7 @@
 
     // ---------------- boot ----------------
     function boot() {
-        canvas = $('stage'); canvas.width = CW * DPR; canvas.height = CH * DPR;
-        ctx = canvas.getContext('2d'); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        canvas = $('stage'); stage = AC.stage.create(canvas, CW, CH); ctx = stage.ctx;
 
         var surface = document.querySelector('.stage-pad') || canvas;
         window.addEventListener('pointermove', function (e) { if (!over && cannon) aimTo(e.clientX, e.clientY); });

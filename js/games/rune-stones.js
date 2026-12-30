@@ -473,9 +473,8 @@
     let board = G.board;
     let seedCounter = 1;
     let shell = null;
-    let staged = 'normal';     // selected difficulty (seg); committed to G.aiLevel on each run
-    let stagedMode = 'duel';   // selected mode (seg); committed to G.mode on each run
-    let fontCache = null;
+    let level = null;          // the difficulty picked in the toolbar (AC.choice); G.aiLevel is the run's
+    let mode = null;           // the same for the mode; G.mode is the run's
     let accentCache = null;
     let defaultShape = null;
     let needsRender = true;     // render-on-demand: only repaint when something changed/animates
@@ -483,22 +482,14 @@
     function markDirty() { needsRender = true; }
 
     const canvas = document.getElementById('stage');
-    const ctx = canvas.getContext('2d');
+    const stage = AC.stage.create(canvas, W, H), { ctx, roundRect } = stage;
+    const getFont = stage.font, boardPos = stage.point;
     const dom = {
         round: document.getElementById('round'),
         hp: document.getElementById('hp'),
     };
     const hpStat = dom.hp ? dom.hp.closest('.hud-stat') : null;
 
-    function fitCanvas() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = W * dpr; canvas.height = H * dpr;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    function getFont() {
-        if (!fontCache) fontCache = getComputedStyle(document.body).getPropertyValue('--font-display') || '"Segoe UI", system-ui, sans-serif';
-        return fontCache;
-    }
     function accent() {
         if (!accentCache) accentCache = (getComputedStyle(document.body).getPropertyValue('--game-color') || '').trim() || '#86cfc6';
         return accentCache;
@@ -549,15 +540,6 @@
             case 'breakPick': return [g('crosshair'), g('shieldBan')];
             default: return [g('check')];
         }
-    }
-    function roundRect(x, y, w, h, r) {
-        ctx.beginPath();
-        ctx.moveTo(x + r, y);
-        ctx.arcTo(x + w, y, x + w, y + h, r);
-        ctx.arcTo(x + w, y + h, x, y + h, r);
-        ctx.arcTo(x, y + h, x, y, r);
-        ctx.arcTo(x, y, x + w, y, r);
-        ctx.closePath();
     }
     // A cut-corner (chamfered) slab — a carved-stone tile. Path-only, like roundRect, so callers
     // fill()/stroke() after. `c` is the corner cut length.
@@ -713,10 +695,6 @@
     // Input
     // =================================================================
 
-    function boardPos(e) {
-        const rect = canvas.getBoundingClientRect();
-        return { x: (e.clientX - rect.left) / rect.width * W, y: (e.clientY - rect.top) / rect.height * H };
-    }
     function inRect(p, r) { return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h; }
     function swapCells(a, b) { const tmp = board[a]; board[a] = board[b]; board[b] = tmp; }
     // A light, crisp "tick" per swap — a clean triangle blip, high-ish and very
@@ -1919,13 +1897,13 @@
     // Sandbag bests are kept PER DIFFICULTY (easy/normal/hard), like the duel bests.
     // Reads default to the selected (staged) difficulty so the HUD updates the
     // moment you switch the difficulty seg; writes use the run's committed level.
-    function sandPrefs(level) { try { const sb = (AC.prefs.get('rune-stones') || {}).sandbox || {}; return sb[level || staged] || {}; } catch (e) { return {}; } }
+    function sandPrefs(of) { try { const sb = (AC.prefs.get('rune-stones') || {}).sandbox || {}; return sb[of || level.value] || {}; } catch (e) { return {}; } }
     function setSandBest(level, patch) { try { const p = AC.prefs.get('rune-stones') || {}; const sb = Object.assign({}, p.sandbox); sb[level] = Object.assign({}, sb[level], patch); AC.prefs.set('rune-stones', { sandbox: sb }); } catch (e) { /* ignore */ } }
     function recordSandSpin(v) { G.sandSpinRun = Math.max(G.sandSpinRun || 0, v); const sb = sandPrefs(G.aiLevel); if (sb.bestSpin == null || v > sb.bestSpin) { setSandBest(G.aiLevel, { bestSpin: v }); if (window.CloudSync) window.CloudSync.sync(); } }
     function recordSandTotal(v) { const sb = sandPrefs(G.aiLevel); if (sb.bestTotal == null || v > sb.bestTotal) { setSandBest(G.aiLevel, { bestTotal: v }); if (window.CloudSync) window.CloudSync.sync(); } }
     function recordDuelSpin(v) { if (!v) return; try { const p = AC.prefs.get('rune-stones') || {}; const bs = Object.assign({}, p.bestSpin); if (bs[G.aiLevel] == null || v > bs[G.aiLevel]) { bs[G.aiLevel] = v; AC.prefs.set('rune-stones', { bestSpin: bs }); } } catch (e) { /* ignore */ } }
-    function duelBestRounds() { try { const v = (AC.prefs.get('rune-stones') || {}).bestRounds; return v && typeof v[staged] === 'number' ? v[staged] : null; } catch (e) { return null; } }
-    function duelBestSpin() { try { const v = (AC.prefs.get('rune-stones') || {}).bestSpin; return v && typeof v[staged] === 'number' ? v[staged] : null; } catch (e) { return null; } }
+    function duelBestRounds() { try { const v = (AC.prefs.get('rune-stones') || {}).bestRounds; return v && typeof v[level.value] === 'number' ? v[level.value] : null; } catch (e) { return null; } }
+    function duelBestSpin() { try { const v = (AC.prefs.get('rune-stones') || {}).bestSpin; return v && typeof v[level.value] === 'number' ? v[level.value] : null; } catch (e) { return null; } }
 
     // (Cloud sync of the Sandbag bests is handled by the shared CloudSync engine —
     // see js/cloud-sync.js. This file just nudges a sync on a new record and repaints.)
@@ -2067,7 +2045,7 @@
     function fmtNum(v) { return v == null ? '\u2014' : (AC.format && AC.format.score ? AC.format.score(v) : String(v)); }
     function rebuildHelp() {
         const ul = document.getElementById('help-list'); if (!ul) return;
-        const keys = (stagedMode === 'sandbox') ? ['rdSandHelp1Html', 'rdSandHelp2Html', 'rdSandHelp3Html'] : ['rdHelp1Html', 'rdHelp2Html', 'rdHelp3Html'];
+        const keys = (mode.value === 'sandbox') ? ['rdSandHelp1Html', 'rdSandHelp2Html', 'rdSandHelp3Html'] : ['rdHelp1Html', 'rdHelp2Html', 'rdHelp3Html'];
         ul.innerHTML = keys.map((k) => '<li data-i18n="' + k + '"></li>').join('');
         try { AC.i18n.translateNode(ul); } catch (e) { /* ignore */ }
     }
@@ -3149,7 +3127,7 @@
     }
     function overlayContent(state, result) {
         if (state === 'idle') {
-            if (stagedMode === 'sandbox') return { badge: 'stone', title: t('rdReady'), message: t('rdSandIntro'), button: t('play'), hint: t('rdSandStartHint') };
+            if (mode.value === 'sandbox') return { badge: 'stone', title: t('rdReady'), message: t('rdSandIntro'), button: t('play'), hint: t('rdSandStartHint') };
             return { badge: 'stone', title: t('rdReady'), message: t('rdIntro'), button: t('play'), hint: t('rdStartHintHtml') };
         }
         if (state === 'over') {
@@ -3173,7 +3151,7 @@
     // =================================================================
 
     function resetRun() {
-        if (!G.online) { G.mode = stagedMode; G.aiLevel = staged; } else { G.mode = 'duel'; }   // online is always duel
+        if (!G.online) { G.mode = mode.value; G.aiLevel = level.value; } else { G.mode = 'duel'; }   // online is always duel
         applyBoardGeometry();   // sets ROWS / BOARD_TOP for this mode (sandbox = 6×6) before the board is built
         G.rng = AC.rng.make((((Math.random() * 0x7fffffff) | 0) ^ (Date.now() & 0xffffff)) >>> 0);   // random board each run
         G.round = 1;
@@ -3205,8 +3183,8 @@
         board = G.board = new Array(COLS * ROWS).fill(null);
         rebuildHud();          // columns depend on the mode
         rebuildHelp();
-        syncModeButtons();
-        syncDiffButtons();
+        syncMode();
+        level.sync();
         if (G.mode === 'sandbox') { resetSandbox(); return; }
         // --- duel / online ---
         G.youHp = G.youMaxHp = DUEL.hp;
@@ -3402,77 +3380,43 @@
             });
             buildLobby();
             net.onAuth((u) => { netUser = u ? matchmaking.currentPlayer() : u; renderLobby(); });
-            if (btn) { btn.hidden = (stagedMode === 'sandbox'); btn.addEventListener('click', openLobby); }
+            if (btn) { btn.hidden = (mode.value === 'sandbox'); btn.addEventListener('click', openLobby); }
         };
         if (window.ArcadeNet) onReady();
         else window.addEventListener('arcade-net-ready', onReady, { once: true });
         window.addEventListener('pagehide', () => { doLeave().catch(() => {}); });
     }
 
-    // Difficulty picker — a segmented button group, same pattern as the other games:
-    // picking only *stages* a level; it's committed to G.aiLevel on the next run (Restart
-    // or Play again). On the ready screen it applies at once. Best is kept per difficulty.
-    function syncDiffButtons() {
-        const seg = document.getElementById('difficulty-seg'); if (!seg) return;
-        for (const b of seg.querySelectorAll('button[data-diff]')) {
-            const d = b.dataset.diff;
-            b.classList.toggle('active', d === staged);                               // staged pick
-            b.classList.toggle('committed', d === G.aiLevel && G.aiLevel !== staged);  // what this run uses
-            b.setAttribute('aria-checked', d === staged ? 'true' : 'false');
-        }
-    }
-    function setDifficulty(d) {
-        if (!AI_LEVELS[d] || d === staged) return;
-        staged = d;
-        try { AC.prefs.set('rune-stones', { difficulty: d }); } catch (e) { /* ignore */ }
-        if (shell && shell.state === 'idle') { resetRun(); render(); shell.refreshOverlay(); }   // ready screen → apply now (incl. the ready message)
-        else { syncDiffButtons(); updateHud(); }                         // mid-run → stage for next run
-    }
-    function setupDifficulty() {
-        const seg = document.getElementById('difficulty-seg'); if (!seg) return;
-        let saved = null; try { saved = (AC.prefs.get('rune-stones') || {}).difficulty; } catch (e) { /* ignore */ }
-        staged = AI_LEVELS[saved] ? saved : 'normal';
-        G.aiLevel = staged;
-        seg.addEventListener('click', (e) => { const btn = e.target.closest('button[data-diff]'); if (btn) { AC.audio.unlock(); setDifficulty(btn.dataset.diff); } });
-        syncDiffButtons();
-        AC.i18n.subscribe(syncDiffButtons);
-    }
-    // Mode seg (Versus / Sandbag). Sandbox hides difficulty + online. Staged like difficulty:
-    // changing it on the ready screen restarts into the new mode; mid-run it stages for next.
-    function syncModeButtons() {
-        const seg = document.getElementById('mode-seg');
-        if (seg) for (const b of seg.querySelectorAll('button[data-mode]')) {
-            const m = b.dataset.mode;
-            b.classList.toggle('active', m === stagedMode);
-            b.classList.toggle('committed', m === G.mode && G.mode !== stagedMode);
-            b.setAttribute('aria-checked', m === stagedMode ? 'true' : 'false');
-        }
-        const diff = document.getElementById('difficulty-seg');
-        if (diff) diff.style.display = '';   // difficulty now applies to both modes (sandbox scales attribute count)
+    // The mode's row and what else hangs on the mode: sandbox is solo, so it has no online button.
+    function syncMode() {
+        mode.sync();
         const online = document.getElementById('online-btn');
-        if (online && !G.online) online.hidden = (stagedMode === 'sandbox') || !(net && net.ok);   // sandbox is solo; else show once net is ready
+        if (online && !G.online) online.hidden = (mode.value === 'sandbox') || !(net && net.ok);   // else shown once net is ready
     }
-    function setMode(m) {
-        if ((m !== 'duel' && m !== 'sandbox') || m === stagedMode) return;
-        stagedMode = m;
-        try { AC.prefs.set('rune-stones', { mode: m }); } catch (e) { /* ignore */ }
-        if (shell && shell.state === 'idle') { resetRun(); render(); shell.refreshOverlay(); }   // ready screen → apply now (incl. the ready message)
-        else { syncModeButtons(); rebuildHelp(); }                       // mid-run → stage for next run
-    }
-    function setupMode() {
-        const seg = document.getElementById('mode-seg'); if (!seg) return;
-        let saved = null; try { saved = (AC.prefs.get('rune-stones') || {}).mode; } catch (e) { /* ignore */ }
-        stagedMode = (saved === 'duel') ? 'duel' : 'sandbox';   // first visit defaults to Sandbag; a saved choice wins
-        G.mode = stagedMode;
-        seg.addEventListener('click', (e) => { const btn = e.target.closest('button[data-mode]'); if (btn) { AC.audio.unlock(); setMode(btn.dataset.mode); } });
-        syncModeButtons();
-        AC.i18n.subscribe(syncModeButtons);
+    // Difficulty and mode are picked for the next run (Restart or Play again); on the ready screen they
+    // apply at once, message included. Best is kept per difficulty.
+    function setupChoices() {
+        function applied() {
+            if (!shell || shell.state !== 'idle') return false;
+            resetRun(); render(); shell.refreshOverlay();
+            return true;
+        }
+        mode = AC.choice.create({
+            gameId: 'rune-stones', pref: 'mode', seg: document.getElementById('mode-seg'), attr: 'mode',
+            valid: m => m === 'duel' || m === 'sandbox', first: 'sandbox', running: () => G.mode,
+            picked: () => { if (!applied()) { syncMode(); rebuildHelp(); } },
+        });
+        level = AC.choice.create({
+            gameId: 'rune-stones', pref: 'difficulty', seg: document.getElementById('difficulty-seg'), attr: 'diff',
+            valid: d => !!AI_LEVELS[d], first: 'normal', running: () => G.aiLevel,
+            picked: () => { if (!applied()) { level.sync(); updateHud(); } },
+        });
+        G.mode = mode.value; G.aiLevel = level.value;
+        syncMode(); level.sync();
     }
     function init() {
-        fitCanvas();
-        setupMode();
-        setupDifficulty();
-        window.addEventListener('resize', () => { fitCanvas(); markDirty(); render(); });
+        setupChoices();
+        window.addEventListener('resize', () => { stage.fit(); markDirty(); render(); });
         shell = AC.shell.create({
             gameId: 'rune-stones',
             analytics: true,

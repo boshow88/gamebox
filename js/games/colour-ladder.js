@@ -173,20 +173,13 @@
     // =================================================================
 
     const canvas = document.getElementById('stage');
-    const ctx = canvas.getContext('2d');
+    const stage = AC.stage.create(canvas, W, H), { ctx, roundRect } = stage;
     const dom = {
         score: document.getElementById('score'),
         lives: document.getElementById('lives'),
         diffSeg: document.getElementById('difficulty-seg'),
     };
     const livesStat = dom.lives.closest('.hud-stat');
-
-    function fitCanvas() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = W * dpr;
-        canvas.height = H * dpr;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
 
     // =================================================================
     // State
@@ -211,7 +204,7 @@
 
     let shell = null;
     let seedCounter = (Date.now() >>> 0);
-    let staged = 'easy';   // difficulty picked in the toolbar; applied on next run (Puzzle-style)
+    let picked = null;     // the difficulty chosen in the toolbar (AC.choice)
 
     // =================================================================
     // Difficulty ramp — unbounded, decelerating log curve (never plateaus)
@@ -522,33 +515,6 @@
         for (let i = 0; i < max; i++) html += '<i class="life-pip' + (i < cur ? '' : ' lost') + '"></i>';
         dom.lives.innerHTML = html;
     }
-    function syncDiffButtons() {
-        if (!dom.diffSeg) return;
-        for (const b of dom.diffSeg.querySelectorAll('button[data-diff]')) {
-            const d = b.dataset.diff;
-            // active = staged selection; committed = what the current run uses
-            // (tinted only when it differs from the staged pick).
-            b.classList.toggle('active', d === staged);
-            b.classList.toggle('committed', d === G.difficulty && G.difficulty !== staged);
-            b.setAttribute('aria-checked', d === staged ? 'true' : 'false');
-        }
-    }
-    // Picking a difficulty only *stages* it; it applies on the next run
-    // (Restart, or Start / Play again from the overlay) — like Puzzle Games.
-    function setDifficulty(d) {
-        if (!DIFFICULTIES[d] || d === staged) return;
-        staged = d;
-        AC.prefs.set('colour-ladder', { difficulty: d });
-        if (shell && shell.state === 'idle') {
-            // On the ready screen, apply immediately so the frozen preview
-            // (and the scene Start will play) matches the chosen difficulty.
-            resetRun();
-            render();
-        } else {
-            syncDiffButtons();   // staged; applied on the next restart
-        }
-    }
-
     // =================================================================
     // Rendering
     // =================================================================
@@ -757,7 +723,7 @@
     function drawFloaters() {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.font = `800 22px ${getFont()}`;
+        ctx.font = `800 22px ${stage.font()}`;
         ctx.lineWidth = 4;
         ctx.lineJoin = 'round';
         for (const f of G.floaters) {
@@ -777,27 +743,9 @@
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = '#eaf0ff';
-        ctx.font = `800 120px ${getFont()}`;
+        ctx.font = `800 120px ${stage.font()}`;
         ctx.fillText(String(n), W / 2, H / 2);
         ctx.restore();
-    }
-
-    let fontCache = null;
-    function getFont() {
-        if (!fontCache) {
-            fontCache = getComputedStyle(document.body).getPropertyValue('--font-display')
-                || '"Segoe UI", system-ui, sans-serif';
-        }
-        return fontCache;
-    }
-    function roundRect(x, y, w, h, r) {
-        ctx.beginPath();
-        ctx.moveTo(x + r, y);
-        ctx.arcTo(x + w, y, x + w, y + h, r);
-        ctx.arcTo(x + w, y + h, x, y + h, r);
-        ctx.arcTo(x, y + h, x, y, r);
-        ctx.arcTo(x, y, x + w, y, r);
-        ctx.closePath();
     }
 
     // =================================================================
@@ -806,13 +754,6 @@
 
     let drag = null;   // { index, gap, desiredY, resolvedY } while a rung is held
 
-    function toLogical(e) {
-        const rect = canvas.getBoundingClientRect();
-        return {
-            x: (e.clientX - rect.left) / rect.width * W,
-            y: (e.clientY - rect.top) / rect.height * H,
-        };
-    }
     // Index of the rung under the pointer (topmost first), or -1.
     function rungIndexAt(x, y) {
         for (let i = G.rungs.length - 1; i >= 0; i--) {
@@ -832,7 +773,7 @@
     function onPointerDown(e) {
         if (!shell.isPlaying()) return;
         e.preventDefault();
-        const p = toLogical(e);
+        const p = stage.point(e);
         const idx = rungIndexAt(p.x, p.y);
         if (idx < 0) { drag = null; return; }   // only rungs are grabbable
         const rg = G.rungs[idx];
@@ -866,7 +807,7 @@
 
     function onPointerMove(e) {
         if (!drag) return;
-        const p = toLogical(e);
+        const p = stage.point(e);
         // Measure travel in screen (CSS) px so the dead-zone is the same real
         // distance at any canvas size / resolution.
         if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > CONFIG.rungDeadzone) {
@@ -928,7 +869,7 @@
 
     function resetRun() {
         G.rng = AC.rng.make(seedCounter++);
-        G.difficulty = staged;        // commit the staged difficulty for this run
+        G.difficulty = picked.value;
         G.diffCfg = DIFFICULTIES[G.difficulty];
         G.lanes = G.diffCfg.lanes;
         G.colors = G.diffCfg.colors;
@@ -951,17 +892,18 @@
         seedOpeningBalls();
         updateHud();
         if (shell) shell.refreshBest();  // Best now reflects the committed difficulty
-        syncDiffButtons();               // committed == staged again
+        picked.sync();
     }
 
     function init() {
-        // Difficulty from prefs (default easy).
-        const pref = AC.prefs.get('colour-ladder');
-        staged = DIFFICULTIES[pref.difficulty] ? pref.difficulty : 'easy';
-        G.difficulty = staged;
+        picked = AC.choice.create({
+            gameId: 'colour-ladder', pref: 'difficulty', seg: dom.diffSeg, attr: 'diff',
+            valid: d => !!DIFFICULTIES[d], first: 'easy', running: () => G.difficulty,
+            // On the ready screen it applies at once, so the frozen preview is the scene Start will play.
+            picked: () => { if (shell && shell.state === 'idle') { resetRun(); render(); } else picked.sync(); },
+        });
 
-        fitCanvas();
-        window.addEventListener('resize', () => { fitCanvas(); render(); });
+        window.addEventListener('resize', () => { stage.fit(); render(); });
 
         shell = AC.shell.create({
             gameId: 'colour-ladder',
@@ -982,16 +924,8 @@
         window.addEventListener('pointerup', onPointerUp);
         canvas.addEventListener('pointercancel', () => { drag = null; });
 
-        if (dom.diffSeg) {
-            dom.diffSeg.addEventListener('click', (e) => {
-                const btn = e.target.closest('button[data-diff]');
-                if (btn) { AC.audio.unlock(); setDifficulty(btn.dataset.diff); }
-            });
-        }
-
         AC.i18n.subscribe(() => { updateHud(); });
 
-        syncDiffButtons();
         resetRun();
         render();
     }

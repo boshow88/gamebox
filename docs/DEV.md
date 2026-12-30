@@ -77,6 +77,8 @@ docs/DEV.md                  This file
 | `input.keyboard(opts)` | Window-level key state + edge (`onPress`) callbacks. |
 | `loop.create(opts)` | Fixed-timestep rAF loop (accumulator). |
 | `audio` | WebAudio blip synth. `play(name)`; `unlock()`; `isMuted` / `toggleMuted`. |
+| `stage.create(canvas, W, H)` | A 2D canvas drawn in `W`×`H` units: `ctx`, `fit()` (sharpness, after a resize), `point(event)`, `roundRect`, `font()`. |
+| `choice.create(opts)` | A row of buttons picking the difficulty or mode of the next run, remembered in prefs: `value`, `sync()`. |
 | `shell.create(opts)` | Lifecycle + overlay + loop glue (below). |
 
 ### The shell
@@ -505,8 +507,8 @@ page, scripts, generator and stylesheet. After committing a game update, run
    - calls `shell.gameOver({ score, win })` when the run ends.
    Canvas convention: render at a fixed logical resolution (Colour Ladder
    uses 600×760 portrait, capped/centred via a `.stage-wrap { max-width }`
-   on its page) and scale the backing store by `devicePixelRatio` in a
-   `fitCanvas()`.
+   on its page) through `AC.stage.create(canvas, W, H)`, which matches the
+   screen's sharpness.
 5. Per-game gameplay strings stay in the game file.
 6. Write `docs/<game>/RULES.md` for players, using the HTML filename without `.html` for
    `<game>`. Add a row under [Games](#games) linking the rules and any developer README.

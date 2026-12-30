@@ -936,6 +936,77 @@
     }
 
     // -----------------------------------------------------------------
+    // Stage: a 2D canvas drawn in units of its own (W × H), whatever its size on the page
+    // -----------------------------------------------------------------
+
+    function createStage(canvas, W, H) {
+        const ctx = canvas.getContext('2d');
+        let font = null;
+        // The canvas at the screen's sharpness, up to twice. Clears it, so draw again after.
+        function fit() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = W * dpr;
+            canvas.height = H * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        fit();
+        return {
+            ctx, fit,
+            // Where a pointer event is, in the stage's units.
+            point(e) {
+                const rect = canvas.getBoundingClientRect();
+                return { x: (e.clientX - rect.left) / rect.width * W, y: (e.clientY - rect.top) / rect.height * H };
+            },
+            roundRect(x, y, w, h, r) {      // the path only: the caller fills or strokes it
+                ctx.beginPath();
+                ctx.moveTo(x + r, y);
+                ctx.arcTo(x + w, y, x + w, y + h, r);
+                ctx.arcTo(x + w, y + h, x, y + h, r);
+                ctx.arcTo(x, y + h, x, y, r);
+                ctx.arcTo(x, y, x + w, y, r);
+                ctx.closePath();
+            },
+            // The page's display font, to end a ctx.font with.
+            font: () => font || (font = getComputedStyle(document.body).getPropertyValue('--font-display') || '"Segoe UI", system-ui, sans-serif'),
+        };
+    }
+
+    // -----------------------------------------------------------------
+    // Choice: a row of buttons picking something for the next run (difficulty, mode).
+    // The pick is remembered; the run in progress keeps its own until the game takes `value`.
+    // -----------------------------------------------------------------
+
+    // opts: gameId, pref      where the pick is remembered
+    //       seg, attr         the row, and the attribute its buttons carry their value in (data-<attr>)
+    //       valid(v), first   which values there are, and the one to start with
+    //       running()         what the current run uses: marked while it is not the pick
+    //       picked()          after another pick: apply it, or sync() to only show it
+    function createChoice(opts) {
+        const saved = getPrefs(opts.gameId)[opts.pref];
+        const choice = { value: opts.valid(saved) ? saved : opts.first, sync };
+        function sync() {
+            if (!opts.seg) return;
+            for (const button of opts.seg.querySelectorAll(`button[data-${opts.attr}]`)) {
+                const value = button.dataset[opts.attr], on = value === choice.value;
+                button.classList.toggle('active', on);
+                button.classList.toggle('committed', !on && value === opts.running());
+                button.setAttribute('aria-checked', String(on));
+            }
+        }
+        if (opts.seg) opts.seg.addEventListener('click', e => {
+            const button = e.target.closest(`button[data-${opts.attr}]`);
+            if (!button) return;
+            audio.unlock();
+            const value = button.dataset[opts.attr];
+            if (!opts.valid(value) || value === choice.value) return;
+            choice.value = value;
+            setPrefs(opts.gameId, { [opts.pref]: value });
+            opts.picked();
+        });
+        return choice;
+    }
+
+    // -----------------------------------------------------------------
     // Public surface
     // -----------------------------------------------------------------
 
@@ -954,6 +1025,8 @@
         input: { keyboard: createKeyboard },
         loop: { create: createLoop },
         audio,
+        stage: { create: createStage },
+        choice: { create: createChoice },
         shell: { create: createShell },
     };
 })(window);
