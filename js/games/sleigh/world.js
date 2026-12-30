@@ -27,9 +27,9 @@
  * is on its lit weak point instead.
  *
  * Everything that moves comes straight down the route (birds, planes, boss attacks) or
- * hangs still; nothing slides sideways or up and down, except the ice dragon's wisps,
- * which steer after the sleigh until they are close (`homing`; with `level`, across
- * only, which nothing throws at present), and tossed snowballs, which rise and hang in place. Flying things spread over the
+ * hangs still; nothing slides sideways or up and down, except what some bosses send
+ * after the sleigh, which steers until it is close (`homing`; with `level`, across
+ * only), and tossed snowballs, which rise and hang in place. Flying things spread over the
  * whole band, leaning toward the top where no rooftop threatens, so no height is a
  * haven. Smoking chimneys get no ring, and flying through their smoke column clouds the
  * view for a moment (`haze`) without costing health.

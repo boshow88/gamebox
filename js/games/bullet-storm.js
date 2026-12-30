@@ -32,7 +32,7 @@
     const PI2 = Math.PI * 2;
 
     // =================================================================
-    // i18n (gameplay strings; launcher card strings live in common.js)
+    // i18n (gameplay strings; the homepage's are in js/launcher.js)
     // =================================================================
 
     Object.assign(AC.i18n.STRINGS.en, {
@@ -93,8 +93,8 @@
     // Per-difficulty balance. lives = hits you can take (each grants brief
     // invulnerability). rate = bullets/sec, speed = px/sec, each a softplus curve
     // a + ln(curveB + e^(c·t)): flat-ish early, then roughly linear with slope c.
-    // homing = late-game fraction of bullets that track you (Hard only).
-    // laser  = late-game ratio of lasers to bullets (Easy/Normal only).
+    // homing = late-game fraction of bullets that track you.
+    // laser  = late-game ratio of lasers to bullets.
     // Both phase in over time (specialRampTau). bulletR = [min, max] radius.
     const DIFFICULTIES = {
         easy:   { lives: 3, rate: { a:  5.0, c: 0.040 }, speed: { a: 50, c: 0.40 }, homing: 0.02, laser: 0.02, bulletR: [6, 12] },

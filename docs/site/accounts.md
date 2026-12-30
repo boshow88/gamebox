@@ -119,10 +119,12 @@ everything; it loads on the launcher and every arcade game (right after `net/net
   its slice of the game's own localStorage, how to merge two record objects (per
   field **max** for scores, **min** for ranks/rounds), and how it maps to the profile
   doc. Everything nests under `games.<id>`: generic high scores
-  (`games.<game>.bests[<mode>]`), Beam ranks (`games.beam.ranks[<notch>]`), Rune
-  Stones Sandbag (`games.rune-stones.sandbag[<level>]`).
-- Sync only **monotonic bests** (a max or a min). Cumulative counts (plays, wins)
-  stay device-local — they don't merge cleanly.
+  (`games.<game>.bests[<mode>]`, achievements among them), Beam ranks
+  (`games.beam.ranks[<notch>]`), Rune Stones Sandbag (`games.rune-stones.sandbag[<level>]`), and
+  each puzzle's solves and fastest times (`games.<game>.solves`, `.fastest`).
+- Sync only what merges by **a max or a min**. A puzzle's number of solves takes the larger of the
+  two sides, so solves made on two devices apart are not added up. Rune Stones' duel records stay
+  on the device.
 - **Guest → account** is a per-game **claim** (move, not copy), offered only at the
   moment of signing in and only for games the account doesn't have yet but the device
   does. Accepting merges just those games in, pushes, and drops them from the guest

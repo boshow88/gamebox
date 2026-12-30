@@ -3,8 +3,9 @@
 Page: `games/darts.html`. Rules for players are in [RULES.md](RULES.md), checks in
 [TESTING.md](TESTING.md), the shared room service in [ROOMS.md](../ROOMS.md).
 
-The existing relative mouse/touch flick, release smoothing, ballistics and camera
-remain in `js/games/darts/game.js`. `js/games/darts/rules.js` owns canonical dartboard results,
+The relative mouse/touch flick, release smoothing and camera are in `js/games/darts/game.js`,
+the dart's flight in `js/games/darts/physics.js` (no DOM; the checks use the same file) and who
+sits where in a room in `js/games/darts/seats.js`. `js/games/darts/rules.js` owns canonical dartboard results,
 mode rules and immutable turn/leg/match transitions. `js/games/darts/room.js` supplies the
 game policy for the existing `ArcadeNet.rooms` service and RTDB adapter.
 `js/games/darts/hud.js` maps shared state into player/turn/mode presentation data and renders

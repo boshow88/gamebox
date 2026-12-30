@@ -239,8 +239,8 @@ function fail(err) {
             sdk: SDK,
             ...account,
             memoryAnalytics: { create: createAnalyticsWriter({ auth, projectId: window.FIREBASE_CONFIG.projectId }) },
-            // per-user cloud profile — e.g. { bests: { "<gameId>:<mode>": score } } —
-            // so a signed-in player's high scores follow them across devices.
+            // One document for each account. What is in it, and what is written when, is
+            // js/cloud-sync.js's to say.
             profile: {
                 get(uid) { return getDoc(doc(db, 'profiles', uid)).then((s) => (s.exists() ? s.data() : null)); },
                 save(uid, data) { return setDoc(doc(db, 'profiles', uid), Object.assign({ updatedAt: serverTimestamp() }, data), { merge: true }); },

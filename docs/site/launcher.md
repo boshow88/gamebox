@@ -13,8 +13,8 @@ start on form fields, open modals (`.wip-gate`), horizontally scrollable strips 
 anything marked `data-no-swipe` are ignored, so add that attribute to any future
 sideways-scrolling or draggable widget on the launcher. The closed drawer is
 `inert` and `aria-hidden`. While open, Tab stays inside it and closing returns
-focus to its opener. Every launcher dialog is built on
-`openDialog(card, opts)`, and behaves the same way: focus moves in, Tab stays
+focus to its opener. Every launcher dialog comes from `js/overlays.js`, which also has the
+Back button close whatever is open: `openDialog(card, opts)` behaves the same way every time: focus moves in, Tab stays
 inside, Esc and a backdrop click close only the topmost, and focus goes back to the
 opener. `openModal(title, { tall, wide, form })` (records, My feedback, birthday settings) adds a titled card with a close button; `confirmCard(...)` builds
 the message + two-button card used by the WIP gate, feedback composer and claim

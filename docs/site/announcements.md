@@ -19,7 +19,7 @@ supply HTML or arbitrary link targets. Important puts an icon at the right of th
 game's own when the post names one game, otherwise the GameBox mark. It changes neither the order
 nor the dot.
 
-Each `announcements/{id}` stores `title` and `body` language maps, optional `game`,
+Each `announcements/{id}` stores `title` and `body` language maps, `games` (older posts: `game`),
 `important`, `published`, a monotonically increasing `revision`, immutable
 `createdBy`/`createdAt`, `updatedBy`/`updatedAt`, and nullable `publishedAt`.
 Only verified-email admins may write. Everyone may read published posts, including

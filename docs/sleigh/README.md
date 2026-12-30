@@ -6,11 +6,13 @@ then a final night of fights only.
 
 ```text
 games/sleigh.html            Page: canvases, overlay, full-screen pause menu, How to play
-js/games/sleigh/world.js     Simulation: stages, health, rings, obstacles, scoring (no DOM)
+js/games/sleigh/world.js     Simulation: stages, nights, health, rings, obstacles, scoring (no DOM)
 js/games/sleigh/bosses.js    The bosses: weak points and attacks (no DOM)
+js/games/sleigh/nights.js    How far a player has come: open nights, starting points, achievements (no DOM)
 js/games/sleigh/models.js    Low-poly models (houses, birds, aircraft, people, bosses)
 js/games/sleigh/gl.js        WebGL renderer (fog, see-through effects, boss debris)
-js/games/sleigh/game.js      Page entry: input, HUD, sky, sound and arcade-shell wiring
+js/games/sleigh/sound.js     Sound effects and the sleigh bells
+js/games/sleigh/game.js      Page entry: input, HUD, sky and arcade-shell wiring
 tools/sleigh/rules-check.js  Rules, bosses, survival and balance with bots (Node)
 ```
 

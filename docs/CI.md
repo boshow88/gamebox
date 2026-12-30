@@ -80,6 +80,9 @@ A new mistake that could happen in another check gets a rule in `check-rules.mjs
 | Rule | Why | Enforced by |
 | --- | --- | --- |
 | Only `tools/helpers/chrome.js` starts Chrome (`openChrome`, `startChrome`, `dumpPage`). A flag every check needs goes there. | 16 files each started their own; Chrome began to need a flag for WebGL and the one without it failed 59 runs. | `tools/ci/check-rules.mjs` |
+| Talk to Chrome through the page it gives, or `connect()` of the same file; serve the site with `tools/helpers/site-server.js`. | Thirteen files had their own connection and most waited for ever once Chrome was gone; 21 had their own server. | `tools/ci/check-rules.mjs` |
+| Every check is listed in `tools/ci/checks.mjs`, or excluded there with a reason. | Four were written and never run by anything. | `tools/ci/check-rules.mjs` |
+| Code that syncs records without a page uses `tools/helpers/cloud-sync-tab.js`. | Five checks each had their own idea of how the cloud merges. | Review |
 | Wait with `until()` of `tools/helpers/page-actions.js` (`page.until`, or `${IN_PAGE_UNTIL}` in a page's own script). | "Timed out" did not say what the page was doing. The shared wait does, and waits longer on slowed pages. | `tools/ci/check-rules.mjs` |
 | Wait for what should happen, never for a time. | 100 ms is enough on one machine and too short on the next. | `tools/ci/check-rules.mjs`: `fixed-waits.json` holds how many each older file has. The number may only fall; after removing some run it with `--lower`. If time itself is tested, end the line with `// on purpose: why`; 2 s at most. |
 | The page notes what happened and when; the check reads it afterwards. Seconds of play are the game's own count, a flick's speed comes from `holdClock()`. | Between two commands of a check a busy page lost seconds: a button had woken before it was looked at, 11 s of waiting were 6 s of play, a flick took 4 s. | `tools/ci/check-rules.mjs` for long waits; the rest is review |

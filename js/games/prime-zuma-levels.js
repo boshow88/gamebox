@@ -1,10 +1,10 @@
-/* Prime Zuma — level & field DATA (edit THIS file to design content; the engine lives in prime-zuma.js).
+/* Prime Zuma — level & field DATA (edit THIS file to design content; the engine lives in prime-zuma.js, the paths in prime-zuma/track.js).
  *
  * FIELDS: each is a board = spiral geometry (turns / inner-death radius / outer-source radius) + a visual
  *   theme (background + accent). Rout must fit the 460px canvas (keep <= 214). X = number of fields.
  *
  * level(world, levelIdx): the per-level tuning for 一般/Levels mode. LEVELS[world-1] is that world's list of
- *   levels in order (currently 4 worlds × 6 = 24, labelled world-level, e.g. 1-1 … 4-6); each level picks its own
+ *   levels in order (worlds 1–4 have 6, labelled 1-1 … 4-6; world 5 has 4, 5-A … 5-D); each level picks its own
  *   board via `field` (a FIELDS id). Returns the knobs the engine reads: which primes, the value cap, the max
  *   prime-factor count Ω, feed speed, the pick bias, and `quota` = balls to clear to win. Tune freely.
  *

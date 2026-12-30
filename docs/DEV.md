@@ -39,6 +39,7 @@ js/announcement-bell.js      The bell there and on the homepage (docs/site/annou
 js/arcade.js                 ArcadeCommon — all shared arcade plumbing (see below)
 js/game-catalog.js           The games: names, icons, colours, kinds, dates; every list of games reads it
 js/launcher.js               The homepage: cards, filter and sort, records, account UI
+js/overlays.js               The homepage's dialogs, and Back closing them (docs/site/launcher.md)
 js/net/net.js                Firebase room layer (window.ArcadeNet)
 js/net/rooms.mjs             Shared configurable matchmaking and room sessions
 js/net/rtdb-rooms.mjs        RTDB transport (deployment: docs/ROOMS.md)
@@ -50,6 +51,11 @@ js/games/sleigh/             Sleigh Express simulation, bosses, models, WebGL vi
                              (docs/sleigh/)
 js/games/night-market/       Night Market Dash: course (the road), street, render (WebGL), ui, assets,
                              hud and entry (docs/night-market/); css/night-market.css
+js/games/beam/               Beam's boards and light (puzzle), rounds and scoring (rules); no DOM. The page
+                             entry is js/games/beam.js, its room beam-lobby.js
+js/games/rune-stones/        Rune Stones' board, damage and cards (rules) and computer player (ai); no DOM.
+                             The page entry is js/games/rune-stones.js
+js/games/prime-zuma/track.js Prime Zuma's paths; levels in prime-zuma-levels.js, the rest in prime-zuma.js
 js/games/colour-ladder.js    Small game entry with logic + Canvas 2D rendering
 js/games/unshackle/          Larger subsystem split into engine, view and game (docs/unshackle/)
 js/games/sumbreak/           Sumbreak rules, exact solver, human reasoning and view
@@ -67,7 +73,7 @@ docs/DEV.md                  This file
 | --- | --- |
 | `storage` | `readJSON` / `writeJSON` / `storageKey` — namespaced `localStorage` (prefix `arcadeGames`). |
 | `prefs` | `get(game)` / `set(game, patch)` — per-game preferences. |
-| `scores` | `best(game, mode)` / `submit(game, mode, score, meta)` / `resetIfStale(game, epoch)` — per-(game, mode) high scores + a recent-runs ring buffer. |
+| `scores` | `best(game, mode)` / `submit(game, mode, score, meta)` / `raise(game, key, value)` — per-(game, mode) high scores + a recent-runs ring buffer. |
 | `rng` | `make(seed)` (mulberry32) + `int` / `float` / `one` / `shuffle`. |
 | `math` | `clamp`. |
 | `format` | `score(n)` (thousands). |
@@ -91,8 +97,7 @@ their keyboard shortcuts. The game supplies `update(dt)` / `render()` /
 `reset()` and calls `shell.gameOver({ score, win, meta })` when the run
 ends. It intentionally knows nothing about the game's own HUD.
 
-Config keys: `gameId`, `mode()` (leaderboard bucket), `scoreEpoch` (one-time
-score reset — see below), `step`, `preventKeys`, `update`, `render`, `reset`,
+Config keys: `gameId`, `mode()` (leaderboard bucket), `step`, `preventKeys`, `update`, `render`, `reset`,
 `onStart` / `onPause` / `onResume` / `onGameOver`, `restartToReady`
 (Restart → ready screen, then `onIdle`), and `overlayContent(state, result)` returning
 `{ badge, title, message, button, hint }`.
@@ -120,15 +125,9 @@ already marked as migrated still run it. Sleigh Express keeps its starting point
 Restart asks before it throws a run away; see
 [Asking before progress is lost](#asking-before-progress-is-lost).
 
-**Resetting everyone's high scores once**: set `scoreEpoch` to an integer in
-`shell.create` (we just use the date, e.g. `20261009`). Each save is stamped
-with the epoch it was written under; bump `scoreEpoch` whenever a mechanics
-change invalidates old scores, and every returning player's next load wipes
-that game's bests exactly once, then stores the new epoch. Leave it unset to
-never auto-reset. (Manual one-off: `ArcadeCommon.scores.resetIfStale(game, epoch)`.)
-A signed-in player's cloud bests (CloudSync) are the source of truth and re-seed
-after a local wipe, so bumping the epoch only resets device-local / guest scores —
-clear `profiles` too if you really mean to reset accounts.
+**Clearing or changing everyone's scores once**, after a change of rules: add a record migration
+to `MIGRATIONS` in `js/cloud-sync.js`. It runs once on every device and once on every account's
+cloud copy; clearing only what is on the device would bring an account's old scores back.
 
 DOM ids the shell looks for (all optional): `#overlay`,
 `#overlay-badge`, `#overlay-title`, `#overlay-message`, `#overlay-btn`,
@@ -140,11 +139,10 @@ Switching tabs mid-run auto-pauses.
 
 ### Online rooms
 
-Beam and Rune Stones use `ArcadeNet.rooms.create(options)` for configurable
-membership, seats, readiness, starts and room subscriptions. `rooms.lobby()` renders
-the shared lobby for Rune Stones. Beam supplies its own lobby.
-Both use guest readiness, host-controlled starts and same-room rematches; their
-different departure policies live in each game's configuration. See
+Beam, Rune Stones, Darts, Impressions and Trash Toss use `ArcadeNet.rooms.create(options)` for
+membership, seats, readiness, starts and room subscriptions. `rooms.lobby()` renders the shared
+lobby for Rune Stones and Trash Toss; the others have their own. When a player may start, leave or
+play again is each game's policy, in its own configuration. See
 [ROOMS.md](ROOMS.md) for the API, trust limits and publishing the rules.
 
 ### i18n conventions
@@ -384,7 +382,6 @@ colour. To add some to a game:
 
 ### Git & local dev
 
-- Shell commands here are PowerShell: chain with `;`, not `&&`.
 - Work ships to the protected `main`. If the remote has moved, `git pull --rebase`
   before pushing.
 
