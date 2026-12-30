@@ -107,7 +107,8 @@
     // ---------------- state ----------------
     // lanes: [{ path:{pts,arc,len}, qs:[ {vals:[ball..], head, imp} ... ] }]  — each lane is an independent chain.
     var canvas, stage, ctx, shell, lanes, shots, cannon, score, over, fx, frame, combo, lastElimFrame, R, CAN = { x: CX, y: CY };
-    var mode = 'level', sel = { world: 1, fieldIdx: 0 }, endlessSel = { diff: 'balanced', fieldIdx: 0 }, pending = null, lastResult = null, paused = false, countdown = 0, resultView = false, gameOverAt = 0;
+    var mode = 'level', sel = { world: 1, fieldIdx: 0 }, endlessSel = { diff: 'balanced', fieldIdx: 0 }, pending = null, lastResult = null, paused = false, countdown = 0, resultView = false, gameOverAt = 0,
+        live = false;   // from the start of a run until its score is kept
     var speed = 1;   // fast-forward multiplier (1/2/3/4): how many physics ticks run per rendered frame — "time flows faster", stays stable via sub-stepping
     function makeBall(v, x, y) { return { v: v, rx: x, ry: y, pop: 0, mult: (R && R.mult != null) ? R.mult : 1 }; }   // bank the current score multiplier at spawn time (surviving deeper = higher mult)
 
@@ -513,7 +514,7 @@
             if (lastResult.earned.length) card.insertAdjacentHTML('beforeend', ACH.won('prime-zuma', lastResult.earned));
             var ok = document.createElement('button'); ok.type = 'button'; ok.className = 'btn btn-primary'; ok.textContent = t('pzOk');
             var rem = Math.max(0, 1000 - (Date.now() - gameOverAt)); ok.disabled = rem > 0; if (rem > 0) setTimeout(function () { if (ok) ok.disabled = false; }, rem);
-            ok.addEventListener('click', function () { resultView = false; lastResult = null; renderPanel(); });
+            ok.addEventListener('click', function () { resultView = false; lastResult = null; refreshBest(); renderPanel(); });
             card.appendChild(ok);
             return;
         }
@@ -535,8 +536,8 @@
             var go = document.createElement('button'); go.type = 'button'; go.className = 'btn btn-primary'; go.textContent = t('play'); go.addEventListener('click', function () { AC.audio.unlock(); startEndless(); }); card.appendChild(go);
         }
     }
-    function startLevel(w, f) { sel = { world: w, fieldIdx: f }; pending = { kind: 'level', world: w, fieldIdx: f }; lastResult = null; resultView = false; paused = false; newGame(); hidePanel(); shell.start(); refreshBest(); syncFF(); }
-    function startEndless() { pending = { kind: 'endless', diff: endlessSel.diff, fieldIdx: endlessSel.fieldIdx }; lastResult = null; resultView = false; paused = false; newGame(); hidePanel(); shell.start(); refreshBest(); syncFF(); }
+    function startLevel(w, f) { sel = { world: w, fieldIdx: f }; pending = { kind: 'level', world: w, fieldIdx: f }; lastResult = null; resultView = false; paused = false; live = true; newGame(); hidePanel(); shell.start(); refreshBest(); syncFF(); }
+    function startEndless() { pending = { kind: 'endless', diff: endlessSel.diff, fieldIdx: endlessSel.fieldIdx }; lastResult = null; resultView = false; paused = false; live = true; newGame(); hidePanel(); shell.start(); refreshBest(); syncFF(); }
     function syncModeSeg() {
         var seg = $('mode-seg'); if (!seg) return;
         var bs = seg.querySelectorAll('button[data-mode]');
@@ -570,15 +571,17 @@
         shell = AC.shell.create({
             gameId: 'prime-zuma', step: 1 / 60, preventKeys: ['Space'],
             analytics: true,
-            mode: function () { return mode === 'level' ? ('L' + sel.world + '-' + DATA.level(sel.world, sel.fieldIdx).label) : ('E-' + endlessSel.diff + '-' + ((DATA.FIELDS[endlessSel.fieldIdx] || {}).id || '?')); },   // levels: one record per level (L<world>-<label>, label defaults to the level number); endless: one per (style, field) (E-<style>-<fieldId>)
+            // A run keeps the record it was started for, whatever is picked above the board meanwhile.
+            mode: function () { return (live ? pending.kind : mode) === 'level' ? ('L' + sel.world + '-' + DATA.level(sel.world, sel.fieldIdx).label) : ('E-' + endlessSel.diff + '-' + ((DATA.FIELDS[endlessSel.fieldIdx] || {}).id || '?')); },   // levels: one record per level (L<world>-<label>, label defaults to the level number); endless: one per (style, field) (E-<style>-<fieldId>)
             update: update, render: render,
             reset: newGame,
             restartToReady: true,
+            canRun: function () { return paused || $('pz-panel').hidden; },   // Space and Enter start nothing behind the open panel: it has buttons of its own
             canRestart: function () { return (shell ? shell.isPlaying() : false) || paused; },   // Restart is only usable WHILE playing (or paused) — never on the level/field select or the result screen
-            onIdle: function () { paused = false; syncFF(); showPanel(); },   // Restart goes back to the level/field select
+            onIdle: function () { paused = live = false; refreshBest(); syncFF(); showPanel(); },   // Restart goes back to the level/field select
             onPause: function () { paused = true; syncFF(); showPanel(); },
             onResume: function () { paused = false; syncFF(); hidePanel(); },
-            onGameOver: function (result) { paused = false; speed = 1; syncFF(); var win = !!(result && result.win); lastResult = { win: win, level: R.isLevel, score: result ? result.score : score, earned: !R.isLevel ? earnEndless() : win ? keepClear() : [] }; resultView = true; gameOverAt = Date.now(); showPanel(); },
+            onGameOver: function (result) { paused = live = false; speed = 1; syncFF(); var win = !!(result && result.win); lastResult = { win: win, level: R.isLevel, score: result ? result.score : score, earned: !R.isLevel ? earnEndless() : win ? keepClear() : [] }; resultView = true; gameOverAt = Date.now(); showPanel(); },
         });
 
         var seg = $('mode-seg');

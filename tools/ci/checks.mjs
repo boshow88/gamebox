@@ -182,6 +182,7 @@ export const CHECKS = [
     { group: 'browser', ms: 1400, cmd: ['tools/recap/browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 3400, cmd: ['tools/recap/browser-check.js', '$CHROME', '--phone'] },
     { group: 'browser', ms: 1000, cmd: ['tools/auth-login-browser-check.js', '$CHROME'] },
+    { group: 'browser', ms: 1500, cmd: ['tools/prime-zuma/panel-browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 5200, cmd: ['tools/auth-startup-browser-audit.js', '$CHROME'] },
     { group: 'browser', ms: 1200, cmd: ['tools/trash-toss/records-browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 4000, cmd: ['tools/trash-toss/render-browser-check.js', '$CHROME'] },
