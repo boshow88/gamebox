@@ -804,7 +804,6 @@
     // --- "Records & achievements" — reads the live localStorage, i.e. the CURRENT identity's
     // records (sign-in swaps these to the account's cloud data; see cloud-sync.js).
     // Returns per-game blocks, each with a line per difficulty / mode. --------------
-    function rdLocal(k) { try { var r = localStorage.getItem(k); return r == null ? null : JSON.parse(r); } catch (e) { return null; } }
     function placeLabel(n) { return (lang === 'zh') ? ('第 ' + n + ' 名') : ('#' + n); }
     function diffLabel(m) {
         if (m === 'easy') return t('diffEasy');
@@ -827,20 +826,20 @@
     }
     function diffCols() { return ['easy', 'normal', 'hard'].map(diffLabel); }
     function puzzleCols() { return [t('diffEasy'), t('diffMedium'), t('diffHard')]; }   // as js/puzzle.js names them
-    // Build one record block per game in the original catalog order. Stale non-GAMES score keys are
-    // ignored. Each game type reads its own storage shape.
-    function beamGroups(P) {
+    // Build one record block per game. What is stored, and where, is CloudSync's (records()): here it only
+    // gets its names and order. Scores of games no longer listed are ignored.
+    function beamGroups(ranks) {
         var TIERS = ['diffEasy', 'diffNormal', 'diffHard', 'diffInsane'], cells = [];
         for (var n = 0; n < 32; n++) {
-            var st = rdLocal(P + ':beam:solo:n' + n);
-            if (st && st.best) cells.push({ row: t(TIERS[Math.min((n / 4) | 0, 3)]), col: n % 4, v: placeLabel(st.best) });
+            var st = ranks[n];
+            if (st) cells.push({ row: t(TIERS[Math.min((n / 4) | 0, 3)]), col: n % 4, v: placeLabel(st.best) });
         }
         return cells.length ? [recTable(null, ['I', 'II', 'III', 'IV'], cells)] : [];
     }
     // Rune Stones: Sandbag (best total damage and best spin per difficulty) and Versus CPU
     // (fewest rounds to a win and best spin per difficulty), as two groups.
-    function runeGroups(P) {
-        var rp = rdLocal(P + ':prefs:rune-stones') || {}, sb = rp.sandbox || {}, rounds = rp.bestRounds || {}, spins = rp.bestSpin || {};
+    function runeGroups(rp) {
+        var sb = rp.sandbox || {}, rounds = rp.bestRounds || {}, spins = rp.bestSpin || {};
         var sand = [], versus = [];
         function add(list, row, lv, value) {
             if (typeof value === 'number' && DIFF_ORDER[lv] != null) list.push({ row: t(row), col: DIFF_ORDER[lv], v: value.toLocaleString() });
@@ -859,9 +858,8 @@
     // An OPTIONAL per-game schema (REC_SCHEMA) turns raw keys into named, ordered GROUPS
     // with pretty labels; a game with NO schema falls back to a generic group (a table of
     // easy/normal/hard, then default→High score, else the raw key). So adding a
-    // game needs nothing here — a schema is purely opt-in polish, and nothing is ever
-    // hidden. Renamed/stale keys are pruned at the source by the CloudSync record
-    // migrations, so there is no per-game whitelist to keep in sync.
+    // game needs nothing here. Renamed or stale keys are pruned at the source by the CloudSync
+    // record migrations; what stays stored but is not shown is left out in scoreGroups.
     function recLabel(m) { return (m === 'default') ? t('recordScore') : m; }
     function byKey(a, b) { return a.localeCompare(b, 'en', { numeric: true }); }   // natural: L1-2 before L1-10
     function tFb(k) { var s = t(k); return s === k ? k.replace(/^pzrec_/, '') : s; }   // t() with a raw-id fallback for any schema key that has no string yet
@@ -897,8 +895,7 @@
         if (!grp.cols) return { title: grp.title, across: grp.across, lines: keys.map(function (m, i) { return { k: grp.label(m), v: text(m), first: !!grp.part && (!i || grp.part(m) !== grp.part(keys[i - 1])) }; }) };
         return recTable(grp.title, grp.cols.map(grp.colLabel), keys.map(function (m) { return { row: grp.row(m), col: grp.cols.indexOf(grp.col(m)), v: text(m) }; }));
     }
-    function scoreGroups(P, g) {
-        var d = rdLocal(P + ':scores:' + g.id), best = d && d.best;
+    function scoreGroups(best, g) {
         if (!best) return [];
         var keys = Object.keys(best).filter(function (m) { return typeof best[m] === 'number'; }), schema = REC_SCHEMA[g.id];
         if (g.id === 'trash-toss') keys = keys.filter(function (key) { return /^cpu-(office|living|park|arena|construction|truck)-(easy|normal|hard)$/.test(key); });
@@ -921,7 +918,7 @@
     }
 
     // Puzzle games (js/puzzle.js): the fastest time per board, i.e. per
-    // "<size>x<size>:<difficulty>" bucket of puzzleGames:solves:<id>. How many were solved is kept there too, but is not a
+    // "<size>x<size>:<difficulty>". How many were solved is kept there too, but is not a
     // record; nor is a board solved only before times were kept (9 December 2026).
     var PUZZLE_DIFF = { easy: 0, medium: 1, hard: 2 };
     function fmtTime(ms) {
@@ -932,8 +929,8 @@
         if (gameId === 'fuse' || !n) return '';                                    // Sumbreak: the difficulty picks the board
         return gameId === 'unshackle' ? t('recPieces').replace('{n}', n) : n + '×' + n;   // Unshackle: pieces, not a grid
     }
-    function puzzleRecord(g) {
-        var times = (rdLocal('puzzleGames:solves:' + g.id) || {}).best || {}, best = {};
+    function puzzleRecord(solves, g) {
+        var times = (solves || {}).b || {}, best = {};
         Object.keys(times).forEach(function (key) {
             // Sumbreak offered 3×3 and 4×4 until November 2026: those times count towards their difficulty.
             var b = g.id === 'fuse' ? key.replace(/^[^:]*/, '0x0') : key;
@@ -946,12 +943,12 @@
         return cells.length ? [recTable(null, puzzleCols(), cells)] : [];
     }
     function collectRecords() {
-        var P = 'arcadeGames', blocks = [];
+        var stored = window.CloudSync.records(), blocks = [];
         GAMES.forEach(function (g) {
-            var groups = g.puzzle ? puzzleRecord(g)
-                : (g.id === 'beam') ? beamGroups(P)
-                : (g.id === 'rune-stones') ? runeGroups(P)
-                : scoreGroups(P, g);
+            var groups = g.puzzle ? puzzleRecord(stored.solves[g.id], g)
+                : (g.id === 'beam') ? beamGroups(stored.beam)
+                : (g.id === 'rune-stones') ? runeGroups(stored.rune)
+                : scoreGroups(stored.scores[g.id], g);
             if (groups.length) blocks.push({ game: g, puzzle: g.puzzle, groups: groups });
         });
         return blocks;

@@ -41,6 +41,9 @@ const flush = async () => { for (let i = 0; i < 4; i++) await new Promise(setImm
     } };
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js/cloud-sync.js'), 'utf8'), context);
 
+    // What the homepage lists, for the guest here: Unshackle's own logs per mode are not records.
+    assert.deepEqual(plain(context.window.CloudSync.records()), { scores: {}, beam: {}, rune: {}, solves: { sudoku: { c: { '6x6:easy': 2 }, b: { '6x6:easy': 30000 } } } });
+
     // Sign in to an account that solved more 9×9 boards elsewhere, and slower.
     cloud = { recordsMigratedAt: Date.now(), name: 'A', games: { sudoku: { solves: { '9x9:hard': 3, '6x6:easy': 1 }, fastest: { '9x9:hard': 400000, '6x6:easy': 45000 } } } };
     user = { uid: 'uid-a', anon: false, name: 'A' };

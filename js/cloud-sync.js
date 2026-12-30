@@ -71,6 +71,7 @@
     }
 
     // --- descriptors -----------------------------------------------------------
+    // id:                its name in records()
     // read():            -> canonical records object (from the live localStorage)
     // write(obj):        write a records object back to the live localStorage
     // clear():           wipe this family's records from the live localStorage
@@ -87,6 +88,7 @@
     var EXCLUDE = { 'beam': 1, 'rune-stones': 1, 'sleigh-dev': 1 };
     function scoreGames() { return idsUnder(PREFIX + ':scores:'); }
     DESCRIPTORS.push({
+        id: 'scores',
         read: function () {
             var o = {};
             scoreGames().forEach(function (g) { if (EXCLUDE[g]) return; var d = rd(PREFIX + ':scores:' + g, null); if (d && d.best && !isEmpty(d.best)) o[g] = d.best; });
@@ -117,6 +119,7 @@
     // Local: arcadeGames:beam:solo:n<notch> = { played, wins, best }. Cloud: games.beam.ranks[<notch>] = best (min).
     function beamKey(n) { return PREFIX + ':beam:solo:n' + n; }
     DESCRIPTORS.push({
+        id: 'beam',
         read: function () { var o = {}; for (var n = 0; n < 32; n++) { var st = rd(beamKey(n), null); if (st && st.best) o[n] = st; } return o; },
         write: function (obj) { for (var n = 0; n < 32; n++) { var k = beamKey(n); if (obj && obj[n]) wr(k, obj[n]); else del(k); } },   // like the others, a restore both sets and clears
         clear: function () { for (var n = 0; n < 32; n++) del(beamKey(n)); },
@@ -143,6 +146,7 @@
     // settings, so we touch only the record fields. Cloud: games.rune-stones.sandbag[<level>] = {total,spin}.
     var RK = PREFIX + ':prefs:rune-stones';
     DESCRIPTORS.push({
+        id: 'rune',
         read: function () { var p = rd(RK, {}) || {}; var o = {}; if (p.sandbox) o.sandbox = p.sandbox; if (p.bestRounds) o.bestRounds = p.bestRounds; if (p.bestSpin) o.bestSpin = p.bestSpin; return o; },
         write: function (obj) { var p = rd(RK, {}) || {}; p.sandbox = (obj && obj.sandbox) || {}; p.bestRounds = (obj && obj.bestRounds) || {}; p.bestSpin = (obj && obj.bestSpin) || {}; wr(RK, p); },
         clear: function () { var p = rd(RK, null); if (!p) return; delete p.sandbox; delete p.bestRounds; delete p.bestSpin; wr(RK, p); },
@@ -180,6 +184,7 @@
         return isEmpty(counts) && isEmpty(best) ? null : { c: counts, b: best };
     }
     DESCRIPTORS.push({
+        id: 'solves',
         read: function () {
             var o = {};
             solveGames().forEach(function (g) { var d = rd(SOLVES + g, null), r = d && solveRecord(d.byBucket, d.best); if (r) o[g] = r; });
@@ -331,7 +336,6 @@
     function restore(arr) { DESCRIPTORS.forEach(function (d, i) { var rec = arr && arr[i]; if (rec && !isEmpty(rec)) d.write(rec); else d.clear(); }); }
     function bucketGet(scope) { return rd(BUCKET + scope, null); }
     function bucketSet(scope, arr) { return wr(BUCKET + scope, arr); }
-    function bucketHasRecords(scope) { var a = bucketGet(scope); return !!(a && a.some(function (r) { return !isEmpty(r); })); }
 
     // --- recently played (launcher sort) ----------------------------------------
     // js/site-analytics.js stamps each game page open into RECENT_KEY under the live
@@ -608,6 +612,8 @@
         saveProfileFields: saveProfileFields,
         // launcher: receive the per-game claim offer, { games: [displayId], claim: fn }
         onClaimOffer: function (fn) { if (typeof fn !== 'function') return; claimCbs.push(fn); if (pendingOffer) { try { fn(pendingOffer); } catch (e) { /* ignore */ } } },
-        hasGuestRecords: function () { return bucketHasRecords('guest'); },
+        // launcher: what is recorded on this device for whoever is signed in, as each family's read() gives it:
+        // { scores: { game: { mode: best } }, beam: { notch: { best } }, rune: { sandbox, bestRounds, bestSpin }, solves: { game: { c: counts, b: fastest } } }
+        records: function () { var o = {}; DESCRIPTORS.forEach(function (d) { o[d.id] = d.read(); }); return o; },
     };
 })();
