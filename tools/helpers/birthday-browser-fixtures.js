@@ -211,11 +211,11 @@ function setDate(f, date) { f.contentWindow.birthdayTestDate = date; f.contentDo
     doc = a.contentDocument;
     const entry = doc.getElementById('birthday-entry');
     for (const width of [320, 768]) { a.style.width = width + 'px'; if (entry.scrollWidth > entry.clientWidth + 1) throw new Error('Birthday entry overflows at ' + width + ': ' + entry.scrollWidth + '/' + entry.clientWidth + '; ' + [...entry.querySelectorAll('*')].map(n => n.className + '=' + n.getBoundingClientRect().width).join(', ')); }
-    doc.querySelector('#lang-toggle [data-lang="zh"]').click();
+    doc.querySelector('[data-lang="zh"]').click();
     if (!entry.textContent.includes('業已完成') || !entry.textContent.includes('重返')) throw new Error('Completed homepage entry language did not update: ' + entry.textContent);
-    doc.querySelector('#lang-toggle [data-lang="en"]').click();
+    doc.querySelector('[data-lang="en"]').click();
     if (!entry.textContent.includes('completed') || !entry.textContent.includes('Revisit')) throw new Error('English completed homepage wording missing');
-    doc.querySelector('#lang-toggle [data-lang="zh"]').click();
+    doc.querySelector('[data-lang="zh"]').click();
     entry.querySelector('a').click();
     await until(() => a.contentWindow.location.pathname === '/games/birthday.html' && a.contentDocument.getElementById('birthday-start'), 'manual birthday re-entry');
     doc = a.contentDocument;

@@ -53,7 +53,6 @@ function dots(doc, active) {
  const a=frame('player-a'); await until(() => a.contentDocument.getElementById('drawer-feedback-mine') && !a.contentDocument.getElementById('drawer-feedback-mine').hidden, 'signed-in entry');
  const d=a.contentDocument, w=a.contentWindow;
  dots(d,false);
- const menuSize=d.getElementById('menu-btn').getBoundingClientRect();
  d.getElementById('drawer-feedback-mine').click();
  await until(() => d.querySelectorAll('.fb-item').length===20, 'first history page');
  if (d.querySelector('.feedback-inbox').textContent.includes('PRIVATE OTHER ACCOUNT') || d.querySelector('.feedback-reply-form')) throw Error('Player inbox exposed admin controls or another account');
@@ -64,6 +63,7 @@ function dots(doc, active) {
  // What an administrator does in the panel (tools/admin-content-browser-check.js), seen from here.
  const change=(id,build)=>{const items=JSON.parse(localStorage.getItem('feedback-browser-fixture'));build(items.find(item=>item.id===id));localStorage.setItem('feedback-browser-fixture',JSON.stringify(items));};
  const reply=(id,text)=>change(id,item=>Object.assign(item,{reply:{text,by:'admin',at:Date.now()},replyVersion:(item.replyVersion||0)+1,unread:true}));
+ const menuSize=d.getElementById('menu-btn').getBoundingClientRect();
  reply('a-23','<b>Official reply</b>');
  await until(()=>!d.getElementById('feedback-notification').hidden,'realtime reply notification');
  dots(d,true);
@@ -167,11 +167,11 @@ function dots(doc, active) {
  hide(true);if(aw().adminUnsubscribes<=stopped)throw Error('Background admin listener was not stopped');
  store([...looked,{id:'wake-note',uid:'player-a',text:'While backgrounded',at:30000,adminUnread:true,resolved:false,unread:false,replyVersion:0}]);
  hide(false);await until(()=>fresh().count===1,'foreground reconnect');
- ad().querySelector('#lang-toggle [data-lang="zh"]').click();
+ ad().querySelector('[data-lang="zh"]').click();
  if(entry().getAttribute('aria-label')!=='管理後台 · 有 1 則新意見')throw Error('Admin notification locale did not update: '+entry().getAttribute('aria-label'));
  aw().setTestUser({uid:'player-b',anon:false});aw().replayAdminNotices();
  if(!entry().hidden||fresh().unread||aw().testNoticeHub.state('menu').unread||entry().getAttribute('href').endsWith('#feedback'))throw Error('Account switch retained admin data or accepted stale callbacks');
- d.querySelector('#lang-toggle [data-lang="zh"]').click();
+ d.querySelector('[data-lang="zh"]').click();
  if(d.getElementById('drawer-feedback-mine').textContent!=='我的意見') throw Error('Inbox locale did not update');
  a.remove(); admin.remove();
  document.getElementById('result').textContent='PASS: private feedback (pages, replies, nested unread dots, account isolation, narrow windows, both languages) and the new-notes dot on Admin (bounded, survives a failure, stops in the background, leads to the inbox).';

@@ -23,7 +23,7 @@ ${IN_PAGE_UNTIL}
  const frame=document.createElement('iframe');frame.width='1100';frame.height='900';frame.src='/index.html';document.body.append(frame);
  await until(()=>frame.contentDocument?.querySelector('.game-card'),'launcher did not load');
  let doc=frame.contentDocument,rowsChecked=0;
- for(const lang of ['en','zh']){
+ for(const lang of ['zh','en']){
   doc.querySelector('[data-lang="'+lang+'"]').click();doc.getElementById('drawer-records').click();
   const game=[...doc.querySelectorAll('.rec-game')].find(node=>node.querySelector('.rec-game-name').textContent===(lang==='zh'?'丟垃圾':'Trash Toss'));
   if(!game)throw Error('CPU records disappeared');

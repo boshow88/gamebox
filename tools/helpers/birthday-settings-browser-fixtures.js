@@ -55,9 +55,9 @@ function set(input, value, win) { input.value = String(value); input.dispatchEve
   if (input.tagName === 'SELECT' && !style.colorScheme.includes('dark')) throw Error('Native date popup must use dark controls');
  }
  for (const width of [320, 390, 768]) { f.style.width = width + 'px'; const card = doc.querySelector('.modal-card'); if (card.scrollWidth > card.clientWidth + 1) throw Error('Settings overflow at ' + width); }
- doc.querySelector('#lang-toggle [data-lang="zh"]').click();
+ doc.querySelector('[data-lang="zh"]').click();
  if (!doc.querySelector('.modal-title').textContent.includes('個人化')) throw Error('Settings did not follow Chinese locale');
- doc.querySelector('#lang-toggle [data-lang="en"]').click();
+ doc.querySelector('[data-lang="en"]').click();
  set(doc.getElementById('birthday-month'), 2, win); set(doc.getElementById('birthday-day'), 29, win);
  const live = doc.querySelector('.wip-gate'), font = win.getComputedStyle(live.querySelector('.modal-title')).fontFamily;
  live.click();
