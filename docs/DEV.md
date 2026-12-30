@@ -30,7 +30,7 @@ index.html                   Unified launcher (tag-driven game picker)
 favicon.svg                  GameBox mark
 share.png                    Picture under a shared link (docs/site/launcher.md)
 css/common.css               Theme tokens (both themes, scoped under [data-theme]) + toast
-css/launcher.css             Launcher-only hub styles
+css/launcher.css             The homepage, and what the admin panel and birthday page share with it
 css/arcade.css               Arcade game-page chrome: topbar, HUD pills, stamina bar,
                              controls, canvas stage, start/pause/over overlay
 js/shell-core.js             GameBoxCore — plumbing both shells share: storage, i18n,

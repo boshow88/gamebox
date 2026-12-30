@@ -1,7 +1,7 @@
 /* Announcements and the feedback inbox in the admin panel (js/admin/), with its sample data, in real
    headless Chrome: writing, publishing, withdrawing and deleting a post; every way out of an open post,
    which asks only when something would be lost; the preview beside it; which notes are waiting and what
-   counts as having seen one; replies that survive; and both on narrow windows. Offline. The real store and its rules: announcements-rules-check.mjs
+   counts as having seen one; replies that survive; both on narrow windows; and the looks the panel shares with the homepage. Offline. The real store and its rules: announcements-rules-check.mjs
    and feedback-rules-check.mjs.
      node tools/admin-content-browser-check.js [/path/to/chrome] */
 'use strict';
@@ -44,6 +44,20 @@ const LANG = `if (!localStorage.getItem('gamebox:lang')) localStorage.setItem('g
     const called = name => page.run(`calls.filter(call => call[0] === '${name}').length`);
     const fits = async what => { for (const width of [320, 390, 768, 1280]) { await size(width, 844); const over = await page.run('document.documentElement.scrollWidth - innerWidth'); assert.ok(over <= 0, `${what} is ${over}px too wide at ${width}`); } };
     try {
+        // ---------- what the panel shares with the homepage (css/launcher.css) ----------
+        // A game's icon is a tile in its colour with the drawing in the middle; a state is a pill.
+        const tiles = view => page.run(`[...document.querySelectorAll('#view-${view} .game-icon')].filter(tile => tile.getClientRects().length).map(tile => {
+            const box = tile.getBoundingClientRect(), art = tile.querySelector('svg').getBoundingClientRect(), look = getComputedStyle(tile), probe = document.createElement('i');
+            probe.style.color = 'var(--game-color)'; tile.append(probe); const own = getComputedStyle(probe).color; probe.remove();
+            return look.color === own && look.backgroundColor !== 'rgba(0, 0, 0, 0)' && Math.abs(box.left + box.right - art.left - art.right) <= 1 && Math.abs(box.top + box.bottom - art.top - art.bottom) <= 1;
+        })`);
+        for (const view of ['games', 'members', 'achievements']) {
+            await start('#' + view); await page.until(`[...document.querySelectorAll('#view-${view} .game-icon')].some(tile => tile.getClientRects().length)`, 'the icons in ' + view);
+            assert.ok((await tiles(view)).every(Boolean), 'an icon in ' + view + ' has lost its tile');
+        }
+        await start('#system'); await page.until(`document.querySelectorAll('#view-system .badge').length`, 'the states');
+        assert.equal(await page.run(`[...document.querySelectorAll('#view-system .badge')].some(pill => getComputedStyle(pill).display === 'inline')`), false, 'a state has lost its pill');
+
         // ---------- announcements ----------
         await page.send('Emulation.setFocusEmulationEnabled', { enabled: true });      // focus events, as in the window in front
         await size(1280, 900);

@@ -1374,7 +1374,7 @@
 
     function gameHeading(game) {
         var nm = document.createElement('div'); nm.className = 'rec-game-name';
-        var ic = document.createElement('span'); ic.className = 'rec-game-icon'; ic.innerHTML = iconSvg(game.icon);
+        var ic = document.createElement('span'); ic.className = 'game-icon'; ic.innerHTML = iconSvg(game.icon);
         nm.appendChild(ic); nm.appendChild(document.createTextNode(gameName(game.id)));
         return nm;
     }

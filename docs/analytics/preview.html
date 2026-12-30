@@ -125,7 +125,6 @@
         tbody tr:hover { background: var(--bg-hover); }
         td.text { white-space: normal; text-align: left; word-break: break-word; min-width: 240px; }
         .game-cell { display: inline-flex; align-items: center; gap: 10px; color: var(--text-primary); font-weight: 600; }
-        .game-cell .game-icon { width: 28px; height: 28px; font-size: 1rem; border-radius: var(--radius-sm); }
         .expand { border: 0; background: none; color: inherit; font: inherit; padding: 0; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
         .expand::after { content: "▸"; color: var(--text-muted); font-size: .75rem; }
         .expand[aria-expanded="true"]::after { content: "▾"; }
@@ -143,7 +142,7 @@
         .health-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border-light); font-size: .86rem; }
         .health-row:first-child { border-top: 0; }
         .health-row a { color: var(--accent); }
-        .badge { padding: 2px 9px; border-radius: var(--radius-pill); font-size: .74rem; font-weight: 600; }
+        .badge { display: inline-block; padding: 2px 9px; border: 1px solid color-mix(in srgb, currentColor 38%, transparent); border-radius: var(--radius-pill); font-size: .74rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
         .badge.ok { background: color-mix(in srgb, var(--accent-success) 18%, transparent); color: var(--accent-success); }
         td.inflated { color: #ff9c96; font-weight: 600; }
         .badge.bad { background: color-mix(in srgb, #e5484d 20%, transparent); color: #ff9c96; }
