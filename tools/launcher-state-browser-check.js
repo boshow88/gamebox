@@ -24,37 +24,15 @@ const NET_STUB = `{
     window.clouds = clouds; dispatchEvent(new CustomEvent('arcade-net-ready'));
 }`;
 let stubNet = false;
-async function connect(chrome) {
-    const socket = new WebSocket('ws://127.0.0.1:' + chrome.port + chrome.endpoint);
-    await new Promise((resolve, reject) => { socket.addEventListener('open', resolve, { once: true }); socket.addEventListener('error', reject, { once: true }); });
-    let id = 0; const pending = new Map(), listeners = [];
-    socket.addEventListener('message', event => {
-        const message = JSON.parse(String(event.data)), task = pending.get(message.id);
-        if (!task) { listeners.forEach(fn => fn(message)); return; }
-        pending.delete(message.id);
-        if (message.error) task.reject(Error(message.error.message)); else task.resolve(message.result);
-    });
-    const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
-        pending.set(++id, { resolve, reject }); socket.send(JSON.stringify({ id, method, params, sessionId }));
-    });
-    return { send, listeners, close: () => socket.close() };
-}
-
 // One page of its own, with the uncaught exceptions it has raised.
 async function openPage(browser, base, { init } = {}) {
     const { targetId } = await browser.send('Target.createTarget', { url: 'about:blank' });
     const { sessionId } = await browser.send('Target.attachToTarget', { targetId, flatten: true });
     const errors = [], send = (method, params) => browser.send(method, params, sessionId);
-    browser.listeners.push(message => {
-        if (message.sessionId === sessionId && message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.exception?.description || message.params.exceptionDetails.text);
-    });
+    browser.on('Runtime.exceptionThrown', (p, session) => { if (session === sessionId) errors.push(p.exceptionDetails.exception?.description || p.exceptionDetails.text); });
     await send('Runtime.enable'); await send('Page.enable');
     if (init) await send('Page.addScriptToEvaluateOnNewDocument', { source: init });
-    const evaluate = async expression => {
-        const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
-        if (exceptionDetails) throw Error(exceptionDetails.exception?.description || exceptionDetails.text);
-        return result.value;
-    };
+    const evaluate = expression => browser.evaluate(expression, sessionId);
     const until = (expression, label) => waitUntil(() => evaluate(expression), label, { describe: () => evaluate(PAGE) });
     const go = async file => {
         await send('Page.navigate', { url: base + file });
@@ -68,7 +46,7 @@ async function openPage(browser, base, { init } = {}) {
     const child = await startChrome({ bin: chrome, flags: ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1'] });
     let browser;
     try {
-        browser = await connect(child);
+        browser = await child.connect();
         const subtitle = `document.getElementById('app-subtitle').textContent`;
 
         // Recently played: not for someone new, then the last three in order. And what the page offers and lists.

@@ -20,19 +20,10 @@ const HOOK = `(() => { let api; Object.defineProperty(window, 'UnshackleView', {
         view.render = (state, picking) => { window.__state = state; window.__view = view; return render(state, picking); }; return view; };
 } }); })();`;
 
-let socket, session, targetId, base, serial = 0, workerBlocked = false;
-const pending = new Map(), errors = [];
-function call(method, params = {}, sessionId = session) {
-    return new Promise((resolve, reject) => {
-        pending.set(++serial, { resolve, reject });
-        socket.send(JSON.stringify({ id: serial, method, params, ...(sessionId ? { sessionId } : {}) }));
-    });
-}
-async function evaluate(expression) {
-    const result = await call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
-    if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
-    return result.result.value;
-}
+let cdp, session, targetId, base, workerBlocked = false;
+const errors = [];
+const call = (method, params, sessionId = session) => cdp.send(method, params, sessionId);
+const evaluate = expression => cdp.evaluate(expression, session);
 const wait = (expression, timeout = 60000) => until(() => evaluate(expression), expression, { timeout, describe: async () => ({ page: await evaluate(PAGE), errors }) });
 const click = selector => evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
 const settled = "document.readyState === 'complete' && document.querySelector('.puzzle-progress')?.hidden && !document.querySelector('#new-game-btn').disabled";
@@ -182,15 +173,8 @@ async function main() {
     const site = await serveSite({ answer: url => workerBlocked && url.pathname.endsWith('/free-worker.js') ? { status: 503 } : undefined }); base = site.base;
     const browser = await startChrome({ bin: chrome, graphics: 'angle', flags: ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1'] });
     try {
-        socket = new WebSocket(`ws://127.0.0.1:${browser.port}${browser.endpoint}`);
-        socket.onmessage = ({ data }) => {
-            const message = JSON.parse(data);
-            if (message.id) {
-                const task = pending.get(message.id); pending.delete(message.id);
-                if (message.error) task.reject(new Error(JSON.stringify(message.error))); else task.resolve(message.result);
-            } else if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.exception?.description || message.params.exceptionDetails.text);
-        };
-        await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+        cdp = await browser.connect();
+        cdp.on('Runtime.exceptionThrown', p => errors.push(p.exceptionDetails.exception?.description || p.exceptionDetails.text));
         for (const name of only) assert(cases[name], `Unknown case ${name}; choose from: ${Object.keys(cases).join(', ')}`);
         for (const [name, run] of Object.entries(cases)) {
             if (only.length && !only.includes(name)) continue;
@@ -198,7 +182,7 @@ async function main() {
             catch (error) { process.exitCode = 1; console.error(`FAIL ${name}: ${error.message}`); }
         }
     } finally {
-        socket?.close(); await browser.close();
+        cdp?.close(); await browser.close();
         await site.close();
     }
 }

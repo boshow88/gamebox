@@ -14,27 +14,6 @@ const pitchMode = args.includes('--pitch'), playtestMode = args.includes('--play
 const variants = args.includes('--connect-only') || focusedMode || challengeMode || v4Mode || cpuMode || uxMode || flowMode || rankingMode || rematchMode || recoveryMode ? [] : pitchMode ? ['three-tone', 'four-tone'] : ['single'];
 const report = { mode: 'localhost website + real Firebase Auth/RTDB', category: cpuMode?'device-owned-cpus':v4Mode?'color-v4-rgb-hsl':challengeMode?'v9-random-quantity-pitch':focusedMode ? 'focused-color-quantity-pitch' : pitchMode ? 'pitch' : 'color', rulesDeployed: false, websitePublished: false, simulatedClock: false, analyticsDisabled: true, variants: [], cleanup: [] };
 const until = (check, label, timeout = 30000) => pageActions.until(check, label, { timeout, every: 150 });
-class Protocol {
-    constructor(socket) {
-        this.socket = socket; this.serial = 0; this.pending = new Map(); this.hosts = new Set();
-        socket.addEventListener('message', event => {
-            const msg = JSON.parse(String(event.data));
-            if (['Network.requestWillBeSent', 'Network.webSocketCreated'].includes(msg.method)) {
-                try { this.hosts.add(new URL(msg.params.request?.url || msg.params.url).hostname); } catch (_) {}
-            }
-            const task = this.pending.get(msg.id); if (!task) return;
-            this.pending.delete(msg.id); clearTimeout(task.timer); msg.error ? task.reject(new Error(msg.error.message)) : task.resolve(msg.result);
-        });
-    }
-    send(method, params = {}, sessionId) {
-        const id = ++this.serial;
-        return new Promise((resolve, reject) => {
-            const timer = setTimeout(() => { this.pending.delete(id); reject(new Error('CDP timeout: ' + method)); }, 30000);
-            this.pending.set(id, { resolve, reject, timer }); this.socket.send(JSON.stringify({ id, method, params, sessionId }));
-        });
-    }
-    close() { for (const t of this.pending.values()) { clearTimeout(t.timer); t.reject(new Error('Browser closed')); } this.pending.clear(); this.socket.close(); }
-}
 // Observe the existing public bootstrap API without rewriting any served assets.
 // Keep production maintenance from querying/deleting unrelated stale rooms.
 const observe = `window.__liveErrors=[];window.__liveCleanupErrors=[];
@@ -54,7 +33,9 @@ addEventListener('arcade-net-ready',()=>{const net=window.ArcadeNet;if(!net?.ok)
     try {
         browser = await startChrome({ bin: chrome, flags: ['--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--explicitly-allowed-ports=' + site.port] });
         watchdog = setTimeout(() => browser.process.kill(), 480000);
-        const socket = new WebSocket('ws://127.0.0.1:' + browser.port + browser.endpoint); await new Promise((resolve, reject) => { socket.addEventListener('open', resolve, { once: true }); socket.addEventListener('error', reject, { once: true }); }); protocol = new Protocol(socket);
+        protocol = await browser.connect({ limit: 30000 }); const hosts = new Set();
+        const seen = p => { try { hosts.add(new URL(p.request?.url || p.url).hostname); } catch (_) {} };
+        protocol.on('Network.requestWillBeSent', seen); protocol.on('Network.webSocketCreated', seen);
         async function page(name, width) {
             const { browserContextId } = await protocol.send('Target.createBrowserContext');
             const { targetId } = await protocol.send('Target.createTarget', { url: 'about:blank', browserContextId });
@@ -197,7 +178,7 @@ addEventListener('arcade-net-ready',()=>{const net=window.ArcadeNet;if(!net?.ok)
                 const removed = await p.eval(`(async()=>{const net=window.ArcadeNet;if(!net?.ok||!window.__liveAuthUid)return false;const m=await import('https://www.gstatic.com/firebasejs/'+net.sdk+'/firebase-auth.js'),auth=m.getAuth(),user=auth.currentUser;if(!user)return true;if(!user.isAnonymous||user.uid!==window.__liveAuthUid)throw new Error('Refusing to delete an unrelated Auth user');window.__liveOnline?.destroy();await m.deleteUser(user);return true;})()`);
                 report.cleanup.push({ client: p.name, temporaryAnonymousAccountRemoved: removed });
             } catch (error) { report.cleanup.push({ client: p.name, authCleanupError: error.message }); failure = failure || error; }
-            report.networkHosts = [...protocol.hosts].filter(host => host !== 'localhost').sort(); protocol.close();
+            report.networkHosts = [...hosts].filter(host => host !== 'localhost').sort(); protocol.close();
         }
         clearTimeout(watchdog);
         await browser?.close();

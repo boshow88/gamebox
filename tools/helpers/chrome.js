@@ -12,6 +12,12 @@
 //       page.close()
 //   const chrome = await startChrome({ bin, flags, url, graphics });     for a check with its own client
 //       chrome.port, chrome.endpoint, chrome.noise(), chrome.process, chrome.profile, chrome.close()
+//       await chrome.connect(options)      DevTools for the whole browser: pages of its own, by session
+//       await chrome.connectPage(options)  DevTools for its first page (or the one at options.url)
+//   const cdp = await connect(address, { limit });                       a Chrome started elsewhere
+//       cdp.send(method, params, sessionId)   cdp.evaluate(expr, sessionId)   promises awaited, exceptions thrown
+//       cdp.on(event, f(params, sessionId)), cdp.off, cdp.once(event), cdp.close()
+//       limit: a command not answered after so many ms fails, and says which
 //   const html = await dumpPage({ bin, flags, url, budget, timeout });   the page after `budget` ms of virtual time
 //
 // graphics: every mode can draw WebGL without a graphics card. 'basic' (default) paints pages
@@ -81,7 +87,7 @@ function launch({ bin, flags = [], url = 'about:blank', graphics = 'basic', debu
     return { child, profile, exited, close, ended: () => ended, noise: () => noise.split('\n').filter(line => !/dbus|XNNPACK/i.test(line)).join('\n'), output: () => output };
 }
 
-async function connect(address) {
+async function connect(address, { limit = 0 } = {}) {
     const socket = new WebSocket(address);
     await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = () => reject(Error('Chrome refused the DevTools connection')); });
     let id = 0;
@@ -99,10 +105,21 @@ async function connect(address) {
     socket.onclose = () => { gone = true; for (const [, reject] of pending.values()) reject(Error('Chrome closed the connection')); pending.clear(); };
     const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
         if (gone) { reject(Error('Chrome closed the connection')); return; }
-        pending.set(++id, [resolve, reject]);
-        socket.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
+        const own = ++id, late = limit && setTimeout(() => {
+            pending.delete(own);
+            reject(Error(`Chrome did not answer ${method} within ${limit * SLOW / 1000} s` + (params.expression ? ': ' + String(params.expression).slice(0, 160) : '')));
+        }, limit * SLOW);
+        const done = f => value => { clearTimeout(late); f(value); };
+        pending.set(own, [done(resolve), done(reject)]);
+        socket.send(JSON.stringify({ id: own, method, params, ...(sessionId ? { sessionId } : {}) }));
     });
-    return { send, on, off, close: () => socket.close() };
+    const once = name => new Promise(resolve => { const f = params => { off(name, f); resolve(params); }; on(name, f); });
+    const evaluate = async (expression, sessionId) => {
+        const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, sessionId);
+        if (exceptionDetails) throw Error(exceptionDetails.exception?.description || exceptionDetails.text);
+        return result.value;
+    };
+    return { send, evaluate, on, off, once, close: () => socket.close() };
 }
 
 async function startChrome(options = {}) {
@@ -134,7 +151,13 @@ async function startChrome(options = {}) {
             await Promise.race([slowed, new Promise(resolve => { late = setTimeout(resolve, START_MS); })]);
             clearTimeout(late);
         }
-        return { process: chrome.child, profile: chrome.profile, port, endpoint, exited: chrome.exited, noise: chrome.noise, close };
+        const connectPage = async ({ url, ...options } = {}) => {
+            const target = await actions.until(async () => (await (await fetch('http://127.0.0.1:' + port + '/json/list')).json())
+                .find(item => item.type === 'page' && (!url || item.url === url)), 'the check’s page');
+            return connect(target.webSocketDebuggerUrl, options);
+        };
+        return { process: chrome.child, profile: chrome.profile, port, endpoint, exited: chrome.exited, noise: chrome.noise, close,
+            connect: options => connect('ws://127.0.0.1:' + port + endpoint, options), connectPage };
     } catch (error) { await close(); throw error; }
 }
 
@@ -143,8 +166,7 @@ async function openChrome({ scripts = [], ...options } = {}) {
     let cdp;
     const close = async () => { cdp?.close(); await chrome.close(); };
     try {
-        const list = await (await fetch('http://127.0.0.1:' + chrome.port + '/json/list')).json();
-        cdp = await connect(list.find(target => target.type === 'page').webSocketDebuggerUrl);
+        cdp = await chrome.connectPage();
         const { send, on, off } = cdp, errors = [];
         on('Runtime.exceptionThrown', p => errors.push(p.exceptionDetails.exception?.description || p.exceptionDetails.text));
         on('Runtime.consoleAPICalled', p => { if (p.type === 'error') errors.push(p.args.map(a => a.value ?? a.description).join(' ')); });
@@ -177,4 +199,4 @@ async function dumpPage({ budget = 20000, timeout = 60000, flags = [], ...option
     return html;
 }
 
-module.exports = { openChrome, startChrome, dumpPage, CHROME, SLOW };
+module.exports = { openChrome, startChrome, connect, dumpPage, CHROME, SLOW };

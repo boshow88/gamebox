@@ -27,6 +27,10 @@ export function broken(files, allowed = {}) {
         if (file !== 'tools/helpers/chrome.js') lines.forEach((line, i) => {
             if (/['"`]--(headless|remote-debugging-port|user-data-dir)/.test(line)) wrong.push(`${at(i)} starts its own Chrome. Use ${HOW}; a flag every check needs goes in there.`);
         });
+        // One way to talk to it. Thirteen files each had their own; most waited for ever once Chrome was gone.
+        if (file !== 'tools/helpers/chrome.js') lines.forEach((line, i) => {
+            if (/\bnew WebSocket\(/.test(line)) wrong.push(`${at(i)} has its own DevTools connection. Use chrome.connect(), chrome.connectPage() or connect() from tools/helpers/chrome.js.`);
+        });
         // One way to serve the site. 24 files each had their own list of file types.
         if (!SERVERS.includes(file)) lines.forEach((line, i) => {
             if (/\bcreateServer\(/.test(line)) wrong.push(`${at(i)} starts its own web server. Use serveSite() from tools/helpers/site-server.js; its answer() and edit() take what the check needs different.`);

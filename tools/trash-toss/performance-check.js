@@ -77,18 +77,13 @@ function instrument(relative, body) {
         res.writeHead(200, {'Content-Type': file.endsWith('.html') ? 'text/html' : file.endsWith('.css') ? 'text/css' : 'text/javascript', 'Cache-Control':'no-store'}); res.end(body);
     });
     await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
-    let browser, socket;
+    let browser, cdp;
     try {
         browser=await startChrome({bin:chrome,graphics:'hardware'});
         const pause = ms => new Promise(resolve=>setTimeout(resolve,ms));
         const port=browser.port;
-        const tabs=await(await fetch('http://127.0.0.1:'+port+'/json/list')).json();
-        socket=new WebSocket(tabs.find(t=>t.type==='page').webSocketDebuggerUrl);
-        await new Promise((resolve,reject)=>{socket.onopen=resolve;socket.onerror=reject;});
-        let serial=0;const tasks=new Map();
-        socket.onmessage=e=>{const data=JSON.parse(e.data),task=tasks.get(data.id);if(task){tasks.delete(data.id);data.error?task.reject(Error(data.error.message)):task.resolve(data.result);}};
-        const command=(method,params={})=>new Promise((resolve,reject)=>{const id=++serial;tasks.set(id,{resolve,reject});socket.send(JSON.stringify({id,method,params}));});
-        const evaluate=async expression=>{const r=await command('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
+        cdp=await browser.connectPage();
+        const command=cdp.send,evaluate=expression=>cdp.evaluate(expression);
         if(args.includes('--online')) {
             const child=spawn(process.execPath,[path.join(root,'tools/trash-toss/online-browser-check.js'),port,
                 'http://127.0.0.1:'+server.address().port,'--perf','--throttle='+throttle,'--output='+output,
@@ -163,7 +158,7 @@ function instrument(relative, body) {
         const report={baseline:revision||baseline||'working tree',environment:{browser:'headless Chrome',viewport:(desktop?'1200x900':'390x844')+' @'+dpr+'x',targetFPS:60,cpuThrottle:throttle,sampleMs:2000,notes:'Nested timings overlap. Canvas timings measure command submission, not GPU energy or iPhone temperature. Fixed scenario seed 42. Debris cases place 40 resting items across the map. CPU-flight cases wait for a real CPU turn to launch; warmupLongTasks includes planning/startup work before that flight. Historical versions retain their own FPS policy.'},rows,cpuPlanning};
         fs.writeFileSync(output,JSON.stringify(report,null,2)+'\n'); console.log('Report:',output);
     } finally {
-        socket?.close();
+        cdp?.close();
         await browser?.close();
         await new Promise(resolve=>server.close(resolve));
     }

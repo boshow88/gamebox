@@ -18,24 +18,6 @@ export const signInAnonymously=async()=>{window.__fixtureSignIns=(window.__fixtu
 export const onAuthStateChanged=(_auth,cb)=>{observers.push(cb);queueMicrotask(()=>cb(user));};export class GoogleAuthProvider{};
 export const signInAnonymously=async()=>{user={uid:'same-account',displayName:new URLSearchParams(location.search).get('name'),isAnonymous:true};queueMicrotask(()=>observers.forEach(cb=>cb(user)));return {user};},signInWithPopup=async()=>({user}),signOut=async()=>{};`;
 const firestore = `export const getFirestore=()=>({}),doc=(_db,...parts)=>parts.join('/'),getDoc=async()=>({exists:()=>false}),getDocs=async()=>({docs:[]}),setDoc=async()=>{},updateDoc=async()=>{},deleteDoc=async()=>{},serverTimestamp=()=>Date.now(),deleteField=()=>null,collection=()=>'',query=()=>'',orderBy=()=>'',limit=n=>n;`;
-class Protocol {
-    constructor(socket) {
-        this.socket = socket; this.serial = 0; this.pending = new Map();
-        socket.addEventListener('message', event => {
-            const message = JSON.parse(String(event.data)), task = this.pending.get(message.id);
-            if (!task) return; this.pending.delete(message.id); clearTimeout(task.timer);
-            message.error ? task.reject(new Error(message.error.message)) : task.resolve(message.result);
-        });
-    }
-    send(method, params = {}, sessionId) {
-        const id = ++this.serial;
-        return new Promise((resolve, reject) => {
-            const timer = setTimeout(() => { this.pending.delete(id); reject(new Error('CDP timeout: ' + method)); }, 30000 * pageActions.SLOW);
-            this.pending.set(id, { resolve, reject, timer }); this.socket.send(JSON.stringify({ id, method, params, sessionId }));
-        });
-    }
-    close() { for (const task of this.pending.values()) { clearTimeout(task.timer); task.reject(new Error('Browser closed')); } this.pending.clear(); this.socket.close(); }
-}
 const { startChrome } = require('../helpers/chrome.js'), pageActions = require('../helpers/page-actions.js');
 const { serveSite } = require('../helpers/site-server.js');
 let describe;   // what every page is doing, once there are pages
@@ -80,9 +62,7 @@ const until = (check, label, timeout = 30000) => pageActions.until(check, label,
     try {
         browser = await startChrome({ bin: chrome, flags: ['--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--explicitly-allowed-ports=' + site.port] });
         deadline = setTimeout(() => browser.process.kill(), pageActions.SLOW * (args.includes('--ux') ? 600000 : args.includes('--cpu') ? 360000 : args.includes('--pitch-variations') ? 450000 : args.includes('--color-variants') ? 360000 : 180000));
-        const socket = new WebSocket('ws://127.0.0.1:' + browser.port + browser.endpoint);
-        await Promise.race([new Promise((resolve, reject) => { socket.addEventListener('open', resolve, { once: true }); socket.addEventListener('error', reject, { once: true }); }), pause(10000).then(() => { throw new Error('Debugger connection timed out'); })]);
-        protocol = new Protocol(socket);
+        protocol = await browser.connect({ limit: 30000 });
         const allPages = [], pages = [];
         async function page(name, width, height, skew, existingContext) {
             const { browserContextId } = existingContext ? { browserContextId: existingContext } : await protocol.send('Target.createBrowserContext');

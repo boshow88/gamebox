@@ -107,37 +107,6 @@ function pickAdd() {
     throw new Error('No easy puzzle with an adder');
 }
 
-function connect(wsUrl) {
-    return new Promise((resolve, reject) => {
-        const socket = new WebSocket(wsUrl), pending = new Map(), listeners = new Map();
-        let id = 0;
-        socket.addEventListener('message', (event) => {
-            const msg = JSON.parse(String(event.data));
-            if (msg.id) {
-                const task = pending.get(msg.id);
-                if (!task) return;
-                pending.delete(msg.id);
-                if (msg.error) task.reject(new Error(msg.error.message)); else task.resolve(msg.result);
-            } else for (const fn of [...(listeners.get(msg.method) || [])]) fn(msg.params);
-        });
-        socket.addEventListener('error', reject, { once: true });
-        socket.addEventListener('open', () => resolve({
-            send: (method, params = {}) => new Promise((res, rej) => {
-                const n = ++id;
-                pending.set(n, { resolve: res, reject: rej });
-                socket.send(JSON.stringify({ id: n, method, params }));
-            }),
-            on: (method, fn) => { if (!listeners.has(method)) listeners.set(method, []); listeners.get(method).push(fn); },
-            once: (method) => new Promise((res) => {
-                const list = listeners.get(method) || [];
-                const fn = (params) => { list.splice(list.indexOf(fn), 1); res(params); };
-                list.push(fn); listeners.set(method, list);
-            }),
-            close: () => socket.close(),
-        }), { once: true });
-    });
-}
-
 (async () => {
     const pick = pickPuzzle(), mulPick = pickMul(), addPick = pickAdd(), holePick = pickHoles(), searchPick = pickSearch(), widePick = pickWide();
     const errors = [], hits = {}, blocked = new Set();   // hits: requests for each path; blocked: paths that are not there, on purpose
@@ -151,24 +120,14 @@ function connect(wsUrl) {
     let browser, cdp;
     try {
         browser = await startChrome({ bin: chrome, flags: ['--window-size=1100,1000', '--lang=en-US'] });
-        const port = browser.port, deadline = Date.now() + 30000;
-        let target;
-        while (!target && Date.now() < deadline) {
-            target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === 'page');
-            if (!target) await pause(50);
-        }
-        cdp = await connect(target.webSocketDebuggerUrl);
+        cdp = await browser.connectPage();
         await cdp.send('Page.enable');
         await cdp.send('Runtime.enable');
         cdp.on('Runtime.exceptionThrown', (p) => errors.push((p.exceptionDetails.exception && p.exceptionDetails.exception.description) || p.exceptionDetails.text));
         cdp.on('Runtime.consoleAPICalled', (p) => { if (p.type === 'error') errors.push('console.error: ' + p.args.map((a) => a.value || a.description).join(' ')); });
         cdp.on('Page.javascriptDialogOpening', (p) => { errors.push('unexpected dialog: ' + p.message); cdp.send('Page.handleJavaScriptDialog', { accept: true }); });
 
-        const evaluate = async (expression) => {
-            const r = await cdp.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
-            if (r.exceptionDetails) throw new Error('evaluate: ' + ((r.exceptionDetails.exception && r.exceptionDetails.exception.description) || r.exceptionDetails.text));
-            return r.result.value;
-        };
+        const evaluate = expression => cdp.evaluate(expression);
         const waitFor = (expression, what, ms = 30000) => waitUntil(() => evaluate(expression), what, { timeout: ms, describe: async () => ({ page: await evaluate(PAGE), errors, missing }) });
         const open = async (pathname) => {
             const loaded = cdp.once('Page.loadEventFired');

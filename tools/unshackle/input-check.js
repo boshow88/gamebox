@@ -5,23 +5,14 @@
 'use strict';
 const assert = require('node:assert/strict');
 const { serveSite } = require('../helpers/site-server.js');
-const { until } = require('../helpers/page-actions.js');
+const { connect } = require('../helpers/chrome.js'), { until } = require('../helpers/page-actions.js');
 const endpoint = process.argv[2];
 if (!endpoint || !/^wss?:\/\//.test(endpoint)) throw new Error('Pass the browser CDP WebSocket URL as the first argument');
-let site, socket, page, targetId, base, serial = 0;
-const pending = new Map(), errors = [];
-function call(method, params = {}, sessionId = page) {
-    return new Promise((resolve, reject) => {
-        const id = ++serial; pending.set(id, { resolve, reject });
-        socket.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
-    });
-}
+let site, cdp, page, targetId, base;
+const errors = [];
+const call = (method, params, sessionId = page) => cdp.send(method, params, sessionId);
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-async function evaluate(expression) {
-    const result = await call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
-    if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
-    return result.result.value;
-}
+const evaluate = expression => cdp.evaluate(expression, page);
 const wait = (expression, timeout = 30000) => until(() => evaluate(expression), expression, { timeout });
 async function open(query) {
     const params = new URLSearchParams(query), mode = params.get('mode') || 'classic', size = Number(params.get('size'));
@@ -132,16 +123,8 @@ async function createPage() {
 }
 async function run() {
     site = await serveSite(); base = site.base;
-    socket = new WebSocket(endpoint);
-    socket.onmessage = ({ data }) => {
-        const message = JSON.parse(data);
-        if (message.id) {
-            const task = pending.get(message.id); pending.delete(message.id);
-            if (message.error) task.reject(new Error(JSON.stringify(message.error))); else task.resolve(message.result);
-        } else if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.exception?.description || message.params.exceptionDetails.text);
-    };
-    await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
-
+    cdp = await connect(endpoint);
+    cdp.on('Runtime.exceptionThrown', p => errors.push(p.exceptionDetails.exception?.description || p.exceptionDetails.text));
 
     let id, p, g;
     if (!process.argv.includes('--dense')) {
@@ -218,6 +201,6 @@ async function run() {
     console.log('48-piece nearby acquisition, unchanged neighbour materials, 320px layout and no experimental controls passed. No browser exceptions.');
 }
 run().catch(error => { console.error(error); process.exitCode = 1; }).finally(async () => {
-    if (targetId && socket?.readyState === WebSocket.OPEN) await call('Target.closeTarget', { targetId }, null).catch(() => {});
-    socket?.close(); await site?.close();
+    if (targetId) await call('Target.closeTarget', { targetId }, null).catch(() => {});
+    cdp?.close(); await site?.close();
 });

@@ -14,35 +14,6 @@ const instrument = source => {
     assert(source.includes(boot), 'Missing controller bootstrap for test-only instrumentation');
     return source.replace(boot, "window.__impressionsTest = create({ root: document.getElementById('impressions-game'), config: " + (args.includes('--playtest-only') || args.includes('--focused-only') || args.includes('--challenge-only') || args.includes('--ux-local-only') ? '{}'  : "{ categoryMode: 'color', selectionVersion: 2 }") + ", now: () => window.__impressionsNow, seedSource: () => 42 + window.__impressionsSeeds++ });");
 };
-class Protocol {
-    constructor(socket) {
-        this.socket = socket; this.serial = 0; this.pending = new Map(); this.exceptions = [];
-        socket.addEventListener('message', event => {
-            const message = JSON.parse(String(event.data)), task = this.pending.get(message.id);
-            if (message.method === 'Runtime.exceptionThrown') this.exceptions.push(message.params.exceptionDetails);
-            if (!task) return;
-            this.pending.delete(message.id); clearTimeout(task.timer);
-            message.error ? task.reject(new Error(message.error.message)) : task.resolve(message.result);
-        });
-    }
-    send(method, params = {}) {
-        const id = ++this.serial;
-        return new Promise((resolve, reject) => {
-            const timer = setTimeout(() => { this.pending.delete(id); reject(new Error('CDP timeout: ' + method)); }, 30000 * pageActions.SLOW);
-            this.pending.set(id, { resolve, reject, timer });
-            this.socket.send(JSON.stringify({ id, method, params }));
-        });
-    }
-    async evaluate(expression) {
-        const result = await this.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
-        if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
-        return result.result.value;
-    }
-    close() {
-        for (const task of this.pending.values()) { clearTimeout(task.timer); task.reject(new Error('Browser closed')); }
-        this.pending.clear(); this.socket.close();
-    }
-}
 let describe;   // what the page is doing, once there is one
 const until = (check, label, timeout = 30000) => pageActions.until(check, label, { timeout, describe });
 (async () => {
@@ -57,15 +28,8 @@ const until = (check, label, timeout = 30000) => pageActions.until(check, label,
     try {
         browser = await startChrome({ bin: chrome, flags: ['--explicitly-allowed-ports=' + site.port] });
         deadline = setTimeout(() => browser.process.kill(), (args.includes('--playtest-only') || args.includes('--focused-only') ? 240000 : 90000) * pageActions.SLOW);
-        const port = browser.port;
-        const targets = await (await fetch('http://127.0.0.1:' + port + '/json/list')).json();
-        const target = targets.find(item => item.type === 'page'); assert(target, 'No Chrome page');
-        const socket = new WebSocket(target.webSocketDebuggerUrl);
-        await Promise.race([
-            new Promise((resolve, reject) => { socket.addEventListener('open', resolve, { once: true }); socket.addEventListener('error', reject, { once: true }); }),
-            pause(8000).then(() => { throw new Error('Chrome WebSocket did not open'); }),
-        ]);
-        protocol = new Protocol(socket);
+        protocol = await browser.connectPage({ limit: 30000 }); protocol.exceptions = [];
+        protocol.on('Runtime.exceptionThrown', p => protocol.exceptions.push(p.exceptionDetails));
         await protocol.send('Runtime.enable');
         const evaluate = expression => protocol.evaluate(expression);
         describe = async () => ({ page: await evaluate(pageActions.PAGE), exceptions: protocol.exceptions });

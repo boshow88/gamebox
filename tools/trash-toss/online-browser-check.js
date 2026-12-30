@@ -4,6 +4,7 @@
  */
 'use strict';
 const assert = require('node:assert/strict');
+const { connect } = require('../helpers/chrome.js');
 (async () => {
     const port = Number(process.argv[2] || 9377), origin = process.argv[3] || 'http://127.0.0.1:8000', preview = process.argv.includes('--lobby-preview');
     const perf = process.argv.includes('--perf');
@@ -11,18 +12,10 @@ const assert = require('node:assert/strict');
     const throttle = Number(process.argv.find(arg=>arg.startsWith('--throttle='))?.slice(11)||'1');
     const output = process.argv.find(arg=>arg.startsWith('--output='))?.slice(9)||'/tmp/trash-toss-online-performance.json';
     const target = await (await fetch('http://127.0.0.1:' + port + '/json/new?' + encodeURIComponent(origin + '/index.html'), { method: 'PUT' })).json();
-    const socket = new WebSocket(target.webSocketDebuggerUrl), pending = new Map(); let serial = 0;
-    await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
-    socket.onmessage = event => { const msg = JSON.parse(event.data); if (!msg.id) return; const task = pending.get(msg.id); if (!task) return; pending.delete(msg.id); msg.error ? task.reject(new Error(msg.error.message)) : task.resolve(msg.result); };
-    function command(method, params = {}) {
-        const id = ++serial;
-        return new Promise((resolve, reject) => { pending.set(id, { resolve, reject }); socket.send(JSON.stringify({ id, method, params })); });
-    }
+    const cdp = await connect(target.webSocketDebuggerUrl), command = cdp.send;
     async function evaluate(fn, ...args) {
         const expression = '(' + fn.toString() + ')(' + args.map(JSON.stringify).join(',') + ')';
-        const result = await command('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
-        if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception.description);
-        return result.result.value;
+        return cdp.evaluate(expression);
     }
     try {
         await command('Page.enable');
@@ -308,6 +301,6 @@ const assert = require('node:assert/strict');
             console.log('Report:',output);
         }
     } finally {
-        socket.close(); await fetch('http://127.0.0.1:' + port + '/json/close/' + target.id);
+        cdp.close(); await fetch('http://127.0.0.1:' + port + '/json/close/' + target.id);
     }
 })().catch(error => { console.error(error); process.exitCode = 1; });

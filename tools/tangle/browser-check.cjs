@@ -6,31 +6,6 @@ const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const root = path.resolve(__dirname, '..', '..'), pause = ms => new Promise(r => setTimeout(r, ms));
 const errors = [], external = [], reports = [];
-function connect(url) {
-    return new Promise((resolve,reject) => {
-        const ws = new WebSocket(url), pending = new Map(), listeners = new Map(); let serial = 0;
-        const opened = setTimeout(() => { ws.close(); reject(new Error('CDP connection timeout')); }, 10000);
-        ws.addEventListener('error', reject);
-        ws.addEventListener('message', e => {
-            const msg = JSON.parse(String(e.data));
-            if (msg.id) {
-                const p = pending.get(msg.id); if (!p) return;
-                pending.delete(msg.id); clearTimeout(p.timer);
-                if (msg.error) p.reject(new Error(msg.error.message)); else p.resolve(msg.result);
-            } else for (const fn of listeners.get(msg.method) || []) fn(msg.params);
-        });
-        ws.addEventListener('open', () => {
-            clearTimeout(opened);
-            resolve({send(method,params={}) { return new Promise((res,rej) => {
-                const id = ++serial;
-                // Name what was running, so a CI timeout says where it stuck.
-                const timer = setTimeout(() => {pending.delete(id); rej(new Error('CDP timeout: '+method+(params.expression?' — '+String(params.expression).slice(0,160):'')));},30000*SLOW);
-                pending.set(id,{resolve:res,reject:rej,timer}); ws.send(JSON.stringify({id,method,params}));
-            }); }, on(method,fn) {if(!listeners.has(method)) listeners.set(method,[]); listeners.get(method).push(fn);},
-            close() { for(const p of pending.values()) {clearTimeout(p.timer);p.reject(new Error('CDP closed'));} pending.clear(); ws.close(); }});
-        }, {once:true});
-    });
-}
 (async () => {
     const live = process.argv.includes('--live');
     // The page and its files, and nothing else, below a folder as on GitHub Pages.
@@ -43,9 +18,7 @@ function connect(url) {
     let browser,cdp;
     try {
         browser=await startChrome({bin:process.argv.slice(2).find(a=>!a.startsWith('--')),graphics:process.argv.includes('--hardware')?'hardware':'angle'});
-        const port=browser.port;
-        const targets=await(await fetch(`http://127.0.0.1:${port}/json/list`,{signal:AbortSignal.timeout(5000)})).json();
-        cdp=await connect(targets.find(t=>t.type==='page').webSocketDebuggerUrl);
+        cdp=await browser.connectPage({limit:30000});
         await cdp.send('Page.addScriptToEvaluateOnNewDocument',{source: `window.glResources={buffers:0,programs:0,textures:0,framebuffers:0,renderbuffers:0};for(const [name,key,delta] of [['createBuffer','buffers',1],['deleteBuffer','buffers',-1],['createProgram','programs',1],['deleteProgram','programs',-1],['createTexture','textures',1],['deleteTexture','textures',-1],['createFramebuffer','framebuffers',1],['deleteFramebuffer','framebuffers',-1],['createRenderbuffer','renderbuffers',1],['deleteRenderbuffer','renderbuffers',-1]]){const fn=WebGLRenderingContext.prototype[name];WebGLRenderingContext.prototype[name]=function(...args){const result=fn.apply(this,args);if(delta<0?args[0]:result)glResources[key]+=delta;return result;};}`});
         await cdp.send('Page.enable'); await cdp.send('Runtime.enable'); await cdp.send('Network.enable');
         // Local pages keep the real collector (disabled on localhost). For a live

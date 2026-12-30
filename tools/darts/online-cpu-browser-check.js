@@ -3,7 +3,6 @@
 const assert = require('node:assert/strict');
 const { startChrome } = require('../helpers/chrome.js'), pageActions = require('../helpers/page-actions.js');
 const { serveSite } = require('../helpers/site-server.js');
-const path = require('node:path');
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const backend = require('../helpers/network-rtdb-fixture.js')();
 const Rules = require('../../js/games/darts/rules.js');
@@ -27,20 +26,6 @@ function instrument(source) {
 }
 let describe;   // what every page is doing, once there are pages
 const until = (check, label) => pageActions.until(check, label, { describe });
-class Protocol {
-    constructor(socket) {
-        this.socket = socket; this.serial = 0; this.pending = new Map();
-        socket.addEventListener('message', event => {
-            const message = JSON.parse(event.data), pending = this.pending.get(message.id);
-            if (!pending) return;
-            this.pending.delete(message.id); message.error ? pending.reject(new Error(message.error.message)) : pending.resolve(message.result);
-        });
-    }
-    send(method, params = {}, sessionId) {
-        const id = ++this.serial;
-        return new Promise((resolve, reject) => { this.pending.set(id, { resolve, reject }); this.socket.send(JSON.stringify({ id, method, params, sessionId })); });
-    }
-}
 (async () => {
     const codec = await import('../../js/net/rtdb-values.mjs');
     const site = await serveSite({
@@ -63,20 +48,14 @@ class Protocol {
     let protocol;
     const deadline = setTimeout(() => { console.error('Browser test exceeded 150 seconds'); browser.process.kill(); process.exitCode = 1; }, 150000 * pageActions.SLOW);
     try {
-        const socket = new WebSocket('ws://127.0.0.1:' + browser.port + browser.endpoint);
-        await new Promise((resolve, reject) => { socket.addEventListener('open', resolve, { once: true }); socket.addEventListener('error', reject, { once: true }); });
-        protocol = new Protocol(socket);
+        protocol = await browser.connect();
         async function page(width, height) {
             const { browserContextId } = await protocol.send('Target.createBrowserContext');
             const { targetId } = await protocol.send('Target.createTarget', { url: 'about:blank', browserContextId });
             const { sessionId } = await protocol.send('Target.attachToTarget', { targetId, flatten: true });
             const client = {
                 browserContextId, sessionId,
-                eval: async expression => {
-                    const result = await protocol.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, sessionId);
-                    if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
-                    return result.result.value;
-                }
+                eval: expression => protocol.evaluate(expression, sessionId),
             };
             await protocol.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 761 }, sessionId);
             await protocol.send('Page.navigate', { url: site.base + '/games/darts.html' }, sessionId);
@@ -317,7 +296,7 @@ class Protocol {
         console.log('PASS: online Cricket/opening Cork, pending CPU disconnect, host loss, retained owner CPU execution and no page errors. Fixture validation only; no live RTDB or physical devices used.');
     } finally {
         clearTimeout(deadline);
-        if (protocol) { try { await protocol.send('Browser.close'); } catch (_) {} protocol.socket.close(); }
+        if (protocol) { try { await protocol.send('Browser.close'); } catch (_) {} protocol.close(); }
         await browser.close();
         await site.close();
     }
