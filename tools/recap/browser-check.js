@@ -32,7 +32,7 @@ addEventListener('error', e => world.errors.push(e.message)); addEventListener('
 const net = `
 const world = top.world, callbacks = [];
 const user = () => world.user;
-window.ArcadeNet = window.ArcadeAuth = { ok: true, authState: () => 'ready', currentUser: user, onAuth(fn) { callbacks.push(fn); queueMicrotask(() => fn(user())); return () => {}; },
+window.ArcadeNet = window.ArcadeAuth = { ok: true, authState: () => 'ready', currentUser: user, onAuth(fn) { callbacks.push(fn); if (world.held) world.held.push(() => fn(user())); else queueMicrotask(() => fn(user())); return () => {}; },
     signInGoogle: async () => { world.user = world.member; callbacks.forEach(fn => fn(user())); }, signOut: async () => { world.user = null; callbacks.forEach(fn => fn(user())); }, field: { delete: () => null },
     isAdmin: async () => !!world.admin, isVip: async () => false, applyNickname() {}, cleanNickname: v => v || null,
     registerMember: async details => { world.registered.push(details || null); },
@@ -66,7 +66,7 @@ async function driver(phone) {
     }
     function reset(now, more) {
         localStorage.clear(); localStorage.setItem('gamebox:lang', '"zh"');
-        Object.assign(world, { now, user: member, member, reads: 0, saved: [], recap: null, release: { on: true, from: '2026-12-29', to: '2027-01-31' }, registered: [], fail: false, admin: false,
+        Object.assign(world, { now, user: member, member, reads: 0, saved: [], recap: null, release: { on: true, from: '2026-12-29', to: '2027-01-31' }, registered: [], fail: false, admin: false, held: null,
             profile: { recordsMigratedAt: 9e15, birthday: { month: 1, day: 22 }, games: { fuse: { solves: { '0x0:hard': 3 }, fastest: { '0x0:hard': 9000 } } } },
             stats: { page: 'zip', zip: { s: 9, t: 600, e: 4 }, d: { '2026-12-10': 1, '2027-01-02': 1 }, m: { '2027-01': { zip: { s: 2, t: 100 } } } } }, more);
     }
@@ -172,6 +172,21 @@ async function driver(phone) {
     const titled = async (title, when) => { await until(() => words()[0] === title, when); out.guestBanner.push(words()); }; out.guestBanner = [];
     await titled('2026 年度回顧來了', 'signed-out banner'); await auth().signInGoogle(); await titled('你的 2026 年度回顧來了', 'the banner after signing in');
     await auth().signOut(); await titled('2026 年度回顧來了', 'the banner after signing out');
+
+    // Until the account has answered, the page says nothing that may turn out wrong: no "looking back at
+    // your year" to a guest. Only over the home page, on a member's device, is that known at once.
+    const said = page => page.getElementById('recap-slide').textContent, answer = () => { const all = world.held; world.held = null; all.forEach(fn => fn()); };
+    out.unsure = [];
+    for (const user of [null, member]) {
+        reset(local(2026, 11, 30, 12), { user, held: [] }); await open('/games/recap.html'); await until(() => world.held.length > 1, 'the account is asked');
+        out.unsure.push(said(doc()), !!doc().querySelector('.recap-opening')); answer();
+        if (user) await slides(); else { await until(() => said(doc()), 'an answer'); out.unsure.push(said(doc()).includes('先登入')); out.enters = [...$('recap-slide').children].map(n => view.contentWindow.getComputedStyle(n).animationName); }
+    }
+    for (const scope of ['guest', 'u1']) {
+        reset(local(2026, 11, 30, 12), { user: scope === 'u1' ? member : null }); await open('/index.html'); await until(() => !$('recap-entry').hidden && (localStorage.getItem('arcadeGames:activeScope') || 'guest') === scope, 'the home page of ' + scope);
+        world.held = []; doc().querySelector('#recap-entry a').click(); await until(() => inside()?.getElementById('recap-slide')?.firstChild && world.held.length > 1, 'opened by ' + scope);
+        out.unsure.push(said(inside()).includes('正在幫你回顧')); answer(); await until(() => (scope === 'u1' ? inside().querySelector('.is-intro') : said(inside()).includes('先登入')), 'the right one for ' + scope);
+    }
 
     // Signed out, no numbers, and outside the dates.
     reset(local(2026, 11, 30, 12), { user: null }); localStorage.setItem('gamebox:muted', '1'); await open('/games/recap.html');
@@ -364,6 +379,8 @@ async function phoneCheck(base) {
     assert.deepEqual(r.kept, [1, 1], 'The final copy is written once');
     assert.equal(r.solves, '3');
     assert.equal(r.reads, 0, 'Nothing is read before signing in');
+    assert.deepEqual(r.unsure, ['', true, true, '', true, false, true], 'Nothing wrong is said before the account has answered');
+    assert.deepEqual(r.enters, ['recap-in', 'recap-in', 'recap-in'], 'The sign-in screen comes in like a slide: title, line and button');
     assert.deepEqual(r.heard, [false, false, true, false, 'true', '打開音樂', false, true, 'false']);
     assert.deepEqual(r.float, [true, 1, '關閉', true, '/index.html', false, true], 'Over the home page: music with the first slide, silent when muted');
     assert.equal(r.above, 'rgb(14, 17, 23) 0px -200px 0px 0px', 'Nothing of the home page shows behind an iPhone\'s clock');

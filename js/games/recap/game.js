@@ -22,7 +22,7 @@
     var ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
     var $ = function (id) { return document.getElementById(id); };
     var root = $('recap'), slide = $('recap-slide');
-    var locale = 'en', input = null, story = null, index = 0, gate = 'loading', picture = null, drawing = null, failTimer = null;
+    var locale = 'en', input = null, story = null, index = 0, gate = 'opening', picture = null, drawing = null, failTimer = null;
     var OWN = /[?&]own\b/.test(location.search), fromPanel = false;
     // Set when this page floats over the home page or the admin panel (overlay.js): { sound, close, paint, leave }.
     var over = null;
@@ -44,10 +44,18 @@
     function game(id) { return window.GameBoxStatsModel.GAMES.filter(function (g) { return g.id === id; })[0]; }
     function paint(colors) { root.style.setProperty('--bg', colors[0]); root.style.setProperty('--ink', colors[1]); if (over) over.paint(colors[0]); }
 
+    // 'opening': whose recap this is, or whether there is one, is not known yet, so it says nothing
+    // that may turn out wrong. Over the home page there is one, and the device remembers its member.
+    function firstGate() {
+        var scope = null;
+        try { scope = localStorage.getItem('arcadeGames:activeScope'); } catch (e) { /* no storage */ }
+        return over && scope && scope !== 'guest' ? 'loading' : 'opening';
+    }
     function renderGate() {
         var t = TEXT[locale], copy = t[gate];
         paint(COLORS.gate); $('recap-nav').hidden = true; $('recap-progress').replaceChildren();
-        slide.className = 'recap-slide';
+        slide.className = 'recap-slide' + (copy ? ' is-in' : '');      // its words come in as a slide's do
+        if (!copy) { slide.replaceChildren(node('span', 'recap-opening')); return; }
         slide.replaceChildren(node('h1', 'recap-title', copy[0]), node('p', 'recap-line', copy[1]));
         if (gate === 'signin') slide.append(button(t.signinButton, '', function () {
             Promise.resolve(window.ArcadeAuth.signInGoogle()).catch(function (error) { console.warn('[GameBox] Sign-in:', error && error.code); });
@@ -153,7 +161,7 @@
     function tell() { story = S.tell(input, locale); index = Math.min(index, story.slides.length - 1); drawPicture(); render(); }
     function show(state) { story = null; gate = state; render(); }
     function start(next, at) { clearTimeout(failTimer); input = next; index = at || 0; tell(); if (over && !muted()) play(); }
-    function wait() { clearTimeout(failTimer); failTimer = setTimeout(function () { if (!story && gate === 'loading') show('failed'); }, 15000); }
+    function wait() { clearTimeout(failTimer); failTimer = setTimeout(function () { if (!story && (gate === 'opening' || gate === 'loading')) show('failed'); }, 15000); }
     // The admin panel (viewer.js) frames this page and hands it prepared numbers: no account, no reads.
     function reviewing() { try { return !over && window.parent !== window && !!window.parent.GAMEBOX_RECAP_REVIEW; } catch (e) { return false; } }
 
@@ -203,7 +211,7 @@
         if (e.key === 'ArrowRight') go(1); else if (e.key === 'ArrowLeft') go(-1);
     });
 
-    locale = readLocale();
+    locale = readLocale(); gate = firstGate();
     window.GameBoxRecapPage = { start: start };
     if (reviewing()) { render(); return; }
     render(); wait();
@@ -228,7 +236,7 @@
         var asked = null;
         N.onAuth(function (user) {
             if (!user || user.anon) { asked = null; clearTimeout(failTimer); show('signin'); }
-            else if (asked !== user.uid && gate === 'signin') { show('loading'); wait(); }
+            else if (asked !== user.uid && (gate === 'opening' || gate === 'signin')) { show('loading'); wait(); }
         });
         window.CloudSync.onProfile(function (profile, uid) {
             var user = N.currentUser();

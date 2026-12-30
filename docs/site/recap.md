@@ -33,6 +33,10 @@ screen on a phone, a card on a computer; closing it, or Back, leaves that page a
 page changes, so staying put is what lets the music start with the first slide. On its own
 address (a new tab, a reload) the music waits for the first tap.
 
+Until the account has answered, the page shows only its colour (a ring turns when that takes a
+moment): neither "looking back at your year" nor "sign in" may flash by and turn out wrong. Over
+the home page a member's device starts with "looking back" at once (`firstGate` in `game.js`).
+
 The to-do slide and the last slide also invite friends to the site. Everything shared (picture,
 message, link) carries the public address, `SITE` in `game.js`, wherever the page runs.
 

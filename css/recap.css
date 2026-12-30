@@ -40,6 +40,10 @@ button { cursor: pointer; border: 0; background: none; }
 .recap-big.is-long { font-size: clamp(38px, 11.5vw, 50px); }
 .recap-title { font-size: 24px; font-weight: 800; line-height: 1.4; text-wrap: pretty; }
 .recap-line { font-size: 17px; line-height: 1.65; text-wrap: pretty; }
+/* Nothing to say yet: a turning ring, only once that has taken a moment. */
+.recap-opening { align-self: center; width: 34px; height: 34px; border: 3px solid color-mix(in srgb, var(--ink) 22%, transparent); border-top-color: var(--ink); border-radius: 50%; animation: recap-turn 900ms linear infinite, recap-late 200ms 700ms backwards; }
+@keyframes recap-turn { to { rotate: 1turn; } }
+@keyframes recap-late { from { opacity: 0; } }
 .recap-note { font-size: 14px; line-height: 1.6; }
 .recap-fine { font-size: 12px; line-height: 1.6; opacity: .75; text-wrap: pretty; }
 .recap-icon { width: 104px; height: 104px; display: grid; place-items: center; border-radius: 28px; background: var(--ink); color: var(--bg); font-size: 58px; }
@@ -92,4 +96,4 @@ button { cursor: pointer; border: 0; background: none; }
     .recap-slide.is-in > :nth-child(n + 4) { animation-delay: 340ms; }
     @keyframes recap-in { from { opacity: 0; transform: translateY(22px); } }
 }
-@media (prefers-reduced-motion: reduce) { .recap, .recap-button { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .recap, .recap-button { transition: none; } .recap-opening { animation: recap-late 200ms 700ms backwards; } }
