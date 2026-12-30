@@ -24,7 +24,10 @@ css/
   arcade.css          Arcade game-page chrome (HUD, canvas stage, overlay)
   puzzle.css          Puzzle game-page chrome (board, cells, hints, keypad)
 js/
-  launcher.js         Game manifest (GAMES) + tag taxonomy (TAGS) + render + filter
+  game-catalog.js     The games: names, icons, colours, kinds, dates
+  launcher.js         The homepage: cards, kinds, filter and sort, records, account
+  overlays.js         The homepage's dialogs, and Back closing them
+  shell-core.js       What both engines share: storage, languages, icons, sound
   arcade.js           Arcade engine (window.ArcadeCommon: loop, input, audio, scores, shell)
   puzzle.js           Puzzle engine (window.PuzzleCommon: timer, generate, undo, share, shell)
   firebase-config.js  Public Firebase web config (online PvP)
@@ -42,7 +45,7 @@ js/
   birthday-cake.js    Reusable directional candle interaction
   birthday-settings.js Optional manual birthday account settings
   games/*.js          Single-file game entries
-  games/<game>/       Larger games' modules, entry game.js (Darts, Impressions, Night Market Dash, Sleigh Express, Sumbreak, Trash Toss, Unshackle)
+  games/<game>/       Larger games' modules, entry game.js (docs/CONVENTION.md)
   generators/*.js     Puzzle generators & solvers
 games/*.html          One page per game (each sets <body data-theme="…">)
 tools/*.html          Puzzle dev tools (generators/solvers test harnesses)
@@ -57,7 +60,9 @@ docs/
   announcement-style.md  How announcements to players are written
   site/               The website's own features: homepage, accounts, feedback, recap
   analytics/          Admin panel, site statistics & popularity counts
+  adr/                Decisions that look odd without their reason
   <game>/RULES.md     Player rules and controls for each game
+GLOSSARY.md           What the words mean that several games share
 ```
 
 ## Documentation
@@ -82,36 +87,10 @@ other. A game page loads `css/common.css` + its chrome file
 The language choice (EN/中) is stored under the shared key `gamebox:lang`, so
 it carries across the launcher and every game.
 
-## Tags
+## Kinds and adding a game
 
-The launcher classifies games with a 7-tag taxonomy (a game can have several):
-
-| Tag | When to check it |
-| --- | --- |
-| `puzzle` 益智 | Core fun is solving / thinking the next step (speed-independent). |
-| `action` 動作 | Needs hand-eye coordination, dodging, or timing — real-time input. |
-| `casual` 休閒 | Very simple rules + no failure pressure + light + one-hand play. |
-| `progression` 成長 | Has an earn/collect ➡ buy/upgrade/unlock loop (high scores don't count). |
-| `timeattack` 計時 | A **countdown** timer that affects win/score (a count-up stopwatch doesn't count). |
-| `single` 單人 | Playable solo. |
-| `multi` 多人 | Supports 2+ players, same-screen or online. |
-
-A tag with **zero** games is auto-hidden from the filter bar (so `casual` and
-`progression` stay defined for future games without showing an empty category).
-
-## Adding a game
-
-1. Drop the game page at `games/<id>.html` with `<body data-theme="arcade">`
-   or `"puzzle"`, a Back link to `../index.html`, and `<link>`/`<script>`
-   paths pointing at `../css/…` and `../js/…`. Put its module at
-   `js/games/<id>.js` (and any generator at `js/generators/<id>.js`).
-2. Append one entry to `GAMES` in `js/launcher.js` (`id`, `href`, `icon`,
-   `color`, `tags`).
-3. Add that game's `*_name` / `*_tagline` / `*_body` strings (EN + 中) to
-   `STRINGS` in `js/launcher.js`.
-
-Adding a game is an **append**, so two people adding different games rarely
-conflict on shared files.
+Which kinds there are and which one a game gets: [the games on the homepage](docs/site/launcher.md#the-games).
+Every step of a new game: [Adding a new game](docs/DEV.md#adding-a-new-game).
 
 ## Run locally
 

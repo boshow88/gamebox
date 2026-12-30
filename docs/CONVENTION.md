@@ -42,7 +42,8 @@ framework or introduce dependencies solely to reorganize files.
 
 Small games keep a single `js/games/<game>.js` entry. Games with several modules
 live under `js/games/<game>/` with the page entry named `game.js`; Darts,
-Impressions, Night Market Dash, Sleigh Express, Sumbreak, Tangle, Trash Toss and Unshackle use this layout. Inside a game directory,
+Impressions, Night Market Dash, Sleigh Express, Sumbreak, Tangle, Trash Toss and Unshackle use this layout.
+Beam, Rune Stones and Prime Zuma keep their page entry at `js/games/<game>.js` and have their DOM-free modules in the directory. Inside a game directory,
 filenames omit the game prefix (`js/games/impressions/color.js`,
 `tools/darts/room-check.js`). Game-owned checks, diagnostic pages, helpers and
 fixtures belong under `tools/<game>/` (with `helpers/` and `fixtures/` as needed),
