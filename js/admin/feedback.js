@@ -24,6 +24,7 @@
         const c = () => COPY[lang()], locale = () => (lang() === 'zh' ? 'zh-TW' : 'en-US');
         const why = error => (error && error.message === 'feedback/reply-changed' ? c().changed : explain(error) || c().error);
         const who = fb => (fb.anon ? c().guest : fb.name || fb.email || c().guest);
+        const face = fb => { const el = node('span', 'inbox-face', who(fb).slice(0, 1).toUpperCase()); el.setAttribute('aria-hidden', 'true'); return el; };
         const about = fb => [['idea', 'bug', 'other'].includes(fb.kind) && c()[fb.kind], fb.game && model.gameName(fb.game, lang() === 'zh')].filter(Boolean).join(' · ');
         const timeOf = at => (at && at.toDate ? at.toDate() : null);
         function fullTime(at) {
@@ -70,14 +71,15 @@
             if (!notes.loaded) return;
             const open = current();
             notes.list.replaceChildren(...shown.map(fb => {
-                const row = button('', () => openNote(fb)), head = node('span', 'inbox-row-head');
+                const row = button('', () => openNote(fb)), picture = face(fb), body = node('span', 'inbox-row-body'), head = node('span', 'inbox-row-head');
                 row.className = 'inbox-row'; row.dataset.feedbackId = fb.id;
                 if (fb === open) row.setAttribute('aria-current', 'true');
-                if (fb.adminUnread === true) { row.classList.add('is-new'); const dot = node('i', 'inbox-new'); dot.setAttribute('role', 'img'); dot.setAttribute('aria-label', c().isNew); row.append(dot); }
+                if (fb.adminUnread === true) { row.classList.add('is-new'); const dot = node('i', 'inbox-new'); dot.setAttribute('role', 'img'); dot.setAttribute('aria-label', c().isNew); body.append(dot); }
                 head.append(node('b', '', who(fb)), node('time', '', shortTime(fb.at)));
-                row.append(head, node('span', 'inbox-row-text', fb.text || ''));
+                body.append(head, node('span', 'inbox-row-text', fb.text || ''));
                 const more = [about(fb), fb.reply && fb.reply.text && c().replied, filter !== 'done' && fb.resolved === true && c().marked].filter(Boolean).join(' · ');
-                if (more) row.append(node('small', '', more));
+                if (more) body.append(node('small', '', more));
+                row.append(picture, body);
                 return row;
             }));
             if (!shown.length) notes.list.append(node('p', 'inbox-none', filter === 'todo' && notes.more.hidden ? c().emptyTodo : c().empty));
@@ -128,7 +130,7 @@
             name.append(node('h2', '', who(fb)), node('p', '', about(fb)));
             done.className = 'admin-quiet inbox-done'; done.setAttribute('aria-pressed', String(fb.resolved === true)); done.append(icon('check'), fb.resolved === true ? c().marked : c().mark);
             bin.className = 'admin-quiet is-danger'; bin.append(icon('bin')); bin.setAttribute('aria-label', c().remove); bin.title = c().remove;
-            head.append(back, node('span', 'inbox-face', who(fb).slice(0, 1).toUpperCase()), name, done, bin);
+            head.append(back, face(fb), name, done, bin);
             body.append(node('p', 'inbox-says', fb.text || ''), node('p', 'inbox-at', fullTime(fb.at)));
             const has = !!(fb.reply && fb.reply.text), writing = !has || editing || drafts.has(fb.id);
             if (has && !writing) {

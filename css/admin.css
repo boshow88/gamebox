@@ -107,9 +107,12 @@
 .inbox-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #2c374a transparent; }
 .inbox-scroll .admin-more { display: block; margin: var(--space-md) auto; }
 .inbox-scroll .admin-more[hidden] { display: none; }
-.inbox-row { position: relative; display: block; width: 100%; padding: 14px 18px 14px 28px; border: 0; border-bottom: 1px solid var(--border-color); background: none; color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
+.inbox-row { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; width: 100%; padding: 14px 18px 14px 16px; border: 0; border-bottom: 1px solid var(--border-color); background: none; color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
 @media (hover: hover) { .inbox-row:hover { background: #1c2431; } }
-.inbox-new { position: absolute; top: 21px; left: 11px; width: 8px; height: 8px; border-radius: 50%; background: #ff5b6e; }
+.inbox-row .inbox-face { width: 40px; height: 40px; }
+.inbox-row-body { min-width: 0; }
+/* On the corner of the picture, as in a messenger. */
+.inbox-new { position: absolute; top: 12px; left: 45px; box-sizing: content-box; width: 10px; height: 10px; border: 2px solid var(--bg-card); border-radius: 50%; background: #ff5b6e; }
 .inbox-row-head { display: flex; justify-content: space-between; gap: 10px; font-size: .92rem; }
 .inbox-row b { overflow: hidden; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; }
 .inbox-row.is-new b { font-weight: 700; }
@@ -142,7 +145,11 @@
 
 /* As tall as what is written, where the browser can. */
 @supports (field-sizing: content) { .post-lang textarea, .inbox-write textarea { field-sizing: content; resize: none; } .post-lang textarea { min-height: 58px; } }
-@media (min-width: 1081px) { .inbox-row[aria-current="true"] { background: #232d3e; } }
+@media (min-width: 1081px) {
+    .inbox-row[aria-current="true"] { background: #232d3e; }
+    .inbox-row[aria-current="true"] .inbox-face { background: #3b4a64; }
+    .inbox-row[aria-current="true"] .inbox-new { border-color: #232d3e; }
+}
 @media (max-width: 1080px) {
     /* One column: writing and the preview take turns, and so do the list and the open note.
        An open post's own bar takes the place of the menu at the top. */
@@ -175,5 +182,5 @@
     .post-actions { gap: 6px; }
     .post-head .admin-status { order: 1; flex: 1 0 100%; text-align: center; }
     .post-head .admin-status:empty { display: none; }
-    .inbox-face { display: none; }
+    .inbox-head .inbox-face { display: none; }
 }
