@@ -1,12 +1,12 @@
 /* Device-owned CPU model v1. Generates answers and delays, never scores or HP. */
 (function(root,factory){
     'use strict';
-    if(typeof module==='object'&&module.exports)module.exports=factory(require('./color.js'),require('./color-variants.js'),require('./pitch.js'),require('./categories.js'));
-    else root.ImpressionsCpu=factory(root.ImpressionsColor,root.ImpressionsColorVariants,root.ImpressionsPitch,root.ImpressionsCategories);
-})(typeof window==='object'?window:globalThis,function(Color,Hsl,Pitch,Categories){
+    if(typeof module==='object'&&module.exports)module.exports=factory(require('./seeded.js'), require('./color.js'),require('./color-variants.js'),require('./pitch.js'),require('./categories.js'));
+    else root.ImpressionsCpu=factory(root.ImpressionsSeeded, root.ImpressionsColor,root.ImpressionsColorVariants,root.ImpressionsPitch,root.ImpressionsCategories);
+})(typeof window==='object'?window:globalThis,function(Seeded, Color,Hsl,Pitch,Categories){
     'use strict';
+    var copy = Seeded.copy, random = Seeded.random;
     var VERSION=1,LEVELS=[1,2,3,4],TYPES=['color','quantity','pitch'];
-    function copy(v){return JSON.parse(JSON.stringify(v));}
     function validDifficulty(n){return LEVELS.includes(n);}
     function configuration(input){
         input=input||{};if(input.version!==undefined&&input.version!==VERSION)throw new RangeError('Unsupported Impressions CPU version.');
@@ -22,7 +22,6 @@
         return copy(p);
     }
     function hash(value){var n=2166136261;for(var i=0;i<value.length;i++)n=Math.imul(n^value.charCodeAt(i),16777619);n=Math.imul(n^n>>>16,0x7feb352d);n=Math.imul(n^n>>>15,0x846ca68b);return(n^n>>>16)>>>0;}
-    function random(seed){var n=seed>>>0;return function(){n=(n+0x6d2b79f5)|0;var x=Math.imul(n^n>>>15,1|n);x^=x+Math.imul(x^x>>>7,61|x);return((x^x>>>14)>>>0)/4294967296;};}
     function normal(rng){return Math.sqrt(-2*Math.log(Math.max(1e-12,rng())))*Math.cos(2*Math.PI*rng());}
     function identity(game,id){var p=game&&game.roster&&game.roster[id];if(!game||game.protocolVersion<11||!game.config.cpu||game.config.cpu.version!==VERSION||!p||p.type!=='cpu'||!validDifficulty(p.difficulty))throw new RangeError('CPU needs a supported frozen participant.');return [VERSION,game.matchId,game.round,game.questionId,game.question.seed,id].join('|');}
     function spread(p,rng){var ticket=rng();return ticket<p.lapseRate?p.lapseScale:ticket<p.lapseRate+p.luckyRate?p.luckyScale:1;}

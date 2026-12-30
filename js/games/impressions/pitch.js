@@ -1,10 +1,11 @@
 /* Pitch Impressions v1. Frequencies in Hz; wheel/generation intervals in cents. No DOM/audio/network. */
 (function (root, factory) {
     'use strict';
-    if (typeof module === 'object' && module.exports) module.exports = factory();
-    else root.ImpressionsPitch = factory();
-})(typeof window === 'object' ? window : globalThis, function () {
+    if (typeof module === 'object' && module.exports) module.exports = factory(require('./seeded.js'));
+    else root.ImpressionsPitch = factory(root.ImpressionsSeeded);
+})(typeof window === 'object' ? window : globalThis, function (Seeded) {
     'use strict';
+    var randomFromSeed = Seeded.random;
     var GENERATION = Object.freeze({ toneCount: 4, minHz: 220, maxHz: 880, minInterval: 150, maxInterval: 720 });
     var SCORING = Object.freeze({ version: 1, tolerance: 180, exponent: 1.3 });
     var AUDIO = Object.freeze({ toneMs: 550, gapMs: 160, repeatGapMs: 450, repeats: 2, leadMs: 250, volume: 0.10, attackMs: 15, releaseMs: 45 });
@@ -41,9 +42,6 @@
             || audio.leadMs + audio.repeats * sequenceDuration(generation.toneCount, audio) + (audio.repeats - 1) * audio.repeatGapMs > timing.memorizeMs
             || !Number.isFinite(initialHz) || initialHz < generation.minHz || initialHz > generation.maxHz) throw new RangeError('Invalid Pitch timing/initial pitch.');
         return { generation: generation, scoring: scoringParameters(input.scoring), audio: audio, timing: timing, initialHz: initialHz };
-    }
-    function randomFromSeed(seed) {
-        var state = seed >>> 0; return function () { state = (state + 0x6d2b79f5) | 0; var n = Math.imul(state ^ (state >>> 15), 1 | state); n ^= n + Math.imul(n ^ (n >>> 7), 61 | n); return ((n ^ (n >>> 14)) >>> 0) / 4294967296; };
     }
     function generateQuestion(seed, input) {
         if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new RangeError('Seed must be a uint32.');

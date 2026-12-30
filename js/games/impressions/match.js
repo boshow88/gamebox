@@ -1,15 +1,32 @@
 /* Concurrent Impressions match reducer. All inputs/HP are JSON; no DOM, timers or Firebase. */
 (function (root, factory) {
     'use strict';
-    if (typeof module === 'object' && module.exports) module.exports = factory(require('./color.js'), require('./rules.js'), require('./categories.js'), require('./progression.js'), require('./quantity-groups.js'), require('./color-variants.js'), require('./pitch-variations.js'), require('./color-single.js'),require('./challenge.js'),require('./quantity-progression.js'),require('./cpu.js'));
-    else root.ImpressionsMatch = factory(root.ImpressionsColor, root.ImpressionsRules, root.ImpressionsCategories, root.ImpressionsProgression, root.ImpressionsQuantityGroups, root.ImpressionsColorVariants, root.ImpressionsPitchVariations, root.ImpressionsColorSingle,root.ImpressionsChallenge,root.ImpressionsQuantityProgression,root.ImpressionsCpu);
-})(typeof window === 'object' ? window : globalThis, function (Color, Rules, Categories, Progression, Groups, Colors, Pitches, Single, Challenge, Stages, Cpu) {
+    if (typeof module === 'object' && module.exports) module.exports = factory(require('./seeded.js'), require('./color.js'), require('./rules.js'), require('./categories.js'), require('./progression.js'), require('./quantity-groups.js'), require('./color-variants.js'), require('./pitch-variations.js'), require('./color-single.js'),require('./challenge.js'),require('./quantity-progression.js'),require('./cpu.js'));
+    else root.ImpressionsMatch = factory(root.ImpressionsSeeded, root.ImpressionsColor, root.ImpressionsRules, root.ImpressionsCategories, root.ImpressionsProgression, root.ImpressionsQuantityGroups, root.ImpressionsColorVariants, root.ImpressionsPitchVariations, root.ImpressionsColorSingle,root.ImpressionsChallenge,root.ImpressionsQuantityProgression,root.ImpressionsCpu);
+})(typeof window === 'object' ? window : globalThis, function (Seeded, Color, Rules, Categories, Progression, Groups, Colors, Pitches, Single, Challenge, Stages, Cpu) {
     'use strict';
+    var copy = Seeded.copy, freeze = Seeded.freeze;
     var VERSION = 14;
     var STEPS = Object.freeze([1, 1, 1.3, 1.3, 1.7, 1.7, 2.2, 2.2, 3, 3, 3, 3]);
     var TIMING = Object.freeze({ prepareMs: 3000, memorizeMs: 4000, answerMs: 25000, resultsMs: 15000 });
-    function copy(value) { return JSON.parse(JSON.stringify(value)); }
     function integer(value, min, max) { return Number.isInteger(value) && value >= min && value <= max; }
+    // A change to some settings, over the ones there are: the rest of each group of settings stays. One starting
+    // difficulty given for all is every category's.
+    var GROUPS = { timing: {}, categoryWeights: {}, color: {}, adaptive: {},
+        quantity: { multi: {}, progression: { variantWeights: {}, ranges: {} } },
+        challenge: { weights: {}, levels: {} },
+        pitch: { generation: {}, scoring: {}, audio: {}, timing: {} },
+        cpu: { color: {}, quantity: {}, pitch: {}, timing: { color: {}, quantity: {}, pitch: {} } } };
+    function over(base, change, groups) {
+        var next = Object.assign({}, base, change);
+        Object.keys(groups).forEach(function (key) { if (change[key]) next[key] = over(base && base[key], change[key], groups[key]); });
+        return next;
+    }
+    function patch(base, change) {
+        var next = over(base, change, GROUPS), adaptive = change.adaptive;
+        if (adaptive && adaptive.initial !== undefined && adaptive.initialByType === undefined) next.adaptive.initialByType = { color: adaptive.initial, quantity: adaptive.initial, pitch: adaptive.initial };
+        return next;
+    }
     function options(input) {
         if (typeof Color.supportsScoringVersion !== 'function' || !Color.supportsScoringVersion(4)
             || typeof Color.oklabToSrgb !== 'function' || !Cpu || Cpu.version !== 1)
@@ -40,7 +57,6 @@
             || result.autoSubmitLeadMs > Math.min(1000, timing.answerMs / 2)) throw new RangeError('Invalid match options.');
         return result;
     }
-    function freeze(value) { if (value && typeof value === 'object') { Object.values(value).forEach(freeze); Object.freeze(value); } return value; }
     function randomFields(round,seed,stamp,config,previous){
         var draw=Progression.draw(previous&&previous.selectionState||Progression.selection(seed),config.categoryWeights),type=draw.categoryId;
         var choice=Challenge.prepare(type,seed,config,previous),q=type==='color'?Single.generateQuestion(seed,config.color,config.scoring.version):type==='pitch'?Pitches.generateQuestion(seed,choice.variation,choice.metadata.parameters.generation):choice.variant==='single'?Categories.generateQuestion(seed,round,Categories.forQuestion({type:'quantity',parameters:choice.metadata.parameters},config),'quantity'):Groups.generateQuestion(seed,choice.variant,choice.metadata.parameters.generation);
@@ -279,6 +295,6 @@
     }
     function settlePractice(previous,question,round,timeline,answer,reason,stamp,config){return Object.assign({},previous,{quantityProgress:Stages.settle(previous.quantityProgress,question,round,timeline,['local'],[{id:'local',human:true,withdrawn:false,valid:Categories.validateAnswer(question,answer,config),answer:answer,acceptedAt:stamp,source:reason==='manual'?'manual':'auto'}],config.quantity.progression,true)});}
     return { version: VERSION, defaults: Object.freeze({ capacity: 8, maxRounds: 12, startingHp: 500, timing: TIMING, steps: STEPS }),
-        options: options, enabled: Categories && Categories.enabled, roundFields: roundFields, settlePractice:settlePractice, requiresAudio: Categories && Categories.requiresAudio, upgradeDefaultScoring: upgradeDefaultScoring, create: create, supported: supported, eligible: eligible, activeIds: activeIds, token: token,
+        options: options, patch: patch, enabled: Categories && Categories.enabled, roundFields: roundFields, settlePractice:settlePractice, requiresAudio: Categories && Categories.requiresAudio, upgradeDefaultScoring: upgradeDefaultScoring, create: create, supported: supported, eligible: eligible, activeIds: activeIds, token: token,
         copyAnswer: Categories && Categories.copyAnswer, sameQuestion: sameQuestion, receipt: receipt, submit: submit, canSettleEarly: canSettleEarly, settle: settle, advance: advance, withdraw: withdraw, phaseAt: phaseAt };
 });

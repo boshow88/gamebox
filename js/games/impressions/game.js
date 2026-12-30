@@ -132,10 +132,6 @@
             observePlaytest('attempt', function () { return { matchId: playtestMatchId(shared.game), round: round,
                 source: source, elapsedMs: now() - timeline.answerAt }; });
         }
-        var quantityWheel = null, quantityMaximum = null, poolKey = null, dotPool = null;
-        var dotPreview = window.ImpressionsDots.create(root.querySelector('#impressions-dot-preview'));
-        var targetDots = window.ImpressionsDots.create(root.querySelector('#impressions-target-dots'));
-        var answerDots = window.ImpressionsDots.create(root.querySelector('#impressions-answer-dots'));
         function now() { return shared ? shared.now() : localNow(); }
         var t = AC.i18n.t;
         function get(id) { return root.querySelector('#impressions-' + id); }
@@ -168,6 +164,9 @@
         var groupsView = window.ImpressionsQuantityGroupsView.create({ root: root,
             canChange: function () { tick(); return !destroyed && isMultiQuantity() && phase === 'answer'; },
             onChange: function (id, value) { draft[id] = value; } });
+        var quantityView = window.ImpressionsQuantityView.create({ root: root,
+            canChange: function () { tick(); return !destroyed && isQuantity() && phase === 'answer'; },
+            onChange: function (value) { draft = value; paintPreview(); } });
         var colorView = window.ImpressionsColorView.create({ root: root,
             canChange: function () { tick(); return !destroyed && isModernColor() && phase === 'answer'; },
             onAnswer: function (rgb) { draft = rgb.slice(); },
@@ -183,26 +182,11 @@
         function updateGroups() { groupsView.update({ phase: phase, question: isMultiQuantity() ? question : null, config: config, draft: draft, answer: locked, active: !shared || shared.active }); }
         function updatePitch() { pitchView.update({ phase: phase, question: isPitch() ? question : null, config: config, timeline: timeline, now: now(), showEnable: !!shared && !!shared.game,
             key: (shared && shared.game ? shared.game.matchId : 'local') + ':' + round + ':' + (question && question.seed), draft: draft, answer: locked, active: !shared || shared.active }); }
-        function preparePool() {
-            if (!question || question.type !== 'quantity') return;
-            var key = question.seed + ':' + JSON.stringify(config.quantity.generation);
-            if (poolKey !== key) {
-                poolKey = key; dotPool = Quantity.createPool(question.seed, config.quantity.generation);
-            }
-        }
-        function ensureQuantityWheel() {
-            var maximum = config.quantity.generation.poolSize;
-            if (!quantityWheel) quantityWheel = window.ImpressionsWheel.create({ element: get('wheel-quantity'), channel: '#', label: t('impressionsCount'),
-                value: config.quantity.initialAnswer, min: 0, max: maximum, pixelsPerUnit: 0.75, wheelPixelsPerUnit: 3, pageStep: 25, disabled: true,
-                canChange: function () { tick(); return !destroyed && isQuantity() && phase === 'answer'; },
-                onChange: function (value) { draft = value; paintPreview(); } });
-            if (quantityMaximum !== maximum) { quantityWheel.setRange(0, maximum); quantityMaximum = maximum; }
-        }
         function setControlsFromDraft() {
             if (isModernColor()) { updateColor(); }
             else if (isMultiQuantity()) { updateGroups(); }
             else if (isPitch()) { updatePitch(); }
-            else if (isQuantity()) { ensureQuantityWheel(); quantityWheel.setValue(draft); }
+            else if (isQuantity()) quantityView.setValue(config.quantity, draft);
             else wheels.forEach(function (wheel, index) { wheel.setValue(draft[index]); });
         }
         function paintPreview() {
@@ -210,21 +194,13 @@
             if (isMultiQuantity()) { updateGroups(); return; }
             if (isPitch()) return;
             if (!isQuantity()) { dom.preview.style.backgroundColor = cssColor(draft); return; }
-            preparePool(); if (!dotPool) return;
-            dotPreview.setPool(dotPool, config.quantity.generation.dotRadius, t('impressionsQuantityAnswerTitle')); dotPreview.setCount(draft);
+            if (question) quantityView.paint(question, config.quantity, draft);
         }
         function paintResult(answer) {
             if (isModernColor()) return;
             if (isMultiQuantity()) return;
             if (isPitch()) return;
-            if (isQuantity()) {
-                preparePool();
-                targetDots.setPool(dotPool, config.quantity.generation.dotRadius, t('impressionsOriginalQuantity'));
-                answerDots.setPool(dotPool, config.quantity.generation.dotRadius, t('impressionsYourQuantity'));
-                targetDots.setCount(question.target); answerDots.setCount(answer === null ? 0 : answer);
-                text(get('target-count'), String(question.target)); text(get('answer-count'), answer === null ? '—' : String(answer));
-                return;
-            }
+            if (isQuantity()) { quantityView.compare(question, config.quantity, answer); return; }
             dom.targetSwatch.style.backgroundColor = cssColor(question.target);
             dom.answerSwatch.style.backgroundColor = answer === null ? '#24232b' : cssColor(answer);
             text(dom.targetHex, hexColor(question.target)); text(dom.answerHex, answer === null ? '—' : hexColor(answer));
@@ -254,18 +230,8 @@
             if (!question && config.categoryMode === 'weighted') text(get('title'), t('impressionsName'));
             root.querySelector('.impressions-controls-region').setAttribute('aria-label', t(pitch ? 'impressionsPitch' : quantity ? 'impressionsCount' : 'impressionsControls'));
             root.querySelector('.impressions-preview-region').setAttribute('aria-label', t(quantity ? 'impressionsQuantity' : 'impressionsPreview'));
-            if (quantity && !multi) {
-                ensureQuantityWheel(); quantityWheel.setDisabled(phase !== 'answer'); quantityWheel.setLabel(t('impressionsCount'));
-                get('quantity-cover').hidden = phase === 'answer' || phase === 'results' || phase === 'waiting' && shared && shared.active;
-                get('dot-cover').hidden = ['memorize', 'answer', 'waiting', 'results'].includes(phase);
-                text(get('dot-note'), t(phase === 'prepare' ? 'impressionsQuantityPrepareMessage' : 'impressionsQuantityIdleMessage'));
-                text(get('quantity-note'), t(shared && !shared.active ? 'impressionsWatching' : phase === 'memorize' ? 'impressionsMemorizeCover' : 'impressionsPrepareCover'));
-                text(get('quantity-range'), '0 — ' + config.quantity.generation.poolSize);
-                if (question && phase === 'memorize') {
-                    preparePool(); dotPreview.setPool(dotPool, config.quantity.generation.dotRadius, t('impressionsQuantityMemorizeTitle')); dotPreview.setCount(question.target);
-                } else if (question && (phase === 'answer' || phase === 'waiting')) paintPreview();
-                else dotPreview.clear();
-            } else { dotPreview.clear(); if (quantityWheel) quantityWheel.setDisabled(true); }
+            if (quantity && !multi) quantityView.show({ phase: phase, question: question, quantity: config.quantity, draft: draft, active: !!shared && shared.active, watching: !!shared && !shared.active });
+            else quantityView.hide();
             get('local-audio').hidden = !!shared || !Categories.requiresAudio(config)&&!audioSetupRequested;
             renderAudioSetup();
             updatePitch();
@@ -350,7 +316,7 @@
             else if (phase === 'answer' || phase === 'waiting') paintPreview();
             else dom.preview.style.removeProperty('background-color');
             renderCopy();
-            if (phase === 'answer') { if (isModernColor()) colorView.focus(); else if (isMultiQuantity()) groupsView.focus(); else if (isPitch()) pitchView.focus(); else (isQuantity() ? quantityWheel : wheels[0]).focus(); }
+            if (phase === 'answer') { if (isModernColor()) colorView.focus(); else if (isMultiQuantity()) groupsView.focus(); else if (isPitch()) pitchView.focus(); else (isQuantity() ? quantityView : wheels[0]).focus(); }
             else if (phase === 'results') dom.title.focus({ preventScroll: true });
             reveal();
         }
@@ -417,9 +383,7 @@
             config = Categories.forQuestion(question, localConfig); localProgression = fields.selectionState ? localConfig.challengeVersion===1?{selectionState:fields.selectionState,variantState:fields.variantState,challengeState:fields.challengeState,quantityProgress:fields.quantityProgress}:{ selectionState: fields.selectionState, difficultyState: fields.difficultyState, variantState: fields.variantState } : null;
             timeline = fields.timeline; draft = Categories.initialAnswer(question, config); setControlsFromDraft();
             // Never carry hidden target values or result styles into the answer interface.
-            [dom.targetSwatch, dom.answerSwatch].forEach(function (swatch) { swatch.style.removeProperty('background-color'); });
-            text(dom.targetHex, ''); text(dom.answerHex, ''); text(dom.round, String(round).padStart(2, '0'));
-            targetDots.clear(); answerDots.clear(); text(get('target-count'), ''); text(get('answer-count'), '');
+            clearComparison(); text(dom.round, String(round).padStart(2, '0'));
             analyticsRun ||= window.GameBoxAnalytics?.createRun({ outcomes: true });
             analyticsRun?.start();
             setPhase('prepare'); dom.title.focus({ preventScroll: true }); tick(); return true;
@@ -484,11 +448,11 @@
         function clearComparison() {
             [dom.targetSwatch, dom.answerSwatch].forEach(function (swatch) { swatch.style.removeProperty('background-color'); });
             text(dom.targetHex, ''); text(dom.answerHex, '');
-            targetDots.clear(); answerDots.clear(); text(get('target-count'), ''); text(get('answer-count'), '');
+            quantityView.clearComparison();
         }
         function resetView() {
             stopTimer(); question = timeline = result = locked = reason = null; phase = null;
-            draft = Categories.initialAnswer({ type: Categories.forRound(config.categoryMode, Math.max(1, round), config.selectionVersion) }, config); setControlsFromDraft(); clearComparison(); dotPreview.clear();
+            draft = Categories.initialAnswer({ type: Categories.forRound(config.categoryMode, Math.max(1, round), config.selectionVersion) }, config); setControlsFromDraft(); clearComparison(); quantityView.hide();
             setPhase('idle');
         }
         function sharedResult(game) {
@@ -584,12 +548,7 @@
         }
         function setPracticeConfig(patch) {
             if (shared || !['idle', 'results'].includes(phase)) return false;
-            var input = Object.assign({}, localConfig, patch);
-            if (patch.adaptive) { input.adaptive = Object.assign({}, localConfig.adaptive, patch.adaptive); if (patch.adaptive.initial !== undefined && !patch.adaptive.initialByType) input.adaptive.initialByType = { color: patch.adaptive.initial, quantity: patch.adaptive.initial, pitch: patch.adaptive.initial }; }
-            if (patch.quantity) input.quantity = Object.assign({}, localConfig.quantity, patch.quantity);
-            if (patch.color) input.color = Object.assign({}, localConfig.color, patch.color);
-            if (patch.pitch) input.pitch = Object.assign({}, localConfig.pitch, patch.pitch);
-            localConfig = config = configuration(input); localProgression = null; playtestLocalEpoch++;
+            localConfig = config = configuration(Match.patch(localConfig, patch)); localProgression = null; playtestLocalEpoch++;
             pitchView.stop();
             round = 0; text(dom.round, '01'); resetView(); tick(); return true;
         }
@@ -605,7 +564,7 @@
             enableAudio: enableAudio, confirmAudio:audioSetup.confirm, audioReady: pitchView.ready, audioReadiness:audioSetup.state, audioPanel:audioPanel,showAudioSetup:showAudioSetup,audioSetupRequested:function(){return audioSetupRequested;},canReviewAudio:function(){return ['idle','results'].includes(phase)||shared&&!shared.game;}, setAudioSetupHandler:function(fn){audioSetupHandler=fn;}, onAudioChange:function(fn){audioListeners.add(fn);return function(){audioListeners.delete(fn);};},onPracticeResult:function(fn){practiceResultListeners.add(fn);return function(){practiceResultListeners.delete(fn);};},stopAudio: pitchView.stop,
             snapshot: function () { return JSON.parse(JSON.stringify({ phase: phase, round: round, question: question,
                 timeline: timeline, draft: draft, answer: locked, result: result, reason: reason, shared: !!shared, categoryMode: config.categoryMode, progression: localProgression, audio: pitchView.state() })); },
-            destroy: function () { analyticsRun?.finish(); analyticsMatch?.sync(null, 0, false); destroyed = true;clearInterval(audioHealthTimer);audioSetup.destroy();audioListeners.clear();practiceResultListeners.clear();playtestObserver = null; stopTimer(); pitchView.destroy(); groupsView.destroy(); colorView.destroy(); wheels.forEach(function (wheel) { wheel.setDisabled(true); wheel.destroy(); }); if (quantityWheel) quantityWheel.destroy(); dotPreview.clear(); targetDots.clear(); answerDots.clear(); listeners.abort(); unsubscribe(); } };
+            destroy: function () { analyticsRun?.finish(); analyticsMatch?.sync(null, 0, false); destroyed = true;clearInterval(audioHealthTimer);audioSetup.destroy();audioListeners.clear();practiceResultListeners.clear();playtestObserver = null; stopTimer(); pitchView.destroy(); groupsView.destroy(); colorView.destroy(); wheels.forEach(function (wheel) { wheel.setDisabled(true); wheel.destroy(); }); quantityView.hide(); quantityView.clearComparison(); quantityView.destroy(); listeners.abort(); unsubscribe(); } };
     }
     window.ImpressionsGame = { create: create, defaults: DEFAULTS };
     function init() {

@@ -62,6 +62,7 @@ stage ranges in [player rules](RULES.md#quantity-memory).
 | `pitch*.js`, `audio*.js`, `wheel.js` | Melody questions/scoring/controls, playback and audio readiness |
 | `cpu.js` | Seeded CPU answers/delays; never awards scores or changes HP |
 | `results.js`, `results-view.js` | Completed-round capture, rankings, presentation and review |
+| `seeded.js` | Numbers from a seed (never to be changed) and copies of settings |
 | `playtest.js`, `analytics.js` | Separate opt-in local diagnostics and automatic best-effort analytics |
 
 Pure modules work in CommonJS tests and the browser. Reuse them in tools;

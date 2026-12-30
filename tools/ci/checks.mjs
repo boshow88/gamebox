@@ -100,6 +100,7 @@ export const CHECKS = [
     { group: 'node', ms: 200, cmd: ['tools/impressions/color-check.js'] },
     { group: 'node', ms: 300, cmd: ['tools/impressions/color-map-check.js'] },
     { group: 'node', ms: 200, cmd: ['tools/impressions/pitch-check.js'] },
+    { group: 'node', ms: 100, cmd: ['tools/impressions/seeded-check.js'] },
     { group: 'node', ms: 100, cmd: ['tools/room-traffic-check.js'] },
     { group: 'node', ms: 100, cmd: ['tools/rooms-check.js'] },
     { group: 'node', ms: 100, cmd: ['tools/trash-toss/actors-check.js'] },

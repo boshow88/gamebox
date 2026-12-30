@@ -1,13 +1,12 @@
 /* HSL input / Color variants v1. Legacy RGB/Oklab graders are deliberately unchanged. */
 (function (root, factory) {
     'use strict';
-    if (typeof module === 'object' && module.exports) module.exports = factory(require('./color.js'), require('./progression.js'));
-    else root.ImpressionsColorVariants = factory(root.ImpressionsColor, root.ImpressionsProgression);
-})(typeof window === 'object' ? window : globalThis, function (Color, Progression) {
+    if (typeof module === 'object' && module.exports) module.exports = factory(require('./seeded.js'), require('./color.js'), require('./progression.js'));
+    else root.ImpressionsColorVariants = factory(root.ImpressionsSeeded, root.ImpressionsColor, root.ImpressionsProgression);
+})(typeof window === 'object' ? window : globalThis, function (Seeded, Color, Progression) {
     'use strict';
+    var copy = Seeded.copy, freeze = Seeded.freeze, random = Seeded.random;
     var IDS = Object.freeze(['single', 'hue2', 'hue3', 'hue4']), SWATCHES = Object.freeze(['a', 'b', 'c', 'd']);
-    function copy(v) { return JSON.parse(JSON.stringify(v)); }
-    function freeze(v) { if (v && typeof v === 'object') { Object.values(v).forEach(freeze); Object.freeze(v); } return v; }
     function wrap(h) { if (!Number.isFinite(h)) throw new RangeError('Hue must be finite.'); return ((h % 360) + 360) % 360; }
     function hue(h) { return Number.isFinite(h) && h >= 0 && h <= 360; }
     function keys(value, expected) { return !!value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === expected.length && expected.every(function (k) { return Object.hasOwn(value, k); }); }
@@ -43,7 +42,6 @@
         return p;
     }
     function initialState() { return { version: 1, draw: 0, last: null, streak: 0 }; }
-    function random(seed) { var state = seed >>> 0; return function () { state = (state + 0x6d2b79f5) | 0; var v = Math.imul(state ^ state >>> 15, 1 | state); v ^= v + Math.imul(v ^ v >>> 7, 61 | v); return ((v ^ v >>> 14) >>> 0) / 4294967296; }; }
     function select(seed, level, input, previous) {
         var p = configuration(input), s = previous || initialState();
         if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff || !Number.isFinite(level) || level < 1 || level > 10 || s.version !== 1 || !Number.isInteger(s.draw) || s.draw < 0) throw new RangeError('Invalid Color variant state/seed/level.');

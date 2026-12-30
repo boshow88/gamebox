@@ -1,15 +1,13 @@
 /* Pitch question v2 / variation selection v1. Original Pitch v1 remains untouched. */
 (function (root, factory) {
     'use strict';
-    if (typeof module === 'object' && module.exports) module.exports = factory(require('./pitch.js'), require('./progression.js'));
-    else root.ImpressionsPitchVariations = factory(root.ImpressionsPitch, root.ImpressionsProgression);
-})(typeof window === 'object' ? window : globalThis, function (Pitch, Progression) {
+    if (typeof module === 'object' && module.exports) module.exports = factory(require('./seeded.js'), require('./pitch.js'), require('./progression.js'));
+    else root.ImpressionsPitchVariations = factory(root.ImpressionsSeeded, root.ImpressionsPitch, root.ImpressionsProgression);
+})(typeof window === 'object' ? window : globalThis, function (Seeded, Pitch, Progression) {
     'use strict';
+    var copy = Seeded.copy, freeze = Seeded.freeze, random = Seeded.random;
     var CONTOURS = Object.freeze(['ascending', 'descending', 'arch', 'valley', 'mixed', 'echo']);
-    function copy(v) { return JSON.parse(JSON.stringify(v)); }
-    function freeze(v) { if (v && typeof v === 'object') { Object.values(v).forEach(freeze); Object.freeze(v); } return v; }
     function integer(v, low, high) { return Number.isInteger(v) && v >= low && v <= high; }
-    function random(seed) { var s = seed >>> 0; return function () { s = (s + 0x6d2b79f5) | 0; var n = Math.imul(s ^ s >>> 15, 1 | s); n ^= n + Math.imul(n ^ n >>> 7, 61 | n); return ((n ^ n >>> 14) >>> 0) / 4294967296; }; }
     function requireSeed(seed) { if (!integer(seed, 0, 0xffffffff)) throw new RangeError('Pitch seed must be uint32.'); }
     function configuration(input) {
         input = input || {};

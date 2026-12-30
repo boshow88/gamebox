@@ -11,7 +11,7 @@ const Pitches = require('../../js/games/impressions/pitch-variations.js');
 const Rules = require('../../js/games/impressions/rules.js');
 const createRoom = require('../../js/games/impressions/room.js');
 const vm = require('node:vm'), fs = require('node:fs');
-const cachedContext = vm.createContext({ ImpressionsColor: { ...Color, supportsScoringVersion: undefined }, ImpressionsRules: Rules });
+const cachedContext = vm.createContext({ ImpressionsSeeded: require('../../js/games/impressions/seeded.js'), ImpressionsColor: { ...Color, supportsScoringVersion: undefined }, ImpressionsRules: Rules });
 vm.runInContext(fs.readFileSync(require.resolve('../../js/games/impressions/match.js'), 'utf8'), cachedContext);
 assert.throws(() => cachedContext.ImpressionsMatch.options(), error => error.code === 'room/client-outdated');
 assert.equal(cachedContext.ImpressionsMatch.supported({ protocolVersion: 1, scoringVersion: 2 }), false);

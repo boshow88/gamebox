@@ -152,23 +152,7 @@
         function configure(patch) {
             return lobbyUpdate(function (data, uid) {
                 if (service.host(data) !== uid) return null;
-                var input = Object.assign({}, data.options, patch);
-                if(patch.cpu){input.cpu=Object.assign({},data.options.cpu,patch.cpu);['color','quantity','pitch'].forEach(function(type){if(patch.cpu[type])input.cpu[type]=Object.assign({},data.options.cpu&&data.options.cpu[type],patch.cpu[type]);});if(patch.cpu.timing){input.cpu.timing=Object.assign({},data.options.cpu&&data.options.cpu.timing);['color','quantity','pitch'].forEach(function(type){if(patch.cpu.timing[type])input.cpu.timing[type]=Object.assign({},input.cpu.timing[type],patch.cpu.timing[type]);});}}
-                if (patch.timing) input.timing = Object.assign({}, data.options.timing, patch.timing);
-                if (patch.categoryWeights) input.categoryWeights = Object.assign({}, data.options.categoryWeights, patch.categoryWeights);
-                if (patch.quantity) { input.quantity = Object.assign({}, data.options.quantity, patch.quantity); if (patch.quantity.multi) input.quantity.multi = Object.assign({}, data.options.quantity && data.options.quantity.multi, patch.quantity.multi); }
-                if(patch.challenge)input.challenge=Object.assign({},data.options.challenge,patch.challenge,{weights:Object.assign({},data.options.challenge&&data.options.challenge.weights,patch.challenge.weights),levels:Object.assign({},data.options.challenge&&data.options.challenge.levels,patch.challenge.levels)});
-                if(patch.quantity&&patch.quantity.progression){var old=data.options.quantity&&data.options.quantity.progression,p=patch.quantity.progression;input.quantity.progression=Object.assign({},old,p,{variantWeights:Object.assign({},old&&old.variantWeights,p.variantWeights),ranges:Object.assign({},old&&old.ranges,p.ranges)});}
-                if (patch.color) input.color = Object.assign({}, data.options.color, patch.color);
-                if (patch.adaptive) {
-                    input.adaptive = Object.assign({}, data.options.adaptive, patch.adaptive);
-                    if (patch.adaptive.initial !== undefined && patch.adaptive.initialByType === undefined) input.adaptive.initialByType = { color: patch.adaptive.initial, quantity: patch.adaptive.initial, pitch: patch.adaptive.initial };
-                }
-                if (patch.pitch) {
-                    input.pitch = Object.assign({}, data.options.pitch, patch.pitch);
-                    ['generation', 'scoring', 'audio', 'timing'].forEach(function (key) { if (patch.pitch[key]) input.pitch[key] = Object.assign({}, data.options.pitch && data.options.pitch[key], patch.pitch[key]); });
-                }
-                var next = Match.options(input);
+                var next = Match.options(Match.patch(data.options, patch));
                 if (next.capacity < data.seatOrder.length || JSON.stringify(next) === JSON.stringify(data.options)) return null;
                 return { options: next, ready: {}, revision: revision(data) + 1 };
             });

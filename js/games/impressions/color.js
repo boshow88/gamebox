@@ -1,9 +1,9 @@
 /* Color question v1 / default scoring v4, with frozen v1/v2/v3 compatibility. */
 (function (root, factory) {
     'use strict';
-    if (typeof module === 'object' && module.exports) module.exports = factory();
-    else root.ImpressionsColor = factory();
-})(typeof window === 'object' ? window : globalThis, function () {
+    if (typeof module === 'object' && module.exports) module.exports = factory(require('./seeded.js'));
+    else root.ImpressionsColor = factory(root.ImpressionsSeeded);
+})(typeof window === 'object' ? window : globalThis, function (Seeded) {
     'use strict';
     var GENERATION = Object.freeze({ channelMin: 24, channelMax: 240,
         minLightness: 0.4, maxLightness: 0.85, minChroma: 0.06, maxChroma: 0.28, maxAttempts: 256 });
@@ -134,16 +134,8 @@
             throw new RangeError('Invalid color generation parameters.');
         return settings;
     }
-    // Isolated Mulberry32 stream: rendering never consumes question randomness.
-    function randomFromSeed(seed) {
-        var state = seed >>> 0;
-        return function () {
-            state = (state + 0x6d2b79f5) | 0;
-            var value = Math.imul(state ^ (state >>> 15), 1 | state);
-            value ^= value + Math.imul(value ^ (value >>> 7), 61 | value);
-            return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
-        };
-    }
+    // A stream of its own: rendering never consumes question randomness.
+    var randomFromSeed = Seeded.random;
     function generateQuestion(seed, parameters) {
         if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new RangeError('Seed must be a uint32.');
         var settings = generationParameters(parameters), random = randomFromSeed(seed);

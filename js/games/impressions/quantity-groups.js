@@ -1,16 +1,14 @@
 /* Quantity variants v1 and multi-group scoring v2. Original scalar Quantity stays unchanged. */
 (function (root, factory) {
     'use strict';
-    if (typeof module === 'object' && module.exports) module.exports = factory(require('./quantity.js'), require('./progression.js'));
-    else root.ImpressionsQuantityGroups = factory(root.ImpressionsQuantity, root.ImpressionsProgression);
-})(typeof window === 'object' ? window : globalThis, function (Quantity, Progression) {
+    if (typeof module === 'object' && module.exports) module.exports = factory(require('./seeded.js'), require('./quantity.js'), require('./progression.js'));
+    else root.ImpressionsQuantityGroups = factory(root.ImpressionsSeeded, root.ImpressionsQuantity, root.ImpressionsProgression);
+})(typeof window === 'object' ? window : globalThis, function (Seeded, Quantity, Progression) {
     'use strict';
+    var copy = Seeded.copy, freeze = Seeded.freeze, unit = Seeded.unit;
     var IDS = Object.freeze(['single', 'multi2', 'multi3']);
     var GROUPS = Object.freeze([Object.freeze({ id: 'circle', shape: 'circle', color: '#79b8ff' }), Object.freeze({ id: 'square', shape: 'square', color: '#ffa86b' }), Object.freeze({ id: 'triangle', shape: 'triangle', color: '#c5a0ff' })]);
     var SCORING = Object.freeze({ version: 2, tolerance: 0.30, exponent: 1.5 });
-    function copy(value) { return JSON.parse(JSON.stringify(value)); }
-    function freeze(value) { if (value && typeof value === 'object') { Object.values(value).forEach(freeze); Object.freeze(value); } return value; }
-    function unit(seed) { var n = seed >>> 0; n = Math.imul(n ^ n >>> 16, 0x7feb352d); n = Math.imul(n ^ n >>> 15, 0x846ca68b); return ((n ^ n >>> 16) >>> 0) / 4294967296; }
     function scoringParameters(input) {
         var p = Object.assign({}, SCORING, input);
         if (p.version !== 2 || ![p.tolerance, p.exponent].every(function (n) { return Number.isFinite(n) && n > 0; })) throw new RangeError('Invalid multi-group scoring parameters.');

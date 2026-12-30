@@ -1,19 +1,18 @@
 /* Versioned weighted bags and independent human-performance difficulty. No DOM/network. */
 (function (root, factory) {
     'use strict';
-    if (typeof module === 'object' && module.exports) module.exports = factory();
-    else root.ImpressionsProgression = factory();
-})(typeof window === 'object' ? window : globalThis, function () {
+    if (typeof module === 'object' && module.exports) module.exports = factory(require('./seeded.js'));
+    else root.ImpressionsProgression = factory(root.ImpressionsSeeded);
+})(typeof window === 'object' ? window : globalThis, function (Seeded) {
     'use strict';
+    var copy = Seeded.copy, unit = Seeded.unit;
     var TYPES = Object.freeze(['color', 'quantity', 'pitch']);
     var WEIGHTS = Object.freeze({ color: 2, quantity: 2, pitch: 2 });
     var ADAPTIVE = Object.freeze({ version: 1, enabled: true, min: 1, max: 10, initial: 5, mappingCenter: 5, step: 0.5, low: 55, high: 85, window: 4, minRounds: 3, minObservations: 3, jitter: 0.25 });
     var MAPPINGS = Object.freeze({ color: Object.freeze({ easyMemorizeScale: 1.35, hardMemorizeScale: 0.70, minMemorizeMs: 1500 }),
         quantity: Object.freeze({ easyMinFraction: 0, easyMaxFraction: 0.30, hardMinFraction: 0.55, hardMaxFraction: 1, easyMemorizeScale: 1.15, hardMemorizeScale: 0.85, minMemorizeMs: 1500 }),
         pitch: Object.freeze({ threeToneThrough: 4, easyMaxInterval: 500, hardMaxInterval: 720 }) });
-    function copy(value) { return JSON.parse(JSON.stringify(value)); }
     function clamp(value, low, high) { return Math.max(low, Math.min(high, value)); }
-    function unit(seed) { var n = seed >>> 0; n = Math.imul(n ^ n >>> 16, 0x7feb352d); n = Math.imul(n ^ n >>> 15, 0x846ca68b); return ((n ^ n >>> 16) >>> 0) / 4294967296; }
     function weights(input) { var p = Object.assign({}, WEIGHTS, input); if (!TYPES.every(function (id) { return [0, 1, 2, 4].includes(p[id]); })) throw new RangeError('Invalid category frequency.'); return Object.fromEntries(TYPES.map(function (id) { return [id, p[id]]; })); }
     function total(input) { return TYPES.reduce(function (sum, id) { return sum + input[id]; }, 0); }
     function preset(id) { return id === 'mixed' || id === 'weighted' ? copy(WEIGHTS) : Object.fromEntries(TYPES.map(function (type) { return [type, type === id ? 2 : 0]; })); }

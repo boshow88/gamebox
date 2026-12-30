@@ -1,13 +1,12 @@
 /* Seeded challenge conditions. Never reads scores or legacy performance histories. */
 (function(root,factory){
     'use strict';
-    if(typeof module==='object'&&module.exports)module.exports=factory(require('./progression.js'),require('./quantity.js'),require('./quantity-groups.js'),require('./pitch-variations.js'),require('./color-single.js'),require('./quantity-progression.js'));
-    else root.ImpressionsChallenge=factory(root.ImpressionsProgression,root.ImpressionsQuantity,root.ImpressionsQuantityGroups,root.ImpressionsPitchVariations,root.ImpressionsColorSingle,root.ImpressionsQuantityProgression);
-})(typeof window==='object'?window:globalThis,function(Legacy,Quantity,Groups,Pitches,Single,Stages){
+    if(typeof module==='object'&&module.exports)module.exports=factory(require('./seeded.js'), require('./progression.js'),require('./quantity.js'),require('./quantity-groups.js'),require('./pitch-variations.js'),require('./color-single.js'),require('./quantity-progression.js'));
+    else root.ImpressionsChallenge=factory(root.ImpressionsSeeded, root.ImpressionsProgression,root.ImpressionsQuantity,root.ImpressionsQuantityGroups,root.ImpressionsPitchVariations,root.ImpressionsColorSingle,root.ImpressionsQuantityProgression);
+})(typeof window==='object'?window:globalThis,function(Seeded, Legacy,Quantity,Groups,Pitches,Single,Stages){
     'use strict';
+    var copy = Seeded.copy, unit = Seeded.unit;
     var BANDS=['easy','normal','hard'];
-    function copy(v){return JSON.parse(JSON.stringify(v));}
-    function unit(seed){var n=seed>>>0;n=Math.imul(n^n>>>16,0x7feb352d);n=Math.imul(n^n>>>15,0x846ca68b);return ((n^n>>>16)>>>0)/4294967296;}
     function configuration(input){input=input||{};var weights=Object.assign({easy:20,normal:60,hard:20},input.weights),levels={};BANDS.forEach(function(id,i){levels[id]=Object.assign([{min:2,max:4},{min:4,max:7},{min:7,max:9}][i],input.levels&&input.levels[id]);});if(input.version!==undefined&&input.version!==1||!BANDS.every(function(id){return Number.isFinite(weights[id])&&weights[id]>=0&&weights[id]<=100&&Number.isFinite(levels[id].min)&&Number.isFinite(levels[id].max)&&levels[id].min>=1&&levels[id].max<=10&&levels[id].min<=levels[id].max;})||BANDS.reduce(function(sum,id){return sum+weights[id];},0)<=0)throw new RangeError('Invalid random challenge distribution.');return {version:1,weights:weights,levels:levels};}
     function sample(seed,type,input){var p=configuration(input);if(!Number.isInteger(seed)||seed<0||seed>0xffffffff||!Legacy.types.includes(type))throw new RangeError('Challenge seed/category is invalid.');var salt={color:0x3431d4b7,quantity:0x6a39d48f,pitch:0x29cbf713}[type],ticket=unit((seed^salt)>>>0)*BANDS.reduce(function(sum,id){return sum+p.weights[id];},0),band=BANDS[BANDS.length-1];BANDS.some(function(id){ticket-=p.weights[id];if(ticket<0){band=id;return true;}return false;});var level=p.levels[band].min+unit((seed^salt^0xad41e309)>>>0)*(p.levels[band].max-p.levels[band].min);return {version:1,band:band,level:Math.round(level*10000)/10000};}
     function pitchConfiguration(input){var p=Pitches.configuration(input),a=input&&input.lengths;['easy','hard'].forEach(function(end){var supplied=a&&a[end],n3=supplied?supplied.n3:p.lengths[end].n3,n4=supplied?supplied.n4:p.lengths[end].n4;if(!(n3+n4>0)){n3=p.positions.first+p.positions.middle+p.positions.last>0?1:0;n4=1;}p.lengths[end]={n3:n3,n4:n4,n5:0};p.references[end]={one:1,two:0};});return Pitches.configuration(p);}

@@ -1,21 +1,13 @@
 /* Quantity Impressions v1: one seeded stationary dot pool and scalar grading. No DOM/network. */
 (function (root, factory) {
     'use strict';
-    if (typeof module === 'object' && module.exports) module.exports = factory();
-    else root.ImpressionsQuantity = factory();
-})(typeof window === 'object' ? window : globalThis, function () {
+    if (typeof module === 'object' && module.exports) module.exports = factory(require('./seeded.js'));
+    else root.ImpressionsQuantity = factory(root.ImpressionsSeeded);
+})(typeof window === 'object' ? window : globalThis, function (Seeded) {
     'use strict';
+    var randomFromSeed = Seeded.random;
     var GENERATION = Object.freeze({ minCount: 30, maxCount: 150, poolSize: 220, jitter: 0.22, dotRadius: 0.009 });
     var SCORING = Object.freeze({ version: 1, tolerance: 0.30, exponent: 1.5 }), ASPECT = 4 / 3;
-    function randomFromSeed(seed) {
-        var state = seed >>> 0;
-        return function () {
-            state = (state + 0x6d2b79f5) | 0;
-            var n = Math.imul(state ^ (state >>> 15), 1 | state);
-            n ^= n + Math.imul(n ^ (n >>> 7), 61 | n);
-            return ((n ^ (n >>> 14)) >>> 0) / 4294967296;
-        };
-    }
     function requireSeed(seed) { if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new RangeError('Seed must be a uint32.'); }
     function generationParameters(input) {
         var settings = Object.assign({}, GENERATION, input);
