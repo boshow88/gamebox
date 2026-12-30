@@ -230,7 +230,7 @@
         Promise.resolve(window.ArcadeNet.signInGoogle()).catch(function () { failed = true; paint(); }).finally(function () { el('birthday-sign-in').disabled = false; });
     });
     el('birthday-retry').addEventListener('click', function () { location.reload(); });
-    // Keep the standalone page's iOS double-tap guard in sync with js/arcade.js.
+    // This page does without js/shell-core.js: keep in sync with its guardDoubleTap.
     (function () {
         var lastT = 0, lastX = 0, lastY = 0;
         document.addEventListener('touchend', function (event) {

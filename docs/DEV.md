@@ -155,8 +155,13 @@ different departure policies live in each game's configuration. See
 
 ## Shared conventions
 
-Both engines share these conventions; cross-cutting fixes must be kept in sync
-in `js/puzzle.js` and `js/arcade.js`.
+Both engines share these conventions. What both need belongs in `js/shell-core.js`.
+
+**A new puzzle** gives `PC.shell.create` its `gameId`, sizes and `onPuzzle(puzzle)`. The shell
+then reads a shared link, picks the seed, calls `PuzzleGenerators[gameId]`, moves the progress
+bar, clears undo, calls `onPuzzle`, and writes the address. `PC.history.create({ snapshot,
+restore, locked, buttons: true })` owns the undo button and Ctrl/⌘+Z. Sumbreak and Unshackle
+choose their own boards and give `onNewGame` instead.
 
 Language and mute settings carry across games. In the standard puzzles, **New Game**
 clears undo history. **Reset** restarts the same puzzle and timer and counts as one
@@ -242,19 +247,14 @@ iOS Safari does **not** reliably honour CSS `touch-action` for double-tap-to-zoo
 — it ignores it outright on `<svg>` and `<canvas>`. So `touch-action: manipulation`
 on `body` (set per theme in `css/common.css`) is not enough on its own.
 
-Both shells therefore run a small JS guard that cancels the quick second
-`touchend` (killing the zoom and its synthesised click) and re-dispatches a real
-`click` so buttons/cells still fire:
+`GameBoxCore.guardDoubleTap(root)` (`js/shell-core.js`) therefore cancels the quick second
+`touchend` (killing the zoom and its synthesised click) and re-dispatches a real `click`
+so buttons and cells still fire. The puzzle shell puts it on `#board`, the arcade shell on
+the document or on `touchGuardRoots`.
 
-- `js/puzzle.js` — scoped to `#board` (SVG or canvas).
-- `js/arcade.js` — at the document level (covers the canvas stage, HUD and overlay
-  buttons).
-
-Unshackle guards its piece buttons and serving plate itself
-([Unshackle](unshackle/README.md#double-tap-guard)).
-
-**If you add a new shell or a standalone interactive page, add the same guard.**
-Keep the two copies in sync.
+Unshackle, Tangle and Impressions guard some controls themselves, with a shorter reach and
+`button.click()` ([Unshackle](unshackle/README.md#double-tap-guard)); the birthday page, which
+does not load `shell-core.js`, has a copy. **A new standalone interactive page needs a guard too.**
 
 ### Staged settings & live preview
 
@@ -488,9 +488,8 @@ page, scripts, generator and stylesheet. After committing a game update, run
    game with `AC.whenParsed(init)` / `PC.whenParsed(init)` rather than
    `DOMContentLoaded`; the check flags `DOMContentLoaded` listeners in `js/`.
    If the page generates a puzzle on load, never block the main thread for long:
-   pass the generator an `onProgress` that awaits `PC.progress.waitNextPaint()`
-   (see `generatePuzzle` in `js/games/queens.js`), or run it in a Worker like
-   Sumbreak. Inside the generator, yield at the top of the attempt loop, before
+   give the generator an `onProgress` to await (the puzzle shell passes
+   `PC.progress.follow` by itself), or run it in a Worker like Sumbreak. Inside the generator, yield at the top of the attempt loop, before
    any `continue`, so rejected tries still yield. A blocked first paint freezes the
    page, leaves the progress bar static, and makes the browser skip the page
    transition (it gives up after ~4s). Only skip this for generators that are

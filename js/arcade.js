@@ -893,54 +893,20 @@
         });
         window.addEventListener('gamebox:pause', pause);   // the announcements opened over the game
 
-        // iOS Safari doesn't reliably honour CSS `touch-action` for double-tap-to-
-        // zoom (it ignores it on <canvas>/<svg>), so a quick double-tap on the stage
-        // or a HUD/overlay button can still zoom the page. Suppress it in JS: cancel
-        // the quick second touchend (kills the zoom + its synthesised click) and
-        // re-dispatch a click so buttons still fire. The canvas games act on pointer
-        // events, so the synthetic click is a harmless no-op there. A finger that has
-        // travelled was a swipe: it gets no click, or two quick swipes that end on a
-        // button would press it.
-        // Keep in sync with the equivalent guard in js/puzzle.js — see
-        // docs/DEV.md ("iOS double-tap-to-zoom").
-        (function () {
-            let lastT = 0, lastX = 0, lastY = 0, downX = 0, downY = 0;
-            function noteStart(e) {
-                downX = e.changedTouches[0].clientX; downY = e.changedTouches[0].clientY;
-            }
-            function handleDoubleTap(e) {
-                if (e.changedTouches.length !== 1) { lastT = 0; return; }
-                const tp = e.changedTouches[0];
-                const now = Date.now();
-                const near = Math.abs(tp.clientX - lastX) < 40 && Math.abs(tp.clientY - lastY) < 40;
-                if (now - lastT <= 350 && near) {
-                    e.preventDefault();
-                    const swiped = Math.hypot(tp.clientX - downX, tp.clientY - downY) > 30;
-                    const el = !swiped && document.elementFromPoint(tp.clientX, tp.clientY);
-                    if (el) {
-                        el.dispatchEvent(new MouseEvent('click', {
-                            bubbles: true, cancelable: true, view: window,
-                            clientX: tp.clientX, clientY: tp.clientY,
-                        }));
-                    }
-                }
-                lastT = now; lastX = tp.clientX; lastY = tp.clientY;
-            }
-            for (const root of opts.touchGuardRoots || [document]) {
-                root.addEventListener('touchstart', noteStart, { passive: true });
-                root.addEventListener('touchend', handleDoubleTap, { passive: false });
-            }
-        })();
+        for (const root of opts.touchGuardRoots || [document]) core.guardDoubleTap(root, { swipes: true });
 
-        // React to locale changes: re-show whatever panel is up so its
-        // text re-localises, and refresh the button labels.
-        subscribe(() => {
+        // Re-paint the overlay for the CURRENT state. A game calls this after
+        // changing something the overlay text depends on while not actively
+        // playing (e.g. switching mode on the ready screen) so the panel's
+        // message/hint stay in sync with the staged choice.
+        function refreshOverlay() {
             if (state === 'idle') showOverlay('idle');
             else if (state === 'paused') showOverlay('paused');
             else if (state === 'over') showOverlay('over', lastResult);
-            syncButtons();
-            syncSoundBtn();
-        });
+        }
+        // React to locale changes: re-show whatever panel is up so its
+        // text re-localises, and refresh the button labels.
+        subscribe(() => { refreshOverlay(); syncButtons(); syncSoundBtn(); });
 
         // ---------- boot ----------
 
@@ -964,15 +930,7 @@
         shell.goIdle = goIdle;             // return to the ready screen (stops the loop, re-shows idle overlay)
         shell.refreshBest = refreshBest;
         shell.syncButtons = syncButtons;   // let games refresh pause/restart enablement (e.g. online start/end)
-        // Re-paint the overlay for the CURRENT state. A game calls this after
-        // changing something the overlay text depends on while not actively
-        // playing (e.g. switching mode on the ready screen) so the panel's
-        // message/hint stay in sync with the staged choice.
-        shell.refreshOverlay = function () {
-            if (state === 'idle') showOverlay('idle');
-            else if (state === 'paused') showOverlay('paused');
-            else if (state === 'over') showOverlay('over', lastResult);
-        };
+        shell.refreshOverlay = refreshOverlay;
 
         return shell;
     }

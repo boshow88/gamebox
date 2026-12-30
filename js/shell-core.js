@@ -14,6 +14,7 @@
  *   toast                  one shared bottom-centre notice
  *   ask(opts)              the question before something is thrown away (Restart, New Game)
  *   rng                    seeded mulberry32 + helpers
+ *   guardDoubleTap(root)   no zoom on iPhones when something is tapped twice
  *   whenParsed(fn)         run fn once the document is parsed (see below)
  *
  * It also moves tabs left open on to the newest version (keepCurrent).
@@ -666,5 +667,31 @@
     }
     if (typeof document !== 'undefined' && typeof location !== 'undefined') keepCurrent();
 
-    global.GameBoxCore = { storage, whenParsed, createAudio, createIcons, createI18n, toast, ask, rng, clamp, season, seasonFor, nextSeasonChange, seasonDelay };
+    // iOS Safari doesn't reliably honour CSS `touch-action` for double-tap-to-zoom (it ignores
+    // it on <canvas> and <svg>, whatever an HTML ancestor says), so a quick double tap would zoom
+    // the page. This cancels the quick second touchend, which kills the zoom and the click it
+    // would have made, and sends a real click instead so buttons and cells still work. Games that
+    // act on pointer events don't notice that click.
+    // `swipes`: a finger that has travelled was a swipe and gets no click, or two quick swipes
+    // that end on a button would press it.
+    function guardDoubleTap(root, { swipes = false } = {}) {
+        let lastT = 0, lastX = 0, lastY = 0, downX = 0, downY = 0;
+        root.addEventListener('touchstart', (e) => {
+            downX = e.changedTouches[0].clientX; downY = e.changedTouches[0].clientY;
+        }, { passive: true });
+        root.addEventListener('touchend', (e) => {
+            if (e.changedTouches.length !== 1) { lastT = 0; return; }
+            const { clientX, clientY } = e.changedTouches[0], now = Date.now();
+            const near = Math.abs(clientX - lastX) < 40 && Math.abs(clientY - lastY) < 40;
+            if (now - lastT <= 350 && near) {
+                e.preventDefault();
+                const swiped = swipes && Math.hypot(clientX - downX, clientY - downY) > 30;
+                const el = !swiped && document.elementFromPoint(clientX, clientY);
+                if (el) el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX, clientY }));
+            }
+            lastT = now; lastX = clientX; lastY = clientY;
+        }, { passive: false });
+    }
+
+    global.GameBoxCore = { storage, whenParsed, guardDoubleTap, createAudio, createIcons, createI18n, toast, ask, rng, clamp, season, seasonFor, nextSeasonChange, seasonDelay };
 })(window);
