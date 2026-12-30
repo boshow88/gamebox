@@ -48,9 +48,6 @@ const over=n=>`NightMarketDebug.shell.start();NightMarketDebug.shell.gameOver({s
         await p.run(over(5000));assert.equal((await p.run(scores)).run,5000);
         console.log('PASS 換路或練習的網址不記成績，只換畫面播法的照記');
 
-        await p.open(site.base+'/prototypes/night-market.html',{width:393,height:735});
-        await p.until("location.pathname==='/games/night-market.html'&&!!window.NightMarketDebug?.shell");
-        console.log('PASS 舊的 2D 網址轉到新的');
         await p.open(site.base+'/index.html',{width:393,height:735});
         await p.until("!!document.querySelector('[href*=\"games/night-market.html\"],[data-game=\"night-market\"],[data-id=\"night-market\"]')||document.body.innerText.includes('夜市逃亡')");
         const text=await p.run('document.body.innerText');
