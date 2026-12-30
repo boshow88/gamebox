@@ -13,7 +13,7 @@
 //            list is read from net.js itself, so a new import is picked up here
 //            (pages that load net.js)
 //   expect   <link rel=expect> holding first paint until the document is parsed
-//   page-transition stylesheet, first among the stylesheets
+//   page-transition stylesheet, first among the stylesheets, with js/window-fade.js after it
 //   shell-core.js and announcement-bell.js right before the page's shell script, and
 //            css/announcement-bell.css right after css/common.css
 // Redirect stubs (pages that only location.replace() elsewhere) are skipped.
@@ -103,6 +103,12 @@ for (const page of pages) {
             html = html.replace(new RegExp(`^[ \\t]*<link rel="stylesheet" href="${base.replace(/\./g, '\\.')}css/page-transition\\.css">\\n`, 'm'), '');
             html = html.replace(firstSheet, m => `    <link rel="stylesheet" href="${base}css/page-transition.css">\n` + m);
         }
+    }
+
+    const fade = `    <link rel="stylesheet" href="${base}css/page-transition.css">\n`, later = `    <script src="${base}js/window-fade.js" defer></script>\n`;
+    if (!html.includes(fade + later)) {
+        if (!fix) report('js/window-fade.js must come right after css/page-transition.css');
+        else html = html.replace(later, '').replace(fade, fade + later);
     }
 
     if (usesShell) {

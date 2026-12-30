@@ -7,7 +7,7 @@
 .news { position: fixed; inset: auto 16px auto auto; width: min(340px, calc(100% - 32px)); max-width: none; max-height: min(520px, calc(100dvh - 90px)); padding: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--bg-secondary); color: var(--text-primary); box-shadow: var(--shadow-lg); font-size: 0.875rem; line-height: 1.6; overflow: hidden; }
 .news[open] { display: flex; flex-direction: column; }
 .news::backdrop { background: transparent; }
-.news:not([open]) { translate: 0 -8px; }      /* it drops from the bell; the fade is css/page-transition.css's */
+.news:is(:not([open]), .window-leaving) { translate: 0 -8px; }      /* it drops from the bell; the fade is css/page-transition.css's */
 @starting-style { .news[open] { translate: 0 -8px; } }
 @media (max-width: 480px) { .news { width: calc(100% - 32px); } }
 .news-head { flex: none; display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 16px; border-bottom: 1px solid var(--border-color); }

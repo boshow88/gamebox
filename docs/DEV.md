@@ -191,6 +191,9 @@ reduced motion either). A window with a different motion sets its own `transitio
 - A script that removes the element after `close()` waits for the fade:
   `Promise.allSettled(dialog.getAnimations().map(a => a.finished)).then(() => dialog.remove())`.
   Until then a closed one is still in the page: look for `dialog[open]`, not `dialog`.
+- Safari and Firefox lack `overlay` in CSS, so there `js/window-fade.js` keeps a closing window until
+  it has faded. A style of its own for a closed window is for `:is(:not([open]), .window-leaving)`.
+  Delete the file once both have it.
 - On the homepage build it with `openDialog` ([launcher](site/launcher.md)), which fades by itself.
 
 `tools/windows-check.js` opens and closes every window. A file that opens one fails it until it

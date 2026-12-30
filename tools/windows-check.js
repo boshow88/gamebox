@@ -1,7 +1,8 @@
 /* Every window on the site fades in and out ("Windows" in docs/DEV.md), in real headless Chrome.
    css/page-transition.css gives every <dialog> the fade, so what goes wrong is a script that takes the
    element away at once, or a style of its own that replaces the fade. A file that opens a window
-   fails this until WINDOWS says how to open and close it. Offline.
+   fails this until WINDOWS says how to open and close it. All of it twice: as Chrome is, and told that
+   it lacks `overlay` in CSS, like Safari and Firefox, where js/window-fade.js does the closing. Offline.
      node tools/windows-check.js [/path/to/chrome] */
 'use strict';
 const assert = require('node:assert/strict');
@@ -70,12 +71,14 @@ const server = http.createServer((request, response) => {
 (async () => {
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const base = 'http://127.0.0.1:' + server.address().port + '/';
-    const page = await openChrome({ bin: process.argv[2], scripts: [RECORD], flags: ['--mute-audio', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] });
+    const NO_OVERLAY = `CSS.supports = (supports => (...asked) => asked[0] !== 'overlay' && supports(...asked))(CSS.supports.bind(CSS));`;
+    async function all(scripts, as) {
+    const page = await openChrome({ bin: process.argv[2], scripts: [RECORD, ...scripts], flags: ['--mute-audio', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] });
     const run = code => page.run(`(() => { ${code}; })()`);
     try {
         await page.send('Emulation.setDeviceMetricsOverride', { width: 1100, height: 800, deviceScaleFactor: 1, mobile: false });
         for (const w of WINDOWS) {
-            const name = `${w.box} (${w.file}) on ${w.page}`, faded = (what, way) => `window.__fades.some(f => f.way === '${way}' && f.el.matches('${what}'))`;
+            const name = `${w.box} (${w.file}) on ${w.page}${as}`, faded = (what, way) => `window.__fades.some(f => f.way === '${way}' && f.el.matches('${what}'))`;
             const seen = `[...document.querySelectorAll('${w.box}')].some(el => el.getClientRects().length)`;
             await page.navigate(base + w.page); await page.until(w.ready, name + ' is ready');
             if (w.before) await run(w.before);
@@ -88,7 +91,12 @@ const server = http.createServer((request, response) => {
             await run('window.__fades.length = 0;' + w.close);
             await page.until(faded(w.leaving || w.box, 'out'), name + ' fades out');
             await page.until(`!${seen}`, name + ' is gone');
+            assert.equal(await page.run(`[...document.querySelectorAll('${w.box}')].some(el => el.matches('[open], .window-leaving'))`), false, name + ' is closed for good');
         }
-        console.log(`PASS: ${WINDOWS.length} windows fade in and out; every file that opens one is among them`);
-    } finally { await page.close(); server.close(); }
+    } finally { await page.close(); }
+    }
+    try {
+        await Promise.all([all([], ''), all([NO_OVERLAY], ', without `overlay`')]);
+        console.log(`PASS: ${WINDOWS.length} windows fade in and out, with and without \`overlay\` in CSS; every file that opens one is among them`);
+    } finally { server.close(); }
 })().catch(error => { console.error(error); process.exit(1); });

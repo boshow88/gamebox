@@ -2,7 +2,7 @@
    On a phone it is part of the page, not fixed to the screen: Safari shows a page behind its address bar
    but cuts fixed boxes off above it and fills the rest itself, a frame early or late when the colour
    changes. The slide's colour is painted here, once, behind the see-through recap and on behind the bar. */
-.recap-overlay { position: absolute; inset: var(--top, 0) 0 auto; width: 100%; max-width: none; height: auto; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #ffd23f; transition: background-color 320ms ease, opacity 160ms ease, overlay 160ms allow-discrete, display 160ms allow-discrete; }
+.recap-overlay { position: absolute; inset: var(--top, 0) 0 auto; width: 100%; max-width: none; height: auto; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #ffd23f; transition: background-color 320ms ease, opacity var(--window-fade) ease, overlay var(--window-fade) allow-discrete, display var(--window-fade) allow-discrete; }
 /* Above it Safari shows what was scrolled past, behind the clock: a plain copy of the page's own colour hides that. */
 .recap-overlay { box-shadow: 0 -200px var(--bg-primary, #0e1117); }
 .recap-overlay iframe { display: block; width: 100%; height: 100vh; height: 100dvh; margin-bottom: 200px; border: 0; color-scheme: light; }

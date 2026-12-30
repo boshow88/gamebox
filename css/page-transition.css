@@ -40,11 +40,12 @@
    nothing. Its script must let the fade finish before it takes the element away, see
    "Windows" in docs/DEV.md; tools/windows-check.js opens and closes them all.
    A closed dialog is no longer modal, so what the browser gives a modal one is repeated here, or
-   it would jump while it fades. */
+   it would jump while it fades. `.window-leaving` is a closing one in Safari and Firefox (js/window-fade.js). */
+:root, ::backdrop { --window-fade: 160ms; }
 :where(dialog) { position: fixed; inset-block: 0; max-width: calc(100% - 2em - 6px); max-height: calc(100% - 2em - 6px); overflow: auto; }
-dialog:not([open]) { pointer-events: none; }
+dialog:not([open]), dialog.window-leaving { pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {
-    dialog, dialog::backdrop { transition: opacity 160ms ease, translate 160ms ease, overlay 160ms allow-discrete, display 160ms allow-discrete; }
-    dialog:not([open]), dialog:not([open])::backdrop { opacity: 0; }
+    dialog, dialog::backdrop { transition: opacity var(--window-fade) ease, translate var(--window-fade) ease, overlay var(--window-fade) allow-discrete, display var(--window-fade) allow-discrete; }
+    dialog:is(:not([open]), .window-leaving), dialog:is(:not([open]), .window-leaving)::backdrop { opacity: 0; }
     @starting-style { dialog[open], dialog[open]::backdrop { opacity: 0; } }
 }
