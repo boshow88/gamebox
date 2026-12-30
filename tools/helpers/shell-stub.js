@@ -8,7 +8,7 @@ const nothing = () => {};
 module.exports = function shellStub(own = {}) {
     const shell = {
         state: 'idle', asking: false,
-        keyboard: { isDown: () => false },
+        keyboard: { isDown: () => false, onPress() { return this; }, setEnabled: nothing, clear: nothing, destroy: nothing },
         isPlaying: () => shell.state === 'playing',
         startAnalytics: nothing, finishAnalytics: nothing,
         start: nothing, pause: nothing, resume: nothing, togglePause: nothing,
