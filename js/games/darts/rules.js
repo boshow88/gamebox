@@ -79,6 +79,8 @@
     function defaultLimit(mode, score) {
         return mode === 'practice' ? 0 : mode === 'countup' ? 8 : mode === 'cricket' || score === 301 ? 15 : score < 901 ? 20 : 30;
     }
+    // Which Cricket is played: 'auto' goes by the number of players.
+    function cricketFor(variant, playerCount) { return variant !== 'auto' ? variant : playerCount >= 3 ? 'cutthroat' : 'standard'; }
     function options(input, playerCount) {
         input = input || {};
         var mode = input.mode === '501' ? 'x01' : ['practice', 'x01', 'cricket', 'countup'].includes(input.mode) ? input.mode : 'practice';
@@ -87,7 +89,7 @@
         var legs = [1, 2, 3].includes(input.legsToWin) ? input.legsToWin : input.bestOf === 3 ? 2 : 1;
         var limits = roundChoices(mode), validLimit = limits.includes(input.roundLimit);
         var variant = ['standard', 'cutthroat'].includes(input.cricketVariant) ? input.cricketVariant : 'auto';
-        if (variant === 'auto' && playerCount) variant = playerCount >= 3 ? 'cutthroat' : 'standard';
+        if (playerCount) variant = cricketFor(variant, playerCount);
         return { mode: mode, legsToWin: mode === 'practice' ? 1 : legs, bestOf: mode === 'practice' ? 1 : legs * 2 - 1,
             turnMs: [0, 30000, 60000, 90000].includes(input.turnMs) ? input.turnMs : mode === 'practice' ? 0 : 60000,
             startingScore: startingScore,
@@ -369,7 +371,7 @@
     }
     function withdraw(state, uid, at) { return withdrawMany(state, [uid], at); }
     return { TARGETS: TARGETS, SECTORS: SECTORS, STARTING_SCORES: STARTING_SCORES.slice(), HISTORY_LIMIT: HISTORY_LIMIT, hit: hit, normalize: normalize, scoreAt: scoreAt,
-        isX01: isX01, roundChoices: roundChoices, configureOptions: configureOptions,
+        isX01: isX01, cricketFor: cricketFor, roundChoices: roundChoices, configureOptions: configureOptions,
         scoreResult: scoreResult, options: options, eligibility: eligibility, create: create, throwDart: throwDart,
         timeout: timeout, nextLeg: nextLeg, endPractice: endPractice, contenders: contenders, withdraw: withdraw, withdrawMany: withdrawMany };
 });

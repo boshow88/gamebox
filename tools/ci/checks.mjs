@@ -38,6 +38,7 @@ export const CHECKS = [
     { group: 'node', ms: 7700, cmd: ['tools/sumbreak/reasoning-check.js'] },
     { group: 'node', ms: 200, cmd: ['tools/ci/check-rules.mjs'] },
     { group: 'node', ms: 500, cmd: ['tools/darts/rules-check.js'] },
+    { group: 'node', ms: 100, cmd: ['tools/darts/seats-check.js'] },
     { group: 'node', ms: 2100, cmd: ['tools/darts/cpu-difficulty-check.js'] },
     { group: 'node', ms: 5100, cmd: ['tools/darts/cpu-physics-check.js'] },
     { group: 'node', ms: 3900, cmd: ['tools/darts/online-cpu-check.js'] },

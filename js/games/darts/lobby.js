@@ -136,7 +136,7 @@
                 parts.push(t('darts' + ({ open: 'Open', master: 'Master', double: 'Double' }[config.inRule]) + 'In'),
                     t('darts' + ({ open: 'Open', master: 'Master', double: 'Double' }[config.outRule]) + 'Out'));
             } else if (config.mode === 'cricket') {
-                var cutthroat = config.cricketVariant === 'cutthroat' || config.cricketVariant === 'auto' && count >= 3;
+                var cutthroat = window.DartsRules.cricketFor(config.cricketVariant, count) === 'cutthroat';
                 parts.push(t(cutthroat ? 'dartsCutThroatCricket' : 'dartsStandardCricket'));
             }
             parts.push(config.roundLimit ? format('dartsLobbyRoundsShort', { n: config.roundLimit }) : t('dartsLobbyUnlimitedRounds'));
@@ -163,7 +163,7 @@
                 if (config.inRule !== 'open') parts.push(t(config.inRule === 'master' ? 'dartsLobbyMasterIn' : 'dartsLobbyDoubleIn'));
                 parts.push(t(config.inRule === 'open' ? 'dartsLobbyBust' : 'dartsLobbyBustEntry'));
             } else if (config.mode === 'cricket') {
-                variant = config.cricketVariant === 'auto' ? count >= 3 ? 'cutthroat' : 'standard' : config.cricketVariant;
+                variant = window.DartsRules.cricketFor(config.cricketVariant, count);
                 if (config.cricketVariant === 'auto') parts.push(format('dartsLobbyCricketAuto', {
                     n: count, variant: t(variant === 'cutthroat' ? 'dartsCutThroatCricket' : 'dartsStandardCricket') }));
                 parts.push(t(variant === 'cutthroat' ? 'dartsLobbyCricketCutThroat' : 'dartsLobbyCricketStandard'));

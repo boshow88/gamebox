@@ -1,9 +1,9 @@
 /* Persistent Darts rooms: connections use the shared service; participants own seats. */
 (function (root, factory) {
     'use strict';
-    if (typeof module === 'object' && module.exports) module.exports = factory(require('./rules.js'), require('./opening.js'), require('./cpu-difficulty.js'));
-    else root.createDartsRoom = factory(root.DartsRules, root.DartsOpening, root.DartsCpuDifficulty);
-})(typeof window === 'object' ? window : globalThis, function (Rules, Opening, Difficulty) {
+    if (typeof module === 'object' && module.exports) module.exports = factory(require('./rules.js'), require('./opening.js'), require('./cpu-difficulty.js'), require('./seats.js'));
+    else root.createDartsRoom = factory(root.DartsRules, root.DartsOpening, root.DartsCpuDifficulty, root.DartsSeats);
+})(typeof window === 'object' ? window : globalThis, function (Rules, Opening, Difficulty, Seats) {
     'use strict';
     function clone(value) { return JSON.parse(JSON.stringify(value)); }
     function name(value, fallback) { return String(value || '').trim().slice(0, 32) || fallback || 'Player'; }
@@ -56,7 +56,7 @@
         }
         var service = net.rooms.create({
             collection: 'darts_rooms', identity: 'tab', layout: 'slots', presenceField: 'presence',
-            minPlayers: 1, maxPlayers: 4, waitingStatus: 'waiting', occupiedStatus: 'waiting', startMode: 'host',
+            minPlayers: 1, maxPlayers: Seats.MAX, waitingStatus: 'waiting', occupiedStatus: 'waiting', startMode: 'host',
             isAvailable: function (uid) { return presence.isAvailable(uid); },
             isPlaying: function (data) { return phase(data) === 'playing'; },
             canStart: startAllowed,
@@ -64,7 +64,7 @@
                 var player = service.currentPlayer(), imported = input.participants;
                 if (!Array.isArray(imported)) imported = imported && typeof imported === 'object' ? Object.values(imported) : [];
                 if (!imported.length) imported = [{ name: player.name }];
-                if (imported.length > 4) throw roomError('full', 'A Darts room has four player slots.');
+                if (imported.length > Seats.MAX) throw roomError('full', 'A Darts room has four player slots.');
                 var slots = {}, ids = [];
                 imported.forEach(function (slot, index) {
                     slot = typeof slot === 'string' ? { name: slot } : slot || {};
@@ -84,7 +84,7 @@
             onJoin: function (data, player) {
                 if (phase(data) !== 'lobby') throw roomError('started', 'Return to the lobby before joining.');
                 var slots = Object.assign({}, participants(data)), ids = participantIds(data);
-                if (ids.length >= 4) throw roomError('full', 'All four player slots are occupied.');
+                if (ids.length >= Seats.MAX) throw roomError('full', 'All four player slots are occupied.');
                 var id = newId(player.uid);
                 slots[id] = { id: id, name: name(player.name, playerName(slots, ids.length + 1)), controllerId: player.uid, type: 'human' };
                 return { participants: slots, seatOrder: ids.concat(id), ready: {}, revision: revision(data) + 1, phase: 'lobby' };
@@ -148,63 +148,31 @@
                 return { options: options, ready: {}, revision: revision(data) + 1 };
             });
         }
-        function addLocalPlayer(displayName) {
+        // Change the seats by the rules of seats.js: `change(table, uid)`.
+        function reseat(change) {
+            return lobbyUpdate(function (data, uid) {
+                var next = change({ options: data.options, participants: participants(data), seatOrder: participantIds(data) }, uid);
+                return next && Object.assign(next, { ready: {}, revision: revision(data) + 1 });
+            });
+        }
+        // The new seat's ID is chosen once, so a transaction that runs again adds the same one.
+        function seated(add) {
             var player = service.currentPlayer();
             if (!player) return Promise.resolve(false);
             var id = newId(player.uid);
-            return lobbyUpdate(function (data, uid) {
-                var slots = Object.assign({}, participants(data)), ids = participantIds(data);
-                if (ids.length >= 4) return null;
-                slots[id] = { id: id, name: name(displayName, playerName(slots, ids.length + 1)), controllerId: uid, type: 'human' };
-                return { participants: slots, seatOrder: ids.concat(id), ready: {}, revision: revision(data) + 1 };
-            });
+            return reseat(function (table, uid) { return add(table, id, uid); });
         }
-        function renamePlayer(id, displayName) {
-            return lobbyUpdate(function (data, uid) {
-                var slots = Object.assign({}, participants(data));
-                if (!slots[id] || slots[id].controllerId !== uid || !String(displayName || '').trim()) return null;
-                var nextName = name(displayName);
-                if (slots[id].name === nextName) return null;
-                slots[id] = Object.assign({}, slots[id], { name: nextName });
-                return { participants: slots, ready: {}, revision: revision(data) + 1 };
+        function addLocalPlayer(displayName) {
+            return seated(function (table, id, uid) {
+                return Seats.addHuman(table, id, uid, name(displayName, playerName(table.participants, table.seatOrder.length + 1)));
             });
         }
         function addCpuPlayer(displayName, difficulty) {
-            difficulty = difficulty == null ? Difficulty.defaultLevel : difficulty;
-            if (!validDifficulty(difficulty)) return Promise.resolve(false);
-            difficulty = Difficulty.normalize(difficulty);
-            var player = service.currentPlayer();
-            if (!player) return Promise.resolve(false);
-            var id = newId(player.uid);
-            return lobbyUpdate(function (data, uid) {
-                var slots = Object.assign({}, participants(data)), ids = participantIds(data);
-                if (ids.length >= 4 || Rules.options(data.options).mode === 'practice' ||
-                    !ownedPlayerIds(data, uid).some(function (owned) { return slots[owned].type !== 'cpu'; })) return null;
-                slots[id] = { id: id, name: name(displayName, 'CPU'), controllerId: uid, type: 'cpu', difficulty: difficulty };
-                return { participants: slots, seatOrder: ids.concat(id), ready: {}, revision: revision(data) + 1 };
-            });
+            return seated(function (table, id, uid) { return Seats.addCpu(table, id, uid, displayName, difficulty); });
         }
-        function setCpuDifficulty(id, difficulty) {
-            if (!validDifficulty(difficulty)) return Promise.resolve(false);
-            difficulty = Difficulty.normalize(difficulty);
-            return lobbyUpdate(function (data, uid) {
-                var slots = Object.assign({}, participants(data)), slot = slots[id];
-                if (!slot || slot.controllerId !== uid || slot.type !== 'cpu' || Difficulty.normalize(slot.difficulty) === difficulty) return null;
-                slots[id] = Object.assign({}, slot, { difficulty: difficulty });
-                return { participants: slots, ready: {}, revision: revision(data) + 1 };
-            });
-        }
-        function removeLocalPlayer(id) {
-            return lobbyUpdate(function (data, uid) {
-                var slots = Object.assign({}, participants(data));
-                var owned = ownedPlayerIds(data, uid);
-                if (!slots[id] || slots[id].controllerId !== uid || slots[id].type !== 'cpu' &&
-                    owned.filter(function (slot) { return slots[slot].type !== 'cpu'; }).length < 2) return null;
-                delete slots[id];
-                return { participants: slots, seatOrder: participantIds(data).filter(function (slot) { return slot !== id; }),
-                    ready: {}, revision: revision(data) + 1 };
-            });
-        }
+        function setCpuDifficulty(id, difficulty) { return reseat(function (table, uid) { return Seats.setDifficulty(table, id, uid, difficulty); }); }
+        function renamePlayer(id, displayName) { return reseat(function (table, uid) { return Seats.rename(table, id, uid, displayName); }); }
+        function removeLocalPlayer(id) { return reseat(function (table, uid) { return Seats.remove(table, id, uid); }); }
         function backToLobby(expected) {
             return guarded(expected, function (data, uid) {
                 if (service.host(data) !== uid || phase(data) === 'lobby') return null;

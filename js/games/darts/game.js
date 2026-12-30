@@ -26,7 +26,7 @@
     var clamp = AC.math.clamp;
     var PI2 = Math.PI * 2;
     var Rules = window.DartsRules;
-    var Physics = window.DartsPhysics, TUNING = Physics.TUNING, SECTORS = Rules.SECTORS;
+    var Physics = window.DartsPhysics, TUNING = Physics.TUNING, SECTORS = Rules.SECTORS, Seats = window.DartsSeats;
     var analyseGesture = Physics.analyseGesture, computeThrow = Physics.computeThrow, dartPosAt = Physics.dartPosAt,
         computeImpact = Physics.computeImpact, sampleTrajectory = Physics.sampleTrajectory, scoreAt = Physics.scoreAt;
     var match = null, viewMatch = null, online = null, net = null;
@@ -1312,42 +1312,33 @@
         localRoom.options = Rules.configureOptions(localRoom.options, patch); localRoom.ready = {};
         syncGameUi(); return true;
     }
+    // The seats of the lobby on this device; an online room's change through room.js, by the same seats.js.
+    function reseat(change) {
+        var next = localRoom.phase === 'lobby' && change(localRoom);
+        if (!next) return false;
+        Object.assign(localRoom, next, { ready: {} }); syncGameUi(); return true;
+    }
     function addLocalPlayer() {
         if (room) return online.addLocalPlayer(defaultPlayerName(roomData()));
-        if (localRoom.phase !== 'lobby' || localRoom.seatOrder.length >= 4) return false;
-        var id;
-        do { id = 'local-' + ++localSeatSerial; } while (localRoom.participants[id]);
-        localRoom.participants[id] = { id: id, name: defaultPlayerName(localRoom), controllerId: localController, type: 'human' };
-        localRoom.seatOrder.push(id); localRoom.ready = {}; syncGameUi(); return true;
+        return reseat(function (table) { return Seats.addHuman(table, 'local-' + ++localSeatSerial, localController, defaultPlayerName(table)); });
     }
     function addCpuPlayer() {
         var data = roomData(), n = 1, names = new Set(Object.values(data.participants).map(function (p) { return p.name; }));
         while (names.has(t('dartsCpuNumber', n))) n++;
         if (room) return online.addCpuPlayer(t('dartsCpuNumber', n));
-        if (localRoom.phase !== 'lobby' || localRoom.options.mode === 'practice' || localRoom.seatOrder.length >= 4) return false;
-        var id = 'cpu-' + ++localSeatSerial;
-        localRoom.participants[id] = { id: id, name: t('dartsCpuNumber', n), controllerId: localController, type: 'cpu', difficulty: window.DartsCpuDifficulty.defaultLevel };
-        localRoom.seatOrder.push(id); localRoom.ready = {}; syncGameUi(); return true;
+        return reseat(function (table) { return Seats.addCpu(table, 'cpu-' + ++localSeatSerial, localController, t('dartsCpuNumber', n)); });
     }
     function setCpuDifficulty(id, difficulty) {
         if (room) return online.setCpuDifficulty(id, difficulty);
-        var p = localRoom.participants[id];
-        if (localRoom.phase !== 'lobby' || !p || p.type !== 'cpu' || !window.DartsCpuDifficulty.valid(difficulty)) return false;
-        p.difficulty = window.DartsCpuDifficulty.normalize(difficulty); localRoom.ready = {}; syncGameUi(); return true;
+        return reseat(function (table) { return Seats.setDifficulty(table, id, localController, difficulty); });
     }
     function renamePlayer(id, name) {
         if (room) return online.renamePlayer(id, name);
-        if (localRoom.phase !== 'lobby' || !localRoom.participants[id] || !String(name || '').trim()) return false;
-        localRoom.participants[id].name = String(name).trim().slice(0, 32);
-        localRoom.participants[id].accountDefault = false;
-        localRoom.ready = {}; syncGameUi(); return true;
+        return reseat(function (table) { return Seats.rename(table, id, localController, name); });
     }
     function removeLocalPlayer(id) {
         if (room) return online.removeLocalPlayer(id);
-        if (localRoom.phase !== 'lobby' || localRoom.seatOrder.length < 2 || !localRoom.participants[id]) return false;
-        if (localRoom.participants[id].type !== 'cpu' && Object.values(localRoom.participants).filter(function (p) { return p.type !== 'cpu'; }).length < 2) return false;
-        delete localRoom.participants[id]; localRoom.seatOrder = localRoom.seatOrder.filter(function (p) { return p !== id; });
-        localRoom.ready = {}; syncGameUi(); return true;
+        return reseat(function (table) { return Seats.remove(table, id, localController); });
     }
     async function startMatch() {
         if (room) {
