@@ -415,8 +415,8 @@ one that is easy but comes often. Even so the bots read some attacks far better 
 person does and some far worse, so the numbers were set from how hard each boss felt in
 play (a climb from the bird squad, the playful Yule Cat, the gingerbread man and the
 mech soldier squad to the mech bird squad and the phoenix), not from one curve in hits
-a minute: about 2.1 (bird squad), 1.5 (Yule Cat), 2.75 (gingerbread man), 5.7 (mech
-soldier squad), 8.8 (mech bird squad), and 1.9 and 2.2 on the phoenix's two bars (120
+a minute: about 1.9 (bird squad, kept gentle as the night's first), 1.5 (Yule Cat), 2.75
+(gingerbread man), 5.7 (mech soldier squad), 8.9 (mech bird squad), and 1.9 and 2.2 on the phoenix's two bars (120
 seeds). The bird squads, the mech soldier squad and the gingerbread man were made
 harder and the phoenix and the Yule Cat gentler on request, from play, so the order of
 these numbers no longer follows how hard each felt: the bots find the many small threats of the bird squads
@@ -516,14 +516,16 @@ very same moment could leave no way out), with calm spells between (`SQUAD_CALM`
 - a mob of crows (`mob`), as crows go for an intruder: `MOB_R` round, they set off one
   after another and steer after the sleigh (`homing`, up to `MOB_LAT`, turning at
   `MOB_TURN`) until `MOB_COMMIT` short of it, then fly straight, closing at `MOB_CLOSING`;
-  clever birds, each leads it a little and aims a little off (`MOB_LEAD`, `MOB_OFF`), so
-  they come from every side and neither keeping still nor flying steadily is an escape;
-  they caw harshly as they go, and the mob comes most often;
-- or owls swooping without a sound (`owl`, `swoop`): one after another, each comes out of
-  the dark `OWL_HIGH` over the band, anywhere across, `OWL_FAR` ahead, and hangs there
-  for `OWL_WARN` with its eyes blazing (a soft hoot the only sound), then dives straight
-  through about where the sleigh is as it sets off (within `OWL_OFF`), `OWL_R` round,
-  closing at `OWL_CLOSING`; it makes no whoosh as it passes (`silent`).
+  each leads it a little and aims a little off (`MOB_LEAD`, `MOB_OFF`), so they come from
+  every side and neither keeping still nor flying steadily is an escape; they caw harshly
+  as they go, and the mob comes most often, though gentler than its owls;
+- or owls swooping without a sound (`owl`, `swoop`), the squad's hardest move: one after
+  another, each comes out of the dark `OWL_HIGH` over the band, anywhere across,
+  `OWL_FAR` ahead, and hangs there for `OWL_WARN` with its eyes blazing (a soft hoot the
+  only sound), then, a hunter, dives straight at where the sleigh will be up to `OWL_LEAD`
+  on at the pace it is going (kept in the band; `swoop.lead`, `swoop.aim`), within
+  `OWL_OFF` of it, `OWL_R` round, closing at `OWL_CLOSING`; it makes no whoosh as it
+  passes (`silent`).
 Clouds, flocks and Vs fly in from `SQUAD_FAR` ahead, out of the haze like any bird rather
 than appearing close by, a cloud taking `CLOUD_TIME` to get here and a V `V_TIME`.
 
@@ -924,7 +926,7 @@ bird squad (small clouds of starlings one after another from either side, never 
 once, broken by little flocks of sparrows straight at where the sleigh was, loose V
 formations of geese one at a time with their points spread evenly over the band rather
 than at the sleigh, mobs of crows steering after the sleigh, silent owls hanging over
-the band then diving one at a time through about where the sleigh was), playful Yule Cat (over the forest village, never
+the band then diving one at a time at where the sleigh is heading), playful Yule Cat (over the forest village, never
 pouncing, its yarn bouncing straight up and down, its webs of five to seven strands right
 across the band and on past it, picked so every spot is crossed about as often, its swipes of one claw and now and then two, rarer than yarn or webs and never fierce, a giant pine it lands by shoved
 over about its foot toward the middle), gingerbread man (the little men coming a flock

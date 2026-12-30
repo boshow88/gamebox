@@ -465,25 +465,26 @@
     // (`mechstarling`, `mechgoose`), its clouds a rigid lattice (MECH_GRID, centred on the
     // middle) rather than a flutter. Clouds and Vs fly in from SQUAD_FAR ahead, out of the
     // haze like any bird, a cloud taking CLOUD_TIME to get here and a V V_TIME.
-    var SQUAD_DIST = 51, SQUAD_SWAY = 3, SQUAD_CALM = [0.7, 0.5], SQUAD_FAR = 130;
+    var SQUAD_DIST = 51, SQUAD_SWAY = 3, SQUAD_CALM = [0.75, 0.55], SQUAD_FAR = 130;
     var SQUAD = [['robin', [0, 0, 0], 4.5], ['sparrow', [-8, 3, 1.5], 1.4], ['sparrow', [8, 3, 1.5], 1.4], ['goose', [-6, -3.6, 1], 1.8], ['goose', [6, -3.6, 1], 1.8], ['owl', [0, 6, 2.5], 1.3],
         ['crow', [-11, -0.5, 2], 1.3], ['crow', [11, -0.5, 2], 1.3]];
     var SQUAD_WEAK = [[0, 3.3, -3.9], [0, -0.5, -3.9], [-8, 3, 0.4], [8, 3, 0.4]];
     var CLOUD_BIRDS = 22, CLOUD_RX = 4, CLOUD_RY = 2.9, CLOUD_SWAY = 0.8, CLOUD_FREQ = [2, 3.2], CLOUD_DRIFT = 6, CLOUD_R = 0.6, CLOUD_TIME = 3.4, CLOUD_DEPTH = 3;
     var V_BIRDS = 9, V_SPACING = 2.6, V_SPREAD = 0.6, V_R = 1, V_TIME = 2.4, V_LOOSE = [0.7, 0.2, 1.4], V_MARGIN = 2;
-    var SQUAD_MOVES = { cloud: 1, vee: 1, mob: 1.3, owl: 0.8 }, SQUAD_COUNT = { cloud: [15, 18], vee: [20, 26], mob: [15, 19], owl: [2, 3] }, SQUAD_AGAIN = { cloud: 0.19, vee: 0.15, mob: 0.22, owl: 0.9 }, MECH_GRID = 1.5;
+    var SQUAD_MOVES = { cloud: 1, vee: 1, mob: 1.1, owl: 1 }, SQUAD_COUNT = { cloud: [14, 17], vee: [19, 24], mob: [10, 13], owl: [4, 5] }, SQUAD_AGAIN = { cloud: 0.19, vee: 0.15, mob: 0.22, owl: 0.65 }, MECH_GRID = 1.5;
     var MB_COUNT = { cloud: [34, 40], vee: [26, 34] }, MB_AGAIN = { cloud: 0.11, vee: 0.117 };
-    var MOB_R = 0.75, MOB_LAT = 10, MOB_TURN = 14, MOB_COMMIT = 9, MOB_CLOSING = 24, MOB_LEAD = 0.5, MOB_OFF = 1.8;
+    var MOB_R = 0.75, MOB_LAT = 9, MOB_TURN = 12, MOB_COMMIT = 9, MOB_CLOSING = 24, MOB_LEAD = 0.25, MOB_OFF = 2.2;
     // A little flock of sparrows, as the districts' are: SPARROW_FLOCK of them SPARROW_R round,
     // packed within SPARROW_SPREAD of their middle (across, up and down, in depth), flying in
     // together from SQUAD_FAR straight at where the sleigh is as they set off, from anywhere
     // across the band, arriving in SPARROW_TIME: get out of their way.
-    var SPARROW_EVERY = 4, SPARROW_FLOCK = [10, 14], SPARROW_R = 0.45, SPARROW_SPREAD = [2.4, 1.4, 2], SPARROW_TIME = 2.6;
+    var SPARROW_EVERY = 4, SPARROW_FLOCK = [9, 12], SPARROW_R = 0.45, SPARROW_SPREAD = [2.4, 1.4, 2], SPARROW_TIME = 2.8;
     // An owl swoops without a sound: it comes out of the dark OWL_HIGH over the band,
-    // anywhere across, OWL_FAR ahead, and hangs there with its eyes lit for OWL_WARN, then
-    // dives straight through about where the sleigh is as it sets off (within OWL_OFF),
-    // OWL_R round, closing at OWL_CLOSING: be aside when it comes.
-    var OWL_FAR = 60, OWL_HIGH = 5, OWL_WARN = 0.6, OWL_OFF = 1.5, OWL_R = 1.6, OWL_CLOSING = 23;
+    // anywhere across, OWL_FAR ahead, and hangs there with its eyes lit for OWL_WARN, then,
+    // a hunter, dives straight at where the sleigh will be up to OWL_LEAD on at the pace it
+    // is going (kept in the band), within OWL_OFF of it, OWL_R round, closing at
+    // OWL_CLOSING: be aside when it comes, and not just where you were heading.
+    var OWL_FAR = 60, OWL_HIGH = 5, OWL_WARN = 0.5, OWL_LEAD = 0.4, OWL_OFF = 1.2, OWL_R = 1.6, OWL_CLOSING = 30;
     // The mech bird squad's lanes (LANES high, LANE_HOLES openings each, LANE_HOLE across,
     // at least LANE_APART between, LANE_SLIDE, coming in from LANE_FAR at LANE_CLOSING): see
     // MB_CALM.
@@ -557,8 +558,9 @@
         run.hazards.forEach(function (h) {
             if (!h.swoop || h.swoop.to || b.time < h.swoop.at) return;
             var a = b.rng() * Math.PI * 2, d = OWL_OFF * Math.sqrt(b.rng()), t = (h.z - run.z) / OWL_CLOSING;
-            h.swoop.to = [clamp(run.x, -X_MAX, X_MAX) + Math.cos(a) * d, clamp(run.y, lo(run), hi(run)) + Math.sin(a) * d];
-            h.swoop.sleigh = [clamp(run.x, -X_MAX, X_MAX), clamp(run.y, lo(run), hi(run))];
+            h.swoop.lead = range(b.rng, 0, OWL_LEAD);
+            h.swoop.aim = [clamp(clamp(run.x, -X_MAX, X_MAX) + run.vx * h.swoop.lead, -X_MAX, X_MAX), clamp(clamp(run.y, lo(run), hi(run)) + run.vy * h.swoop.lead, lo(run), hi(run))];
+            h.swoop.to = [h.swoop.aim[0] + Math.cos(a) * d, h.swoop.aim[1] + Math.sin(a) * d];
             h.vz = run.speed - OWL_CLOSING; h.vx = (h.swoop.to[0] - h.x) / t; h.vy = (h.swoop.to[1] - h.y) / t;
         });
     }
@@ -775,7 +777,7 @@
     // closing at DIVE_CLOSING, back in its place DIVE_BACK after: be out of the light when it
     // comes. DIVES of them one after another, each spot setting off from where the last
     // stopped.
-    var DIVES = [3, 4], SPOT_R = 2.6, SPOT_SPEED = 12, SPOT_TRACK = 1.2, SPOT_LOCK = 0.3, SPOT_NEAR = 8, DIVE_CLOSING = 55, MECH_OWL_R = 2.2, DIVE_BACK = 0.8;
+    var DIVES = [3, 4], SPOT_R = 2.6, SPOT_SPEED = 14, SPOT_TRACK = 1.2, SPOT_LOCK = 0.25, SPOT_NEAR = 8, DIVE_CLOSING = 60, MECH_OWL_R = 2.2, DIVE_BACK = 0.8;
     function aimSpot(b, run, dt, events) {
         var s = b.spot, x = clamp(run.x, -X_MAX, X_MAX), y = clamp(run.y, lo(run), hi(run));
         if (b.time < s.lockAt) {
@@ -1673,7 +1675,7 @@
             ESCORT: ESCORT, ESCORT_PASS: ESCORT_PASS, LANE_HOLES: LANE_HOLES, LANE_APART: LANE_APART,
             DIVES: DIVES, SPOT_R: SPOT_R, SPOT_SPEED: SPOT_SPEED, SPOT_TRACK: SPOT_TRACK, SPOT_LOCK: SPOT_LOCK, SPOT_NEAR: SPOT_NEAR, DIVE_CLOSING: DIVE_CLOSING, MECH_OWL_R: MECH_OWL_R, DIVE_BACK: DIVE_BACK,
             SPARROW_EVERY: SPARROW_EVERY, SPARROW_FLOCK: SPARROW_FLOCK, SPARROW_R: SPARROW_R, SPARROW_SPREAD: SPARROW_SPREAD, SPARROW_TIME: SPARROW_TIME,
-            OWL_FAR: OWL_FAR, OWL_HIGH: OWL_HIGH, OWL_WARN: OWL_WARN, OWL_OFF: OWL_OFF, OWL_R: OWL_R, OWL_CLOSING: OWL_CLOSING,
+            OWL_FAR: OWL_FAR, OWL_HIGH: OWL_HIGH, OWL_WARN: OWL_WARN, OWL_LEAD: OWL_LEAD, OWL_OFF: OWL_OFF, OWL_R: OWL_R, OWL_CLOSING: OWL_CLOSING,
             MS_DIST: MS_DIST, MS_CALM: MS_CALM, MS_SCALE: MS_SCALE, MS_FLY: MS_FLY, MS_FLANK: MS_FLANK, TOWER_FAR: TOWER_FAR, TOWER_EVERY: TOWER_EVERY, TOWER_X: TOWER_X, SOLDIER_TOP: SOLDIER_TOP, SOLDIER_HALF: SOLDIER_HALF, CHARGER_HALF: CHARGER_HALF, SOLDIER_CLOSING: SOLDIER_CLOSING, TOWER_KINDS: TOWER_KINDS,
             GUN_WARN: GUN_WARN, GUN_AIMED: GUN_AIMED, GUN_TRUE: GUN_TRUE, GUN_SPREAD: GUN_SPREAD, GUN_SCATTER: GUN_SCATTER, GUN_APART: GUN_APART, WALL_REACH: WALL_REACH, NUTS: NUTS, NUT_R: NUT_R, WAVES: WAVES, WAVE_RATIO: WAVE_RATIO, WAVE_R0: WAVE_R0, WAVE_GROW: WAVE_GROW, WAVE_W: WAVE_W,
             RUN_SPEED: RUN_SPEED, CHARGE_TURN: CHARGE_TURN, CHARGE_LAT: CHARGE_LAT, CHARGE_COMMIT: CHARGE_COMMIT, WALL_FIRST: WALL_FIRST, WALL_EVERY: WALL_EVERY, WALL_NEAR: WALL_NEAR, WALL_GATHER: WALL_GATHER, WALL_HOLD: WALL_HOLD, WALL_STEP: WALL_STEP, WALL_GAP: WALL_GAP, WALL_CLOSING: WALL_CLOSING, WALL_LEAVE: WALL_LEAVE, LEAVE_ACCEL: LEAVE_ACCEL, WALL_LIFT: WALL_LIFT, SOLDIER_FOOT: SOLDIER_FOOT, FOOT_MIN: FOOT_MIN,

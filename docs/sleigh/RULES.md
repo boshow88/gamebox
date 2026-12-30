@@ -184,11 +184,11 @@ formations** of geese, one after another in quick succession, pointing at spots 
 in the sky rather than at you, so nowhere is safer than anywhere else, arms spreading
 back, the birds keeping their places loosely as real birds do (move past a point, not
 across an arm); most often, **mobs of crows**, cawing, that set off one after another
-and chase you, steering after you, a little ahead of where you are going, until close,
-then flying straight (keep moving and change direction); and **owls**, one after
-another, each appearing high over the sky with its eyes blazing (a soft hoot is all you
-hear), then diving silently through about where you were (move aside). Its clouds,
-flocks and Vs fly in from far off, so you can see them coming.
+and chase you, steering after you until close, then flying straight (keep moving and
+change direction); and, hardest of all, **owls**, four or five one after another, each
+appearing high over the sky with its eyes blazing (a soft hoot is all you hear), then
+diving silently at where you are heading (dodge late, and change direction rather than
+flying on). Its clouds, flocks and Vs fly in from far off, so you can see them coming.
 
 Over the forest village the playful **Yule Cat**, in a little Santa hat, hops from roof
 to roof with small, easy jumps, knocking little pines over as it lands; landing beside

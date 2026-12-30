@@ -1608,8 +1608,8 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
 // spreading back about V_SPACING apart (each bird straying up to V_LOOSE), the point first,
 // any of the four ways; its mobs are crows after the sleigh, steering until they commit;
 // its owls, silent, hang OWL_HIGH over the band OWL_FAR ahead for OWL_WARN, then dive
-// through within OWL_OFF of where the sleigh was as they set off, one at a time. An expert
-// beats it.
+// at where the sleigh is heading (up to OWL_LEAD on), within OWL_OFF of it, one at a time.
+// An expert beats it.
 {
     const run = S.create(5, 2);
     S.jumpToFight(run, run.route.findIndex(f => f.name === 'birds'));
@@ -1625,7 +1625,7 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
             if (h.swoop) {
                 if (!owls.has(h)) owls.set(h, { born: b.time, y: h.y, ahead: h.z - run.z, top: S.band(run)[1], still: h.vz === run.speed && !h.vx && !h.vy, h });
                 const o = owls.get(h);
-                if (h.swoop.to && !o.dive) { const t = (h.z - run.z) / (run.speed - h.vz); o.dive = { time: b.time, land: [h.x + h.vx * t, h.y + h.vy * t], sleigh: at }; }
+                if (h.swoop.to && !o.dive) { const t = (h.z - run.z) / (run.speed - h.vz); o.dive = { time: b.time, land: [h.x + h.vx * t, h.y + h.vy * t], sleigh: at, vel: [run.vx, run.vy], band: S.band(run) }; }
             }
             if (h.seen) continue;
             h.seen = true;
@@ -1662,11 +1662,15 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
     }) && spawns.every((s, i) => !i || s - spawns[i - 1] > T.SQUAD_AGAIN.cloud - 0.02),
         'Its runs of starlings are broken by little flocks of sparrows straight at where the sleigh was, all at one pace, never with a cloud (' + fs.length + ' flocks)');
     assert(mobs.length >= 2 * T.SQUAD_COUNT.mob[0] && mobSteers && mobs.every(h => h.bird === 'crow' && h.homing && h.aimed && h.commit === T.MOB_COMMIT), 'Its mobs of crows steer after the sleigh (' + mobs.length + ' crows)');
-    const os = [...owls.values()].filter(o => o.dive), births = os.map(o => o.born);
+    // Each owl dives at where the sleigh would be its `lead` on (at most OWL_LEAD, kept in
+    // the band), within OWL_OFF of it.
+    const os = [...owls.values()].filter(o => o.dive), births = os.map(o => o.born), clampTo = (v, a, b) => Math.max(a, Math.min(b, v));
+    const ahead = o => [clampTo(o.dive.sleigh[0] + o.dive.vel[0] * o.h.swoop.lead, -C.X_MAX, C.X_MAX), clampTo(o.dive.sleigh[1] + o.dive.vel[1] * o.h.swoop.lead, o.dive.band[0], o.dive.band[1])];
     assert(os.length >= 6 && os.every(o => o.h.bird === 'owl' && o.h.r === T.OWL_R && o.h.silent && o.still && near(o.y, o.top + T.OWL_HIGH) && Math.abs(o.ahead - T.OWL_FAR) < 1
-        && o.dive.time - o.born >= T.OWL_WARN - 1e-6 && o.dive.time - o.born < T.OWL_WARN + DT + 1e-6 && Math.hypot(o.dive.land[0] - o.dive.sleigh[0], o.dive.land[1] - o.dive.sleigh[1]) <= T.OWL_OFF + 0.2)
-        && births.every((t, i) => !i || t - births[i - 1] > T.SQUAD_AGAIN.owl - 0.02),
-        'Its owls hang silent over the band, eyes lit, then one at a time dive through about where the sleigh was as they set off (' + os.length + ')');
+        && o.dive.time - o.born >= T.OWL_WARN - 1e-6 && o.dive.time - o.born < T.OWL_WARN + DT + 1e-6 && o.h.swoop.lead <= T.OWL_LEAD
+        && Math.hypot(o.dive.land[0] - ahead(o)[0], o.dive.land[1] - ahead(o)[1]) <= T.OWL_OFF + 0.2)
+        && os.some(o => o.h.swoop.lead > T.OWL_LEAD / 2 && Math.hypot(o.dive.vel[0], o.dive.vel[1]) > 5) && births.every((t, i) => !i || t - births[i - 1] > T.SQUAD_AGAIN.owl - 0.02),
+        'Its owls hang silent over the band, eyes lit, then one at a time dive at about where the sleigh is heading (' + os.length + ')');
     const vs = [...vees.values()];
     const L = T.V_LOOSE, off = (h, apex) => Math.hypot(h.x - apex.x, h.y - apex.y) - T.V_SPACING * h.rank;
     assert(vs.length >= 6 && vs.every(v => {
