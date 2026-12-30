@@ -24,10 +24,12 @@ Closing the dialog lands back in the menu with focus on the entry, so you can op
 another; Back closes the dialog first, then the menu. The `MENU` table in
 `js/launcher.js` lists launcher-owned labels and actions alongside the admin
 entries, which appear after account verification. Feedback and announcements
-own their entries' labels and actions. Sound and language are set once and left alone, so they
-are a quiet line at the bottom of the drawer (`.drawer-quick`), not entries; the page's top right
+own their entries' labels and actions. Sound is set once and left alone, so it
+is a quiet line at the bottom of the drawer (`.drawer-quick`), not an entry; the page's top right
 keeps only Records & achievements, the [announcement bell](announcements.md#the-bell) and the account. Feedback is also a link at the foot of the page
-(`#footer-feedback`), not a floating button: on a phone that would cover a game.
+(`#footer-feedback`), not a floating button: on a phone that would cover a game. The language is
+switched there too (`#footer-lang`), and only there: the page follows the browser's language at
+first, and the button names the other one in its own words, for whoever cannot read this one.
 
 Share with friends (`js/share.js`, also behind the recap's invitations) opens the system's share
 sheet, or copies the message and the address where there is none. The address is always the
@@ -64,18 +66,53 @@ status. Its tab buttons stay mounted and update `aria-pressed`.
 
 On a fresh visit (not when returning from a game, which the page transition
 already covers), an inline script in `index.html` adds `<html class="intro">`. While that class is
-present, the header, search bar, tags and game cards rise in one after another,
+present, the header, the random game, the kinds and the game cards rise in one after another,
 using only opacity and translate, so layout and measured sizes don't change.
-`boot()` removes the class after 1.5s, so later re-renders (search, tag or language
+`boot()` removes the class after 1.5s, so later re-renders (kind, sorting or language
 changes) don't replay it. The birthday entry and the feedback notice ease in whenever
 they're unhidden. All of this is off under `prefers-reduced-motion`.
 
-The launcher rebuilds the tag chips when their localized labels change. Tag and
-language changes update the DOM synchronously, and `animateHome` animates the
-resulting card movements with the Web Animations API when motion is enabled.
+Kind, sorting and language changes update the DOM synchronously, and `animateHome` fades the
+new list in when motion is enabled.
 Game pages have no language switch: they follow the homepage's, also while they wait in
 another tab. Their Menu, bell, trophy and sound share a 32px height, with the border and
 background defined in `css/common.css`. On a phone Menu is only its arrow.
+
+## The games
+
+From the top: the last three games played, straight back in (`renderRecent`; nothing there for someone
+new); the recap's strip while it is open; one game picked at random; the four kinds and the sorting; the games.
+
+- **Kinds** (`TAGS` in `js/launcher.js`): a game's first tag is its main kind, the one it is listed
+  under as the page opens. A second kind (two at most) only adds it to that button; `multi` comes on
+  top. The number a button promises is what it lists. Do not add a kind for one game.
+- **Lists**: as the page opens, one part for each kind; on a phone each is two rows that slide
+  sideways. A kind or a sorting makes one list, with the way back beside its heading. The three newest
+  come first in their part, marked 新; unfinished games come last everywhere, marked 開發中.
+- **The random game** (`spotlightDeck`): as often one not played yet as one not played for a while (the
+  six longest ago), so that someone who never plays action games is not offered only those. A side with
+  fewer than three games gets less. It reads only the times of `gamebox:recent-games`. "Another one"
+  goes on the same way through all the others before one comes back, the last three played at the end.
+  Unfinished games are never offered.
+- There is no search: with 21 games in kinds it was hardly used, and took a row on a phone.
+
+A card opens a window that shows the game being played (`js/game-preview.js`), and its button opens
+the game. A new tab still gets the game itself. On a computer the window grows out of the card, stays
+beside it, scrolls with the page and closes once out of sight. On a phone or tablet it always rests in
+the same place, over a dimmed page that does not move, and Back closes it.
+
+### Drawings and clips
+
+`js/game-art.js` holds one drawing per game, 160 × 120, in `--k` (the colour of its kind), white and
+one yellow: a few flat shapes that obey the game's rules, no text but numbers.
+
+`assets/previews/<page>.mp4` is a clip of real play, 4:3, 640 × 480, H.264 without sound, 5 to 10 seconds at a
+pace one can follow, under 200 KB (a 3D scene up to 600 KB); `assets/previews/<page>.jpg` is its first picture. Boards lie on one plain ground,
+named in `GROUND` in `js/game-preview.js`, so that they stand whole in the wide frame on top; a
+clip that is not named there is a scene and fills the frame. The picture (about 25 KB) comes first and
+stands until the clip plays, so a slow connection sees a picture, never a gap. A clip is fetched only when it
+is about to play, the one on top after the page has loaded; with reduced motion, data saving or a 2G
+connection not at all.
 
 ## Shared unread indicators
 

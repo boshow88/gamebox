@@ -60,6 +60,7 @@
         });
     </script>
     <link rel="stylesheet" href="./css/launcher.css">
+    <link rel="stylesheet" href="./css/game-preview.css">
     <link rel="stylesheet" href="./css/birthday.css">
     <link rel="stylesheet" href="./css/birthday-settings.css">
     <link rel="stylesheet" href="./css/christmas.css">
@@ -111,6 +112,10 @@
             </div>
             <h1 class="app-title"><svg class="title-mark" viewBox="12 12 24 24" aria-hidden="true"><rect x="12" y="12" width="10" height="10" rx="2.5" fill="#6ea8fe"/><rect x="26" y="12" width="10" height="10" rx="2.5" fill="#37d399"/><rect x="12" y="26" width="10" height="10" rx="2.5" fill="#f5a623"/><rect x="26" y="26" width="10" height="10" rx="2.5" fill="#d9544e"/></svg><span class="title-wordmark">Game<span class="title-accent">Box</span></span></h1>
             <p class="app-subtitle" id="app-subtitle"></p>
+            <section class="recent-games" id="recent-games" aria-labelledby="recent-title" hidden>
+                <h2 id="recent-title"></h2>
+                <div class="recent-row" id="recent-row"></div>
+            </section>
             <p class="dev-mode-badge" id="dev-mode-badge" hidden></p>
         </header>
 
@@ -119,33 +124,22 @@
         <section id="recap-entry" class="recap-entry" hidden aria-label="GameBox year recap"></section>
         <button type="button" id="feedback-notification" class="feedback-notification" hidden></button>
 
+        <!-- One game with its clip, the kinds, then every game (js/launcher.js). -->
+        <section class="spotlight" id="spotlight"></section>
         <div class="game-discovery">
-            <div class="search-bar">
-                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                <input type="search" class="search-input" id="search-input" autocomplete="off" spellcheck="false">
-                <button type="button" class="search-clear" id="search-clear" hidden>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-                </button>
-            </div>
-
-            <div class="catalog-controls">
-                <nav class="tag-filter" id="tag-filter" aria-label="Filter games by tag"></nav>
-                <select class="catalog-select gb-select" id="mobile-tag-filter" aria-label="Filter games by tag"></select>
-                <select class="catalog-select gb-select game-sort" id="game-sort" aria-label="Sort by">
-                    <option value="default">Default order</option>
-                    <option value="popular">Popular</option>
-                    <option value="recent">Recently played</option>
-                    <option value="released">Release date</option>
-                    <option value="updated">Update date</option>
-                    <option value="name">Name</option>
-                </select>
-            </div>
+            <nav class="tag-filter" id="tag-filter" aria-label="Filter games by kind"></nav>
+            <select class="game-sort" id="game-sort" aria-label="Sort by">
+                <option value="default">Default order</option>
+                <option value="popular">Popular</option>
+                <option value="recent">Recently played</option>
+                <option value="released">Release date</option>
+                <option value="updated">Update date</option>
+                <option value="name">Name</option>
+            </select>
         </div>
-
         <main class="games-catalog" id="games-grid"></main>
-        <p class="no-results" id="no-results" hidden></p>
 
-        <footer class="app-footer">© 2026 GameBox <span aria-hidden="true">·</span><button type="button" class="footer-link" id="footer-feedback">Feedback</button></footer>
+        <footer class="app-footer">© 2026 GameBox <span aria-hidden="true">·</span><button type="button" class="footer-link" id="footer-feedback">Feedback</button><span aria-hidden="true">·</span><button type="button" class="footer-link" id="footer-lang" data-lang="zh" lang="zh-Hant">中文</button></footer>
     </div>
 
     <!-- Slide-out menu (left). Houses account, language, records and feedback. -->
@@ -181,16 +175,12 @@
                 <span class="drawer-switch" aria-hidden="true"></span>
             </button>
         </section>
-        <!-- Set once and left alone, so a quiet line at the bottom rather than items of their own. -->
+        <!-- Set once and left alone, so a quiet line at the bottom rather than an item of its own. -->
         <div class="drawer-quick">
             <button type="button" class="sound-toggle" id="sound-btn" aria-label="Sound">
                 <svg class="snd-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg>
                 <svg class="snd-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="m23 9-6 6"/><path d="m17 9 6 6"/></svg>
             </button>
-            <div class="lang-toggle" id="lang-toggle" role="radiogroup" aria-label="Language">
-                <button type="button" data-lang="en" role="radio" aria-checked="true">EN</button>
-                <button type="button" data-lang="zh" role="radio" aria-checked="false">中</button>
-            </div>
         </div>
     </aside>
 
@@ -211,6 +201,8 @@
     <script src="./js/game-update-dates.js"></script>
     <script src="./js/game-popularity.js"></script>
     <script src="./js/achievements.js"></script>
+    <script src="./js/game-art.js"></script>
+    <script src="./js/game-preview.js"></script>
     <script src="./js/launcher.js"></script>
 </body>
 </html>

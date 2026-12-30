@@ -25,7 +25,7 @@ async function checkLauncher() {
         }`,
     });
     noErrors('launcher');
-    const card = 'a[href="./games/tangle.html"]';
+    const card = 'a.game-card[href="./games/tangle.html"]', play = async () => { await clickEl(card); await follow('.game-preview .game-play'); };
     // A navigation destroys the previous JS context. Wait for the new page
     // before evaluating selectors, as in the parent harness's launcher check.
     async function follow(selector) {
@@ -37,15 +37,16 @@ async function checkLauncher() {
     for (const url of ['/index.html?backstage', '/index.html?testRole=member']) {
         await open(url);
         await waitFor('document.querySelector(' + JSON.stringify(card) + ')', 'Tangle card');
-        assert.equal(await evaluate('document.querySelector(".games-section-wip [data-game=tangle]") === null'), true);
+        assert.equal(await evaluate('document.querySelector(".game-card[data-wip][data-game=tangle]") === null'), true);
         for (const id of ['trash-toss', 'memory']) {
-            await clickEl('[data-game="' + id + '"]');
+            await clickEl('.game-card[data-game="' + id + '"]');
+            await clickEl('.game-preview .game-play');
             await waitFor('!!document.querySelector(".wip-gate .stay")', 'standard WIP gate');
             assert.equal(await evaluate('location.pathname'), '/index.html');
             await clickEl('.wip-gate .stay');
             await waitFor('!history.state?.gameboxOverlay', 'locked dialog history cleanup');
         }
-        await follow(card);
+        await play();
         await waitFor('!!window.TanglePrototype', 'public Tangle launch');
         assert.equal(await evaluate('document.querySelector(".prototype, #hand-mode")'), null);
         await follow('a.back-link');
@@ -55,7 +56,7 @@ async function checkLauncher() {
         await open('/index.html?testRole=' + role);
         await waitFor('document.querySelector(' + JSON.stringify(card) + ')', 'Tangle card');
         assert.equal(await evaluate('document.getElementById("drawer-analytics-admin").hidden'), role !== 'admin');
-        await follow(card);
+        await play();
         await waitFor('!!window.TanglePrototype', 'Tangle launch for ' + role);
         assert.equal(await evaluate('TanglePrototype.diagnostics().mode'), 'sliding');
         await follow('a.back-link');

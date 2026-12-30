@@ -18,6 +18,7 @@ const startsOpen = w => ({ ...w, ready: `document.querySelector('${w.box}').open
 const WINDOWS = [
     { file: 'js/launcher.js', page: 'index.html', ready: `document.querySelectorAll('.game-card').length > 5`, open: `document.getElementById('footer-feedback').click()`,
         close: `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`, box: '.wip-gate', leaving: '.wip-gate-exiting' },
+    { file: 'js/game-preview.js', page: 'index.html', ready: `document.querySelectorAll('.game-card').length > 5`, open: `document.querySelector('.game-card').click()`, close: `document.querySelector('.game-preview-close').click()`, box: '.game-preview' },
     { file: 'js/announcement-bell.js', page: 'index.html', ready: `document.querySelectorAll('.game-card').length > 5`, open: `document.querySelector('.news-bell').click()`, close: `document.querySelector('.news-close').click()`, box: '.news' },
     { file: 'js/announcement-bell.js', page: 'games/sudoku.html', ready: `!!document.querySelector('.news-bell')`, open: `document.querySelector('.news-bell').click()`, close: `document.querySelector('.news-close').click()`, box: '.news' },
     { file: 'js/shell-core.js', page: 'games/sudoku.html', ready: `!!window.GameBoxCore`, open: `window.question = GameBoxCore.ask({ title: 'Restart?', message: 'Lost.', cancel: 'Keep', confirm: 'Restart' })`, close: `question.close()`, box: '.ask' },

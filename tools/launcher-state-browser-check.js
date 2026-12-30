@@ -80,34 +80,86 @@ async function openPage(browser, base, { init } = {}) {
         browser = await connect(child);
         const subtitle = `document.getElementById('app-subtitle').textContent`;
 
+        // Recently played: not for someone new, then the last three in order. And what the page offers and lists.
+        {
+            const page = await openPage(browser, base), shown = `!document.getElementById('recent-games').hidden`;
+            await page.go('/index.html');
+            assert.equal(await page.evaluate(shown), false, 'No row before anything was played');
+            const at = { 'zip.html': 1e12, 'sudoku.html': 4e12, 'sleigh.html': 3e12, 'impressions.html': 2e12 };
+            await page.evaluate(`localStorage.setItem('gamebox:recent-games', ${JSON.stringify(JSON.stringify({ guest: at, 'someone-else': { 'hashi.html': 5e12 } }))})`);
+            await page.go('/index.html');
+            assert.equal(await page.evaluate(shown), true, 'The row is there once something was played');
+            assert.deepEqual(await page.evaluate(`[...document.querySelectorAll('.recent-game')].map(link => link.pathname)`), ['/games/sudoku.html', '/games/sleigh.html', '/games/impressions.html'], 'The last three games of this player, newest first');
+            // The game on top is never the one just played or an unfinished one, whatever the dice say.
+            const unfinished = await page.evaluate(`[...document.querySelectorAll('.game-card[data-wip]')].map(card => card.dataset.game)`), offered = new Set();
+            assert.ok(unfinished.length, 'There is an unfinished game, or this proves nothing');
+            const total = await page.evaluate(`document.querySelectorAll('.game-card').length`) - unfinished.length;
+            for (let i = 0; i < total; i++) {
+                offered.add(await page.evaluate(`document.getElementById('spotlight').dataset.game`));
+                await page.evaluate(`document.querySelector('.spotlight-next').click()`);
+            }
+            assert.equal(offered.size, total, '"Another one" goes through every finished game before one comes back');
+            assert.ok(!unfinished.some(id => offered.has(id)), 'An unfinished game is never offered');
+            assert.deepEqual([...offered].slice(-2).sort(), ['sleigh', 'sudoku'], 'What was just played comes last');
+            // Every game has its drawing, its clip and that clip's first picture ("Drawings and clips" in docs/site/launcher.md).
+            assert.deepEqual(await page.evaluate(`[...document.querySelectorAll('.game-card')].filter(card => !card.querySelector('.game-art svg > *')).map(card => card.dataset.game)`), [], 'Games without a drawing');
+            const pages = await page.evaluate(`[...document.querySelectorAll('.game-card')].map(card => card.pathname.split('/').pop().replace('.html', ''))`);
+            assert.deepEqual(pages.flatMap(name => ['mp4', 'jpg'].map(type => `assets/previews/${name}.${type}`)).filter(file => !fs.existsSync(path.join(root, file))), [], 'Games without a clip');
+            // Its kinds: each button lists every game that has it, and pressed again it lets go.
+            const listed = () => page.evaluate(`[...document.querySelectorAll('.games-section')].map(s => s.querySelectorAll('.game-card').length)`), chip = tag => page.evaluate(`document.querySelector('.tag-chip[data-tag=${tag}]').click()`);
+            const parts = await listed(); assert.equal(parts.length, 3, 'The page opens with the games by kind');
+            await chip('multi'); const together = await listed(); assert.equal(together.length, 1); assert.ok(together[0] > 1 && together[0] < parts[0] + parts[1] + parts[2]);
+            await chip('multi'); assert.deepEqual(await listed(), parts, 'Pressed again, the kinds are back');
+            assert.deepEqual(page.errors, []);
+            await page.close();
+        }
+
+        // The game on top, for someone who leaves all but the puzzles alone: with either half of the dice, a
+        // game of the right side. A side with one game left gets a quarter, not half.
+        for (const [dice, puzzles, side] of [[0.49, 9, 'old'], [0.51, 9, 'new'], [0.24, 4, 'old'], [0.26, 4, 'new'], [0, 3, 'new'], [0.99, 0, 'new']]) {
+            const page = await openPage(browser, base, { init: `Math.random = () => ${dice};` }), all = ['sudoku', 'hashi', 'tango', 'zip', 'guards', 'nonogram', 'queens', 'patches', 'sumbreak'].slice(0, puzzles);
+            await page.go('/index.html');
+            await page.evaluate(`localStorage.setItem('gamebox:recent-games', ${JSON.stringify(JSON.stringify({ guest: Object.fromEntries(all.map((name, n) => [name + '.html', (n + 1) * 1e12])) }))})`);
+            await page.go('/index.html');
+            const file = await page.evaluate(`document.querySelector('.spotlight .game-play').pathname.split('/').pop().replace('.html', '')`), at = all.indexOf(file);
+            assert.equal(at < 0 ? 'new' : at < puzzles - 3 ? 'old' : 'just played', side, `${puzzles} games played, dice ${dice}: ${file}`);
+            await page.close();
+        }
+
         // Storage blocked (Chrome's "block all cookies", some private modes): every access throws.
         {
             const page = await openPage(browser, base, { init: `Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Access is denied', 'SecurityError'); } });` });
             await page.go('/index.html');
             assert.ok(await page.evaluate(`document.querySelectorAll('.game-card').length`) > 10, 'The homepage lists its games without storage');
-            for (const lang of ['zh', 'en']) await page.evaluate(`document.querySelector('#lang-toggle [data-lang=${lang}]').click()`);
+            for (const lang of ['zh', 'en']) await page.evaluate(`document.querySelector('[data-lang=${lang}]').click()`);
             const english = await page.evaluate(subtitle);
-            await page.evaluate(`document.querySelector('#lang-toggle [data-lang=zh]').click()`);
+            await page.evaluate(`document.querySelector('[data-lang=zh]').click()`);
             assert.notEqual(await page.evaluate(subtitle), english, 'The language still switches for this visit');
+            // The page's length changes with the language; the button pressed at its foot must not move away.
+            // Cards still gliding from the switch above stretch the page for a moment, so its foot is not where it will be.
+            await page.until(`!document.getElementById('games-grid').getAnimations({ subtree: true }).length`, 'the cards at rest');
+            const moved = await page.evaluate(`(() => { const button = document.getElementById('footer-lang'), top = () => button.getBoundingClientRect().top;
+                scrollTo({ top: 1e6, behavior: 'instant' }); const start = top(), tall = document.documentElement.scrollHeight; button.click();
+                return { by: Math.abs(top() - start), longer: document.documentElement.scrollHeight - tall }; })()`);
+            assert.ok(moved.longer > 20, 'English makes this page longer, or this case proves nothing: ' + moved.longer);
+            assert.ok(moved.by < 2, 'The language button stays where it was pressed: moved ' + moved.by);
             assert.deepEqual(page.errors, [], 'No uncaught errors');
             await page.close();
         }
 
-        // Work in progress is never sorted in among the released games: last, under its own heading.
+        // Work in progress is never sorted in among the released games: last, and marked.
         {
             const page = await openPage(browser, base);
             await page.go('/index.html');
             const sorts = JSON.parse(await page.evaluate(`JSON.stringify([...document.getElementById('game-sort').options].map(o => {
                 const select = document.getElementById('game-sort'); select.value = o.value; select.dispatchEvent(new Event('change', { bubbles: true }));
-                const sections = [...document.querySelectorAll('.games-section')], last = sections.pop();
-                return { sort: o.value, last: last.className, heading: last.querySelector('.games-section-title')?.textContent, held: last.querySelectorAll('.game-card').length,
-                    before: sections.flatMap(section => [...section.querySelectorAll('.game-card')]).length, all: document.querySelectorAll('.game-card').length };
+                return { sort: o.value, sections: [...document.querySelectorAll('.games-section')].map(s => [...s.querySelectorAll('.game-card')].map(card => 'wip' in card.dataset && !!card.querySelector('.game-card-note'))) };
             }))`));
             assert.ok(sorts.length > 4, 'Every sort is tried');
+            const count = s => [s.sections.flat().length, s.sections.flat().filter(Boolean).length];
             for (const s of sorts) {
-                assert.match(s.last, /games-section-wip/, `Sorted by ${s.sort}, work in progress comes last`);
-                assert.ok(s.heading, `Sorted by ${s.sort}, work in progress has its heading`);
-                assert.deepEqual([s.held, s.before + s.held], [sorts[0].held, s.all], `Sorted by ${s.sort}, all of it is there and nothing else`);
+                assert.deepEqual(count(s), count(sorts[0]), `Sorted by ${s.sort}, every game is there`); assert.ok(count(s)[1] > 0);
+                for (const list of s.sections) assert.ok(!list.slice(list.indexOf(true)).includes(false) || !list.includes(true), `Sorted by ${s.sort}, work in progress comes last`);
             }
             await page.close();
         }
@@ -173,7 +225,7 @@ async function openPage(browser, base, { init } = {}) {
             await page.go('/index.html');
             await page.evaluate(`localStorage.setItem('gamebox:lang', '"en"'); localStorage.setItem('gamebox:launcher-sort', 'recent')`);
             await page.go('/index.html');
-            await page.evaluate(`window.restored = false; addEventListener('pageshow', event => { window.restored = event.persisted; }); document.querySelector('[data-game="colour-ladder"]').click()`);
+            await page.evaluate(`window.restored = false; addEventListener('pageshow', event => { window.restored = event.persisted; }); document.querySelector('.game-card[data-game="colour-ladder"]').click(); document.querySelector('.game-preview .game-play').click()`);
             await page.until(`window.ArcadeCommon && document.readyState === 'complete' && document.getElementById('sound-toggle')`, 'the game');
             await page.evaluate(`ArcadeCommon.i18n.setLocale('zh'); document.getElementById('sound-toggle').click()`);
             await page.evaluate('setTimeout(() => history.back(), 0)');
@@ -182,7 +234,7 @@ async function openPage(browser, base, { init } = {}) {
                 assert.equal(await page.evaluate(`document.documentElement.lang`), 'zh-Hant', 'The language changed meanwhile');
                 assert.equal(await page.evaluate(`document.getElementById('sound-btn').classList.contains('is-muted')`), true, 'The sound switch set in the game');
                 assert.equal(await page.evaluate(`document.querySelector('.game-card').dataset.game`), 'colour-ladder', 'The game just played comes first');
-                await page.evaluate(`document.querySelector('#lang-toggle [data-lang=en]').click(); setTimeout(() => history.forward(), 0)`);
+                await page.evaluate(`document.querySelector('[data-lang=en]').click(); setTimeout(() => history.forward(), 0)`);
                 await page.until(`!!window.ArcadeCommon`, 'the game again');
                 await page.until(`document.documentElement.lang === 'en' && ArcadeCommon.i18n.locale === 'en' && document.querySelector('.game-title').textContent.includes('Colour Ladder')`, 'the game in the language chosen on the homepage');
             } else throw Error('Chrome did not restore the homepage from memory; this case was not exercised');

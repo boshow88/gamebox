@@ -465,9 +465,10 @@ page, scripts, generator and stylesheet. After committing a game update, run
 `js/game-update-dates.js` so the static site can show the new date.
 
 1. **Launcher entry**: append one object to `GAMES` in `js/launcher.js`
-   (`id`, `href`, `icon`, `color`, `tags`: one of `logic`, `action`, `casual`, plus
-   `multi` if it can be played together). The launcher is data-driven, so the
-   card is rendered from this — no HTML to copy.
+   (`id`, `href`, `icon`, `color`, `tags`: its main kind first, one of `logic`, `action`, `casual`;
+   a second one only if it is as much that; `multi` if it can be played together), with its
+   `_name`, `_tagline` (one short line that makes one curious, not how to play) and `_body` (two sentences: what one does in it). Add its drawing
+   and its clip ([Drawings and clips](site/launcher.md#drawings-and-clips)).
 2. **Accent colour**: set `body { --game-color: #…; }` in the game page's inline
    `<style>` (the launcher card uses the `color` field from its `GAMES` entry).
 3. **Game page** `games/<id>.html`: copy `colour-ladder.html` — topbar,

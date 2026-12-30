@@ -14,14 +14,15 @@
     'use strict';
 
     // ---------------------------------------------------------------
-    // Tag taxonomy, in the order of the chips. A game has one kind (logic, action or
-    // casual), so choosing one narrows the list; `multi` is the only tag added to it.
+    // Kinds, in the order of the buttons. A game's first tag is its main kind, the one it is
+    // listed under; a second kind only adds it to that button (two at most). `multi` says with
+    // whom, not what, and comes on top. The colour is that of the game's drawing and card.
     // ---------------------------------------------------------------
     var TAGS = [
-        { id: 'logic',  order: 1 },
-        { id: 'action', order: 2 },
-        { id: 'casual', order: 3 },
-        { id: 'multi',  order: 4 },
+        { id: 'logic',  color: '#6ea8fe' },
+        { id: 'action', color: '#ff7a59' },
+        { id: 'casual', color: '#4cc9a8' },
+        { id: 'multi',  color: '#b58cff' },
     ];
 
     // ---------------------------------------------------------------
@@ -141,7 +142,6 @@
     var STRINGS = {
         en: {
             subtitle: 'A collection of small games.',
-            all: 'All',
             allGames: 'All games',
             filterGames: 'Filter games by tag',
             gameSort: 'Sort by',
@@ -174,16 +174,23 @@
             claimNote2: 'They\u2019ll be bound to this account and synced to your devices (hidden once you sign out). Each game is claimed only once; games you\u2019ve already played are left untouched.',
             claimYes: 'Add them',
             claimNo: 'No thanks',
-            section_newest: 'New',
-            section_games: 'All games',
             section_wip: 'In progress',
+            isNew: 'New',
+            keepPlaying: 'Continue',
+            random: 'Random pick',
+            another: 'Another one',
+            play: 'Play',
+            backToAll: 'Back to all games',
+            seeAll: 'See all {n}',
+            gameCount: '{n} games',
+            gameCountOne: '1 game',
+            kind_logic: 'Take your time and think',
+            kind_action: 'Quick eyes and steady hands',
+            kind_casual: 'For when you want to relax',
+            kind_multi: 'Open a room and play with friends',
             wipGateMsg: 'This one is still being built \u2014 it isn\u2019t open yet.',
             wipGateStay: 'I\u2019ll wait',
             wipGateGo: 'Let me in anyway',
-            searchPlaceholder: 'Search games\u2026',
-            searchAria: 'Search games',
-            searchClear: 'Clear search',
-            noResults: 'No games match your filters.',
             feedbackLink: 'Feedback',
             feedbackTitle: 'Feedback box',
             feedbackHint: 'Report an issue, suggestion, or idea.',
@@ -231,80 +238,79 @@
             close: 'Close',
 
             tag_puzzle: 'Puzzle',
-            tag_logic: 'Logic',
+            tag_logic: 'Puzzles',
             tag_action: 'Action',
             tag_casual: 'Casual',
             tag_multi: 'Multiplayer',
 
             'rune-stones_name': 'Rune Stones',
             'rune-stones_tagline': 'Match runes to score, or duel to win.',
-            'rune-stones_body': 'Match 3+ of a colour and chain combos.',
+            'rune-stones_body': 'Drag a stone to line up three or more of a colour. The colours you clear are your attack.',
             'colour-ladder_name': 'Colour Ladder',
-            'colour-ladder_tagline': 'Move the rungs, route the balls.',
-            'colour-ladder_body': 'Balls rain down a ladder of lanes. Move the coloured rungs to steer each one into its matching-colour basket.',
+            'colour-ladder_tagline': 'Right ball, right basket. Keep up.',
+            'colour-ladder_body': 'Coloured balls fall down the lines. Move the rungs to bring each into its own basket.',
             'bullet-storm_name': 'Bullet Storm',
             'bullet-storm_tagline': 'Dodge the bullets, outlast the storm.',
-            'bullet-storm_body': 'Bullets pour in from every side. Fly your dot, weave through the gaps, and last as long as you can.',
+            'bullet-storm_body': 'Bullets fly in from every side. Slip through the gaps and see how long you last.',
             'trash-toss_name': 'Trash Toss',
             'trash-toss_tagline': 'Find your angle. Make the toss.',
-            'trash-toss_body': 'Aim, hold to charge, and toss past moving obstacles.',
+            'trash-toss_body': 'Set the angle, hold for power and let go. The narrower the bin, the higher the score.',
             ttRecTruck: 'Wait for me!', ttRecArena: 'Street arena', ttRecOffice: 'Office', ttRecPark: 'Park', ttRecConstruction: 'Construction', ttRecLiving: 'Living room',
             'night-market_name': 'Night Market Dash',
-            'night-market_tagline': 'Swipe, jump, slide, keep running.',
-            'night-market_body': 'A 3D run through a night market: dodge scooters and stalls, hop across the awnings, grab snacks, and do not let the stall owner catch you.',
+            'night-market_tagline': 'The boss is after you. Just run.',
+            'night-market_body': 'Run through a night market. Dodge scooters and carts, grab snacks and don’t get caught.',
             'sleigh_name': 'Sleigh Express',
             'sleigh_tagline': 'One night, five districts, until dawn.',
-            'sleigh_body': 'Fly Santa\u2019s sleigh through a winter night: dodge everything in the sky and send presents down the chimneys.',
+            'sleigh_body': 'Fly Santa’s sleigh through the night. Dodge what comes and drop presents down the chimneys.',
             'beam_name': 'Beam',
             'beam_tagline': 'Memorise mirrors, trace the laser.',
-            'beam_body': 'Mirrors appear then vanish; a laser fires in and you tap where it exits in time.',
+            'beam_body': 'Remember the mirrors. They vanish, a laser comes in, and you say where it gets out.',
             'prime-zuma_name': 'Prime Zuma',
-            'prime-zuma_tagline': 'Factor the chain before it reaches the core.',
-            'prime-zuma_body': 'Fire primes into the spiralling chain to peel a factor off each matching ball. Clear them before they reach the core.',
+            'prime-zuma_tagline': 'The chain is coming. Break it to nothing.',
+            'prime-zuma_body': 'A chain of balls rolls toward the core. Fire primes to divide it away before it gets there.',
             pzrec_levels: 'Levels', pzrec_endless: 'Endless',
             pzrec_balanced: 'Balanced', pzrec_gnarly: 'Heavy', pzrec_blitz: 'Blitz', pzrec_hardPrimes: 'Tricky',
             pzrec_vortex: 'Vortex', pzrec_box: 'Box', pzrec_serpent: 'Serpent', pzrec_star: 'Star', pzrec_twin: 'Twin', pzrec_tri: 'Tri', pzrec_maze: 'Maze', pzrec_duo: 'Duo', pzrec_trine: 'Trine',
             'darts_name': 'Darts',
-            'darts_tagline': 'Control direction and power with a flick.',
-            'darts_body': 'Flick direction and speed determine where the dart lands. Practise your aim or play X01, Cricket and Count-Up.',
+            'darts_tagline': 'One flick. Bullseye.',
+            'darts_body': 'Hold, flick up, and the dart flies. Direction and speed decide where it lands.',
             'memory_name': 'Impressions',
-            'memory_tagline': 'Color, count, pitch: recreate it.',
-            'memory_body': 'A quick look or listen, then turn the wheels to bring it back.',
+            'memory_tagline': 'One look. How much do you remember?',
+            'memory_body': 'Glance at a colour or some dots, or hear a sound, then set it again from memory.',
             'patches_name': 'Patches',
-            'patches_tagline': 'Tile the grid with shapes.',
-            'patches_body': "Split the grid into rectangles \u2014 one per clue \u2014 matching each clue\u2019s shape and size.",
+            'patches_tagline': 'A perfect fit, not a cell to spare.',
+            'patches_body': 'Cut the whole board into rectangles, so that each one holds exactly one clue.',
             'hashi_name': 'Hashi',
             'hashi_tagline': 'Bridge every island.',
-            'hashi_body': 'Link the numbered islands with the right number of bridges \u2014 no crossings, all connected.',
+            'hashi_body': 'Build bridges until every island has as many as its number says. No crossings, all joined up.',
             'tango_name': 'Tango',
             'tango_tagline': 'Sun & moon balance.',
-            'tango_body': 'Fill the grid with suns and moons \u2014 half of each per row and column, no three in a row, respect the walls.',
+            'tango_body': 'Fill the grid with suns and moons: half of each in every line, and never three in a row.',
             'sudoku_name': 'Sudoku',
             'sudoku_tagline': 'Classic number logic.',
-            'sudoku_body': 'Fill the grid so every row, column and box contains each digit exactly once.',
+            'sudoku_body': 'Every row, column and box holds each number once. Work it out from the ones you have.',
             'zip_name': 'Zip',
             'zip_tagline': 'One path, every cell.',
-            'zip_body': 'Drag from 1 to draw a single path covering every open cell, hitting checkpoints in numerical order.',
+            'zip_body': 'Draw one line from 1 through the numbers in order, until it has crossed every cell.',
             'guards_name': 'Guards',
             'guards_tagline': 'Watch every corridor.',
-            'guards_body': 'Post the right number of guards to watch the corridors \u2014 none may see another.',
+            'guards_body': 'Place guards so that every cell is watched, but no two guards can see each other.',
             'nonogram_name': 'Nonogram',
             'nonogram_tagline': 'Reveal the hidden picture.',
-            'nonogram_body': 'Use the row and column number clues to fill the grid and reveal the picture.',
+            'nonogram_body': 'The numbers at the edge say which cells to fill. Follow them and a picture appears.',
             'queens_name': 'Queens',
             'queens_tagline': 'Royal regions, one queen each.',
-            'queens_body': 'Place N queens so that every row, column, colour region and 8-neighbourhood contains exactly one.',
-            'tangle_name': 'Tangle', 'tangle_tagline': 'A 3D toy to twist and turn.', 'tangle_body': 'Pull and twist Tangle. Try different shapes, thicknesses and colors.',
+            'queens_body': 'One queen in every row, column and coloured region, and no two queens may touch.',
+            'tangle_name': 'Tangle', 'tangle_tagline': 'A 3D toy to twist and turn.', 'tangle_body': 'A toy you can twist forever. Pull it, turn it; there is nothing to win or lose.',
             'unshackle_name': 'Unshackle',
             'unshackle_tagline': 'A different angle. A way out.',
-            'unshackle_body': 'Untangle interlocking frames: pull them free, match colours in a five-slot tray, or partly pull them out to let others pass.',
+            'unshackle_body': 'Shackles locked together in 3D. Turn them around and find the one that slides out first.',
             'fuse_name': 'Sumbreak',
             'fuse_tagline': 'Pair them up. End with one.',
-            'fuse_body': 'Merge touching equal numbers until one tile remains.',
+            'fuse_body': 'Merge two touching tiles with the same number and it doubles. Get down to one last tile.',
         },
         zh: {
             subtitle: '一個小遊戲合輯。',
-            all: '全部',
             allGames: '全部遊戲',
             filterGames: '依分類篩選遊戲',
             gameSort: '排序',
@@ -337,16 +343,23 @@
             claimNote2: '歸入後會綁定在此帳號並同步到你的其他裝置，登出後就不會再顯示；每個遊戲只歸入一次，已經玩過的不受影響。',
             claimYes: '歸入帳號',
             claimNo: '不用',
-            section_newest: '最新上架',
-            section_games: '所有遊戲',
             section_wip: '開發中',
+            isNew: '新',
+            keepPlaying: '繼續玩',
+            random: '隨機一款',
+            another: '換一款',
+            play: '開始玩',
+            backToAll: '回到全部遊戲',
+            seeAll: '看全部 {n} 款',
+            gameCount: '{n} 款',
+            gameCountOne: '1 款',
+            kind_logic: '不趕時間，慢慢想',
+            kind_action: '看反應，也看手感',
+            kind_casual: '想放鬆的時候玩',
+            kind_multi: '開房間，和朋友一起玩',
             wipGateMsg: '這款還在開發中，還沒對外開放。',
             wipGateStay: '再等等',
             wipGateGo: '我硬要玩',
-            searchPlaceholder: '搜尋遊戲…',
-            searchAria: '搜尋遊戲',
-            searchClear: '清除搜尋',
-            noResults: '沒有符合條件的遊戲。',
             feedbackLink: '意見箱',
             feedbackTitle: '意見箱',
             feedbackHint: '回報問題、建議或想法。',
@@ -394,76 +407,76 @@
             close: '關閉',
 
             tag_puzzle: '益智',
-            tag_logic: '邏輯',
-            tag_action: '動作',
-            tag_casual: '休閒',
-            tag_multi: '多人',
+            tag_logic: '益智解謎',
+            tag_action: '動作反應',
+            tag_casual: '輕鬆休閒',
+            tag_multi: '多人對戰',
 
             'rune-stones_name': '盧恩符石',
             'rune-stones_tagline': '轉珠連消，衝傷害或對戰。',
-            'rune-stones_body': '連成同色 3 顆以上、串接連擊。',
+            'rune-stones_body': '拖著一顆符石走，把三顆以上同色的排在一起。消掉的顏色就是你的攻擊。',
             'colour-ladder_name': '彩球梯',
-            'colour-ladder_tagline': '移動橫線，把球導到對的籃子。',
-            'colour-ladder_body': '球沿著一排排直線往下掉。移動彩色的橋，把每顆球導進同色的籃子。',
+            'colour-ladder_tagline': '球一直掉，別掉錯籃子。',
+            'colour-ladder_body': '彩色的球沿著直線往下掉。移動橫桿，把每顆球帶進同色的籃子。',
             'bullet-storm_name': '彈幕風暴',
             'bullet-storm_tagline': '閃避子彈，撐過風暴。',
-            'bullet-storm_body': '子彈從四面八方湧入。在縫隙間穿梭閃避，盡量撐久一點。',
+            'bullet-storm_body': '子彈從四面八方飛來，在縫隙裡一直閃，看能撐多久。',
             'trash-toss_name': '丟垃圾',
             'trash-toss_tagline': '找準角度，蓄力入桶。',
-            'trash-toss_body': '調整角度，按住蓄力，避開人物與飛鳥，把垃圾丟進桶裡。',
+            'trash-toss_body': '調好角度，按住蓄力，放開就把垃圾丟出去。桶口越窄，分數越高。',
             ttRecTruck: '等等我啦！', ttRecArena: '街頭競技場', ttRecOffice: '辦公室', ttRecPark: '公園', ttRecConstruction: '工地', ttRecLiving: '客廳',
             'night-market_name': '夜市逃亡',
-            'night-market_tagline': '換道、跳躍、滑行，一路跑下去。',
-            'night-market_body': '在 3D 夜市裡狂奔：閃過機車和攤車、跳上棚頂、沿路拿小吃，別被攤販老闆追上。',
+            'night-market_tagline': '老闆在追，先跑再說。',
+            'night-market_body': '在夜市裡一路往前跑，閃過機車和攤車，沿路拿小吃，別被老闆追上。',
             'sleigh_name': '雪橇快遞',
             'sleigh_tagline': '一個晚上、五個地區，飛到天亮。',
-            'sleigh_body': '駕著聖誕老人的雪橇穿過冬夜：閃開天上的一切，把禮物送進煙囪。',
+            'sleigh_body': '駕著聖誕老人的雪橇飛過冬夜，一邊閃開天上的東西，一邊把禮物丟進煙囪。',
             'beam_name': '追光',
             'beam_tagline': '記住鏡子，追蹤雷射。',
-            'beam_body': '鏡子出現後消失，雷射射入，在時間內點出它射出的邊界位置。',
+            'beam_body': '先記住鏡子的位置。鏡子消失以後雷射射進來，猜它會從哪一格出去。',
             'prime-zuma_name': '質數祖瑪',
-            'prime-zuma_tagline': '在球鏈抵達核心前把它分解掉。',
-            'prime-zuma_body': '朝盤旋的球鏈發射質數球，可整除的球都會被剝掉一個因數，趕在球鏈抵達核心前清光。',
+            'prime-zuma_tagline': '球鏈逼近，拆到一顆不剩。',
+            'prime-zuma_body': '球鏈沿著軌道一直往中心滾。發射質數球把上面的數字除掉，在它滾到中心以前清光。',
             pzrec_levels: '關卡', pzrec_endless: '無盡',
             pzrec_balanced: '均衡', pzrec_gnarly: '繁瑣', pzrec_blitz: '高速', pzrec_hardPrimes: '刁鑽',
             pzrec_vortex: '漩渦', pzrec_box: '方陣', pzrec_serpent: '蛇行', pzrec_star: '星形', pzrec_twin: '雙生', pzrec_tri: '三角', pzrec_maze: '迷宮', pzrec_duo: '雙環', pzrec_trine: '三環',
             'darts_name': '飛鏢',
-            'darts_tagline': '滑動投鏢，掌握方向與力道。',
-            'darts_body': '滑動方向與速度決定落點。可自由練習，或挑戰X01、Cricket與Count-Up。',
+            'darts_tagline': '手指一甩，正中紅心。',
+            'darts_body': '按住往上一甩，飛鏢就射出去。方向和速度決定它落在哪裡。',
             'memory_name': '印象派',
-            'memory_tagline': '色彩、數量、音高，憑印象重現。',
-            'memory_body': '看一眼、聽一段，再用滾輪把印象調回來。',
+            'memory_tagline': '只看一眼，你記得多少？',
+            'memory_body': '看一眼顏色、看一眼圓點，或聽一段音，然後憑印象調回來，看看差多少。',
             'patches_name': 'Patches',
-            'patches_tagline': '用形狀鋪滿整個盤面。',
-            'patches_body': '把盤面切成一個個矩形 \u2014 每個提示對應一個 \u2014 並符合該提示的形狀與大小。',
+            'patches_tagline': '拼到剛剛好，一格不剩。',
+            'patches_body': '把整個盤面切成一塊塊長方形，每一塊裡面剛好有一個提示。',
             'hashi_name': 'Hashi',
             'hashi_tagline': '把每座島連起來。',
-            'hashi_body': '用正確數量的橋連接數字島 \u2014 不可交叉，且全部連成一網。',
+            'hashi_body': '照著島上的數字搭橋，讓每座島接出剛好那麼多座橋。橋不能交叉，最後所有的島要連在一起。',
             'tango_name': 'Tango',
             'tango_tagline': '太陽與月亮的平衡。',
-            'tango_body': '用太陽和月亮填滿盤面 \u2014 每列每行各半，不能連續三個相同，並遵循牆的限制。',
+            'tango_body': '用太陽和月亮填滿格子。每一列、每一行兩種各一半，而且不能連續三個一樣。',
             'sudoku_name': 'Sudoku',
             'sudoku_tagline': '經典數字邏輯。',
-            'sudoku_body': '填滿盤面，使每列、每行、每個區域都恰好包含 1 至 N 各一次。',
+            'sudoku_body': '每一列、每一行、每個區域裡，同一個數字只能出現一次。從已知的數字慢慢推，把空格填滿。',
             'zip_name': 'Zip',
             'zip_tagline': '一條路徑，貫穿每格。',
-            'zip_body': '從 1 開始拖曳，畫出一條覆蓋每個白色格子的路徑，並依序通過編號的檢查點。',
+            'zip_body': '從 1 開始畫一條線，照數字的順序走，最後把每一格都走過。',
             'guards_name': 'Guards',
             'guards_tagline': '看守每一條走廊。',
-            'guards_body': '部署符合數量的守衛看守走廊 \u2014 彼此不能互相看到。',
+            'guards_body': '把守衛放進走廊，讓每一格都有人看著，但守衛之間不能互相看到。',
             'nonogram_name': 'Nonogram',
             'nonogram_tagline': '還原隱藏的圖案。',
-            'nonogram_body': '依每列與每行的數字線索把格子填滿，還原出圖案。',
+            'nonogram_body': '照著旁邊的數字把格子塗滿，藏在裡面的圖案就會出現。',
             'queens_name': 'Queens',
             'queens_tagline': '皇家領地，每區一后。',
-            'queens_body': '在每個列、行、色塊區域與 8 鄰域中各放一個皇后。',
-            'tangle_name': 'Tangle', 'tangle_tagline': '隨手扭轉的玩具。', 'tangle_body': '自由拉動、扭轉 Tangle，試試不同的形狀、粗細與配色。',
+            'queens_body': '每一列、每一行、每個顏色的區域各放一個皇后，而且皇后不能相鄰。',
+            'tangle_name': 'Tangle', 'tangle_tagline': '隨手扭轉的玩具。', 'tangle_body': '一個可以一直扭的玩具。拉一拉、轉一轉，沒有輸贏。',
             'unshackle_name': '枷鎖',
             'unshackle_tagline': '轉個角度，找到出口。',
-            'unshackle_body': '解開交錯的立體枷鎖：依序拆解、五格暫存湊三消，或半抽零件替彼此讓路。',
+            'unshackle_body': '立體的枷鎖互相卡在一起。轉個角度看清楚，找出哪一個可以先抽走。',
             'fuse_name': 'Sumbreak',
             'fuse_tagline': '兩兩相併，合而為一。',
-            'fuse_body': '合併相鄰的相同數字，直到只剩一塊。',
+            'fuse_body': '把相鄰、數字一樣的兩塊合成一塊，數字會加倍。合到只剩最後一塊就過關。',
         },
     };
 
@@ -617,7 +630,6 @@
         Object.keys(gameDates.released).forEach(function (href) { releases[popularity.gameKey(href)] = gameDates.released[href]; });
         return popularity.scores(popularPlays, Date.now(), releases);
     }
-    var query = '';       // lower-cased search text; '' = no search
     var adminUnlock = false, vipUnlock = false;
     var accountUser;              // undefined = restoring; null = confirmed signed out
     var authFailed = false, authObserved = false;
@@ -633,30 +645,17 @@
         return (table[key] != null) ? table[key] : (STRINGS.en[key] != null ? STRINGS.en[key] : key);
     }
 
-    function tagCount(tagId) {
-        var n = 0;
-        for (var i = 0; i < GAMES.length; i++) {
-            if (GAMES[i].tags.indexOf(tagId) !== -1) n++;
-        }
-        return n;
-    }
-
-    // Match the search text against the game's localized name, tagline, body and
-    // tag labels (so searching works in whichever language is showing).
-    function matchesQuery(g) {
-        if (!query) return true;
-        var name = g.id + '_name';
-        var hay = STRINGS.en[name] + ' ' + STRINGS.zh[name] + ' ' + t(g.id + '_tagline') + ' ' + t(g.id + '_body');
-        for (var j = 0; j < g.tags.length; j++) hay += ' ' + t('tag_' + g.tags[j]);
-        if (g.theme === 'puzzle') hay += ' ' + t('tag_puzzle');
-        return hay.toLowerCase().indexOf(query) !== -1;
-    }
+    function kind(id) { return TAGS.filter(function (tag) { return tag.id === id; })[0]; }
+    function tagged(tagId) { return GAMES.filter(function (g) { return g.tags.indexOf(tagId) !== -1; }); }
+    function pageOf(g) { return g.href.split('/').pop().replace('.html', ''); }     // its clip is assets/previews/<page>.mp4
+    function howMany(n) { return n === 1 ? t('gameCountOne') : t('gameCount').replace('{n}', n); }
 
     function visibleGames() {
-        var games = GAMES.filter(function (g) {
-            if (activeTag && g.tags.indexOf(activeTag) === -1) return false;
-            return matchesQuery(g);
-        });
+        var games = activeTag ? tagged(activeTag) : GAMES.slice();
+        return sorted(games).sort(function (a, b) { return !!a.wip - !!b.wip; });     // unfinished games always last
+    }
+
+    function sorted(games) {
         var dates = sortDates();
         if (dates) {
             return games.sort(function (a, b) {
@@ -678,8 +677,13 @@
                 return collator.compare(t(a.id + '_name'), t(b.id + '_name')) || byDefaultOrder(a, b);
             });
         }
-        return games;
+        return games.sort(function (a, b) { return isNew(b) - isNew(a) || (isNew(a) ? newest.indexOf(a.id) - newest.indexOf(b.id) : 0); });
     }
+    // The three that came out last.
+    var newest = GAMES.filter(function (g) { return !g.wip && gameDates.released[g.href]; })
+        .sort(function (a, b) { return Date.parse(gameDates.released[b.href]) - Date.parse(gameDates.released[a.href]); })
+        .slice(0, 3).map(function (g) { return g.id; });
+    function isNew(g) { return newest.indexOf(g.id) !== -1; }
 
     // ---------------------------------------------------------------
     // Render
@@ -736,197 +740,211 @@
         var recB = document.getElementById('header-records'); if (recB) recB.setAttribute('aria-label', t('myRecords'));
         var dClose = document.getElementById('drawer-close'); if (dClose) dClose.setAttribute('aria-label', t('close'));
         syncSound();
-        var si = document.getElementById('search-input');
-        if (si) { si.placeholder = t('searchPlaceholder'); si.setAttribute('aria-label', t('searchAria')); }
-        var sc = document.getElementById('search-clear');
-        if (sc) { sc.setAttribute('aria-label', t('searchClear')); sc.title = t('searchClear'); }
         var sort = document.getElementById('game-sort');
         sort.setAttribute('aria-label', t('gameSort'));
         Array.from(sort.options).forEach(function (option) { option.textContent = t('sort_' + option.value); });
         sort.value = activeSort;
-        var tog = document.getElementById('lang-toggle');
-        var btns = tog.querySelectorAll('button[data-lang]');
-        for (var i = 0; i < btns.length; i++) {
-            var active = btns[i].getAttribute('data-lang') === lang;
-            btns[i].classList.toggle('active', active);
-            btns[i].setAttribute('aria-checked', active ? 'true' : 'false');
-        }
+        // The language there is besides this one, in its own words.
+        var other = document.getElementById('footer-lang');
+        other.dataset.lang = lang === 'zh' ? 'en' : 'zh'; other.lang = lang === 'zh' ? 'en' : 'zh-Hant';
+        other.textContent = lang === 'zh' ? 'English' : '中文';
         renderAccount(accountUser);   // re-localise the account control on language change
         if (personalization) personalization.refreshLocale();
         if (feedback) feedback.refreshLocale();
         if (notifications) notifications.refresh();
     }
 
-    // Chips are rebuilt only when their labels change (language); a tag switch just
-    // moves the active state, so focus and the CSS colour transition survive.
+    // Rebuilt only when their labels change (language); choosing one just moves the pressed
+    // state, so focus and the CSS colour transition survive. Pressing it again lets go.
     function renderFilter() {
         var nav = document.getElementById('tag-filter');
-        var select = document.getElementById('mobile-tag-filter');
         nav.setAttribute('aria-label', t('filterGames'));
-        select.setAttribute('aria-label', t('filterGames'));
-        var chips = [{ id: null, label: t('all'), count: GAMES.length }];
-        TAGS.slice().sort(function (a, b) { return a.order - b.order; }).forEach(function (tag) {
-            var count = tagCount(tag.id);
-            if (count) chips.push({ id: tag.id, label: t('tag_' + tag.id), count: count }); // auto-hide empty tags
-        });
-        nav.replaceChildren();
-        select.replaceChildren();
-        chips.forEach(function (chip) {
-            var btn = document.createElement('button');
+        nav.replaceChildren.apply(nav, TAGS.map(function (tag) {
+            var btn = textEl('button', 'tag-chip', t('tag_' + tag.id));
             btn.type = 'button';
-            btn.className = 'tag-chip';
-            btn.dataset.tag = chip.id || '';
-            btn.innerHTML = chip.label + ' <span class="chip-count">' + chip.count + '</span>';
-            btn.addEventListener('click', function () { setTag(chip.id === null || activeTag === chip.id ? null : chip.id); });
-            nav.appendChild(btn);
-            var label = chip.id ? chip.label : t('allGames');
-            select.add(new Option(label, chip.id || ''));
-        });
+            btn.dataset.tag = tag.id;
+            btn.style.setProperty('--k', tag.color);
+            btn.addEventListener('click', function () { setTag(activeTag === tag.id ? null : tag.id); });
+            return btn;
+        }));
         syncFilter();
     }
 
     function syncFilter() {
-        document.getElementById('mobile-tag-filter').value = activeTag || '';
-        var chips = document.querySelectorAll('#tag-filter .tag-chip');
-        for (var i = 0; i < chips.length; i++) {
-            var on = (chips[i].dataset.tag || null) === activeTag;
-            chips[i].classList.toggle('active', on);
-            chips[i].setAttribute('aria-pressed', on ? 'true' : 'false');
-        }
+        document.getElementById('game-sort').classList.toggle('is-set', activeSort !== 'default');   // an icon until something is chosen
+        document.querySelectorAll('#tag-filter .tag-chip').forEach(function (chip) { chip.setAttribute('aria-pressed', String(chip.dataset.tag === activeTag)); });
     }
 
-    // FLIP: update the DOM synchronously, then glide surviving cards from their old
-    // positions and fade new ones in. No library and no async render step.
+    // Another list, order or language: the new one eases in where the old one was.
     var reducedMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-    function animateHome(update, refresh) {
-        var grid = document.getElementById('games-grid');
-        if (!grid.animate || (reducedMotion && reducedMotion.matches) || document.hidden) { update(); return; }
-        var before = new Map();
-        grid.querySelectorAll('.game-card').forEach(function (el) { before.set(el.dataset.game, el.getBoundingClientRect()); });
+    function animateHome(update) {
         update();
-        var ease = 'cubic-bezier(.2, .8, .2, 1)';
-        grid.querySelectorAll('.game-card').forEach(function (el) {
-            var old = before.get(el.dataset.game);
-            if (!old) { el.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: ease }); return; }
-            var now = el.getBoundingClientRect(), dx = old.left - now.left, dy = old.top - now.top;
-            var frames = [{ transform: 'translate(' + dx + 'px, ' + dy + 'px)' }, { transform: 'none' }];
-            if (refresh) { frames[0].opacity = 0.35; frames[1].opacity = 1; }
-            else if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-            el.animate(frames, { duration: 260, easing: ease });
-        });
-        if (refresh) ['app-subtitle', 'tag-filter'].forEach(function (id) {
-            var el = document.getElementById(id); if (el) el.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
-        });
+        var grid = document.getElementById('games-grid');
+        if (!grid.animate || (reducedMotion && reducedMotion.matches) || document.hidden) return;
+        grid.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
     }
 
-    // With the Default sort the home page reads in three parts: the newest few released
-    // games first, then the rest. Any other sort answers a question of its own (newest,
-    // last played, A to Z), so those two are one unbroken list. Work in progress is never
-    // sorted in among them: it comes last, under its own heading.
-    var NEWEST_COUNT = 3;
-    var newestIds = GAMES.filter(function (g) { return !g.wip && gameDates.released[g.href]; })
-        .sort(function (a, b) { return Date.parse(gameDates.released[b.href]) - Date.parse(gameDates.released[a.href]); })
-        .slice(0, NEWEST_COUNT).map(function (g) { return g.id; });
-    function catalogSections(games) {
-        var parts = { all: [], newest: [], games: [], wip: [] };
-        games.forEach(function (g) {
-            parts[g.wip ? 'wip' : activeSort !== 'default' ? 'all' : newestIds.indexOf(g.id) !== -1 ? 'newest' : 'games'].push(g);
-        });
-        return ['all', 'newest', 'games', 'wip'].map(function (id) { return { id: id, games: parts[id] }; })
-            .filter(function (part) { return part.games.length; });
+    // One game on top, picked at random: as often one not played yet as one not played for a while, so
+    // that games somebody leaves alone for a reason are never all they are offered. "Another one" goes on
+    // the same way through all the finished games; the last three played, already on top, come at the end.
+    var spotlight = { deck: null, at: 0, clip: null };
+    function shuffled(list) {
+        for (var i = list.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = list[i]; list[i] = list[j]; list[j] = x; }
+        return list;
+    }
+    function spotlightDeck() {
+        var played = recentDates(), deck = [];
+        function when(g) { return Date.parse(played[g.href]) || 0; }
+        var known = GAMES.filter(when).sort(function (a, b) { return when(a) - when(b); }), last = known.splice(-3);
+        function finished(g) { return !g.wip; }
+        known = known.filter(finished);
+        var fresh = shuffled(GAMES.filter(function (g) { return finished(g) && !when(g); }));
+        var old = shuffled(known.slice(0, 6)).concat(shuffled(known.slice(6)));      // the longest ago first
+        // Half and half, but a side with fewer than three games gets less, or the same one would come up every other visit.
+        while (fresh.length || old.length) {
+            var a = Math.min(fresh.length, 3), b = Math.min(old.length, 3);
+            deck.push((Math.random() < b / (a + b) ? old : fresh).shift());
+        }
+        return deck.concat(shuffled(last.filter(finished)));
+    }
+    function renderSpotlight(focus) {
+        var root = document.getElementById('spotlight'), g;
+        spotlight.deck = spotlight.deck || spotlightDeck();
+        g = spotlight.deck[spotlight.at % spotlight.deck.length];
+        if (spotlight.clip) spotlight.clip.stop();
+        var clip = spotlight.clip = window.GameBoxPreview.screen(pageOf(g));
+        var frame = document.createElement('a'), words = document.createElement('div'), actions = document.createElement('div');
+        var play = textEl('a', 'game-play', t('play')), next = textEl('button', 'spotlight-next', t('another'));
+        root.style.setProperty('--k', kind(g.tags[0]).color);
+        root.dataset.game = g.id;
+        root.setAttribute('aria-label', t('random'));
+        frame.className = 'spotlight-frame'; frame.tabIndex = -1; frame.setAttribute('aria-hidden', 'true');
+        frame.href = play.href = g.href;
+        frame.append(clip);
+        words.className = 'spotlight-words'; actions.className = 'spotlight-actions';
+        next.type = 'button';
+        next.addEventListener('click', function () { spotlight.at++; renderSpotlight(true); });
+        actions.append(play, next);
+        words.append(textEl('p', 'spotlight-label', t('random')), textEl('h2', '', t(g.id + '_name')), textEl('p', 'spotlight-text', t(g.id + '_body')), actions);
+        root.replaceChildren(frame, words);
+        if (focus) next.focus({ preventScroll: true });
+        // Once, when the page itself has everything it needs; then it rests on its last picture.
+        function start() { setTimeout(function () { if (spotlight.clip === clip && !document.hidden) clip.play(); }, 500); }
+        if (document.readyState === 'complete') start(); else window.addEventListener('load', start, { once: true });
     }
 
+    // As it opens, the page lists the games by kind. A kind or a sorting asks for one list of its
+    // own, under a heading with the way back.
     function renderGrid() {
         var catalog = document.getElementById('games-grid');
-        var none = document.getElementById('no-results');
-        catalog.innerHTML = '';
-        var games = visibleGames();
-
-        if (games.length === 0) {
-            none.textContent = t('noResults');
-            none.hidden = false;
-            return;
-        }
-        none.hidden = true;
-        var dates = sortDates();
+        renderRecent();
+        var games = visibleGames(), dates = sortDates(), index = 0;
+        var whole = !activeTag && activeSort === 'default';
         // Short dates: month and day, plus the year only when it is not this year.
         var dateLocale = lang === 'zh' ? 'zh-TW' : 'en';
         var thisYear = new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'Asia/Taipei' }).format(new Date());
-        var dateFormat = dates && {
-            format: function (d) {
-                var sameYear = new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'Asia/Taipei' }).format(d) === thisYear;
-                return new Intl.DateTimeFormat(dateLocale, sameYear ? { month: 'short', day: 'numeric', timeZone: 'Asia/Taipei' }
-                    : { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'Asia/Taipei' }).format(d);
-            }
-        };
-        var dateLabel = dates && t(activeSort === 'released' ? 'listedOn' : activeSort === 'recent' ? 'playedOn' : 'updatedOn');
-
-        var sections = catalogSections(games), index = 0;
-        sections.forEach(function (part) {
-            var section = document.createElement('section');
-            section.className = 'games-section games-section-' + part.id;
-            // With one part left (a filter or search), the heading would only add noise,
-            // except that nothing else on the cards says a game is in progress.
-            if (part.id === 'wip' || part.id !== 'all' && sections.length > 1) {
-                var title = document.createElement('h2');
-                title.className = 'games-section-title';
-                title.textContent = t('section_' + part.id);
-                section.appendChild(title);
-                section.setAttribute('aria-label', title.textContent);
-            }
-            var grid = document.createElement('div');
-            grid.className = 'games-grid';
-            part.games.forEach(function (g) { grid.appendChild(gameCard(g, dates, dateLabel, dateFormat, index++)); });
-            section.appendChild(grid);
-            catalog.appendChild(section);
+        function dated(g) {
+            if (!dates || !dates[g.href]) return null;
+            var d = new Date(dates[g.href]), sameYear = new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'Asia/Taipei' }).format(d) === thisYear;
+            var time = textEl('time', 'game-card-date', t(activeSort === 'released' ? 'listedOn' : activeSort === 'recent' ? 'playedOn' : 'updatedOn') + ' '
+                + new Intl.DateTimeFormat(dateLocale, sameYear ? { month: 'short', day: 'numeric', timeZone: 'Asia/Taipei' }
+                    : { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'Asia/Taipei' }).format(d));
+            time.dateTime = dates[g.href];
+            return time;
+        }
+        function section(name, title, line, button, list) {
+            var root = document.createElement('section'), head = document.createElement('div'), grid = document.createElement('div');
+            root.className = 'games-section games-section-' + name; root.setAttribute('aria-label', title);
+            head.className = 'games-section-head'; grid.className = 'games-grid';
+            grid.dataset.noSwipe = '';
+            head.append(textEl('h2', 'games-section-title', title), textEl('p', '', line), button);
+            list.forEach(function (g) { grid.append(gameCard(g, dated(g), index++)); });
+            root.append(head, grid);
+            return root;
+        }
+        if (whole) {
+            catalog.replaceChildren.apply(catalog, TAGS.filter(function (tag) { return tag.id !== 'multi'; }).map(function (tag) {
+                // Phones: two rows that slide sideways, so the whole kind is behind this button.
+                var more = textEl('button', 'games-section-more', t('seeAll').replace('{n}', tagged(tag.id).length));
+                more.type = 'button'; more.setAttribute('aria-label', t('tag_' + tag.id) + ' · ' + more.textContent);
+                more.addEventListener('click', function () { setTag(tag.id); document.querySelector('.game-discovery').scrollIntoView({ block: 'start' }); });
+                return section(tag.id, t('tag_' + tag.id), t('kind_' + tag.id), more, games.filter(function (g) { return g.tags[0] === tag.id; }));
+            }));
+            return;
+        }
+        var back = textEl('button', 'games-section-back', t('backToAll'));
+        back.type = 'button';
+        back.addEventListener('click', showAll);
+        catalog.replaceChildren(section('list', activeTag ? t('tag_' + activeTag) : t('sort_' + activeSort), howMany(games.length), back, games));
+    }
+    function showAll() {
+        animateHome(function () {
+            activeTag = null;
+            setSort('default');
+            syncFilter();
+            renderGrid();
         });
     }
+    function setSort(value) {
+        activeSort = document.getElementById('game-sort').value = value;
+        try { localStorage.setItem(SORT_KEY, activeSort); } catch (_) { /* The selection still applies to this page. */ }
+    }
 
-    function gameCard(g, dates, dateLabel, dateFormat, index) {
-        var card = document.createElement('a');
-        card.style.setProperty('--card-index', index);
+    // The last three games played, under the title: straight back in, without the preview.
+    function renderRecent() {
+        var played = recentDates(), row = document.getElementById('recent-row');
+        var games = GAMES.filter(function (g) { return played[g.href]; })
+            .sort(function (a, b) { return Date.parse(played[b.href]) - Date.parse(played[a.href]); }).slice(0, 3);
+        document.getElementById('recent-games').hidden = !games.length;
+        document.getElementById('recent-title').textContent = t('keepPlaying');
+        row.replaceChildren.apply(row, games.map(function (g) {
+            var link = document.createElement('a'), art = drawing(g);
+            link.className = 'recent-game';
+            link.href = g.href;
+            art.className = 'recent-art';
+            link.append(art, textEl('span', 'recent-name', t(g.id + '_name')));
+            if (g.wip) link.addEventListener('click', function (ev) { guardWip(ev, g.href); });
+            return link;
+        }));
+    }
+
+    function drawing(g) {
+        var art = document.createElement('span');
+        art.className = 'game-art';
+        art.style.setProperty('--k', kind(g.tags[0]).color);
+        art.innerHTML = window.GameBoxArt(g.id);
+        return art;
+    }
+    // A card shows the game first (js/game-preview.js); a new tab or window still gets the game itself.
+    function gameCard(g, date, index) {
+        var card = document.createElement('a'), art = drawing(g), note = g.wip ? t('section_wip') : isNew(g) ? t('isNew') : '';
         card.className = 'game-card';
+        card.style.setProperty('--card-index', index);
         card.dataset.game = g.id;
         card.href = g.href;
-        card.style.setProperty('--game-color', g.color);
-
-        var tagsHtml = '';
-        for (var j = 0; j < g.tags.length; j++) {
-            tagsHtml += '<span class="tag">' + t('tag_' + g.tags[j]) + '</span>';
-        }
-
-        card.innerHTML =
-            '<div class="game-card-header">'
-            + '<span class="game-icon">' + iconSvg(g.icon)
-            + (g.wip ? '<span class="wip-mark" role="img" aria-label="' + t('section_wip') + '" title="' + t('section_wip') + '">' + iconSvg('construction') + '</span>' : '') + '</span>'
-            + '<div>'
-            + '<div class="game-name">' + t(g.id + '_name') + '</div>'
-            + '<div class="game-tagline">' + t(g.id + '_tagline') + '</div>'
-            + '</div>'
-            + '</div>'
-            + '<p class="game-card-body">' + t(g.id + '_body') + '</p>'
-            + '<div class="game-card-tags">' + tagsHtml + '</div>';
-        // Date sorts: the date sits quietly in the card's top-right corner, outside the
-        // layout, so cards keep one height and the tags stay at the bottom.
-        var date = dates && dates[g.href];
-        if (date) {
-            var time = document.createElement('time');
-            time.className = 'game-card-date';
-            time.dateTime = date;
-            time.textContent = dateLabel + ' ' + dateFormat.format(new Date(date));
-            card.appendChild(time);
-        }
-
-        // Decide on click so confirming the account's role never rebuilds the grid.
-        if (g.wip) {
-            card.addEventListener('click', function (ev) {
-                if (adminUnlock || vipUnlock) return;
-                ev.preventDefault();
-                requestWipAccess(ev.currentTarget.getAttribute('href'));
+        card.setAttribute('aria-haspopup', 'dialog');
+        if (g.wip) card.dataset.wip = '';
+        if (note) art.append(textEl('span', 'game-card-note', note));
+        if (date) art.append(date);
+        card.append(art, textEl('strong', 'game-name', t(g.id + '_name')), textEl('small', 'game-tagline', t(g.id + '_tagline')));
+        card.addEventListener('pointerdown', function () { window.GameBoxPreview.load(pageOf(g)); });
+        card.addEventListener('click', function (ev) {
+            if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) { if (g.wip) guardWip(ev, g.href); return; }
+            ev.preventDefault();
+            window.GameBoxPreview.open({
+                page: pageOf(g), name: t(g.id + '_name'), text: t(g.id + '_body'), href: card.href, from: art, words: { play: t('play'), close: t('close') },
+                // The question of an unfinished game waits until this window is gone: it would lie under it.
+                onPlay: g.wip && function (event, close) { guardWip(event, card.href, close); },
+                opened: overlayOpened, closed: overlayClosed,
             });
-        }
-
+        });
         return card;
+    }
+    // Decide on click so confirming the account's role never rebuilds the grid.
+    function guardWip(ev, href, before) {
+        if (adminUnlock || vipUnlock) return;
+        ev.preventDefault();
+        Promise.resolve(before && before()).then(function () { requestWipAccess(href); });
     }
 
     // Keep the user's click while identity and permissions are pending.
@@ -1527,7 +1545,7 @@
         if (!overlays.length || ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
         var a = ev.target.closest && ev.target.closest('a[href]');
         if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
-        if (!a.closest('.wip-gate, #drawer, .news')) return;
+        if (!a.closest('.wip-gate, #drawer, .news, .game-preview')) return;
         var url = new URL(a.href, location.href);
         if (url.origin !== location.origin) return;
         ev.preventDefault();
@@ -1885,6 +1903,7 @@
         if (activeSort === 'popular') loadPopular();
         renderChrome();
         renderFilter();
+        renderSpotlight();
         renderGrid();
     }
 
@@ -1904,18 +1923,20 @@
             try { localStorage.setItem(LANG_KEY, JSON.stringify(lang)); } catch (e) { /* still applies to this page */ }
             renderAll();
             if (after) after();
-        }, true);
+        });
     }
 
     // ---------------------------------------------------------------
     // Boot
     // ---------------------------------------------------------------
     function boot() {
-        var tog = document.getElementById('lang-toggle');
-        tog.addEventListener('click', function (ev) {
-            var btn = ev.target.closest ? ev.target.closest('button[data-lang]') : null;
-            if (!btn) return;
-            setLang(btn.getAttribute('data-lang'), refreshCards);
+        // The page is longer in one language than in the other: the button stays under the finger.
+        document.getElementById('footer-lang').addEventListener('click', function () {
+            var button = this, top = button.getBoundingClientRect().top;
+            setLang(button.dataset.lang, function () {
+                refreshCards();
+                window.scrollBy({ top: button.getBoundingClientRect().top - top, behavior: 'instant' });
+            });
         });
         function refreshCards() { if (birthday) birthday.refreshLocale(); if (christmas) christmas.refreshLocale(); if (recap) recap.refreshLocale(); }
         // Back from a game can restore this page exactly as it was left (bfcache), with no
@@ -1923,7 +1944,7 @@
         window.addEventListener('pageshow', function (ev) {
             if (!ev.persisted) return;
             syncSound(); paintDevMode();
-            if (activeSort === 'recent') renderGrid();
+            if (activeSort === 'recent') renderGrid(); else renderRecent();
             try { setLang(JSON.parse(localStorage.getItem(LANG_KEY)), refreshCards); } catch (e) { /* keep the current language */ }
         });
 
@@ -1959,47 +1980,14 @@
         }
         window.addEventListener('storage', function (ev) { if (ev.key === MUTE_KEY) syncSound(); if (ev.key === DEV_MODE_KEY) paintDevMode(); });
         // Synced records may bring this account's recently played list from another device.
-        if (window.CloudSync && window.CloudSync.onApplied) window.CloudSync.onApplied(function () { window.GameBoxBell.update(); renderAccount(accountUser); if (activeSort === 'recent') renderGrid(); });
+        if (window.CloudSync && window.CloudSync.onApplied) window.CloudSync.onApplied(function () { window.GameBoxBell.update(); renderAccount(accountUser); if (activeSort === 'recent') renderGrid(); else renderRecent(); });
 
-        document.getElementById('mobile-tag-filter').addEventListener('change', function (ev) {
-            setTag(ev.target.value || null);
-        });
         document.getElementById('game-sort').addEventListener('change', function (ev) {
-            activeSort = ev.target.value;
-            try { localStorage.setItem(SORT_KEY, activeSort); } catch (_) { /* The selection still applies to this page. */ }
+            setSort(ev.target.value);
             if (activeSort === 'popular') loadPopular();
+            syncFilter();
             animateHome(renderGrid);
         });
-        var searchInput = document.getElementById('search-input');
-        var searchClear = document.getElementById('search-clear');
-        function applyQuery() {
-            query = searchInput.value.trim().toLowerCase();
-            searchClear.hidden = !searchInput.value;
-            renderGrid();
-        }
-        searchInput.addEventListener('input', applyQuery);
-        searchInput.addEventListener('keydown', function (ev) {
-            if (ev.key === 'Escape' && searchInput.value) {
-                ev.preventDefault();
-                searchInput.value = '';
-                applyQuery();
-            }
-        });
-        searchClear.addEventListener('click', function () {
-            searchInput.value = '';
-            applyQuery();
-            searchInput.focus();
-        });
-        // "/" jumps to the search box while the launcher is active.
-        document.addEventListener('keydown', function (ev) {
-            if (ev.key !== '/' || ev.metaKey || ev.ctrlKey || ev.altKey) return;
-            if (overlays.length) return;
-            var a = document.activeElement;
-            if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable)) return;
-            ev.preventDefault();
-            searchInput.focus();
-        });
-
         var birthday = window.GameBoxBirthday && window.GameBoxBirthday.create({ getLocale: function () { return lang; } });
         var christmas = window.GameBoxChristmas && window.GameBoxChristmas.create({ getLocale: function () { return lang; } });
         var recap = window.GameBoxRecap && window.GameBoxRecap.create({ getLocale: function () { return lang; }, overlay: {

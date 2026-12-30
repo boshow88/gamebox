@@ -198,6 +198,7 @@ button { font-family: inherit; cursor: pointer; }
 [data-face="grey"] { --face: #3a4456; --face-ink: #fff; }
 .menu-avatar[hidden] { display: none; }
 
+/* The switch of the admin panel; the homepage's is a word at its foot. */
 .lang-toggle {
     display: inline-flex;
     border: 1px solid var(--border-color);
@@ -262,7 +263,7 @@ button { font-family: inherit; cursor: pointer; }
 .account-btn.primary { border-color: var(--accent); color: var(--accent); }
 @media (hover: hover) { .account-btn.primary:hover { background: var(--accent); color: var(--text-on-accent); } }
 
-/* ---------------- Search ---------------- */
+/* ---------------- Search (the admin panel's) ---------------- */
 
 .search-bar {
     display: flex;
@@ -327,16 +328,7 @@ button { font-family: inherit; cursor: pointer; }
 .search-clear:hover { background: var(--bg-hover); color: var(--text-primary); }
 .search-clear svg { width: 15px; height: 15px; }
 
-#mobile-tag-filter { display: none; }
-
-/* ---------------- Catalog controls ---------------- */
-
-.catalog-controls {
-    display: flex;
-    align-items: center;
-    gap: var(--space-md);
-    margin-bottom: var(--space-xl);
-}
+/* ---------------- Menus (the admin panel's) ---------------- */
 
 .catalog-select {
     min-width: 0;
@@ -350,302 +342,162 @@ button { font-family: inherit; cursor: pointer; }
     font: inherit;
 }
 
-.game-sort { flex: none; font-size: .86rem; }
-/* Sort icon on the left (lucide arrow-up-down), so the menu reads as "sort" whatever
-   option it shows; the chevron stays on the right. Beats .gb-select's single image. */
-.gb-select.game-sort {
-    padding-left: 34px;
-    background-image:
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23aab3c2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21 16-4 4-4-4'/%3E%3Cpath d='M17 20V4'/%3E%3Cpath d='m3 8 4-4 4 4'/%3E%3Cpath d='M7 4v16'/%3E%3C/svg%3E"),
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23aab3c2' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-    background-repeat: no-repeat, no-repeat;
-    background-position: left 11px center, right 12px center;
-    background-size: 15px 15px, 14px 14px;
-}
-/* Wide screens: the sort menu gets a fixed-width column and an empty twin on the
-   left, so the tag chips centre on the page rather than in the space beside it. */
-@media (min-width: 601px) {
-    .catalog-controls {
-        --sort-width: 11.5rem;
-        display: grid;
-        grid-template-columns: var(--sort-width) minmax(0, 1fr) var(--sort-width);
-    }
-    html[lang="zh-Hant"] .catalog-controls { --sort-width: 8.5rem; }
-    .catalog-controls .tag-filter { grid-column: 2; }
-    .catalog-controls .game-sort { grid-column: 3; width: 100%; }
-}
-
-.tag-filter {
-    display: flex;
-    flex: 1;
-    min-width: 0;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--space-sm);
-}
-
-.tag-chip {
-    appearance: none;
-    display: inline-flex;
+/* ---------------- One game on top ---------------- */
+/* --k: the colour of the game's kind, here and on the cards (TAGS in js/launcher.js). */
+.spotlight {
+    display: grid;
+    grid-template-columns: minmax(0, 500px) minmax(0, 1fr);
+    gap: 32px;
     align-items: center;
-    gap: 6px;
-    padding: 7px 14px;
+    margin-bottom: 26px;
+    padding: 14px;
+    border: 1px solid color-mix(in srgb, var(--k, var(--accent)) 26%, var(--border-color));
+    border-radius: 20px;
+    background: linear-gradient(115deg, color-mix(in srgb, var(--k, var(--accent)) 25%, var(--bg-card)), color-mix(in srgb, var(--k, var(--accent)) 5%, var(--bg-card)) 78%);
+}
+.spotlight .clip { aspect-ratio: 16 / 9; }
+/* A board stands whole in the wide frame, on its own ground; its sides melt into that. */
+.spotlight .clip:not(.is-scene) :is(img, video) {
+    object-fit: contain;
+    -webkit-mask-image: linear-gradient(90deg, transparent 12.6%, #000 16%, #000 84%, transparent 87.4%);
+    mask-image: linear-gradient(90deg, transparent 12.6%, #000 16%, #000 84%, transparent 87.4%);
+}
+.spotlight-label { color: color-mix(in srgb, var(--k, var(--accent)) 78%, #fff); font-size: .85rem; font-weight: 700; }
+.spotlight h2 { margin: 6px 0 10px; font-size: 1.75rem; line-height: 1.25; }
+.spotlight-text { min-height: 2lh; color: var(--text-secondary); line-height: 1.75; text-wrap: pretty; }
+.spotlight-actions { display: flex; gap: 10px; margin-top: 20px; }
+.spotlight-next { min-height: 44px; padding: 0 20px; border: 1px solid var(--border-color); border-radius: var(--radius-pill); background: none; color: inherit; font-size: 1rem; }
+@media (hover: hover) { .spotlight-next:hover { background: var(--bg-hover); } }
+
+/* ---------------- The kinds and the sorting ---------------- */
+.game-discovery { display: flex; align-items: center; gap: 16px; margin-bottom: 30px; scroll-margin-top: 12px; }
+.tag-filter { display: flex; gap: 8px; }
+.tag-chip {
+    min-height: 42px;
+    padding: 0 17px;
     border: 1px solid var(--border-color);
     border-radius: var(--radius-pill);
     background: var(--bg-chip);
-    color: var(--text-secondary);
-    font-size: 0.86rem;
-    transition: background var(--transition-fast), color var(--transition-fast),
-        border-color var(--transition-fast);
+    color: var(--text-primary);
+    font-size: .94rem;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: border-color var(--transition-fast), background var(--transition-fast), box-shadow var(--transition-fast);
 }
-
-.tag-chip:hover { background: var(--bg-hover); color: var(--text-primary); }
-
-.tag-chip.active {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--text-on-accent);
-    font-weight: 600;
-}
-
-.tag-chip .chip-count {
-    font-variant-numeric: tabular-nums;
-    font-size: 0.78rem;
-    color: var(--text-muted);
-}
-
-.tag-chip.active .chip-count { color: var(--text-on-accent); opacity: 0.75; }
-
-/* ---------------- Game grid + cards ---------------- */
-
-/* The catalog is up to three parts (newest, the rest, work in progress; sorted, only the last apart), each its
-   own grid. They sit close: a small heading trailing off into a faint rule sets
-   them apart. */
-.games-catalog { display: flex; flex-direction: column; gap: var(--space-xl); }
-.games-section-title {
-    display: flex;
-    align-items: center;
-    gap: var(--space-md);
-    margin: 0 0 var(--space-sm) 2px;
-    font-size: 0.8rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    color: var(--text-muted);
-}
-.games-section-title::after { content: ""; flex: 1; height: 1px; background: var(--border-color); }
-
-.games-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    /* Every row as tall as the tallest card, so all cards share one height. */
-    grid-auto-rows: 1fr;
-    gap: var(--space-lg);
-}
-
-.game-card {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    background: linear-gradient(180deg,
-        color-mix(in srgb, var(--game-color) 9%, var(--bg-card)),
-        var(--bg-card));
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-lg);
-    padding: var(--space-lg) var(--space-lg) 36px;
-    overflow: hidden;
-    transition: transform var(--transition-fast), border-color var(--transition-fast),
-        box-shadow var(--transition-fast);
-}
-
-.game-card::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 4px;
-    background: var(--game-color);
-}
-
-@media (hover: hover) {
-    .game-card:hover {
-        transform: translateY(-3px);
-        border-color: var(--game-color);
-        box-shadow: 0 0 0 1px color-mix(in srgb, var(--game-color) 45%, transparent),
-            0 14px 36px color-mix(in srgb, var(--game-color) 22%, transparent);
-    }
-}
-/* Pressed: the card gives a little before the game opens. */
-.game-card:active { scale: 0.98; }
-@media (prefers-reduced-motion: reduce) { .game-card:active { scale: none; } }
-
-.game-card-header {
-    display: flex;
-    align-items: center;
-    gap: var(--space-md);
-    margin-top: var(--space-xs);
-    margin-bottom: var(--space-sm);
-}
-
-.game-icon {
+@media (hover: hover) { .tag-chip:hover { background: var(--bg-hover); } }
+/* Plain until chosen: the cards below already carry the colours. */
+.tag-chip[aria-pressed="true"] { border-color: var(--k); background: color-mix(in srgb, var(--k) 24%, #141a26); box-shadow: 0 0 0 1px var(--k); }
+/* An icon, lit once something is chosen: what that is stands over the list. */
+.game-sort {
     flex: none;
-    width: 52px;
-    height: 52px;
-    display: inline-flex;
+    width: 42px;
+    height: 42px;
+    margin-left: auto;
+    padding: 0 0 0 42px;
+    appearance: none;
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    background: var(--bg-chip) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23aab3c2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21 16-4 4-4-4'/%3E%3Cpath d='M17 20V4'/%3E%3Cpath d='m3 8 4-4 4 4'/%3E%3Cpath d='M7 4v16'/%3E%3C/svg%3E") center / 17px no-repeat;
+    color: var(--text-primary);
+    color-scheme: dark;
+    font-size: 1rem;
+    cursor: pointer;
+}
+@media (hover: hover) { .game-sort:hover { background-color: var(--bg-hover); } }
+.game-sort.is-set { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+/* ---------------- Games ---------------- */
+.games-section { margin-bottom: 40px; }
+.games-section-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 14px; }
+.games-section-title { flex: none; font-size: 1.2rem; font-weight: 700; }
+.games-section-head p { color: var(--text-muted); font-size: .9rem; }
+.games-section-more, .games-section-back { flex: none; min-height: 40px; margin: -10px -8px -10px 0; padding: 0 8px; border: 0; background: none; color: var(--accent); font-size: .9rem; white-space: nowrap; }
+.games-section-more { display: none; }
+.games-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px 18px; }
+
+.game-card { position: relative; display: block; min-width: 0; border-radius: 14px; outline-offset: 4px; }
+.game-art { position: relative; display: block; overflow: hidden; aspect-ratio: 4 / 3; border-radius: 14px; }
+.game-art, .recent-art { background: linear-gradient(150deg, color-mix(in srgb, var(--k) 42%, #141a26), color-mix(in srgb, var(--k) 16%, #141a26)); }
+.game-art svg, .recent-art svg { display: block; width: 100%; height: 100%; }
+.game-art::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); transition: box-shadow 180ms ease; pointer-events: none; }
+@media (hover: hover) { .game-card:hover .game-art::after { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); } }
+.game-name { display: block; margin-top: 9px; font-size: .98rem; font-weight: 700; line-height: 1.3; }
+.game-tagline { display: block; margin-top: 2px; color: var(--text-secondary); font-size: .82rem; line-height: 1.45; }
+/* New, or not finished; and in a list by date, that date. */
+.game-card-note, .game-card-date { position: absolute; z-index: 1; left: 8px; padding: 2px 9px; border-radius: var(--radius-pill); background: rgba(14, 17, 23, .78); color: #c8d0dc; font-size: .72rem; font-weight: 600; line-height: 1.5; }
+.game-card-note { top: 8px; }
+.game-card:not([data-wip]) .game-card-note { color: #ffd98a; }
+.game-card-date { bottom: 8px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+@media (min-width: 1000px) { .games-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 22px 16px; } }
+@media (min-width: 601px) and (max-width: 900px) { .games-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+    .spotlight { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-bottom: 24px; padding: 10px 10px 12px; }
+    .spotlight-words { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; padding: 0 6px; }
+    .spotlight-label { grid-area: 1 / 2; font-size: .8rem; }
+    .spotlight h2 { grid-area: 1 / 1; margin: 0; font-size: 1.3rem; }
+    .spotlight-text { grid-column: 1 / -1; margin-top: 3px; font-size: .88rem; line-height: 1.55; }
+    .spotlight-actions { grid-column: 1 / -1; margin-top: 10px; }
+    .spotlight-actions > * { flex: 1; }
+    /* The four kinds and the sorting share one row down to 320px. */
+    .game-discovery { gap: 7px; margin-bottom: 22px; }
+    .tag-filter { flex: 1; gap: 7px; }
+    .tag-chip { flex: 1 1 auto; min-height: 44px; padding: 0; font-size: clamp(.76rem, 3.6vw, .86rem); }
+    .game-sort { width: 44px; height: 44px; padding-left: 44px; }
+    .games-section { margin-bottom: 34px; }
+    .games-section-head { margin-bottom: 14px; }
+    .games-section-more { display: block; margin-left: auto; }
+    .games-section-back { margin-left: auto; }
+    .games-section-head:has(.games-section-more) p { display: none; }
+    .games-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
+    .game-name { margin-top: 7px; font-size: .92rem; }
+    .game-tagline { font-size: .77rem; }
+    /* As the page opens: each kind in two rows that slide sideways, a third card looking in at the edge. */
+    .games-section:not(.games-section-list) .games-grid {
+        grid-template: repeat(2, auto) / none;
+        grid-auto-flow: column;
+        grid-auto-columns: min(39.5%, 168px);
+        gap: 16px 12px;
+        margin: -5px calc(-1 * var(--space-md)) 0;
+        padding: 5px var(--space-md);
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x proximity;
+        scroll-padding-inline: var(--space-md);
+        scrollbar-width: none;
+    }
+    .games-section:not(.games-section-list) .games-grid::-webkit-scrollbar { display: none; }
+    .games-section:not(.games-section-list) .game-card { scroll-snap-align: start; }
+}
+
+/* ---------------- Straight back in: the last three games ---------------- */
+.recent-games {
+    /* One line with its label, centred. Whole names only: a game with no room left on it wraps out of sight. */
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    font-size: 1.7rem;
-    border-radius: var(--radius-md);
-    background: color-mix(in srgb, var(--game-color) 20%, var(--bg-elevated));
-    color: var(--game-color);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--game-color) 40%, transparent);
+    gap: 8px;
+    height: 44px;
+    margin-top: 14px;
+    overflow: hidden;
+}
+.recent-games[hidden] { display: none; }
+.recent-games h2 { flex: none; color: var(--text-muted); font-size: .88rem; font-weight: 400; }
+.recent-row { display: contents; }
+.recent-game { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 3px 14px 3px 4px; border-radius: var(--radius-pill); background: rgba(255, 255, 255, .05); color: var(--text-secondary); font-size: .88rem; }
+@media (hover: hover) { .recent-game:hover { background: var(--bg-hover); color: var(--text-primary); } }
+.recent-art { flex: none; width: 30px; height: 30px; border-radius: 50%; overflow: hidden; }
+.recent-name { white-space: nowrap; }
+@media (max-width: 600px) {
+    .recent-games { gap: 6px; margin-top: 12px; }
+    .recent-games h2 { font-size: .8rem; }
+    .recent-game { gap: 6px; min-height: 40px; padding-right: 11px; font-size: .8rem; }
 }
 
 .icon { width: 1em; height: 1em; overflow: visible; }
 
-/* In progress: a small barrier on the corner of the game's own icon. */
-.game-icon:has(.wip-mark) { position: relative; }
-.wip-mark {
-    position: absolute;
-    right: -8px;
-    bottom: -8px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 6px;
-    background: #262e3d;
-    color: #c9d0dc;
-    font-size: 14px;
-}
-
-.game-name { font-size: 1.25rem; font-weight: 700; color: var(--text-primary); }
-.game-tagline { font-size: 0.85rem; color: var(--text-secondary); margin-top: 2px; }
-
-.game-card-body {
-    color: var(--text-secondary);
-    font-size: 0.92rem;
-    margin-top: var(--space-xs);
-    /* Each catalog part is its own grid, so rows only match inside one part: a fixed
-       number of lines (three in English, two in Chinese) keeps every card the same
-       height. A blurb written longer ends in an ellipsis instead of growing its card. */
-    min-height: 3lh;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-    overflow: hidden;
-}
-:lang(zh) .game-card-body { min-height: 2lh; -webkit-line-clamp: 2; line-clamp: 2; }
-
-.game-card-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    /* Pinned to the bottom (above the footer): tags sit at the same height on every
-       card however many lines the description takes. */
-    margin-top: auto;
-    padding-top: var(--space-lg);
-    /* One tag row tall: should a narrow card ever wrap, the extra row spills into the
-       bottom padding instead of lifting the first row above the other cards'. */
-    height: calc(var(--space-lg) + 24px);
-    align-content: flex-start;
-}
-
-.tag {
-    display: inline-block;
-    padding: 2px 7px;
-    line-height: 18px;
-    border-radius: var(--radius-pill);
-    font-size: 0.72rem;
-    background: var(--bg-chip);
-    color: var(--text-secondary);
-    border: 1px solid var(--border-light);
-}
-
-.game-card-date {
-    /* Date sorts only: a quiet corner note, positioned outside the card's flow. */
-    position: absolute;
-    top: 16px;
-    right: 16px;
-    color: var(--text-muted);
-    font-size: 0.72rem;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
-}
-
-/* Phones: compact cards (name, tagline and tags, no blurb) two to a row, so the
-   catalog takes far less scrolling. The full description is on the game page. */
-@media (max-width: 600px) {
-    .games-catalog { gap: var(--space-lg); }
-    /* Each row only as tall as its own pair, not the tallest card on the page. */
-    .games-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; gap: var(--space-sm); }
-    /* The card is a size container so the name can scale with the card's width. */
-    .game-card { padding: 14px 12px 12px; container-type: inline-size; }
-    /* Name beside the icon, tagline below across the whole card (at most two lines). */
-    .game-card-header {
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr);
-        align-items: center;
-        gap: var(--space-sm) 10px;
-        margin: 2px 0 0;
-    }
-    .game-card-header > div { display: contents; }
-    .game-icon { width: 36px; height: 36px; font-size: 1.2rem; }
-    .wip-mark { right: -6px; bottom: -6px; width: 17px; height: 17px; border-radius: 5px; font-size: 11px; }
-    /* Sized to the room beside the icon (card width less the 36px icon and 10px gap),
-       so the longest single word in use ("Impressions", about 6.9em) fits on one line. */
-    .game-name { font-size: clamp(0.8rem, calc((100cqi - 46px) / 7), 1rem); line-height: 1.2; overflow-wrap: anywhere; }
-    .game-tagline {
-        grid-column: 1 / -1;
-        margin-top: 0;
-        font-size: 0.78rem;
-        display: -webkit-box;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
-        line-clamp: 2;
-        overflow: hidden;
-    }
-    .game-card-body { display: none; }
-    .game-card-tags { padding-top: 12px; height: auto; }
-    .game-card-tags .tag { font-size: 0.68rem; }
-    /* No spare corner on a half-width card: the date sits under the tags instead. */
-    .game-card-date { position: static; margin-top: var(--space-sm); }
-}
-/* Narrower phones: a smaller icon and tighter padding leave the name more room. A
-   word that still cannot fit breaks instead of running off the card. */
-@media (max-width: 380px) {
-    .game-card { padding-inline: 10px; }
-    .game-card-header { column-gap: var(--space-sm); }
-    .game-icon { width: 32px; height: 32px; font-size: 1.05rem; }
-    .game-name { font-size: clamp(0.8rem, calc((100cqi - 40px) / 7), 1rem); }
-}
-/* The narrowest phones have no room for two: back to one card per row. */
-@media (max-width: 359px) {
-    .games-grid { grid-template-columns: minmax(0, 1fr); }
-}
-
-.badge {
-    display: inline-block;
-    padding: 2px 10px;
-    border-radius: var(--radius-pill);
-    font-size: 0.72rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    background: color-mix(in srgb, var(--accent-success) 16%, transparent);
-    color: var(--accent-success);
-    border: 1px solid color-mix(in srgb, var(--accent-success) 38%, transparent);
-    white-space: nowrap;
-}
-
 /* ---------------- Misc ---------------- */
-
-.no-results {
-    text-align: center;
-    color: var(--text-muted);
-    padding: var(--space-2xl) 0;
-    font-size: 0.95rem;
-}
 
 .app-footer {
     margin-top: var(--space-2xl);
@@ -654,12 +506,12 @@ button { font-family: inherit; cursor: pointer; }
     color: var(--text-muted);
 }
 
-/* The feedback box, for whoever has seen the whole page. The padding is for the finger. */
+/* The feedback box and the other language, for whoever has seen the whole page. The padding is for the finger. */
 .footer-link {
     appearance: none;
     background: none;
     border: 0;
-    padding: 12px 10px 12px 5px;
+    padding: 12px 5px;
     font: inherit;
     color: var(--text-secondary);
 }
@@ -770,9 +622,7 @@ button { font-family: inherit; cursor: pointer; }
 .drawer-quick .sound-toggle { margin-left: -10px; color: var(--text-secondary); }
 .drawer-quick .sound-toggle.is-muted { color: var(--text-muted); }
 .drawer-quick svg { width: 18px; height: 18px; }
-.drawer-quick .lang-toggle { margin-right: -8px; border: 0; background: none; }
-.drawer-quick .lang-toggle button.active { background: none; color: var(--text-primary); }
-@media (hover: hover) { .drawer-quick button:hover, .drawer-quick .lang-toggle button:hover { background: var(--bg-hover); color: var(--text-primary); } }
+@media (hover: hover) { .drawer-quick button:hover { background: var(--bg-hover); color: var(--text-primary); } }
 .drawer-quick button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 .drawer-item {
@@ -982,41 +832,22 @@ button { font-family: inherit; cursor: pointer; }
 .records-empty { margin: 0; color: var(--text-muted); font-size: 0.86rem; }
 
 @media (max-width: 600px) {
-    .app-shell { padding: var(--space-xl) var(--space-md) var(--space-lg); }
+    .app-shell { padding: 20px var(--space-md) var(--space-lg); }
+    /* Three groups: the buttons, the name with its line, the page. Closer within than between. */
     .app-title { font-size: 2rem; }
-    .app-header { text-align: center; margin-bottom: var(--space-md); }
-    html { scroll-padding-top: 112px; }
-    .game-discovery {
-        position: sticky;
-        top: 0;
-        z-index: 2;
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        align-items: stretch;
-        gap: 8px;
-        margin: 0 -4px 8px;
-        padding: 6px 4px;
-        background: var(--bg-primary);
-        border-radius: var(--radius-md);
-    }
-    .game-discovery .search-bar { min-width: 0; margin: 0; padding-inline: 10px; }
-    .game-discovery .search-input { font-size: 1rem; }
-    .game-discovery .search-clear { width: 30px; height: 30px; }
-    .game-discovery .tag-filter { display: none; }
-    .catalog-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
-    #mobile-tag-filter { display: block; }
-    .catalog-select { min-height: 44px; font-size: 1rem; }
-    /* Phones: half-width menus, so the sort icon and chevron sit closer to the text. */
-    .gb-select.game-sort { padding-left: 30px; padding-right: 28px; background-position: left 9px center, right 9px center; }
+    .app-header { margin-bottom: 26px; }
+    .header-top { margin-bottom: 30px; }
+    .app-subtitle { margin-top: 2px; font-size: 0.95rem; }
+    /* Big enough for a thumb. */
+    .menu-btn, .header-shortcut { min-width: 44px; height: 44px; }
+    .menu-btn { padding: 0; justify-content: center; }
+    #header-records, #header-announcements, .header-account.signed-in, .header-account:has(.menu-avatar:not([hidden])) { width: 44px; }
+    .header-actions { gap: 8px; }
     .drawer { width: min(86vw, 320px); }
     /* Phones: give dialog content the width instead of the frame. */
     .modal-card { padding: var(--space-md); }
     .modal-body { padding-right: 6px; }
     .modal-card-wide .modal-body { margin-inline: calc(-1 * var(--space-md)); padding-inline: var(--space-md); }
-}
-
-@media (max-width: 360px) {
-    .catalog-select { font-size: .875rem; }
 }
 
 @media (hover: none) {
@@ -1032,14 +863,14 @@ button { font-family: inherit; cursor: pointer; }
 /* An inline script in index.html adds <html class="intro"> on a fresh visit (not
    when returning from a game: the page transition covers that); launcher.js drops
    the class ~1.5s after boot. While it's there the page builds up in reading order (header,
-   search, tags, then the cards one after another) instead of appearing all at
+   search and tags, then the cards one after another) instead of appearing all at
    once. translate/opacity only: no layout shift, and sizes measured meanwhile are
    unchanged. `both` keeps a delayed item hidden until its turn. */
 @keyframes gb-rise-in { from { opacity: 0; transform: translateY(14px); } }
 @keyframes gb-fade-in { from { opacity: 0; } }
 .intro .app-header { animation: gb-rise-in 480ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.intro .search-bar { animation: gb-rise-in 480ms cubic-bezier(0.2, 0.8, 0.2, 1) 70ms both; }
-.intro .tag-filter { animation: gb-rise-in 480ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms both; }
+.intro .game-discovery { animation: gb-rise-in 480ms cubic-bezier(0.2, 0.8, 0.2, 1) 70ms both; }
+.intro .spotlight { animation: gb-rise-in 480ms cubic-bezier(0.2, 0.8, 0.2, 1) 35ms both; }
 .intro .game-card { animation: gb-rise-in 520ms cubic-bezier(0.2, 0.8, 0.2, 1) 160ms both; }
 /* Cards rise in order across the parts (--card-index is set per card); the rest
    land together after the tenth, so there is no long wait. */
@@ -1052,7 +883,7 @@ button { font-family: inherit; cursor: pointer; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .intro .app-header, .intro .search-bar, .intro .tag-filter, .intro .game-card, .intro .app-footer,
+    .intro .app-header, .intro .game-discovery, .intro .spotlight, .intro .game-card, .intro .app-footer,
     .birthday-entry:not([hidden]), .feedback-notification:not([hidden]) { animation: none; }
 }
 
@@ -1077,6 +908,7 @@ button { font-family: inherit; cursor: pointer; }
 .drawer-close:active,
 .menu-btn:active,
 .header-action:active,
+.recent-game:active,
 .account-btn:active:not(:disabled),
 .wip-gate-btn:active:not(:disabled),
 .feedback-action:active:not(:disabled),
@@ -1085,7 +917,7 @@ button { font-family: inherit; cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) {
     .wip-gate, .wip-gate > *, .wip-gate-exiting, .wip-gate-exiting > * { animation: none; }
-    .drawer-item:active, .drawer-close:active, .menu-btn:active, .header-action:active,
+    .drawer-item:active, .drawer-close:active, .menu-btn:active, .header-action:active, .recent-game:active,
     .account-btn:active, .wip-gate-btn:active, .feedback-action:active,
     .personalization-button:active { scale: none; }
 }

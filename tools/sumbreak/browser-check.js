@@ -853,12 +853,13 @@ function connect(wsUrl) {
         const card = await evaluate(`(() => {
             const a = document.querySelector('a.game-card[href="./games/sumbreak.html"]');
             return { name: a.querySelector('.game-name').textContent, tagline: a.querySelector('.game-tagline').textContent,
-                playable: !a.closest('.games-section-wip'), icon: !!a.querySelector('.game-icon svg') };
+                playable: !('wip' in a.dataset), icon: !!a.querySelector('.game-art svg') };
         })()`);
         assert.deepEqual(card, { name: 'Sumbreak', tagline: 'Pair them up. End with one.', playable: true, icon: true });
         noErrors('launcher');
         const opened = cdp.once('Page.loadEventFired');
         await clickEl('a.game-card[href="./games/sumbreak.html"]');
+        await clickEl('.game-preview .game-play');
         await opened;
         assert.equal(await evaluate('location.pathname'), '/games/sumbreak.html', 'the launcher card opens Sumbreak without a WIP gate');
         await ready(30000);

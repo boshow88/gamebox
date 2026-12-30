@@ -41,9 +41,11 @@ ${IN_PAGE_UNTIL}
 (async () => {
  localStorage.setItem('gamebox:account-name', JSON.stringify({ uid: 'admin-a', name: '小明' })); localStorage.setItem('gamebox:menu-avatar', 'https://example.invalid/avatar.png');
  const f = document.createElement('iframe'); f.src = '/index.html'; document.body.append(f);
- await until(() => f.contentWindow.ArcadeAuth && f.contentDocument.querySelector('.games-section-wip .game-card'), 'launcher');
+ await until(() => f.contentWindow.ArcadeAuth && f.contentDocument.querySelector('.game-card[data-wip]'), 'launcher');
  const w = f.contentWindow, d = f.contentDocument;
- const wip = () => d.querySelector('.games-section-wip a.game-card');
+ const wip = () => d.querySelector('.game-card[data-wip]');
+ // Playing an unfinished game: its card, then Play in the preview; the answer comes once that window has faded.
+ const play = async () => { wip().click(); d.querySelector('.game-preview .game-play').click(); await until(() => !d.querySelector('.game-preview') && d.querySelector('.wip-gate'), 'an answer to playing an unfinished game'); };
  const adminSection = d.getElementById('drawer-admin-section');
  const generalSection = d.getElementById('drawer-general-section');
  const settingsSection = d.getElementById('drawer-settings-section');
@@ -62,7 +64,7 @@ ${IN_PAGE_UNTIL}
  check(d.getElementById('account').textContent.includes('Restoring'), 'Unknown auth needs a status');
  d.getElementById('drawer-personalization').click();
  check(!d.querySelector('.personalization-button.primary'), 'Personalization must not offer sign-in while identity is unknown'); close();
- wip().click(); check(d.querySelector('[data-access-check]'), 'Early click should wait instead of denying'); close();
+ await play(); check(d.querySelector('[data-access-check]'), 'Early click should wait instead of denying'); close();
  await until(() => w.ArcadeAuth.currentUser(), 'auth');
  check(!w.ArcadeNet, 'Firestore should still be pending when identity renders');
  check(d.getElementById('account').textContent.includes('Test Admin'), 'Identity must render before Firestore');
@@ -74,7 +76,7 @@ ${IN_PAGE_UNTIL}
  d.querySelector('[data-lang="zh"]').click();
  d.querySelector('[data-lang="en"]').click();
  check(w.adminRequests.length === 1, 'Locale redraw must not duplicate lookup');
- wip().click(); check(d.querySelector('[data-access-check]'), 'Signed-in pending admin should wait'); close();
+ await play(); check(d.querySelector('[data-access-check]'), 'Signed-in pending admin should wait'); close();
  await sleep(1500);
  w.adminRequests[0].resolve(true);
  await until(roster, 'admin verified');
@@ -102,7 +104,7 @@ ${IN_PAGE_UNTIL}
  check(labels(adminSection) === 'Admin | Developer mode', 'Admin items keep their fixed order in English');
  check(w.adminRequests.length === 1, 'Verified locale redraw must not refetch');
  const click = new w.MouseEvent('click', {bubbles:true,cancelable:true});
- wip().addEventListener('click', e => e.preventDefault(), {once:true}); wip().dispatchEvent(click);
+ wip().click(); d.addEventListener('click', e => e.preventDefault(), {once:true, capture:true}); d.querySelector('.game-preview .game-play').dispatchEvent(click); d.querySelector('.game-preview-close').click(); await until(() => !d.querySelector('.game-preview'), 'the preview is closed');
  check(!d.querySelector('.wip-gate'), 'Verified admin must enter without gate');
 
  // Ignore old results even if the account changes from A to B and back to A.
@@ -116,7 +118,7 @@ ${IN_PAGE_UNTIL}
  check(w.localStorage.getItem('gamebox:dev-mode') === null && devBadge.hidden, 'A confirmed non-admin turns developer mode off');
  var bell = d.getElementById('header-announcements');
  check(!bell.hidden && w.getComputedStyle(bell).visibility === 'visible' && bell.getAttribute('aria-label') === 'Announcements', 'Regular members must be able to see Announcements');
- wip().click();
+ await play();
  check(d.querySelector('.wip-gate') && !d.querySelector('[data-access-check]'), 'Only confirmed non-admin gets ordinary WIP gate');
  d.querySelector('.wip-gate .stay').click();
 
@@ -125,7 +127,7 @@ ${IN_PAGE_UNTIL}
  change('admin-retry');
  w.adminRequests[3].reject(Error('offline')); await sleep(30);
  check(w.localStorage.getItem('gamebox:dev-mode') === 'true', 'A failed role check leaves developer mode alone');
- wip().click();
+ await play();
  let modal = d.querySelector('[data-access-check]');
  check(modal && modal.textContent.includes('Unable to verify'), 'Lookup failure must have explicit retry state');
  modal.querySelector('.modal-body button').click();
@@ -134,7 +136,7 @@ ${IN_PAGE_UNTIL}
  w.adminRequests[4].resolve(true); await until(roster, 'retry recovered');
 
  // Pending clicks must not continue under a different account.
- change('admin-other'); wip().click(); change('admin-last');
+ change('admin-other'); await play(); change('admin-last');
  check(!d.querySelector('[data-access-check]'), 'Identity change must cancel the previous click');
  w.adminRequests[5].resolve(true); await sleep(30);
  check(!roster(), 'Old result must stay ignored');
@@ -152,7 +154,7 @@ ${IN_PAGE_UNTIL}
 
  // Keep the original click and continue automatically exactly once after approval.
  change('admin-enter');
- wip().setAttribute('href', '/favicon.svg?authorized=1'); wip().click();
+ wip().setAttribute('href', '/favicon.svg?authorized=1'); await play();
  check(d.querySelector('[data-access-check]'), 'Queued entry should show checking');
  const measurements = JSON.stringify(w.audit);
  w.expireAccess();

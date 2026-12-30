@@ -41,8 +41,9 @@ function frame(uid) { const f = document.createElement('iframe'); f.width = '390
     const gate = () => d.querySelector('.wip-gate');
 
     // --- WIP gate (locked): a dialog, focus on the safe button, Tab wraps, Esc closes
-    const link = d.querySelector('a[href="./games/trash-toss.html"]');
-    link.focus(); link.click();
+    const link = d.querySelector('a.game-card[href="./games/trash-toss.html"]');
+    const play = async () => { await until(() => !d.querySelector('.game-preview'), 'the last preview is gone'); link.click(); d.querySelector('.game-preview .game-play').click(); };
+    link.focus(); await play();
     // Clicked before the account's role is known, a dialog that says so comes first and gives way to the gate.
     await until(() => gate() && gate().querySelector('.wip-gate-card'), 'WIP gate opens');
     const card = gate().querySelector('.wip-gate-card');
@@ -64,9 +65,9 @@ function frame(uid) { const f = document.createElement('iframe'); f.width = '390
         check(ghost.inert && ghost.getAttribute('aria-hidden') === 'true' && !ghost.classList.contains('wip-gate'), 'the copy is inert, hidden and not a .wip-gate');
         check(!ghost.querySelector('[id], [data-feedback-composer]') && !ghost.id, 'the copy carries no ids or data hooks');
     }
-    link.click(); await until(gate, 'gate reopens');
+    await play(); await until(gate, 'gate reopens');
     gate().click(); check(!gate(), 'a backdrop click closes the gate');
-    link.click(); await until(gate, 'gate reopens');
+    await play(); await until(gate, 'gate reopens');
     gate().querySelector('.stay').click(); check(!gate(), 'Stay closes the gate');
 
     // --- Feedback composer over the open menu: Esc closes only the topmost layer

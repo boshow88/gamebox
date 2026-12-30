@@ -90,7 +90,7 @@ async function run({ plays, status = 200, lang = 'en', shot = false }) {
     assert.deepEqual(shown.cards.slice(-wipIds.length).sort(), [...wipIds].sort(), 'work in progress last, however popular');
     assert.ok(!shown.cards.slice(0, -wipIds.length).some(id => wipIds.includes(id)));
     assert.match(shown.select, /<option value="popular"[^>]*>Popular<\/option>/);
-    assert.deepEqual(shown.headings, ['In progress'], 'one unbroken list, then work in progress under its heading');
+    assert.deepEqual(shown.headings, ['Popular'], 'one unbroken list, under its own heading');
 
     // Chinese label.
     const zh = await run({ plays, lang: 'zh' });
