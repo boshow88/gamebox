@@ -415,8 +415,8 @@ one that is easy but comes often. Even so the bots read some attacks far better 
 person does and some far worse, so the numbers were set from how hard each boss felt in
 play (a climb from the bird squad, the playful Yule Cat, the gingerbread man and the
 mech soldier squad to the mech bird squad and the phoenix), not from one curve in hits
-a minute: about 1.95 (bird squad), 1.2 (Yule Cat), 2.75 (gingerbread man), 5.7 (mech
-soldier squad), 8.4 (mech bird squad), and 1.9 and 2.2 on the phoenix's two bars (120
+a minute: about 2.1 (bird squad), 1.5 (Yule Cat), 2.75 (gingerbread man), 5.7 (mech
+soldier squad), 8.8 (mech bird squad), and 1.9 and 2.2 on the phoenix's two bars (120
 seeds). The bird squads, the mech soldier squad and the gingerbread man were made
 harder and the phoenix and the Yule Cat gentler on request, from play, so the order of
 these numbers no longer follows how hard each felt: the bots find the many small threats of the bird squads
@@ -485,35 +485,47 @@ slant. On the first night it crosses the far sky partway through the countryside
 ### The bird squad
 
 The bird squad (`birds`), first on the second night, fights over the countryside (none
-of its own birds about): its leader, a great Christmas robin of its own kind (`robin` in
-`models.js`: an olive-brown back, a bright orange breast and face, a pale belly and a
-crown of holly leaves and berries), with an escort of the country's ordinary birds about
-it (two sparrows, two geese and an owl above; `SQUAD`), in formation and each bobbing and
-flapping on its own, the whole squad swaying nearer and further (`SQUAD_SWAY`); its weak
-points are the robin's crown and breast and the two sparrows (`SQUAD_WEAK`). In turn,
-never the same twice running (weighted by `SQUAD_MOVES`, `SQUAD_COUNT` of each, the more
-once hurt, one at a time `SQUAD_AGAIN` apart: two at the very same moment could leave no
-way out), with calm spells between (`SQUAD_CALM`): murmurations, a
-run of small clouds of `CLOUD_BIRDS` starlings each (`squadbird` drawn as `starling`:
-glossy blue-black, white-speckled, a yellow beak; each a `weave` fluttering `CLOUD_SWAY`
-about its own place in an ellipse `CLOUD_RX` by `CLOUD_RY`, spread `CLOUD_DEPTH` deep)
-each from the other side from the last, each drifting across the band at
-`CLOUD_DRIFT` (the middle of each bird's weave a `drift`) as it closes, arriving
-anywhere in the band, so the way out is away from where each is heading; V formations
-(`squadbird`, an owl leading sparrows and geese), `V_BIRDS` each, the point anywhere in
-the band or up to `V_MARGIN` outside it, every spot as likely as any other and none
-chasing the sleigh (so every place is as dangerous as any other), the arms spreading back
-any of the four ways, about
-`V_SPACING` apart, each bird keeping its place only loosely as live birds do (`V_LOOSE`
-across its arm, along it and in depth; the districts' own Vs and skeins of geese straggle
-the same way, `loose` in `world.js`), arriving one after another, so the way out is past the point
-rather than across an arm; or a mob (`mob`), birds as a flock would go
-for an intruder: `MOB_R` sparrows and starlings set off one after another and steer after the sleigh (`homing`, up to `MOB_LAT`, turning at `MOB_TURN`)
-until `MOB_COMMIT` short of it, then fly straight, closing at `MOB_CLOSING`, each leading
-it a little and aiming a little off (`MOB_LEAD`, `MOB_OFF`), so they come from every side
-and neither keeping still nor flying steadily is an escape; the mob comes most often.
-Clouds and Vs fly in from `SQUAD_FAR` ahead, out of the haze like any bird rather than
-appearing close by, a cloud taking `CLOUD_TIME` to get here and a V `V_TIME`.
+of the district's birds about): its leader, a great Christmas robin of its own kind
+(`robin` in `models.js`: an olive-brown back, a bright orange breast and face, a pale
+belly and a crown of holly leaves and berries), with an escort of each of the districts'
+birds about it (two sparrows, two geese, two crows at the ends and an owl above;
+`SQUAD`), in formation and each bobbing and flapping on its own, the whole squad swaying
+nearer and further (`SQUAD_SWAY`); its weak points are the robin's crown and breast and
+the two sparrows (`SQUAD_WEAK`). Each of its moves is one kind of bird's, played as that
+bird would. In turn, never the same twice running (weighted by `SQUAD_MOVES`,
+`SQUAD_COUNT` of each, the more once hurt, one at a time `SQUAD_AGAIN` apart: two at the
+very same moment could leave no way out), with calm spells between (`SQUAD_CALM`):
+- murmurations of starlings, a run of small clouds of `CLOUD_BIRDS` each (`squadbird`
+  drawn as `starling`: glossy blue-black, white-speckled, a yellow beak; each a `weave`
+  fluttering `CLOUD_SWAY` about its own place in an ellipse `CLOUD_RX` by `CLOUD_RY`,
+  spread `CLOUD_DEPTH` deep), each from the other side from the last, each drifting
+  across the band at `CLOUD_DRIFT` (the middle of each bird's weave a `drift`) as it
+  closes, arriving anywhere in the band, so the way out is away from where each is
+  heading; every `SPARROW_EVERY`-th of the run is instead a little flock of sparrows as
+  the districts' are (`sparrows`: `SPARROW_FLOCK` of them, `SPARROW_R` round, packed
+  within `SPARROW_SPREAD` of their middle, all at one pace) flying in from `SQUAD_FAR`,
+  from anywhere across, straight at where the sleigh is as they set off, arriving in
+  `SPARROW_TIME`: dodge the darting flocks while keeping clear of the drifting clouds;
+- V formations of geese (`squadbird`), `V_BIRDS` each, the point anywhere in the band or
+  up to `V_MARGIN` outside it, every spot as likely as any other and none chasing the
+  sleigh (so every place is as dangerous as any other), the arms spreading back any of
+  the four ways, about `V_SPACING` apart, each bird keeping its place only loosely as live
+  birds do (`V_LOOSE` across its arm, along it and in depth; the districts' own Vs and
+  skeins of geese straggle the same way, `loose` in `world.js`), arriving one after
+  another, so the way out is past the point rather than across an arm;
+- a mob of crows (`mob`), as crows go for an intruder: `MOB_R` round, they set off one
+  after another and steer after the sleigh (`homing`, up to `MOB_LAT`, turning at
+  `MOB_TURN`) until `MOB_COMMIT` short of it, then fly straight, closing at `MOB_CLOSING`;
+  clever birds, each leads it a little and aims a little off (`MOB_LEAD`, `MOB_OFF`), so
+  they come from every side and neither keeping still nor flying steadily is an escape;
+  they caw harshly as they go, and the mob comes most often;
+- or owls swooping without a sound (`owl`, `swoop`): one after another, each comes out of
+  the dark `OWL_HIGH` over the band, anywhere across, `OWL_FAR` ahead, and hangs there
+  for `OWL_WARN` with its eyes blazing (a soft hoot the only sound), then dives straight
+  through about where the sleigh is as it sets off (within `OWL_OFF`), `OWL_R` round,
+  closing at `OWL_CLOSING`; it makes no whoosh as it passes (`silent`).
+Clouds, flocks and Vs fly in from `SQUAD_FAR` ahead, out of the haze like any bird rather
+than appearing close by, a cloud taking `CLOUD_TIME` to get here and a V `V_TIME`.
 
 ### The Yule Cat
 
@@ -657,27 +669,41 @@ downtown at a distance: the bird squad cast in metal (`mechBirds` in `models.js`
 bird its own shape, its colours a tint over polished steel lit bright on top and dark
 beneath like chrome, cyan glowing eyes, a glowing core in its breast, a little jet at
 its tail and wings of overlapping steel feathers edged with light), flying as the squad
-does (its weak points too), a pair of little rockets on each goose's back. In turn,
-never the same twice running (weighted by `MB_MOVES`), with calm spells between
-(`MB_CALM`): lanes of
-tin birds (`flock` with `tin`, drawn in tin and brass) stacked `LANES` high and
-touching so they fill the band, each with `LANE_HOLES` openings `LANE_HOLE` across and
-at least `LANE_APART` apart, sliding across at `LANE_SLIDE` (each lane the other way
-from the one under it) as they come in from `LANE_FAR` off at `LANE_CLOSING`, the openings ending up anywhere
-in the band, so the way through is into an opening at your height or up or down to
-another's: a choice, but none of them easy (two waves once hurt, `LANE_AGAIN` apart,
-narrower and quicker); murmurations or V formations as the bird squad's, in tin
-(`mechstarling`, `mechowl` and so on), `MB_COUNT` of them `MB_AGAIN` apart, its clouds a rigid lattice of birds `MECH_GRID`
-apart that keep their places without a flutter, machine-like; or a salvo of the geese's bird-rockets (`rocket`, `ROCKETS`,
-more once hurt, `ROCKET_R` round, `ROCKET_EVERY` apart, from each goose in turn; tin
-bodies with a silver nose and a beak), each steering after the sleigh at up to
-`ROCKET_LAT` until `ROCKET_COMMIT` short of it and then flying straight, closing at
-`ROCKET_CLOSING`, as the dragon's wisps do. Each leads the sleigh a little (`lead`, up
-to `ROCKET_LEAD` seconds of where it is heading) and aims a little off (`off`, up to
-`ROCKET_OFF`), so moving all the time is no escape; each goes off with a whoosh and a
-flash of flame at its goose (the `throw` event's `at`). The geese also see each wave
-of lanes off with `ESCORT` rockets, reaching the sleigh `ESCORT_PASS` after the lanes
-have gone by, so they never come while the way through the lanes is being found.
+does (its weak points too), each of its moves, like the bird squad's, one kind of
+bird's, with a machine's turn to it. In turn, never the same twice running (weighted by
+`MB_MOVES`), with calm spells between (`MB_CALM`):
+- lanes of tin sparrows (`flock` with `tin`: little sparrows, their red a tint over steel,
+  steel wings, beak and tail, eyes glowing cyan) stacked `LANES` high and touching so they
+  fill the band, each with `LANE_HOLES` openings `LANE_HOLE` across and at least
+  `LANE_APART` apart, sliding across at `LANE_SLIDE` (each lane the other way from the
+  one under it) as they come in from `LANE_FAR` off at `LANE_CLOSING`, the openings ending
+  up anywhere in the band, so the way through is into an opening at your height or up or
+  down to another's: a choice, but none of them easy (two waves once hurt, `LANE_AGAIN`
+  apart, narrower and quicker); two tin crows (`ESCORT`, one from either side) see each
+  wave off, reaching the sleigh `ESCORT_PASS` after the lanes have gone by, so they never
+  come while the way through the lanes is being found;
+- murmurations of tin starlings or V formations of tin geese as the bird squad's
+  (`mechstarling`, `mechgoose`), `MB_COUNT` of them `MB_AGAIN` apart, its clouds a rigid
+  lattice of birds `MECH_GRID` apart about the middle of the cloud (fifteen, the same
+  either way of it) that keep their places without a flutter, machine-like;
+- pincers of tin crows (`crows`, `mechcrow`): `CROW_PAIRS` pairs, more once hurt,
+  `CROW_EVERY` apart, the two of a pair `CROW_PAIR` apart, one from either side of the
+  sleigh (`CROW_WIDE` across from it, `CROW_FAR` ahead; set off with a clanking caw and a
+  spray of cyan sparks), `CROW_R` round, each steering after it at up to `CROW_LAT` until
+  `CROW_COMMIT` short of it and then flying straight, closing at `CROW_CLOSING`; clever
+  birds, each leads the sleigh (`lead`, up to `CROW_LEAD` seconds of where it is heading)
+  and aims a little off (`off`, up to `CROW_OFF`), so the pair closes in from both sides
+  on where it is going: up, down or a sudden stop gets out of the pincer;
+- or the tin owl's searchlight dives (`owl`, `spot`, `aimSpot`): a pale beam from its eyes
+  to a disc of light `SPOT_R` round (its reach and the sleigh's) that follows the sleigh
+  across the band at `SPOT_SPEED`, slower than it can fly, for `SPOT_TRACK` (the first
+  starting within `SPOT_NEAR` of it), then stops, red and pulsing, for `SPOT_LOCK` (a
+  double beep), and the owl leaves its place in the squad and dives straight at it with a
+  falling screech, `MECH_OWL_R` round, closing at `DIVE_CLOSING`, back `DIVE_BACK` after:
+  `DIVES` of them one after another, each spot setting off from where the last stopped;
+  be out of the light when it comes. The disc is drawn on the HUD `SPOT_AHEAD` along the
+  sleigh's line in `game.js`, where it and its distance from the sleigh both shrink alike,
+  so whether the sleigh is in the light still reads true.
 
 ### The gingerbread man
 
@@ -894,10 +920,11 @@ than its second, the casual and sloppy dodgers taken together), and balance on s
 casual one usually falls, sitting still never survives and gets nowhere near as far,
 and holding the button while dodging well delivers well under half of what timing
 does; and the second night's
-bird squad (small clouds one after another from either side, never two at once, loose V
-formations one at a time with their points spread evenly over the band rather than at
-the sleigh, mobs of
-birds steering after the sleigh), playful Yule Cat (over the forest village, never
+bird squad (small clouds of starlings one after another from either side, never two at
+once, broken by little flocks of sparrows straight at where the sleigh was, loose V
+formations of geese one at a time with their points spread evenly over the band rather
+than at the sleigh, mobs of crows steering after the sleigh, silent owls hanging over
+the band then diving one at a time through about where the sleigh was), playful Yule Cat (over the forest village, never
 pouncing, its yarn bouncing straight up and down, its webs of five to seven strands right
 across the band and on past it, picked so every spot is crossed about as often, its swipes of one claw and now and then two, rarer than yarn or webs and never fierce, a giant pine it lands by shoved
 over about its foot toward the middle), gingerbread man (the little men coming a flock
@@ -916,7 +943,10 @@ nothing fired meanwhile, a row right across with one gap inside the band, the ch
 sounded once formed, charging, those not needed flying off to the side without stopping
 till out of sight;
 golden walnuts in rows through where the sleigh was, the three taking turns) and mech
-bird squad (lattices of tin birds and V formations too), and its Frost
+bird squad (lanes of tin sparrows; lattices of fifteen tin starlings about their middle
+and Vs of tin geese; tin crows in pairs from either side of the sleigh, steering, then
+straight; the tin owl's searchlight following the sleigh no faster than it may, stopping,
+and the owl diving right at it), and its Frost
 Phoenix (two bars, in its arena with nothing else flying, never charging and nothing
 aimed: its pinwheels turning layer by layer, its curtains right across and above the
 band with one opening inside it sweeping along a gentle curve, wide at the way in,

@@ -135,7 +135,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             hatchDoor: upload(M.hatchDoor()), soldierBarrel: upload(M.soldierBarrel()), soldierHorn: upload(M.soldierHorn()), walnut: upload(M.walnut()), goldnut: upload(M.walnut(true)),
             waveBit: upload(new Mesh().box(-0.5, -0.5, -0.12, 0.5, 0.5, 0.12, '#ffe9a8', 1)), popgun: upload(M.popgun()), muzzle: upload(M.muzzleFlash()),
             planeRed: upload(M.toyPlane('#d83a3a')), planeBlue: upload(M.toyPlane('#3f6fd8')), propeller: upload(M.propeller()),
-            rocketPack: upload(M.rocketPack()), rocket: upload(M.birdRocket()), cowbell: upload(M.cowbell()), birch: upload(M.birchRod(B.constants.ROD_LEN, B.constants.ROD_W)),
+            eyeGlow: upload(new Mesh().sphere(0, 0, 0, 1, '#ffe14a', 1, null, null, 8, 6)), cowbell: upload(M.cowbell()), birch: upload(M.birchRod(B.constants.ROD_LEN, B.constants.ROD_W)),
             chainLinks: M.chainLinks().map(upload), strands: M.strands().map(upload), catHat: upload(M.catHat()), catLights: M.catLights().map(upload), needle: upload(M.furNeedle()),
         };
         Object.keys(birds).forEach(k => { up[k] = { base: birds[k].base, body: upload(birds[k].body), wing: upload(birds[k].wing) }; });
@@ -285,8 +285,6 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             // chassis while it flies; leaning in as the wall charges or a charger rides.
             else if (h.kind === 'soldiertower' || h.kind === 'charger') drawSoldier(h, time, run);
             else if (h.kind === 'goldnut') draw(up.goldnut, model([h.x, h.y, h.z], h.spin + time * 3, 0, h.spin + time * 5, h.r));
-            // A mech goose's bird-rocket, spinning, turned a little the way it steers.
-            else if (h.kind === 'rocket') draw(up.rocket, model([h.x, h.y, h.z], -h.vx * 0.04, h.vy * 0.04, time * 6, h.r));
             else if (h.kind === 'walnut') draw(up.walnut, model([h.x, h.y, h.z], h.spin + time * 3, 0, h.spin + time * 5, h.r));
             else if (h.kind === 'soldier') draw(up.soldier, model([h.x, 0, h.z], 0, 0, Math.sin(time * 6 + h.x) * 0.03, [1, h.h / 20, 1]));
             // The teddy's aimed blocks turn face-on, their target toward the sleigh.
@@ -379,11 +377,10 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             const charge = b.comets ? 1 - Math.max(0, Math.min(1, (b.comets.fire - b.time) / B.constants.COMET_WARN)) : 0;
             gl.uniform1f(uni.uGlow, (b.bar > 1 ? (b.kind === 'icebird' ? 0.35 + 0.08 * Math.sin(time * 7) : 0.25) : b.kind === 'icebird' ? 0.12 : 0) + 0.9 * flare + 0.6 * charge);
             // The bird squad: its birds in formation, each bobbing and flapping on its own.
-            // The mech bird squad is the same in metal, a pair of rockets on each goose's back.
+            // The mech bird squad is the same in metal, its owl gone from its place while it dives.
             if (b.kind === 'birds' || b.kind === 'mechBirds') B.constants.SQUAD.forEach(([bird, at, r], i) => {
-                const p = { bird: b.kind === 'mechBirds' ? 'mech' + bird : bird, r, x: x + at[0], y: y + at[1] + Math.sin(time * 2.2 + i * 1.3) * 0.35, z: z + at[2], phase: i * 1.7 };
-                drawBird(p, time);
-                if (b.kind === 'mechBirds' && bird === 'goose') draw(up.rocketPack, model([p.x, p.y + r * 0.35, p.z + r * 0.4], 0, 0, 0, r * 0.6));
+                if (b.kind === 'mechBirds' && bird === 'owl' && b.owlBack > b.time) return;
+                drawBird({ bird: b.kind === 'mechBirds' ? 'mech' + bird : bird, r, x: x + at[0], y: y + at[1] + Math.sin(time * 2.2 + i * 1.3) * 0.35, z: z + at[2], phase: i * 1.7 }, time);
             });
             else if (b.kind === 'yuleCat' || b.kind === 'rageCat') drawCat(b, x, y, z, time, hit);
             else draw(bosses[b.kind], model([x, y, z], 0, b.kind === 'mechSoldiers' ? 0.12 * kick(b, 0) : 0.25 * rear, (b.kind === 'dragon' ? Math.sin(b.time * 0.45) * -0.12 : 0) + Math.sin(time * 70) * 0.04 * hit, b.kind === 'rival' ? B.constants.RIVAL_SCALE : b.kind === 'icebird' ? B.constants.BIRD_SCALE * swell : b.kind === 'mechSoldiers' ? B.constants.MS_SCALE : b.scale || 1));
@@ -661,6 +658,11 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                     draw(up.twister, model(base, time * 5 + h.spin, 0, 0, [h.hx, 2 * h.hy, h.hx]));
                     gl.uniform1f(uni.uAlpha, 0.3);
                     draw(up.twister, model(base, -time * 7 + h.spin, 0, 0, [h.hx * 0.6, 2 * h.hy, h.hx * 0.6]));
+                } else if (h.swoop) {
+                    // An owl's eyes blaze out of the dark while it waits to swoop, and stay lit as it dives.
+                    const s = h.r / up.owl.base, wait = h.swoop.to ? 0.5 : 0.55 + 0.35 * Math.sin(time * 14);
+                    gl.uniform1f(uni.uAlpha, wait);
+                    [-1, 1].forEach(e => draw(up.eyeGlow, model([h.x + e * 0.24 * s, h.y + 0.4 * s, h.z - 0.64 * s], 0, 0, 0, 0.34 * s)));
                 }
                 if (h.kind !== 'wisp') return;
                 for (let k = 1; k <= 3; k++) {

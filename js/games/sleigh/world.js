@@ -56,7 +56,7 @@
     // Health is a bar of HP. A knock costs DAMAGE by what did it, bigger things more, a
     // typical one a little under a third of the bar (as if it held three and a half);
     // later bosses hit no harder, they are only harder to dodge.
-    var HP = 100, DAMAGE = { tossed: 20, sparrow: 22, crystal: 22, syrup: 22, cream: 22, crow: 25, flock: 25, squadbird: 25, yarn: 25, claw: 25, needle: 25, walnut: 25, rocket: 25, coal: 25, present: 25, feather: 25, gingerling: 25, strand: 22, bell: 25, birch: 25, icicle: 27, chain: 30, comet: 33, wisp: 27, goose: 27, slash: 27, cane: 27, spoke: 27, curtain: 30,
+    var HP = 100, DAMAGE = { tossed: 20, sparrow: 22, starling: 22, crystal: 22, syrup: 22, cream: 22, crow: 25, flock: 25, squadbird: 25, yarn: 25, claw: 25, needle: 25, walnut: 25, rocket: 25, coal: 25, present: 25, feather: 25, gingerling: 25, strand: 22, bell: 25, birch: 25, icicle: 27, chain: 30, comet: 33, wisp: 27, goose: 27, slash: 27, cane: 27, spoke: 27, curtain: 30,
         owl: 30, block: 30, ironball: 30, fallentree: 33, soldiertower: 33, charger: 30, wave: 25, goldnut: 25, spireblock: 30, yuleCat: 35, rageCat: 35, snowball: 33, stack: 33, rail: 33, soldier: 33, twister: 33, balloon: 33, roof: 33, dragon: 35, plane: 38, blimp: 40, pillar: 40, rival: 40, jet: 43 };
     function damageOf(kind, thing) { return thing && thing.thrown ? DAMAGE.tossed : DAMAGE[kind] || 30; }
     // Smoke clouds the view for SMOKE_HAZE seconds after the sleigh leaves it.
@@ -409,7 +409,7 @@
         // A great cloud of starlings (crows downtown) flying at the sleigh: too thick to
         // slip through, so it has to be flown around.
         else if (kind === 'murmuration') {
-            var bird = run.stage === 4 ? 'crow' : 'sparrow', mx = airX(run, r, 6.5), my = airY(run, r, 3, 2.6), m = 24 + Math.floor(r() * 9), drift = -range(r, 4, 8);
+            var bird = run.stage === 4 ? 'crow' : 'starling', mx = airX(run, r, 6.5), my = airY(run, r, 3, 2.6), m = 24 + Math.floor(r() * 9), drift = -range(r, 4, 8);
             for (var j = 0; j < m; j++) {
                 var a = range(r, 0, Math.PI * 2), d = Math.sqrt(r());
                 list.push({ kind: bird, shape: 'sphere', x: mx + Math.cos(a) * d * 6.5, y: my + Math.sin(a) * d * 2.6, z: z + range(r, -3, 3), vz: drift, r: bird === 'crow' ? 0.55 : 0.45, phase: r() * 6 });
@@ -451,7 +451,7 @@
     // A `line` (the dragon's slash, a flat blade) is `w` thick and `len` either way from
     // (x, y) along (ax, ay); it hits what its middle line passes within w of, from the
     // blade back over its `trail` (the cut lingering where it passed).
-    // Where a homing thing steers for: the sleigh, or (the mech birds' rockets) where it
+    // Where a homing thing steers for: the sleigh, or (crows and their tin kin) where it
     // will be `lead` seconds on at its speed, `off` to one side.
     function homingAim(run, h) {
         if (!h.lead && !h.off) return [run.x, run.y];
@@ -749,11 +749,12 @@
                 h.x = s.px + h.ax * h.len; h.y = s.py + h.ay * h.len;
             }
         });
-        // Something that just flew past close by (for a whoosh).
+        // Something that just flew past close by (for a whoosh), but an owl, which flies
+        // without a sound.
         run.hazards.forEach(function (h) {
             if (h.passed || h.z + (h.hz || h.r || 0) > run.z - BACK) return;
             h.passed = true;
-            if (Math.max(Math.abs(h.x - run.x) - (h.hx || h.r || 0), Math.abs(h.y - run.y) - (h.hy || h.r || 0)) < 1.2) events.push({ type: 'whoosh', kind: h.kind });
+            if (!h.silent && Math.max(Math.abs(h.x - run.x) - (h.hx || h.r || 0), Math.abs(h.y - run.y) - (h.hy || h.r || 0)) < 1.2) events.push({ type: 'whoosh', kind: h.kind });
         });
         run.hazards = run.hazards.filter(function (h) { return h.z + (h.hz || h.r || 0) > cut; });
         var before = run.lock;

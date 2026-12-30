@@ -497,7 +497,7 @@
     // button, so the boss bar and banners sit a row lower.
     function narrowFull() { return full && width < 600; }
     // How far along the sleigh's line its own warnings (the bear's aim, the beam) sit.
-    const MARK_AHEAD = 12;
+    const MARK_AHEAD = 12, SPOT_AHEAD = 28;
     // Whatever will hit the sleigh within THREAT_AHEAD seconds if it holds its course gets
     // red corners, brighter as it closes in; moving off its line clears them.
     const THREAT_AHEAD = 1.6;
@@ -702,6 +702,24 @@
             if (s.visible) corners(s.x, s.y, 16 + left * 36, '#7ff6ff');
             b.beam.shafts.forEach(f => { const p = view.project([f.x, f.y, run.z + MARK_AHEAD]); if (p.visible) corners(p.x, p.y, 10 + left * 24, '#d4bdff'); });
         }
+        // The tin owl's searchlight: a pale beam from its eyes to a disc of light following
+        // the sleigh, as wide as the owl's reach; red, pulsing and still once it locks, until
+        // the owl dives at it. Drawn SPOT_AHEAD on, where it and how far it is from the
+        // sleigh both shrink alike, so whether the sleigh is in the light still reads true.
+        if (b && b.spot) {
+            const C = B.constants, s = view.project([b.spot.x, b.spot.y, run.z + SPOT_AHEAD]), e = view.project([b.spot.x + C.SPOT_R, b.spot.y, run.z + SPOT_AHEAD]);
+            const owl = C.SQUAD[5], eye = view.project([b.x + owl[1][0], b.y + owl[1][1] + 0.4 * owl[2], b.z + owl[1][2] - 0.6 * owl[2]]);
+            if (s.visible) {
+                const r = Math.max(6, Math.abs(e.x - s.x)), locked = b.time >= b.spot.lockAt, pulse = 0.5 + 0.5 * Math.sin(run.time * 18);
+                if (eye.visible) {
+                    hud.fillStyle = locked ? 'rgba(255,70,60,.14)' : 'rgba(255,246,200,.12)'; hud.strokeStyle = locked ? 'rgba(255,90,80,.4)' : 'rgba(255,246,200,.35)'; hud.lineWidth = 1.5;
+                    hud.beginPath(); hud.moveTo(s.x - r, s.y); hud.lineTo(eye.x, eye.y); hud.lineTo(s.x + r, s.y); hud.closePath(); hud.fill(); hud.stroke();
+                }
+                hud.fillStyle = locked ? `rgba(255,60,50,${0.2 + 0.15 * pulse})` : 'rgba(255,246,200,.2)';
+                hud.beginPath(); hud.arc(s.x, s.y, r, 0, Math.PI * 2); hud.fill();
+                hud.lineWidth = 2.5; hud.strokeStyle = locked ? '#ff4a3d' : 'rgba(255,246,200,.9)'; hud.stroke();
+            }
+        }
         if (Math.floor(run.time * 5) % 2) return;
         run.hazards.forEach(h => { if ((h.kind === 'plane' || h.kind === 'jet') && h.z - run.z > 35) warning([h.x, h.y, h.z]); });
         // The black sleigh lining up to charge or to fire its presents; the dragon to lunge.
@@ -884,7 +902,7 @@
         rival() { jingle(0.05); later(150, () => jingle(0.05)); A.tone(65, 0.9, { type: 'sawtooth', slideTo: 98, detune: 20, volume: 0.09, filter: { type: 'lowpass', freq: 500, to: 1200 } }); later(350, () => brass([110, 131, 165], 0.06, 0.9)); },
         dragon() { A.noise(1.3, { volume: 0.2, attack: 0.3, filter: { type: 'bandpass', freq: 500, to: 140 } }); A.tone(82, 1.3, { type: 'sawtooth', slideTo: 52, detune: 30, volume: 0.1, attack: 0.25, filter: { type: 'lowpass', freq: 900, to: 260 } }); later(900, () => [2637, 3136, 3951].forEach((f, i) => later(i * 70, () => A.tone(f, 0.3, { type: 'sine', volume: 0.03 })))); },
         gingerbread() { [1568, 1319, 1568, 2093, 1760, 1568].forEach((f, i) => later(i * 110, () => bell(f, 0.06, 0.25))); later(700, () => jingle(0.05)); },
-        // Servos clicking, the squad's chirps gone metallic, a rocket's roar.
+        // Servos clicking, the squad's chirps gone metallic, a jet's roar.
         mechBirds() { for (let i = 0; i < 6; i++) later(i * 80, () => clack(0.04)); later(520, () => { for (let i = 0; i < 6; i++) later(i * 60, () => A.tone(2000 + Math.random() * 1200, 0.07, { type: 'square', slideTo: 2900, volume: 0.02 })); }); later(950, () => A.noise(0.8, { volume: 0.08, attack: 0.1, filter: { type: 'bandpass', freq: 900, to: 300 } })); },
         // The regiment's drum roll, then hydraulics hissing and a clank.
         mechSoldiers() { for (let i = 0; i < 8; i++) later(i * 45, () => snare(0.02 + i * 0.006)); later(420, () => { A.noise(0.5, { volume: 0.08, filter: { type: 'highpass', freq: 2500 } }); A.tone(160, 0.4, { type: 'square', slideTo: 320, volume: 0.03, filter: { type: 'lowpass', freq: 900 } }); }); later(800, () => { kick(70, 0.18, 0.3); clack(0.06); }); },
@@ -905,8 +923,17 @@
         cloud() { A.noise(1.2, { volume: 0.08, attack: 0.3, filter: { type: 'bandpass', freq: 1400, to: 2200 } }); for (let i = 0; i < 9; i++) later(i * 90 + Math.random() * 60, () => A.tone(2800 + Math.random() * 1200, 0.05, { type: 'sine', volume: 0.02 })); },
         lanes() { A.noise(0.9, { volume: 0.07, attack: 0.15, filter: { type: 'bandpass', freq: 2400, to: 1200 } }); for (let i = 0; i < 8; i++) later(i * 50, () => clack(0.025)); },
         vee() { whoosh(0.08, 600, 2400, 0.4); A.tone(1800, 0.18, { type: 'triangle', slideTo: 2600, volume: 0.04 }); },
-        // A mob of birds: a burst of angry cries.
-        mob() { for (let i = 0; i < 8; i++) later(i * 55 + Math.random() * 30, () => A.tone(1500 + Math.random() * 900, 0.1, { type: 'sawtooth', slideTo: 2600, volume: 0.025, filter: { type: 'lowpass', freq: 3200 } })); },
+        // A flock of sparrows: a burst of chirps; a mob of crows: harsh caws, one after
+        // another; an owl coming out of the dark: a soft hoot, and nothing as it swoops.
+        sparrows() { for (let i = 0; i < 8; i++) later(i * 55 + Math.random() * 30, () => A.tone(1500 + Math.random() * 900, 0.1, { type: 'sawtooth', slideTo: 2600, volume: 0.025, filter: { type: 'lowpass', freq: 3200 } })); },
+        mob() { [0, 190, 380].forEach(ms => later(ms + Math.random() * 40, () => { A.tone(640 + Math.random() * 80, 0.17, { type: 'sawtooth', slideTo: 470, detune: 30, volume: 0.05, filter: { type: 'lowpass', freq: 1900 } }); A.noise(0.12, { volume: 0.03, filter: { type: 'bandpass', freq: 1400 } }); })); },
+        owl() { [0, 420].forEach((ms, i) => later(ms, () => A.tone(i ? 340 : 380, i ? 0.5 : 0.28, { type: 'sine', slideTo: i ? 300 : 350, attack: 0.06, volume: 0.05 }))); },
+        // The mech birds: a tin crow's clanking caw as it sets off; the owl's searchlight
+        // humming on, a double beep as it locks, a falling screech as it dives.
+        crow() { A.tone(720, 0.14, { type: 'square', slideTo: 520, volume: 0.025, filter: { type: 'lowpass', freq: 2200 } }); clack(0.03); },
+        spot() { A.tone(180, 0.9, { type: 'sawtooth', slideTo: 240, attack: 0.2, volume: 0.025, filter: { type: 'lowpass', freq: 900 } }); },
+        lock() { [0, 110].forEach(ms => later(ms, () => A.tone(1760, 0.07, { type: 'square', volume: 0.035 }))); },
+        dive() { A.tone(2400, 0.6, { type: 'sawtooth', slideTo: 700, volume: 0.025, filter: { type: 'lowpass', freq: 3000 } }); whoosh(0.07, 400, 1800, 0.5); },
         // The Yule Cat's web of yarn: soft twangs as the strands pull taut.
         web() { [0, 90, 180].forEach((ms, i) => later(ms, () => A.tone(330 + i * 110, 0.25, { type: 'triangle', slideTo: 260 + i * 110, volume: 0.04 }))); },
         // The mech snowman's grid barrage: a cannon thump and a clank; its sweeping
@@ -941,8 +968,6 @@
         bell() { bell(600 + Math.random() * 120, 0.06, 0.35); A.tone(300, 0.2, { type: 'square', slideTo: 260, volume: 0.02, filter: { type: 'lowpass', freq: 1200 } }); },
         birch() { whoosh(0.08, 1200, 4200, 0.22); later(160, () => A.noise(0.06, { volume: 0.12, filter: { type: 'highpass', freq: 2400 } })); },
         comets() { A.noise(0.9, { volume: 0.1, attack: 0.05, filter: { type: 'bandpass', freq: 900, to: 300 } }); for (let i = 0; i < 5; i++) later(i * 60, () => A.tone(2400 + Math.random() * 1400, 0.25, { type: 'sine', volume: 0.02 })); },
-        // The mech birds' rocket: a whoosh.
-        rocket() { A.noise(0.45, { volume: 0.07, attack: 0.03, filter: { type: 'bandpass', freq: 1200, to: 400 } }); A.tone(500, 0.3, { type: 'sawtooth', slideTo: 900, volume: 0.02, filter: { type: 'lowpass', freq: 1500 } }); },
         // The mech soldiers: a gunner's pop as its jaw snaps; a musician's brassy blast; a
         // charger's clanking dash; the squad's popguns, a quick triple pop.
         gunner() { A.tone(620, 0.07, { type: 'sine', slideTo: 260, volume: 0.05 }); A.noise(0.05, { volume: 0.05, filter: { type: 'bandpass', freq: 1700 } }); clack(0.03); },
@@ -1077,8 +1102,8 @@
         } else if (e.type === 'whoosh') { sound('whoosh'); if (!selfHit) selfGlint = SELF_GLINT; }
         else if (e.type === 'throw') {
             sound('throw', e);
-            // A mech goose's rocket going off: a flash of flame at its back.
-            if (e.what === 'rocket' && e.at) { burst(e.at, '#ffb347', 18); burst(e.at, '#ffffff', 8); }
+            // A tin crow setting off: a spray of cyan sparks.
+            if (e.what === 'crow' && e.at) burst(e.at, '#7ff6ff', 10);
             if ((e.what === 'goldnuts' || e.what === 'gunner') && e.at) { burst(e.at, '#ffd45c', e.what === 'gunner' ? 8 : 14); burst(e.at, '#ffffff', 5); }
         }
         else if (e.type === 'dead') sound('dead');

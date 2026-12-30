@@ -173,18 +173,22 @@ the **final night**. Each night keeps its own starting points.
 No birds or aircraft come during a boss fight, even one over a district's houses.
 
 Over the countryside the **bird squad** comes first: its leader, a great Christmas robin
-crowned with holly, escorted by ordinary birds (two sparrows, two geese and an owl); its
-weak points are the robin's crown and breast and the two sparrows. It sends
-**murmurations**, a run of small
+crowned with holly, escorted by each of the districts' birds (two sparrows, two geese,
+two crows and an owl); its weak points are the robin's crown and breast and the two
+sparrows. Each of its moves is one bird's. It sends **murmurations**, a run of small
 clouds of starlings one after another from either side, each drifting across the sky as
 it comes, in quick succession from alternate sides (watch where each is heading and get
-out of its way); **V formations**, one after another in quick succession, pointing at
-spots anywhere in the sky rather than at you, so nowhere is safer than anywhere else, arms
-spreading back, the birds keeping their places loosely as real birds do (move past a
-point, not across an arm); and,
-most often, **mobs**: birds that set off one after another and chase you, steering
-after you until close, then flying straight (keep moving and change direction). Its
-clouds and Vs fly in from far off, so you can see them coming.
+out of its way), now and then a little **flock of sparrows** among them, darting
+straight at where you are (get out of its way, without flying into a cloud); **V
+formations** of geese, one after another in quick succession, pointing at spots anywhere
+in the sky rather than at you, so nowhere is safer than anywhere else, arms spreading
+back, the birds keeping their places loosely as real birds do (move past a point, not
+across an arm); most often, **mobs of crows**, cawing, that set off one after another
+and chase you, steering after you, a little ahead of where you are going, until close,
+then flying straight (keep moving and change direction); and **owls**, one after
+another, each appearing high over the sky with its eyes blazing (a soft hoot is all you
+hear), then diving silently through about where you were (move aside). Its clouds,
+flocks and Vs fly in from far off, so you can see them coming.
 
 Over the forest village the playful **Yule Cat**, in a little Santa hat, hops from roof
 to roof with small, easy jumps, knocking little pines over as it lands; landing beside
@@ -257,16 +261,19 @@ through where you are (move off the row). Hurt,
 the musicians blow three rings and the wall's gap is narrower.
 
 The **mech bird squad** is the bird squad cast in gleaming metal — glowing cyan eyes and
-cores, rockets on the geese's backs — with the same weak points. Its **lanes** of tin
-birds come in from far off and fill the sky in three rows, each with two openings
-sliding across (be in an
-opening at your height when it arrives, or move to another one); like the bird squad it
-sends **murmurations** — rigid lattices of metal birds — and **V formations**; and the geese fire
-**bird-rockets**, each going off with a flash of flame at its goose, that steer after
-you, aiming a little ahead and a little off, before flying straight in the last moment
-(move off your line just before they arrive). One or two follow each wave of lanes once
-it has gone by. Hurt, two waves of lanes come with narrower, quicker openings, and the
-salvos grow.
+cores — with the same weak points, each of its moves again one bird's. Its **lanes** of
+tin sparrows come in from far off and fill the sky in three rows, each with two openings
+sliding across (be in an opening at your height when it arrives, or move to another one);
+like the bird squad it sends **murmurations** — rigid lattices of tin starlings — and **V
+formations** of tin geese; its **tin crows** come in pairs, one from either side of you,
+each setting off with a clanking caw, steering after you and aiming a little ahead of
+where you are going before flying straight in the last moment, so the pair closes in from
+both sides (go up or down, or stop short, to slip out of the pincer); two follow each wave
+of lanes once it has gone by. And its **tin owl** sweeps a **searchlight** over you: a
+disc of light that follows you, slower than you can fly, then stops and turns red with a
+double beep, and the owl dives right at it (be out of the light when it comes), three or
+four times in a row. Hurt, two waves of lanes come with narrower, quicker openings, and
+more crows and dives come.
 
 Last on night two comes the **Frost Phoenix**, with two bars of health, in the **ice
 crystal canyon** between towering cliffs of ice columns and frozen waterfalls.
