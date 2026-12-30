@@ -22,7 +22,11 @@ const siteMaintenance = new Set([
     'Popular counts: Sleigh Express, tabs left open, and refused statistics',
     'Monitoring: fairer visitor, return and play-time numbers; WebGL in the launcher check',
     'Games: ask before Restart, Reset or New Game throws progress away',
-    'Point the Tango generator comment to its local rules'
+    'Point the Tango generator comment to its local rules',
+    'Games: write scores and labels only when they change, and a check that pages come to rest',
+    'Tangle: at rest it computes and draws nothing',
+    'Games: the language is chosen on the homepage',
+    'Announcements under a bell, on the homepage and in every game'
 ]);
 
 // The combined release changed Trash Toss gameplay and added telemetry to the other games.
