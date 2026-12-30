@@ -368,7 +368,7 @@
         return s;
     }
     function withdraw(state, uid, at) { return withdrawMany(state, [uid], at); }
-    return { TARGETS: TARGETS, STARTING_SCORES: STARTING_SCORES.slice(), HISTORY_LIMIT: HISTORY_LIMIT, hit: hit, normalize: normalize, scoreAt: scoreAt,
+    return { TARGETS: TARGETS, SECTORS: SECTORS, STARTING_SCORES: STARTING_SCORES.slice(), HISTORY_LIMIT: HISTORY_LIMIT, hit: hit, normalize: normalize, scoreAt: scoreAt,
         isX01: isX01, roundChoices: roundChoices, configureOptions: configureOptions,
         scoreResult: scoreResult, options: options, eligibility: eligibility, create: create, throwDart: throwDart,
         timeout: timeout, nextLeg: nextLeg, endPractice: endPractice, contenders: contenders, withdraw: withdraw, withdrawMany: withdrawMany };

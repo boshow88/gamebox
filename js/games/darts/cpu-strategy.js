@@ -1,12 +1,12 @@
 /* CPU tactics select physical targets only. Throwing errors and results belong to the shared physics/rules. */
 (function (root, factory) {
     'use strict';
-    var strategy = factory(typeof module === 'object' && module.exports ? require('./cpu-difficulty.js') : root.DartsCpuDifficulty);
+    var strategy = typeof module === 'object' && module.exports ? factory(require('./cpu-difficulty.js'), require('./rules.js')) : factory(root.DartsCpuDifficulty, root.DartsRules);
     if (typeof module === 'object' && module.exports) module.exports = strategy;
     else root.DartsCpuStrategy = strategy;
-})(typeof window === 'object' ? window : globalThis, function (Difficulty) {
+})(typeof window === 'object' ? window : globalThis, function (Difficulty, Rules) {
     'use strict';
-    var SECTORS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+    var SECTORS = Rules.SECTORS;
     var CRICKET = [20, 19, 18, 17, 16, 15, 25];
     var DIFFICULTIES = Difficulty.values;
     // These are tactical limits, independent of the gesture execution profiles.

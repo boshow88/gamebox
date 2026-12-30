@@ -3,8 +3,7 @@
 const assert = require('node:assert/strict');
 const G = require('../../js/games/darts/cpu-gesture.js');
 const Rules = require('../../js/games/darts/rules.js');
-const loadPhysics = require('./helpers/physics.js');
-const physics = loadPhysics(), cpu = G.create(physics);
+const physics = require('../../js/games/darts/physics.js'), cpu = G.create(physics);
 const tuning = JSON.stringify(physics.TUNING);
 function point(base, mult) {
     if (base === 25) return { x: 0, y: mult === 1 ? 11 : 0 };
