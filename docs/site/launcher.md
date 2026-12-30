@@ -39,8 +39,8 @@ page. While the drawer or any dialog is open, one `{ gameboxOverlay: true }` his
 entry sits on top; closing from the UI pops it again. New launcher dialogs get this
 for free through `openDialog`. The drawer, the only overlay not built on it, calls
 `overlayOpened(close)` when shown and `overlayClosed(close)` when closed. Code
-that navigates away from an open overlay uses `leaveTo(href)` (which replaces the
-overlay entry). Same-origin `<a>` links
+that navigates away from an open overlay uses `leaveTo(href)` (which takes the
+overlay entry away first; replacing it would make Back reload the homepage). Same-origin `<a>` links
 inside an overlay are routed through `leaveTo` automatically. All of this is off
 when the launcher runs inside an iframe, because frames share one history.
 

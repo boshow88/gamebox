@@ -1483,7 +1483,7 @@
     // Only in the top window: framed copies (test harnesses run several side by side)
     // share one joint history, where one frame's Back would close another's overlay.
     var overlayHistory = (function () { try { return window.top === window; } catch (e) { return false; } })();
-    var overlays = [], overlayBackTimer = null, overlayClosingFromBack = false, overlayPoppingSelf = false;
+    var overlays = [], overlayBackTimer = null, overlayClosingFromBack = false, overlayPoppingSelf = false, overlayLeavingTo = null;
     function ownsHistory() { return overlayHistory && !!(history.state && history.state.gameboxOverlay); }
     function pushOverlayState() { if (!overlayHistory) return; try { history.pushState({ gameboxOverlay: true }, ''); } catch (e) { /* ignore */ } }
     function overlayOpened(closeFn) {
@@ -1504,6 +1504,7 @@
     function onOverlayPopState() {
         if (overlayPoppingSelf) {                    // our own cleanup step landing
             overlayPoppingSelf = false;
+            if (overlayLeavingTo) { var href = overlayLeavingTo; overlayLeavingTo = null; location.href = href; return; }
             if (overlays.length && !ownsHistory()) pushOverlayState();   // something opened meanwhile
             return;
         }
@@ -1513,9 +1514,15 @@
         if (overlays.length) pushOverlayState();     // stacked dialogs: one Back per layer
     }
     // Leaving the page from inside an overlay (a game link in an announcement, the WIP
-    // gate's button): replace the overlay entry so Back from the game lands on the
-    // plain homepage rather than on a stale "overlay" step.
-    function leaveTo(href) { if (ownsHistory()) location.replace(href); else location.href = href; }
+    // gate's button): take the overlay's entry away first, so Back from the game lands on
+    // the plain homepage rather than on a stale "overlay" step. Not with location.replace():
+    // Chrome then drops this page from memory, and Back has to load it again.
+    function leaveTo(href) {
+        if (!ownsHistory()) { location.href = href; return; }
+        clearTimeout(overlayBackTimer); overlayBackTimer = null;
+        overlayLeavingTo = href;
+        if (!overlayPoppingSelf) { overlayPoppingSelf = true; history.back(); }
+    }
     function onOverlayLinkClick(ev) {
         if (!overlays.length || ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
         var a = ev.target.closest && ev.target.closest('a[href]');
@@ -1947,6 +1954,8 @@
         if (overlayHistory) {
             window.addEventListener('popstate', onOverlayPopState);
             document.addEventListener('click', onOverlayLinkClick);
+            // Back from a page opened from one: the browser shows this page as it was left, overlay and all.
+            window.addEventListener('pageshow', function (event) { if (event.persisted) overlays.slice().reverse().forEach(function (close) { close(); }); });
         }
         window.addEventListener('storage', function (ev) { if (ev.key === MUTE_KEY) syncSound(); if (ev.key === DEV_MODE_KEY) paintDevMode(); });
         // Synced records may bring this account's recently played list from another device.
