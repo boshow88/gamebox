@@ -83,6 +83,7 @@ export const CHECKS = [
     { group: 'node', ms: 200, cmd: ['tools/night-market/art/rows-check.js'] },
     { group: 'node', ms: 2000, cmd: ['tools/night-market/fun/exit-check.js'] },
     { group: 'node', ms: 300, cmd: ['tools/sleigh/records-check.js'] },
+    { group: 'node', ms: 100, cmd: ['tools/sleigh/nights-check.js'] },
     { group: 'node', ms: 100, cmd: ['tools/achievements-check.js'] },
     { group: 'node', ms: 300, cmd: ['tools/recent-games-check.js'] },
     { group: 'node', ms: 200, cmd: ['tools/cloud-sync-check.js'] },

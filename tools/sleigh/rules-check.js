@@ -33,65 +33,25 @@ function danger(run, x, y, from, until, margin, early = 0) {
         const size = h.hz || h.r || 0, blocking = isBlocking(h);
         if (blocking && Math.abs(h.z - nextBlock) > 0.5) continue;
         if (!meets(h.z - size, h.z + size + (h.trail || 0), h.vz, blocking && early ? 0 : from, until + (blocking ? early : 0))) continue;
-        // A slash's blade, along its line; a cane where its slant has taken its middle and
-        // its spin its line by the time it gets here.
-        // A falling tree is down by the time it gets here.
-        // A swinging chain sweeps on while it passes: anywhere its swing takes it then.
-        if (h.shape === 'line' && h.swing) {
-            const v = run.speed - h.vz, reach = Math.max(0, (h.z - run.z) / v), pass = (h.hz + C.FRONT + C.BACK) / v, s = h.swing;
-            if ([-1, -0.5, 0, 0.5, 1].some(k => {
-                const a = S.swingAt(s, h.age + Math.max(0, reach + k * pass / 2)), ax = Math.cos(a), ay = Math.sin(a), cx = x - s.px - ax * h.len, cy = y - s.py - ay * h.len;
-                return Math.abs(cx * ax + cy * ay) <= h.len + m && Math.abs(cx * ay - cy * ax) <= h.w + W + m;
-            })) return true;
+        // Where it will be by the time it gets here, and (a swinging chain, a bouncing yarn ball) while it passes.
+        const v = run.speed - h.vz, reach = Math.max(0, (h.z - run.z) / v);
+        if (!h.homing) {
+            const pass = h.swing ? (h.hz + C.FRONT + C.BACK) / v / 2 : h.bounce ? h.r / v : 0;
+            if ((pass ? [-1, -0.5, 0, 0.5, 1] : [0]).some(k => S.hazardCrosses(h, S.hazardAt(run, h, Math.max(0, reach + k * pass)), x, y, m))) return true;
             continue;
         }
-        if (h.shape === 'line') {
-            const t = h.glide ? Math.max(0, (h.z - run.z) / (run.speed - h.vz)) : 0, a = h.fall ? h.fall.to : h.twirl ? h.turn + h.twirl * t : Math.atan2(h.ay, h.ax);
-            const ax = Math.cos(a), ay = Math.sin(a);
-            const cx = h.fall ? x - h.fall.px - ax * h.len : x - h.x - (h.vx || 0) * t, cy = h.fall ? y - h.fall.py - ay * h.len : y - h.y - (h.vy || 0) * t;
-            if (Math.abs(cx * ax + cy * ay) <= h.len + m && Math.abs(cx * ay - cy * ax) <= h.w + W + m) return true;
-            // A cane's crook, where its spin will have taken it.
-            if (h.hook) { const k = S.hookAt(ax, ay, h.len, h.hook); if (Math.abs(Math.hypot(cx - k[0], cy - k[1]) - h.hook) <= h.w + W + m) return true; }
-            continue;
-        }
-        // A ring of sound, its rim widened by the time it gets here.
-        if (h.shape === 'ring') { const t = Math.max(0, (h.z - run.z) / (run.speed - h.vz)); if (Math.abs(Math.hypot(x - h.x, y - h.y) - (h.r + h.grow * t)) < h.w + W + m) return true; continue; }
         // A `level` homing thing drifts after the sleigh across (here, after this spot)
         // until it commits, then goes straight on.
-        if (h.homing && h.level) {
-            const v = run.speed - h.vz, t = Math.max(0, (h.z - run.z) / v), far = Math.max(0, (h.z - run.z - h.commit) / v);
+        if (h.level) {
+            const t = reach, far = Math.max(0, (h.z - run.z - h.commit) / v);
             const hx = h.x + Math.max(-h.lat * far, Math.min(h.lat * far, x - h.x)) + h.vx * (t - far);
             if (Math.abs(hx - x) < h.hx + W + m + 0.5) return true;
             continue;
         }
         // A wisp still steering will come at wherever the sleigh is: keep well clear of
         // its line once it commits, and of the sleigh's own spot until then.
-        if (h.homing) {
-            const t = Math.max(0, (h.z - run.z) / (run.speed - h.vz)), aim = S.homingAim(run, h), hx = h.z - run.z > h.commit ? aim[0] : h.x + h.vx * t, hy = h.z - run.z > h.commit ? aim[1] : h.y + h.vy * t;
-            if (Math.hypot(Math.max(0, Math.abs(hx - x) - W), Math.max(0, Math.abs(hy - y) - H)) < h.r + m + 1.5) return true;
-            continue;
-        }
-        // A tossed snowball: where it will hang when the sleigh gets there; a glide (the
-        // phoenix's feathers and embers, the gingerbread man's bending canes): where its
-        // slant has taken it by then; a weave (his little men, the bird squad's
-        // murmurations): where its sway, and its line's drift, have.
-        const toss = h.thrown ? S.tossAt(h, h.age + (h.z - run.z) / run.speed) : null, reach = h.glide || h.weave ? Math.max(0, (h.z - run.z) / (run.speed - h.vz)) : 0;
-        let hx = h.x, hy = h.y;
-        if (toss) { hx = toss[0]; hy = toss[1]; }
-        else if (h.weave) { const d = h.drift || [0, 0], w = S.weaveAt(h, h.age + reach); hx = w[0] + d[0] * reach; hy = w[1] + d[1] * reach; }
-        else if (h.glide) { hx = h.x + h.vx * reach; hy = h.y + h.vy * reach; }
-        // A yarn ball bounces along the floor of its band on the way, and goes on bouncing
-        // while it passes: anywhere it is then.
-        if (h.bounce) {
-            const pass = h.r / (run.speed - h.vz), near = k => { const t = Math.max(0, reach + k * pass), y = S.bounceAt(h.band[0] + h.r, h.gravity, h.y, h.vy, t)[0];
-                return Math.hypot(Math.max(0, Math.abs(h.x + h.vx * t - x) - W), Math.max(0, Math.abs(y - y0) - H)) < h.r + m; }, y0 = y;
-            if ([-1, -0.5, 0, 0.5, 1].some(near)) return true;
-            continue;
-        }
-        if (h.shape === 'sphere' && Math.hypot(Math.max(0, Math.abs(hx - x) - W), Math.max(0, Math.abs(hy - y) - H)) < h.r + m) return true;
-        // A mech soldier's piston has it at its last height by the time it gets here.
-        if (h.shape === 'box' && h.rise) { if (Math.abs(hx - x) < h.hx + W + m && y - H - m < h.rise.to) return true; continue; }
-        if (h.shape === 'box' && Math.abs(hx - x) < h.hx + W + m && Math.abs(hy - y) < h.hy + H + m) return true;
+        const aim = S.homingAim(run, h), at = h.z - run.z > h.commit ? { x: aim[0], y: aim[1] } : S.hazardAt(run, h, reach);
+        if (S.hazardCrosses(h, at, x, y, m + 1.5)) return true;
     }
     // A charge (the dragon's lunge) rushes back along the route once the warning ends;
     // judged by when it gets here, so the bot can still leave the target zone in time.

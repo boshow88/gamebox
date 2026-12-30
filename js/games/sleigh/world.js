@@ -480,6 +480,40 @@
     // A line's `hook` (a candy cane's crook): a curl of radius `hook` beyond the `len` end,
     // to the left of its line, hitting along the curl (by its middle, from the line's).
     function hookAt(ax, ay, len, r) { return [ax * len - ay * r, ay * len + ax * r]; }
+    // Where a hazard will be across the route in `t` seconds, on the course it is on: a line's middle, its
+    // direction (`ax`, `ay`); the middle and radius of a ring; the middle of anything else. A slash, a cane where
+    // its slant and spin will have taken it; a falling tree, down by then; a chain, where its swing will have
+    // taken it; a tossed snowball, where it will hang; a weave, where its sway and its line's drift will have
+    // taken it; a yarn ball, bouncing on the floor of its band. One still homing stays where it is: where it
+    // turns is up to the sleigh (`homingAim`).
+    function hazardAt(run, h, t) {
+        if (h.shape === 'line') {
+            var foot = h.fall || h.swing, a = h.fall ? h.fall.to : h.swing ? swingAt(h.swing, h.age + t) : h.twirl ? h.turn + h.twirl * t : Math.atan2(h.ay, h.ax);
+            var ax = Math.cos(a), ay = Math.sin(a), glide = h.glide ? t : 0;
+            return { x: foot ? foot.px + ax * h.len : h.x + (h.vx || 0) * glide, y: foot ? foot.py + ay * h.len : h.y + (h.vy || 0) * glide, ax: ax, ay: ay };
+        }
+        if (h.shape === 'ring') return { x: h.x, y: h.y, r: h.r + h.grow * t };
+        var at = [h.x, h.y];
+        if (h.thrown) at = tossAt(h, h.age + t);
+        else if (h.weave) { at = weaveAt(h, h.age + t); if (h.drift) at = [at[0] + h.drift[0] * t, at[1] + h.drift[1] * t]; }
+        else if (h.glide || h.homing && h.z - run.z <= h.commit) at = [h.x + h.vx * t, h.y + h.vy * t];
+        if (h.bounce) at[1] = bounceAt(h.band[0] + h.r, h.gravity, h.y, h.vy, t)[0];
+        return { x: at[0], y: at[1] };
+    }
+    // Whether the hazard, there (`at`, from hazardAt), takes in a sleigh at x, y: to within `room` more.
+    function hazardCrosses(h, at, x, y, room) {
+        var dx = x - at.x, dy = y - at.y;
+        if (h.shape === 'line') {
+            if (Math.abs(dx * at.ax + dy * at.ay) <= h.len + room && Math.abs(dx * at.ay - dy * at.ax) <= h.w + HALF_W + room) return true;
+            if (!h.hook) return false;
+            var k = hookAt(at.ax, at.ay, h.len, h.hook);
+            return Math.abs(Math.hypot(dx - k[0], dy - k[1]) - h.hook) <= h.w + HALF_W + room;
+        }
+        if (h.shape === 'ring') return Math.abs(Math.hypot(dx, dy) - at.r) <= h.w + HALF_W + room;
+        if (h.shape === 'sphere') return Math.hypot(Math.max(0, Math.abs(dx) - HALF_W), Math.max(0, Math.abs(dy) - HALF_H)) < h.r + room;
+        // A mech soldier's piston has it at its last height by the time it gets here.
+        return Math.abs(dx) < h.hx + HALF_W + room && (h.rise ? y - HALF_H - room < h.rise.to : Math.abs(dy) < h.hy + HALF_H + room);
+    }
     function hazardHits(h, box) {
         if (h.shape === 'sphere') return boxSphere(box, h.x, h.y, h.z, h.r);
         // A `ring` (a mech musician's sound) hurts along its rim, `w` either side of radius `r`.
@@ -914,7 +948,7 @@
     }
 
     var api = { create: create, step: step, progress: progress, hookAt: hookAt, bounceAt: bounceAt, weaveAt: weaveAt, swingAt: swingAt, quotaOf: quotaOf, speedOf: speedOf, homingAim: homingAim, jumpTo: jumpTo, jumpToFight: jumpToFight, nights: NIGHTS, routeOf: routeOf, arenas: ARENAS, fightOf: fightOf, band: band, untilPerfect: untilPerfect, heightUnder: heightUnder, pillarHalfAt: pillarHalfAt, surfaceBelow: surfaceBelow,
-        roofAt: roofAt, muzzle: muzzle, hazardHits: hazardHits, blockedAt: blockedAt, tossAt: tossAt, stages: STAGES,
+        roofAt: roofAt, muzzle: muzzle, hazardHits: hazardHits, hazardAt: hazardAt, hazardCrosses: hazardCrosses, blockedAt: blockedAt, tossAt: tossAt, stages: STAGES,
         constants: { FILL: FILL, X_MAX: X_MAX, Y_MIN: Y_MIN, Y_MAX: Y_MAX, DRIFT: DRIFT, AIM_DRIFT: AIM_DRIFT, ACCEL: ACCEL, HALF_W: HALF_W, HALF_H: HALF_H, BACK: BACK, FRONT: FRONT, HP: HP, DAMAGE: DAMAGE,
             COOLDOWN: COOLDOWN, MISS_COOLDOWN: MISS_COOLDOWN, MISS_MAX: MISS_MAX, CHIMNEY: CHIMNEY, CHIMNEY_H: CHIMNEY_H, SMOKE_R: SMOKE_R, SMOKE_HAZE: SMOKE_HAZE, START_CLEAR: START_CLEAR, MEND: MEND, MEND_GONE: MEND_GONE, MEND_FAR: MEND_FAR, MEND_ARRIVE: MEND_ARRIVE, MEND_AHEAD: MEND_AHEAD, MEND_LIGHT: MEND_LIGHT, MEND_AFTER: MEND_AFTER,
             LEAD: LEAD, THROW_AT: THROW_AT, THROW_RISE: THROW_RISE, THROW_HANG: THROW_HANG, THROW_SPREAD: THROW_SPREAD, SHOWN: SHOWN, PERFECT_DZ: PERFECT_DZ, RING_SIDE: RING_SIDE, RING_GAP: RING_GAP, AHEAD: AHEAD,

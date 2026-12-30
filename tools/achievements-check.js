@@ -47,8 +47,7 @@ assert.equal(A.name('sleigh', 'dragon'), '冰龍', 'Names follow the language of
 store.set(KEY, 'not json');
 assert.equal(A.count('sleigh'), '0 / 2', 'Damaged storage counts as nothing earned');
 
-const game = read('js/games/sleigh/game.js'), table = name => vm.runInNewContext('(' + game.match(new RegExp(name + ' = (\\{[^}]*\\})'))[1] + ')');
-const beats = Object.values(table('ACH_BEATS')), nights = Object.values(table('ACH_NIGHT')), released = Number(game.match(/const RELEASED = (\d+)/)[1]);
+const Nights = require('../js/games/sleigh/nights.js'), beats = Object.values(Nights.BEATS), nights = Object.values(Nights.FLOWN), released = Nights.RELEASED;
 assert.deepEqual([...beats, ...nights].sort(), plain(A.all.sleigh.map(a => a.id)).sort(), 'Sleigh Express earns every achievement listed');
 assert.deepEqual(plain(A.all.sleigh.filter(a => !a.soon).map(a => a.id)).sort(), [...beats.slice(0, released), ...nights.slice(0, released)].sort(), 'Those of released nights, and only those, are within reach');
 

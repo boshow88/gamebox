@@ -787,7 +787,7 @@ record (`reach1` to `reach4`) and starting points. Chosen while paused, the nigh
 the starting point) applies to the next restart: the run in progress keeps recording
 to its own (`runNight`). Beating a night's great boss opens the next night; flying
 through all of the first three opens the final one (`OPENED_BY`). A night with fights
-still being built, or not yet released to everyone (past `RELEASED` in `game.js`, now
+still being built, or not yet released to everyone (past `RELEASED` in `nights.js`, now
 1: the second night is all built but held back), is open only to administrators and
 VIPs (`insider`, checked like the
 WIP gate through `ArcadeNet.isAdmin` / `isVip`), who may fly every night and meet the
@@ -863,20 +863,20 @@ name where the night ended and only what it did for the first time: a boss beate
 starting point unlocked (`firsts`), achievements earned and nights opened. The start,
 results and pause screens offer every point reached so far as a stepper (‹ name ›, or
 ←/→ on a keyboard) over a row of dots, round for districts, diamonds for bosses and stars for the
-great bosses (and the final night's last, `ACH_BEATS`; gold once reached),
+great bosses (and the final night's last, `BEATS` in `nights.js`; gold once reached),
 the reached ones brighter; the choice is remembered in the game's prefs (`start` to
 `start4`). While paused it applies to the next restart, and the pause panel carries a
 Restart button for it. A boss start jumps straight to its fight.
 
 The record is achievements ([shared by all games](../DEV.md#achievements): listed in
 `js/achievements.js`, each `ach_<id>` 1 once earned, kept and synced like the others), named after the boss or the night ("Ice Dragon", "Night one"): defeating the
-ice dragon, the Frost Phoenix, the Ice Queen and Mad Santa No. 2 (`ACH_BEATS`, by name),
+ice dragon, the Frost Phoenix, the Ice Queen and Mad Santa No. 2 (`BEATS` in `nights.js`, by name),
 and completing each night (`ACH_NIGHT`): from its very start to dawn in one run
 (`runFrom` 0), none of its fights a stand-in. A
 stand-in beaten earns nothing. The trophy in the top bar opens the badges and
 pauses the run, and the results show the badges just earned. Those of a night not yet released
 are marked `soon`: an outline reading "Stay tuned", not counted until earned, so releasing a night
-(`RELEASED`) also takes `soon` off them (`tools/achievements-check.js`). The badges
+(`RELEASED` in `nights.js`) also takes `soon` off them (`tools/achievements-check.js`). The badges
 (`js/games/sleigh/badges/`) of the Ice Queen and Mad Santa No. 2 were drawn before those bosses
 were built: match them to the models then. The first night's record was `cleared` (districts cleared) for its
 first day, then `reached` (ten points and dawn); CloudSync record migrations turned it
