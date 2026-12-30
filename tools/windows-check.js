@@ -1,0 +1,94 @@
+/* Every window on the site fades in and out ("Windows" in docs/DEV.md), in real headless Chrome.
+   css/page-transition.css gives every <dialog> the fade, so what goes wrong is a script that takes the
+   element away at once, or a style of its own that replaces the fade. A file that opens a window
+   fails this until WINDOWS says how to open and close it. Offline.
+     node tools/windows-check.js [/path/to/chrome] */
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs'), http = require('node:http'), path = require('node:path');
+const { openChrome } = require('./helpers/chrome.js');
+
+const root = path.resolve(__dirname, '..'), read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+
+// A window that is already in the page: its script only calls showModal() and close().
+const inPage = (file, page, id) => ({ file, page, ready: `!!document.getElementById('${id}')`, open: `document.getElementById('${id}').showModal()`, close: `document.getElementById('${id}').close()`, box: '#' + id });
+const startsOpen = w => ({ ...w, ready: `document.querySelector('${w.box}').open`, before: w.close, between: `!document.querySelector('${w.box}').getClientRects().length` });
+const WINDOWS = [
+    { file: 'js/launcher.js', page: 'index.html', ready: `document.querySelectorAll('.game-card').length > 5`, open: `document.getElementById('footer-feedback').click()`,
+        close: `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`, box: '.wip-gate', leaving: '.wip-gate-exiting' },
+    { file: 'js/announcement-bell.js', page: 'index.html', ready: `document.querySelectorAll('.game-card').length > 5`, open: `document.querySelector('.news-bell').click()`, close: `document.querySelector('.news-close').click()`, box: '.news' },
+    { file: 'js/announcement-bell.js', page: 'games/sudoku.html', ready: `!!document.querySelector('.news-bell')`, open: `document.querySelector('.news-bell').click()`, close: `document.querySelector('.news-close').click()`, box: '.news' },
+    { file: 'js/shell-core.js', page: 'games/sudoku.html', ready: `!!window.GameBoxCore`, open: `window.question = GameBoxCore.ask({ title: 'Restart?', message: 'Lost.', cancel: 'Keep', confirm: 'Restart' })`, close: `question.close()`, box: '.ask' },
+    { file: 'js/achievements.js', page: 'games/prime-zuma.html', ready: `!!document.querySelector('.ach-open')`, open: `document.querySelector('.ach-open').click()`, close: `document.querySelector('.ach-close').click()`, box: '.ach-dialog' },
+    { file: 'js/achievements.js', page: 'games/prime-zuma.html', ready: `!!document.querySelector('.ach-open')`, before: `document.querySelector('.ach-open').click()`, open: `document.querySelector('.ach-dialog .ach:not(.soon)').click()`,
+        close: `document.querySelector('.ach-near').click()`, box: '.ach-near', leaving: '.ach-near-shade', entering: '.ach-near-shade' },
+    { file: 'js/games/recap/overlay.js', page: 'index.html', ready: `!!window.GameBoxRecapOverlay`, before: `document.body.insertAdjacentHTML('beforeend', '<a id="recap-try" href="/recap-page">x</a>'); GameBoxRecapOverlay.bind(document.getElementById('recap-try'))`,
+        open: `document.getElementById('recap-try').click()`, close: `document.querySelector('.recap-overlay iframe').recap.close()`, box: '.recap-overlay' },
+    { file: 'js/games/recap/viewer.js', page: 'docs/analytics/preview.html', ready: `!!window.GameBoxRecapViewer && !!window.GameBoxRecapSamples`,
+        before: `document.body.insertAdjacentHTML('beforeend', '<div id="slides"></div>'); GameBoxRecapViewer.show(document.getElementById('slides'), GameBoxRecapSamples.input(GameBoxRecapSamples.FICTIONAL[0], true), 'zh', { page: n => 'Page ' + n, close: 'Close' })`,
+        between: `!!document.querySelector('#slides button')`, open: `document.querySelector('#slides button').click()`, close: `document.querySelector('.recap-dialog button').click()`, box: '.recap-dialog' },
+    { file: 'js/admin/kit.js', page: 'docs/analytics/preview.html', ready: `!!window.GameBoxAdmin`, open: `GameBoxAdmin.confirm({ title: 'Delete?', text: 'Gone.', yes: 'Delete', no: 'Cancel' })`, close: `document.querySelector('.admin-ask button').click()`, box: '.admin-ask' },
+    // These two start with their room open.
+    startsOpen(inPage('js/games/beam-lobby.js', 'games/beam.html', 'beam-lobby')),
+    startsOpen(inPage('js/games/darts/lobby.js', 'games/darts.html', 'lobby')),
+    inPage('js/games/darts/history.js', 'games/darts.html', 'history-dialog'),
+    inPage('js/games/impressions/online.js', 'games/impressions.html', 'impressions-lobby'),
+    // Its script needs a birthday and a blown-out cake (tools/birthday-browser-check.js): here its style alone.
+    { ...inPage('js/games/birthday.js', 'games/birthday.html', 'finale'), ready: 'true', before: `document.body.insertAdjacentHTML('beforeend', '<dialog id="finale" class="birthday-finale">x</dialog>')` },
+    { file: 'js/net/room-lobby.mjs', page: 'games/trash-toss.html', ready: 'true', before: `import('/js/net/room-lobby.mjs').then(m => { window.room = m.createRoomLobby().element; })`, between: `!!window.room`,
+        open: `room.hidden = false`, close: `room.hidden = true`, box: '.room-lobby' },
+];
+
+// Every file that opens a window is on the list, and none takes a window away before it has faded.
+const files = ['index.html', 'docs/analytics/preview.html', ...fs.readdirSync(path.join(root, 'games')).map(f => 'games/' + f), ...fs.readdirSync(path.join(root, 'js'), { recursive: true }).map(f => 'js/' + f)].filter(f => /\.(html|m?js)$/.test(f));
+const wrong = [];
+for (const file of files) {
+    const source = read(file);
+    if (/\.showModal\(|aria-modal="true"|'aria-modal', 'true'/.test(source) && !WINDOWS.some(w => w.file === file)) wrong.push(`${file} opens a window: add to WINDOWS in tools/windows-check.js how to open and close it.`);
+    for (const [, name] of source.matchAll(/\b(\w+)\.showModal\(/g)) source.split('\n').forEach((line, i) => {
+        if (new RegExp(`\\b${name}\\.remove\\(\\)`).test(line) && !/getAnimations\(\)|\/\* faded already \*\//.test(line)) wrong.push(`${file}:${i + 1} takes the window away before it has faded. Remove it when ${name}.getAnimations() have finished ("Windows" in docs/DEV.md).`);
+    });
+}
+assert.deepEqual(wrong, []);
+
+// Notes every change of opacity that starts, as `<what>:in` or `<what>:out`, while the element can be seen.
+const RECORD = `window.FIREBASE_CONFIG = { projectId: 'p', apiKey: 'k' }; window.__fades = [];
+const note = (el, out) => { if (el.nodeType === 1 && el.getClientRects().length) window.__fades.push({ el, way: out ? 'out' : 'in' }); };
+const shut = el => el.hidden || el.matches('.wip-gate-exiting') || (el.localName === 'dialog' && !el.open);
+document.addEventListener('transitionrun', e => { if (e.propertyName === 'opacity' && !e.pseudoElement) note(e.target, shut(e.target)); }, true);
+document.addEventListener('animationstart', e => { if (!e.pseudoElement && e.target.getAnimations().some(a => a.animationName === e.animationName && a.effect.getKeyframes().some(k => 'opacity' in k))) note(e.target, shut(e.target)); }, true);
+const animate = Element.prototype.animate;
+Element.prototype.animate = function (frames, options) { if (Array.isArray(frames) && frames.some(f => 'opacity' in f)) note(this, Number(frames.at(-1).opacity) === 0); return animate.call(this, frames, options); };`;
+
+const server = http.createServer((request, response) => {
+    const url = new URL(request.url, 'http://localhost'), file = path.join(root, url.pathname);
+    if (url.pathname === '/recap-page') { response.writeHead(200, { 'Content-Type': 'text/html' }).end('<!DOCTYPE html><script>window.GameBoxRecapPage = {};</script>'); return; }
+    if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { response.writeHead(404).end(); return; }
+    response.writeHead(200, { 'Content-Type': (TYPES[path.extname(file)] || 'application/octet-stream') + '; charset=utf-8' }).end(fs.readFileSync(file));
+});
+(async () => {
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const base = 'http://127.0.0.1:' + server.address().port + '/';
+    const page = await openChrome({ bin: process.argv[2], scripts: [RECORD], flags: ['--mute-audio', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] });
+    const run = code => page.run(`(() => { ${code}; })()`);
+    try {
+        await page.send('Emulation.setDeviceMetricsOverride', { width: 1100, height: 800, deviceScaleFactor: 1, mobile: false });
+        for (const w of WINDOWS) {
+            const name = `${w.box} (${w.file}) on ${w.page}`, faded = (what, way) => `window.__fades.some(f => f.way === '${way}' && f.el.matches('${what}'))`;
+            const seen = `[...document.querySelectorAll('${w.box}')].some(el => el.getClientRects().length)`;
+            await page.navigate(base + w.page); await page.until(w.ready, name + ' is ready');
+            if (w.before) await run(w.before);
+            if (w.between) await page.until(w.between, name + ' can be opened');
+            assert.equal(await page.run(seen), false, name + ' is closed at first');
+            await run(w.open); await page.until(seen, name + ' opens');
+            await page.until(faded(w.entering || w.box, 'in'), name + ' fades in');
+            // Closed only when it is quite there, as a player would.
+            await page.until(`[...document.querySelectorAll('${w.box}')].every(el => el.getAnimations({ subtree: true }).every(a => a.playState !== 'running' || a.effect.getComputedTiming().iterations === Infinity))`, name + ' is there');
+            await run('window.__fades.length = 0;' + w.close);
+            await page.until(faded(w.leaving || w.box, 'out'), name + ' fades out');
+            await page.until(`!${seen}`, name + ' is gone');
+        }
+        console.log(`PASS: ${WINDOWS.length} windows fade in and out; every file that opens one is among them`);
+    } finally { await page.close(); server.close(); }
+})().catch(error => { console.error(error); process.exit(1); });

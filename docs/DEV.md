@@ -181,6 +181,20 @@ the work, do not look for changes at every screen refresh:
 `tools/quiet-check.js` opens every page in `games/` (new ones without being listed) and names
 the lines that keep working. It has no list of exceptions: fix the page, not the limits.
 
+### Windows
+
+Every window fades in and out; none appears or goes hard. Use a modal `<dialog>`: the fade comes
+from `css/page-transition.css`, which every page loads, and needs nothing of its own (nothing for
+reduced motion either). A window with a different motion sets its own `transition`.
+
+- A script that removes the element after `close()` waits for the fade:
+  `Promise.allSettled(dialog.getAnimations().map(a => a.finished)).then(() => dialog.remove())`.
+  Until then a closed one is still in the page: look for `dialog[open]`, not `dialog`.
+- On the homepage build it with `openDialog` ([launcher](site/launcher.md)), which fades by itself.
+
+`tools/windows-check.js` opens and closes every window. A file that opens one fails it until it
+is listed there.
+
 ### Asking before progress is lost
 
 Restart, Reset and New Game ask first, but only when there is something to lose. The

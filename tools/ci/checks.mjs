@@ -149,6 +149,7 @@ export const CHECKS = [
     { group: 'browser', ms: 4000, cmd: ['tools/rooms-browser-check.js', '$CHROME', '--darts-turn-hit'] },
     { group: 'browser', ms: 5000, cmd: ['tools/dialogs-browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 13000, cmd: ['tools/overlay-fit-browser-check.js', '$CHROME'] },
+    { group: 'browser', ms: 12000, cmd: ['tools/windows-check.js', '$CHROME'] },
     { group: 'browser', ms: 95000, perGame: true, cmd: ['tools/restart-browser-check.js', '$CHROME', '--part', '1/3'] },
     { group: 'browser', ms: 85000, perGame: true, cmd: ['tools/restart-browser-check.js', '$CHROME', '--part', '2/3'] },
     { group: 'browser', ms: 95000, perGame: true, cmd: ['tools/restart-browser-check.js', '$CHROME', '--part', '3/3'] },

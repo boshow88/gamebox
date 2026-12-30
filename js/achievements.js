@@ -272,7 +272,7 @@
         dialog.append(card);
         close.addEventListener('click', () => dialog.close());
         dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
-        dialog.addEventListener('close', () => { shown = null; dialog.remove(); if (onClose) onClose(); });
+        dialog.addEventListener('close', () => { shown = null; Promise.allSettled(dialog.getAnimations().map(a => a.finished)).then(() => dialog.remove()); if (onClose) onClose(); });
         shown = dialog;
         document.body.append(dialog);
         dialog.showModal();

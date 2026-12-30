@@ -424,8 +424,9 @@
                 if (open !== question) return;
                 open = null;
                 clearTimeout(waking);
+                title.id = message.id = '';      // the next question may open while this one still fades
                 dialog.close();
-                dialog.remove();
+                Promise.allSettled(dialog.getAnimations().map(a => a.finished)).then(() => dialog.remove());
                 if (answer) answer();
             }
             lose.disabled = true;

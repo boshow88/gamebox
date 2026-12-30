@@ -110,7 +110,7 @@
         if (scrollCueFrame !== null) cancelAnimationFrame(scrollCueFrame); scrollCueFrame = null;
         el('birthday-scroll-cue').hidden = true;
         if (cake) cake.destroy(); cake = null;
-        if (finale) { finale.close(); finale.remove(); finale = null; }
+        closeFinale();
         if (decoration) decoration(); decoration = null;
     }
     function renderLanguage() {
@@ -171,6 +171,11 @@
             showCompletion();
         }, 800);
     }
+    function closeFinale() {
+        var box = finale; if (!box) return;
+        finale = null; box.close();
+        Promise.allSettled(box.getAnimations().map(function (a) { return a.finished; })).then(function () { box.remove(); });
+    }
     function showCompletion() {
         if (!eligible() || finale) return;
         finale = document.createElement('dialog'); finale.className = 'birthday-finale'; finale.setAttribute('aria-labelledby', 'birthday-complete-title');
@@ -180,7 +185,7 @@
         var home = document.createElement('a'); home.className = 'birthday-primary birthday-complete-home'; home.href = '../index.html';
         var again = document.createElement('button'); again.type = 'button'; again.className = 'birthday-secondary birthday-complete-again'; again.addEventListener('click', startCake);
         finale.addEventListener('cancel', function (event) {
-            event.preventDefault(); finale.close(); finale.remove(); finale = null;
+            event.preventDefault(); closeFinale();
             if (cake) cake.destroy(); cake = null; scene = 'notice'; paint();
         });
         finale.append(seal, heading, body, home, again); document.body.append(finale); renderLanguage(); finale.showModal(); heading.focus({ preventScroll: true }); scheduleScrollCue();
@@ -188,7 +193,7 @@
     function startCake() {
         if (!eligible()) { refresh(); return; }
         cancelCompletion();
-        if (finale) { finale.close(); finale.remove(); finale = null; }
+        closeFinale();
         if (cake) cake.destroy();
         scene = 'cake'; paint();
         cake = window.GameBoxBirthdayCake.mount({ element: el('birthday-cake-mount'), copy: currentCopy(), onComplete: complete });

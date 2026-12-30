@@ -45,6 +45,7 @@
 .ach-near { position: fixed; inset: 0; box-sizing: border-box; width: 100%; height: 100%; max-width: none; max-height: none; padding: 20px; border: 0; background: none; color: var(--text-primary); overflow: hidden; outline: none; cursor: pointer; touch-action: none; }
 .ach-near[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; }
 .ach-near::backdrop { background: transparent; }
+.ach-near { transition: none; }      /* the badge flies in and home by itself (js/achievements.js) */
 .ach-near-shade { position: absolute; inset: 0; background: rgba(6, 7, 14, 0.94); }
 .ach-near .ach-badge { position: relative; flex: none; width: min(68vw, 52vh, 320px); height: auto; aspect-ratio: 1; }
 .ach-near:not(.got) .ach-badge { filter: grayscale(0.88) brightness(0.52); }
@@ -83,7 +84,6 @@
 .ach-dialog { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: 16px; border: 0; background: rgba(8, 8, 16, 0.6); color: var(--text-primary); animation: ach-in 140ms ease-out; }
 .ach-dialog[open] { display: flex; }
 .ach-dialog::backdrop { background: transparent; }
-@keyframes ach-in { from { opacity: 0; } }
 .ach-card { display: flex; flex-direction: column; gap: 16px; margin: auto; width: min(var(--many, 8) * 118px + 32px, 100%); max-height: 100%; padding: 18px; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--bg-secondary); box-shadow: var(--shadow-lg); }
 .ach-card .ach-view { margin: -16px -18px 0; padding: 22px 18px 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .ach-head { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; }
@@ -102,4 +102,4 @@
 .overlay-compact .ach-won { margin-top: 4px; }
 .overlay-compact .ach-won .ach-badge { width: 72px; height: 72px; }
 @keyframes ach-won { from { opacity: 0; transform: scale(0.3) rotate(-18deg); } }
-@media (prefers-reduced-motion: reduce) { .ach-dialog, .ach-tip, .ach-won .ach-badge { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ach-tip, .ach-won .ach-badge { animation: none; } }

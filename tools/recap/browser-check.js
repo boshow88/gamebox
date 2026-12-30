@@ -97,8 +97,8 @@ async function driver(phone) {
     reset(local(2027, 0, 16, 12), { release: { on: true, from: '2026-12-29', banner: '2027-01-15', to: '2027-01-31' } }); await open('/index.html');
     await until(() => !$('drawer-recap').hidden, 'menu entry'); $('menu-btn').click();
     out.menu = [$('recap-entry').hidden, $('drawer-recap').textContent, $('drawer-recap').getClientRects().length]; $('drawer-recap').click();
-    await until(() => doc().querySelector('.recap-overlay iframe')?.contentDocument?.querySelector('.is-intro'), 'opened from the menu');
-    doc().querySelector('.recap-overlay iframe').contentDocument.getElementById('recap-home').click(); await until(() => !doc().querySelector('.recap-overlay'), 'back in the menu'); out.menu.push($('drawer').classList.contains('open'));
+    await until(() => doc().querySelector('.recap-overlay[open] iframe')?.contentDocument?.querySelector('.is-intro'), 'opened from the menu');
+    doc().querySelector('.recap-overlay[open] iframe').contentDocument.getElementById('recap-home').click(); await until(() => !doc().querySelector('.recap-overlay[open]'), 'back in the menu'); out.menu.push($('drawer').classList.contains('open'));
 
     // The whole recap in December.
     reset(local(2026, 11, 30, 12)); await open('/games/recap.html'); await slides();
@@ -144,19 +144,19 @@ async function driver(phone) {
     const rolling = doc().querySelector('.recap-entry-art'); doc().querySelector('[data-lang="en"]').click(); const english = $('recap-entry').querySelector('h2').textContent; doc().querySelector('[data-lang="zh"]').click();
     rolling.getAnimations({ subtree: true }).forEach(a => a.finish());
     out.year = [doc().querySelector('.recap-entry-art') === rolling, english, [...rolling.querySelectorAll('i')].map(cell => { const top = cell.getBoundingClientRect().top; return [...cell.firstChild.children].find(n => Math.abs(n.getBoundingClientRect().top - top) < 1)?.textContent; }).join('')];
-    const inside = () => doc().querySelector('.recap-overlay iframe')?.contentDocument, press1 = id => inside().getElementById(id).click();
+    const inside = () => doc().querySelector('.recap-overlay[open] iframe')?.contentDocument, press1 = id => inside().getElementById(id).click();
     const float = async () => { doc().querySelector('#recap-entry a').click(); await until(() => inside()?.querySelector('.is-intro'), 'floating'); };
     await float(); out.float = [inside().defaultView.GameBoxRecapMusic.isPlaying(), inside().querySelectorAll('.is-done').length, inside().getElementById('recap-home').textContent];
     // One surface paints the colour, behind the see-through recap and on below it, where an iPhone has its address bar.
     const shade = () => inside().getElementById('recap').style.getPropertyValue('--bg'), hex = n => '#' + n.style.backgroundColor.match(/\d+/g).map(v => (+v).toString(16).padStart(2, '0')).join('');
-    const under = doc().querySelector('.recap-overlay'), was = shade(), css = n => n.ownerDocument.defaultView.getComputedStyle(n); press1('recap-next');
+    const under = doc().querySelector('.recap-overlay[open]'), was = shade(), css = n => n.ownerDocument.defaultView.getComputedStyle(n); press1('recap-next');
     out.above = css(under).boxShadow;
     out.under = [was !== shade(), hex(under) === shade(), css(under).position, under.scrollHeight - under.querySelector('iframe').offsetHeight,
         ...[inside().body, inside().getElementById('recap')].map(n => css(n).backgroundColor)];
-    press1('recap-lang'); press1('recap-home'); await until(() => doc().documentElement.lang === 'en', 'home page language'); out.float.push(!doc().querySelector('.recap-overlay'), view.contentWindow.location.pathname);
+    press1('recap-lang'); press1('recap-home'); await until(() => doc().documentElement.lang === 'en', 'home page language'); out.float.push(!doc().querySelector('.recap-overlay[open]'), view.contentWindow.location.pathname);
     localStorage.setItem('gamebox:muted', '1'); await float(); out.float.push(inside().defaultView.GameBoxRecapMusic.isPlaying());
     while (!inside().querySelector('.recap-tasks')) { press1('recap-next'); await wait(5); }
-    inside().querySelector('.recap-tasks a').click(); await until(() => $('birthday-manual-form'), 'birthday setting over the home page'); out.float.push(!doc().querySelector('.recap-overlay'));
+    inside().querySelector('.recap-tasks a').click(); await until(() => $('birthday-manual-form'), 'birthday setting over the home page'); out.float.push(!doc().querySelector('.recap-overlay[open]'));
 
     // New year: opening the home page is enough to keep 2026 as it was; later play and records don't count.
     reset(local(2027, 0, 5, 12)); await open('/index.html'); await until(() => world.saved.length, 'snapshot');
@@ -240,7 +240,7 @@ async function driver(phone) {
     out.panel = [frames()[0].contentDocument.querySelector('.recap-title').textContent, frames().at(-1).contentDocument.querySelector('.is-share') !== null,
         frames().every(f => !f.contentWindow.ArcadeNet), picks().find(o => o.selected).textContent]; out.how = $('recap-status').textContent;
     out.fine = frames().at(-1).contentDocument.querySelector('.recap-fine').textContent;
-    $('recap-slides').querySelectorAll('button')[1].click(); const large = () => doc().querySelector('.recap-dialog');
+    $('recap-slides').querySelectorAll('button')[1].click(); const large = () => doc().querySelector('.recap-dialog[open]');
     await until(() => large()?.querySelector('iframe').dataset.ready, 'enlarged');
     out.large = [large().querySelector('iframe').contentDocument.querySelectorAll('.recap-progress .is-done').length]; large().querySelector('button').click(); await until(() => !large(), 'closed');
     $('recap-choose').value = picks().at(-1).value; $('recap-choose').dispatchEvent(new view.contentWindow.Event('change')); await until(() => frames().length && frames().every(f => f.dataset.ready), 'last sample'); out.back = [picks().at(-1).selected, frames().length > 0];
@@ -271,7 +271,7 @@ async function driver(phone) {
 
 // In the page, for --phone. The recap's frame ends 120px early, so the picture has the strip an address bar would cover.
 function phoneTools() {
-    const home = () => document.querySelector('iframe').contentWindow, box = () => home().document.querySelector('.recap-overlay'), frame = () => box().querySelector('iframe');
+    const home = () => document.querySelector('iframe').contentWindow, box = () => home().document.querySelector('.recap-overlay[open]'), frame = () => box().querySelector('iframe');
     const fades = () => [home().document, frame().contentDocument].flatMap(d => d.getAnimations()).filter(a => a.transitionProperty === 'background-color');
     window.phone = {
         async open() {

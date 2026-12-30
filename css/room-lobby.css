@@ -1,5 +1,11 @@
 /* Shared room lobby: one layout for entry, waiting, spectators and results. */
 .room-lobby { position: fixed; z-index: 20; }
+/* It fades like every window (css/page-transition.css), though it is no <dialog>. */
+@media (prefers-reduced-motion: no-preference) {
+    .room-lobby { transition: opacity 160ms ease, display 160ms allow-discrete; }
+    @starting-style { .room-lobby:not([hidden]) { opacity: 0; } }
+}
+.room-lobby[hidden] { opacity: 0; pointer-events: none; }
 .room-lobby .overlay-card { max-width: 460px; gap: 8px; }
 .room-lobby .lobby-auth,
 .room-lobby .lobby-room { width: 100%; min-width: 0; }

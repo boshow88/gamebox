@@ -32,7 +32,7 @@
             if (done) return;
             done = true; isOpen = false;
             if (box.open) box.close();
-            box.remove();
+            Promise.allSettled(box.getAnimations().map(function (a) { return a.finished; })).then(function () { box.remove(); });
             if (sound) sound.close().catch(function () {});
             hooks.closed(close);
         }

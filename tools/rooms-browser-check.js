@@ -135,7 +135,7 @@ async function checkBeam() {
 }
 // Restart asks first once there is something to lose (tools/restart-browser-check.js): say yes.
 async function answerRestart(f) {
-    const yes = f.contentDocument.querySelector('.ask [data-ask="lose"]');
+    const yes = f.contentDocument.querySelector('.ask[open] [data-ask="lose"]');
     if (!yes) return;
     while (yes.disabled) await sleep(20);
     yes.click();

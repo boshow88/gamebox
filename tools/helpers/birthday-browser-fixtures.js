@@ -196,7 +196,7 @@ function setDate(f, date) { f.contentWindow.birthdayTestDate = date; f.contentDo
     if (!doc.getElementById('birthday-start').textContent.includes('Repeat')) throw new Error('English replay wording did not update');
     doc.querySelector('.birthday-finale').dispatchEvent(new a.contentWindow.KeyboardEvent('keyup', { key: ' ', bubbles: true, cancelable: true }));
     doc.querySelector('.birthday-complete-again').click();
-    if (doc.querySelectorAll('.birthday-candle:not(.is-out)').length !== 5 || doc.querySelector('.birthday-finale')) throw new Error('Replay must start with fresh candles');
+    if (doc.querySelectorAll('.birthday-candle:not(.is-out)').length !== 5 || doc.querySelector('.birthday-finale[open]')) throw new Error('Replay must start with fresh candles');
     stage = doc.querySelector('.birthday-cake-stage');
     for (const candle of unlit()) {
         if (isOut(candle)) continue;

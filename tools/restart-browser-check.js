@@ -104,8 +104,8 @@ const asking = () => page.run("!!document.querySelector('dialog.ask[open]')");
 const state = () => page.run('__shell.state');
 async function asked(what, yes = true) { assert.equal(await asking(), yes, what + (yes ? ' asks' : ' does not ask')); }
 async function answer(which) {   // 'keep' | 'lose'
-    if (which === 'lose') await until("document.querySelector('.ask [data-ask=\"lose\"]:not(:disabled)')", 'the losing button wakes');
-    await tap(`.ask [data-ask="${which}"]`);
+    if (which === 'lose') await until("document.querySelector('.ask[open] [data-ask=\"lose\"]:not(:disabled)')", 'the losing button wakes');
+    await tap(`.ask[open] [data-ask="${which}"]`);
     await asked('after the answer the page', false);
 }
 async function open(game, lang = 'en') {
@@ -128,12 +128,12 @@ async function shot(name) {
 async function looks(game, keys, name) {
     for (const [w, h] of [[844, 390], [320, 568], [390, 844]]) {
         await size(w, h);
-        const fits = await page.run(`(() => { const c = document.querySelector('.ask-card'), r = c.getBoundingClientRect();
+        const fits = await page.run(`(() => { const c = document.querySelector('.ask[open] .ask-card'), r = c.getBoundingClientRect();
             return r.top >= 8 && r.left >= 8 && r.right <= innerWidth - 8 && r.bottom <= innerHeight - 8 && [...c.querySelectorAll('*')].every(e => e.scrollWidth <= e.clientWidth + 1); })()`);
         assert(fits, `${game}: the question fits ${w}×${h}`);
     }
     const [said, want] = await page.run(`(() => { const t = (window.ArcadeCommon || window.PuzzleCommon).i18n.t;
-        return [[...document.querySelectorAll('.ask-title, .ask-message, .ask button')].map(e => e.textContent), ${JSON.stringify(keys)}.map(k => t(k))]; })()`);
+        return [[...document.querySelectorAll('.ask[open] :is(.ask-title, .ask-message, button)')].map(e => e.textContent), ${JSON.stringify(keys)}.map(k => t(k))]; })()`);
     assert.deepEqual(said, want, game + ': the question’s words');
     assert(want.every((text, i) => text !== keys[i]), game + ': every word is translated');
     await shot(name);
@@ -208,7 +208,7 @@ async function arcade(game) {
         assert.equal(await state(), 'paused');
         for (const press of [() => key('r'), ...(how.pausedAlso ? [() => page.run(click(how.pausedAlso))] : [])]) {
             await press(); await asked(game + ': Restart while paused');
-            assert.equal(await page.run("document.querySelector('.ask [data-ask=\"keep\"]').textContent"), '取消', game + ': paused, the safe answer is Cancel');
+            assert.equal(await page.run("document.querySelector('.ask[open] [data-ask=\"keep\"]').textContent"), '取消', game + ': paused, the safe answer is Cancel');
             await answer('keep');
             assert.equal(await state(), 'paused', game + ': a paused run stays paused');
         }

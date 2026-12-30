@@ -185,12 +185,9 @@ button { font-family: inherit; cursor: pointer; }
     backdrop-filter: blur(9px);
     color: var(--text-primary);
     touch-action: none;
-    animation: ask-in 140ms ease-out;
 }
 .ask[open] { display: flex; }
 .ask::backdrop { background: transparent; }
-@keyframes ask-in { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .ask { animation: none; } }
 .ask-card {
     margin: auto;
     width: min(340px, 100%);

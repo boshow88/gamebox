@@ -141,7 +141,7 @@ class Protocol {
         await a.eval(`__cpuTest.step(${snap.pending.at},0);__cpuTest.step(${snap.pending.at},1)`);
         assert.equal((await state(a)).match.seq, 1); assert.equal(read().game.seq, 0);
         await click(a, 'restart-btn');   // asks first: a dart has been thrown
-        await until(() => a.eval(`(() => { const yes = document.querySelector('.ask [data-ask="lose"]:not(:disabled)'); yes?.click(); return !!yes; })()`), 'restart question');
+        await until(() => a.eval(`(() => { const yes = document.querySelector('.ask[open] [data-ask="lose"]:not(:disabled)'); yes?.click(); return !!yes; })()`), 'restart question');
         await until(async () => (await state(a)).data.phase === 'lobby', 'reserved CPU restart');
         for (const id of extras) {
             assert.equal(await a.eval(`__cpuTest.controller().removeLocalPlayer(${JSON.stringify(id)})`), true);
