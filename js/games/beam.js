@@ -306,7 +306,7 @@
         });
         standings.sort(function (a, b) { return a.rank - b.rank; });
         lastSolo = { standings: standings, rank: rank, notch: notch, best: best, win: rank === 1 };
-        om = null; botTimers.forEach(clearTimeout); botTimers = [];
+        om = null; dropBots();
         // Finish like an online match: leave the loop and show the standings in the Room (so they persist).
         shell.goIdle(); openLobby();
     }
@@ -314,12 +314,25 @@
     // there at the reveal. Correct-rate = logistic of their strength vs this round's level.
     // The host drives every CPU — locally for solo, and over the network when online — so a
     // room can mix real players with CPUs. Other clients just read the committed answers.
-    var botTimers = [];
+    var botTimers = [];   // answers still to come: { due, give, timer }
+    function dropBots() { botTimers.forEach(function (b) { clearTimeout(b.timer); }); botTimers = []; }
+    function armBot(b) {
+        b.timer = setTimeout(function () {
+            if (shell.asking) return;   // the restart question stopped the round; holdRound sets this again
+            botTimers.splice(botTimers.indexOf(b), 1); b.give();
+        }, Math.max(0, b.due - performance.now()));
+    }
+    // A solo round stood still for `ms`: its clock and the answers still to come wait as long.
+    function holdRound(ms) {
+        if (!om) return;
+        om.localStart += ms;
+        botTimers.forEach(function (b) { clearTimeout(b.timer); b.due += ms; armBot(b); });
+    }
     function iDriveBots() { return !!om && (om.local || (!om.spectator && effectiveHost(room.data) === om.myUid)); }
     function scheduleBots() {
         if (!om || !om.puzzle || om._botRound === om.round || !iDriveBots()) return;
         om._botRound = om.round;
-        botTimers.forEach(clearTimeout); botTimers = [];
+        dropBots();
         var p = om.puzzle, g = room.data.game || {}, bots = botMap(room.data);
         var base = (om.times.count + om.times.memo) * 1000, myRound = om.round;
         Object.keys(bots).forEach(function (uid) {
@@ -327,10 +340,11 @@
             if (g.answers && g.answers[uid]) return;                                   // already answered (e.g. after host migration)
             var port = Rules.botPort(p, bots[uid].strength || 1, om.level, Math.random);
             var delay = base + (0.25 + Math.random() * 0.55) * om.times.answer * 1000;   // "think" 25%–80% of the window (never instant, no back-and-forth)
-            botTimers.push(setTimeout(function () {
+            var bot = { due: performance.now() + delay, give: function () {
                 if (!om || om.round !== myRound || !iDriveBots()) return;
                 roomWrite({ ['game.answers.' + uid]: { r: port.r, c: port.c, side: port.side, at: Date.now() } });
-            }, delay));
+            } };
+            botTimers.push(bot); armBot(bot);
         });
     }
 
@@ -399,7 +413,7 @@
     function toReady() {
         if (om && !om.local) return;                                           // an online match isn't managed via reset
         analyticsRun?.finish();
-        if (om && om.local) { om = null; botTimers.forEach(clearTimeout); botTimers = []; }
+        if (om && om.local) { om = null; dropBots(); }
         if (room && room.code === 'SOLO') room = null;                          // drop the fake local room (you + 3 CPUs)
         var pb = $('players'); if (pb) pb.hidden = true;
         setControlsForMatch(); applyHudMode(); syncHud();
@@ -465,7 +479,7 @@
     function effectiveHost(d) { return matchmaking ? matchmaking.host(d) : null; }
     // Drives the host each tick. Solo runs purely locally; online also sends presence beats.
     function watchdog() {
-        if (om && om.local) { var ld = room.data, lg = ld.game || {}; if (lg.status === 'playing') hostDrive(ld, lg); return; }
+        if (om && om.local) { if (shell.asking) return; var ld = room.data, lg = ld.game || {}; if (lg.status === 'playing') hostDrive(ld, lg); return; }
         if (!net || !room || !room.data || !netUser) return;
         var d = room.data, g = d.game || {}, now = Date.now();
         var watching = !(d.players && d.players[netUser.uid]);   // spectator: observe only, never write to the room
@@ -819,7 +833,7 @@
         lobbyEl = lobby.element;
     }
     function openLobby() {
-        if (om && om.local) { om = null; botTimers.forEach(clearTimeout); botTimers = []; var pb = $('players'); if (pb) pb.hidden = true; }   // leaving a solo match → back to the Room
+        if (om && om.local) { om = null; dropBots(); var pb = $('players'); if (pb) pb.hidden = true; }   // leaving a solo match → back to the Room
         if (room && room.code === 'SOLO') room = null;                          // never show the fake local room in the Room dialog
         if (lobby) lobby.open();
         hideShellOverlay(); renderLobby();
@@ -1120,7 +1134,7 @@
             onStart: function () { if (om) return; queueMicrotask(function () { shell.goIdle(); openLobby(); }); },   // the ready/over button opens the Room; matches start from there
             canPause: function () { return !om; },                                                    // no pausing a timed match
             canRestart: function () { return !(om && !om.local); },                                   // solo can restart; online can't
-            onHeld: function (ms) { if (om) om.localStart += ms; },                                    // the restart question froze a solo match: its round clock waited too
+            onHeld: holdRound,                                                                        // the restart question froze a solo match
             onGameOver: function () { syncHud(); },                                                   // re-assert the best-placement HUD (shell just wrote a score-best)
             overlayContent: function (state, result) {
                 if (state === 'idle') return { badge: 'zap', title: t('beamArcName'), message: t('beamReadyMsg'), button: t('beamRoomBtn') };

@@ -324,9 +324,10 @@ async function threshold() {
 // Two games whose clocks cannot be paused: the time the question took must be given back.
 async function clocks() {
     const WAIT = 4000;
-    const held = async (name) => {
+    const held = async (name, during) => {
         await page.run('window.__enough = true');
         await key('r'); await asked(name + ': R');
+        if (during) await during();
         await sleep(WAIT);
         await key('Escape');
         const [ms, up] = await page.run('[window.__held, __asked.up]');
@@ -346,7 +347,11 @@ async function clocks() {
     await open('beam', 'en');
     await page.run(ARCADE.beam.start);
     await until("__shell.state === 'playing'", 'beam');
-    await held('beam');
+    // A minute goes by behind the question: long enough for the round to end and the next to begin.
+    const round = () => page.run("document.querySelector('#round').textContent");
+    await until("document.querySelector('#round').textContent.trim() === '1'", 'beam: the first round');
+    await held('beam', () => page.run('{ const now = performance.now.bind(performance); performance.now = () => now() + 60000; }'));
+    assert.equal(await round(), '1', 'beam: the round stood still behind the question');
 }
 
 (async () => {
