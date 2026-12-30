@@ -2023,7 +2023,7 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
     stepUntil(run, () => bot(run), () => { run.hp = C.HP; return !run.boss || run.boss.kind !== 'rageCat'; }, 'the raging Yule Cat falling', 150);
 }
 // The playful Yule Cat (second on the second night, over the forest village): it never
-// pounces; mostly yarn, bouncing straight up and down, and webs of yarn, four to six strands
+// pounces; mostly yarn, bouncing straight up and down, and webs of yarn, five to seven strands
 // pulled right across the band and on past it, picked evenly among all lines crossing it; its swipes are one claw, now and
 // then two once hurt, rarer than either and never fierce; landing by one of the forest's giant pines, it shoves it over: the
 // pine is gone and in its place one falls about its foot on the ground toward the middle,
@@ -2063,7 +2063,7 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
     assert(ws.length >= 3 && ws.every(w => w.strands.length >= c.webs[w.hurt ? 1 : 0][0] && w.strands.length <= c.webs[w.hurt ? 1 : 0][1] && w.strands.every(s => [1, -1].every(e => {
         const end = [s.x + e * s.ax * s.len, s.y + e * s.ay * s.len], edge = [s.x + e * s.ax * (s.len - T.WEB_OVER), s.y + e * s.ay * (s.len - T.WEB_OVER)];
         return outside(w, end) > 0 && Math.abs(outside(w, edge)) < 1e-6;
-    }))) && ws.some(w => w.strands.length >= 5), 'Its webs of yarn: four to six strands, each right across the band and on past it (' + ws.map(w => w.strands.length).join('') + ')');
+    }))) && ws.some(w => w.strands.length >= 6), 'Its webs of yarn: five to seven strands, each right across the band and on past it (' + ws.map(w => w.strands.length).join('') + ')');
     // Its strands are picked evenly among all lines crossing the band: every spot of it is
     // crossed about as often as any other, the middle, the edges and the corners alike.
     {

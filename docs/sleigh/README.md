@@ -565,7 +565,7 @@ between (`calm`), it swipes its claws (`claw`, its temper's `lines` parallel
 scratches `gap` apart at any slant, the middle one within `CLAW_NEAR` of the sleigh,
 closing at `CLAW_CLOSING`; `swipes` of them `CLAW_AGAIN` apart at well different
 slants, more once hurt) and does what its temper does. The playful one
-mostly plays with yarn: yarn balls (`yarn`, a few, more once hurt, its `yarnR` round, `YARN_GAP`
+mostly plays with yarn: yarn balls (`yarn`, two or three, three or four once hurt, its `yarnR` round, `YARN_GAP`
 apart in depth) batted from its paws, each out over a spot within `YARN_SPREAD` across
 of the sleigh and flung up to top out anywhere from `YARN_TOP` under the top of the band
 to `YARN_OVER` over it (so the top of the band is no haven),
@@ -574,7 +574,7 @@ time, only ever straight up and down (so where it will be is easy to read), neve
 higher than the band (`bounceAt` gives where it will be, for the check and the threat
 marks), trailing a dotted strand of its own colour behind it (`path`), closing at
 `YARN_CLOSING`; and webs of it woven every which way (`yarnWeb`, more often than the
-balls: four or five `strand`s, five or six once hurt, lines `STRAND_W` either side striped in the
+balls: five or six `strand`s, six or seven once hurt, lines `STRAND_W` either side striped in the
 yarn's colours, each a line picked evenly among all those crossing the band, `webLine`:
 its slant and its distance from the band's middle along its normal each even, picked
 again if it misses the band, so every spot of the band is as likely to be crossed as any
@@ -939,7 +939,7 @@ formations of geese one at a time with their points spread evenly over the band 
 than at the sleigh, mobs of crows steering after the sleigh, silent owls hanging over
 the band then diving one at a time at where the sleigh is heading, its moves arriving one
 after another with a breath between), playful Yule Cat (over the forest village, never
-pouncing, its yarn bouncing straight up and down, its webs of four to six strands right
+pouncing, its yarn bouncing straight up and down, its webs of five to seven strands right
 across the band and on past it, picked so every spot is crossed about as often, its swipes of one claw and now and then two, rarer than yarn or webs and never fierce, a giant pine it lands by shoved
 over about its foot toward the middle), gingerbread man (the little men coming a flock
 at a time, let go over a few seconds about one spot, flitting about their lines; ribbons
