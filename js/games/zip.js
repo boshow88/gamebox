@@ -103,8 +103,6 @@
         puzzle: null,
         path: [],                   // Array<[r, c]>; player's current path
         dragging: null,             // { pointerId, lastCell: [r,c] } | null
-        hint: null,                 // active hint object | null (see computeHint)
-        hintBanner: null,           // DOM node for the hint message banner
 
         won: false,
         winAnimating: false,        // true while the victory trace is still drawing
@@ -117,7 +115,7 @@
     };
 
     let shell = null;
-    let undoHistory = null;
+    let undoHistory = null, hint = null;
     let winTimers = [];             // staggered timers that light checkpoints as the trace passes
 
     function rebuildPuzzleIndices() {
@@ -151,7 +149,7 @@
         repaintCheckpoints();
         repaintPath();
         updateStatusRow();
-        clearHint();
+        hint.clear();
     }
 
     // -----------------------------------------------------------------
@@ -691,7 +689,7 @@
         const cell = eventToCell(ev);
         if (!cell) return;
         if (!canStartDragAt(cell)) return;
-        clearHint();                            // a fresh gesture invalidates any hint
+        hint.clear();                            // a fresh gesture invalidates any hint
         undoHistory.push();                     // snapshot the pre-gesture path
         tryStartDragAt(cell, ev.pointerId);     // guaranteed to start now
         ev.preventDefault();
@@ -725,7 +723,7 @@
             state.won = true;
             state.winAnimating = true;   // set first so the repaints render the pre-sweep state
             shell.markSolved();
-            clearHint();
+            hint.clear();
             // End the drag the instant the puzzle is solved. Without
             // this, the player can keep dragging through the same
             // gesture (e.g. accidentally pulling back over the
@@ -879,46 +877,17 @@
         return { kind: path.length === 0 ? 'start' : 'next', cells };
     }
 
-    function showHint() {
-        if (!state.puzzle || state.won) return;
-        if (state.hint) { clearHint(); return; }   // toggle off
-        const h = computeHint();
-        if (!h) return;
-        state.hint = h;
-        renderHintBanner();
-        repaintHint();
-    }
-
-    function clearHint() {
-        if (!state.hint && state.hintBanner && state.hintBanner.hidden) return;
-        state.hint = null;
-        if (state.hintBanner) {
-            state.hintBanner.hidden = true;
-            state.hintBanner.textContent = '';
-            state.hintBanner.classList.remove('error');
-        }
-        repaintHint();
-    }
-
-    function renderHintBanner() {
-        const h = state.hint;
-        if (!h || !state.hintBanner) return;
+    function hintText(h) {
         const t = hintTexts();
-        let text;
-        if (h.kind === 'wrong') text = t.wrong;
-        else if (h.kind === 'start') text = t.start;
-        else text = (h.cells && h.cells.length > 1) ? t.nextMany : t.nextOne;
-        state.hintBanner.textContent = text;
-        state.hintBanner.classList.toggle('error', h.kind === 'wrong');
-        state.hintBanner.hidden = false;
+        if (h.kind === 'next') return h.cells.length > 1 ? t.nextMany : t.nextOne;
+        return t[h.kind];   // no text for 'none': the path is already right to its end
     }
 
-    function repaintHint() {
+    function drawHint(h) {
         if (!board) return;
         const layer = board.querySelector('#zip-hint');
         if (!layer) return;
         while (layer.firstChild) layer.removeChild(layer.firstChild);
-        const h = state.hint;
         if (!h) return;
         const N = state.puzzle.size;
         const cs = BOARD_SIZE / N;
@@ -976,7 +945,7 @@
         state.puzzle = puzzle;
         rebuildPuzzleIndices();
         resetPath();
-        clearHint();
+        hint.clear();
         renderBoard();
         updateStatusRow();
     }
@@ -988,7 +957,7 @@
         if (state.won) undoHistory.clear();
         else undoHistory.push();
         resetPath();
-        clearHint();
+        hint.clear();
         clearWinAnim();
         repaintCheckpoints();
         repaintPath();
@@ -996,7 +965,7 @@
     }
 
     function onRevealToggle() {
-        clearHint();   // reveal shows the whole solution; a hint would be redundant
+        hint.clear();   // reveal shows the whole solution; a hint would be redundant
         repaintPath();
     }
 
@@ -1015,7 +984,6 @@
             onReveal: onRevealToggle,
         });
         board = shell.dom.board;
-        state.hintBanner = document.getElementById('hint-banner');
 
         undoHistory = PC.history.create({
             snapshot: snapshotState,
@@ -1024,13 +992,10 @@
             buttons: true,
         });
 
-        const hintBtn = document.getElementById('hint-btn');
-        if (hintBtn) hintBtn.addEventListener('click', showHint);
-        // Re-render the hint banner if the locale flips while a hint is up.
-        if (PC.i18n && typeof PC.i18n.subscribe === 'function') {
-            PC.i18n.subscribe(() => { if (state.hint) renderHintBanner(); });
-        }
-        // Ctrl/⌘+Z → undo (Shift not held, so we don't hijack redo chords).
+        hint = PC.hint.create({
+            find: computeHint, text: hintText, draw: drawHint,
+            wrong: h => h.kind === 'wrong', allowed: () => state.puzzle && !state.won,
+        });
 
         board.classList.add('drag-board');
         board.addEventListener('pointerdown', onPointerDown);

@@ -1160,6 +1160,142 @@
         return history;
     }
 
+    // -----------------------------------------------------------------
+    // Hint: one at a time, a text above the board and marks on it
+    // -----------------------------------------------------------------
+
+    // Owns the hint button and banner. Pressing the button again takes the hint away.
+    // opts: find()      the hint to give, `{ kind, … }`, or null when there is none
+    //       text(h)     its text, HTML with data-icon placeholders allowed. For { kind: 'none' } the text for
+    //                   "nothing to give"; nothing then happens without one
+    //       draw(h)     marks it on the board; null takes the marks away. Also runs with 'none'
+    //       wrong(h)    whether it tells of a mistake (the banner's error look)
+    //       allowed()   whether there is a board to give one for
+    function createHint(opts) {
+        const banner = document.getElementById('hint-banner'), button = document.getElementById('hint-btn');
+        const hint = {
+            now: null,
+            clear() {
+                if (!hint.now && banner.hidden) return;
+                hint.now = null;
+                banner.hidden = true; banner.textContent = ''; banner.classList.remove('error');
+                opts.draw(null);
+            },
+            // Its marks again, after the board was drawn anew.
+            draw() { opts.draw(hint.now); },
+        };
+        function write() {
+            banner.innerHTML = opts.text(hint.now);
+            renderIcons(banner);
+            banner.classList.toggle('error', opts.wrong(hint.now));
+            banner.hidden = false;
+        }
+        button.addEventListener('click', () => {
+            if (!opts.allowed()) return;
+            if (hint.now) { hint.clear(); return; }
+            const found = opts.find() || { kind: 'none' };
+            if (!opts.text(found)) return;
+            hint.now = found;
+            write(); hint.draw();
+        });
+        subscribe(() => { if (hint.now) write(); });
+        return hint;
+    }
+
+    // -----------------------------------------------------------------
+    // Conflicts: the broken rules shown in red
+    // -----------------------------------------------------------------
+
+    // An edit takes away at once what it has put right, but what it breaks shows only after 800 ms without
+    // another edit, so a burst of taps never flashes red. Whether the board is solved does not wait for this.
+    // opts: find()      the broken rules, a list for each rule: `{ over: [3, 8], cross: [[1, 4]] }`
+    //       rules       the names of those lists
+    //       changed()   the ones shown changed by themselves: paint them
+    // `shown` holds the lists as they are to be painted.
+    function createConflicts(opts) {
+        let timer = null;
+        const conflicts = {
+            shown: {},
+            count: () => Object.values(conflicts.shown).reduce((sum, list) => sum + list.length, 0),
+            edited() {
+                const real = opts.find();
+                for (const rule in real) {
+                    const still = new Set(real[rule].map(String));
+                    conflicts.shown[rule] = conflicts.shown[rule].filter(item => still.has(String(item)));
+                }
+                clearTimeout(timer);
+                timer = setTimeout(() => { conflicts.showAll(); opts.changed(); }, 800);
+            },
+            showAll() { clearTimeout(timer); conflicts.shown = opts.find(); },
+            clear() { clearTimeout(timer); conflicts.shown = {}; for (const rule of opts.rules) conflicts.shown[rule] = []; },
+        };
+        conflicts.clear();
+        return conflicts;
+    }
+
+    // -----------------------------------------------------------------
+    // Paint: a board whose cells are empty (0), filled (1) or ruled out (2)
+    // -----------------------------------------------------------------
+
+    // Owns the four tools (their buttons and keys 1-4) and the strokes: a tap changes a cell as the tool
+    // says, and a drag gives every cell it passes what its first cell got.
+    // opts: board              the element strokes start on
+    //       tools              the buttons, in the order cycle, fill, rule out, erase
+    //       keys               a second key for each of the last three
+    //       cellAt(event)      the cell under the pointer as an index, or -1
+    //       grid()             the cells
+    //       allowed()          whether the board takes strokes
+    //       begin(), change()  before a stroke changes anything; after each cell it changed
+    function createPaint(opts) {
+        const { board, tools, keys } = opts;
+        let tool = 0, stroke = null;   // stroke: { pointer, value, last }
+        // Cycling follows the tools: empty, filled, ruled out, empty.
+        const after = value => (tool === 0 ? (value + 1) % 3 : tool === 3 || value === tool ? 0 : tool);
+        function pick(next) {
+            tool = next;
+            tools.forEach((button, i) => { button.classList.toggle('active', i === tool); button.setAttribute('aria-checked', String(i === tool)); });
+        }
+        function put(cell) {
+            stroke.last = cell;
+            if (opts.grid()[cell] === stroke.value) return;
+            opts.grid()[cell] = stroke.value;
+            opts.change();
+        }
+        function stop() {
+            if (!stroke) return;
+            try { board.releasePointerCapture(stroke.pointer); } catch (_) { /* already gone */ }
+            stroke = null;
+        }
+        tools.forEach((button, i) => button.addEventListener('click', () => pick(i)));
+        window.addEventListener('keydown', (ev) => {
+            if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+            const key = ev.key.toLowerCase(), next = ['1', '2', '3', '4'].includes(key) ? key - 1 : keys.indexOf(key) + 1 || -1;
+            if (next >= 0) { pick(next); ev.preventDefault(); }
+        });
+        // No touch gestures of the browser's own here, or a finger's drag would scroll the page.
+        board.classList.add('drag-board');
+        board.addEventListener('pointerdown', (ev) => {
+            if (!opts.allowed() || ev.button > 0) return;
+            const cell = opts.cellAt(ev); if (cell < 0) return;
+            ev.preventDefault();
+            try { board.setPointerCapture(ev.pointerId); } catch (_) { /* ignore */ }
+            opts.begin();
+            stroke = { pointer: ev.pointerId, value: after(opts.grid()[cell]), last: cell };
+            put(cell);
+        });
+        board.addEventListener('pointermove', (ev) => {
+            if (!stroke || ev.pointerId !== stroke.pointer) return;
+            const cell = opts.cellAt(ev);
+            if (cell >= 0 && cell !== stroke.last) put(cell);
+        });
+        const end = (ev) => { if (stroke && ev.pointerId === stroke.pointer) stop(); };
+        board.addEventListener('pointerup', end);
+        board.addEventListener('pointercancel', end);
+        board.addEventListener('contextmenu', ev => ev.preventDefault());
+        pick(0);
+        return { stop };
+    }
+
     global.PuzzleCommon = {
         whenParsed: core.whenParsed,
         storage: { readJSON, writeJSON, storageKey },
@@ -1179,5 +1315,8 @@
         share,
         toast,
         history: { create: createHistory },
+        hint: { create: createHint },
+        conflicts: { create: createConflicts },
+        paint: { create: createPaint },
     };
 })(window);

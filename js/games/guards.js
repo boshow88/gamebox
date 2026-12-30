@@ -54,19 +54,9 @@
     const LU = window.PuzzleSolvers.guards;
     const EMITTER_ICON = 'user'; // the guard symbol (theme: Guards)
     const BOARD = 480;
-    const VIOLATION_DELAY_MS = 800; // defer red conflict marks while a cell is being cycled
 
     // Player marks (chosen so they equal the solver's UNKNOWN/BULB/NOBULB).
     const EMPTY = 0, BULB = 1, XMARK = 2;
-
-    const VALID_MODES = ['cycle', 'bulb', 'block', 'empty'];
-    function resolveTarget(mode, cur) {
-        // Cycle follows the toolbar order: empty → guard → ✗ → empty.
-        if (mode === 'cycle') return cur === EMPTY ? BULB : cur === BULB ? XMARK : EMPTY;
-        if (mode === 'bulb') return cur === BULB ? EMPTY : BULB;
-        if (mode === 'block') return cur === XMARK ? EMPTY : XMARK;
-        return EMPTY; // 'empty' = erase
-    }
 
     const MIN_SIZE = 6, MAX_SIZE = 25;
     const SIZE_STEPS = [6, 8, 10, 12, 16, 20, 25];
@@ -82,19 +72,10 @@
         solSet: null,               // Set of solution bulb indices
         numEls: null,               // wall-number <text> elements by index
         grid: null,                 // Int8Array N*N player marks (EMPTY/BULB/XMARK)
-        mode: 'cycle',
-        dragging: null,
         won: false,
-        hint: null, hintBanner: null,
-        // Conflict display (option B): while you edit, a change can only REMOVE
-        // already-shown conflicts it has resolved — it never adds. Brand-new
-        // conflicts surface only after VIOLATION_DELAY_MS of no edits. The win
-        // check runs live (rulesSatisfied), so finishing is still instant.
-        displayed: { badPairs: [], overClues: [] },
-        violationTimer: null,
         cs: 0, ox: 0, oy: 0,
     };
-    let shell = null, board = null, undoHistory = null;
+    let shell = null, board = null, undoHistory = null, hint = null, conflicts = null, paint = null;
 
     function idx(r, c) { return r * state.N + c; }
 
@@ -138,11 +119,8 @@
     }
 
     // -----------------------------------------------------------------
-    // Conflict display — option B. Two errors can show red: two guards that see
-    // each other, and a numbered pillar with too many adjacent guards. The win
-    // check runs live (rulesSatisfied). An edit can only REMOVE shown conflicts
-    // it has resolved; brand-new conflicts surface only after VIOLATION_DELAY_MS
-    // of no edits — so a burst of taps/drags never flashes transient reds.
+    // Two errors can show red (PC.conflicts): two guards that see each other, and a
+    // numbered pillar with too many adjacent guards.
     // -----------------------------------------------------------------
     function computeViolations() {
         const { N, ctx, clue, grid } = state;
@@ -159,30 +137,6 @@
         }
         return { badPairs, overClues };
     }
-    const pairKey = (i, j) => i + '-' + j;
-    function cancelViolationTimer() { if (state.violationTimer) { clearTimeout(state.violationTimer); state.violationTimer = null; } }
-    function violationCount() { return state.displayed.badPairs.length + state.displayed.overClues.length; }
-    function updateViolationPill() { if (shell && shell.setViolationCount) shell.setViolationCount(violationCount()); }
-    function setDisplayedFull(v) { state.displayed = { badPairs: v.badPairs.slice(), overClues: v.overClues.slice() }; }
-    function commitViolations() {
-        state.violationTimer = null;
-        setDisplayedFull(computeViolations());
-        repaint(); updateStatusRow();
-    }
-    // An edit prunes resolved conflicts from the shown set (never adds), then
-    // (re)arms the timer that reveals the full set once editing pauses.
-    function refreshViolationsOnEdit() {
-        const t = computeViolations();
-        const badKeys = new Set(t.badPairs.map(([i, j]) => pairKey(i, j)));
-        const overKeys = new Set(t.overClues);
-        state.displayed.badPairs = state.displayed.badPairs.filter(([i, j]) => badKeys.has(pairKey(i, j)));
-        state.displayed.overClues = state.displayed.overClues.filter((w) => overKeys.has(w));
-        cancelViolationTimer();
-        state.violationTimer = setTimeout(commitViolations, VIOLATION_DELAY_MS);
-    }
-    function showAllViolationsNow() { cancelViolationTimer(); setDisplayedFull(computeViolations()); }
-    function clearViolations() { cancelViolationTimer(); state.displayed = { badPairs: [], overClues: [] }; }
-
     // -----------------------------------------------------------------
     // Render
     // -----------------------------------------------------------------
@@ -237,7 +191,7 @@
         svg.appendChild(ng);
 
         const sym = PC.svgEl('g'); sym.setAttribute('id', 'lu-symbols'); svg.appendChild(sym);
-        const hint = PC.svgEl('g'); hint.setAttribute('id', 'lu-hint'); svg.appendChild(hint);
+        const hints = PC.svgEl('g'); hints.setAttribute('id', 'lu-hint'); svg.appendChild(hints);
 
         // Hit targets — white cells only.
         const hit = PC.svgEl('g', { class: 'hit' });
@@ -260,8 +214,8 @@
         while (symLayer.firstChild) symLayer.removeChild(symLayer.firstChild);
 
         const dispBad = new Set(), dispOver = new Set();
-        for (const [i, j] of state.displayed.badPairs) { dispBad.add(i); dispBad.add(j); }
-        for (const w of state.displayed.overClues) dispOver.add(w);
+        for (const [i, j] of conflicts.shown.badPairs) { dispBad.add(i); dispBad.add(j); }
+        for (const w of conflicts.shown.overClues) dispOver.add(w);
 
         const lit = computeLit();
         const sweepStep = 260 / N; // keeps the diagonal win sweep ~0.5s at any size
@@ -303,76 +257,34 @@
     // Interaction
     // -----------------------------------------------------------------
     function eventToCell(ev) {
-        if (!state.puzzle) return null;
+        if (!state.puzzle) return -1;
         const rect = board.getBoundingClientRect();
-        if (!rect.width || !rect.height) return null;
+        if (!rect.width || !rect.height) return -1;
         const vbx = (ev.clientX - rect.left) / rect.width * 486 - 3;
         const vby = (ev.clientY - rect.top) / rect.height * 486 - 3;
-        if (vbx < 0 || vby < 0) return null;
+        if (vbx < 0 || vby < 0) return -1;
         const c = Math.floor(vbx / state.cs), r = Math.floor(vby / state.cs);
-        if (r < 0 || r >= state.N || c < 0 || c >= state.N) return null;
-        if (state.wall[idx(r, c)]) return null; // walls aren't interactive
-        return [r, c];
-    }
-
-    function onPointerDown(ev) {
-        if (!state.puzzle || state.won) return;
-        if (ev.button !== undefined && ev.button !== 0) return;
-        const cell = eventToCell(ev); if (!cell) return;
-        ev.preventDefault();
-        try { board.setPointerCapture(ev.pointerId); } catch (_) { /* ignore */ }
-        clearHint();
-        undoHistory.push();
-        const [r, c] = cell;
-        const target = resolveTarget(state.mode, state.grid[idx(r, c)]);
-        state.dragging = { pointerId: ev.pointerId, target, last: [r, c] };
-        if (state.grid[idx(r, c)] !== target) { state.grid[idx(r, c)] = target; afterChange(); }
-    }
-
-    function onPointerMove(ev) {
-        const d = state.dragging;
-        if (!d || ev.pointerId !== d.pointerId) return;
-        const cell = eventToCell(ev); if (!cell) return;
-        const [r, c] = cell;
-        if (d.last[0] === r && d.last[1] === c) return;
-        d.last = [r, c];
-        if (state.grid[idx(r, c)] !== d.target) { state.grid[idx(r, c)] = d.target; afterChange(); }
-    }
-
-    function onPointerEnd(ev) {
-        const d = state.dragging;
-        if (!d || ev.pointerId !== d.pointerId) return;
-        try { board.releasePointerCapture(ev.pointerId); } catch (_) { /* ignore */ }
-        state.dragging = null;
-    }
-
-    function setMode(mode) {
-        if (!VALID_MODES.includes(mode)) return;
-        state.mode = mode;
-        document.querySelectorAll('#lu-tools .lu-tool').forEach((b) => {
-            const on = b.dataset.mode === mode;
-            b.classList.toggle('active', on);
-            b.setAttribute('aria-checked', on ? 'true' : 'false');
-        });
+        if (r < 0 || r >= state.N || c < 0 || c >= state.N) return -1;
+        return state.wall[idx(r, c)] ? -1 : idx(r, c); // walls aren't interactive
     }
 
     function afterChange() {
         shell.recordMove();
-        refreshViolationsOnEdit();
+        conflicts.edited();
         repaint();
         if (!state.won && rulesSatisfied()) {
             state.won = true;
             shell.markSolved();
-            clearViolations();
-            if (state.dragging) { try { board.releasePointerCapture(state.dragging.pointerId); } catch (_) { /* ignore */ } state.dragging = null; }
-            clearHint();
+            conflicts.clear();
+            paint.stop();
+            hint.clear();
             const rl = board.querySelector('#lu-reveal'); if (rl) while (rl.firstChild) rl.removeChild(rl.firstChild);
             repaint();
         }
         updateStatusRow();
     }
 
-    function updateStatusRow() { shell.setWin(state.won); updateViolationPill(); }
+    function updateStatusRow() { shell.setWin(state.won); shell.setViolationCount(conflicts.count()); }
 
     // -----------------------------------------------------------------
     // Undo
@@ -381,10 +293,10 @@
     function restoreSnapshot(snap) {
         const wasWon = state.won;
         state.grid = snap.grid.slice();
-        state.dragging = null; state.won = false;
+        paint.stop(); state.won = false;
         if (wasWon) shell.clearWin();
-        showAllViolationsNow();
-        clearHint(); repaint(); updateStatusRow();
+        conflicts.showAll();
+        hint.clear(); repaint(); updateStatusRow();
     }
 
     // -----------------------------------------------------------------
@@ -475,39 +387,20 @@
         return null;
     }
 
-    function showHint() {
-        if (!state.puzzle || state.won) return;
-        if (state.hint) { clearHint(); return; }
-        const h = computeHint();
-        if (!h) { state.hint = { kind: 'none' }; renderHintBanner(); return; }
-        state.hint = h; renderHintBanner(); repaintHint();
-    }
-    function clearHint() {
-        if (!state.hint && state.hintBanner && state.hintBanner.hidden) return;
-        state.hint = null;
-        if (state.hintBanner) { state.hintBanner.hidden = true; state.hintBanner.textContent = ''; state.hintBanner.classList.remove('error'); }
-        repaintHint();
-    }
-    function renderHintBanner() {
-        const h = state.hint; if (!h || !state.hintBanner) return;
+    function hintText(h) {
         const t = hintTexts();
-        let html;
-        if (h.kind === 'conflict') html = t.conflict(h);
-        else if (h.kind === 'deep') html = t.deep(h);
-        else if (h.kind === 'wrong') html = t.wrong;
-        else if (h.kind === 'none') html = t.none;
-        else if (h.reason === 'cover') html = t.cover();
-        else html = (h.state === BULB) ? t.clueBulb(h.cells.length) : t.clueNo(h.cells.length);
-        state.hintBanner.innerHTML = html;
-        if (PC.icons && PC.icons.render) PC.icons.render(state.hintBanner);
-        state.hintBanner.classList.toggle('error', h.kind === 'wrong' || h.kind === 'conflict');
-        state.hintBanner.hidden = false;
+        if (h.kind === 'conflict') return t.conflict(h);
+        if (h.kind === 'deep') return t.deep(h);
+        if (h.kind === 'wrong') return t.wrong;
+        if (h.kind === 'none') return t.none;
+        if (h.reason === 'cover') return t.cover();
+        return (h.state === BULB) ? t.clueBulb(h.cells.length) : t.clueNo(h.cells.length);
     }
-    function repaintHint() {
+    function drawHint(h) {
         const layer = board && board.querySelector('#lu-hint');
         if (!layer) return;
         while (layer.firstChild) layer.removeChild(layer.firstChild);
-        const h = state.hint; if (!h || h.kind === 'none') return;
+        if (!h || h.kind === 'none') return;
         const { N, cs } = state;
         const ring = (i, wrong) => {
             const r = (i / N) | 0, c = i % N;
@@ -569,8 +462,8 @@
         state.puzzle = puzzle;
         parsePuzzle(state.puzzle);
         state.grid = new Int8Array(state.N * state.N);
-        state.dragging = null; state.won = false;
-        clearViolations(); clearHint();
+        paint.stop(); state.won = false;
+        conflicts.clear(); hint.clear();
         renderBoard();
         updateStatusRow();
     }
@@ -578,7 +471,7 @@
         if (!state.puzzle) return;
         if (state.won) undoHistory.clear(); else undoHistory.push();
         state.grid = new Int8Array(state.N * state.N);
-        state.won = false; clearViolations(); clearHint(); repaint(); updateStatusRow();
+        state.won = false; conflicts.clear(); hint.clear(); repaint(); updateStatusRow();
     }
     function onReveal() {
         const layer = board && board.querySelector('#lu-reveal');
@@ -592,7 +485,7 @@
                 if (g) layer.appendChild(g);
             }
         }
-        repaintHint();
+        hint.draw();
     }
 
     // -----------------------------------------------------------------
@@ -612,31 +505,17 @@
             onReveal: onReveal,
         });
         board = shell.dom.board;
-        state.hintBanner = document.getElementById('hint-banner');
         undoHistory = PC.history.create({ snapshot: snapshotState, restore: restoreSnapshot, locked: () => state.won, buttons: true });
 
-        const hintBtn = document.getElementById('hint-btn');
-        if (hintBtn) hintBtn.addEventListener('click', showHint);
-
-        const tools = document.getElementById('lu-tools');
-        if (tools) tools.addEventListener('click', (ev) => { const btn = ev.target.closest('.lu-tool'); if (btn && btn.dataset.mode) setMode(btn.dataset.mode); });
-        setMode('cycle');
-
-        board.classList.add('drag-board');
-        board.addEventListener('pointerdown', onPointerDown);
-        board.addEventListener('pointermove', onPointerMove);
-        board.addEventListener('pointerup', onPointerEnd);
-        board.addEventListener('pointercancel', onPointerEnd);
-        board.addEventListener('contextmenu', (ev) => ev.preventDefault());
-
-        if (PC.i18n && typeof PC.i18n.subscribe === 'function') {
-            PC.i18n.subscribe(() => { if (state.hint) renderHintBanner(); });
-        }
-        window.addEventListener('keydown', (ev) => {
-            if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
-            const k = ev.key.toLowerCase();
-            const mode = (k === '1') ? 'cycle' : (k === '2' || k === 'b') ? 'bulb' : (k === '3' || k === 'x') ? 'block' : (k === '4' || k === 'e') ? 'empty' : null;
-            if (mode) { setMode(mode); ev.preventDefault(); }
+        hint = PC.hint.create({
+            find: computeHint, text: hintText, draw: drawHint,
+            wrong: h => h.kind === 'wrong' || h.kind === 'conflict', allowed: () => state.puzzle && !state.won,
+        });
+        conflicts = PC.conflicts.create({ rules: ['badPairs', 'overClues'], find: computeViolations, changed: () => { repaint(); updateStatusRow(); } });
+        paint = PC.paint.create({
+            board, tools: document.querySelectorAll('#lu-tools .lu-tool'), keys: ['b', 'x', 'e'],
+            cellAt: eventToCell, grid: () => state.grid, allowed: () => state.puzzle && !state.won,
+            begin: () => { hint.clear(); undoHistory.push(); }, change: afterChange,
         });
 
         shell.start();

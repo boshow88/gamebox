@@ -165,7 +165,11 @@ Both engines share these conventions. What both need belongs in `js/shell-core.j
 then reads a shared link, picks the seed, calls `PuzzleGenerators[gameId]`, moves the progress
 bar, clears undo, calls `onPuzzle`, and writes the address. `PC.history.create({ snapshot,
 restore, locked, buttons: true })` owns the undo button and Ctrl/⌘+Z. Sumbreak and Unshackle
-choose their own boards and give `onNewGame` instead.
+choose their own boards and give `onNewGame` instead. Three more are there for the games that fit
+them: `PC.hint.create` (the hint button, its text and marks), `PC.conflicts.create` (broken rules
+in red, new ones after a pause) and `PC.paint.create` (cells filled or ruled out by tap and drag,
+with four tools). Queens, Tango, Sudoku and Patches keep hints and conflicts of their own: theirs
+work by cell or step in ways these do not.
 
 Language and mute settings carry across games. In the standard puzzles, **New Game**
 clears undo history. **Reset** restarts the same puzzle and timer and counts as one

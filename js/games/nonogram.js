@@ -52,20 +52,6 @@
     const BOARD = 480;
 
     const EMPTY = 0, FILL = 1, BLOCK = 2;
-    // Input modes, Queens-style: tapping a cell cycles/toggles its state, and a
-    // drag paints the content decided by its START cell (add vs remove). The
-    // four modes give a cell 3 / 2 / 2 / 1 reachable states respectively.
-    const VALID_MODES = ['cycle', 'fill', 'block', 'empty'];
-    function resolveTarget(mode, cur) {
-        if (mode === 'cycle') return cur === EMPTY ? FILL : cur === FILL ? BLOCK : EMPTY;
-        if (mode === 'fill') return cur === FILL ? EMPTY : FILL;
-        if (mode === 'block') return cur === BLOCK ? EMPTY : BLOCK;
-        return EMPTY; // 'empty' = erase
-    }
-
-    // -----------------------------------------------------------------
-    // Shareable URL (size/diff/seed), mirroring the other games.
-    // -----------------------------------------------------------------
     const MIN_SIZE = 6, MAX_SIZE = 16;
 
     // -----------------------------------------------------------------
@@ -74,17 +60,13 @@
     const state = {
         puzzle: null,
         grid: null,             // Int8Array N*N: 0 empty, 1 filled, 2 blocked
-        mode: 'cycle',          // active input mode: 'cycle' | 'fill' | 'block' | 'empty'
-        dragging: null,         // { pointerId, target, last:[r,c] }
         won: false,
-        hint: null,
-        hintBanner: null,
         // layout (recomputed per puzzle)
         cs: 0, ox: 0, oy: 0, gutter: 0, clueSlot: 0,
     };
     let shell = null;
     let board = null;
-    let undoHistory = null;
+    let undoHistory = null, hint = null, paint = null;
 
     // -----------------------------------------------------------------
     // Layout — equal top/left gutters sized to the longest clue so the
@@ -179,9 +161,9 @@
         svg.appendChild(sym);
 
         // Hint overlay.
-        const hint = PC.svgEl('g', { class: 'nono-hint' });
-        hint.setAttribute('id', 'nono-hint');
-        svg.appendChild(hint);
+        const hints = PC.svgEl('g', { class: 'nono-hint' });
+        hints.setAttribute('id', 'nono-hint');
+        svg.appendChild(hints);
 
         // Hit targets.
         const hit = PC.svgEl('g', { class: 'hit' });
@@ -280,67 +262,19 @@
     // Interaction
     // -----------------------------------------------------------------
     function eventToCell(ev) {
-        const p = state.puzzle; if (!p) return null;
+        const p = state.puzzle; if (!p) return -1;
         const rect = board.getBoundingClientRect();
-        if (!rect.width || !rect.height) return null;
+        if (!rect.width || !rect.height) return -1;
         // The viewBox is "-3 -3 486 486", so the drawing area (0..480) maps to
         // the inner 480/486 of the rendered SVG, offset by 3/486 on each side.
         const vbx = (ev.clientX - rect.left) / rect.width * 486 - 3;
         const vby = (ev.clientY - rect.top) / rect.height * 486 - 3;
         const x = vbx - state.ox;
         const y = vby - state.oy;
-        if (x < 0 || y < 0) return null;
+        if (x < 0 || y < 0) return -1;
         const c = Math.floor(x / state.cs), r = Math.floor(y / state.cs);
-        if (r < 0 || r >= p.size || c < 0 || c >= p.size) return null;
-        return [r, c];
-    }
-
-    function onPointerDown(ev) {
-        if (!state.puzzle || state.won) return;
-        if (ev.button !== undefined && ev.button !== 0) return;
-        const cell = eventToCell(ev); if (!cell) return;
-        ev.preventDefault();
-        try { board.setPointerCapture(ev.pointerId); } catch (_) { /* ignore */ }
-        clearHint();
-        undoHistory.push();
-        const [r, c] = cell;
-        const target = resolveTarget(state.mode, state.grid[idx(r, c)]);
-        state.dragging = { pointerId: ev.pointerId, target, last: [r, c] };
-        if (state.grid[idx(r, c)] !== target) {
-            state.grid[idx(r, c)] = target;
-            afterChange();
-        }
-    }
-
-    function onPointerMove(ev) {
-        const d = state.dragging;
-        if (!d || ev.pointerId !== d.pointerId) return;
-        const cell = eventToCell(ev); if (!cell) return;
-        const [r, c] = cell;
-        if (d.last[0] === r && d.last[1] === c) return;
-        d.last = [r, c];
-        if (state.grid[idx(r, c)] !== d.target) {
-            state.grid[idx(r, c)] = d.target;
-            afterChange();
-        }
-    }
-
-    function setMode(mode) {
-        if (!VALID_MODES.includes(mode)) return;
-        state.mode = mode;
-        const btns = document.querySelectorAll('#nono-tools .nono-tool');
-        btns.forEach((b) => {
-            const on = b.dataset.mode === mode;
-            b.classList.toggle('active', on);
-            b.setAttribute('aria-checked', on ? 'true' : 'false');
-        });
-    }
-
-    function onPointerEnd(ev) {
-        const d = state.dragging;
-        if (!d || ev.pointerId !== d.pointerId) return;
-        try { board.releasePointerCapture(ev.pointerId); } catch (_) { /* ignore */ }
-        state.dragging = null;
+        if (r < 0 || r >= p.size || c < 0 || c >= p.size) return -1;
+        return idx(r, c);
     }
 
     function afterChange() {
@@ -349,11 +283,8 @@
         if (!state.won && isWin()) {
             state.won = true;
             shell.markSolved();
-            if (state.dragging) {
-                try { board.releasePointerCapture(state.dragging.pointerId); } catch (_) { /* ignore */ }
-                state.dragging = null;
-            }
-            clearHint();
+            paint.stop();
+            hint.clear();
             const rl = board.querySelector('#nono-reveal');
             if (rl) while (rl.firstChild) rl.removeChild(rl.firstChild);
             repaintCells();
@@ -381,10 +312,10 @@
     function restoreSnapshot(snap) {
         const wasWon = state.won;
         state.grid = snap.grid.slice();
-        state.dragging = null;
+        paint.stop();
         state.won = false;
         if (wasWon) shell.clearWin();
-        clearHint();
+        hint.clear();
         repaintCells();
         updateStatusRow();
     }
@@ -464,33 +395,9 @@
         return null;
     }
 
-    function showHint() {
-        if (!state.puzzle || state.won) return;
-        if (state.hint) { clearHint(); return; }
-        const h = computeHint();
-        if (!h) { state.hint = { kind: 'none' }; renderHintBanner(); return; }
-        state.hint = h;
-        renderHintBanner();
-        repaintHint();
-    }
-
-    function clearHint() {
-        if (!state.hint && state.hintBanner && state.hintBanner.hidden) return;
-        state.hint = null;
-        if (state.hintBanner) { state.hintBanner.hidden = true; state.hintBanner.textContent = ''; state.hintBanner.classList.remove('error'); }
-        repaintHint();
-    }
-
-    function renderHintBanner() {
-        const h = state.hint; if (!h || !state.hintBanner) return;
+    function hintText(h) {
         const t = hintTexts();
-        let text;
-        if (h.kind === 'wrong') text = t.wrong;
-        else if (h.kind === 'none') text = t.none;
-        else text = t.deduce(h.index + 1, h);
-        state.hintBanner.textContent = text;
-        state.hintBanner.classList.toggle('error', h.kind === 'wrong');
-        state.hintBanner.hidden = false;
+        return h.kind === 'deduce' ? t.deduce(h.index + 1, h) : t[h.kind];
     }
 
     // Draw one placement of a run (an inclusive cell-index span) as a slim bar
@@ -518,11 +425,11 @@
         }));
     }
 
-    function repaintHint() {
+    function drawHint(h) {
         const layer = board && board.querySelector('#nono-hint');
         if (!layer) return;
         while (layer.firstChild) layer.removeChild(layer.firstChild);
-        const h = state.hint; if (!h || h.kind === 'none') return;
+        if (!h || h.kind === 'none') return;
         const p = state.puzzle, N = p.size, { cs, ox, oy } = state;
 
         if (h.kind === 'deduce') {
@@ -582,9 +489,9 @@
     function showPuzzle(puzzle) {
         state.puzzle = puzzle;
         state.grid = new Int8Array(shell.size * shell.size);
-        state.dragging = null;
+        paint.stop();
         state.won = false;
-        clearHint();
+        hint.clear();
         renderBoard();
         updateStatusRow();
     }
@@ -595,7 +502,7 @@
         else undoHistory.push();
         state.grid = new Int8Array(state.puzzle.size * state.puzzle.size);
         state.won = false;
-        clearHint();
+        hint.clear();
         repaintCells();
         updateStatusRow();
     }
@@ -619,7 +526,7 @@
         }
         // Re-render any active hint so its fill ghosts appear/disappear to
         // match: while the solution is shown there's no need to re-draw fills.
-        repaintHint();
+        hint.draw();
     }
 
     // -----------------------------------------------------------------
@@ -651,44 +558,17 @@
             onReveal: onReveal,
         });
         board = shell.dom.board;
-        state.hintBanner = document.getElementById('hint-banner');
 
         undoHistory = PC.history.create({ snapshot: snapshotState, restore: restoreSnapshot, locked: () => state.won, buttons: true });
 
-        const hintBtn = document.getElementById('hint-btn');
-        if (hintBtn) hintBtn.addEventListener('click', showHint);
-
-        // Cell-state brush selector (Fill / Mark / Clear).
-        const tools = document.getElementById('nono-tools');
-        if (tools) {
-            tools.addEventListener('click', (ev) => {
-                const btn = ev.target.closest('.nono-tool');
-                if (btn && btn.dataset.mode) setMode(btn.dataset.mode);
-            });
-        }
-        setMode('cycle');
-
-        // Drag-paint game: opt out of the browser's own touch gestures so
-        // finger-drags keep firing pointermove instead of scrolling the page.
-        // (iOS double-tap-to-zoom is separately handled by the shared shell.)
-        board.classList.add('drag-board');
-        board.addEventListener('pointerdown', onPointerDown);
-        board.addEventListener('pointermove', onPointerMove);
-        board.addEventListener('pointerup', onPointerEnd);
-        board.addEventListener('pointercancel', onPointerEnd);
-        board.addEventListener('contextmenu', (ev) => ev.preventDefault());
-
-        if (PC.i18n && typeof PC.i18n.subscribe === 'function') {
-            PC.i18n.subscribe(() => { if (state.hint) renderHintBanner(); });
-        }
-        window.addEventListener('keydown', (ev) => {
-            if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
-            const k = ev.key.toLowerCase();
-            const mode = (k === '1') ? 'cycle'
-                : (k === '2' || k === 'f') ? 'fill'
-                    : (k === '3' || k === 'x') ? 'block'
-                        : (k === '4' || k === 'e') ? 'empty' : null;
-            if (mode) { setMode(mode); ev.preventDefault(); }
+        hint = PC.hint.create({
+            find: computeHint, text: hintText, draw: drawHint,
+            wrong: h => h.kind === 'wrong', allowed: () => state.puzzle && !state.won,
+        });
+        paint = PC.paint.create({
+            board, tools: document.querySelectorAll('#nono-tools .nono-tool'), keys: ['f', 'x', 'e'],
+            cellAt: eventToCell, grid: () => state.grid, allowed: () => state.puzzle && !state.won,
+            begin: () => { hint.clear(); undoHistory.push(); }, change: afterChange,
         });
 
         shell.start();

@@ -59,7 +59,6 @@
 
     const HS = window.PuzzleSolvers.hashi;
     const BOARD = 480;
-    const VIOLATION_DELAY_MS = 800;
 
     const SIZE_STEPS = [7, 9, 11, 13, 15, 17, 21, 25];
     const MIN_SIZE = 7, MAX_SIZE = 25;
@@ -84,13 +83,10 @@
         hoverIsland: -1,        // island under the mouse (mark-mode hover preview)
         lastEdge: -1,           // most recently edited edge (win animation radiates from it)
         won: false,
-        hint: null, hintBanner: null,
         dragging: null,         // { pointerId, from, pending }
-        displayed: { over: [], cross: [] }, // shown conflicts (option B)
-        violationTimer: null,
         cs: 0,
     };
-    let shell = null, board = null, undoHistory = null;
+    let shell = null, board = null, undoHistory = null, hint = null, conflicts = null;
 
     function parsePuzzle(p) {
         const N = p.size;
@@ -142,7 +138,7 @@
     }
 
     // -----------------------------------------------------------------
-    // Conflict display — option B (mirror of Guards)
+    // Conflicts (PC.conflicts): islands with too many bridges, and bridges that cross
     // -----------------------------------------------------------------
     function computeViolations() {
         const { G, needs, edgeVal } = state;
@@ -152,24 +148,6 @@
         for (let e = 0; e < G.edges.length; e++) if (edgeVal[e] >= 1) for (const f of G.cross[e]) if (f > e && edgeVal[f] >= 1) cross.push([e, f]);
         return { over, cross };
     }
-    const pairKey = (i, j) => i + '-' + j;
-    function cancelViolationTimer() { if (state.violationTimer) { clearTimeout(state.violationTimer); state.violationTimer = null; } }
-    function violationCount() { return state.displayed.over.length + state.displayed.cross.length; }
-    function updateViolationPill() { if (shell && shell.setViolationCount) shell.setViolationCount(violationCount()); }
-    function setDisplayedFull(v) { state.displayed = { over: v.over.slice(), cross: v.cross.slice() }; }
-    function commitViolations() { state.violationTimer = null; setDisplayedFull(computeViolations()); repaint(); updateStatusRow(); }
-    function refreshViolationsOnEdit() {
-        const t = computeViolations();
-        const overSet = new Set(t.over);
-        const crossSet = new Set(t.cross.map(([i, j]) => pairKey(i, j)));
-        state.displayed.over = state.displayed.over.filter((v) => overSet.has(v));
-        state.displayed.cross = state.displayed.cross.filter(([i, j]) => crossSet.has(pairKey(i, j)));
-        cancelViolationTimer();
-        state.violationTimer = setTimeout(commitViolations, VIOLATION_DELAY_MS);
-    }
-    function showAllViolationsNow() { cancelViolationTimer(); setDisplayedFull(computeViolations()); }
-    function clearViolations() { cancelViolationTimer(); state.displayed = { over: [], cross: [] }; }
-
     // -----------------------------------------------------------------
     // Render
     // -----------------------------------------------------------------
@@ -197,7 +175,7 @@
         }
         svg.appendChild(grid);
         const bridges = PC.svgEl('g'); bridges.setAttribute('id', 'hashi-bridges'); svg.appendChild(bridges);
-        const hint = PC.svgEl('g'); hint.setAttribute('id', 'hashi-hint'); svg.appendChild(hint);
+        const hints = PC.svgEl('g'); hints.setAttribute('id', 'hashi-hint'); svg.appendChild(hints);
         const reveal = PC.svgEl('g'); reveal.setAttribute('id', 'hashi-reveal'); svg.appendChild(reveal);
         const isl = PC.svgEl('g'); isl.setAttribute('id', 'hashi-islands'); svg.appendChild(isl);
         repaint();
@@ -246,9 +224,9 @@
         while (bl.firstChild) bl.removeChild(bl.firstChild);
         while (il.firstChild) il.removeChild(il.firstChild);
 
-        const overSet = new Set(state.displayed.over);
+        const overSet = new Set(conflicts.shown.over);
         const crossSet = new Set();
-        for (const [i, j] of state.displayed.cross) { crossSet.add(i); crossSet.add(j); }
+        for (const [i, j] of conflicts.shown.cross) { crossSet.add(i); crossSet.add(j); }
 
         const sw = Math.max(2, cs * 0.07);
         const offUnit = Math.max(2.2, cs * 0.1);
@@ -442,7 +420,7 @@
         if (!drag) return;
         ev.preventDefault();
         try { board.setPointerCapture(ev.pointerId); } catch (_) { /* ignore */ }
-        clearHint();
+        hint.clear();
         state.dragging = drag;
         if (drag.mode === 'island') repaint(); // light up the start island
     }
@@ -560,7 +538,7 @@
     }
 
     function afterChange() {
-        refreshViolationsOnEdit();
+        conflicts.edited();
         repaint();
         if (!state.won && rulesSatisfied()) {
             state.won = true;
@@ -568,14 +546,14 @@
             // board and restart the win pop (which looked like a second bounce).
             state.hoverEdge = -1; state.hoverIsland = -1;
             shell.markSolved();
-            clearViolations();
-            clearHint();
+            conflicts.clear();
+            hint.clear();
             const rl = board.querySelector('#hashi-reveal'); if (rl) while (rl.firstChild) rl.removeChild(rl.firstChild);
             repaint();
         }
         updateStatusRow();
     }
-    function updateStatusRow() { shell.setWin(state.won); updateViolationPill(); }
+    function updateStatusRow() { shell.setWin(state.won); shell.setViolationCount(conflicts.count()); }
 
     // -----------------------------------------------------------------
     // Undo
@@ -588,8 +566,8 @@
         if (snap.doneMark) state.doneMark = snap.doneMark.slice();
         state.dragging = null; state.won = false;
         if (wasWon) shell.clearWin();
-        showAllViolationsNow();
-        clearHint(); repaint(); updateStatusRow();
+        conflicts.showAll();
+        hint.clear(); repaint(); updateStatusRow();
     }
 
     // -----------------------------------------------------------------
@@ -711,40 +689,20 @@
         return null;
     }
 
-    function showHint() {
-        if (!state.puzzle || state.won) return;
-        if (state.hint) { clearHint(); return; }
-        const h = computeHint();
-        if (!h) { state.hint = { kind: 'none' }; renderHintBanner(); return; }
-        state.hint = h; renderHintBanner(); repaintHint();
-    }
-    function clearHint() {
-        if (!state.hint && state.hintBanner && state.hintBanner.hidden) return;
-        state.hint = null;
-        if (state.hintBanner) { state.hintBanner.hidden = true; state.hintBanner.textContent = ''; state.hintBanner.classList.remove('error'); }
-        repaintHint();
-    }
-    function renderHintBanner() {
-        const h = state.hint; if (!h || !state.hintBanner) return;
+    function hintText(h) {
         const t = hintTexts();
-        let html;
-        if (h.kind === 'conflict') html = t.conflict(h);
-        else if (h.kind === 'wrong') html = t.wrong;
-        else if (h.kind === 'none') html = t.none;
-        else if (h.kind === 'deep') html = t.deep(h);
-        else if (h.reason === 'cut') html = t.cut(h);
-        else html = t.degree(h);
-        state.hintBanner.innerHTML = html;
-        if (PC.icons && PC.icons.render) PC.icons.render(state.hintBanner);
-        state.hintBanner.classList.toggle('error', h.kind === 'wrong' || h.kind === 'conflict');
-        state.hintBanner.hidden = false;
+        if (h.kind === 'conflict') return t.conflict(h);
+        if (h.kind === 'wrong') return t.wrong;
+        if (h.kind === 'none') return t.none;
+        if (h.kind === 'deep') return t.deep(h);
+        return h.reason === 'cut' ? t.cut(h) : t.degree(h);
     }
-    function repaintHint() {
+    function drawHint(h) {
         const layer = board && board.querySelector('#hashi-hint');
         if (!layer) return;
         // keep any pending-drag preview; clear only hint marks
         Array.from(layer.querySelectorAll('.hashi-hint-mark')).forEach((n) => n.remove());
-        const h = state.hint; if (!h || h.kind === 'none') return;
+        if (!h || h.kind === 'none') return;
         const { cs } = state;
         const sw = Math.max(2, cs * 0.07), offUnit = Math.max(2.2, cs * 0.1);
         // Hint overlays scale with the cell so big boards don't get chunky rings /
@@ -865,7 +823,7 @@
         state.puzzle = puzzle;
         parsePuzzle(state.puzzle);
         state.dragging = null; state.won = false;
-        clearViolations(); clearHint();
+        conflicts.clear(); hint.clear();
         renderBoard();
         updateStatusRow();
     }
@@ -875,7 +833,7 @@
         state.edgeVal = new Int8Array(state.G.edges.length);
         state.edgeMark = new Int8Array(state.G.edges.length);
         state.doneMark = new Int8Array(state.islands.length);
-        state.won = false; clearViolations(); clearHint(); repaint(); updateStatusRow();
+        state.won = false; conflicts.clear(); hint.clear(); repaint(); updateStatusRow();
     }
     function onReveal() {
         const layer = board && board.querySelector('#hashi-reveal');
@@ -885,7 +843,7 @@
             const sw = Math.max(2, state.cs * 0.07), offUnit = Math.max(2.2, state.cs * 0.1);
             for (let e = 0; e < state.G.edges.length; e++) if (state.solVal[e] >= 1) drawBridge(layer, e, state.solVal[e], 'hashi-reveal-line', sw, offUnit);
         }
-        repaintHint();
+        hint.draw();
     }
 
     // -----------------------------------------------------------------
@@ -930,11 +888,13 @@
             onReveal: onReveal,
         });
         board = shell.dom.board;
-        state.hintBanner = document.getElementById('hint-banner');
         undoHistory = PC.history.create({ snapshot: snapshotState, restore: restoreSnapshot, locked: () => state.won, buttons: true });
 
-        const hintBtn = document.getElementById('hint-btn');
-        if (hintBtn) hintBtn.addEventListener('click', showHint);
+        hint = PC.hint.create({
+            find: computeHint, text: hintText, draw: drawHint,
+            wrong: h => h.kind === 'wrong' || h.kind === 'conflict', allowed: () => state.puzzle && !state.won,
+        });
+        conflicts = PC.conflicts.create({ rules: ['over', 'cross'], find: computeViolations, changed: () => { repaint(); updateStatusRow(); } });
 
         const tools = document.getElementById('hashi-tools');
         if (tools) tools.addEventListener('click', (ev) => {
@@ -951,10 +911,6 @@
         board.addEventListener('pointercancel', onPointerEnd);
         board.addEventListener('pointerleave', () => setHover(-1));
         board.addEventListener('contextmenu', (ev) => ev.preventDefault());
-
-        if (PC.i18n && typeof PC.i18n.subscribe === 'function') {
-            PC.i18n.subscribe(() => { if (state.hint) renderHintBanner(); });
-        }
 
         shell.start();
     }
