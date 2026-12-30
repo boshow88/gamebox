@@ -42,6 +42,7 @@ export const CHECKS = [
     { group: 'node', ms: 5100, cmd: ['tools/darts/cpu-physics-check.js'] },
     { group: 'node', ms: 3900, cmd: ['tools/darts/online-cpu-check.js'] },
     { group: 'node', ms: 100, cmd: ['tools/beam-room-check.js'] },
+    { group: 'node', ms: 2700, cmd: ['tools/beam/rules-check.js'] },
     { group: 'node', ms: 100, cmd: ['tools/analytics/check.cjs'] },
     { group: 'node', ms: 100, cmd: ['tools/analytics/plays-check.cjs'] },
     { group: 'node', ms: 400, cmd: ['tools/rune-room-check.js'] },

@@ -1,5 +1,5 @@
 /**
- * Beam — a reflex "flash & trace" game, solo or online (2–4 players).
+ * Beam — a reflex "flash & trace" game, solo or online (2–8 players).
  *
  *   1. A grid of mirrors (/ and \) flashes briefly — memorise it.
  *   2. The mirrors hide; a laser fires from one edge. Tap the border where
@@ -15,7 +15,8 @@
  * Built on window.ArcadeCommon (shell + loop + audio + i18n) and the shared
  * window.ArcadeNet (Firebase rooms). Online is latency-tolerant by design:
  * the only synced moments are "submit a tiny answer" and "reveal", never a live
- * board — so Firestore's ~100–300ms is invisible.
+ * board — so the Realtime Database's ~100–300ms is invisible.
+ * The puzzles: beam/puzzle.js; the match's rules, timing and CPUs: beam/rules.js; the room dialog: beam-lobby.js.
  */
 (function () {
     'use strict';
@@ -27,38 +28,29 @@
     Object.assign(AC.i18n.STRINGS.en, {
         beamArcName: 'Beam',
         beamRound: 'Round',
-        beamOnlineBtn: 'Online',
         beamWatch: 'Memorise the mirrors!',
         beamRecall: 'Where does it exit?',
         beamReplay: 'Tracing…',
         beamHit: 'Hit!', beamMiss: 'Missed!', beamTimeUp: 'Too slow!',
         beamReadyMsg: 'Memorise the mirrors, then tap where the laser <strong>exits</strong>. Open the <strong>Room</strong> to pick a difficulty or play online — last one standing wins.',
         beamTierLabel: 'Difficulty', beamTierEasy: 'Easy', beamTierNormal: 'Normal', beamTierHard: 'Hard', beamTierInsane: 'Insane',
-        beamSoloWin: 'You win — 1st! 🏆', beamYourPlace: function (n) { return 'You finished ' + placeLabel(n); }, beamWins: function (n) { return n + ' wins'; },
         beamArcHelp1Html: 'Mirrors (<span data-icon="mirror-slash" aria-hidden="true"></span> and <span data-icon="mirror-back" aria-hidden="true"></span>) <strong>appear briefly</strong> — memorise where they are.',
         beamArcHelp2Html: 'They vanish, a laser fires in; <strong>tap the edge where it exits</strong> before time runs out.',
         beamArcHelp3Html: 'A replay reveals who hit — when some hit and some miss, those who missed <strong>lose a life</strong>. Last one standing wins.',
         beamArcHelp4Html: 'Open the <strong>Room</strong>: <strong>Solo</strong> sets one difficulty vs 3 CPUs; <strong>Online</strong> is 2–8 players and can add CPUs too. A long match keeps speeding up. <kbd>R</kbd> restart · <kbd>M</kbd> mute.',
-        beamOverTitle: 'Game Over',
         beamGetReady: 'Get ready!',
         beamSuddenDeath: 'SUDDEN DEATH!', beamSuddenDeathHint: 'A tie now costs a life',
         beamSpectating: 'Out — watching',
         beamWatching: 'Watching',
         beamSpectate: 'Spectate',
-        beamSpectatingRoom: 'Spectating — watching this match.',
-        beamStopSpectating: 'Stop watching',
         beamWatchers: function (n) { return n + ' watching'; },
         beamWaitNext: 'Waiting for next round…',
         // lobby (wording aligned with Rune Stones)
-        beamLobbyTitle: 'Online match',
         beamClose: 'Close',
-        beamSignInGoogle: 'Sign in with Google', beamSignInGuest: 'Play as guest',
         beamSignedIn: function (n) { return 'Signed in: ' + n; }, beamSignOut: 'Sign out', beamGuest: 'Guest',
         beamCreateRoom: 'Create room', beamRoomCode: 'Code', beamJoinRoom: 'Join',
         beamCopyCode: 'Copy', beamLeaveRoom: 'Leave room', beamCopied: 'Copied!',
         beamReadyUp: 'I\u2019m ready to start', beamReadyWait: 'Ready — waiting for others…', beamStartMatch: 'Start match',
-        beamWaitingPlayers: 'Waiting for players…', beamNeedTwo: 'Need at least 2 players',
-        beamHostStarts: 'The host starts once everyone is ready.', beamSignInFirst: 'Sign in to create or join a room.',
         beamRoomNotFound: 'Room not found', beamRoomFull: 'Room is full', beamAlreadyStarted: 'That match already started',
         beamNetErr: 'Network error', beamPlayers: 'Players', beamYou: 'You', beamHost: 'Host', beamReadyTag: 'Ready',
         beamResultsTitle: 'Final standings', beamWinner: function (n) { return n + ' wins!'; },
@@ -72,49 +64,39 @@
         beamCpuName: function (n) { return 'CPU ' + n; },
         beamModeSolo: 'Solo', beamModeOnline: 'Online',
         beamSoloHint: 'Pick a difficulty and race 3 CPU rivals — your best finishing place is saved per difficulty.',
-        beamOnlineSection: 'Online', beamSignInHint: 'Creating or joining a room signs you in automatically.',
+        beamSignInHint: 'Creating or joining a room signs you in automatically.',
         beamOfflineInviteNote: 'Enter a code to join, or create one to invite other players. CPUs can play online too.',
         beamOnlineInviteNote: 'Share this code to invite other players. Anyone can add CPUs they own to fill the room.',
         beamOnlinePlayingNote: 'This match is running — new players can join after the host returns to the lobby.',
         beamNeedOpponent: 'Add at least one rival (a CPU or another player).',
-        beamTooMany: 'A match holds up to 8 players — remove some to start.',
         beamStartSolo: 'Start game', beamUnready: 'Cancel ready',
         beamLobbyDiffNote: 'Online difficulty adapts to how everyone plays; CPU rivals keep the strength you pick.',
     });
     Object.assign(AC.i18n.STRINGS.zh, {
         beamArcName: '追光',
         beamRound: '回合',
-        beamOnlineBtn: '線上',
         beamWatch: '記住鏡子的位置！',
         beamRecall: '它從哪裡射出？',
         beamReplay: '回放中…',
         beamHit: '命中！', beamMiss: '沒中！', beamTimeUp: '太慢了！',
         beamReadyMsg: '記住鏡子位置，再點出雷射<strong>射出</strong>的邊界。開啟<strong>房間</strong>選難度單挑 CPU，或連線對戰，撐到最後獲勝。',
         beamTierLabel: '難度', beamTierEasy: '簡單', beamTierNormal: '普通', beamTierHard: '困難', beamTierInsane: '瘋狂',
-        beamSoloWin: '你贏了——第 1 名！🏆', beamYourPlace: function (n) { return '你的名次：' + placeLabel(n); }, beamWins: function (n) { return '勝 ' + n + ' 場'; },
         beamArcHelp1Html: '鏡子（<span data-icon="mirror-slash" aria-hidden="true"></span> 與 <span data-icon="mirror-back" aria-hidden="true"></span>）會<strong>短暫出現</strong>——記住它們的位置。',
         beamArcHelp2Html: '鏡子消失後雷射射入，在時間內<strong>點出它射出的邊界格</strong>。',
         beamArcHelp3Html: '回放揭曉誰命中——有人對有人錯時，錯的人<strong>扣一命</strong>，撐到最後者獲勝。',
         beamArcHelp4Html: '開啟<strong>房間</strong>：<strong>單人</strong>設定一個難度對 3 個 CPU；<strong>線上</strong>為 2～8 人，也能加入 CPU 混戰。對戰拖越久會越來越快。<kbd>R</kbd> 重來 · <kbd>M</kbd> 靜音。',
-        beamOverTitle: '遊戲結束',
         beamGetReady: '準備好！',
         beamSuddenDeath: '驟死！', beamSuddenDeathHint: '平手也會扣血',
         beamSpectating: '已出局，觀戰中',
         beamWatching: '觀戰中',
         beamSpectate: '觀戰',
-        beamSpectatingRoom: '觀戰中——正在看這場對戰。',
-        beamStopSpectating: '停止觀戰',
         beamWatchers: function (n) { return n + ' 人觀戰'; },
         beamWaitNext: '等待下一回合…',
-        beamLobbyTitle: '線上對戰',
         beamClose: '關閉',
-        beamSignInGoogle: '用 Google 登入', beamSignInGuest: '以訪客身分遊玩',
         beamSignedIn: function (n) { return '已登入：' + n; }, beamSignOut: '登出', beamGuest: '訪客',
         beamCreateRoom: '建立房間', beamRoomCode: '房號', beamJoinRoom: '加入',
         beamCopyCode: '複製', beamLeaveRoom: '離開房間', beamCopied: '已複製！',
         beamReadyUp: '準備好了', beamReadyWait: '已準備，等待其他玩家…', beamStartMatch: '開始對戰',
-        beamWaitingPlayers: '等待玩家加入…', beamNeedTwo: '至少需要 2 位玩家',
-        beamHostStarts: '大家準備好後，由房主開始。', beamSignInFirst: '登入後即可建立或加入房間。',
         beamRoomNotFound: '找不到房間', beamRoomFull: '房間已滿', beamAlreadyStarted: '該場對戰已經開始',
         beamNetErr: '連線錯誤', beamPlayers: '玩家', beamYou: '你', beamHost: '房主', beamReadyTag: '準備',
         beamResultsTitle: '最終名次', beamWinner: function (n) { return n + ' 獲勝！'; },
@@ -128,12 +110,11 @@
         beamCpuName: function (n) { return 'CPU ' + n; },
         beamModeSolo: '單人', beamModeOnline: '線上',
         beamSoloHint: '選個難度和 3 個 CPU 對手較量——每種難度的最佳名次都會記錄。',
-        beamOnlineSection: '線上', beamSignInHint: '建立或加入房間時會自動為你登入。',
+        beamSignInHint: '建立或加入房間時會自動為你登入。',
         beamOfflineInviteNote: '輸入房號加入，或建立房號邀請其他玩家。CPU 也能一起連線對戰。',
         beamOnlineInviteNote: '分享此房號邀請其他玩家；任何人都能加入自己的 CPU 補滿房間。',
         beamOnlinePlayingNote: '本場進行中——房主返回大廳後，新玩家才能加入。',
         beamNeedOpponent: '至少加入一名對手（CPU 或其他玩家）。',
-        beamTooMany: '一場最多 8 名玩家——請移除部分後再開始。',
         beamStartSolo: '開始遊戲', beamUnready: '取消準備',
         beamLobbyDiffNote: '線上難度會依大家的表現自動調整；CPU 對手則維持你選的強度。',
     });
@@ -144,14 +125,8 @@
         return n + (s[(v - 20) % 10] || s[v] || s[0]);
     }
 
-    // ---- geometry / reflection ----
-    var EMPTY = 0, SLASH = 1, BACK = 2;
-    var U = 0, D = 1, L = 2, R = 3;
-    var DR = [-1, 1, 0, 0], DC = [0, 0, -1, 1];
-    var OPP = [D, U, R, L];
-    var SLASH_MAP = [R, L, D, U];
-    var BACK_MAP = [L, R, U, D];
-    function reflect(dir, m) { return m === SLASH ? SLASH_MAP[dir] : BACK_MAP[dir]; }
+    var P = window.BeamPuzzle, Rules = window.BeamRules, samePort = P.samePort;
+    var U = P.U, D = P.D, L = P.L, R = P.R;
 
     // ---- layout ----
     var CW = 600, CH = 700, TOPH = 84;
@@ -160,73 +135,22 @@
     var BEAM = '#22d3ee', BEAM_GLOW = 'rgba(34,211,238,0.35)';
 
     // ---- tunables ----
-    var ANSWER_SEC = 6.0, RESULT_SEC = 1.25;
-    function memoSec(m) { return AC.math.clamp(1.2 + 0.12 * m, 1.2, 3.2); }
-    function replaySec(b) { return 0.5 + 0.09 * b; }
     // online
     var GROUP = 'beam_rooms', MAX_PLAYERS = 8, HP_START = 3, HP_MIN = 3, HP_MAX = 8;
     var SETTLE_MS = 500;        // after the answer window, brief wait for in-flight taps before tallying
     var HOST_BUFFER_MS = 800;   // after a round fully plays locally, extra wait before advancing (covers lag)
     var BEAT_MS = 3000;         // presence heartbeat interval
     var STALL_MS = 8000;        // no beat for this long → treated as disconnected
-    // adaptive difficulty: a shared "centre" level that drifts with the group's results, plus
-    // per-round jitter. Steps are multiplicative (bigger strides at higher difficulty) and lean
-    // slightly lenient (down a touch faster than up). all-right → up, all-wrong → down, mixed → hold.
-    var LEVEL_MIN = 1, LEVEL_MAX = 38, START_LEVEL = 5;    // level 1 → 2×2 (floor), level 37 → 20×20 (ceiling)
-    function levelUp(c) { return AC.math.clamp(c * 1.05 + 0.5, LEVEL_MIN, LEVEL_MAX); }
-    function levelDown(c) { return AC.math.clamp((c - 0.7) / 1.07, LEVEL_MIN, LEVEL_MAX); }
-    function jitterFor(c) { return c * 0.1 + 0.5; }       // per-round spread scales with the centre (min ±0.5)
-    // Solo = you vs 3 CPU bots. Each bot has a STRENGTH s; its correct-rate on a puzzle of
-    // difficulty L is a negative-logistic:  P = 1 / (1 + e^(-BOT_K*(s - L)))  — far below its
-    // strength → ~100%, far above → ~0%, equal → 50%. The difficulty slider has 16 notches
-    // (4 per tier); each notch sets the bots' {mean,std}. A small BOT_K + modest spread keeps
-    // most rounds a genuine contest (no "A always right, B always wrong" split).
-    var BOT_K = 0.7;
-    var DIFF = [
-        { mean:  2.4, std: 0.5 }, { mean:  3.0, std: 0.6 }, { mean:  3.6, std: 0.7 }, { mean:  4.2, std: 0.8 }, // easy
-        { mean:  5.1, std: 0.9 }, { mean:  5.7, std: 1.0 }, { mean:  6.4, std: 1.1 }, { mean:  7.1, std: 1.2 }, // normal
-        { mean:  8.3, std: 1.3 }, { mean:  9.3, std: 1.4 }, { mean: 10.3, std: 1.5 }, { mean: 11.3, std: 1.6 }, // hard
-        { mean: 12.6, std: 1.7 }, { mean: 13.7, std: 1.8 }, { mean: 14.8, std: 1.9 }, { mean: 16.0, std: 2.0 }  // insane
-    ];
-    var NOTCH_MAX = DIFF.length - 1;
-    var TIER_NAMES = ['easy', 'normal', 'hard', 'insane'];
-    function tierForNotch(n) { return TIER_NAMES[AC.math.clamp(Math.floor(n / 4), 0, 3)]; }
-    // Difficulty is a 16-notch scale (4 tiers × 4 steps). Solo sets ONE notch for all 3 CPU rivals
-    // (and records a best placement per notch); online sets a notch PER CPU. A notch samples a bot
-    // STRENGTH from its tuned mean/spread. Puzzle difficulty itself stays adaptive for everyone.
-    var DEFAULT_NOTCH = 5;
+    // Difficulty notches (16: 4 tiers × 4 steps) and what they mean for a CPU: beam/rules.js.
+    var NOTCH_MAX = Rules.NOTCH_MAX, DEFAULT_NOTCH = 5;
     var ROMAN = ['I', 'II', 'III', 'IV'];
-    function notchLabel(n) { n = AC.math.clamp(n | 0, 0, NOTCH_MAX); return t('beamTier' + capitalize(tierForNotch(n))) + ' ' + ROMAN[n % 4]; }
-    function strengthForNotch(n) { var d = DIFF[AC.math.clamp(n | 0, 0, NOTCH_MAX)]; return AC.math.clamp(gauss(d.mean, d.std), Math.max(1, d.mean - 2.5 * d.std), d.mean + 2.5 * d.std); }
-    // Standard median: the middle value, or the AVERAGE of the two middle values for an even count
-    // (e.g. two CPUs → the mean of both strengths, not just one of them).
-    function median(values) {
-        var a = values.slice().sort(function (x, y) { return x - y; }), n = a.length, m = n >> 1;
-        if (!n) return 0;
-        return n % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
-    }
-    // Opening difficulty trails the field: the CPU strengths' median, nudged down a little, so the
-    // first rounds aren't brutal (then the shared adaptive level drifts from there). No CPUs → START_LEVEL.
-    function openingLevel(strengths) {
-        if (!strengths || !strengths.length) return START_LEVEL;
-        return AC.math.clamp(Math.floor(median(strengths) * 0.85), LEVEL_MIN, LEVEL_MAX);
-    }
-    function gauss(mean, std) { var u = 1 - Math.random(), v = 1 - Math.random(); return mean + std * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
-    function pCorrect(strength, level) { return 1 / (1 + Math.exp(-BOT_K * (strength - level))); }
+    function notchLabel(n) { n = AC.math.clamp(n | 0, 0, NOTCH_MAX); return t('beamTier' + capitalize(Rules.tier(n))) + ' ' + ROMAN[n % 4]; }
     // per-player colours (distinct from the cyan laser / green "correct" ring)
     var PCOLORS = ['#f59e0b', '#ec4899', '#a855f7', '#3b82f6', '#f97316', '#eab308', '#8b5cf6', '#ef4444'];
     function colorForOrder(i) { i = i || 0; return PCOLORS[((i % PCOLORS.length) + PCOLORS.length) % PCOLORS.length]; }
     // A roster entry's colour index: CPUs get a frozen `color` slot (assigned at start to a hue no
     // human seat uses), humans use their stable seat order. Keeps all 8 participants distinct.
     function playerColor(p) { return colorForOrder(p && p.color != null ? p.color : (p ? p.order : 0)); }
-    function countSec(round) { return round <= 1 ? 3 : 2; }
-    // Long online matches gradually speed up so they always resolve: after ACCEL_START
-    // rounds, memorize + answer times shrink each round (memorize faster than answer),
-    // with NO floor. If a match somehow drags to SUDDEN_DEATH_ROUND, even a tie starts
-    // costing a life — a guaranteed end.
-    var ACCEL_START = 10, MEMO_DECAY = 0.95, ANSWER_DECAY = 0.96, SUDDEN_DEATH_ROUND = 50;
-    function memoAccel(round) { return round <= ACCEL_START ? 1 : Math.pow(MEMO_DECAY, round - ACCEL_START); }
-    function answerAccel(round) { return round <= ACCEL_START ? 1 : Math.pow(ANSWER_DECAY, round - ACCEL_START); }
 
     // ---- state ----
     var om = null;                         // the running match (solo-vs-bots when om.local, else online)
@@ -237,7 +161,6 @@
     // and are driven by the host. These helpers present a unified roster so tally, rendering and
     // forfeit logic treat both the same, while the room service only ever manages human seats.
     function botMap(data) { var raw = (data && data.bots) || {}, out = {}; for (var id in raw) if (raw[id]) out[id] = raw[id]; return out; }   // skip explicit-null tombstones
-    function isBot(data, uid) { return !!botMap(data)[uid]; }
     function rosterIds(data) {
         var ids = (data && data.order) || Object.keys((data && data.players) || {});
         return ids.concat(Object.keys(botMap(data)));
@@ -249,7 +172,7 @@
     }
 
     // ===============================================================
-    // puzzle (deterministic when given a seeded rng)
+    // laying the round's puzzle (beam/puzzle.js) out on the canvas
     // ===============================================================
     function cellCenter(r, c, N) { var cs = GRID / N; return { x: GX + (c + 0.5) * cs, y: GY + (r + 0.5) * cs }; }
     // The answer "ports" are CELL-shaped tiles hugging the grid edge: top/bottom tiles
@@ -284,114 +207,15 @@
         }
         return null;
     }
-    function portList(N) {
-        var out = [];
-        for (var c = 0; c < N; c++) { out.push({ r: 0, c: c, side: U }); out.push({ r: N - 1, c: c, side: D }); }
-        for (var r = 0; r < N; r++) { out.push({ r: r, c: 0, side: L }); out.push({ r: r, c: N - 1, side: R }); }
-        return out;
+    // The laser's way as points on the canvas, and how far along it each one is. It comes in and goes
+    // out at the grid's edge (not out in the band).
+    function layOut(p) {
+        var cells = p.path.map(function (at) { return cellCenter((at / p.N) | 0, at % p.N, p.N); });
+        p.points = [gridEdge(p.entry.r, p.entry.c, p.entry.side, p.N)].concat(cells, gridEdge(p.exit.r, p.exit.c, p.exit.side, p.N));
+        p.seg = [0]; p.total = 0;
+        for (var i = 1; i < p.points.length; i++) { p.total += Math.hypot(p.points[i].x - p.points[i - 1].x, p.points[i].y - p.points[i - 1].y); p.seg.push(p.total); }
+        return p;
     }
-    function trace(grid, N, entry) {
-        var r = entry.r, c = entry.c, dir = OPP[entry.side], steps = 0, bounces = 0;
-        var pts = [gridEdge(entry.r, entry.c, entry.side, N)];      // beam enters at the grid edge (not out in the band)
-        while (true) {
-            pts.push(cellCenter(r, c, N));
-            var m = grid[r * N + c];
-            if (m !== EMPTY) { bounces++; dir = reflect(dir, m); }
-            var nr = r + DR[dir], nc = c + DC[dir];
-            if (nr < 0 || nc < 0 || nr >= N || nc >= N) { pts.push(gridEdge(r, c, dir, N)); return { exit: { r: r, c: c, side: dir }, points: pts, bounces: bounces, looped: false }; }
-            r = nr; c = nc;
-            if (++steps > 4 * N * N) return { looped: true };
-        }
-    }
-    function samePort(a, b) { return a && b && a.r === b.r && a.c === b.c && a.side === b.side; }
-    // --- anti-metagame laser pick -------------------------------------------------------------
-    // So a player can't guess the exit from the start point, we down-weight lasers whose exit
-    // port is near the straight-opposite of the entry (the "straight-through" leak). The
-    // suppression is SELF-CALIBRATING: measure this (N,M)'s base "distance-to-opposite" profile
-    // and flatten it toward its fair share — strong at sparse boards, gentle at dense ones. The
-    // base is measured with a FIXED seed → identical on every client, so online stays in sync.
-    function oppPort(p, N) {
-        if (p.side === U) return { r: N - 1, c: p.c, side: D };
-        if (p.side === D) return { r: 0, c: p.c, side: U };
-        if (p.side === L) return { r: p.r, c: N - 1, side: R };
-        return { r: p.r, c: 0, side: L };
-    }
-    function perimIndex(p, N) {                 // clockwise ring: top L→R, right T→B, bottom R→L, left B→T
-        if (p.side === U) return p.c;
-        if (p.side === R) return N + p.r;
-        if (p.side === D) return 2 * N + (N - 1 - p.c);
-        return 3 * N + (N - 1 - p.r);
-    }
-    function ringDist(a, b, N) { var d = Math.abs(perimIndex(a, N) - perimIndex(b, N)); return Math.min(d, 4 * N - d); }
-    function fairPort(N, d) { return ((d === 0 || d === 2 * N) ? 1 : 2) / (4 * N); }   // fair share of ports at ring-distance d
-    var oppDistCache = {};
-    function getOppDist(N, M) {                 // base distance-to-opposite distribution for (N,M), cached, deterministic
-        var key = N + 'x' + M; if (oppDistCache[key]) return oppDistCache[key];
-        var ports = portList(N), nP = ports.length, cells = N * N, f = new Float64Array(2 * N + 1), tot = 0;
-        var r2 = AC.rng.make((N * 131 + M * 911 + 20261) >>> 0), K = 1000;   // fixed seed → same profile everywhere
-        for (var t = 0; t < K; t++) {
-            var grid = new Int8Array(cells), order = [];
-            for (var i = 0; i < cells; i++) order.push(i);
-            for (var j = order.length - 1; j > 0; j--) { var k = (r2() * (j + 1)) | 0; var tmp = order[j]; order[j] = order[k]; order[k] = tmp; }
-            for (var mi = 0; mi < M; mi++) grid[order[mi]] = r2() < 0.5 ? SLASH : BACK;
-            for (var e = 0; e < nP; e++) {
-                var res = trace(grid, N, ports[e]);
-                if (res.looped || samePort(res.exit, ports[e])) continue;
-                f[ringDist(res.exit, oppPort(ports[e], N), N)]++; tot++;
-            }
-        }
-        for (var d = 0; d < f.length; d++) f[d] = tot ? f[d] / tot : 0;
-        oppDistCache[key] = f; return f;
-    }
-    // Difficulty is driven by a continuous `level`. The PRIMARY lever is mirror COMPLEXITY (how
-    // many mirrors you must memorise — grid size + count). The bounce count stays varied (not tuned
-    // to a target); the valid lasers are only weighted so the EXIT can't be read off the entry.
-    function paramsForLevel(level) {
-        level = Math.max(1, level);
-        var N = AC.math.clamp(2 + Math.floor((level - 1) / 2), 2, 20), cells = N * N;   // 2×2 floor → 20×20 ceiling
-        var frac = AC.math.clamp(0.12 + 0.009 * level, 0.12, 0.42);        // mirror density grows gently; size + bots carry the difficulty
-        var M = AC.math.clamp(Math.round(cells * frac), 1, Math.floor(cells * 0.45));
-        return { N: N, M: M };
-    }
-    function genPuzzleLevel(level, rng) {
-        rng = rng || Math.random;
-        var pr = paramsForLevel(level), N = pr.N, M = pr.M, cells = N * N;
-        var ports = portList(N);
-        for (var attempt = 0; attempt < 80; attempt++) {
-            var grid = new Int8Array(cells), order = [];
-            for (var i = 0; i < cells; i++) order.push(i);
-            for (var j = order.length - 1; j > 0; j--) { var k = (rng() * (j + 1)) | 0; var tmp = order[j]; order[j] = order[k]; order[k] = tmp; }
-            for (var mi = 0; mi < M; mi++) grid[order[mi]] = rng() < 0.5 ? SLASH : BACK;
-            // collect every laser that cleanly exits
-            var valid = [];
-            for (var e = 0; e < ports.length; e++) {
-                var res = trace(grid, N, ports[e]);
-                if (res.looped || samePort(res.exit, ports[e])) continue;
-                valid.push({ entry: ports[e], res: res });
-            }
-            if (valid.length) {
-                // weight so the exit can't be guessed from the entry: suppress near-opposite exits
-                var fd = getOppDist(N, M), ws = [], sum = 0;
-                for (var vi = 0; vi < valid.length; vi++) {
-                    var dOpp = ringDist(valid[vi].res.exit, oppPort(valid[vi].entry, N), N);
-                    var w = Math.min(1, fairPort(N, dOpp) / Math.max(fd[dOpp], 1e-6));
-                    ws.push(w); sum += w;
-                }
-                var target = rng() * sum, acc = 0, pick = valid[valid.length - 1];
-                for (var wi = 0; wi < ws.length; wi++) { acc += ws[wi]; if (target <= acc) { pick = valid[wi]; break; } }
-                return build(N, grid, pick.entry, pick.res);
-            }
-        }
-        var g = new Int8Array(cells), ee = portList(N)[0], rr = trace(g, N, ee);   // degenerate fallback
-        return build(N, g, ee, rr);
-    }
-    function build(N, grid, entry, res) {
-        var seg = [0], total = 0;
-        for (var i = 1; i < res.points.length; i++) { total += Math.hypot(res.points[i].x - res.points[i - 1].x, res.points[i].y - res.points[i - 1].y); seg.push(total); }
-        return { N: N, grid: grid, entry: entry, exit: res.exit, points: res.points, seg: seg, total: total, bounces: res.bounces };
-    }
-    function countMirrors(p) { var n = 0; for (var i = 0; i < p.grid.length; i++) if (p.grid[i] !== EMPTY) n++; return n; }
-    function puzzleForLevel(seed, round, level) { return genPuzzleLevel(level, AC.rng.make((seed + round * 7919) >>> 0)); }
 
     // ===============================================================
     // Solo = a LOCAL match vs 3 CPU bots (reuses the whole online match loop,
@@ -403,8 +227,7 @@
     function saveSoloStats(notch, st) { try { AC.storage.writeJSON(AC.storage.storageKey('beam', 'solo', 'n' + (notch | 0)), st); } catch (e) { } }
     // (Cloud sync of best finishing places is handled by the shared CloudSync engine —
     // see js/cloud-sync.js. This file just repaints on change and nudges a sync.)
-    function botWrongPort(p) { var opts = portList(p.N).filter(function (q) { return !samePort(q, p.entry) && !samePort(q, p.exit); }); return opts.length ? opts[(Math.random() * opts.length) | 0] : p.exit; }
-    // match/host writes: instant local apply in solo, real Firestore write online.
+    // match/host writes: instant local apply in solo, a real database write online.
     function applyPatch(obj, patch) {
         for (var k in patch) {
             if (k.indexOf('.') >= 0) { var parts = k.split('.'), o = obj; for (var i = 0; i < parts.length - 1; i++) { if (o[parts[i]] == null || typeof o[parts[i]] !== 'object') o[parts[i]] = {}; o = o[parts[i]]; } o[parts[parts.length - 1]] = patch[k]; }
@@ -441,11 +264,11 @@
         var players = { you: { uid: 'you', name: myName(), order: 0 } };
         var bots = {}, hp = { you: lives }, alive = { you: true }, strengths = [];
         botList.forEach(function (b, i) {
-            var s = strengthForNotch(b.notch); strengths.push(s);
+            var s = Rules.strength(b.notch, Math.random); strengths.push(s);
             bots[b.id] = { name: b.name, order: i + 1, notch: b.notch, strength: s };
             hp[b.id] = lives; alive[b.id] = true;
         });
-        var start = openingLevel(strengths);                                               // opening level trails the field
+        var start = Rules.openingLevel(strengths);                                               // opening level trails the field
         var seed = (Math.random() * 1e9) >>> 0;
         room = { code: 'SOLO', unsub: null, data: { code: 'SOLO', status: 'playing', hostUid: 'you', players: players, order: ['you'], bots: bots, round: 0, game: { status: 'playing', round: 1, seed: seed, level: start, center: start, hp: hp, alive: alive, answers: {}, results: {}, rankByUid: {} } } };
         om = { myUid: 'you', local: true, notch: (notchForBest != null ? notchForBest : null), seed: seed, round: 0, localStart: 0, puzzle: null, choice: null, submitted: false, alive: true, over: false, lastPhase: '', hpStart: {}, aliveStart: {}, host: {} };
@@ -498,12 +321,12 @@
         om._botRound = om.round;
         botTimers.forEach(clearTimeout); botTimers = [];
         var p = om.puzzle, g = room.data.game || {}, bots = botMap(room.data);
-        var base = (countSec(om.round) + om.memo) * 1000, myRound = om.round;
+        var base = (om.times.count + om.times.memo) * 1000, myRound = om.round;
         Object.keys(bots).forEach(function (uid) {
             if (g.alive && g.alive[uid] === false) return;
             if (g.answers && g.answers[uid]) return;                                   // already answered (e.g. after host migration)
-            var port = (Math.random() < pCorrect(bots[uid].strength || 1, om.level)) ? p.exit : botWrongPort(p);
-            var delay = base + (0.25 + Math.random() * 0.55) * om.answerSec * 1000;   // "think" 25%–80% of the window (never instant, no back-and-forth)
+            var port = Rules.botPort(p, bots[uid].strength || 1, om.level, Math.random);
+            var delay = base + (0.25 + Math.random() * 0.55) * om.times.answer * 1000;   // "think" 25%–80% of the window (never instant, no back-and-forth)
             botTimers.push(setTimeout(function () {
                 if (!om || om.round !== myRound || !iDriveBots()) return;
                 roomWrite({ ['game.answers.' + uid]: { r: port.r, c: port.c, side: port.side, at: Date.now() } });
@@ -515,28 +338,14 @@
     // match loop (shared by solo-vs-bots and online)
     // ===============================================================
     // local phase from the moment this client started the current round
-    function phaseAt(nowMs) {
-        var e = (nowMs - om.localStart) / 1000, c = countSec(om.round);
-        if (e < c) return { phase: 'countdown', remain: c - e };
-        var tt = e - c;
-        if (tt < om.memo) return { phase: 'memorize', ts: tt };
-        tt -= om.memo;
-        if (tt < om.answerSec) return { phase: 'answer', ts: tt };
-        tt -= om.answerSec;
-        if (tt < om.replay) return { phase: 'reveal', ts: tt };
-        tt -= om.replay;
-        if (tt < RESULT_SEC) return { phase: 'result', ts: tt };
-        return { phase: 'await' };
-    }
+    function phaseAt(nowMs) { return Rules.phaseAt(om.times, (nowMs - om.localStart) / 1000); }
     function startLocalRound(round, data) {
         var g = data.game || {};
         om.round = round;
         om.localStart = performance.now();
-        om.level = (g.level != null) ? g.level : START_LEVEL;          // shared difficulty for this round
-        om.puzzle = puzzleForLevel(om.seed, round, om.level);
-        om.memo = memoSec(om.puzzle.bounces + countMirrors(om.puzzle)) * memoAccel(round);   // memorize shrinks faster
-        om.answerSec = ANSWER_SEC * answerAccel(round);                                       // answer shrinks slower
-        om.replay = replaySec(om.puzzle.bounces);
+        om.level = (g.level != null) ? g.level : Rules.START_LEVEL;    // shared difficulty for this round
+        om.puzzle = layOut(P.make(AC.rng.make, om.seed, round, om.level));
+        om.times = Rules.clock(round, om.puzzle);
         om.choice = null; om.submitted = false; om.lastPhase = '';
         om.alive = !om.spectator && !(g.alive && g.alive[om.myUid] === false);
         if (!om.alive) endAnalytics();
@@ -663,7 +472,7 @@
         if (!watching) matchmaking.heartbeat(room.code, BEAT_MS).catch(function () { });
         if (watching && (!specBeatT || now - specBeatT > BEAT_MS)) { specBeatT = now; matchmaking.update(room.code, { ['spectators.' + netUser.uid]: now }).catch(function () { }); }   // watcher presence (top-level, so a game reset doesn't wipe it)
         if (effectiveHost(d) === netUser.uid && (!gcT || now - gcT > 15000)) { gcT = now; matchmaking.cleanup().catch(function () { }); }
-        // Host housekeeping in the lobby: keep the roster within four, and free slots held by
+        // Host housekeeping in the lobby: keep the roster within MAX_PLAYERS, and free slots held by
         // players who have gone (so a disconnection doesn't occupy a seat forever).
         if (!watching && effectiveHost(d) === netUser.uid && g.status !== 'playing') {
             var bots = botMap(d), botIds = Object.keys(bots), humans = matchmaking.playerIds(d).length;
@@ -683,30 +492,19 @@
     // (don't make the survivor wait out a round) and flag it so they're told WHY they won.
     function hostCheckForfeit(d, g) {
         if (g.status !== 'playing' || om.host.forfeiting) return;
-        var players = rosterPlayers(d), order = rosterIds(d);
-        var aliveNow = order.filter(function (uid) { return (g.alive || {})[uid] !== false; });
-        if (aliveNow.length < 2) return; // no-op forfeit checks must not read Firestore every 250ms
-        // CPUs never leave, so they count as present — a lone human still playing CPUs is not a walkover.
-        var live = aliveNow.filter(function (uid) { return players[uid] && !isStale(uid); });
-        if (live.length > 1) return;
+        // Asked here first, so that a match that goes on is not read from the server every 250 ms. CPUs never
+        // leave, so they count as here: a lone human still playing CPUs is not a walkover.
+        if (!Rules.walkover(g, rosterIds(d), isHere(d))) return;
         var state = om.host; state.forfeiting = true;
         matchmaking.updateMatch(room.code, { matchId: g.matchId, round: g.round, status: 'playing' }, function (data) {
-            var current = data.game, players2 = rosterPlayers(data), ids = rosterIds(data);
-            var aliveNow = ids.filter(function (uid) { return (current.alive || {})[uid] !== false; });
-            var present = aliveNow.filter(function (uid) { return players2[uid] && !isStale(uid); });
-            if (present.length > 1 || aliveNow.length < 2) return null;
-            var winner = present[0] || null, ranks = Object.assign({}, current.rankByUid), alive = Object.assign({}, current.alive);
-            var count = aliveNow.length;
-            aliveNow.filter(function (uid) { return uid !== winner; }).forEach(function (uid) { alive[uid] = false; ranks[uid] = count--; });
-            if (winner) ranks[winner] = 1;
-            return { 'game.alive': alive, 'game.rankByUid': ranks, 'game.status': 'over', 'game.winner': winner, 'game.endReason': 'left', status: 'lobby' };
+            return Rules.walkover(data.game, rosterIds(data), isHere(data));
         }).catch(function () {}).finally(function () { state.forfeiting = false; });
     }
     function hostDrive(d, g) {
         if (g.round !== om.round) return;
-        var r = g.round, nowp = performance.now(), full = countSec(r) + om.memo + om.answerSec;
+        var r = g.round, nowp = performance.now(), times = om.times, full = times.count + times.memo + times.answer;
         var answerEnd = om.localStart + full * 1000;
-        var roundEnd = om.localStart + (full + om.replay + RESULT_SEC) * 1000;
+        var roundEnd = om.localStart + (full + times.replay + times.result) * 1000;
         var state = om.host;
         if ((g.settledRound || 0) < r) {
             if (!state.tallying && nowp >= answerEnd + SETTLE_MS) {
@@ -719,13 +517,10 @@
         }
     }
     function hostCommitOver(d, g) {
-        if (om.local) {
-            var pending = g.pending || {};
-            return roomWrite({ 'game.status': 'over', 'game.winner': pending.winner || null, 'game.endReason': pending.endReason || 'normal', status: 'lobby' });
-        }
+        if (om.local) return roomWrite(Rules.finish(g.pending || {}));
         return matchmaking.updateMatch(room.code, { matchId: g.matchId, round: g.round, status: 'playing', settledRound: g.round }, function (data) {
             var pending = data.game.pending;
-            return pending ? { 'game.status': 'over', 'game.winner': pending.winner || null, 'game.endReason': pending.endReason || 'normal', status: 'lobby' } : null;
+            return pending ? Rules.finish(pending) : null;
         });
     }
     function hostTally(d, g) {
@@ -735,60 +530,11 @@
             return tallyPatch(data, data.game, exit);
         });
     }
-    function tallyPatch(d, g, exit) {
-        var r = g.round, players = rosterPlayers(d), order = rosterIds(d);
-        var answers = g.answers || {};
-        var hp = Object.assign({}, g.hp || {}), alive = Object.assign({}, g.alive || {}), ranks = Object.assign({}, g.rankByUid || {});
-        var results = {};
-        var aliveBefore = order.filter(function (u) { return alive[u] !== false; });
-        // a player who left the room OR stopped sending heartbeats is eliminated immediately
-        var present = aliveBefore.filter(function (u) { return players[u] && !isStale(u); });
-        var gone = aliveBefore.filter(function (u) { return !players[u] || isStale(u); });
-        var correct = [], wrong = [];
-        present.forEach(function (u) {
-            var a = answers[u], ok = a && a.side != null && samePort({ r: a.r, c: a.c, side: a.side }, exit);
-            results[u] = ok ? 1 : 0;
-            (ok ? correct : wrong).push(u);
-        });
-        var deaths = [];
-        // normally only MIXED rounds deal damage (all-hit or all-miss is harmless) — but in
-        // sudden death (a very long match) even a tie drains every survivor, to force an end.
-        if (correct.length > 0 && wrong.length > 0) {
-            wrong.forEach(function (u) { hp[u] = (hp[u] || 0) - 1; if (hp[u] <= 0) deaths.push(u); });
-        } else if (r >= SUDDEN_DEATH_ROUND) {
-            present.forEach(function (u) { hp[u] = (hp[u] || 0) - 1; if (hp[u] <= 0 && deaths.indexOf(u) === -1) deaths.push(u); });
-        }
-        gone.forEach(function (u) { if (deaths.indexOf(u) === -1) deaths.push(u); });   // left → out
-        // assign the worst remaining places to those eliminated this round (join order tiebreak)
-        var deadSet = {}; deaths.forEach(function (u) { deadSet[u] = true; });
-        var remaining = aliveBefore.filter(function (u) { return !deadSet[u]; });
-        var sharedRank = remaining.length + 1;                 // everyone eliminated THIS round ties (4 players, two die together → 1,2,2,4)
-        deaths.forEach(function (u) { alive[u] = false; ranks[u] = sharedRank; });
-        var over = remaining.length <= 1, winner = null;
-        if (over && remaining.length === 1) { ranks[remaining[0]] = 1; winner = remaining[0]; }
-        // Adaptive difficulty, scaled to the live field: aim for a modest minority to miss.
-        // Signal = misses (m) among present players (N). Too many missed → easier; too few → harder.
-        //   easier if m >= ceil(N/2)   (e.g. N=8 → 4+)
-        //   harder if m <= floor(N/5)  (e.g. N=8 → 0–1)
-        //   else hold                  (e.g. N=8 → 2–3, the sweet spot)
-        // Using misses (not HP losses) makes an all-wrong round correctly read as "too hard".
-        var center = g.center != null ? g.center : START_LEVEL;
-        var fieldN = present.length, misses = wrong.length;
-        if (fieldN >= 2) {
-            if (misses >= Math.ceil(fieldN / 2)) center = levelDown(center);
-            else if (misses <= Math.floor(fieldN / 5)) center = levelUp(center);
-        }
-        var patch = {
-            'game.hp': hp, 'game.alive': alive, 'game.results': results, 'game.revealedRound': r, 'game.rankByUid': ranks, 'game.center': center, 'game.settledRound': r,
-        };
-        // Publish the pending result so a replacement host can finish the reveal.
-        patch['game.pending'] = over ? { winner: winner, endReason: gone.length ? 'left' : 'normal' } : null;
-        return patch;
-    }
+    // Who of a room is still there: neither left it nor stopped sending heartbeats.
+    function isHere(d) { var players = rosterPlayers(d); return function (uid) { return players[uid] && !isStale(uid); }; }
+    function tallyPatch(d, g, exit) { return Rules.tally(g, rosterIds(d), isHere(d), exit); }
     function hostNextRound(d, g) {
-        var center = g.center != null ? g.center : START_LEVEL;
-        var level = AC.math.clamp(center + (Math.random() * 2 - 1) * jitterFor(center), LEVEL_MIN, LEVEL_MAX);
-        var patch = { 'game.round': g.round + 1, 'game.level': level, 'game.answers': {}, 'game.results': {}, 'game.revealedRound': 0, 'game.pending': null };
+        var patch = Rules.nextRound(g, Math.random);
         if (om.local) return roomWrite(patch);
         return matchmaking.updateMatch(room.code, { matchId: g.matchId, round: g.round, status: 'playing', settledRound: g.round }, function (data) {
             return data.game.pending ? null : patch;
@@ -839,11 +585,11 @@
         ctx.save(); ctx.globalAlpha = alpha == null ? 1 : alpha;
         ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = mirrorLW(N); ctx.lineCap = 'round';
         ctx.beginPath();
-        if (m === SLASH) { ctx.moveTo(x0 + cs - pad, y0 + pad); ctx.lineTo(x0 + pad, y0 + cs - pad); }
+        if (m === P.SLASH) { ctx.moveTo(x0 + cs - pad, y0 + pad); ctx.lineTo(x0 + pad, y0 + cs - pad); }
         else { ctx.moveTo(x0 + pad, y0 + pad); ctx.lineTo(x0 + cs - pad, y0 + cs - pad); }
         ctx.stroke(); ctx.restore();
     }
-    function drawMirrors(p, alpha) { for (var i = 0; i < p.grid.length; i++) if (p.grid[i] !== EMPTY) drawMirror((i / p.N) | 0, i % p.N, p.grid[i], p.N, alpha); }
+    function drawMirrors(p, alpha) { for (var i = 0; i < p.grid.length; i++) if (p.grid[i] !== P.EMPTY) drawMirror((i / p.N) | 0, i % p.N, p.grid[i], p.N, alpha); }
     // ---- border-tile helpers ----
     function cellPath(R) { roundRect(R.x, R.y, R.w, R.h, Math.max(3, Math.min(8, Math.min(R.w, R.h) * 0.22))); }
     function fillCell(R, color, alpha, glow) { ctx.save(); if (glow) { ctx.shadowColor = color; ctx.shadowBlur = 12; } ctx.globalAlpha = alpha == null ? 1 : alpha; cellPath(R); ctx.fillStyle = color; ctx.fill(); ctx.restore(); }
@@ -854,7 +600,7 @@
     function drawEntry(p) {
         var e = p.entry, R = portRect(e.r, e.c, e.side, p.N), cen = portCenter(e.r, e.c, e.side, p.N);
         fillCell(R, BEAM, 0.92, true);
-        var dir = OPP[e.side], ux = DC[dir], uy = DR[dir], px = -uy, py = ux, len = Math.min(R.w, R.h) * 0.3;
+        var dir = P.OPP[e.side], ux = P.DC[dir], uy = P.DR[dir], px = -uy, py = ux, len = Math.min(R.w, R.h) * 0.3;
         ctx.save(); ctx.fillStyle = '#052630';
         ctx.beginPath(); ctx.moveTo(cen.x + ux * len, cen.y + uy * len);
         ctx.lineTo(cen.x - ux * len + px * len * 0.75, cen.y - uy * len + py * len * 0.75);
@@ -862,7 +608,7 @@
         ctx.closePath(); ctx.fill(); ctx.restore();
     }
     function drawPorts(p) {
-        var N = p.N, ports = portList(N);
+        var N = p.N, ports = P.ports(N);
         for (var i = 0; i < ports.length; i++) {
             if (samePort(ports[i], p.entry)) continue;
             var R = portRect(ports[i].r, ports[i].c, ports[i].side, N);
@@ -921,14 +667,14 @@
         var p = om && om.puzzle; if (!p) return;
         var info = phaseAt(performance.now()), ph = info.phase;
         drawGrid(p.N);
-        var sd = om.round >= SUDDEN_DEATH_ROUND;
+        var sd = om.round >= Rules.SUDDEN_DEATH_ROUND;
         if (sd) sdBanner();                                    // persistent short "SUDDEN DEATH!" banner
         if (ph === 'countdown') { caption(sd ? t('beamSuddenDeathHint') : t('beamGetReady'), sd ? '#f87171' : BEAM); bigCountdown(Math.ceil(info.remain)); return; }   // prep screen explains why
         var spec = !!(om && !om.alive);                        // out of the match → spectating
         // flash: everyone (incl. spectators) sees ONLY the mirrors — no laser yet
-        if (ph === 'memorize') { drawMirrors(p, 1); drawTimerBar(1 - info.ts / om.memo, false); caption(spec ? watchCaption() : t('beamWatch'), spec ? '#94a3b8' : BEAM); return; }
+        if (ph === 'memorize') { drawMirrors(p, 1); drawTimerBar(1 - info.ts / om.times.memo, false); caption(spec ? watchCaption() : t('beamWatch'), spec ? '#94a3b8' : BEAM); return; }
         if (ph === 'answer') {
-            var left = 1 - info.ts / om.answerSec;
+            var left = 1 - info.ts / om.times.answer;
             if (spec) {   // spectator: a muted "solution PREVIEW" (dashed path + dashed exit) + everyone's live picks
                 drawBeamPreview(p); drawMirrors(p, 1); drawEntry(p); previewExit(p); drawPicks(p);
                 drawTimerBar(left, false); caption(watchCaption(), '#94a3b8'); return;
@@ -938,7 +684,7 @@
             caption(t('beamRecall')); return;
         }
         // reveal onward: spectators share the same animation — they feel the reveal, having only previewed it
-        if (ph === 'reveal') { drawBeamUpTo(p, info.ts / om.replay); drawMirrors(p, AC.math.clamp(info.ts / 0.25, 0, 1)); drawEntry(p); drawPicks(p); caption(t('beamReplay')); return; }
+        if (ph === 'reveal') { drawBeamUpTo(p, info.ts / om.times.replay); drawMirrors(p, AC.math.clamp(info.ts / 0.25, 0, 1)); drawEntry(p); drawPicks(p); caption(t('beamReplay')); return; }
         if (ph === 'result') {
             drawBeamUpTo(p, 1); drawMirrors(p, 1); drawEntry(p); lightExit(p); drawPicks(p); outlineExit(p);
             if (!om.alive) caption(watchCaption(), '#94a3b8');
@@ -983,7 +729,6 @@
     // HUD + players strip
     // ===============================================================
     function $(id) { return document.getElementById(id); }
-    function bump(id) { var el = $(id); if (!el) return; el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
     function syncHud() {
         if ($('round')) $('round').textContent = om ? om.round : 1;
         var b = $('best'); if (b) { var st = loadSoloStats(om && om.notch != null ? om.notch : stagedNotch); b.textContent = st.best ? placeLabel(st.best) : '—'; }
@@ -1321,9 +1066,9 @@
                 order.forEach(function (uid) { hp[uid] = lives; alive[uid] = true; var o = (data.players[uid] || {}).order; if (o != null) used[o] = true; });
                 var free = []; for (var c = 0; c < MAX_PLAYERS; c++) if (!used[c]) free.push(c);
                 var bi = 0;
-                Object.keys(bots).forEach(function (id) { var s = strengthForNotch(bots[id].notch); strengths.push(s);
+                Object.keys(bots).forEach(function (id) { var s = Rules.strength(bots[id].notch, Math.random); strengths.push(s);
                     hp[id] = lives; alive[id] = true; resolved[id] = { name: bots[id].name, order: bots[id].order, notch: bots[id].notch, owner: bots[id].owner, strength: s, color: free[bi++ % free.length] }; });
-                var start = openingLevel(strengths);                                    // trail the CPU field (humans-only → START_LEVEL)
+                var start = Rules.openingLevel(strengths);                                    // trail the CPU field (humans-only → START_LEVEL)
                 return { status: 'playing', bots: resolved, game: { status: 'playing', round: 1,
                     seed: (Math.random() * 1e9) >>> 0, level: start, center: start,
                     hp: hp, alive: alive, answers: {}, results: {}, rankByUid: {} } };

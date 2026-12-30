@@ -20,7 +20,7 @@ function gameClient(game, backend, modules, uid = 'account', now = Date.now) {
     const hooks = game === 'beam' ? [
         'buildLobby = function () { lobbyEl = { hidden: true }; };',
         'renderLobby = renderPlayersBar = setControlsForMatch = applyHudMode = syncHud = function () {};',
-        'startLocalRound = function (round, data) { om.round = round; om.localStart = performance.now(); om.memo = 3; om.answerSec = 6; om.replay = 1; om.puzzle = { exit: { r: 0, c: 0, side: 0 } }; };',
+        'startLocalRound = function (round, data) { om.round = round; om.localStart = performance.now(); om.times = { count: 3, memo: 3, answer: 6, replay: 1, result: 1.25 }; om.puzzle = { exit: { r: 0, c: 0, side: 0 } }; };',
         'shell = window.shellStub({ isPlaying: function () { return false; }, goIdle: function () { toReady(); } });',
         'setupOnline();',
         'window.roomTest = { create: doCreate, join: doJoin, attach: attachRoom, ready: doReady, start: hostStart, answer: submitAnswer, tick: watchdog, leave: doLeave, rematch: doRematch, tally: hostTally, advance: hostNextRound, finish: hostCommitOver,',
@@ -52,8 +52,8 @@ function gameClient(game, backend, modules, uid = 'account', now = Date.now) {
     const source = fs.readFileSync(path.join(__dirname, '../../js/games/' + game + '.js'), 'utf8');
     assert(/\}\)\(\);\s*$/.test(source));
     vm.createContext(sandbox);
-    for (const name of game === 'rune-stones' ? ['rules', 'ai'] : [])
-        vm.runInContext(fs.readFileSync(path.join(__dirname, '../../js/games/rune-stones/' + name + '.js'), 'utf8'), sandbox);
+    for (const name of { 'rune-stones': ['rules', 'ai'], beam: ['puzzle', 'rules'] }[game])
+        vm.runInContext(fs.readFileSync(path.join(__dirname, '../../js/games/' + game + '/' + name + '.js'), 'utf8'), sandbox);
     vm.runInContext(source.replace(/\}\)\(\);\s*$/, hooks.join('\n')), sandbox);
     return Object.assign(client, { api: sandbox.window.roomTest, events, errors });
 }
