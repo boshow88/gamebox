@@ -165,8 +165,9 @@ async function openPage(browser, base, { init } = {}) {
             await page.evaluate('localStorage.clear()'); await page.close();
         }
 
-        // Back from a game restores the homepage from memory: it must catch up with the
-        // language and sound chosen in the game, and with the game just played.
+        // Back from a game restores the homepage from memory: it must catch up with the sound chosen
+        // in the game, a language changed meanwhile and the game just played. Forward restores the
+        // game, which has no language switch and must follow the homepage's.
         {
             const page = await openPage(browser, base);
             await page.go('/index.html');
@@ -174,13 +175,16 @@ async function openPage(browser, base, { init } = {}) {
             await page.go('/index.html');
             await page.evaluate(`window.restored = false; addEventListener('pageshow', event => { window.restored = event.persisted; }); document.querySelector('[data-game="colour-ladder"]').click()`);
             await page.until(`window.ArcadeCommon && document.readyState === 'complete' && document.getElementById('sound-toggle')`, 'the game');
-            await page.evaluate(`document.querySelector('#lang-toggle [data-lang=zh]').click(); document.getElementById('sound-toggle').click()`);
+            await page.evaluate(`ArcadeCommon.i18n.setLocale('zh'); document.getElementById('sound-toggle').click()`);
             await page.evaluate('setTimeout(() => history.back(), 0)');
             await page.until(`location.pathname === '/index.html' && window.restored !== undefined`, 'the homepage again');
             if (await page.evaluate('window.restored')) {
-                assert.equal(await page.evaluate(`document.documentElement.lang`), 'zh-Hant', 'The language chosen in the game');
+                assert.equal(await page.evaluate(`document.documentElement.lang`), 'zh-Hant', 'The language changed meanwhile');
                 assert.equal(await page.evaluate(`document.getElementById('sound-btn').classList.contains('is-muted')`), true, 'The sound switch set in the game');
                 assert.equal(await page.evaluate(`document.querySelector('.game-card').dataset.game`), 'colour-ladder', 'The game just played comes first');
+                await page.evaluate(`document.querySelector('#lang-toggle [data-lang=en]').click(); setTimeout(() => history.forward(), 0)`);
+                await page.until(`!!window.ArcadeCommon`, 'the game again');
+                await page.until(`document.documentElement.lang === 'en' && ArcadeCommon.i18n.locale === 'en' && document.querySelector('.game-title').textContent.includes('Colour Ladder')`, 'the game in the language chosen on the homepage');
             } else throw Error('Chrome did not restore the homepage from memory; this case was not exercised');
             assert.deepEqual(page.errors, []);
             await page.close();

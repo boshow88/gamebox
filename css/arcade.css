@@ -18,7 +18,7 @@
 }
 
 /* ----------------------------------------------------------------
-   Top bar (Back + title + language)
+   Top bar (Back + title + buttons)
    ---------------------------------------------------------------- */
 
 .game-topbar {
@@ -50,6 +50,16 @@
     background: color-mix(in srgb, var(--game-color) 22%, var(--bg-tertiary));
     color: var(--game-color);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--game-color) 40%, transparent);
+}
+
+/* A long name beside three buttons still has to fit on a phone. */
+@media (max-width: 480px) {
+    .game-title { font-size: 1.12rem; }
+    .game-title .game-icon { width: 32px; height: 32px; font-size: 1.25rem; }
+}
+@media (max-width: 380px) {
+    .game-title { font-size: 1rem; gap: 6px; }
+    .game-title .game-icon { width: 28px; height: 28px; }
 }
 
 /* ----------------------------------------------------------------

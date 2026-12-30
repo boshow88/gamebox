@@ -55,13 +55,13 @@ module.exports=async function({assert,evaluate,resize,open,base,layout,click,sho
   document.querySelector('#feel-preset').selectedOptions[0].textContent,
   document.querySelector('#loop-count').getAttribute('aria-label')
  ]`);
- await click('[data-lang="zh"]');
+ await evaluate("ArcadeCommon.i18n.setLocale('zh')");
  assert.deepEqual(await localizedLabels(),['拖曳任一段試試。','適中','段數']);
- await click('[data-lang="en"]');
+ await evaluate("ArcadeCommon.i18n.setLocale('en')");
  assert.deepEqual(await localizedLabels(),['Drag any piece.','Balanced','Pieces']);
  for(const [width,height] of [[1280,900],[320,640],[390,844],[844,390],[768,1024]]){
   await resize(width,height,true);await evaluate('window.scrollTo(0,0)');await layout();
-  for(const lang of ['zh','en']){await click('[data-lang="'+lang+'"]');await layout();}
+  for(const lang of ['zh','en']){await evaluate("ArcadeCommon.i18n.setLocale('"+lang+"')");await layout();}
   await shot('release-'+width);
  }
  await resize(1280,900,true);await evaluate('window.scrollTo(0,0)');await pause(150);

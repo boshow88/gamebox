@@ -740,7 +740,7 @@ function connect(wsUrl) {
 
         // ---------- language ----------
         assert.equal(await evaluate('document.title'), 'Sumbreak · GameBox');
-        await clickEl('#lang-toggle [data-lang="zh"]');
+        await evaluate("PuzzleCommon.i18n.setLocale('zh')");
         assert.equal(await text('.game-title'), 'Sumbreak', 'the name has no Chinese translation');
         assert.equal(await text('#reset-btn'), '重設');
         assert.equal(await text('#hint-btn'), '提示');
@@ -754,16 +754,16 @@ function connect(wsUrl) {
         for (const line of help) assert.doesNotMatch(line, spaced, `no spaces in the Chinese help: ${line}`);
         assert.equal(await count('.game-footer .sumbreak-chip'), 7, 'the Chinese help draws ×2, ×4 and +1 to +5 as tiles');
         await shot('zh-hint');
-        await clickEl('#lang-toggle [data-lang="en"]');
+        await evaluate("PuzzleCommon.i18n.setLocale('en')");
         assert.match(await text('#hint-banner'), /^[\x20-\x7e]+$/, 'the open hint follows the language');
-        await clickEl('#lang-toggle [data-lang="zh"]');
+        await evaluate("PuzzleCommon.i18n.setLocale('zh')");
         await open(sumbreakPage(p.difficulty, p.seed));
         await ready();
         await expectBoard(start, 'reload in Chinese');
         assert.equal(await text('#reset-btn'), '重設', 'game strings apply on a fresh load in Chinese');
         await play(dead, start);
         assert.equal(await text('#sumbreak-dead-pill'), '無法再合併');
-        await clickEl('#lang-toggle [data-lang="en"]');
+        await evaluate("PuzzleCommon.i18n.setLocale('en')");
         assert.equal(await text('#sumbreak-dead-pill'), 'No merges left', 'the warning follows the language');
         noErrors('sumbreak desktop');
 

@@ -74,9 +74,9 @@ they're unhidden. All of this is off under `prefers-reduced-motion`.
 The launcher rebuilds the tag chips when their localized labels change. Tag and
 language changes update the DOM synchronously, and `animateHome` animates the
 resulting card movements with the Web Animations API when motion is enabled.
-Game pages update language immediately. Their Menu, sound and language
-controls share a 32px height, with the border and background defined in
-`css/common.css`. Narrow layouts can tighten horizontal padding.
+Game pages have no language switch: they follow the homepage's, also while they wait in
+another tab. Their Menu, bell, trophy and sound share a 32px height, with the border and
+background defined in `css/common.css`. On a phone Menu is only its arrow.
 
 ## Shared unread indicators
 

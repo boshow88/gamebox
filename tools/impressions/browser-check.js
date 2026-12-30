@@ -798,11 +798,11 @@ const until = (check, label, timeout = 30000) => pageActions.until(check, label,
                 assert.deepEqual((await snapshot()).draft, [129, 128, 128], 'Repeated rounds do not accumulate handlers or retain drafts');
                 await click('#impressions-action'); await advance(state.timeline.answerAt + 800);
             }
-            await click('[data-lang="zh"]');
+            await evaluate("ArcadeCommon.i18n.setLocale('zh')");
             assert.equal(await evaluate('document.querySelector("#impressions-action").textContent'), '下一回合');
             assert.equal(await evaluate('document.querySelector("#impressions-wheel-r .impressions-wheel").getAttribute("aria-label")'), '紅色');
             // Locale changes also fit narrow English labels, not only shorter Chinese strings.
-            await click('[data-lang="en"]');
+            await evaluate("ArcadeCommon.i18n.setLocale('en')");
             assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true);
             assert.deepEqual(await evaluate('window.__pageErrors'), []);
             assert.equal(await evaluate('performance.getEntriesByType("resource").every(r=>new URL(r.name).origin===location.origin)'), true, 'Game loads only local resources');

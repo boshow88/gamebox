@@ -115,7 +115,7 @@ const assert = require('node:assert/strict');
                 w.ArcadeNet = net;
                 const record = { w, document: w.document, control };
                 frames.push(record);
-                w.document.querySelector('[data-lang="en"]').click();
+                w.ArcadeCommon.i18n.setLocale('en');
                 w.document.getElementById('tt-scene').value = 'arena';
                 w.document.getElementById('tt-online-room').click();
                 w.document.getElementById('tt-online-room').click();

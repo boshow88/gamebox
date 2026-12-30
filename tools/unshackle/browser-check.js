@@ -150,8 +150,8 @@ const cases = {
     async 'hint-language'() {
         await open(FREE);
         const text = () => evaluate('document.querySelector("#unlock-feedback").textContent');
-        await click('[data-lang="en"]'); await click('#hint-btn'); assert.match(await text(), /Toward cap|Away from cap|Pull out/);
-        await click('[data-lang="zh"]'); assert.doesNotMatch(await text(), /[a-z]{3}/i);
+        await evaluate("PuzzleCommon.i18n.setLocale('en')"); await click('#hint-btn'); assert.match(await text(), /Toward cap|Away from cap|Pull out/);
+        await evaluate("PuzzleCommon.i18n.setLocale('zh')"); assert.doesNotMatch(await text(), /[a-z]{3}/i);
     },
     // A context menu swallows the release, so a secondary button must not hold a piece.
     async 'secondary-button'() {

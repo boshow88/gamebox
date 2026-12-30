@@ -471,8 +471,7 @@ body {
 
 .impressions-cpu-controls {display:grid;grid-template-columns:minmax(70px,1fr) minmax(65px,.7fr) auto;gap:6px;width:100%;grid-column:1/-1}.impressions-cpu-controls input,.impressions-cpu-controls select {min-width:0;width:100%;font:inherit;color:inherit;background:var(--impressions-raised);border:1px solid var(--impressions-border-strong);border-radius:5px;padding:6px;min-height:36px;box-sizing:border-box}.impressions-cpu-controls .btn {min-width:0;padding:6px 8px}.impressions-lobby-player[data-cpu-id] {flex-wrap:wrap}.impressions-lobby-player[data-cpu-id] .impressions-roster-badges {flex-wrap:wrap}
 
-/* Room belongs to Impressions; the global bar keeps only sound/language controls. */
-.impressions-topbar-controls { display:flex; align-items:center; gap:8px; }
+/* Room belongs to Impressions; the global bar keeps only what every game has. */
 .impressions-shell[data-mode="online"] { --impressions-sticky-global:var(--impressions-global-height,56px); --impressions-sticky-room:var(--impressions-room-header-height,64px); }
 .impressions-shell[data-mode="online"] .game-topbar { position:sticky; top:0; z-index:20; min-height:calc(56px + env(safe-area-inset-top,0px)); box-sizing:border-box; padding-block:6px; padding-top:calc(6px + env(safe-area-inset-top,0px)); background:var(--impressions-surface); border-radius:8px; }
 .impressions-shell[data-mode="online"] .impressions-panel { overflow:visible; }

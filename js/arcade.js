@@ -238,8 +238,7 @@
     // -----------------------------------------------------------------
     // i18n
     //
-    // English is the active default; users flip to 'zh' via the
-    // lang-toggle. The choice persists to localStorage. Games extend the
+    // The language is the one chosen on the homepage (js/shell-core.js). Games extend the
     // table by mutating AC.i18n.STRINGS[loc] before bootstrap fires.
     //
     // `data-i18n="key"` sets textContent; keys ending in `Html` set
@@ -251,7 +250,6 @@
         en: {
             // Shared chrome
             menu: 'Menu',
-            language: 'Language',
             play: 'Play',
             start: 'Start',
             pause: 'Pause',
@@ -278,7 +276,6 @@
         },
         zh: {
             menu: '選單',
-            language: '語言',
             play: '開始遊玩',
             start: '開始',
             pause: '暫停',

@@ -277,18 +277,17 @@
         document.body.append(dialog);
         dialog.showModal();
     }
-    // The trophy sits with the sound and language controls: the one place every game page has.
+    // The trophy goes first among the top bar's buttons: only some games have one, so the bell and
+    // the sound switch stay in the same place in every game.
     // Call it once the page is parsed. `before` runs first, e.g. to pause the run.
     function mount(game, before) {
-        const button = part('button', 'sound-toggle ach-open'), next = document.getElementById('sound-toggle') || document.getElementById('lang-toggle');
-        if (!next) return null;
+        const button = part('button', 'sound-toggle ach-open'), group = document.querySelector('.game-topbar .topbar-actions');
+        if (!group) return null;
         button.type = 'button'; button.setAttribute('aria-haspopup', 'dialog'); button.append(icon('trophy'));
         const label = () => { button.title = word('title'); button.setAttribute('aria-label', word('title')); };
         label();
         new MutationObserver(label).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
-        next.before(button);
-        const bar = button.closest('.game-topbar');
-        if (bar) bar.classList.add('has-achievements');
+        group.prepend(button);
         // Enter and Space press the button; they must not also start a run.
         button.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); });
         button.addEventListener('click', e => {

@@ -218,7 +218,7 @@
     //
     // opts: { strings, renderIcons, audio } (audio may be a getter; it's read at bootstrap). Translates once the page is parsed —
     // every page script sits at the end of <body> and registers its strings when it
-    // runs, so all are in by then — and wires the topbar language + sound toggles.
+    // runs, so all are in by then — and fills the top bar's right side.
     // -----------------------------------------------------------------
     // Strings both shells' questions use (ask, below); a shell or game may override any.
     const SHARED_STRINGS = {
@@ -278,37 +278,25 @@
             shared.writeJSON(LANG_KEY, current);
             document.documentElement.lang = current === 'zh' ? 'zh-Hant' : 'en';
             translateNode(document);
-            syncLangToggle();
             for (const cb of subscribers) {
                 try { cb(current); } catch (e) { console.warn('[i18n] subscriber threw', e); }
             }
         }
         function subscribe(cb) { subscribers.add(cb); return () => subscribers.delete(cb); }
 
-        function syncLangToggle() {
-            const tog = document.getElementById('lang-toggle');
-            if (!tog) return;
-            for (const btn of tog.querySelectorAll('button[data-lang]')) {
-                const on = btn.dataset.lang === current;
-                btn.classList.toggle('active', on);
-                btn.setAttribute('aria-checked', on ? 'true' : 'false');
-            }
-        }
-        function wireLangToggle() {
-            const tog = document.getElementById('lang-toggle');
-            if (!tog) return;
-            tog.addEventListener('click', (ev) => {
-                const btn = ev.target.closest('button[data-lang]');
-                if (btn) setLocale(btn.dataset.lang);
-            });
-            syncLangToggle();
+        // Games have no switch of their own: the language is the one chosen on the homepage, also
+        // when it is changed there while this page waits in another tab or behind the Back button.
+        function followHomepage() { setLocale(shared.readJSON(LANG_KEY, current)); }
+        if (typeof window !== 'undefined') {
+            window.addEventListener('storage', (e) => { if (e.key === LANG_KEY) followHomepage(); });
+            window.addEventListener('pageshow', (e) => { if (e.persisted) followHomepage(); });
         }
 
-        // The global sound on/off toggle, injected beside the language toggle so every
-        // game puts it in the same place. It flips the shared mute preference.
-        function wireSoundToggle() {
-            const tog = document.getElementById('lang-toggle');
-            if (!tog || !tog.parentNode || document.getElementById('sound-toggle')) return;
+        // What every game page has at the right of its top bar: the bell and the sound switch
+        // (the shared mute preference). A game may add its own before the sound switch.
+        function wireTopbar() {
+            const group = document.querySelector('.game-topbar .topbar-actions');
+            if (!group || document.getElementById('sound-toggle')) return;
             const audio = opts.audio;   // read late: shells define audio after their i18n
             const btn = document.createElement('button');
             btn.id = 'sound-toggle'; btn.type = 'button'; btn.className = 'sound-toggle';
@@ -320,13 +308,8 @@
                 btn.setAttribute('title', t(m ? 'soundOff' : 'soundOn'));
             }
             btn.addEventListener('click', () => { audio.unlock(); audio.toggleMuted(); sync(); });
-            // One right-side group for toggle + language control keeps the topbar's
-            // three-item balance (the title stays put).
-            const group = document.createElement('div');
-            group.className = 'topbar-actions';
-            tog.parentNode.insertBefore(group, tog);
-            group.appendChild(btn);
-            group.appendChild(tog);
+            group.append(btn);
+            if (global.GameBoxBell) global.GameBoxBell.mount(group);   // js/announcement-bell.js
             sync();
             subscribe(sync);
         }
@@ -335,8 +318,7 @@
             document.documentElement.lang = current === 'zh' ? 'zh-Hant' : 'en';
             translateNode(document); // also renders [data-icon] placeholders
             document.documentElement.classList.remove('i18n-pending'); // see the inline script in the page <head>
-            wireLangToggle();
-            wireSoundToggle();
+            wireTopbar();
         }
         whenParsed(bootstrap);
 

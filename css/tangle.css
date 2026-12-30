@@ -15,11 +15,9 @@
 
 .identity { --game-color: #65bcaf; }
 .identity h1 { font: inherit; }
-.tangle-header .lang-toggle { justify-self: end; }
-.tangle-header .lang-toggle button { min-height: 0; }
 .tangle-header .topbar-actions { justify-self: end; }
 /* ArcadeCommon adds this shared control; Tangle has no audio. */
-.tangle-header .sound-toggle { display: none; }
+.tangle-header #sound-toggle { display: none; }
 
 button, select, input {
     min-height: 44px;

@@ -200,7 +200,7 @@ function connect(url) {
             await evaluate(`document.querySelector('#coiled-candidate').value='${candidate}'`);await generate('coiled');
             assert.equal(await evaluate('TanglePrototype.shape().details.candidate'),candidate);
             for(const [lang,fragment] of [['en',candidate.startsWith('constructive')?'Constructive':'Previous'],['zh',candidate.startsWith('constructive')?'構造式候選':'前期候選']]){
-                await click('[data-lang="'+lang+'"]');
+                await evaluate("ArcadeCommon.i18n.setLocale('"+lang+"')");
                 assert.ok(await evaluate(`document.querySelector('#coiled-candidate').selectedOptions[0].textContent.includes('${fragment}')`));
                 assert.ok(await evaluate(`document.querySelector('#shape-current').textContent.includes('${fragment}')`));
             }
@@ -260,8 +260,8 @@ function connect(url) {
         assert.equal(await evaluate('TanglePrototype.diagnostics().activeGrabs'),1);await click('#release');
         assert.equal(await evaluate('TanglePrototype.diagnostics().activeGrabs'),0);
         const zoom=await evaluate('TanglePrototype.camera().zoom');await click('#zoom-in');assert.ok(await evaluate('TanglePrototype.camera().zoom')>zoom);await click('#fit-view');
-        await click('[data-lang="zh"]');assert.equal(await evaluate('document.querySelector("#reset").textContent'),'重設');
-        await click('[data-lang="en"]');assert.equal(await evaluate('document.querySelector("#reset").textContent'),'Reset');
+        await evaluate("ArcadeCommon.i18n.setLocale('zh')");assert.equal(await evaluate('document.querySelector("#reset").textContent'),'重設');
+        await evaluate("ArcadeCommon.i18n.setLocale('en')");assert.equal(await evaluate('document.querySelector("#reset").textContent'),'Reset');
         await shot('desktop');reports.push('Desktop: HTTP subpath, mouse drag, shift pin, release, zoom, EN/zh');
         await click('#reset');const [strongPoint]=await pickPoints(1);
         await cdp.send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',buttons:1,clickCount:1,...strongPoint});
@@ -298,7 +298,7 @@ function connect(url) {
             }
             const d=await evaluate('TanglePrototype.diagnostics()');assert.ok(d.positionError<1e-6&&d.axisError<1e-6&&d.penetration<=1e-9);
             if(width===390)await shot('mobile-'+mode);
-            await click('[data-lang="zh"]');
+            await evaluate("ArcadeCommon.i18n.setLocale('zh')");
             assert.deepEqual(await evaluate("Object.keys(ArcadeCommon.i18n.STRINGS.en).filter(k=>k.startsWith('tg')&&!(k in ArcadeCommon.i18n.STRINGS.zh))"),[]);
             await evaluate(`document.querySelector('#help').open=true;document.querySelector('.settings').open=true;document.querySelector('#debug').open=true`);
             await layout();reports.push(`${mode} ${width}x${height}: five native CDP touches, release, layout, expanded panels in zh`);

@@ -763,9 +763,7 @@
     // -----------------------------------------------------------------
     // i18n
     //
-    // English is the active default. Users can flip to 'zh' via the
-    // lang-toggle in every page's topbar; the choice is persisted to
-    // localStorage so reloads keep it.
+    // The language is the one chosen on the homepage (js/shell-core.js).
     //
     // Strings table is intentionally flat: one key → one string (or
     // formatter function) per locale. Games can extend it at load
@@ -786,7 +784,6 @@
         en: {
             // Shared topbar / toolbar / actions
             menu: 'Menu',
-            language: 'Language',
             generatingPuzzle: 'Generating puzzle…',
             difficulty: 'Difficulty',
             easy: 'Easy',
@@ -1019,7 +1016,6 @@
         },
         zh: {
             menu: '選單',
-            language: '語言',
             generatingPuzzle: '正在產生關卡…',
             difficulty: '難度',
             easy: '簡單',

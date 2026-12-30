@@ -162,7 +162,6 @@
             .choice.keep { padding: 9px 4px; }
         }
         @media (max-width: 480px) {
-            :lang(en) .game-title { display: none; }
             :lang(en) #route { font-size: 12px; }
             :lang(en) .control-actions .btn [data-icon] { display: none; }
         }
@@ -179,7 +178,6 @@
         .night #night-name { color: #ffd584; font-size: 14px; white-space: nowrap; }
         .night .game-topbar { margin-bottom: 8px; }
         .night.short #route { font-variant-numeric: tabular-nums; }
-        @media (max-width: 380px) { .night .back-link span:first-child { display: none; } }
     </style>
     <link rel="stylesheet" href="../css/night-market.css?v=load1">
 </head>
@@ -194,10 +192,7 @@
                 <span class="game-icon" data-icon="cat" aria-hidden="true"></span>
                 <span data-i18n="nmName">Night Market Dash</span>
             </div>
-            <div class="lang-toggle" id="lang-toggle" role="radiogroup" data-i18n-aria-label="language">
-                <button type="button" data-lang="en" role="radio" aria-checked="true">EN</button>
-                <button type="button" data-lang="zh" role="radio" aria-checked="false">中</button>
-            </div>
+            <div class="topbar-actions"></div>
         </header>
 
         <div class="hud">

@@ -16,11 +16,11 @@ const over=n=>`NightMarketDebug.shell.start();NightMarketDebug.shell.gameOver({s
         assert.deepEqual(await p.run('[NightPlayer.home,NightPlayer.records,NightMarketCourse.style.name,!!NightMarketCourse.lab.live]'),[true,true,'patterns',true]);
         assert.deepEqual(await p.run("[document.title,document.getElementById('overlay-title').textContent]"),['夜市逃亡 · GameBox','夜市逃亡']);
         await p.until("document.fonts.status==='loaded'");
-        await p.run("document.querySelector('#lang-toggle [data-lang=en]').click();0");
+        await p.run("ArcadeCommon.i18n.setLocale('en');0");
         assert.deepEqual(await p.run("[document.title,document.getElementById('overlay-title').textContent]"),['Night Market Dash · GameBox','Night Market Dash']);
         const seen=await p.run("document.querySelector('.game-shell').innerText");
-        assert(!/[\u4e00-\u9fff]/.test(seen.replace('中','')),'Chinese in the English page: '+seen);
-        await p.run("document.querySelector('#lang-toggle [data-lang=zh]').click();0");
+        assert(!/[\u4e00-\u9fff]/.test(seen),'Chinese in the English page: '+seen);
+        await p.run("ArcadeCommon.i18n.setLocale('zh');0");
         console.log('PASS 乾淨的網址就是正式玩法，標題跟著語言換');
         // everything the page asks this site for is there, the models and the iPhone's video included
         await p.until("['orange/moves.bin','orange/runs.bin','orange/coat.jpg','boss/boss.bin','boss/coat.jpg','ui/video-out.js'].every(f=>performance.getEntriesByType('resource').some(e=>e.name.includes(f)&&e.responseStatus===200))");

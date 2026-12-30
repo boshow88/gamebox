@@ -70,7 +70,7 @@ docs/DEV.md                  This file
 | `math` | `clamp`. |
 | `format` | `score(n)` (thousands). |
 | `icon(name)` / `icons.render(root)` | Inline Lucide-subset icons; fills every `[data-icon]` placeholder. |
-| `i18n` | EN/中 strings, `t(key, ...args)`, `setLocale`, `subscribe`, `translateNode`, and the mutable `STRINGS` table. |
+| `i18n` | EN/中 strings (the language chosen on the homepage; game pages have no switch), `t(key, ...args)`, `setLocale`, `subscribe`, `translateNode`, and the mutable `STRINGS` table. |
 | `toast` | One shared bottom-centre notice: `toast.show(text, ms)`. |
 | `input.keyboard(opts)` | Window-level key state + edge (`onPress`) callbacks. |
 | `loop.create(opts)` | Fixed-timestep rAF loop (accumulator). |
