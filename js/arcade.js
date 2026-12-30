@@ -893,7 +893,7 @@
         });
         window.addEventListener('gamebox:pause', pause);   // the announcements opened over the game
 
-        for (const root of opts.touchGuardRoots || [document]) core.guardDoubleTap(root, { swipes: true });
+        for (const root of opts.touchGuardRoots || [document]) core.guardDoubleTap(root);
 
         // Re-paint the overlay for the CURRENT state. A game calls this after
         // changing something the overlay text depends on while not actively

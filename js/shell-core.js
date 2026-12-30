@@ -672,9 +672,9 @@
     // the page. This cancels the quick second touchend, which kills the zoom and the click it
     // would have made, and sends a real click instead so buttons and cells still work. Games that
     // act on pointer events don't notice that click.
-    // `swipes`: a finger that has travelled was a swipe and gets no click, or two quick swipes
-    // that end on a button would press it.
-    function guardDoubleTap(root, { swipes = false } = {}) {
+    // A finger that has travelled was a swipe and gets no click, or two quick swipes that end on
+    // a button would press it.
+    function guardDoubleTap(root) {
         let lastT = 0, lastX = 0, lastY = 0, downX = 0, downY = 0;
         root.addEventListener('touchstart', (e) => {
             downX = e.changedTouches[0].clientX; downY = e.changedTouches[0].clientY;
@@ -685,7 +685,7 @@
             const near = Math.abs(clientX - lastX) < 40 && Math.abs(clientY - lastY) < 40;
             if (now - lastT <= 350 && near) {
                 e.preventDefault();
-                const swiped = swipes && Math.hypot(clientX - downX, clientY - downY) > 30;
+                const swiped = Math.hypot(clientX - downX, clientY - downY) > 30;
                 const el = !swiped && document.elementFromPoint(clientX, clientY);
                 if (el) el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX, clientY }));
             }

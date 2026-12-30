@@ -232,14 +232,18 @@
     el('birthday-retry').addEventListener('click', function () { location.reload(); });
     // This page does without js/shell-core.js: keep in sync with its guardDoubleTap.
     (function () {
-        var lastT = 0, lastX = 0, lastY = 0;
+        var lastT = 0, lastX = 0, lastY = 0, downX = 0, downY = 0;
+        document.addEventListener('touchstart', function (event) {
+            downX = event.changedTouches[0].clientX; downY = event.changedTouches[0].clientY;
+        }, { passive: true });
         document.addEventListener('touchend', function (event) {
             if (event.changedTouches.length !== 1) { lastT = 0; return; }
             var touch = event.changedTouches[0], now = Date.now();
             var near = Math.abs(touch.clientX - lastX) < 40 && Math.abs(touch.clientY - lastY) < 40;
             if (now - lastT <= 350 && near) {
                 event.preventDefault();
-                var target = document.elementFromPoint(touch.clientX, touch.clientY);
+                var swiped = Math.hypot(touch.clientX - downX, touch.clientY - downY) > 30;   // a swipe gets no click
+                var target = !swiped && document.elementFromPoint(touch.clientX, touch.clientY);
                 if (target) target.dispatchEvent(new MouseEvent('click', {
                     bubbles: true, cancelable: true, view: window, clientX: touch.clientX, clientY: touch.clientY,
                 }));

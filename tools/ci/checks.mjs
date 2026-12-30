@@ -65,6 +65,7 @@ export const CHECKS = [
     { group: 'node', ms: 200, cmd: ['tools/recap/check.js'] },
     { group: 'node', ms: 200000, cmd: ['tools/sleigh/rules-check.js'] },
     { group: 'node', ms: 100, cmd: ['tools/arcade-loop-check.js'] },
+    { group: 'node', ms: 100, cmd: ['tools/double-tap-check.js'] },
     { group: 'node', ms: 100, cmd: ['tools/night-market/course/address-check.js'] },
     { group: 'node', ms: 1000, cmd: ['tools/night-market/course/road-style-check.js'] },
     { group: 'node', ms: 5000, cmd: ['tools/night-market/night/side-clip.js'] },
