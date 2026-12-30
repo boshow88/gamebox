@@ -405,6 +405,14 @@
     var feedback = null;
     var notifications = null;
 
+    // Dialogs, and Back closing them (js/overlays.js). A link to an unfinished game asks first.
+    var overlays = window.GameBoxOverlays.create({ close: function () { return t('close'); }, mayLeave: function (url) {
+        var preview = GAMES.some(function (game) { return game.wip && new URL(game.href, location.href).pathname === url.pathname; });
+        if (!preview || accessState() === 'allowed') return true;
+        requestWipAccess(url.href);
+        return false;
+    } });
+
     function t(key) {
         var table = STRINGS[lang] || STRINGS.en;
         return (table[key] != null) ? table[key] : (STRINGS.en[key] != null ? STRINGS.en[key] : key);
@@ -700,7 +708,7 @@
                 page: pageOf(g), name: gameName(g.id), text: t(g.id + '_body'), href: card.href, from: art, words: { play: t('play'), close: t('close') },
                 // The question of an unfinished game waits until this window is gone: it would lie under it.
                 onPlay: g.wip && function (event, close) { guardWip(event, card.href, close); },
-                opened: overlayOpened, closed: overlayClosed,
+                opened: overlays.opened, closed: overlays.closed,
             });
         });
         return card;
@@ -725,7 +733,7 @@
         var state = accessState(), intent = pendingAccess;
         if (state === 'allowed' || state === 'denied') {
             intent.modal.close();
-            if (state === 'allowed') leaveTo(intent.href);
+            if (state === 'allowed') overlays.leave(intent.href);
             else openWipGate();
             return;
         }
@@ -736,7 +744,7 @@
     function requestWipAccess(href) {
         if (accessState() === 'denied') { openWipGate(); return; }
         if (pendingAccess) pendingAccess.modal.close();
-        var m = openModal(t('accessChecking'));
+        var m = overlays.openModal(t('accessChecking'));
         m.ov.dataset.accessCheck = 'true';
         var message = document.createElement('p'); message.setAttribute('role', 'status');
         var retry = document.createElement('button'); retry.type = 'button'; retry.className = 'account-btn'; retry.textContent = t('retryAccess');
@@ -761,13 +769,13 @@
     }
 
     function openWipGate() {
-        var c = confirmCard([textEl('p', 'wip-gate-msg', t('wipGateMsg'))], t('wipGateStay'), t('wipGateGo'));
-        var dialog = openDialog(c.card, {
+        var c = overlays.confirmCard([textEl('p', 'wip-gate-msg', t('wipGateMsg'))], t('wipGateStay'), t('wipGateGo'));
+        var dialog = overlays.openDialog(c.card, {
             focus: function () { c.stay.focus(); },
         });
         c.stay.addEventListener('click', dialog.close);
         c.go.addEventListener('click', function () {
-            leaveTo('https://youtu.be/dQw4w9WgXcQ');
+            overlays.leave('https://youtu.be/dQw4w9WgXcQ');
         });
     }
 
@@ -954,138 +962,8 @@
         return blocks;
     }
 
-    // Close an overlay with a short fade/sink instead of a hard cut. The real overlay
-    // is removed at once, exactly as before (isConnected checks, Esc/Tab stacking, the
-    // scroll lock and tests all see it gone immediately). What fades out is a copy: no
-    // listeners, inert, hidden from assistive tech, without ids / data-* hooks or the
-    // .wip-gate class. It stays under <body> to inherit the live dialog's styles.
-    function dismissOverlay(ov) {
-        if (!ov || !ov.isConnected) return;
-        var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (reduce) { ov.remove(); return; }
-        var ghost = ov.cloneNode(true);
-        var cardStyle = getComputedStyle(ov.firstElementChild);
-        ghost.style.setProperty('--exit-opacity', getComputedStyle(ov).opacity);
-        ghost.style.setProperty('--exit-card-opacity', cardStyle.opacity);
-        ghost.style.setProperty('--exit-card-transform', cardStyle.transform);
-        var from = ov.querySelectorAll('*'), to = ghost.querySelectorAll('*'), scrolled = [];
-        for (var i = 0; i < from.length; i++) {
-            if (from[i].tagName === 'SELECT' && !from[i].multiple) to[i].selectedIndex = from[i].selectedIndex;
-            if (from[i].tagName === 'OPTION' && from[i].closest('select[multiple]')) to[i].selected = from[i].selected;
-            if (from[i].scrollTop || from[i].scrollLeft) scrolled.push([to[i], from[i].scrollTop, from[i].scrollLeft]);
-        }
-        [ghost].concat(Array.prototype.slice.call(to)).forEach(function (el) {
-            Array.prototype.slice.call(el.attributes).forEach(function (a) {
-                if (a.name === 'id' || a.name.indexOf('data-') === 0) el.removeAttribute(a.name);
-            });
-        });
-        ghost.classList.remove('wip-gate'); ghost.classList.add('wip-gate-exiting');
-        ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true;
-        ov.remove();
-        document.body.appendChild(ghost);
-        scrolled.forEach(function (p) { p[0].scrollTop = p[1]; p[0].scrollLeft = p[2]; });
-        var gone = false;
-        function done() { if (gone) return; gone = true; ghost.remove(); }
-        ghost.addEventListener('animationend', function (e) { if (e.target === ghost) done(); });
-        setTimeout(done, 400);                          // in case animationend never comes
-    }
-
-    function trapTab(container, e) {
-        if (e.key !== 'Tab' || e.defaultPrevented) return;
-        var items = Array.prototype.filter.call(container.querySelectorAll('button, [href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])'), function (el) {
-            return !el.matches(':disabled') && !el.closest('[inert]') && el.getClientRects().length;
-        });
-        var active = document.activeElement, first = items[0], last = items[items.length - 1];
-        if (active === container || !container.contains(active)) {
-            e.preventDefault();
-            if (first) (e.shiftKey ? last : first).focus();
-        } else if (!first) {
-            e.preventDefault();
-        } else if (e.shiftKey ? active === first : active === last) {
-            e.preventDefault(); (e.shiftKey ? last : first).focus();
-        }
-    }
-    function focusContainer(container) {
-        container.tabIndex = -1;
-        container.focus({ preventScroll: true });
-    }
-
-    // The one dialog behaviour every launcher overlay shares (feature modules get it
-    // through openModal). Wraps `card` in a dimmed .wip-gate overlay and gives it:
-    //   - Esc closes the topmost dialog only (dialogs can stack: menu → modal → confirm)
-    //   - Tab stays inside the topmost dialog
-    //   - a click on the backdrop closes it
-    //   - one Back-button step closes it (overlayOpened / overlayClosed)
-    //   - closing fades out (dismissOverlay) and hands focus back to whatever had it
-    //     before, e.g. the menu entry or game card that opened it
-    // opts: focus()        overrides the default of focusing the card
-    //       onClose()      also settable later as dialog.onClose
-    // Returns { ov, card, close, onClose }. Code holding only the overlay element can
-    // close it with ov.dispatchEvent(new Event('gamebox-dialog-close')).
-    function openDialog(card, opts) {
-        opts = opts || {};
-        var ov = document.createElement('div');
-        ov.className = 'wip-gate';
-        card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true');
-        ov.appendChild(card);
-        var opener = document.activeElement;
-        var dialog = { ov: ov, card: card, close: close, onClose: opts.onClose || null };
-        function topmost() { var all = document.querySelectorAll('.wip-gate'); return all[all.length - 1] === ov; }
-        function onKey(e) {
-            if (!topmost()) return;                    // a dialog stacked on top handles its own keys
-            if (e.key === 'Escape') { close(); return; }
-            trapTab(card, e);
-        }
-        function close(options) {
-            if (!ov.isConnected) return;
-            var hadFocus = ov.contains(document.activeElement) || document.activeElement === document.body;
-            if (options && options.immediate) ov.remove();
-            else dismissOverlay(ov);
-            document.removeEventListener('keydown', onKey);
-            overlayClosed(close);
-            if (dialog.onClose) dialog.onClose();
-            if (hadFocus && opener && opener.isConnected && opener !== document.body && !opener.closest('[inert], [aria-hidden="true"]')) opener.focus({ preventScroll: true });
-        }
-        ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
-        document.addEventListener('keydown', onKey);
-        document.body.insertBefore(ov, document.querySelector('.wip-gate-exiting'));
-        overlayOpened(close);
-        if (opts.focus) opts.focus();
-        else focusContainer(card);
-        return dialog;
-    }
-
-    // The two-button confirm card (WIP gate, js/feedback.js, claim prompt):
-    // `parts` above a [stay | go] row. Returns { card, stay, go }.
-    function confirmCard(parts, stayText, goText) {
-        var card = document.createElement('div'); card.className = 'wip-gate-card';
-        parts.forEach(function (el) { card.appendChild(el); });
-        var actions = document.createElement('div'); actions.className = 'wip-gate-actions';
-        var stay = document.createElement('button'); stay.type = 'button'; stay.className = 'wip-gate-btn stay'; stay.textContent = stayText;
-        var go = document.createElement('button'); go.type = 'button'; go.className = 'wip-gate-btn go'; go.textContent = goText;
-        actions.appendChild(stay); actions.appendChild(go); card.appendChild(actions);
-        return { card: card, stay: stay, go: go };
-    }
     function textEl(tag, className, text) {
         var el = document.createElement(tag); el.className = className; el.textContent = text; return el;
-    }
-
-    // Titled modal (records, my feedback, birthday settings).
-    // Menu entries open it on top of the still-open drawer, and closing it lands back
-    // in the menu (focus returns to the entry). Returns { ov, card, body, close, onClose }.
-    function openModal(titleText, opts) {
-        var card = document.createElement('div'); card.className = 'modal-card' + (opts && opts.tall ? ' modal-card-tall' : '') + (opts && opts.wide ? ' modal-card-wide' : '') + (opts && opts.form ? ' form-card' : '');
-        card.setAttribute('aria-label', titleText);
-        var head = document.createElement('div'); head.className = 'modal-head';
-        var x = document.createElement('button'); x.type = 'button'; x.className = 'drawer-close'; x.setAttribute('aria-label', t('close'));
-        x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
-        head.appendChild(textEl('span', 'modal-title', titleText)); head.appendChild(x);
-        var body = document.createElement('div'); body.className = 'modal-body';
-        card.appendChild(head); card.appendChild(body);
-        var modal = openDialog(card);
-        modal.body = body;
-        x.addEventListener('click', modal.close);
-        return modal;
     }
 
     function gameHeading(game) {
@@ -1175,7 +1053,7 @@
     // "Records & achievements": two tabs. It opens on the records, or on the achievements for someone
     // who has only those.
     function showRecords() {
-        var m = openModal(t('myRecords'), { tall: true, wide: true }), tabs = document.createElement('div'), A = window.GameBoxAchievements, latest = A.latest();
+        var m = overlays.openModal(t('myRecords'), { tall: true, wide: true }), tabs = document.createElement('div'), A = window.GameBoxAchievements, latest = A.latest();
         tabs.className = 'rec-tabs';
         var views = [['recordsTab', recordBlocks], ['achievementsTab', achievementBlocks]].map(function (v, i) {
             var b = document.createElement('button'); b.type = 'button'; b.className = 'rec-tab';
@@ -1205,69 +1083,6 @@
         }
         show(latest && !collectRecords().length ? 1 : 0);
         m.card.insertBefore(tabs, m.body);
-    }
-
-
-    // --- Back button closes overlays ---------------------------------------------
-    // While the menu or any dialog is open, one extra history entry sits on top of the
-    // homepage. Back (Android button, browser ←, edge swipe) pops it and closes the
-    // topmost overlay instead of leaving GameBox. Closing from the UI removes the entry
-    // again, so the history never collects dead steps. Dialogs opened from the menu
-    // stack above the drawer and share the current overlay entry.
-    // Only in the top window: framed copies (test harnesses run several side by side)
-    // share one joint history, where one frame's Back would close another's overlay.
-    var overlayHistory = (function () { try { return window.top === window; } catch (e) { return false; } })();
-    var overlays = [], overlayBackTimer = null, overlayClosingFromBack = false, overlayPoppingSelf = false, overlayLeavingTo = null;
-    function ownsHistory() { return overlayHistory && !!(history.state && history.state.gameboxOverlay); }
-    function pushOverlayState() { if (!overlayHistory) return; try { history.pushState({ gameboxOverlay: true }, ''); } catch (e) { /* ignore */ } }
-    function overlayOpened(closeFn) {
-        overlays.push(closeFn);
-        clearTimeout(overlayBackTimer); overlayBackTimer = null;
-        if (!ownsHistory()) pushOverlayState();
-    }
-    function overlayClosed(closeFn) {
-        var i = overlays.lastIndexOf(closeFn); if (i < 0) return;
-        overlays.splice(i, 1);
-        if (overlays.length || overlayClosingFromBack) return;
-        clearTimeout(overlayBackTimer);
-        overlayBackTimer = setTimeout(function () {
-            overlayBackTimer = null;
-            if (!overlays.length && ownsHistory()) { overlayPoppingSelf = true; history.back(); }
-        }, 0);
-    }
-    function onOverlayPopState() {
-        if (overlayPoppingSelf) {                    // our own cleanup step landing
-            overlayPoppingSelf = false;
-            if (overlayLeavingTo) { var href = overlayLeavingTo; overlayLeavingTo = null; location.href = href; return; }
-            if (overlays.length && !ownsHistory()) pushOverlayState();   // something opened meanwhile
-            return;
-        }
-        if (ownsHistory() || !overlays.length) return;
-        overlayClosingFromBack = true;
-        try { overlays[overlays.length - 1](); } finally { overlayClosingFromBack = false; }
-        if (overlays.length) pushOverlayState();     // stacked dialogs: one Back per layer
-    }
-    // Leaving the page from inside an overlay (a game link in an announcement, the WIP
-    // gate's button): take the overlay's entry away first, so Back from the game lands on
-    // the plain homepage rather than on a stale "overlay" step. Not with location.replace():
-    // Chrome then drops this page from memory, and Back has to load it again.
-    function leaveTo(href) {
-        if (!ownsHistory()) { location.href = href; return; }
-        clearTimeout(overlayBackTimer); overlayBackTimer = null;
-        overlayLeavingTo = href;
-        if (!overlayPoppingSelf) { overlayPoppingSelf = true; history.back(); }
-    }
-    function onOverlayLinkClick(ev) {
-        if (!overlays.length || ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
-        var a = ev.target.closest && ev.target.closest('a[href]');
-        if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
-        if (!a.closest('.wip-gate, #drawer, .news, .game-preview')) return;
-        var url = new URL(a.href, location.href);
-        if (url.origin !== location.origin) return;
-        ev.preventDefault();
-        var preview = GAMES.some(function (game) { return game.wip && new URL(game.href, location.href).pathname === url.pathname; });
-        if (preview && accessState() !== 'allowed') requestWipAccess(url.href);
-        else leaveTo(url.href);
     }
 
     // --- Drawer open/close -------------------------------------------------------
@@ -1301,15 +1116,15 @@
         e.d.inert = false;
         e.d.setAttribute('aria-hidden', 'false');
         // Keyboard / button users get focus inside; a swipe doesn't pop a focus ring.
-        if (!wasOpen && !fromDrag) focusContainer(e.d);
-        if (!wasOpen) overlayOpened(closeDrawer);
+        if (!wasOpen && !fromDrag) overlays.focusContainer(e.d);
+        if (!wasOpen) overlays.opened(closeDrawer);
         document.documentElement.classList.add('drawer-lock');
         if (e.b) e.b.setAttribute('aria-expanded', 'true');
     }
     function closeDrawer() {
         var e = drawerEls(); if (!e.d || !e.s) return;
         var focusInside = e.d.contains(document.activeElement);
-        overlayClosed(closeDrawer);
+        overlays.closed(closeDrawer);
         e.d.classList.remove('open', 'dragging'); e.s.classList.remove('show', 'dragging');
         e.d.style.transform = ''; e.s.style.opacity = '';
         document.documentElement.classList.remove('drawer-lock');
@@ -1424,8 +1239,8 @@
         offer.games.forEach(function (id) { list.appendChild(textEl('li', '', gameName(id))); });
         var note = document.createElement('ul'); note.className = 'wip-gate-note';
         [t('claimNote1'), t('claimNote2')].forEach(function (line) { note.appendChild(textEl('li', '', line)); });
-        var c = confirmCard([textEl('p', 'wip-gate-msg', t('claimTitle')), list, note], t('claimNo'), t('claimYes'));
-        var dialog = claimDialog = openDialog(c.card, { focus: function () { c.go.focus(); }, onClose: function () { claimDialog = null; } });
+        var c = overlays.confirmCard([textEl('p', 'wip-gate-msg', t('claimTitle')), list, note], t('claimNo'), t('claimYes'));
+        var dialog = claimDialog = overlays.openDialog(c.card, { focus: function () { c.go.focus(); }, onClose: function () { claimDialog = null; } });
         c.stay.addEventListener('click', dialog.close);
         c.go.addEventListener('click', function () { try { offer.claim(); } catch (e) { /* ignore */ } dialog.close(); });
     }
@@ -1682,18 +1497,10 @@
         document.addEventListener('keydown', function (ev) {
             if (!isDrawerOpen() || document.querySelector('.wip-gate, .recap-overlay')) return;
             if (ev.key === 'Escape') closeDrawer();
-            else trapTab(document.getElementById('drawer'), ev);
+            else overlays.trapTab(document.getElementById('drawer'), ev);
         });
         bindDrawerSwipe();
-        // A fresh load can land on a leftover overlay entry (reload with the menu open):
-        // nothing is open now, so turn it back into a plain homepage entry.
-        if (ownsHistory()) { try { history.replaceState(null, ''); } catch (e) { /* ignore */ } }
-        if (overlayHistory) {
-            window.addEventListener('popstate', onOverlayPopState);
-            document.addEventListener('click', onOverlayLinkClick);
-            // Back from a page opened from one: the browser shows this page as it was left, overlay and all.
-            window.addEventListener('pageshow', function (event) { if (event.persisted) overlays.slice().reverse().forEach(function (close) { close(); }); });
-        }
+        overlays.start();
         window.addEventListener('storage', function (ev) { if (ev.key === MUTE_KEY) syncSound(); });
         // Synced records may bring this account's recently played list from another device.
         if (window.CloudSync && window.CloudSync.onApplied) window.CloudSync.onApplied(function () { window.GameBoxBell.update(); renderAccount(accountUser); if (activeSort === 'recent') renderGrid(); else renderRecent(); });
@@ -1707,18 +1514,18 @@
         var birthday = window.GameBoxBirthday && window.GameBoxBirthday.create({ getLocale: function () { return lang; } });
         var christmas = window.GameBoxChristmas && window.GameBoxChristmas.create({ getLocale: function () { return lang; } });
         var recap = window.GameBoxRecap && window.GameBoxRecap.create({ getLocale: function () { return lang; }, overlay: {
-            opened: overlayOpened,
+            opened: overlays.opened,
             // The recap has its own language switch: the home page follows it.
-            closed: function (close) { overlayClosed(close); try { setLang(JSON.parse(localStorage.getItem(LANG_KEY)), refreshCards); } catch (e) { /* no storage */ } },
+            closed: function (close) { overlays.closed(close); try { setLang(JSON.parse(localStorage.getItem(LANG_KEY)), refreshCards); } catch (e) { /* no storage */ } },
             leave: function () { if (personalization) personalization.show(); }      // its only link out: the birthday setting
         } });
-        personalization = window.GameBoxBirthdaySettings && window.GameBoxBirthdaySettings.create({ getLocale: function () { return lang; }, openModal: openModal });
+        personalization = window.GameBoxBirthdaySettings && window.GameBoxBirthdaySettings.create({ getLocale: function () { return lang; }, openModal: overlays.openModal });
         notifications = window.GameBoxNotifications.create({ getLocale: function () { return lang; } });
         notifications.bind(document.getElementById('menu-btn'), 'menu', function (state) { return t('menu') + (state.unread ? ' · ' + notifications.describe(state) : ''); });
-        feedback = window.GameBoxFeedback && window.GameBoxFeedback.create({ getLocale: function () { return lang; }, games: GAMES, gameName: gameName, openModal: openModal,
-            openDialog: openDialog, confirmCard: confirmCard, toast: showToast, whenNet: whenNet,
+        feedback = window.GameBoxFeedback && window.GameBoxFeedback.create({ getLocale: function () { return lang; }, games: GAMES, gameName: gameName, openModal: overlays.openModal,
+            openDialog: overlays.openDialog, confirmCard: overlays.confirmCard, toast: showToast, whenNet: whenNet,
             account: function () { return accountUser; }, notifications: notifications });
-        window.GameBoxBell.mount(document.querySelector('.header-actions'), { bell: document.getElementById('header-announcements'), opened: overlayOpened, closed: overlayClosed });
+        window.GameBoxBell.mount(document.querySelector('.header-actions'), { bell: document.getElementById('header-announcements'), opened: overlays.opened, closed: overlays.closed });
         // Auth can finish before Firestore and rooms. Subscribe to its small facade first.
         if (window.ArcadeAuth) observeAccount(window.ArcadeAuth);
         else window.addEventListener('arcade-auth-ready', function () { observeAccount(window.ArcadeAuth); }, { once: true });
@@ -1768,22 +1575,12 @@
         }
 
         renderAll();
-        // The page-load entrance (css: html.intro) plays once; afterwards a search,
-        // tag or language re-render must not replay it on every keystroke.
+        // The page-load entrance (css: html.intro) plays once; afterwards a tag, sort
+        // or language re-render must not replay it.
         setTimeout(function () { document.documentElement.classList.remove('intro'); }, 1500);
     }
 
-    // Build the page as soon as parsing finishes (readyState 'interactive'), not at
-    // DOMContentLoaded, which also waits for the js/net/net.js module and its imports.
-    // Nothing here needs it yet: auth and Firestore announce themselves later through
+    // As soon as the page is parsed; auth and Firestore announce themselves later through
     // the arcade-auth-ready / arcade-net-ready events, which boot() listens for.
-    if (document.readyState === 'loading') {
-        document.addEventListener('readystatechange', function onReady() {
-            if (document.readyState === 'loading') return;
-            document.removeEventListener('readystatechange', onReady);
-            boot();
-        });
-    } else {
-        boot();
-    }
+    window.GameBoxCore.whenParsed(boot);
 })();
