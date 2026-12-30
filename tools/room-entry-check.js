@@ -23,7 +23,7 @@ const entry = source.slice(start, end);
             AC: { online: { service: async () => net } },
             window: { createDartsRoom: () => { factories++; return { service,
                 create: async () => { creates++; return 'ABCD'; }, join: async () => { joins++; return 'ABCD'; } }; } },
-            net: null, netUser: null, online: null, room: null, onlineLoading: null, onlineAuthLoading: null, entryCleanupUid: null,
+            net: null, online: null, room: null, onlineLoading: null, onlineAuthLoading: null, entryCleanupUid: null,
             localRoom: { phase: 'lobby', options: {}, seatOrder: ['p'], participants: { p: { id: 'p' } } },
             onRoom() {}, showNetError() {}, applyAccountDisplayName() {}, renderLobby() {},
         });

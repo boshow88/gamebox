@@ -925,7 +925,6 @@
 
         const rects = chosen.rects;
         const clues = chosen.clues;
-        const bestScore = chosen.score;
 
         const solution = rects.map((rect) => ({
             r: rect.r, c: rect.c, w: rect.w, h: rect.h,

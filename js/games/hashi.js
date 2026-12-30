@@ -17,7 +17,6 @@
     Object.assign(PC.i18n.STRINGS.en, {
         hashiName: 'Hashi',
         hashiBoardAria: 'Hashi puzzle board',
-        hashiCrossBlocked: 'A bridge there would cross an existing one.',
         hashiToolsAria: 'Input mode',
         hashiToolBuild: 'Build',
         hashiToolMark: 'Mark',
@@ -38,7 +37,6 @@
     Object.assign(PC.i18n.STRINGS.zh, {
         hashiName: 'Hashi',
         hashiBoardAria: 'Hashi 盤面',
-        hashiCrossBlocked: '這裡會和現有的橋交叉，不能架。',
         hashiToolsAria: '輸入模式',
         hashiToolBuild: '建橋',
         hashiToolMark: '標記',

@@ -16,7 +16,7 @@
         ttNetRules: 'Two players · five rounds · one throw each · 12 seconds to release', ttNetScene: name => 'Scene: ' + name,
         ttNetRulesDenied: 'Room access was denied. Sign in again or rejoin the room.',
         ttNetFull: 'This room already has two players.', ttNetMissing: 'The room no longer exists. Create or join a room again.', ttNetStarted: 'This match has started. Wait for the host to prepare the next match.',
-        ttNetError: 'Room synchronization failed. Please try again.', ttNetLocal: 'Leave the room to change offline settings.',
+        ttNetError: 'Room synchronization failed. Please try again.',
     });
     Object.assign(AC.i18n.STRINGS.zh, {
         ttNetLoading: '正在連線房間服務…', ttNetUnavailable: '房間服務暫時無法使用，仍可玩離線模式。',
@@ -32,7 +32,7 @@
         ttNetRules: '雙人・五回合・每人一投・十二秒內出手', ttNetScene: name => '場景：' + name,
         ttNetRulesDenied: '目前無法存取房間，請重新登入或重新加入房間。',
         ttNetFull: '房間已有兩位玩家。', ttNetMissing: '房間已不存在，請重新建立或加入房間。', ttNetStarted: '對戰已開始，請等房主準備下一場後再加入。',
-        ttNetError: '房間同步暫時失敗，請稍候再試。', ttNetLocal: '請先離開房間再調整離線設定。',
+        ttNetError: '房間同步暫時失敗，請稍候再試。',
     });
     root.createTrashTossOnline = function (options) {
         const t = AC.i18n.t;

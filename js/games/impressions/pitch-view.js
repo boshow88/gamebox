@@ -12,14 +12,13 @@
         impressionsPitchAnswerTitle: 'Bring the tones back', impressionsPitchAnswerMessage: 'Tone 1 is locked. Turn the other wheels and listen.',
         impressionsPitchResultsTitle: 'How close did it sound?', impressionsPitchResultsMessage: 'Compare both sequences and their pitch errors.',
         impressionsPitchTone: 'Tone', impressionsPitchLocked: 'Locked reference', impressionsPitchPlay: 'Play your sequence', impressionsPitchOriginal: 'Play original',
-        impressionsPitchStop: 'Stop', impressionsPitchEnable: 'Enable sound & test', impressionsPitchConfirm: 'Test sound & confirm ready',
+        impressionsPitchStop: 'Stop', impressionsPitchEnable: 'Enable sound & test',
         impressionsPitchAudioReady: 'Sound is enabled', impressionsPitchAudioNeeded: 'Enable sound before starting. Listen for a short test tone.',
         impressionsPitchAudioFailed: 'Sound could not start. Check mute/output and tap Enable sound again.', impressionsPitchPlaying: 'Playing',
         impressionsPitchCents: 'cents', impressionsPitchRms: 'Overall pitch error', impressionsPitchHelp: 'Listen to the target sequence twice. Tone 1 stays fixed; recreate the remaining tones relative to it. The original can be replayed only after results.',
         impressionsPitchWheelHelp: 'Drag for larger intervals · Shift for fine control · ± / arrows: 1 cent · Page Up / Down: 100 cents',
         impressionsPitchHelpScore: 'Only adjustable notes count toward the score. Closer pitches score higher; speed does not affect it.',
-        impressionsPitchRoomAudio: 'Pitch requires every player, including the host, to test sound and confirm readiness for the current room settings.',
-        impressionsPitchAccuracy: 'Pitch accuracy', impressionsPitchFrequency: 'Frequency (Hz)', impressionsPitchError: 'Error (cents)', impressionsPitchTarget: 'Original Hz', impressionsPitchAnswer: 'Answer Hz', impressionsPitchMemorizeTime: 'Pitch memorization', impressionsPitchAnswerTime: 'Pitch answering'
+        impressionsPitchAccuracy: 'Pitch accuracy', impressionsPitchError: 'Error (cents)', impressionsPitchTarget: 'Original Hz', impressionsPitchAnswer: 'Answer Hz', impressionsPitchMemorizeTime: 'Pitch memorization', impressionsPitchAnswerTime: 'Pitch answering'
     });
     Object.assign(AC.i18n.STRINGS.zh, {
         impressionsPitch: '音高', impressionsPitchOnly: '只玩音高', impressionsPitchMixed: '混合 · 色彩、數量、音高',
@@ -29,17 +28,16 @@
         impressionsPitchAnswerTitle: '重現你記得的音高', impressionsPitchAnswerMessage: '第一音已鎖定，轉動其他滾輪並試聽。',
         impressionsPitchResultsTitle: '你記得有多接近？', impressionsPitchResultsMessage: '比較原本音序、你的答案與各音的誤差。',
         impressionsPitchTone: '音', impressionsPitchLocked: '固定參考音', impressionsPitchPlay: '播放你的音序', impressionsPitchOriginal: '播放原音序',
-        impressionsPitchStop: '停止', impressionsPitchEnable: '啟用聲音並試聽', impressionsPitchConfirm: '試聽並確認聲音已就緒',
+        impressionsPitchStop: '停止', impressionsPitchEnable: '啟用聲音並試聽',
         impressionsPitchAudioReady: '聲音已啟用', impressionsPitchAudioNeeded: '開始前請啟用聲音，確認能聽到短測試音。',
         impressionsPitchAudioFailed: '聲音無法啟動，請確認靜音與輸出裝置後，再按啟用聲音。', impressionsPitchPlaying: '播放中',
         impressionsPitchCents: '音分', impressionsPitchRms: '整體音高誤差', impressionsPitchHelp: '聽兩次目標音序。第一音固定正確，請以它為參考重現其餘音高；原音序要到結果階段才能重播。',
         impressionsPitchWheelHelp: '拖曳快速升降 · Shift 精細調整 · ±／方向鍵：1 音分 · Page Up／Down：100 音分',
         impressionsPitchHelpScore: '只計算可調整的音，越接近原音分數越高；作答速度不影響。',
-        impressionsPitchRoomAudio: '含音高題型時，每位玩家（包含房主）都要針對目前設定試聽並確認聲音已就緒。',
-        impressionsPitchAccuracy: '音高準確度', impressionsPitchFrequency: '頻率（Hz）', impressionsPitchError: '誤差（音分）', impressionsPitchTarget: '原音 Hz', impressionsPitchAnswer: '答案 Hz', impressionsPitchMemorizeTime: '音高記憶時間', impressionsPitchAnswerTime: '音高作答時間'
+        impressionsPitchAccuracy: '音高準確度', impressionsPitchError: '誤差（音分）', impressionsPitchTarget: '原音 Hz', impressionsPitchAnswer: '答案 Hz', impressionsPitchMemorizeTime: '音高記憶時間', impressionsPitchAnswerTime: '音高作答時間'
     });
-    Object.assign(AC.i18n.STRINGS.en, { impressionsPitchVariationMemorize: 'Listen to the melody. Locked tones will remain available as references.', impressionsPitchVariationAnswer: 'Locked tones are correct. Adjust the others; tap a tone to hear or select it.', impressionsPitchVariationHelp: 'Remember the melody. Locked tones stay correct and playable; reconstruct the other tones. Five-tone questions use a selected tone and one shared wheel.', impressionsPitchVariationScore: 'Only adjustable notes count toward the score. A larger pitch difference lowers the score more.', impressionsPitchSelected: 'Selected tone', impressionsPitchReferences: 'Fixed references' });
-    Object.assign(AC.i18n.STRINGS.zh, { impressionsPitchVariationMemorize: '聽聽這段旋律，鎖定的音會保留作為參考。', impressionsPitchVariationAnswer: '鎖定音已正確。調整其餘音，點選音符可試聽或切換。', impressionsPitchVariationHelp: '記住旋律。鎖定音保持正確且可試聽，請重現其餘音；五音題可選取音符，再用同一個滾輪調整。', impressionsPitchVariationScore: '只計算可調整的音，偏差較大的音會更影響分數。', impressionsPitchSelected: '目前調整的音', impressionsPitchReferences: '固定參考音' });
+    Object.assign(AC.i18n.STRINGS.en, { impressionsPitchVariationMemorize: 'Listen to the melody. Locked tones will remain available as references.', impressionsPitchVariationAnswer: 'Locked tones are correct. Adjust the others; tap a tone to hear or select it.', impressionsPitchVariationHelp: 'Remember the melody. Locked tones stay correct and playable; reconstruct the other tones. Five-tone questions use a selected tone and one shared wheel.', impressionsPitchVariationScore: 'Only adjustable notes count toward the score. A larger pitch difference lowers the score more.', impressionsPitchReferences: 'Fixed references' });
+    Object.assign(AC.i18n.STRINGS.zh, { impressionsPitchVariationMemorize: '聽聽這段旋律，鎖定的音會保留作為參考。', impressionsPitchVariationAnswer: '鎖定音已正確。調整其餘音，點選音符可試聽或切換。', impressionsPitchVariationHelp: '記住旋律。鎖定音保持正確且可試聽，請重現其餘音；五音題可選取音符，再用同一個滾輪調整。', impressionsPitchVariationScore: '只計算可調整的音，偏差較大的音會更影響分數。', impressionsPitchReferences: '固定參考音' });
     Object.assign(AC.i18n.STRINGS.en,{impressionsPitchCurrentHelp: 'Listen to the melody twice, then tune the other notes around the fixed reference. Preview individual notes or play your whole answer while adjusting.',impressionsPitchCurrentIdle:'One marked reference stays correct. Recreate the other tones by ear.',impressionsPitchCurrentAnswer:'The locked reference is correct. Adjust the other wheels; tap a tone to preview it.'});
     Object.assign(AC.i18n.STRINGS.zh,{impressionsPitchCurrentHelp: '聽兩次旋律，再以固定參考音為基準，調整其他音。作答時可以試聽單音或整段旋律。',impressionsPitchCurrentIdle:'標記的單一參考音會保持正確，請憑聽覺重現其餘音高。',impressionsPitchCurrentAnswer:'鎖定的參考音已正確。調整其他滾輪，點選音符可試聽。'});
     Object.assign(AC.i18n.STRINGS.en,{impressionsAudioInstruction:'Play the test sound, then confirm that you can hear it. Sound setup is separate from match Ready.',impressionsAudioTest:'Play test sound',impressionsAudioConfirm:'I can hear it',impressionsAudioRepeat:'Repeat sound setup',impressionsAudioNeeded:'Sound test needed',impressionsAudioTested:'Test sound played — please confirm',impressionsAudioConfirmed:'Sound confirmed',impressionsAudioUnavailable:'Audio unavailable — check mute/output, then retry',impressionsAudioRecovering:'Restoring sound…',impressionsAudioTesting:'Playing test sound…',impressionsAudioDuringMemory:'Wait until memorization ends to test sound. The round clock keeps running.',impressionsPitchCoarse:'Coarse',impressionsPitchFine:'Fine',impressionsPitchUnits:'The large readout shows Hz; the smaller readout shows cents relative to 220 Hz. Fine mode works with touch; Shift is optional.'});

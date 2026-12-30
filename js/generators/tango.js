@@ -1813,7 +1813,6 @@
     // -----------------------------------------------------------------
 
     function symbolText(v) { return v === SUN ? '☀' : '☾'; }
-    function cellText([r, c]) { return `(${r}, ${c})`; }
 
     /**
      * Hint-text dictionary. English is the active locale (see

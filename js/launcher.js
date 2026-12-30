@@ -1694,7 +1694,7 @@
             // Back from a page opened from one: the browser shows this page as it was left, overlay and all.
             window.addEventListener('pageshow', function (event) { if (event.persisted) overlays.slice().reverse().forEach(function (close) { close(); }); });
         }
-        window.addEventListener('storage', function (ev) { if (ev.key === MUTE_KEY) syncSound(); if (ev.key === DEV_MODE_KEY) paintDevMode(); });
+        window.addEventListener('storage', function (ev) { if (ev.key === MUTE_KEY) syncSound(); });
         // Synced records may bring this account's recently played list from another device.
         if (window.CloudSync && window.CloudSync.onApplied) window.CloudSync.onApplied(function () { window.GameBoxBell.update(); renderAccount(accountUser); if (activeSort === 'recent') renderGrid(); else renderRecent(); });
 

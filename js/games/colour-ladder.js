@@ -148,7 +148,6 @@
     const W = 600, H = 760;
     const TOP_SPAWN_Y = -30;        // off-screen: balls slide in from above the top edge
     const POINT_TOP = 140;
-    const POINT_BOTTOM = 584;
     const RUNG_TOP = 112;           // placeable-rung band extends a bit above POINT_TOP
     const RUNG_BOTTOM = 584;        // … down to here
     const DELIVER_Y = 648;

@@ -115,7 +115,6 @@
         bullets: [],
         lasers: [],
         elapsed: 0,
-        score: 0,
         spawnAcc: 0,
         laserAcc: 0,
         countdown: 0,
@@ -123,7 +122,6 @@
         invuln: 0,              // seconds of post-hit invulnerability remaining
         shake: 0,
         ended: false,
-        deadBullet: null,
     };
 
     let seedCounter = 1;
@@ -393,16 +391,15 @@
         G.lives--;
         G.shake = 0.4;
         updateHud();
-        if (G.lives <= 0) { die(b); return true; }
+        if (G.lives <= 0) { die(); return true; }
         G.invuln = CONFIG.invulnSec;
         sndHurt();
         return false;
     }
 
-    function die(b) {
+    function die() {
         if (G.ended) return;
         G.ended = true;
-        G.deadBullet = b;
         sndDie();
         shell.gameOver({ score: Math.floor(G.elapsed), win: false, meta: { seconds: +G.elapsed.toFixed(1) } });
     }
@@ -422,7 +419,6 @@
         }
 
         G.elapsed += dt;
-        G.score = G.elapsed;
         if (G.invuln > 0) G.invuln = Math.max(0, G.invuln - dt);
         if (G.shake > 0) G.shake = Math.max(0, G.shake - dt);
 
@@ -638,14 +634,12 @@
         G.bullets = [];
         G.lasers = [];
         G.elapsed = 0;
-        G.score = 0;
         G.spawnAcc = 0;
         G.laserAcc = 0;
         G.countdown = 0;
         G.invuln = 0;
         G.shake = 0;
         G.ended = false;
-        G.deadBullet = null;
         drag = null;
         setPlayingInput(false);           // ready/idle: show cursor, allow page scroll
         updateHud();

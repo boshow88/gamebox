@@ -8,7 +8,7 @@
         impressionsCopy: 'Copy', impressionsCopied: 'Room code copied', impressionsMatchRules: 'Match rules', impressionsCapacity: 'Capacity',
         impressionsMaxRounds: 'Round limit', impressionsStartingHp: 'Starting HP', impressionsTiming: 'Phase times (seconds)',
         impressionsLeave: 'Leave room', impressionsReady: 'Ready', impressionsUnready: 'Cancel ready', impressionsStartMatch: 'Start match',
-        impressionsReturnLobby: 'Return to lobby', impressionsHost: 'Host', impressionsNotReady: 'Not ready', impressionsReconnecting: 'Reconnecting',
+        impressionsHost: 'Host', impressionsNotReady: 'Not ready', impressionsReconnecting: 'Reconnecting',
         impressionsReadyNote: '2–8 players, including at least one human. Each device controls the CPUs it adds. Guests get ready, then the host starts. Changing settings clears Ready.',
         impressionsLockedNote: 'Match settings are locked. The round clock keeps running while this panel is open.',
         impressionsFinishedNote: 'The host brings everyone back to this lobby for the next match. Guests get ready again, then the host starts.',
@@ -36,7 +36,7 @@
         impressionsCopy: '複製', impressionsCopied: '已複製房間代碼', impressionsMatchRules: '對戰規則', impressionsCapacity: '房間人數上限',
         impressionsMaxRounds: '回合上限', impressionsStartingHp: '起始 HP', impressionsTiming: '各階段時間（秒）',
         impressionsLeave: '離開房間', impressionsReady: '準備好了', impressionsUnready: '取消準備', impressionsStartMatch: '開始對戰',
-        impressionsReturnLobby: '返回大廳', impressionsHost: '房主', impressionsNotReady: '尚未準備', impressionsReconnecting: '重新連線中',
+        impressionsHost: '房主', impressionsNotReady: '尚未準備', impressionsReconnecting: '重新連線中',
         impressionsReadyNote: '2–8位玩家，至少一位真人；CPU由加入它的裝置控制。其他玩家準備後由房主開始，更改設定需重新準備。',
         impressionsLockedNote: '對戰設定已鎖定。打開這個面板不會暫停回合時間。',
         impressionsFinishedNote: '房主準備下一場後，大家會回到這個大廳。其他玩家重新準備，再由房主開始。',
@@ -60,8 +60,8 @@
     });
     function points(units) { return (units / SCALE).toFixed(1).replace(/\.0$/, ''); }
     function normalizeCode(value) { return String(value || '').trim().toUpperCase().replace(/^R-/, '').replace(/[^A-Z0-9]/g, '').slice(0, 4); }
-    Object.assign(AC.i18n.STRINGS.en,{impressionsAddCpu:'Add CPU',impressionsCpu:'CPU',impressionsCpuEasy:'Easy',impressionsCpuNormal:'Normal',impressionsCpuHard:'Hard',impressionsCpuExpert:'Expert',impressionsCpuOwner:'Owner',impressionsCpuRemove:'Remove',impressionsCpuName:'CPU name',impressionsCpuDifficulty:'CPU difficulty'});
-    Object.assign(AC.i18n.STRINGS.zh,{impressionsAddCpu:'加入 CPU',impressionsCpu:'CPU',impressionsCpuEasy:'簡單',impressionsCpuNormal:'普通',impressionsCpuHard:'困難',impressionsCpuExpert:'專家',impressionsCpuOwner:'擁有者',impressionsCpuRemove:'移除',impressionsCpuName:'CPU 名稱',impressionsCpuDifficulty:'CPU 難度'});
+    Object.assign(AC.i18n.STRINGS.en,{impressionsAddCpu:'Add CPU',impressionsCpuEasy:'Easy',impressionsCpuNormal:'Normal',impressionsCpuHard:'Hard',impressionsCpuExpert:'Expert',impressionsCpuOwner:'Owner',impressionsCpuRemove:'Remove',impressionsCpuName:'CPU name',impressionsCpuDifficulty:'CPU difficulty'});
+    Object.assign(AC.i18n.STRINGS.zh,{impressionsAddCpu:'加入 CPU',impressionsCpuEasy:'簡單',impressionsCpuNormal:'普通',impressionsCpuHard:'困難',impressionsCpuExpert:'專家',impressionsCpuOwner:'擁有者',impressionsCpuRemove:'移除',impressionsCpuName:'CPU 名稱',impressionsCpuDifficulty:'CPU 難度'});
     Object.assign(AC.i18n.STRINGS.en,{impressionsAdvanced:'Advanced room settings',impressionsHostAutoReady:'Host · no Ready needed',impressionsNeedParticipants:'Add a CPU or invite another player to start.',impressionsWaitingAudio:'Waiting for sound confirmation: ',impressionsWaitingReady:'Waiting for Ready: ',impressionsWaitingConnection:'Waiting for reconnection: ',impressionsWaitingSettings:'Waiting for room settings to synchronize…',impressionsReadyToPlay:'Ready to play'});
     Object.assign(AC.i18n.STRINGS.zh,{impressionsAdvanced:'進階房間設定',impressionsHostAutoReady:'房主免按準備',impressionsNeedParticipants:'請加入 CPU 或邀請另一位玩家，才能開始。',impressionsWaitingAudio:'等待聲音確認：',impressionsWaitingReady:'等待準備：',impressionsWaitingConnection:'等待恢復連線：',impressionsWaitingSettings:'等待房間設定同步…',impressionsReadyToPlay:'可以開始對戰'});
     Object.assign(AC.i18n.STRINGS.en,{impressionsAnalyticsDisclosure:'To improve game balance, we may retain match questions, answers, and results without account IDs or player names for internal analysis.'});

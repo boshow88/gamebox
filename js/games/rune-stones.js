@@ -9,7 +9,8 @@
  * rival raised or your hit is blocked. HEART runes heal; clearing 5+ of a colour
  * drops an ENHANCED rune (×1.5) in the next batch. Both sides act each round.
  *
- * Built on window.ArcadeCommon. Canvas 2D at 600×760. Online sync via Firestore.
+ * Built on window.ArcadeCommon. Canvas 2D at 600×760. Online sync via Realtime Database.
+ * Cards, matches and shields: rune-stones/rules.js; the computer rival: rune-stones/ai.js.
  */
 (function () {
     'use strict';
@@ -35,7 +36,7 @@
         rdOverWinHtml: (round) => `Won in <strong>${round}</strong> round(s).`,
         rdOverLoseHtml: (round) => `Fell on round <strong>${round}</strong>.`,
         rdOverHint: 'Press R or the button to duel again.',
-        rdDefense: 'Defense — play shields', rdAttack: 'Attack — cards & spin', rdDone: 'To attack \u2192', rdDraw: 'Draw', rdTimeUp: 'Time up!', rdSpinNow: 'Time\u2019s up — spin now!',
+        rdDone: 'To attack \u2192', rdDraw: 'Draw', rdSpinNow: 'Time\u2019s up — spin now!',
         rdPhaseDef: 'DEFENSE', rdPhaseAtk: 'ATTACK',
         rdOppSpin: 'spinning\u2026', rdOppDone: 'attacked', rdCopyCode: 'Copy', rdCopied: 'Copied!',
         rdDrawGame: 'Draw!', rtShBanPick: 'Pick a colour to forbid', rtPickShield: 'Pick a shield to break',
@@ -51,7 +52,7 @@
         rdSignInGoogle: 'Sign in with Google', rdSignInGuest: 'Play as guest', rdSignOut: 'Sign out', rdGuest: 'Guest',
         rdSignedIn: (name) => `Signed in: ${name}`, rdSignInFirst: 'Sign in to create or join a room.',
         rdCreateRoom: 'Create room', rdJoinRoom: 'Join', rdRoomCode: 'Code', rdLeaveRoom: 'Leave room',
-        rdRoomCreated: (code) => `Room ${code} — waiting for opponent\u2026`, rdWaitingOpp: 'Waiting for opponent\u2026',
+        rdWaitingOpp: 'Waiting for opponent\u2026',
         rdYou: 'You', rdHost: 'Host', rdOnlineTag: 'Online', rdOfflineTag: 'Disconnected', rdReadyTag: 'Ready',
         rdReadyUp: 'I\u2019m ready to start', rdReadyWait: 'Ready — waiting for the host…',
         rdStartMatch: 'Start match', rdHostStarts: 'Once the guest is ready, the host starts.',
@@ -62,10 +63,8 @@
         rdReasonKoWin: 'Rival HP hit 0 \u2014 you win.', rdReasonKoLose: 'Your HP hit 0 \u2014 you lose.', rdReasonDoubleKo: 'Both HP hit 0 \u2014 draw.',
         rdReasonHpWin: 'Round limit reached \u2014 more HP, you win.', rdReasonHpLose: 'Round limit reached \u2014 less HP, you lose.', rdReasonTimeDraw: 'Round limit reached, equal HP \u2014 draw.',
         rdRoomNotFound: 'Room not found', rdRoomFull: 'Room is full', rdNetErr: 'Network error',
-        rdDiscard: 'Discard', rdOppBoard: 'Rival\u2019s board', rdYouWin: 'You win!', rdYouLose: 'You lose',
-        rdTapPlay: 'tap to play',
+        rdDiscard: 'Discard', rdYouWin: 'You win!', rdYouLose: 'You lose',
         rtBlocked: 'Blocked!', rtCombo: (n) => `${n} Combo`,
-        rtPopupHint: 'Tap outside to cancel',
         rtTransmuteFrom: 'Tap a colour to change', rtTransmuteTo: 'Tap the target colour',
         el_fire: 'Fire', el_water: 'Water', el_wood: 'Wood', el_light: 'Light', el_dark: 'Dark', el_heart: 'Heart',
         el_yao: 'Spirit', el_steel: 'Steel',
@@ -82,7 +81,7 @@
         rdSandHelp2Html: 'Three elemental <strong>enemies</strong> stand as targets. Each colour you clear hits one, scaled by its <strong>elemental multiplier</strong> (<strong>×1.5</strong> strong / <strong>×0.5</strong> weak); clear <strong>5+</strong> to hit <strong>all three</strong>.',
         rdSandHelp3Html: 'Beat an enemy and a <strong>fresh</strong> one takes its place. <strong>Draft 3 power-ups</strong> at the start, then one every 5 rounds. Over <strong>30 spins</strong>, chase your best <strong>total</strong> and <strong>single-spin</strong> damage. <kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>M</kbd> mute.',
         // --- Sandbag draft (pick 1 of 3 every few rounds) ---
-        rdDraftTitle: 'Choose a power', rdDraftAny: 'Any', rdDraftOnce: 'One-time', rdSandPick: 'Choose an element',
+        rdDraftTitle: 'Choose a power', rdDraftOnce: 'One-time', rdSandPick: 'Choose an element',
         rdPowers: 'Powers', rdPowersTitle: 'Your powers', rdPowersNone: 'No powers yet.',
         sdAtk_name: 'Attack up', sdAtk_desc: 'All your damage rises.',
         sdDmg_name: 'Element power', sdDmg_desc: 'That element\u2019s damage climbs sharply.',
@@ -108,7 +107,7 @@
         rdOverWinHtml: (round) => `在第 <strong>${round}</strong> 回合獲勝。`,
         rdOverLoseHtml: (round) => `在第 <strong>${round}</strong> 回合倒下。`,
         rdOverHint: '按 R 或按鈕再對決一次。',
-        rdDefense: '防禦階段——出防禦牌', rdAttack: '攻擊階段——出牌並轉珠', rdDone: '進入攻擊 \u2192', rdDraw: '抽牌', rdTimeUp: '時間到！', rdSpinNow: '時間到——快轉珠！',
+        rdDone: '進入攻擊 \u2192', rdDraw: '抽牌', rdSpinNow: '時間到——快轉珠！',
         rdPhaseDef: '防禦', rdPhaseAtk: '攻擊',
         rdOppSpin: '轉珠中\u2026', rdOppDone: '已出手', rdCopyCode: '複製', rdCopied: '已複製！',
         rdDrawGame: '平手！', rtShBanPick: '點選要禁消的顏色', rtPickShield: '點選要破除的盾',
@@ -124,7 +123,7 @@
         rdSignInGoogle: '用 Google 登入', rdSignInGuest: '以訪客身分遊玩', rdSignOut: '登出', rdGuest: '訪客',
         rdSignedIn: (name) => `已登入：${name}`, rdSignInFirst: '登入後即可建立或加入房間。',
         rdCreateRoom: '建立房間', rdJoinRoom: '加入', rdRoomCode: '房號', rdLeaveRoom: '離開房間',
-        rdRoomCreated: (code) => `房號 ${code}——等待對手加入\u2026`, rdWaitingOpp: '等待對手\u2026',
+        rdWaitingOpp: '等待對手\u2026',
         rdYou: '你', rdHost: '房主', rdOnlineTag: '在線', rdOfflineTag: '已離線', rdReadyTag: '已準備',
         rdReadyUp: '準備好了', rdReadyWait: '已準備，等待房主開始…',
         rdStartMatch: '開始對戰', rdHostStarts: '對手準備好後，由房主開始。',
@@ -135,10 +134,8 @@
         rdReasonKoWin: '對手血量歸零，你獲勝。', rdReasonKoLose: '你的血量歸零，你落敗。', rdReasonDoubleKo: '雙方同時血量歸零，平手。',
         rdReasonHpWin: '回合數耗盡，你的血量較高，你獲勝。', rdReasonHpLose: '回合數耗盡，你的血量較低，你落敗。', rdReasonTimeDraw: '回合數耗盡且血量相同，平手。',
         rdRoomNotFound: '找不到房間', rdRoomFull: '房間已滿', rdNetErr: '連線錯誤',
-        rdDiscard: '丟棄', rdOppBoard: '對手盤面', rdYouWin: '你贏了！', rdYouLose: '你輸了',
-        rdTapPlay: '再點一下出牌',
+        rdDiscard: '丟棄', rdYouWin: '你贏了！', rdYouLose: '你輸了',
         rtBlocked: '擋下！', rtCombo: (n) => `${n} 連擊`,
-        rtPopupHint: '點擊外面取消',
         rtTransmuteFrom: '點選要轉換的顏色', rtTransmuteTo: '點選目標顏色',
         el_fire: '火', el_water: '水', el_wood: '木', el_light: '光', el_dark: '暗', el_heart: '心',
         el_yao: '妖', el_steel: '鋼',
@@ -155,7 +152,7 @@
         rdSandHelp2Html: '場上有三隻屬性<strong>敵人</strong>。你消的每種顏色會攻擊其中一隻，並依<strong>屬性倍率</strong>計算（剋 <strong>×1.5</strong>／被剋 <strong>×0.5</strong>）；單色消 <strong>5 顆以上</strong>則<strong>三隻全打</strong>。',
         rdSandHelp3Html: '打倒一隻，就有<strong>新敵人</strong>遞補。開場<strong>連選 3 次</strong>，之後每 5 回合三選一。在 <strong>30 次轉珠</strong>內，拚最高<strong>總傷害</strong>與<strong>單次轉珠傷害</strong>。<kbd>P</kbd> 暫停 · <kbd>R</kbd> 重新開始 · <kbd>M</kbd> 靜音。',
         // --- 沙包強化抽卡（每幾回合三選一） ---
-        rdDraftTitle: '選一項強化', rdDraftAny: '任選', rdDraftOnce: '限一次', rdSandPick: '選一個屬性',
+        rdDraftTitle: '選一項強化', rdDraftOnce: '限一次', rdSandPick: '選一個屬性',
         rdPowers: '能力', rdPowersTitle: '目前能力', rdPowersNone: '尚無能力。',
         sdAtk_name: '攻擊力增強', sdAtk_desc: '所有傷害提升。',
         sdDmg_name: '屬性強攻', sdDmg_desc: '該屬性傷害大幅提升。',
@@ -185,7 +182,7 @@
         BOARD_TOP = H - ROWS * CELL;
     }
     // layout anchors for the top HUD (above the board) — tweak here to re-space
-    const LAY = { handY: 90, handH: 70, energyY: 168, actY: 178, actH: 32, youHpY: 238, youHpH: 12 };
+    const LAY = { energyY: 168, actY: 178, actH: 32, youHpY: 238, youHpH: 12 };
 
     const ELEMENT_COLORS = {
         fire: '#c35540', water: '#4f7ba4', wood: '#5f8a52',
@@ -240,7 +237,6 @@
         circlePlus: [{ c: [12, 12, 10] }, 'M8 12h8', 'M12 8v8'],   // lucide: circle-plus
         box: ['M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z', 'm3.3 7 8.7 5 8.7-5', 'M12 22V12'],   // lucide: box
         link: ['M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71', 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'],   // lucide: link
-        grid2x2: ['M12 3v18', 'M3 12h18', 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z'],   // lucide: grid-2x2
         wand: ['M15 4V2', 'M15 16v-2', 'M8 9h2', 'M20 9h2', 'M17.8 11.8 19 13', 'M15 9h.01', 'M17.8 6.2 19 5', 'm3 21 9-9', 'M12.2 6.2 11 5'],   // lucide: wand-sparkles (older variant)
         columns2: ['M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z', 'M12 3v18'],   // lucide: columns-2
         hourglass: ['M5 22h14', 'M5 2h14', 'M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22', 'M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2'],   // lucide: hourglass
@@ -424,7 +420,6 @@
         round: document.getElementById('round'),
         hp: document.getElementById('hp'),
     };
-    const hpStat = dom.hp ? dom.hp.closest('.hud-stat') : null;
 
     function accent() {
         if (!accentCache) accentCache = (getComputedStyle(document.body).getPropertyValue('--game-color') || '').trim() || '#86cfc6';
@@ -2211,7 +2206,6 @@
         }
         return res;
     }
-    function tileRect(b) { return b; }   // selection no longer pops the tile (it glows instead)
     function drawMoreRect() { return { x: 16, y: LAY.actY, w: 92, h: LAY.actH }; }
     function doneButtonRect() { return { x: W - 16 - 128, y: LAY.actY, w: 128, h: LAY.actH }; }   // the "To attack" button hugs the right edge
     function playBtnRect() { return { x: W - 16 - 98 - 8 - 98, y: LAY.actY, w: 98, h: LAY.actH }; }
@@ -2549,16 +2543,6 @@
             ctx.fillText(fl.text, fl.x, fl.y);
         }
         ctx.restore();
-    }
-    function wrapLines(text, maxWidth) {
-        const lines = []; let cur = '';
-        for (const ch of String(text)) {
-            const test = cur + ch;
-            if (ctx.measureText(test).width > maxWidth && cur) { lines.push(cur); cur = ch; }
-            else cur = test;
-        }
-        if (cur) lines.push(cur);
-        return lines;
     }
 
     // =================================================================

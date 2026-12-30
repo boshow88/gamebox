@@ -71,7 +71,7 @@
     });
     function cssColor(rgb) { return 'rgb(' + rgb.join(',') + ')'; }
     Object.assign(AC.i18n.STRINGS.en, {
-        impressionsCategoryMode: 'Question categories', impressionsColorOnly: 'Color only', impressionsQuantityOnly: 'Quantity only', impressionsMixed: 'Mixed · alternating',
+        impressionsCategoryMode: 'Question categories', impressionsColorOnly: 'Color only', impressionsQuantityOnly: 'Quantity only',
         impressionsQuantity: 'Quantity', impressionsOriginalQuantity: 'Original quantity', impressionsYourQuantity: 'Your quantity', impressionsQuantityMix: 'Recreate the quantity', impressionsCount: 'Dot count',
         impressionsQuantityWheelHelp: 'Drag for large changes · ± / arrows for one · Page Up / Down for 25',
         impressionsQuantityIdleTitle: 'Estimate the quantity.', impressionsQuantityIdleMessage: 'Look at the dots, then bring the quantity back.',
@@ -80,11 +80,11 @@
         impressionsQuantityAnswerTitle: 'Recreate the quantity', impressionsQuantityAnswerMessage: 'Turn the wheel to add or remove dots.',
         impressionsQuantityResultsTitle: 'How close was your estimate?', impressionsQuantityResultsMessage: 'Compare the original and your quantity.',
         impressionsQuantityHelp: 'Look at how many dots there are, then adjust the wheel to bring them back. Adding or removing dots leaves the other dots in place. Matching the count recreates the original arrangement.',
-        impressionsQuantityClose: 'Close estimate', impressionsQuantityAccuracy: 'Quantity accuracy', impressionsCategoryLocked: 'Wait until the round ends to change categories.',
+        impressionsQuantityClose: 'Close estimate', impressionsQuantityAccuracy: 'Quantity accuracy',
         impressionsQuantityComparison: 'Quantity comparison', impressionsQuantityHelpScore: 'The score compares the count difference with the original quantity. Speed does not affect it. Each answer starts with {initial} dots.',
     });
     Object.assign(AC.i18n.STRINGS.zh, {
-        impressionsCategoryMode: '題型', impressionsColorOnly: '只玩色彩', impressionsQuantityOnly: '只玩數量', impressionsMixed: '混合 · 交替出題',
+        impressionsCategoryMode: '題型', impressionsColorOnly: '只玩色彩', impressionsQuantityOnly: '只玩數量',
         impressionsQuantity: '數量', impressionsOriginalQuantity: '原本的數量', impressionsYourQuantity: '你的數量', impressionsQuantityMix: '重現點點的數量', impressionsCount: '點的數量',
         impressionsQuantityWheelHelp: '拖曳快速增減 · ±／方向鍵微調 1 · Page Up／Down 調整 25',
         impressionsQuantityIdleTitle: '憑印象估數量。', impressionsQuantityIdleMessage: '留意點點的數量，再用滾輪重現。',
@@ -93,7 +93,7 @@
         impressionsQuantityAnswerTitle: '重現你記得的數量', impressionsQuantityAnswerMessage: '轉動滾輪，增加或移除點點。',
         impressionsQuantityResultsTitle: '你的估計有多接近？', impressionsQuantityResultsMessage: '把原本的點陣與你的數量放在一起看看。',
         impressionsQuantityHelp: '留意點點的數量，再用滾輪重現。增減數量時，其他點會留在原位；數量相同時，排列也會相同。',
-        impressionsQuantityClose: '估得很接近', impressionsQuantityAccuracy: '數量準確度', impressionsCategoryLocked: '請等本回合結束後再更換題型。',
+        impressionsQuantityClose: '估得很接近', impressionsQuantityAccuracy: '數量準確度',
         impressionsQuantityComparison: '數量比較', impressionsQuantityHelpScore: '分數取決於數量差距占原數量的比例，作答速度不影響。每題從{initial}個點開始調整。',
     });
     function hexColor(rgb) { return '#' + rgb.map(function (n) { return n.toString(16).padStart(2, '0'); }).join('').toUpperCase(); }

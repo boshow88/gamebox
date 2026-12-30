@@ -7,7 +7,7 @@
     const R = root.TrashTossRules, W = R.WORLD, TRUCK = R.TRUCK, BLAST = TRUCK.blast, ROAD = R.ROAD;
     const STRIP = 1680, UNIT = 210, FAR = 1200, WALK = 440;   // one lap of shophouses; the arcade's floor line
     const LEAP = 66, WHEEL = 23, AXLES = TRUCK.axles;
-    const YELLOW = '#f2bd2e', DEEP = '#d99a1f', PALE = '#ffd865', STEEL = '#8b9698', DARK = '#33363a';
+    const YELLOW = '#f2bd2e', DEEP = '#d99a1f', PALE = '#ffd865', DARK = '#33363a';
     // One entry per shophouse, left to right. shutter: how far the roller door is down (0 open, 1 shut).
     const SHOPS = [
         { wall: '#cdb9a5', sign: '阿財五金', ink: '#4f7f74', shutter: .5, inside: 'tools', upper: 'grille', top: 128, roof: 'tank' },

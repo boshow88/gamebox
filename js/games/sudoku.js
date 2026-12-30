@@ -89,8 +89,6 @@
             'The correct candidate was crossed out here — added back for you (green).',
         sudokuHintNoAvail:
             'No simple next step found from the current board.',
-        sudokuHintTierStep: 'STEP',
-        sudokuHintTierError: 'ERROR',
     });
     Object.assign(PC.i18n.STRINGS.zh, {
         sudokuName: 'Sudoku',
@@ -147,8 +145,6 @@
         sudokuHintNoteMissing:
             '這幾格的正確候選被劃掉了，已為你補回（綠色）。',
         sudokuHintNoAvail: '從目前的盤面找不到簡單的下一步。',
-        sudokuHintTierStep: '步驟',
-        sudokuHintTierError: '錯誤',
     });
 
     // -----------------------------------------------------------------

@@ -275,7 +275,7 @@ function fail(err) {
                 memberSync = run.catch(() => {});
                 return run;
             },
-            field: { delete: deleteField, now: serverTimestamp },
+            field: { delete: deleteField },
             // Each game supplies its own matchmaking policy and initial match data.
             rooms,
         };

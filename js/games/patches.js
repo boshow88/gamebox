@@ -148,7 +148,6 @@
     let shell = null;
     let board = null;
     let hintBanner = null;
-    let clueAt = null;    // Map "r,c" -> clue index, rebuilt per puzzle
     let undoHistory = null;
 
     function resetPlacements() {
@@ -159,16 +158,6 @@
             clearTimeout(state.violationTimer);
             state.violationTimer = null;
         }
-    }
-
-    function rebuildIndices() {
-        clueAt = new Map();
-        state.puzzle.clues.forEach((cl, i) => clueAt.set(cl.r + ',' + cl.c, i));
-    }
-
-    function clueIndexAt(r, c) {
-        const v = clueAt.get(r + ',' + c);
-        return v == null ? -1 : v;
     }
 
     /** Clue cells falling inside an inclusive bounding box. */
@@ -1097,7 +1086,6 @@
 
     function showPuzzle(puzzle) {
         state.puzzle = puzzle;
-        rebuildIndices();
         resetPlacements();
         renderBoard();
         clearViolationDisplay();
