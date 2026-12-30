@@ -48,7 +48,7 @@ function fixture({ delayed, initial = admin, failed, holdAuth = false, legacyMod
     const context = { window, console: { warn() {} }, crypto: webcrypto, localStorage, queueMicrotask,
         CustomEvent: class { constructor(type) { this.type = type; } },
         createRoomService: () => ({}), createRoomPresence() {}, generateRoomCode() {}, createRoomLobby() {},
-        createRealtimeRoomStore: () => ({}), createFeedbackService: () => ({}), createAnnouncementService: () => ({}),
+        createRealtimeRoomStore: () => ({}), createFeedbackService: () => ({}),
         createAnalyticsWriter: () => async () => ({ status: 'unavailable' }),
         __import: async url => { const name = url.split('/').pop(); downloads.push(name); if (name === delayed) await gate.promise; if (name === failed) throw Error('SDK unavailable'); return modules[name]; },
     };

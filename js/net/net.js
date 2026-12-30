@@ -1,5 +1,4 @@
 import { createFeedbackService } from './feedback.mjs';
-import { createAnnouncementService } from './announcements.mjs';
 import { createAnalyticsWriter } from './impressions-analytics.mjs';
 
 /*
@@ -262,7 +261,6 @@ function fail(err) {
                 save(year, uid, data) { return setDoc(doc(db, 'recaps', String(year), 'members', uid), { ...data, at: serverTimestamp() }); },
             },
             feedbackBox: feedback,
-            announcements: createAnnouncementService({ sdk: fsMod, db, getUser: () => user }),
             feedback(data) { return feedback.send(data); },
             // Roles live in each account's members/{uid} entry (see firestore.rules); one
             // server-verified read per Auth lifetime answers both role checks.

@@ -34,7 +34,8 @@ css/launcher.css             Launcher-only hub styles
 css/arcade.css               Arcade game-page chrome: topbar, HUD pills, stamina bar,
                              controls, canvas stage, start/pause/over overlay
 js/shell-core.js             GameBoxCore — plumbing both shells share: storage, i18n,
-                             icons, audio synth, toast, rng, whenParsed
+                             icons, audio synth, toast, rng, whenParsed, the top bar's buttons
+js/announcement-bell.js      The bell there and on the homepage (docs/site/announcements.md)
 js/arcade.js                 ArcadeCommon — all shared arcade plumbing (see below)
 js/launcher.js               Game manifest (GAMES) + tags + render/filter + account UI
 js/net/net.js                Firebase room layer (window.ArcadeNet)
@@ -347,8 +348,8 @@ Signed-in players' bests sync through `js/cloud-sync.js` ([how](site/accounts.md
 `js/achievements.js` holds every game's achievements in one list, with their names and
 conditions in both languages. Records & achievements shows them on the homepage under its second tab, which carries the count and the badge last earned on this device, the admin panel shows all of them in
 full (`docs/analytics/preview.html#achievements`), and a
-game that has some gets a trophy in its top bar, beside the sound control, the one place every
-game page has. Each achievement has a badge drawn for it; one not earned yet shows drained of
+game that has some gets a trophy first among its top bar's buttons, so the bell and the sound switch stay where they are in
+every game. Each achievement has a badge drawn for it; one not earned yet shows drained of
 colour. To add some to a game:
 
 - Add its rows to `GAMES` there: its name, then in a few words how to earn it, which shows when the badge is pointed at, and under it up close (a click or tap lifts the badge to the middle of the screen). As many as the game has real feats, each one thing done, such as a boss beaten. No totals like
@@ -469,7 +470,7 @@ page, scripts, generator and stylesheet. After committing a game update, run
 3. **Game page** `games/<id>.html`: copy `colour-ladder.html` — topbar,
    the HUD pills **your** game needs, a `.stage-wrap` with the
    `<canvas id="stage">` + overlay, controls, and the *How to play*
-   footer. Load `../js/shell-core.js`, `../js/arcade.js`, then `../js/games/<id>.js` (add
+   footer. Load `../js/shell-core.js`, `../js/announcement-bell.js`, `../js/arcade.js`, then `../js/games/<id>.js` (add
    `../js/firebase-config.js` + `../js/net/net.js` + `../js/cloud-sync.js` before
    the game script only if it syncs scores or goes online).
    The shared `<head>` blocks come from one place: run
@@ -478,7 +479,8 @@ page, scripts, generator and stylesheet. After committing a game update, run
    `css/page-transition.css` link (page-to-page animation), the inline script that
    hides English placeholders while Chinese is pending (`i18n-pending`), the
    `rel="expect"` render hint, `modulepreload` hints for `net.js` and its imports
-   (read from `net.js` itself), and `shell-core.js` right before the shell. Boot the
+   (read from `net.js` itself), `css/announcement-bell.css` after `css/common.css`, and `shell-core.js` and
+   `announcement-bell.js` right before the shell. Boot the
    game with `AC.whenParsed(init)` / `PC.whenParsed(init)` rather than
    `DOMContentLoaded`; the check flags `DOMContentLoaded` listeners in `js/`.
    If the page generates a puzzle on load, never block the main thread for long:

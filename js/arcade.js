@@ -891,6 +891,7 @@
         document.addEventListener('visibilitychange', () => {
             if (document.hidden && state === 'playing') pause();
         });
+        window.addEventListener('gamebox:pause', pause);   // the announcements opened over the game
 
         // iOS Safari doesn't reliably honour CSS `touch-action` for double-tap-to-
         // zoom (it ignores it on <canvas>/<svg>), so a quick double-tap on the stage

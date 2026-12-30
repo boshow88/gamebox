@@ -27,7 +27,7 @@ another; Back closes the dialog first, then the menu. The `MENU` table in
 entries, which appear after account verification. Feedback and announcements
 own their entries' labels and actions. Sound and language are set once and left alone, so they
 are a quiet line at the bottom of the drawer (`.drawer-quick`), not entries; the page's top right
-keeps only Records & achievements and the account. Feedback is also a link at the foot of the page
+keeps only Records & achievements, the [announcement bell](announcements.md#the-bell) and the account. Feedback is also a link at the foot of the page
 (`#footer-feedback`), not a floating button: on a phone that would cover a game.
 
 Share with friends (`js/share.js`, also behind the recap's invitations) opens the system's share
@@ -95,16 +95,16 @@ those items again. Each logical unread item should be published by one source.
 
 ```js
 // A feature controller uses the hub passed by the launcher:
-const announcements = notifications.source('announcements', 'menu');
-const unbind = notifications.bind(announcementButton, 'announcements', state =>
-    'Announcements' + (state.unread ? ' · ' + notifications.describe(state) : ''));
-announcements.publish(3); // lights both this entry and the shared menu
-announcements.publish(0); // unread feedback can still keep the menu lit
-// On teardown: announcements.dispose(); unbind();
+const invitations = notifications.source('invitations', 'menu');
+const unbind = notifications.bind(invitationButton, 'invitations', state =>
+    'Invitations' + (state.unread ? ' · ' + notifications.describe(state) : ''));
+invitations.publish(3); // lights both this entry and the shared menu
+invitations.publish(0); // unread feedback can still keep the menu lit
+// On teardown: invitations.dispose(); unbind();
 ```
 
 `source(id, parent)` returns a publisher with `publish(count, { atLeast }?)` and
-`dispose()`. Lower-bound counts propagate (20+ replies plus one announcement
+`dispose()`. Lower-bound counts propagate (20+ replies plus one invitation
 becomes 21+ notifications). Source replacement invalidates the older publisher;
 cycle/reparenting attempts are rejected. `bind(element, id, label)` should run
 after attaching the element; it returns an unsubscribe function. Disconnected
@@ -113,5 +113,5 @@ elements are pruned on refresh. `refresh()` also updates localized labels.
 The launcher calls `setScope(uidOrNull)` before notifying feature controllers of
 an account change. This clears counts and invalidates old publishers. Controllers
 must acquire a new publisher for the new scope, so old asynchronous callbacks
-cannot relight or clear another account's notifications. Both the feedback and
-announcement controllers use this hub; their persistence policies remain separate.
+cannot relight or clear another account's notifications. The feedback
+controller uses this hub. Announcements have their own dot, on their bell.

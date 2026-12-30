@@ -94,7 +94,7 @@ ${IN_PAGE_UNTIL}
  for (const id of ['drawer-feedback-admin', 'drawer-announcements-admin', 'drawer-analytics-admin']) {
   check(adminSection.contains(d.getElementById(id)), id + ' must be grouped under Administration');
  }
- for (const id of ['drawer-personalization', 'drawer-announcements', 'drawer-records', 'drawer-feedback', 'drawer-feedback-mine']) {
+ for (const id of ['drawer-personalization', 'drawer-records', 'drawer-feedback', 'drawer-feedback-mine']) {
   check(!adminSection.contains(d.getElementById(id)), id + ' must stay in the regular menu');
  }
  d.querySelector('[data-lang="en"]').click();
@@ -114,8 +114,8 @@ ${IN_PAGE_UNTIL}
  w.adminRequests[2].resolve(false); await sleep(30);
  check(!roster() && w.getComputedStyle(adminSection).display === 'none', 'Regular members must not see the admin section');
  check(w.localStorage.getItem('gamebox:dev-mode') === null && devBadge.hidden, 'A confirmed non-admin turns developer mode off');
- var board = d.getElementById('drawer-announcements');
- check(generalSection.contains(board) && !board.hidden && w.getComputedStyle(board).visibility === 'visible', 'Regular members must be able to see Announcements');
+ var bell = d.getElementById('header-announcements');
+ check(!bell.hidden && w.getComputedStyle(bell).visibility === 'visible' && bell.getAttribute('aria-label') === 'Announcements', 'Regular members must be able to see Announcements');
  wip().click();
  check(d.querySelector('.wip-gate') && !d.querySelector('[data-access-check]'), 'Only confirmed non-admin gets ordinary WIP gate');
  d.querySelector('.wip-gate .stay').click();

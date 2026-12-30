@@ -9,11 +9,10 @@ with the app.
 Each announcement is rendered in this order:
 
 ```
-time (automatic)
-title          ← the first thing a reader sees
-body
-Open game · XX ← generated from the selected related games; may be several
-Important      ← shown when the flag is set
+title            ← the first thing a reader sees
+date  Important  ← the date is automatic; Important only when the flag is set
+body             ← shown once the post is opened
+Open game        ← from the selected related games; several are links by name
 ```
 
 - **The body is plain text** (line breaks are preserved, no Markdown). Lay it out
@@ -60,7 +59,8 @@ Put the larger items first and end with the one-line notes.
 ## Tone
 
 Plain and factual; avoid a salesy feel. Keep titles neutral (e.g. `體驗調整`,
-`小更新`). Use `《○○》正式上線` and the Important flag only for a new game launch.
+`小更新`). Use `《○○》正式上線` only for a new game launch. The Important flag (an icon at the
+right of the title) is for a launch too, or for news no player should miss.
 
 ## Game names
 

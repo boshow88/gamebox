@@ -6,7 +6,7 @@
     "tools/darts/helpers/browser-v2.js": 36,
     "tools/darts/online-cpu-browser-check.js": 7,
     "tools/dialogs-browser-check.js": 1,
-    "tools/helpers/announcements-browser-fixtures.js": 3,
+    "tools/helpers/announcements-browser-fixtures.js": 1,
     "tools/helpers/birthday-browser-fixtures.js": 18,
     "tools/helpers/birthday-settings-browser-fixtures.js": 4,
     "tools/helpers/chrome.js": 1,

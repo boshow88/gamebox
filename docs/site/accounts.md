@@ -42,7 +42,7 @@ The launcher's head preloads the App/Auth modules; keep their pinned version in
 sync with `SDK` in `net.js`.
 
 Firestore services publish `ArcadeNet` and `arcade-net-ready` separately. Existing
-profile/feedback/announcement consumers use this event. A Firestore download
+profile and feedback consumers use this event. A Firestore download
 failure does not replace an already available `ArcadeAuth`. Room code and the
 RTDB SDK load only after `await ArcadeNet.rooms.ready()`; see [ROOMS.md](../ROOMS.md).
 

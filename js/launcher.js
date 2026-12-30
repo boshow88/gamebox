@@ -627,7 +627,6 @@
     var personalization = null;
     var feedback = null;
     var notifications = null;
-    var announcements = null;
 
     function t(key) {
         var table = STRINGS[lang] || STRINGS.en;
@@ -757,7 +756,6 @@
         renderAccount(accountUser);   // re-localise the account control on language change
         if (personalization) personalization.refreshLocale();
         if (feedback) feedback.refreshLocale();
-        if (announcements) announcements.refreshLocale();
         if (notifications) notifications.refresh();
     }
 
@@ -1524,7 +1522,7 @@
         if (!overlays.length || ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
         var a = ev.target.closest && ev.target.closest('a[href]');
         if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
-        if (!a.closest('.wip-gate, #drawer')) return;
+        if (!a.closest('.wip-gate, #drawer, .news')) return;
         var url = new URL(a.href, location.href);
         if (url.origin !== location.origin) return;
         ev.preventDefault();
@@ -1954,7 +1952,7 @@
         }
         window.addEventListener('storage', function (ev) { if (ev.key === MUTE_KEY) syncSound(); if (ev.key === DEV_MODE_KEY) paintDevMode(); });
         // Synced records may bring this account's recently played list from another device.
-        if (window.CloudSync && window.CloudSync.onApplied) window.CloudSync.onApplied(function () { renderAccount(accountUser); if (activeSort === 'recent') renderGrid(); });
+        if (window.CloudSync && window.CloudSync.onApplied) window.CloudSync.onApplied(function () { window.GameBoxBell.update(); renderAccount(accountUser); if (activeSort === 'recent') renderGrid(); });
 
         document.getElementById('mobile-tag-filter').addEventListener('change', function (ev) {
             setTag(ev.target.value || null);
@@ -2007,8 +2005,7 @@
         notifications = window.GameBoxNotifications.create({ getLocale: function () { return lang; } });
         notifications.bind(document.getElementById('menu-btn'), 'menu', function (state) { return t('menu') + (state.unread ? ' · ' + notifications.describe(state) : ''); });
         feedback = window.GameBoxFeedback && window.GameBoxFeedback.create({ getLocale: function () { return lang; }, translate: t, gameName: gameName, openModal: openModal, notifications: notifications });
-        announcements = window.GameBoxAnnouncements.create({ getLocale: function () { return lang; }, openModal: openModal, notifications: notifications,
-            getGames: function () { return GAMES.map(function (game) { return { id: game.id, name: gameName(game.id), href: game.href }; }); } });
+        window.GameBoxBell.mount(document.querySelector('.header-actions'), { bell: document.getElementById('header-announcements'), opened: overlayOpened, closed: overlayClosed });
         // Auth can finish before Firestore and rooms. Subscribe to its small facade first.
         if (window.ArcadeAuth) observeAccount(window.ArcadeAuth);
         else window.addEventListener('arcade-auth-ready', function () { observeAccount(window.ArcadeAuth); }, { once: true });
@@ -2018,7 +2015,7 @@
             else if (roleClient !== N) refreshRoles();
             if (recap && N && N.ok) recap.connect(N);
             if (N && N.ok && N.onAuth) {
-                N.onAuth(function (u) { notifications.setScope(u ? u.uid : null); if (birthday) birthday.setUser(u); if (recap) recap.setUser(u); if (personalization) personalization.setUser(u); if (feedback) feedback.setUser(u); announcements.setUser(u); });
+                N.onAuth(function (u) { notifications.setScope(u ? u.uid : null); if (birthday) birthday.setUser(u); if (recap) recap.setUser(u); if (personalization) personalization.setUser(u); if (feedback) feedback.setUser(u); });
                 if (N.registerMember) N.onAuth(function (u) {
                     if (u && !u.anon) N.registerMember().catch(function (error) { console.warn('[GameBox] Member directory:', error); });
                 });
@@ -2042,7 +2039,7 @@
                                 .catch(function (error) { console.warn('[GameBox] Member directory:', error); });
                             paintFace(u, window.GameBoxBirthdaySettings.face(profile));
                             if (personalization) { personalization.setUser(u); personalization.update(profile, uid); }
-                            announcements.setUser(u); announcements.update(profile, uid);
+                            window.GameBoxBell.update(uid, profile);
                         }
                     });
                 }

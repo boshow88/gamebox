@@ -14,7 +14,8 @@
 //            (pages that load net.js)
 //   expect   <link rel=expect> holding first paint until the document is parsed
 //   page-transition stylesheet, first among the stylesheets
-//   shell-core.js right before the page's shell script
+//   shell-core.js and announcement-bell.js right before the page's shell script, and
+//            css/announcement-bell.css right after css/common.css
 // Redirect stubs (pages that only location.replace() elsewhere) are skipped.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -105,14 +106,19 @@ for (const page of pages) {
     }
 
     if (usesShell) {
+        const common = `    <link rel="stylesheet" href="${base}css/common.css">\n`, bell = `    <link rel="stylesheet" href="${base}css/announcement-bell.css">\n`;
+        if (!html.includes(common + bell)) {
+            if (!fix || !html.includes(common)) report('css/announcement-bell.css must come right after css/common.css');
+            else html = html.replace(bell, '').replace(common, common + bell);
+        }
         const tag = html.match(/^([ \t]*)<script src="([^"]*)js\/(arcade|puzzle)\.js"><\/script>/m);
-        const before = html.slice(0, tag.index).trimEnd().split('\n').pop().trim();
-        const core = `<script src="${tag[2]}js/shell-core.js"></script>`;
-        if (before !== core) {
-            if (!fix) report(`js/shell-core.js must load right before js/${tag[3]}.js`);
+        const before = html.slice(0, tag.index).trimEnd().split('\n').slice(-2).map(line => line.trim()).join('\n');
+        const parts = ['shell-core', 'announcement-bell'].map(name => `<script src="${tag[2]}js/${name}.js"></script>`);
+        if (before !== parts.join('\n')) {
+            if (!fix) report(`js/shell-core.js and js/announcement-bell.js must load right before js/${tag[3]}.js`);
             else {
-                html = html.replace(new RegExp(`^[ \\t]*<script src="[^"]*js/shell-core\\.js"></script>\\n`, 'm'), '');
-                html = html.replace(/^([ \t]*)(<script src="[^"]*js\/(?:arcade|puzzle)\.js"><\/script>)/m, (m, pad) => pad + core + '\n' + m);
+                html = html.replace(new RegExp(`^[ \\t]*<script src="[^"]*js/(?:shell-core|announcement-bell)\\.js"></script>\\n`, 'gm'), '');
+                html = html.replace(/^([ \t]*)(<script src="[^"]*js\/(?:arcade|puzzle)\.js"><\/script>)/m, (m, pad) => parts.map(part => pad + part + '\n').join('') + m);
             }
         }
     }

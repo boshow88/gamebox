@@ -229,8 +229,8 @@ shared result deadline. Reduced motion/short windows can show the final state
 immediately. Opening Room or review never pauses canonical timers. Historical
 Pitch playback yields to current-round audio and page visibility.
 
-There is one Room button, in the **upper-right Impressions card header**. Global
-sound/language controls remain in the top bar. Online headers are sticky;
+There is one Room button, in the **upper-right Impressions card header**. The bell and
+sound remain in the top bar. Online headers are sticky;
 measured header heights drive mobile offsets and results scrolling. Small screens
 use internal result scrolling with hints and minimum 44px Room touch height.
 
