@@ -12,6 +12,7 @@
 | 手機發熱 | 以前靠處理器空轉來避免頓，占整機耗電 45% | 平常用影片。影片不能用時才空轉 | [cpu-boost.js](../../../js/games/night-market/ui/cpu-boost.js) · [卡頓根因](iphone-touch-hitch.md) | 同上 |
 | Firefox 一開跑跳出「Live Broadcast」 | Firefox 替每個新影片打開播放控制列 | 影片一建好就關掉 | `video-out.js` 的 `play` | 2026-12-28 改，使用者在 iPhone 上確認正常 |
 | 網址列滑出來時畫面閃、縮小或露出紫邊 | 影片換尺寸時，iPhone 約有 0.3 秒照舊比例擺 | 影片露著就不換尺寸，非換不可就先露出畫布；影片一律拉滿 | `video-out.js` 的 `keep`、`swap`、`cover` | 2026-12-28 改，依使用者錄影找到原因，在 iPhone 上確認正常 |
+| 有幾局整個街景一直閃，露出底色 | 手機慢一點時，每十幾格會有一格拖到瀏覽器換圖當下才畫，晚取就是空的 | 那一格馬上取 | `video-out.js` 的 `draw`、`updating` | 2026-12-30 改，依使用者錄影找到，在 WebKit 重現並修好，iPhone 待確認 |
 | 不能真的全螢幕 | iPhone 的瀏覽器不讓一般網頁全螢幕 | 往上滑，讓瀏覽器自己收起網址列，同時開跑 | [screen.js](../../../js/games/night-market/ui/screen.js) 的「iPhone tab」段、[night-market.css](../../../css/night-market.css) 的 `nm-roll` · [實測](iphone-touch-hitch.md#全螢幕另一個問題) | iPhone 確認 |
 | 從主畫面圖示打開 | 沒有網址列，本來就占滿螢幕 | 一樣先開小畫面，點「全螢幕開始」就放大並開跑，不用上滑 | `screen.js` 的 `offerFull`、`roll` | 2026-12-28 改，使用者確認正常 |
 | 沒有聲音 | iOS 要玩家「點」過才准出聲，滑動不算 | 第一次一定先點「全螢幕開始」；每次點都順便叫醒聲音 | `screen.js` 的 `unlockAudio` | iPhone 確認 |

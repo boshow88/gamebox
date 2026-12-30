@@ -10,10 +10,11 @@
 //    +8  背景執行緒放出，下一次換圖出現
 // 對時：瀏覽器的通知只會晚、不會早，所以只收「網頁閒著時」聽到的，取偏早的，每次最多修 0.3 ms。
 //
-// 退路：影片出狀況、畫面常常趕不上、按下常常漏格，就換回原本的畫布，由 cpu-boost.js 空轉；5 秒後再試，
-// 同一次載入退回三次就不再用。沒有這個功能、螢幕不是約 60 Hz、晚取畫面沒有用，則一開始就不用。
+// 退路：影片出狀況、畫面常常晚送、按下常常漏格，就換回原本的畫布，由 cpu-boost.js 接手；5 秒後再試，
+// 同一次載入退回三次就不再用。遊戲自己跑不動（手機熱了、變慢）不算：換回畫布一樣慢，只會更耗電。
+// 沒有這個功能、螢幕不是約 60 Hz、晚取畫面沒有用，則一開始就不用。
 (() => {
-    const LEAD = 11, OUT = 8, LATE = 13;
+    const LEAD = 11, OUT = 8, LATE = 13, HEAVY = 8;
     const el = id => document.getElementById(id), game = () => window.NightMarketDebug, now = () => performance.now();
     const playing = () => !document.hidden && game()?.shell?.state === 'playing';
     const native = window.requestAnimationFrame.bind(window), nativeCancel = window.cancelAnimationFrame.bind(window);
@@ -124,7 +125,7 @@
         return true;
     }
     // 遊戲偶爾會在節奏外多畫一次。影片蓋著就不理它，下一格自然會畫；還沒蓋上來時只畫不送。
-    let ticking = false;
+    let ticking = false, updating = false;   // updating：這一格是在瀏覽器換圖的當下才跑的
     function draw(state) {
         if (on && !ticking) {
             if (covered) return;
@@ -134,7 +135,8 @@
         paint(state);
         if (!on) return;
         // 時鐘還沒量好，照瀏覽器的節奏，馬上取。畫布還露著時也要馬上取：瀏覽器一換圖就清掉它，晚取會是黑的。
-        if (!locked || !covered) return grab();
+        // 遲到、在換圖當下才畫的那一格也一樣，藏起來的畫布照樣會被清掉，晚取是透明的，整個街景會閃一下。
+        if (!locked || !covered || updating) return grab();
         // 先把畫的指令送出去，網頁就空出來。按下時瀏覽器會晚通知，所以 +2 ms 還沒來就自己取。
         el('street').getContext('webgl2').flush();
         pending = true;
@@ -154,13 +156,14 @@
             }
             send(f, tickTime + OUT, tickTime);
             stats.sent++; sent++;
-            judge(now() - tickTime > LATE);
+            if (waited) work(now() - a);
+            judge(now() - tickTime > LATE, dragged || (ticking ? now() - lastRun : worked) > HEAVY);
         } catch (e) { stats.failed++; why = String(e); }
         busyUntil = now();
         // 影片確定有畫面才把原本的畫布藏起來，否則會閃黑。
         if (on && !covered && sent >= coverAt) cover(true);
     }
-    // 晚取要真的有用：連三張全黑，或 40 張的中位數仍要等 5 ms 以上，就是這支手機不適合。
+    // 晚取要真的有用。連三張全黑，就是這支手機不適合。40 張的中位數仍要等 5 ms 以上，可能只是手機正熱，過一會再試。
     let eye = null;
     function proveLateGrab(f, cost) {
         if (checks < 12) {
@@ -170,25 +173,29 @@
             darkRun = eye.getImageData(0, 0, 8, 8).data.every((v, i) => i % 4 === 3 || v < 6) ? darkRun + 1 : 0;
             if (darkRun === 3) giveUp('取到的畫面是黑的');
         }
-        if (costs.length < 40 && costs.push(cost) === 40 && median(costs) >= 5) giveUp('取畫面太慢');
+        if (costs.length < 40 && costs.push(cost) === 40 && median(costs) >= 5) { costs = []; fall('取畫面太慢'); }
     }
 
     // ---- 時鐘與主迴圈 ----
     // 每格都有編號，同一格不會畫兩次。base 是第 0 格的換圖時刻，T 是一格的長度。
     let T = 1000 / 59.97, base = 0, tickIndex = -1, tickTime = 0, timer = 0, asked = 0, id = 0, heard = 0, locked = false, busyUntil = 0, starved = 0;
     let offs = [], gaps = [];
+    // 這一格遊戲自己用掉多少時間（算、下令畫、等顯示晶片）。超過 HEAVY，這一格和被它拖到的下一格慢了，都是遊戲慢，不是影片慢。
+    let worked = 0, most = 0, dragged = false;   // most：上次聽到換圖以來最重的一格
+    function work(ms) { worked += ms; most = Math.max(most, worked); }
     const waiting = new Map();
     function run(k) {
         if (pending) grab();
         const t = base + k * T, at = now();
-        if (tickIndex >= 0) for (let i = tickIndex + 1; i < k; i++) { stats.skipped++; judge(true); }
-        if (pressed) { pressed = false; judgePress(at - lastRun >= 25); }
+        if (tickIndex >= 0) for (let i = tickIndex + 1; i < k; i++) { stats.skipped++; judge(true, worked > HEAVY); }
+        dragged = worked > HEAVY; worked = 0;
+        if (pressed) { pressed = false; if (!dragged) judgePress(at - lastRun >= 25); }
         lastRun = at; tickIndex = k; tickTime = t; stats.frames++;
         const early = Math.round(at - t); stats.start[early] = (stats.start[early] || 0) + 1;
         const list = [...waiting.values()]; waiting.clear();
         ticking = true;
         try { for (const f of list) f(t); } finally { ticking = false; }
-        busyUntil = now();
+        busyUntil = now(); work(busyUntil - at);
         if (waiting.size) arm();
     }
     function arm() {
@@ -204,14 +211,16 @@
         stats.timer++; run(k);
     }
     function resetClock() { clearTimeout(timer); timer = 0; base = 0; tickIndex = -1; offs = []; gaps = []; locked = false; starved = 0; }
-    function beat(ts) {
+    function beat(ts) { updating = true; try { hear(ts); } finally { updating = false; } }
+    function hear(ts) {
         asked = 0;
         const idle = ts - busyUntil;
         if (pending) grab();
         if (!waiting.size) return;
         if (!base || Math.abs(ts - heard) > 250) { resetClock(); base = heard = ts; return run(0); }
-        // 每 2 秒確認螢幕還是約 60 Hz（玩到一半可能開低耗電模式）。
-        if (on && gaps.push(ts - heard) === 120) { const gap = median(gaps); gaps = []; if (!about60(gap)) return fall('更新速度不是約 60 Hz'); }
+        // 每 2 秒確認螢幕還是約 60 Hz（玩到一半可能開低耗電模式）。遊戲忙的時候會錯過換圖，間隔不代表螢幕，不算。
+        const light = most <= HEAVY; most = 0;
+        if (on && light && gaps.push(ts - heard) === 120) { const gap = median(gaps); gaps = []; if (!about60(gap)) return fall('更新速度不是約 60 Hz'); }
         heard = ts;
         if (idle > 1.5) {
             starved = 0;
@@ -244,15 +253,17 @@
     // ---- 什麼時候用、什麼時候退回 ----
     let restUntil = 0, falls = 0, frames = 0, late = 0, badRuns = 0, pressed = false, lastRun = 0, presses = [];
     let seenTime = 0, seenAt = 0, seenSent = 0, seenFailed = 0;
-    // 每 300 格（約 5 秒）看一次，連兩次都超過四分之一趕不上才算。手機實測平常最多 2%，邊玩邊錄影最多 17%。
-    function judge(isLate) {
+    // 每 300 格（約 5 秒）看一次，連兩次都超過四分之一晚送才算。手機實測平常最多 2%，邊玩邊錄影最多 17%。
+    // slow：是遊戲自己慢。不怪影片，照樣留在影片。
+    function judge(isLate, slow) {
         if (isLate) stats.late++;
+        if (slow) isLate = false;
         if (!on || sent < 90) return;   // 剛開始的 1.5 秒不算
         frames++; if (isLate) late++;
         if (frames < 300) return;
         badRuns = late > frames / 4 ? badRuns + 1 : 0;
         frames = late = 0;
-        if (badRuns === 2) fall('畫面常常趕不上');
+        if (badRuns === 2) fall('畫面常常晚送');
     }
     // 最近 10 次按下有 4 次漏格就退回。手機實測 247 次漏 7 次。
     function judgePress(missed) {

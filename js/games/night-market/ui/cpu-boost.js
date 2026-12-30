@@ -9,6 +9,8 @@
 // 分不出高下，整機少 0.41 W（3.83 → 3.42 W）。沒有這個指令就用一般迴圈。
 // 開始或繼續後的前 1.5 秒不計（負載剛啟動，處理器還沒拉起來）。實機：初版「一次就 +2」在涼手機 130 秒內
 // 誤升到 12 ms；同一支手機另一局玩近 10 分鐘、已變熱，6 ms 都沒掉幀。
+// 空轉只治「處理器在省電」。遊戲本來就跑不動（手機熱了）或螢幕只有 30 Hz 時，每格都慢，空轉救不了，只會更熱、
+// 更慢，所以那一段就停下，下次開始或繼續再重新判斷。
 // 負載放在 Worker，不佔遊戲主執行緒。只在遊玩中執行，暫停、選單、結束、切到背景就停。
 // iPhone／iPad（所有 iOS 瀏覽器都是 WebKit）預設開啟。Android 與電腦量過沒有這個問題，預設關閉。
 // 2026-12-26 起是備用：畫面當影片播時不空轉，影片不能用才由這裡接手。
@@ -19,7 +21,7 @@
     const query = new URLSearchParams(globalThis.NightPlayer?.search??location.search), param = query.get('boost'), viaVideo = query.get('video');
     // iPhone／iPad 平常把畫面當影片播，不用空轉（video-out.js）；影片不能用的時候才由這裡接手。
     if (viaVideo === '1' || ios && viaVideo !== '0' && param === null)
-        document.head.append(Object.assign(document.createElement('script'), { src: folder + 'video-out.js?v=14' }));
+        document.head.append(Object.assign(document.createElement('script'), { src: folder + 'video-out.js?v=16' }));
     const fixed = param !== null;
     const MIN = 6, MAX = 12, START = 6;
     let ms = fixed ? Math.min(MAX, Number(param) || 0) : ios ? START : 0;
@@ -42,31 +44,42 @@ onmessage=m=>{
     try { worker = new Worker(URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))); }
     catch (e) { return; }
     let active = false, since = 0, total = 0;
-    const stats = { downs: 0, hits: 0, clean: 0, raised: 0, lowered: 0 };
+    const stats = { downs: 0, hits: 0, clean: 0, raised: 0, lowered: 0, strained: 0 };
     const recent = [];   // 最近 10 次計入的按下，1＝掉幀
     let warmUntil = 0;
+    let seen = 0, slow = 0, strained = false;   // 沒按下時也常常慢：不是省電害的
     function send() { worker.postMessage({ on: active, ms }); }
     function sync() {
         // 畫面改由影片播放時不用空轉；影片沒在播就照常空轉。
-        const playing = !document.hidden && window.NightMarketDebug?.shell?.state === 'playing' && !window.NightVideoOut?.on;
-        if (playing === active) return;
-        active = playing;
+        const playing = !document.hidden && window.NightMarketDebug?.shell?.state === 'playing';
+        if (!playing) strained = false;
+        const next = playing && !strained && !window.NightVideoOut?.on;
+        if (next === active) return;
+        active = next;
         const now = performance.now();
-        if (active) { since = now; last = 0; pending = false; warmUntil = now + 1500; watch(); } else total += now - since;
+        if (active) { since = now; last = before = seen = slow = 0; pending = false; warmUntil = now + 1500; watch(); } else total += now - since;
         send();
     }
     // 偵測：按下之後的第一個動畫回呼，若和前一個回呼相隔 ≥25 ms，就是按下掉了一幀。
     // 用實際進入回呼的時間；iOS 上與回呼時間戳一致，Chrome 的時間戳則不反映主執行緒被拖慢。
-    let last = 0, pending = false, queued = false;
+    let last = 0, before = 0, pending = false, queued = false;   // before：上一格的間隔
     function watch() { if (!queued) { queued = true; requestAnimationFrame(frame); } }
     function frame() {
         queued = false;
         if (!active) return;   // 停下時不再每幀喚醒頁面，下次開始由 sync 重新排
-        const t = performance.now();
-        if (pending && last && active && t > warmUntil) {
-            pending = false;
+        const t = performance.now(), gap = last ? t - last : 0, counts = gap && t > warmUntil;
+        // 每 120 格看一次，超過四分之一慢，就是跑不動。
+        if (counts && !pending && !fixed) {
+            seen++; if (gap >= 25) slow++;
+            if (seen === 120) {
+                if (slow > 30) { strained = true; stats.strained++; return sync(); }
+                seen = slow = 0;
+            }
+        }
+        // 前一格也慢，就不是按下害的，不算。
+        if (counts && pending && before < 25) {
             stats.downs++;
-            const hit = t - last >= 25;
+            const hit = gap >= 25;
             recent.push(hit ? 1 : 0);
             if (recent.length > 10) recent.shift();
             if (hit) {
@@ -79,7 +92,7 @@ onmessage=m=>{
             }
         }
         pending = false;
-        last = t;
+        last = t; before = gap;
         watch();
     }
     addEventListener('pointerdown', () => { if (active) pending = true; }, { capture: true, passive: true });
