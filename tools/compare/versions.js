@@ -38,6 +38,7 @@ const serve = root => new Promise(done => {
     }).listen(0, '127.0.0.1', () => done(server));
 });
 
+const PATHS = { home: 'index.html', panel: 'docs/analytics/preview.html' };   // the panel shows its sample numbers
 const PUZZLES = { queens: [7, 8], tango: [6, 8], sudoku: [6, 9], nonogram: [7, 10], guards: [8, 10], hashi: [7, 9], patches: [6, 8], zip: [6, 7] };
 const START = {   // how a run begins where the shell's own button does not start it
     'prime-zuma': `document.querySelector('.pz-lvl').click()`,
@@ -54,7 +55,7 @@ const RECORDS = {   // what an older visit left behind
 };
 const names = fs.readdirSync(path.join(roots[1], 'games')).filter(file => file.endsWith('.html')).map(file => file.slice(0, -5));
 const scenes = [];
-if (only.includes('pages')) for (const game of ['home', ...names].filter(wanted)) for (let s = 1; s <= seeds; s++) for (const [lang, phone] of [['en', false], ['zh', true]]) scenes.push({ game, lang, phone, seed: s * 7919 + (phone ? 1 : 0), actions });
+if (only.includes('pages')) for (const game of ['home', 'panel', ...names].filter(wanted)) for (let s = 1; s <= seeds; s++) for (const [lang, phone] of [['en', false], ['zh', true]]) scenes.push({ game, lang, phone, seed: s * 7919 + (phone ? 1 : 0), actions, query: game === 'panel' ? '?sample' : '' });
 if (only.includes('solve')) for (const [game, sizes] of Object.entries(PUZZLES)) if (wanted(game)) sizes.forEach((size, i) => { for (let s = 0; s < seeds; s++) scenes.push({ game, lang: i ? 'zh' : 'en', phone: !!i, seed: 40 + s, solve: [size, ['easy', 'medium', 'hard'][(i + s) % 3], 777 + s], query: `?size=${size}&diff=${['easy', 'medium', 'hard'][(i + s) % 3]}&seed=${(777 + s).toString(36)}` }); });
 if (only.includes('addresses')) {
     for (const [game, sizes] of Object.entries(PUZZLES)) if (wanted(game)) for (const query of [`?size=${sizes[1]}&diff=hard&seed=abc`, `?size=${sizes[0] + 0}&diff=easy&seed=0`, `?size=11&diff=medium&seed=zz9`, `?diff=hard`, `?size=${sizes[1]}`, `?seed=k3`, `?size=99&diff=easy&seed=1`, `?size=8&diff=silly&seed=1`, `?size=8&diff=easy&seed=-!`]) scenes.push({ game, query, lang: 'en', seed: 3, actions: 2 });
@@ -71,7 +72,7 @@ async function play(page, port, scene, open) {
     page.script = (await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `if (!sessionStorage.length && !localStorage.length) for (const [k, v] of Object.entries(${JSON.stringify(store)})) localStorage.setItem(k, JSON.stringify(v));\n${CLOCK}` })).identifier;
     await page.send('Emulation.setDeviceMetricsOverride', scene.phone ? { width: 390, height: 780, deviceScaleFactor: 1, mobile: true } : { width: 1200, height: 860, deviceScaleFactor: 1, mobile: false });
     await page.send('Emulation.setTouchEmulationEnabled', { enabled: !!scene.phone });
-    await page.navigate(`${origin}/${scene.game === 'home' ? 'index.html' : `games/${scene.game}.html`}${scene.query || ''}`);
+    await page.navigate(`${origin}/${PATHS[scene.game] || `games/${scene.game}.html`}${scene.query || ''}`);
     const settle = async () => { let calm = 0; for (let i = 0; i < 400 && calm < 3; i++) { calm = open.size ? 0 : calm + 1; await page.run('__compare.paint()', true); } };
     const seen = [], look = async what => seen.push({ what, ...await page.run('__compare.look()', true) });
     await page.run(`window.__compare ? 0 : (() => { throw Error('the clock is missing') })()`);
