@@ -21,7 +21,7 @@ that address behaves like the plain one.
 It reads what the site already keeps: the member's own `memberStats/{uid}` (plays, time
 and days since 9 December 2026) and `profiles/{uid}` (records). It never mentions other
 members, how many there are, or how the site is made. Unfinished games stay out: only games in
-`js/site-stats-model.js` appear, and those in `UNRELEASED` (`story.js`) are never recommended.
+`js/site-stats-model.js` appear, and unfinished ones (`wip` in `js/game-catalog.js`) are never recommended.
 
 `js/games/recap/music.js` is the background tune: synthesised, written a second ahead while it
 plays. It follows `gamebox:muted` like every game. The shared picture has no sound.
@@ -84,7 +84,6 @@ The 2026 recap can't be set to open after 30 June 2027 (`SPAN` in `js/recap.js`)
    without one has no starting point: leave those figures out or say they are all-time.
 3. Write new jokes and titles in `story.js`. The monthly data can carry them: favourite game
    each month, hours played (`h`), longest round (`x`), own records beaten (`r`).
-4. Give every new game a title in both languages (`TITLES`; the check fails without one), and look
-   again at `UNRELEASED`.
+4. Give every new game a title in both languages (`TITLES`; the check fails without one).
 5. Go through the samples and every sentence in the panel, then set the dates there. Last, change
    the year in `tools/recap/check.js`.

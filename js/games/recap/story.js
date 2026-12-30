@@ -13,7 +13,6 @@
     var YEAR = recap.YEAR, EDITION = recap.EDITIONS[YEAR];       // wording for one year only lives in js/recap.js
     var OPENED = '2026-10-14';                                   // first day of the site, Taipei
     var OLD_IDS = { 'rune-clash': 'rune-stones', 'ladder-connect': 'colour-ladder' };   // before a rename: played, but scored differently
-    var UNRELEASED = { 'trash-toss': 1, 'night-market': 1 };                 // still behind the "in development" notice: never recommended
     // [title, line] for the game of the year.
     var TITLES = {
         zh: {
@@ -104,7 +103,7 @@
             if (id === 'beam') out.first = Object.keys(r.ranks || {}).some(function (k) { return r.ranks[k] === 1; });
         });
         // A game never opened, the same one every time this member looks.
-        var fresh = model.GAMES.filter(function (g) { return !games[g.id] && !UNRELEASED[g.id]; });
+        var fresh = model.GAMES.filter(function (g) { return !games[g.id] && !g.wip; });
         out.untried = fresh.length ? fresh[hash(input.uid || out.name) % fresh.length].id : null;
         return out;
     }

@@ -81,7 +81,7 @@ for (const none of [null, undefined, {}, { ...release, on: false }, { on: true }
     assert.match(zhText(cases.loyal), new RegExp('其他 ' + (model.GAMES.length - 1) + ' 款'));
     assert.match(zhText({ ...cases.loyal, games: { zip: { solves: { a: 1 } } } }), /別的遊戲你也玩過/, 'Records from before counting began are not denied');
     const old = facts({ data: null, games: { 'rune-clash': { bests: { clash: 5 } } } }); assert.deepEqual([old.kinds, old.score], [1, null]);
-    for (let i = 0; i < 60; i++) assert.notEqual(S.facts({ uid: 'm' + i, numbers: R.build({}, null) }).untried, 'trash-toss', 'Unfinished games are not recommended');
+    for (let i = 0; i < 60; i++) assert.ok(!model.GAMES.find(g => g.id === S.facts({ uid: 'm' + i, numbers: R.build({}, null) }).untried).wip, 'Unfinished games are not recommended');
 
     // The panel's samples: worked out over all members, never one member's own row.
     const member = (s, t, days, games) => ({ ...Object.fromEntries(games.map(key => [key, { s, t, e: s }])), d: Object.fromEntries(Array.from({ length: days }, (_, i) => ['2026-12-' + (10 + i), 1])) });

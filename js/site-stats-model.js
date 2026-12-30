@@ -21,7 +21,7 @@
     'use strict';
 
     // The games by the key their numbers are kept under. Firestore and Realtime Database rules list the same.
-    const GAMES = catalog.GAMES.map(({ id, name, color, icon }) => ({ id, key: statsKey(id), name, color, icon }));
+    const GAMES = catalog.GAMES.map(({ id, name, color, icon, wip }) => ({ id, key: statsKey(id), name, color, icon, wip }));
     const PAGES = ['home', ...GAMES.map(game => game.id)];
     const COHORTS = ['guest', 'signed', 'unknown'];
     // The most one write may add to each metric; firestore.rules uses the same numbers.
