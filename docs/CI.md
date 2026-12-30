@@ -36,6 +36,10 @@ node tools/ci/run.mjs --only darts,rooms --slow               # the same on slow
 node tools/ci/report.mjs                                      # newest run on main: new or already broken?
 ```
 
+**Code that only moved must leave every page exactly as it was.** `node tools/compare/versions.js
+<folder with the version before>` plays both versions with the same clock, chance and input and
+compares the pages, texts, saves, addresses, canvases, sounds and generated puzzles.
+
 Before browser checks `run.mjs` opens Chrome and draws a little WebGL. If that fails it says
 so in one line and runs nothing: it is the browser, not a game.
 
