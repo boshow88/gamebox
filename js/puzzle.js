@@ -59,9 +59,9 @@
         // `startedAt` is the *effective* start: on resume it's back-dated by
         // the already-elapsed time so the display continues seamlessly.
         let startedAt = null;
-        let rafId = null;
         let stopped = true;
         let elapsedMs = 0; // time accumulated as of the last stop()
+        let turn = 0;      // the wake-up at the next full second
 
         function format(ms) {
             const s = Math.floor(ms / 1000);
@@ -70,25 +70,27 @@
             return `${mm}:${ss}`;
         }
 
+        // The display changes once a second, so it runs once a second: when the second turns.
+        // Never in the background; coming back shows the right time at once.
         function tick() {
-            if (stopped) return;
+            clearTimeout(turn);
+            if (stopped || document.hidden) return;
             const ms = Date.now() - startedAt;
             if (displayEl) displayEl.textContent = format(ms);
-            rafId = requestAnimationFrame(tick);
+            turn = setTimeout(tick, 1000 - ms % 1000);
         }
+        document.addEventListener('visibilitychange', tick);
 
         return {
             start() {
                 stopped = false;
                 startedAt = Date.now();
                 elapsedMs = 0;
-                if (displayEl) displayEl.textContent = format(0);
-                cancelAnimationFrame(rafId);
-                rafId = requestAnimationFrame(tick);
+                tick();
             },
             stop() {
                 stopped = true;
-                cancelAnimationFrame(rafId);
+                clearTimeout(turn);
                 elapsedMs = startedAt != null ? Date.now() - startedAt : 0;
                 return elapsedMs;
             },
@@ -98,8 +100,7 @@
                 if (!stopped || startedAt == null) return;
                 stopped = false;
                 startedAt = Date.now() - elapsedMs;
-                cancelAnimationFrame(rafId);
-                rafId = requestAnimationFrame(tick);
+                tick();
             },
             reset() {
                 this.stop();

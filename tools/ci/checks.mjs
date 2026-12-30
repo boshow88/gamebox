@@ -82,6 +82,7 @@ export const CHECKS = [
     { group: 'node', ms: 300, cmd: ['tools/recent-games-check.js'] },
     { group: 'node', ms: 200, cmd: ['tools/cloud-sync-check.js'] },
     { group: 'node', ms: 300, cmd: ['tools/puzzle-records-check.js'] },
+    { group: 'node', ms: 100, cmd: ['tools/puzzle-timer-check.js'] },
     { group: 'node', ms: 700, cmd: ['tools/impressions/pitch-variations-check.js'] },
     { group: 'node', ms: 1500, cmd: ['tools/sumbreak/rules-check.js'] },
     { group: 'node', ms: 400, cmd: ['tools/darts/cpu-strategy-check.js'] },
