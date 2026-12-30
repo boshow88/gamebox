@@ -128,7 +128,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             cuteWing: upload(M.cuteWing()), gingerling: upload(M.gingerling()), cane: upload(M.candyCane(B.constants.CANE_W / B.constants.CANE_LEN, B.constants.CANE_HOOK / B.constants.CANE_LEN)), ribbons: Object.fromEntries(Object.entries(M.ribbons()).map(([k, r]) => [k, { drop: upload(r.drop), tube: upload(r.tube) }])), syrupBottle: upload(M.syrupBottle()), creamBag: upload(M.creamBag()), weakOn: upload(M.weakPoint('#ffd54a', 1)), weakOff: upload(M.weakPoint('#3a3f55', 0.2)),
             eye: upload(M.weakPoint('#ff2a2a', 1)), blocks: M.blocks().map(upload), aimedBlock: upload(M.aimedBlock()), ironball: upload(M.ironball()),
             catTail: upload(M.yuleCatTail()), catPaw: upload(M.catPaw()), catLeg: upload(M.catLeg()),
-            yarns: M.yarnBalls().map(upload), yarnDots: M.yarnDots().map(upload), spireBlocks: M.spireBlocks().map(upload), claw: upload(M.slash('#fff4f8')), clawGlow: upload(M.slash('#ff8fbf')), spoke: upload(new Mesh().box(-1, -1, -0.04, 1, 1, 0.04, '#7fe6ff', 1)), spokeCore: upload(new Mesh().box(-1, -1, -0.05, 1, 1, 0.05, '#f4fdff', 1)),
+            yarns: M.yarnBalls().map(upload), yarnDots: M.yarnDots().map(upload), spireBlocks: M.spireBlocks().map(upload), claw: upload(M.slash('#fff0f7')), clawGlow: upload(M.slash('#ffb0d8')), rip: upload(M.rip('#fff3e8')), ripGlow: upload(M.rip('#ff2238')), spoke: upload(new Mesh().box(-1, -1, -0.04, 1, 1, 0.04, '#7fe6ff', 1)), spokeCore: upload(new Mesh().box(-1, -1, -0.05, 1, 1, 0.05, '#f4fdff', 1)),
             spokeHaze: upload(new Mesh().box(-1, -1, -0.02, 1, 1, 0.02, '#a98bff', 1)), streak: upload(M.streak()), frostStreak: upload(M.streak('#b98bff', '#f0e6ff')),
             frostGlow: upload(new Mesh().sphere(0, 0, 0, 1, '#b9a3ff', 1, null, null, 10, 7)), redEye: upload(new Mesh().sphere(0, 0, 0, 1, '#ff3030', 1, [0.9, 0.7, 1.3], null, 8, 6)),
             cart: upload(M.cartBase()), piston: upload(M.piston()), jet: upload(M.jetFlame()), soldierJaw: upload(M.soldierJaw()), towerMen: { gunner: upload(M.soldierGunner()), musician: upload(M.soldierMusician()), charger: upload(M.soldierCharger()) },
@@ -136,7 +136,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             waveBit: upload(new Mesh().box(-0.5, -0.5, -0.12, 0.5, 0.5, 0.12, '#ffe9a8', 1)), popgun: upload(M.popgun()), muzzle: upload(M.muzzleFlash()),
             planeRed: upload(M.toyPlane('#d83a3a')), planeBlue: upload(M.toyPlane('#3f6fd8')), propeller: upload(M.propeller()),
             rocketPack: upload(M.rocketPack()), rocket: upload(M.birdRocket()), cowbell: upload(M.cowbell()), birch: upload(M.birchRod(B.constants.ROD_LEN, B.constants.ROD_W)),
-            chainLinks: M.chainLinks().map(upload), strands: M.strands().map(upload), catHat: upload(M.catHat()),
+            chainLinks: M.chainLinks().map(upload), strands: M.strands().map(upload), catHat: upload(M.catHat()), catLights: M.catLights().map(upload), needle: upload(M.furNeedle()),
         };
         Object.keys(birds).forEach(k => { up[k] = { base: birds[k].base, body: upload(birds[k].body), wing: upload(birds[k].wing) }; });
         const tin = M.mechBirds();
@@ -301,7 +301,8 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             else if (h.kind === 'slash') draw(up.slash, model([h.x, h.y, h.z], 0, 0, Math.atan2(h.ay, h.ax), [h.len, h.w, 1]));
             // The Yule Cat's claw marks (with a pink glow among the see-through things); its
             // yarn balls rolling the way they go; a pine it pushes over, about its foot.
-            else if (h.kind === 'claw') draw(up.claw, model([h.x, h.y, h.z], 0, 0, Math.atan2(h.ay, h.ax), [h.len, h.w, 1]));
+            else if (h.kind === 'claw') draw(h.fierce ? up.rip : up.claw, model([h.x, h.y, h.z], 0, 0, Math.atan2(h.ay, h.ax), [h.len, h.w, 1]));
+            else if (h.kind === 'needle') draw(up.needle, model([h.x, h.y, h.z], 0, 0, Math.atan2(h.vy, h.vx), h.r));
             // A strand of the Yule Cat's yarn, pulled taut right across.
             else if (h.kind === 'strand') draw(up.strands[h.tint || 0], model([h.x, h.y, h.z], 0, 0, Math.atan2(h.ay, h.ax), [h.len, h.w, 1]));
             else if (h.kind === 'yarn') draw(up.yarns[h.tint || 0], model([h.x, h.y, h.z], h.spin, time * 2.5, -Math.sign(h.vx) * time * 4, h.r));
@@ -336,10 +337,18 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                 lean = -Math.sign(b.hop.to - b.hop.from) * 0.22 * air; pitch = 0.25 * Math.cos(Math.PI * u) * air;
             } else if (b.charge === 'warn') { sy = 0.78; sx = sz = 1.12; pitch = 0.2; }
             else if (b.charge === 'rush') { sy = 0.9; sz = 1.3; pitch = -0.25; }
+            // Bristling, it puffs itself up, shivering, its fur standing out in needles round it.
+            const puff = b.bristle ? Math.min(1, (b.time - b.bristle.start) / C.BRISTLE_WARN) : 0;
+            if (puff) { sx = sz = 1 + 0.14 * puff; sy = 1 + 0.1 * puff; lean += Math.sin(time * 60) * 0.02 * puff; }
             const s = [k * sx, k * sy, k * sz];
             draw(bosses.yuleCat, model([x, y, z], 0, pitch, lean + roll, s));
-            // The playful one wears a little Santa hat.
+            // The playful one wears a little Santa hat; the raging one is tangled in Christmas lights.
             if (b.kind === 'yuleCat') draw(up.catHat, model([x, y, z], 0, pitch, lean + roll, s));
+            else draw(up.catLights[Math.floor(time * 3) % 2], model([x, y, z], 0, pitch, lean + roll, s));
+            if (puff) for (let i = 0; i < C.NEEDLES; i++) {
+                const a = i / C.NEEDLES * Math.PI * 2, r = 6.5 * k * sx;
+                draw(up.needle, model([x + Math.cos(a) * r, y + C.CAT_MID + Math.sin(a) * r, z - 2], 0, 0, a, C.NEEDLE_R * puff));
+            }
             const root = M.CAT_TAIL_ROOT;
             draw(up.catTail, model([x + root[0] * k * sx, y + root[1] * k * sy, z + root[2] * k * sz], Math.sin(time * 3.2) * 0.45, pitch, lean + roll, s));
             // Its foreleg reaching from the shoulder to `aim` and back over a strike (g, 0 → 1).
@@ -598,6 +607,10 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                         gl.uniform1f(uni.uAlpha, 0.08 + 0.3 * near);
                         draw(up.iceGlow, model([h.hub[0], h.hub[1], h.z], 0, 0, 0, [2.2, 2.2, 0.3]));
                     }
+                } else if (h.kind === 'claw' && h.fierce) {
+                    // A raging claw glows red, and wider, flickering.
+                    gl.uniform1f(uni.uAlpha, 0.38 + 0.08 * Math.sin(time * 30 + h.x));
+                    draw(up.ripGlow, model([h.x, h.y, h.z + 0.05], 0, 0, Math.atan2(h.ay, h.ax), [h.len * 1.06, h.w * 2.3, 1]));
                 } else if (h.kind === 'slash' || h.kind === 'claw') {
                     gl.uniform1f(uni.uAlpha, 0.3);
                     draw(h.kind === 'claw' ? up.clawGlow : up.slashGlow, model([h.x, h.y, h.z + 0.05], 0, 0, Math.atan2(h.ay, h.ax), [h.len * 1.05, h.w * 1.7, 1]));

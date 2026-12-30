@@ -1671,13 +1671,15 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
 // across. Now and then the squad calls a wall: no new soldiers meanwhile but fill-ins, every
 // soldier WALL_NEAR or more ahead flies to a row right across in front of the squad,
 // WALL_STEP apart but for one gap at least WALL_GAP across inside the band, firing nothing
-// more, and the row charges at WALL_CLOSING. The squad's golden walnuts come BURST at a time
+// more, the charge is sounded once it is formed and the row charges at WALL_CLOSING; any
+// not needed fly off to the side without stopping till out of sight, and are gone. The
+// soldiers stand from SOLDIER_FOOT of the way up to the band. The squad's golden walnuts come BURST at a time
 // in a short row through where the sleigh was, the three taking turns. An expert beats it.
 {
     const run = S.create(5, 2);
     S.jumpToFight(run, run.route.findIndex(f => f.name === 'mechSoldiers'));
     run.keepSafe = true;
-    const towers = [], volleys = new Map(), rings = new Map(), chargers = [], bursts = [], shooters = [], walls = [];
+    const towers = [], volleys = new Map(), rings = new Map(), chargers = [], bursts = [], shooters = [], walls = [], leavers = [];
     let flying = Infinity, steered = false, fixed = true, wall = null, spawnedInWall = false, firedInWall = false;
     stepUntil(run, () => ({ aim: { x: Math.sin(run.time * 0.9) * 12, y: S.band(run)[0] + 11 + Math.cos(run.time * 0.7) * 6 } }), () => {
         const b = run.boss;
@@ -1688,13 +1690,21 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
         if (b.wall && !wall) { wall = { w: b.wall, hurt: b.hp <= b.max / 2, band, start: b.time, x0: at[0] }; walls.push(wall); }
         if (wall && !b.wall && !wall.row) {
             const men = wall.w.men;
-            wall.row = { z: men.map(h => h.z - run.z), xs: men.map(h => h.x).sort((p, q) => p - q), charging: men.every(h => h.charging && h.vz === run.speed - T.WALL_CLOSING), dist: b.dist };
+            wall.row = { z: men.map(h => h.z - run.z), xs: men.map(h => h.x).sort((p, q) => p - q), charging: men.every(h => h.charging && h.vz === run.speed - T.WALL_CLOSING), dist: b.dist, warned: wall.w.formed };
             wall = null;
         }
+        // Those sent away keep flying outward until they are out of sight, then are gone.
+        leavers.forEach(l => {
+            if (l.gone) return;
+            if (!run.hazards.includes(l.h)) { l.gone = run.time; l.hidden = Math.abs(l.x) - C.X_MAX - l.h.hx > l.d + 1.2; return; }
+            if (Math.abs(l.h.x) <= Math.abs(l.x)) l.stalled = true;
+            l.x = l.h.x; l.d = l.h.z - run.z;
+        });
+        for (const h of run.hazards) if (h.leaving && !leavers.some(l => l.h === h)) leavers.push({ h, since: run.time, x: h.x, d: h.z - run.z });
         for (const h of run.hazards) {
             if ((h.kind === 'soldiertower' || h.kind === 'charger') && !h.seen) {
                 h.seen = true;
-                towers.push({ h, ahead: h.z - run.z, x: h.x, tall: 2 * h.hy, top: band[1] + T.SOLDIER_TOP, base: band[0] - 1, kind: h.soldier, vz: h.vz, hx: h.hx });
+                towers.push({ h, ahead: h.z - run.z, x: h.x, tall: 2 * h.hy, top: band[1] + T.SOLDIER_TOP, base: Math.max(T.FOOT_MIN, (band[0] - 1) * T.SOLDIER_FOOT), kind: h.soldier, vz: h.vz, hx: h.hx });
                 if (wall && !h.fill) spawnedInWall = true;
             }
             if (h.kind === 'walnut' && !h.seen) {
@@ -1746,10 +1756,13 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
     const done = walls.filter(w => w.row);
     assert(done.length >= 2 && !spawnedInWall && !firedInWall && done.every(w => {
         const xs = w.row.xs, gaps = xs.slice(1).map((x, i) => [xs[i], x]).filter(([p, q]) => q - p > T.WALL_STEP + 1e-6), [g0, g1] = gaps.length === 1 ? gaps[0] : [0, 0];
-        return w.row.charging && w.row.z.every(z => Math.abs(z - (w.row.dist - 6)) < 1) && gaps.length === 1 && Math.abs(g1 - g0 - 2 * T.SOLDIER_HALF - T.WALL_GAP[w.hurt ? 1 : 0]) < 1e-6
+        return w.row.charging && w.row.warned && w.row.z.every(z => Math.abs(z - (w.row.dist - 6)) < 1) && gaps.length === 1 && Math.abs(g1 - g0 - 2 * T.SOLDIER_HALF - T.WALL_GAP[w.hurt ? 1 : 0]) < 1e-6
             && g0 + T.SOLDIER_HALF >= -C.X_MAX - 1e-6 && g1 - T.SOLDIER_HALF <= C.X_MAX + 1e-6 && xs[0] <= -C.X_MAX && xs[xs.length - 1] >= C.X_MAX && Math.abs((g0 + g1) / 2 - w.x0) <= T.WALL_REACH + 0.5
             && xs.slice(1).every((x, i) => x - xs[i] > T.WALL_STEP - 1e-6) && T.WALL_STEP - 2 * T.SOLDIER_HALF < 2 * C.HALF_W;
-    }), 'Its walls: no new soldiers but fill-ins and nothing fired meanwhile, a row right across in front of the squad with one gap inside the band, charging at the sleigh (' + done.length + ')');
+    }), 'Its walls: no new soldiers but fill-ins and nothing fired meanwhile, a row right across in front of the squad with one gap inside the band, the charge sounded once it is formed, charging at the sleigh (' + done.length + ')');
+    const sent = leavers.filter(l => l.since < run.time - 4);
+    assert(sent.length >= 3 && sent.every(l => l.gone && l.gone - l.since < 4 && l.hidden && !l.stalled),
+        'Soldiers not needed in a wall fly off to the side without stopping until out of sight, then are gone (' + sent.length + ')');
     assert(bursts.length >= 12 && bursts.every(v => v.nuts.length === T.BURST && v.nuts.every((n, i) => Math.abs(Math.hypot(n.land[0] - n.at[0], n.land[1] - n.at[1]) - Math.abs(i - (T.BURST - 1) / 2) * T.BURST_SPREAD) < 0.4 && Math.hypot(n.at[0] - n.sleigh[0], n.at[1] - n.sleigh[1]) < 0.6) && T.BURST_SPREAD < 2 * (T.GOLD_R + C.HALF_W))
         && shooters.every((w, i) => !i || w !== shooters[i - 1]) && new Set(shooters).size === 3,
         'Its golden walnuts come ' + T.BURST + ' at a time in a row through where the sleigh was, the three taking turns (' + bursts.length + ')');
@@ -1850,20 +1863,23 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
 // The raging Yule Cat (third on the third night, over the town): it bounds along the rooftops;
 // its pounce stops GRAB_DIST short and grabs right at where the sleigh was as it
 // crouched, never reaching past it, then backs off home; it pounces less often than it
-// does anything else; its yarn balls never leave the band, bouncing up off its floor
-// straight up and down; a spire it strikes is gone, its blocks coming from where it stood
+// does anything else and never bats yarn; bristling, it shoots rings of NEEDLES needles
+// evenly round from the middle of its body, each ring spreading to arrive round it through
+// about where the sleigh was as it fired (within BRISTLE_OFF, BRISTLE_MIN round at the least), BRISTLE_RINGS of them
+// BRISTLE_AGAIN apart; a spire it strikes is gone, its blocks coming from where it stood
 // in a column about where the sleigh was; a swipe is its lines parallel scratches its gap
-// apart (CATS), the middle one near the sleigh, two swipes at different slants (three once
-// hurt). An expert beats it.
+// apart (CATS), the middle one near the sleigh, fierce, two swipes at different slants
+// (three once hurt). An expert beats it.
 {
     const run = S.create(5, 3), claws = T.CATS.rageCat.claw;
     S.jumpToFight(run, run.route.findIndex(f => f.name === 'rageCat'));
     run.keepSafe = true;
-    const pounces = [], swipes = new Map(), spires = [], picks = {};
-    let standing = [], yarnOut = false, bounced = false, roofs = 0, pounce = null, closest = Infinity, homeAgain = 0;
+    const pounces = [], swipes = new Map(), spires = [], picks = {}, rings = new Map();
+    let standing = [], yarn = false, tame = false, roofs = 0, pounce = null, closest = Infinity, homeAgain = 0;
     stepUntil(run, () => ({ aim: { x: Math.sin(run.time * 0.9) * 12, y: S.band(run)[0] + 11 + Math.cos(run.time * 0.7) * 6 } }), () => {
         const b = run.boss;
         if (!b) return false;
+        if (b.bristle && b.bristle.n === undefined) b.bristle.n = b.bristle.left;
         b.hp = Math.min(b.hp, b.max * (b.time >= 45 ? 0.4 : 0.8));
         roofs = Math.max(roofs, b.base);
         closest = Math.min(closest, b.dist);
@@ -1872,7 +1888,12 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
         if (b.charge === 'grab' && pounce && !pounce.grab) { pounce.grab = { dist: b.dist, x: b.x, y: b.y + T.CAT_MID }; pounces.push(pounce); }
         if (!b.charge && pounce && pounce.grab) { if (b.dist === T.CAT_DIST) homeAgain++; pounce = null; }
         for (const h of run.hazards) {
-            if (h.kind === 'yarn') { if (h.y < h.band[0] + h.r - 1e-6 || h.y > h.band[1] + T.YARN_OVER + 1e-6 || h.vx) yarnOut = true; if (h.vy0 === undefined) h.vy0 = h.vy; else if (h.vy > 0 && h.lastVy < 0) bounced = true; h.lastVy = h.vy; }
+            if (h.kind === 'yarn') yarn = true;
+            if (h.kind === 'needle' && !h.seen) {
+                h.seen = true;
+                const t = (h.z - run.z) / (run.speed - h.vz), r = rings.get(h.ring) || { needles: [], sleigh: [Math.max(-C.X_MAX, Math.min(C.X_MAX, run.x)), Math.max(S.band(run)[0], Math.min(S.band(run)[1], run.y))], cat: [b.x, b.y + T.CAT_MID], time: b.time, n: b.bristle && b.bristle.n, warned: b.bristle && b.time - b.bristle.start };
+                r.needles.push({ from: h.from, land: [h.x + h.vx * t, h.y + h.vy * t] }); rings.set(h.ring, r);
+            }
             if (h.kind === 'spireblock' && !h.seen) {
                 const all = run.hazards.filter(o => o.kind === 'spireblock' && !o.seen), t = (h.z - run.z) / (run.speed - h.vz), x0 = Math.max(-C.X_MAX, Math.min(C.X_MAX, run.x));
                 const lost = standing.filter(p => !run.pillars.includes(p) && p.z > run.z + 5);
@@ -1882,6 +1903,7 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
             }
             if (h.kind === 'claw' && !h.seen) {
                 h.seen = true;
+                if (!h.fierce) tame = true;
                 const key = Math.atan2(h.ay, h.ax).toFixed(6) + ':' + Math.round(b.time * 10), s = swipes.get(key) || { lines: [], at: [Math.max(-C.X_MAX, Math.min(C.X_MAX, run.x)), Math.max(S.band(run)[0], Math.min(S.band(run)[1], run.y))], time: b.time };
                 s.lines.push(Object.assign({}, h)); swipes.set(key, s);
             }
@@ -1893,29 +1915,41 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
     assert(roofs > 3, 'It bounds along the rooftops (up to ' + roofs.toFixed(1) + ')');
     assert(pounces.length >= 2 && pounces.every(p => p.off < 0.5 && near(p.grab.dist, T.GRAB_DIST) && Math.abs(p.grab.x - p.at.x) < 1e-6 && Math.abs(p.grab.y - p.at.y) < 1e-6)
         && closest >= T.GRAB_DIST - 1e-9 && homeAgain >= pounces.length - 1, 'Its pounce grabs at where the sleigh was as it crouched, from just in front, then it backs off home (' + pounces.length + ')');
-    assert((picks.pounce || 0) < Math.min(picks.yarn || 0, picks.spire || 0, picks.claw || 0), 'It pounces less often than it does anything else (' + JSON.stringify(picks) + ')');
-    assert(!yarnOut && bounced, 'Its yarn balls bounce straight up and down off the floor of the band, never higher than YARN_OVER over it');
+    assert((picks.pounce || 0) < Math.min(picks.bristle || 0, picks.spire || 0, picks.claw || 0) && !picks.yarn && !yarn, 'It pounces less often than it does anything else, and never bats yarn (' + JSON.stringify(picks) + ')');
+    // Each ring: its needles all from the middle of the cat's body, evenly round, landing on
+    // a circle round where they came from through about where the sleigh was; the rings of
+    // one bristle BRISTLE_AGAIN apart, after its warning.
+    const rs = [...rings.values()], bristles = [];
+    rs.forEach(r => { const last = bristles[bristles.length - 1], gap = last && r.time - last[last.length - 1].time; if (last && gap > T.BRISTLE_AGAIN - 1e-6 && gap < T.BRISTLE_AGAIN + DT + 1e-6) last.push(r); else bristles.push([r]); });
+    assert(rs.length >= 6 && rs.every(r => {
+        const c = r.needles[0].from, radii = r.needles.map(n => Math.hypot(n.land[0] - c[0], n.land[1] - c[1])), angles = r.needles.map(n => Math.atan2(n.land[1] - c[1], n.land[0] - c[0]));
+        const reach = Math.hypot(r.sleigh[0] - c[0], r.sleigh[1] - c[1]);
+        return r.needles.length === T.NEEDLES && r.needles.every(n => near(n.from[0], c[0]) && near(n.from[1], c[1])) && near(c[0], r.cat[0]) && near(c[1], r.cat[1])
+            && radii.every(d => near(d, radii[0])) && Math.abs(radii[0] - Math.max(T.BRISTLE_MIN, reach)) <= T.BRISTLE_OFF + 0.3
+            && angles.every((a, i) => !i || Math.abs(Math.cos(a - angles[i - 1]) - Math.cos(2 * Math.PI / T.NEEDLES)) < 1e-6);
+    }) && bristles.every(s => s[0].warned >= T.BRISTLE_WARN - 1e-6 && s.length === s[0].n) && T.BRISTLE_RINGS.every(n => bristles.some(s => s.length === n)),
+        'Bristling, it shoots rings of needles evenly round from the middle of its body, each through about where the sleigh was (' + rs.length + ' in ' + bristles.length + ')');
     assert(spires.length >= 2 && spires.every(s => s.n === T.SPIRE_CHUNKS && s.gone && s.together && s.column && s.up[s.n - 1] - s.up[0] > (T.SPIRE_CHUNKS - 2) * T.SPIRE_GAP * 0.85 - 1),
         'A spire it strikes breaks off and comes in blocks from where it stood, a column about where the sleigh was (' + spires.length + ')');
     const ss = [...swipes.values()];
     assert(ss.length >= 4 && ss.every(s => {
         const a = s.lines[0], offs = s.lines.map(l => (l.y - s.at[1]) * a.ax - (l.x - s.at[0]) * a.ay).sort((p, q) => p - q), mid = (offs[0] + offs[offs.length - 1]) / 2;
         return s.lines.length === claws.lines[0] && s.lines.every(l => l.ax === a.ax && l.ay === a.ay) && offs.every((o, i) => !i || near(o - offs[i - 1], claws.gap)) && Math.abs(mid) <= T.CLAW_NEAR + 0.4;
-    }), 'A swipe is parallel scratches evenly apart, the middle one near the sleigh (' + ss.length + ')');
+    }) && !tame, 'A swipe is fierce parallel scratches evenly apart, the middle one near the sleigh (' + ss.length + ')');
     const bot = expert(5);
     stepUntil(run, () => bot(run), () => { run.hp = C.HP; return !run.boss || run.boss.kind !== 'rageCat'; }, 'the raging Yule Cat falling', 150);
 }
 // The playful Yule Cat (second on the second night, over the forest village): it never
-// pounces; mostly yarn, bouncing straight up and down, and webs of yarn, four to six strands
+// pounces; mostly yarn, bouncing straight up and down, and webs of yarn, five to seven strands
 // pulled right across the band and on past it, picked evenly among all lines crossing it; its swipes are one claw, now and
-// then two once hurt; landing by one of the forest's giant pines, it shoves it over: the
+// then two once hurt, rarer than either and never fierce; landing by one of the forest's giant pines, it shoves it over: the
 // pine is gone and in its place one falls about its foot on the ground toward the middle,
 // down before it gets here. An expert beats it.
 {
     const run = S.create(7, 2), c = T.CATS.yuleCat, webs = new Map(), swipes = new Map(), picks = {}, trees = [];
     S.jumpToFight(run, run.route.findIndex(f => f.name === 'yuleCat'));
     run.keepSafe = true;
-    let charged = false, bounced = false, sideways = false;
+    let charged = false, bounced = false, sideways = false, fierce = false;
     stepUntil(run, () => ({ aim: { x: Math.sin(run.time * 0.9) * 12, y: S.band(run)[0] + 11 + Math.cos(run.time * 0.7) * 6 } }), () => {
         const b = run.boss;
         if (!b) return false;
@@ -1932,12 +1966,13 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
             if (h.kind === 'fallentree' && !h.seen && h.z - run.z <= h.fall.done) { h.seen = true; trees.find(t => t.h === h).down = Object.assign({}, h); }
             if (h.seen) continue;
             if (h.kind === 'strand') { h.seen = true; const k = Math.round(b.time * 10), w = webs.get(k) || { strands: [], at, hurt: b.hp <= b.max / 2, band: S.band(run) }; w.strands.push(Object.assign({}, h)); webs.set(k, w); }
-            if (h.kind === 'claw') { h.seen = true; const k = Math.atan2(h.ay, h.ax).toFixed(6) + ':' + Math.round(b.time * 10); swipes.set(k, (swipes.get(k) || []).concat(h)); }
+            if (h.kind === 'claw') { h.seen = true; if (h.fierce) fierce = true; const k = Math.atan2(h.ay, h.ax).toFixed(6) + ':' + Math.round(b.time * 10); swipes.set(k, (swipes.get(k) || []).concat(h)); }
         }
         return b.time > 90;
     }, 'ninety seconds of the Yule Cat', 110);
     assert(run.boss.kind === 'yuleCat' && run.route[run.fight].over && S.stages[run.stage].id === 'forest', 'The Yule Cat fights over the forest village');
-    assert(!charged && !picks.pounce && (picks.yarn || 0) >= (picks.claw || 0) && bounced && !sideways, 'Playful, it never pounces; its yarn bounces straight up and down, and comes most (' + JSON.stringify(picks) + ')');
+    assert(!charged && !picks.pounce && Math.min(picks.yarn || 0, picks.web || 0) > (picks.claw || 0) && !fierce && bounced && !sideways,
+        'Playful, it never pounces; its yarn bounces straight up and down; yarn and webs each come more often than its claws, which are never fierce (' + JSON.stringify(picks) + ')');
     const ws = [...webs.values()];
     // Each strand crosses the band and runs WEB_OVER on past it at both ends (its ends just
     // outside the band, where the line leaves it).
@@ -1945,7 +1980,7 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
     assert(ws.length >= 3 && ws.every(w => w.strands.length >= c.webs[w.hurt ? 1 : 0][0] && w.strands.length <= c.webs[w.hurt ? 1 : 0][1] && w.strands.every(s => [1, -1].every(e => {
         const end = [s.x + e * s.ax * s.len, s.y + e * s.ay * s.len], edge = [s.x + e * s.ax * (s.len - T.WEB_OVER), s.y + e * s.ay * (s.len - T.WEB_OVER)];
         return outside(w, end) > 0 && Math.abs(outside(w, edge)) < 1e-6;
-    }))) && ws.some(w => w.strands.length >= 5), 'Its webs of yarn: four to six strands, each right across the band and on past it (' + ws.map(w => w.strands.length).join('') + ')');
+    }))) && ws.some(w => w.strands.length >= 6), 'Its webs of yarn: five to seven strands, each right across the band and on past it (' + ws.map(w => w.strands.length).join('') + ')');
     // Its strands are picked evenly among all lines crossing the band: every spot of it is
     // crossed about as often as any other, the middle, the edges and the corners alike.
     {

@@ -702,11 +702,6 @@
             if (s.visible) corners(s.x, s.y, 16 + left * 36, '#7ff6ff');
             b.beam.shafts.forEach(f => { const p = view.project([f.x, f.y, run.z + MARK_AHEAD]); if (p.visible) corners(p.x, p.y, 10 + left * 24, '#d4bdff'); });
         }
-        // The Yule Cat crouching to pounce: yellow corners close in on where it will land.
-        if (b && b.kind === 'rageCat' && b.charge === 'warn') {
-            const s = view.project([b.target.x, b.target.y, run.z + MARK_AHEAD]);
-            if (s.visible) corners(s.x, s.y, 16 + Math.max(0, b.chargeAt - b.time) * 36, '#ffd23f');
-        }
         if (Math.floor(run.time * 5) % 2) return;
         run.hazards.forEach(h => { if ((h.kind === 'plane' || h.kind === 'jet') && h.z - run.z > 35) warning([h.x, h.y, h.z]); });
         // The black sleigh lining up to charge or to fire its presents; the dragon to lunge.
@@ -960,7 +955,9 @@
         goldnuts() { [0, 40, 80].forEach(ms => later(ms, () => { A.tone(880, 0.06, { type: 'sine', slideTo: 420, volume: 0.05 }); A.noise(0.04, { volume: 0.05, filter: { type: 'bandpass', freq: 2200 } }); })); },
         // The Yule Cat: a hiss and a rush as it pounces; soft bounces of yarn; a pine's
         // creak and crash; a spire's stone cracking and its blocks tumbling; the rake of its
-        // claws.
+        // claws; a long angry hiss as it bristles, and a rattling spray as its needles fly.
+        hiss() { A.noise(0.6, { volume: 0.1, attack: 0.05, filter: { type: 'highpass', freq: 2600 } }); A.tone(520, 0.5, { type: 'sawtooth', slideTo: 380, detune: 40, volume: 0.02, filter: { type: 'lowpass', freq: 1400 } }); },
+        needles() { for (let i = 0; i < 6; i++) later(i * 25, () => A.noise(0.08, { volume: 0.05, filter: { type: 'bandpass', freq: 3600 + i * 300, to: 1800 } })); whoosh(0.06, 900, 3400, 0.3); },
         spire() { kick(55, 0.18, 0.4); A.noise(0.5, { volume: 0.14, filter: { type: 'lowpass', freq: 1800, to: 300 } }); for (let i = 0; i < 6; i++) later(120 + i * 60 + Math.random() * 30, () => clack(0.06)); },
         pounce() { A.noise(0.35, { volume: 0.09, filter: { type: 'highpass', freq: 3000 } }); later(200, () => whoosh(0.12, 300, 1200, 0.7)); },
         grab() { [0, 70].forEach(ms => later(ms, () => A.noise(0.12, { volume: 0.07, filter: { type: 'bandpass', freq: 2600, to: 1300 } }))); A.tone(420, 0.25, { type: 'sawtooth', slideTo: 300, volume: 0.03, filter: { type: 'lowpass', freq: 1200 } }); },

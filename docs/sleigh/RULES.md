@@ -193,10 +193,10 @@ above it or past its tip). Its weak points are its brow, the bell on its collar 
 front paws. Everything it throws comes at an easy pace. Mostly it plays with yarn:
 smallish **yarn balls** that bounce high, some arcing up past the top of the sky,
 straight up and down, trailing their yarn (be out of their column, or under them when
-they're high), and **webs of yarn**, four to six strands pulled right across the sky at
+they're high), and, most often, **webs of yarn**, five to seven strands pulled right across the sky at
 different slants, woven every which way and reaching past the edges of the sky, every
-spot as likely to be crossed as any other (slip through a gap between them). Now and then it **swipes
-its claws**: a single scratch at a slant, then more at other slants (once it is hurt,
+spot as likely to be crossed as any other (slip through a gap between them). Once in a while it **swipes
+its claws**: a single soft pink scratch at a slant, then more at other slants (once it is hurt,
 sometimes two scratches side by side). It never pounces.
 
 Then, over the snow outside the town, a little winged **gingerbread man** in a Santa hat
@@ -220,14 +220,17 @@ hurls his **cowbells** one after another at where you are or a little ahead of w
 you're going (keep moving, and change direction), and **lashes his birch switch**: a fan
 of long rods from a corner of the sky (slip between two where they spread widest).
 
-Over the town comes the **raging Yule Cat**. Now and then it **pounces**: it crouches
-while yellow corners close in on where you are, then lunges in, reaches a long paw right
-out to that spot and swipes (be elsewhere), and backs off home. It bats **yarn balls**
-too, shoves over giant pines it lands beside, **swipes its claws** (three scratches near
-you at a slant, then more at other slants) and **strikes the town's spires at you**: it
-swats a spire, which snaps off near its foot and comes at you in a column of stone
-blocks about where you are (move to one side). Hurt, it sends more yarn and swipes once
-more.
+Over the town comes the **raging Yule Cat**, tangled in a string of twinkling Christmas
+lights. Now and then it **pounces**: it crouches, eyeing where you are, then lunges in,
+reaches a long paw right out to that spot and swipes (be elsewhere), and backs off home.
+It shoves over giant pines it lands beside, **swipes its claws** (three jagged red
+scratches near you at a slant, faster than the playful cat's, then more at other slants),
+**bristles**: it stops, puffs itself up with a long hiss and shoots its fur out in **rings
+of needles** spreading from its body, one ring after another, each passing about where you
+were as it fired (be inside or outside each ring as it arrives, or slip between two
+needles), and **strikes the town's spires at you**: it swats a spire, which snaps off near
+its foot and comes at you in a column of stone blocks about where you are (move to one
+side). Hurt, it swipes once more and shoots a third ring.
 
 The **mech soldier squad** is the nutcracker captain and two of his men, rebuilt and
 flying toy biplanes; its weak points are the captain's face, his popgun's red sight and
@@ -246,8 +249,9 @@ all the way from far off, faster than the ground, steering after you across the 
 close (dodge late). Now and then the squad calls a **wall**: no more soldiers come; every
 soldier still ahead flies back on jets to line up in a row right across the sky in front
 of the squad, leaving one gap not far from where you are, always in sight (more fly in
-from far off to fill the row, any extra fly off to the side), then the whole row charges
-at you very fast (watch where the gap forms and be there). In between, the three on the
+from far off to fill the row, any extra fly away off to the side), a klaxon and "look out,
+charge!" sound once the row is formed, then the whole row charges at you very fast (watch
+where the gap forms and be there). In between, the three on the
 planes take turns raising their popguns to fire **golden walnuts**, five in a short row
 through where you are (move off the row). Hurt,
 the musicians blow three rings and the wall's gap is narrower.

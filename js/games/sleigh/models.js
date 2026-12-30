@@ -1734,6 +1734,65 @@
         m.limb([0.5, 20.8, -5.2], [1.9, 21.1, -4.8], 0.55, 0.25, 8, '#d8343c', 0.35).limb([1.9, 21.1, -4.8], [2.6, 20.3, -4.5], 0.25, 0.18, 6, '#d8343c', 0.35);
         return m.sphere(2.7, 20, -4.5, 0.65, '#ffffff', 0.5, null, null, 10, 6);
     }
+    // A string of Christmas lights the raging Yule Cat has got itself tangled in, in the
+    // cat's own model space: a loop round its neck, two swags across its chest and an end
+    // dangling down its side, bulbs in four colours every CAT_BULB along the cord. Two
+    // meshes, each with every other bulb lit, drawn by turns so the lights chase.
+    const CAT_BULB = 1.15, CAT_BULBS = ['#ff4a4a', '#4cff7a', '#ffd23f', '#5ab4ff'];
+    function catLights() {
+        const ring = [], strands = [ring];
+        for (let i = 0; i <= 24; i++) { const a = i / 24 * Math.PI * 2; ring.push([Math.sin(a) * 3.75, 12 + 0.5 * Math.sin(a + 0.6), -4.9 - Math.cos(a) * 3.75]); }
+        strands.push([[-3.6, 11.4, -5.8], [-2.8, 9.2, -6.6], [0, 7.6, -7], [2.8, 8.6, -6.7], [3.7, 10.8, -5.8]]);
+        strands.push([[-4.9, 9.4, -4.2], [-2.2, 6.2, -6.9], [1, 4.6, -6.9], [3.6, 4.4, -6.2], [5.6, 5.6, -3.4]]);
+        strands.push([[3.7, 12, -4.9], [4.7, 9.6, -5.4], [4.8, 7.4, -6], [4.4, 6.3, -6.6]]);
+        // Through each strand's points, smoothly (Catmull-Rom), every 0.3 or so.
+        const smooth = p => {
+            const out = [];
+            for (let i = 0; i + 1 < p.length; i++) {
+                const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(p.length - 1, i + 2)], n = Math.max(2, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1], c[2] - b[2]) / 0.3));
+                for (let j = 0; j < n; j++) {
+                    const t = j / n, t2 = t * t, t3 = t2 * t;
+                    out.push([0, 1, 2].map(k => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t2 + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t3)));
+                }
+            }
+            return out.concat([p[p.length - 1]]);
+        };
+        return [0, 1].map(lit => {
+            const m = new Mesh();
+            let n = 0;
+            strands.forEach(s => {
+                const p = smooth(s);
+                let along = CAT_BULB / 2;
+                for (let i = 0; i + 1 < p.length; i++) {
+                    const step = Math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1], p[i + 1][2] - p[i][2]);
+                    m.limb(p[i], p[i + 1], 0.12, 0.12, 5, '#1d4a2a', 0.3);
+                    for (along -= step; along <= 0; along += CAT_BULB, n++) {
+                        const q = p[i + 1], on = n % 2 === lit;
+                        m.box(q[0] - 0.14, q[1] - 0.5, q[2] - 0.14, q[0] + 0.14, q[1] - 0.1, q[2] + 0.14, '#2c5a36', 0.3);
+                        m.sphere(q[0], q[1] - 0.75, q[2], 0.3, CAT_BULBS[n % CAT_BULBS.length], on ? 1 : 0.35, [1, 1.45, 1], null, 6, 4);
+                    }
+                }
+            });
+            return m;
+        });
+    }
+    // One of the raging cat's fur needles, flying out along +x: a dark spike of fur about
+    // 3 long (drawn at its hit radius), its point glowing hot pink so it shows at night.
+    function furNeedle() {
+        return new Mesh().limb([-1.4, 0, 0], [1.1, 0, 0], 0.5, 0.16, 6, '#5a4f70', 0.45).limb([1.1, 0, 0], [1.8, 0, 0], 0.16, 0.02, 6, '#ff5c9a', 1);
+    }
+    // A raging claw's rip: a slash with teeth along both edges, 1 either way along x and 1
+    // across (stretched to its length and thickness), the blade itself half as thick.
+    function rip(color) {
+        const m = new Mesh(), z = 0, nrm = [0, 0, -1], teeth = 7;
+        m.tri([-1.15, 0, z], [-0.9, 0.5, z], [-0.9, -0.5, z], color, 1, 0, nrm).tri([1.15, 0, z], [0.9, -0.5, z], [0.9, 0.5, z], color, 1, 0, nrm);
+        m.tri([-0.9, -0.5, z], [-0.9, 0.5, z], [0.9, 0.5, z], color, 1, 0, nrm).tri([-0.9, -0.5, z], [0.9, 0.5, z], [0.9, -0.5, z], color, 1, 0, nrm);
+        for (let i = 0; i < teeth; i++) {
+            const x0 = -0.9 + i * 1.8 / teeth, x1 = x0 + 1.8 / teeth, tip = x1 - 0.05;
+            m.tri([x0, 0.5, z], [tip, 1, z], [x1, 0.5, z], color, 1, 0, nrm).tri([x0, -0.5, z], [x1, -0.5, z], [tip, -1, z], color, 1, 0, nrm);
+        }
+        return m;
+    }
     // A strand of yarn along x from −1 to 1 (drawn stretched to its length and width), in
     // each of the yarn's colours, twisted in stripes of its lighter shade.
     function strands() {
@@ -1791,7 +1850,7 @@
         mechBirds: () => Object.fromEntries(['owl', 'sparrow', 'goose', 'starling', 'robin'].map(k => ['mech' + k, { base: BIRDS[k].base, body: mechBird(BIRDS[k].body(), k), wing: mechWing(BIRDS[k].wing()) }])),
         plane, jet, balloon, blimp, snowball, coal, icicle, wisp, beam, ring, twister, slash, personBody, personArm, PERSON_SHOULDER, ledge, heart, stack, soldier: () => nutcracker(new Mesh(), 0, false),
         blocks: () => TOYS.map(toyBlock), aimedBlock,
-        ironball, lakeTile, canyonTile, northPoleTile, palaceTile, flock, yarnBalls: () => YARN.map(yarnBall), yuleCatTail, catPaw, catLeg, catHat, strands, CAT_TAIL_ROOT, yarnDots: () => YARN.map(yarnDot), giantPine, spireBlocks, toyPlane, propeller, cartBase, CART_H, piston, jetFlame, soldierGunner, hatchDoor, soldierBarrel, soldierMusician, soldierJaw, soldierHorn, soldierCharger, popgun, muzzleFlash, walnut, rocketPack, birdRocket, chainLinks, cowbell, birchRod,
+        ironball, lakeTile, canyonTile, northPoleTile, palaceTile, flock, yarnBalls: () => YARN.map(yarnBall), yuleCatTail, catPaw, catLeg, catHat, catLights, furNeedle, rip, strands, CAT_TAIL_ROOT, yarnDots: () => YARN.map(yarnDot), giantPine, spireBlocks, toyPlane, propeller, cartBase, CART_H, piston, jetFlame, soldierGunner, hatchDoor, soldierBarrel, soldierMusician, soldierJaw, soldierHorn, soldierCharger, popgun, muzzleFlash, walnut, rocketPack, birdRocket, chainLinks, cowbell, birchRod,
         bosses: () => ({ snowman: snowmanBoss(), mechSnowman: mechSnowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss(), icebird: iceBird(), icebirdReborn: iceBirdReborn(), gingerbread: gingerBoss(), yuleCat: yuleCat(), mechSoldiers: mechSoldiersBoss(), krampus: krampusBoss() }),
         dragonWing, birdWing, birdWingFlare, iceFeather, streak, iceCrystal, phoenixShard, curtain, CURTAIN_STEP, sheet, cuteWing, gingerling, candyCane, ribbons: () => Object.fromEntries(Object.entries(RIBBON).map(([k, c]) => [k, { drop: ribbonDrop(c), tube: ribbonTube(c) }])), syrupBottle, creamBag, weakPoint, SNOW,
         debris: { birds: ['#ff6a2a', '#8a6a48', '#f1e7d2', '#3d9bff', '#2f8a4a'], snowman: ['#f4f7fc', '#e1e8f2', '#1d1d1d', '#ff8a2f', '#d8343c'], mechSnowman: ['#edf2f8', '#c8f6ff', '#9aa6b4', '#ff8a2f', '#d8343c'], nutcracker: ['#d83a3a', '#f2ede0', '#e3be6a', '#1a1a1e'],
