@@ -81,12 +81,16 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
     }
     const wrong = broken(files, allowed || {});
     wrong.push(...badExcuses(UNSTABLE, CHECKS.map(c => c.cmd.filter(a => a !== '$CHROME').join(' '))));
+    // Pages that work for nothing heat phones, and nobody sees it on a computer.
+    const quiet = CHECKS.filter(c => c.cmd[0] === 'tools/quiet-check.js');
+    if (quiet.length !== Number(quiet[0]?.cmd.at(-1).split('/')[1])) wrong.push('tools/ci/checks.mjs must run every part of tools/quiet-check.js.');
+    if (UNSTABLE.some(entry => entry.check.startsWith('tools/quiet-check.js'))) wrong.push('tools/quiet-check.js may not be excused in UNSTABLE: make the page it names stop working for nothing.');
     const stub = createRequire(import.meta.url)('../helpers/shell-stub.js')(), missing = shellMethods(read('js/arcade.js')).filter(name => !(name in stub));
     if (missing.length) wrong.push(`tools/helpers/shell-stub.js lacks ${missing.join(', ')}, which the shell in js/arcade.js has. Add it there; every check that stands in for the shell uses that file.`);
     // `run.mjs --changed` is for people at work, so no run on GitHub would notice that it broke.
     const picked = spawnSync(process.execPath, [fileURLToPath(new URL('./run.mjs', import.meta.url)), '--files', 'js/games/zip.js', '--minutes', '0'], { encoding: 'utf8' });
     if (picked.status !== 0 || !/games: zip\./.test(picked.stdout)) wrong.push('run.mjs --changed does not work: ' + (picked.stderr || picked.stdout).trim());
-    for (const [file, check] of [['js/games/sleigh/game.js', 'tools/sleigh/rules-check.js'], ['js/arcade.js', 'tools/rune-room-check.js'], ['js/launcher.js', 'tools/launcher-state-browser-check.js']])
+    for (const [file, check] of [['js/games/sleigh/game.js', 'tools/sleigh/rules-check.js'], ['js/arcade.js', 'tools/rune-room-check.js'], ['js/launcher.js', 'tools/launcher-state-browser-check.js'], ['js/games/zip.js', 'tools/quiet-check.js'], ['js/games/zip.js', 'tools/restart-browser-check.js']])
         if (!related([file]).checks.some(c => c.cmd[0] === check)) wrong.push(`related.mjs: a change to ${file} no longer picks ${check}`);
     if (wrong.length) { console.error(wrong.map(text => 'Error: ' + text).join('\n')); process.exit(1); }
     console.log(`PASS: ${files.length} scripts start Chrome and wait the shared way; the stand-in shell matches js/arcade.js`);

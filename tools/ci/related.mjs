@@ -76,7 +76,8 @@ export function related(files) {
     }
     // A check that goes game by game does only these games, unless it or half the games changed.
     const narrow = chosen.filter(check => check.perGame), few = games.size && games.size < 6 && !narrow.some(check => tools.includes(check.cmd[0]));
-    const result = few && narrow.length ? [...chosen.filter(check => !check.perGame),
-        { ...narrow[0], cmd: [...narrow[0].cmd.slice(0, narrow[0].cmd.indexOf('--part')), ...games], ms: 15000 * games.size }] : chosen;
+    const once = narrow.filter((check, i) => narrow.findIndex(other => other.cmd[0] === check.cmd[0]) === i);   // its parts become one
+    const result = few ? [...chosen.filter(check => !check.perGame),
+        ...once.map(check => ({ ...check, cmd: [...check.cmd.slice(0, check.cmd.indexOf('--part')), ...games], ms: 15000 * games.size }))] : chosen;
     return { games: [...games], checks: result.sort((a, b) => a.rank - b.rank || a.ms - b.ms) };
 }

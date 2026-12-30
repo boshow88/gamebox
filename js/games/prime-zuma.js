@@ -617,11 +617,12 @@
         var diff = (pending && pending.diff) || endlessSel.diff, key = 'pz' + diff.charAt(0).toUpperCase() + diff.slice(1), sl = t(key);
         return t('pzEndless') + '・' + ((sl && sl !== key) ? sl : ((DATA.ENDLESS[diff] || {}).name || diff));
     }
-    function syncModeHud() { var el = $('pz-mode'); if (el) el.textContent = modeLabel(); }
+    function show(id, text) { var el = $(id); if (el && el.textContent !== text) el.textContent = text; }   // runs every frame: write only what changed
+    function syncModeHud() { show('pz-mode', modeLabel()); }
     // The Best readout is per mode-key (level, or endless style+field). Refresh it whenever the
     // selection changes so switching sub-mode/field shows that key's own best (0 if none), not a stale value.
     function refreshBest() { if (shell && shell.refreshBest) shell.refreshBest(); }
-    function syncHud() { var sc = $('score'); if (sc) sc.textContent = AC.format.score(score); syncModeHud(); }
+    function syncHud() { show('score', AC.format.score(score)); syncModeHud(); }
 
     // ---------------- input ----------------
     function aimTo(clientX, clientY) {

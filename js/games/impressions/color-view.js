@@ -11,6 +11,7 @@
         var root = options.root, doc = root.ownerDocument, t = AC.i18n.t, context = null, wheelKey = null, questionKey = null, selected = 'a', wheels = {}, cards = {}, targetCards = {}, answerCards = {};
         var mode = 'hsl', hslDraft = null, lastRgb = null, modeBar = null, modeButtons = {};
         function get(id) { return root.querySelector('#impressions-' + id); }
+        function write(element, value) { if (element.textContent !== value) element.textContent = value; }
         function node(tag, cls, text) { var e = doc.createElement(tag); e.className = cls || ''; if (text !== undefined) e.textContent = text; return e; }
         function ids(q) { return q.variant === 'single' ? ['single'] : q.swatches; }
         function swatches(host, q, interactive) {
@@ -83,9 +84,9 @@
             });
             if (q.variant === 'hue4') get('hsl-wheels').querySelector('.impressions-channel-letter').textContent = selected.toUpperCase();
             get('hsl-cover').hidden = ['answer', 'waiting', 'results'].includes(s.phase);
-            get('hsl-note').textContent = t(s.phase === 'memorize' ? 'impressionsMemorizeCover' : 'impressionsPrepareCover');
-            get('modern-color-note').hidden = ['memorize', 'answer', 'waiting'].includes(s.phase); get('modern-color-note').textContent = t('impressionsColorReady');
-            get('hsl-help').textContent = t(dual(q) && mode === 'rgb' ? 'impressionsWheelHelp' : 'impressionsHslWheelHint');
+            write(get('hsl-note'), t(s.phase === 'memorize' ? 'impressionsMemorizeCover' : 'impressionsPrepareCover'));
+            get('modern-color-note').hidden = ['memorize', 'answer', 'waiting'].includes(s.phase); write(get('modern-color-note'), t('impressionsColorReady'));
+            write(get('hsl-help'), t(dual(q) && mode === 'rgb' ? 'impressionsWheelHelp' : 'impressionsHslWheelHint'));
             if (s.phase === 'results') {
                 ids(q).forEach(function (id) { targetCards[id].style.backgroundColor = css(q.variant === 'single' ? q.target : Colors.answerRgb(q, q.target, id)); answerCards[id].style.backgroundColor = s.answer ? css(answerRgb(q, s.answer, id)) : 'var(--impressions-inset)'; });
                 var grade = s.answer ? dual(q) ? Single.grade(q, s.answer, s.config.scoring) : Colors.grade(q, s.answer, s.config.color, s.config.scoring) : null;

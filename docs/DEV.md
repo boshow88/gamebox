@@ -165,6 +165,22 @@ out a best time for that attempt. Red conflict marks can appear after a short de
 to avoid flicker while cycling a cell. Solving stops the timer and shows the win
 badge. Each game highlights its own solution.
 
+### Work only when something changes
+
+A page that nobody touches must come to rest; otherwise phones get hot. Let the change start
+the work, do not look for changes at every screen refresh:
+
+- **Clock**: sleep until the shown second turns (`createTimer` in `js/puzzle.js`).
+- **Picture**: whatever changes it asks for one frame; keep asking only while something moves
+  (`wake`/`resting` in Tangle, `invalidate` in Unshackle). `loop` of the arcade shell stops by
+  itself when paused or over.
+- **Score, lives, labels**: compare, and write only a new value.
+- **Slow phone**: never answer slowness with more work, and never keep the processor busy to
+  let time pass.
+
+`tools/quiet-check.js` opens every page in `games/` (new ones without being listed) and names
+the lines that keep working. It has no list of exceptions: fix the page, not the limits.
+
 ### Asking before progress is lost
 
 Restart, Reset and New Game ask first, but only when there is something to lose. The

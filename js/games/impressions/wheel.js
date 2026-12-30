@@ -103,7 +103,8 @@
             listen(minus, 'click', function () { change(value - step); });
             listen(plus, 'click', function () { change(value + step); });
             function setLabel(nextLabel) {
-                label = nextLabel; channelName.textContent = label; wheel.setAttribute('aria-label', label);
+                if (channelName.textContent !== nextLabel) channelName.textContent = nextLabel;
+                label = nextLabel; wheel.setAttribute('aria-label', label);
                 if(options.ariaValueText)wheel.setAttribute('aria-valuetext',options.ariaValueText(value));
                 minus.setAttribute('aria-label', label + ' −' + step); plus.setAttribute('aria-label', label + ' +' + step);
             }

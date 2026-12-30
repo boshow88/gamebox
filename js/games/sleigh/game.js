@@ -1179,10 +1179,11 @@
     }
     // On the final night the stage readout counts fights instead of districts.
     function fightNo() { return (Math.min(run.fight, run.route.length - 1) + 1) + ' / ' + run.route.length; }
+    function write(element, text) { if (element.textContent !== text) element.textContent = text; }   // runs every frame: write only what changed
     function updateHud() {
         dom.gifts.parentElement.hidden = !run.districts;
-        dom.gifts.textContent = Math.round(100 * (run.phase === 'travel' || (run.phase === 'rest' && !run.beaten && run.bossAt === Infinity) ? run.fill / S.quotaOf(run) : 1)) + '%';
-        dom.stage.textContent = run.districts ? (run.stage + 1) + ' / 5' : fightNo();
+        write(dom.gifts, Math.round(100 * (run.phase === 'travel' || (run.phase === 'rest' && !run.beaten && run.bossAt === Infinity) ? run.fill / S.quotaOf(run) : 1)) + '%');
+        write(dom.stage, run.districts ? (run.stage + 1) + ' / 5' : fightNo());
         const label = dom.stage.parentElement.querySelector('.hud-label [data-i18n]'), key = run.districts ? 'sleighStage' : 'sleighFight';
         if (label && label.dataset.i18n !== key) { label.dataset.i18n = key; label.textContent = t(key); }
     }

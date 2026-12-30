@@ -609,14 +609,18 @@
     // =================================================================
 
     function updateHud() {
-        if (dom.time) dom.time.textContent = AC.format.score(Math.floor(G.elapsed));
+        const time = AC.format.score(Math.floor(G.elapsed));
+        if (dom.time && dom.time.textContent !== time) dom.time.textContent = time;
         renderLives();
         if (livesStat) livesStat.classList.toggle('danger', G.lives <= 1);
     }
     // Lives as pips (easier to read at a glance than a number).
+    let livesShown = '';
     function renderLives() {
         if (!dom.lives) return;
         const max = G.maxLives || 1, cur = Math.max(0, G.lives);
+        if (livesShown === cur + '/' + max) return;
+        livesShown = cur + '/' + max;
         let html = '';
         for (let i = 0; i < max; i++) html += '<i class="life-pip' + (i < cur ? '' : ' lost') + '"></i>';
         dom.lives.innerHTML = html;

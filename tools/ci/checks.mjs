@@ -152,6 +152,8 @@ export const CHECKS = [
     { group: 'browser', ms: 95000, perGame: true, cmd: ['tools/restart-browser-check.js', '$CHROME', '--part', '1/3'] },
     { group: 'browser', ms: 85000, perGame: true, cmd: ['tools/restart-browser-check.js', '$CHROME', '--part', '2/3'] },
     { group: 'browser', ms: 95000, perGame: true, cmd: ['tools/restart-browser-check.js', '$CHROME', '--part', '3/3'] },
+    { group: 'browser', ms: 75000, perGame: true, cmd: ['tools/quiet-check.js', '$CHROME', '--part', '1/2'] },
+    { group: 'browser', ms: 75000, perGame: true, cmd: ['tools/quiet-check.js', '$CHROME', '--part', '2/2'] },
     { group: 'browser', ms: 4000, cmd: ['tools/launcher-state-browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 18000, cmd: ['tools/achievements-browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 50000, cmd: ['tools/unshackle/browser-check.js', '$CHROME'] },

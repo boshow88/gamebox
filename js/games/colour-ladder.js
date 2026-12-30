@@ -507,13 +507,17 @@
         dom.score.classList.add('flash');
     }
     function updateHud() {
-        dom.score.textContent = AC.format.score(G.score);
+        const score = AC.format.score(G.score);
+        if (dom.score.textContent !== score) dom.score.textContent = score;
         renderLives();
         livesStat.classList.toggle('danger', G.lives <= 1);
     }
     // Lives as pips (easier to read at a glance than a number).
+    let livesShown = '';
     function renderLives() {
         const max = G.maxLives || 5, cur = Math.max(0, G.lives);
+        if (livesShown === cur + '/' + max) return;
+        livesShown = cur + '/' + max;
         let html = '';
         for (let i = 0; i < max; i++) html += '<i class="life-pip' + (i < cur ? '' : ' lost') + '"></i>';
         dom.lives.innerHTML = html;

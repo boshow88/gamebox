@@ -83,6 +83,7 @@ A new mistake that could happen in another check gets a rule in `check-rules.mjs
 | Before pressing, wait until the page can take the press: `page.press`, `page.tap`, or a wait on that page's own control. The server being ready is not enough. | A busy page drops the press and no later wait brings it back (Darts, 3 runs). | A check whose own file a push changes runs a second time on slowed pages. Locally: `--slow`. |
 | Checks run on one fixed Chrome. | A new Chrome turned every run red for four days. | `run.mjs` uses `chrome-version.txt` |
 | Speed is written down with `measured()`, never judged. | A shared machine decides it, not the game. | Review |
+| `tools/quiet-check.js` always counts: every page at rest is quiet. Never in `UNSTABLE`, no exceptions, and it must find a page built to be wrong first. | Pages that drew the same picture 60 times a second passed every other check and heated phones. | `tools/ci/check-rules.mjs` |
 | Code that needs the arcade shell without a page uses `tools/helpers/shell-stub.js`. | Hand-made copies missed methods the shell had gained (4 runs). | `tools/ci/check-rules.mjs` compares it with `js/arcade.js` |
 
 The slowed run cannot prove a check is reliable, only catch the ones that need a fast page.
