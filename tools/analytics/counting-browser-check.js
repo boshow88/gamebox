@@ -34,6 +34,10 @@ window.fetch = async (url, init) => {
         if (play) world.plays.push(play.split('/')[2]);
         return new Response(null, { status: 204 });
     }
+    if (body.writes[0].update.name.includes('/members/')) {
+        if (world.status === 200) world.visits.push([body.writes[0].update.name.split('/').pop(), init.headers.Authorization]);
+        return new Response('{}', { status: world.status });
+    }
     const added = body.writes[0].updateTransforms.filter(item => item.fieldPath !== 'writes');
     if (body.writes[0].update.name.includes('/memberStats/')) {
         world.memberWrites++;
@@ -46,7 +50,7 @@ window.fetch = async (url, init) => {
 </script><script src="/js/site-analytics.js" data-analytics-page="${page}"></script>`;
 
 async function driver() {
-    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+    const wait = ms => new Promise(resolve => setTimeout(resolve, ms)), settle = () => wait(50);
     const MIN = 60_000, HOUR = 60 * MIN;
     const results = {};
     let view;
@@ -58,7 +62,7 @@ async function driver() {
         const loaded = new Promise(resolve => { view.onload = resolve; });
         document.body.append(view);
         await loaded;
-        await wait(50);
+        await settle();
     }
     async function play(seats = 1) {
         for (let seat = 0; seat < seats; seat++) view.contentWindow.GameBoxAnalytics.createRun({ outcomes: true }).start();
@@ -71,7 +75,7 @@ async function driver() {
         await wait(20);
         localStorage.clear();
         const at = Date.parse('2026-12-27T10:00:00+08:00');
-        window.world = { now: at, start: at - HOUR, status: 200, offline: false, accounts: 0, refused: 0, plays: [], stats: {}, user: null, member: {}, memberWrites: 0 };
+        window.world = { now: at, start: at - HOUR, status: 200, offline: false, accounts: 0, refused: 0, plays: [], stats: {}, user: null, member: {}, memberWrites: 0, visits: [] };
         const steps = [];
         await run(() => steps.push(JSON.parse(JSON.stringify(world))));
         results[name] = steps;
@@ -149,6 +153,17 @@ async function driver() {
         view.contentWindow.GameBoxAnalytics.beat();
         await wait(50); view.contentWindow.GameBoxAnalytics.flush(); await wait(80); note();
         view.contentWindow.GameBoxAnalytics.flush(); await wait(50); note();
+    });
+    // A member who keeps one game open and only looks: every return says so, played or not.
+    await scenario('visits', async note => {
+        const back = async () => { view.contentDocument.dispatchEvent(new Event('visibilitychange')); await settle(); };
+        await open('sudoku'); note();                                  // signed out
+        world.user = { uid: 'm1', isAnonymous: false, getIdToken: async () => 'token' }; world.status = 403;
+        await open('sudoku'); note();                                  // refused: not counted as told
+        world.status = 200; await back(); note();
+        world.now += 5 * MIN; await back(); await open('zip'); note();  // still the same visit
+        world.now += 6 * MIN; await back(); note();
+        world.user = { uid: 'm2', isAnonymous: false, getIdToken: async () => 'token' }; await open('zip'); note();
     });
     await scenario('devMode', async note => {
         localStorage.setItem('gamebox:dev-mode', 'true');
@@ -228,5 +243,10 @@ async function driver() {
             'm.`2027-01`.zip.e': 2, 'm.`2027-01`.zip.r': 1, 'm.`2027-01`.zip.x': 180, 'm.`2027-01`.h.`1`': 2 });
         assert.deepEqual([sent.memberWrites, again.memberWrites], [1, 1], 'All of it in the one write the totals already took');
     }
-    console.log('PASS: plays and statistics from a tab left open, over midnight, after a failure or a refusal, for two seats, left idle, over many games, for a member and in developer mode');
+    {
+        const ann = ['m1', 'Bearer token'], bob = ['m2', 'Bearer token'];
+        assert.deepEqual(results.visits.map(step => step.visits), [[], [], [ann], [ann], [ann, ann], [ann, ann, bob]], 'A visit is told once per ten minutes and account');
+        assert.equal(results.visits.at(-1).memberWrites, 0, 'Looking is not playing');
+    }
+    console.log('PASS: visits of a member who never leaves a game page; plays and statistics from a tab left open, over midnight, after a failure or a refusal, for two seats, left idle, over many games, for a member and in developer mode');
 })().catch(error => { console.error(error); process.exit(1); });

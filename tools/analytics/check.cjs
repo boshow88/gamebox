@@ -244,11 +244,12 @@ assert.equal(model.summarize(rich, { days: 7, cohort: 'guest', now }).games.find
 const members = model.summarizeMembers({
     a: { d: { '2026-12-01': 2, '2026-12-09': 1 }, last: { toMillis: () => 50 }, queens: { s: 3, t: 100, e: 2 }, zip: { s: 5, t: 50, e: 5 } },
     b: { d: { '2026-11-30': 1 }, last: 10, darts: { s: 1, t: 30 } }
-}, { a: { name: 'Ann', email: 'ann@example.com', birthday: true }, c: { name: 'Cat', birthday: false } });
+}, { a: { name: 'Ann', email: 'ann@example.com', birthday: true, seen: 40 }, c: { name: 'Cat', birthday: false, seen: { toMillis: () => 20 } } });
 assert.deepEqual(members.map(row => [row.uid, row.name, row.first, row.lastDay, row.activeDays, row.plays, row.seconds, row.favourite?.id]),
-    [['a', 'Ann', '2026-12-01', '2026-12-09', 2, 8, 150, 'zip'], ['b', '', '2026-11-30', '2026-11-30', 1, 1, 30, 'darts'],
-        ['c', 'Cat', null, null, 0, 0, 0, undefined]]);
-assert.deepEqual(members.map(row => row.birthday), [true, null, false], 'Only whether a birthday is set; unknown stays unknown');
+    [['a', 'Ann', '2026-12-01', '2026-12-09', 2, 8, 150, 'zip'], ['c', 'Cat', null, null, 0, 0, 0, undefined],
+        ['b', '', '2026-11-30', '2026-11-30', 1, 1, 30, 'darts']]);
+assert.deepEqual(members.map(row => row.last), [50, 20, 10], 'Last online: the later of a visit and a round; a visit alone counts');
+assert.deepEqual(members.map(row => row.birthday), [true, false, null], 'Only whether a birthday is set; unknown stays unknown');
 
 // Game colours and icons mirror the launcher cards.
 const launcher = readFileSync(resolve(root, 'js/launcher.js'), 'utf8');

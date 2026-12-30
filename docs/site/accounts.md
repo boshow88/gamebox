@@ -67,8 +67,9 @@ navigation and requires retry; account changes cancel an existing action.
 
 ## Members and roles
 
-Each signed-in Google account has one entry, `members/{uid} = { email, name, role }`,
-with `role` one of `member`, `vip` or `admin`. The homepage creates the entry as
+Each signed-in Google account has one entry, `members/{uid} = { email, name, role, birthday, seen }`,
+with `role` one of `member`, `vip` or `admin`, whether a birthday is set, and when the member was
+last on any page (`js/site-analytics.js`, at most every ten minutes). The homepage creates the entry as
 `member` on sign-in and keeps the email and name current; it never writes the role.
 Administrators see every entry and change other accounts' roles in the admin panel
 (管理後台, `docs/analytics/preview.html#members`), where a dialog confirms each change.

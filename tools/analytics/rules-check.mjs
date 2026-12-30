@@ -27,12 +27,12 @@ async function commit(body, token) {
     return response.status;
 }
 // The emulator accepts unsigned ID tokens.
-function idToken(uid, provider = 'google.com') {
+function idToken(uid, provider = 'google.com', claims = {}) {
     const part = value => Buffer.from(JSON.stringify(value)).toString('base64url');
     const now = Math.floor(Date.now() / 1000);
     return part({ alg: 'none', typ: 'JWT' }) + '.' + part({
         iss: 'https://securetoken.google.com/' + project, aud: project, sub: uid, user_id: uid,
-        iat: now, exp: now + 3600, auth_time: now, firebase: { sign_in_provider: provider }
+        iat: now, exp: now + 3600, auth_time: now, firebase: { sign_in_provider: provider }, ...claims
     }) + '.';
 }
 const stats = (counts, page = 'queens', cohort = 'guest', day = today) => client.statsCommit(project, day, page, cohort, counts);
@@ -228,6 +228,18 @@ try {
         ['client time', edit(okMember, w => { w.updateTransforms.splice(1, 1); }), ann],
         ['extra field', edit(okMember, w => { w.update.fields.name = { stringValue: 'x' }; w.updateMask.fieldPaths.push('name'); }), ann],
     ]) assert.equal(await commit(body, token), 403, label);
+    // A member's visit touches only when they were here.
+    const person = { email: 'cat@example.com', name: 'Cat', role: 'vip' }, cat = idToken('cat', 'google.com', { email: person.email, email_verified: true });
+    assert.equal(await commit(client.seenCommit(project, 'cat'), cat), 403, 'no entry yet: the home page makes it');
+    await seeded('members/cat', person);
+    assert.equal(await commit(client.seenCommit(project, 'cat'), cat), 200);
+    const { seen: first, ...untouched } = await read('members/cat');
+    assert.deepEqual(untouched, person);
+    assert.equal(await commit(client.seenCommit(project, 'cat'), cat), 200);
+    const { seen: second, ...told } = await read('members/cat');
+    assert.deepEqual(told, person);
+    assert.ok(second.toMillis() > first.toMillis());
+    assert.equal(await commit(client.seenCommit(project, 'cat'), ann), 403, 'someone else');
     // Records beaten, the longest round and the hour rounds began, for the month only.
     const all = (more, hour = 23) => client.memberCommit(project, 'bob', today, 'queens', { s: 2, t: 60, e: 2, ...more }, hour), month = today.slice(0, 7);
     assert.equal(await commit(all({ r: 1, x: 300 }), bob), 200, 'everything at once');

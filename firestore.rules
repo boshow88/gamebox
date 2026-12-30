@@ -265,8 +265,9 @@ service cloud.firestore {
 
     // ---- Members and roles ----
     // One entry per signed-in Google account, separate from the private profile:
-    //   members/{uid} = { email, name, role: 'member' | 'vip' | 'admin', birthday }
+    //   members/{uid} = { email, name, role: 'member' | 'vip' | 'admin', birthday, seen }
     // `birthday` is only true or false (one is set); the date stays in the private profile.
+    // `seen` is when the member last opened or came back to a page (js/site-analytics.js).
     // A member creates their own entry as 'member' and keeps its email and name
     // current. Only administrators change roles, and never their own. No identifiers
     // sit in source: set the first administrator's role in the Firebase console.
@@ -283,10 +284,12 @@ service cloud.firestore {
     function ownMemberEntry(uid) {
       return hasVerifiedEmail() && request.auth.uid == uid
              && validMember(request.resource.data)
+             && (request.resource.data.get('seen', null) == (resource == null ? null : resource.data.get('seen', null))
+                 || request.resource.data.seen == request.time)
              && request.resource.data.email == request.auth.token.email.lower();
     }
     function validMember(data) {
-      return data.keys().hasOnly(['email', 'name', 'role', 'birthday'])
+      return data.keys().hasOnly(['email', 'name', 'role', 'birthday', 'seen'])
              && data.get('birthday', false) is bool
              && data.email is string
              && (data.get('name', null) == null || (data.name is string && data.name.size() <= 160))

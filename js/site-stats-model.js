@@ -314,7 +314,8 @@
                 // Accounts that never got a members/{uid} entry have no role to change.
                 role: directory[uid] ? (person.role === 'admin' || person.role === 'vip' ? person.role : 'member') : null,
                 first: days[0] || null, lastDay: days[days.length - 1] || null, activeDays: days.length,
-                last: millis(data?.last),
+                // Last here: a page opened or come back to (`seen`), or a round played.
+                last: Math.max(millis(person.seen) || 0, millis(data?.last) || 0) || null,
                 plays, seconds, endings, favourite: favourite?.starts ? favourite : null
             };
         }).sort((a, b) => (b.last || 0) - (a.last || 0));

@@ -27,6 +27,7 @@
     const UNSENT_MOST = 20;    // writes kept on the device
     const DAILY_ERRORS_PER_BROWSER = 5;
     const DAY_MS = 86_400_000;
+    const SEEN_MS = 600_000;   // coming back sooner than this is the same visit
     const IDLE_MS = 180_000;   // untouched this long, a game left open stops counting as played
 
     function statsKey(page) {
@@ -155,6 +156,16 @@
                 { fieldPath: 'last', setToServerValue: 'REQUEST_TIME' },
                 ...added, ...month
             ]
+        }] };
+    }
+
+    // When a member was last here: the member's own entry, which the home page creates.
+    function seenCommit(projectId, uid) {
+        return { writes: [{
+            update: { name: documentsPath(projectId) + '/members/' + uid, fields: {} },
+            updateMask: { fieldPaths: [] },
+            updateTransforms: [{ fieldPath: 'seen', setToServerValue: 'REQUEST_TIME' }],
+            currentDocument: { exists: true }
         }] };
     }
 
@@ -332,7 +343,7 @@
         module.exports = {
             STEP_LIMITS, VARIANT_LIMITS, VISIT_LIMITS, MEMBER_LIMITS, MONTH_LIMITS, LONGEST_ROUND, statsKey, variantKey, taipeiDay,
             statsCommit, visitCommit, visitSource, visitDevice, inAppBrowser, automated,
-            memberCommit, errorKey, errorCommit, quitBucket, browserVisit, playsDay, playsUpdate, createPlayCounter
+            memberCommit, seenCommit, errorKey, errorCommit, quitBucket, browserVisit, playsDay, playsUpdate, createPlayCounter
         };
         return;
     }
@@ -418,6 +429,7 @@
             const now = readCohort();
             if (known === 'guest' && now === 'signed-in') record(() => addVisit('guest', 'li'));
             if (now !== 'unknown') known = now;
+            seen();
         });
         readMember = async () => {
             if (readCohort() !== 'signed-in') return null;
@@ -479,7 +491,7 @@
             });
         }
         await Promise.race([
-            readIdentity().catch(() => {}),
+            readIdentity().then(seen).catch(() => {}),
             new Promise(resolve => setTimeout(resolve, 2500))
         ]);
         enabled = true;
@@ -646,6 +658,20 @@
             }
         } else if (items.length < UNSENT_MOST) items.push(item);
         storage(unsentKey, { day, items });
+    }
+
+    // A member opened a page or came back to it, played or not.
+    let telling = false;
+    async function seen() {
+        if (telling || document.hidden || !commitUrl) return;
+        telling = true;
+        try {
+            const identity = await readMember(), last = storage('gamebox:seen'), now = Date.now();
+            if (!identity || last?.uid === identity.uid && last.at <= now && now - last.at < SEEN_MS) return;
+            if (await send(seenCommit(projectId, identity.uid), false, identity.token) === 'sent') {
+                storage('gamebox:seen', { uid: identity.uid, at: now });
+            }
+        } catch (_) { /* the next page or return tries again */ } finally { telling = false; }
     }
 
     function sendItem(day, item, keepalive) {
@@ -920,15 +946,16 @@
 
     // playing(): a round has begun and not ended, paused or not (js/shell-core.js waits for it).
     window.GameBoxAnalytics = { createRun, createMatch, room, beat, playing: () => runs.size > 0, flush: () => flush(false) };
-    window.addEventListener('pageshow', () => {
+    window.addEventListener('pageshow', event => {
         pageView();
+        if (event.persisted) seen();
         runs.forEach(run => run.visibility(!document.hidden));
     });
     window.addEventListener('load', () => setTimeout(reportLoadTime, 0), { once: true });
     window.addEventListener('pagehide', event => leave(!event.persisted));
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) leave(false);
-        else runs.forEach(run => run.visibility(true));
+        else { runs.forEach(run => run.visibility(true)); seen(); }
     });
     window.addEventListener('error', event => record(() => reportError(event.message, event.filename, event.lineno)));
     window.addEventListener('unhandledrejection', event => {

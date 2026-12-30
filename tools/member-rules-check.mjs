@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(new URL('../.cache/feedback-tests/package.json', import.meta.url));
 const { initializeTestEnvironment, assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
-const { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc, setLogLevel } = require('firebase/firestore');
+const { collection, deleteDoc, deleteField, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, updateDoc, setLogLevel } = require('firebase/firestore');
 setLogLevel('silent');
 if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('Run with firebase emulators:exec --project demo-gamebox --only firestore');
 const [host, port] = process.env.FIRESTORE_EMULATOR_HOST.split(':');
@@ -48,6 +48,15 @@ try {
     await assertFails(updateDoc(entry(player, 'player'), { birthday: { month: 1, day: 22 } }));
     await assertFails(updateDoc(entry(other, 'player'), { birthday: true }));
 
+    // When a member was last here is the server's time, or left as it was; only their own.
+    await assertFails(updateDoc(entry(player, 'player'), { seen: Timestamp.fromMillis(Date.now() + 86_400_000) }));
+    await assertFails(updateDoc(entry(player, 'player'), { seen: true }));
+    await assertFails(updateDoc(entry(other, 'player'), { seen: serverTimestamp() }));
+    await assertFails(updateDoc(entry(admin, 'player'), { seen: serverTimestamp() }));
+    await assertSucceeds(updateDoc(entry(player, 'player'), { seen: serverTimestamp(), birthday: false }));
+    await assertSucceeds(updateDoc(entry(player, 'player'), { name: 'Player' }));
+    await assertFails(updateDoc(entry(player, 'player'), { seen: deleteField() }));
+
     // Members keep their name and email current but never change their role.
     await assertSucceeds(updateDoc(entry(player, 'player'), { name: 'Renamed' }));
     await assertFails(updateDoc(entry(player, 'player'), { role: 'vip' }));
@@ -74,7 +83,9 @@ try {
     await assertFails(updateDoc(entry(unverifiedAdmin, 'player'), { role: 'vip' }));
     await assertSucceeds(updateDoc(entry(admin, 'player'), { role: 'vip' }));
     await assertSucceeds(updateDoc(entry(player, 'player'), { name: 'Player' }));
-    assert.deepEqual((await getDoc(entry(player, 'player'))).data(), { ...identity, role: 'vip', birthday: false }, 'A name update keeps the granted role');
+    const { seen, ...kept } = (await getDoc(entry(player, 'player'))).data();
+    assert.ok(Math.abs(seen.toMillis() - Date.now()) < 60_000, 'Later changes keep the time');
+    assert.deepEqual(kept, { ...identity, role: 'vip', birthday: false }, 'A name update keeps the granted role');
     await assertFails(getDocs(collection(player, 'members')));
     await assertFails(updateDoc(entry(player, 'other'), { role: 'vip' }));
 

@@ -421,7 +421,7 @@
                 <p class="note" id="member-status" role="status"></p>
                 <div class="table-wrap" id="members-wrap" hidden>
                     <table>
-                        <thead><tr><th scope="col" data-text="colMember">會員</th><th scope="col" class="text-col" data-text="colRole">身分</th><th scope="col" data-text="colLastSeen">最後遊玩</th>
+                        <thead><tr><th scope="col" data-text="colMember">會員</th><th scope="col" class="text-col" data-text="colRole">身分</th><th scope="col" data-text="colLastSeen">最後上線</th>
                             <th scope="col" data-text="colActiveDays">活躍天數</th><th scope="col" data-text="colPlays">開玩</th>
                             <th scope="col" data-text="colPlayTime">遊玩時間</th><th scope="col" data-text="colFavourite">最常玩</th>
                             <th scope="col" data-text="colBirthday">生日</th></tr></thead>
@@ -562,8 +562,8 @@
                 onlineNote: '目前：10 分鐘內有動作的房間。開局率：建的房間有開打的比例；再戰率：開打後同一房間再來一局的比例。',
                 health: '網站健康', errors: '前端錯誤（近 7 天）', colMessage: '錯誤訊息', colCount: '次數', colLast: '最後出現',
                 errorsNote: '同一個瀏覽器每天同一個錯誤只回報一次，最多 5 種。', members: '會員',
-                colMember: '會員', colLastSeen: '最後遊玩', colActiveDays: '活躍天數', colPlays: '開玩', colPlayTime: '遊玩時間', colFavourite: '最常玩',
-                membersNote: '只記錄登入會員各遊戲的開玩次數、時間和完成次數，以及哪幾天有玩，不記逐局紀錄。生日只顯示有沒有設定，看不到日期；「—」是會員還沒在更新後打開過首頁。',
+                colMember: '會員', colLastSeen: '最後上線', colActiveDays: '活躍天數', colPlays: '開玩', colPlayTime: '遊玩時間', colFavourite: '最常玩',
+                membersNote: '只記錄登入會員各遊戲的開玩次數、時間和完成次數，以及哪幾天有玩，不記逐局紀錄。最後上線是最近一次打開或回到網站，沒玩遊戲也算。生日只顯示有沒有設定，看不到日期；「—」是會員還沒在更新後打開過首頁。',
                 colRole: '身分', role_admin: '管理員', role_vip: 'VIP', role_member: '一般會員', role_none: '沒有身分資料', roleSelf: '{role}（你）', roleOf: '{who} 的身分',
                 memberSearch: '搜尋名稱或 email', memberFilter: '依身分篩選', memberAll: '所有身分（{n}）', memberCount: '{role}（{n}）',
                 memberNone: '找不到符合的會員。對方要先登入 GameBox 一次，才會出現在這裡。',
@@ -629,8 +629,8 @@
                 onlineNote: 'Now: rooms active in the last 10 minutes. Start rate: rooms that started a match. Rematch rate: matches followed by another in the same room.',
                 health: 'Site health', errors: 'Front-end errors (last 7 days)', colMessage: 'Message', colCount: 'Count', colLast: 'Last seen',
                 errorsNote: 'Each browser reports an error once a day, up to 5 kinds.', members: 'Members',
-                colMember: 'Member', colLastSeen: 'Last played', colActiveDays: 'Active days', colPlays: 'Plays', colPlayTime: 'Play time', colFavourite: 'Favourite',
-                membersNote: 'Only signed-in members’ plays, play time and completions per game, and which days they played; no per-game history. Birthdays show only whether one is set, never the date; “—” means the member hasn’t opened the home page since this was added.',
+                colMember: 'Member', colLastSeen: 'Last online', colActiveDays: 'Active days', colPlays: 'Plays', colPlayTime: 'Play time', colFavourite: 'Favourite',
+                membersNote: 'Only signed-in members’ plays, play time and completions per game, and which days they played; no per-game history. Last online is the last time they opened or came back to the site, played or not. Birthdays show only whether one is set, never the date; “—” means the member hasn’t opened the home page since this was added.',
                 colRole: 'Role', role_admin: 'Administrator', role_vip: 'VIP', role_member: 'Member', role_none: 'No role on record', roleSelf: '{role} (you)', roleOf: 'Role of {who}',
                 memberSearch: 'Search by name or email', memberFilter: 'Filter by role', memberAll: 'All roles ({n})', memberCount: '{role} ({n})',
                 memberNone: 'No matching member. People appear here once they have signed in to GameBox.',
@@ -1525,7 +1525,7 @@
                         u2: { d: { '2026-11-20': 1 }, last: now - 19 * 86_400_000, darts: { s: 3, t: 600, e: 2 } }
                     },
                     people: { u1: { name: 'Sample Admin', email: 'admin@example.com', role: 'admin', birthday: true }, u2: { email: 'player@example.com', role: 'member' },
-                        u3: { name: 'Sample VIP', email: 'vip@example.com', role: 'vip', birthday: false } }
+                        u3: { name: 'Sample VIP', email: 'vip@example.com', role: 'vip', birthday: false, seen: now - 7_200_000 } }
                 }
             });
             health = {
