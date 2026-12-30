@@ -201,8 +201,8 @@ straight up and down, trailing their yarn (be out of their column, or under them
 they're high), and, most often, **webs of yarn**, five to seven strands pulled right across the sky at
 different slants, woven every which way and reaching past the edges of the sky, every
 spot as likely to be crossed as any other (slip through a gap between them). Once in a while it **swipes
-its claws**: a single soft pink scratch at a slant, then more at other slants (once it is hurt,
-sometimes two scratches side by side). It never pounces.
+its claws**: a single soft pink scratch at a slant, then more at other slants, always one
+at a time. It never pounces.
 
 Then, over the snow outside the town, a little winged **gingerbread man** in a Santa hat
 hops about, his sweets each coming on their own, so they keep crossing one another:

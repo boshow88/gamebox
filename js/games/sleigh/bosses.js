@@ -671,8 +671,8 @@
     // floor of the band under YARN_G as balls do, topping out anywhere from YARN_TOP under
     // the top of the band to YARN_OVER over it, so the top of the band is no haven, only
     // ever straight up and down, closing at YARN_CLOSING YARN_GAP apart) and webs of yarn,
-    // now and then a swipe of one claw (two, more often the more it is hurt, up to half the
-    // time), everything it throws coming on at its temper's `pace` of the usual speed, and
+    // now and then a swipe of one claw, everything it throws coming on at its temper's `pace`
+    // of the usual speed, and
     // it never pounces. On the third (`rageCat`, over the town, tangled in a string of
     // Christmas lights) it is the raging one: in turn, never the same twice running and
     // seldom a pounce, with calm spells between, a pounce (POUNCE_WARN as it crouches and
@@ -686,8 +686,8 @@
     // different slants, its claws `fierce`: full speed and drawn jagged and red.
     var CAT_SCALE = 0.62, CAT_DIST = 46, CAT_HOP = 0.9, CAT_HOP_Z = 5, CAT_MID = 9 * CAT_SCALE, CAT_SETTLE = 6;
     var CATS = {
-        yuleCat: { calm: [1.05, 0.78], pace: 0.75, moves: [['yarn', 1.35], ['web', 1.5], ['claw', 0.6]], yarns: [[2, 3], [3, 4]], yarnR: 1.9, webs: [[5, 6], [6, 7]],
-            claw: { lines: [1, 2], gap: 6.5, swipes: [2, 3] }, jump: 4, hopX: [4, 10], lively: 0.5 },
+        yuleCat: { calm: [1.05, 0.78], pace: 0.75, moves: [['yarn', 1.35], ['web', 1.7], ['claw', 0.6]], yarns: [[2, 3], [3, 4]], yarnR: 1.9, webs: [[5, 6], [6, 7]],
+            claw: { lines: [1, 1], gap: 6.5, swipes: [2, 3] }, jump: 4, hopX: [4, 10], lively: 0.5 },
         rageCat: { calm: [0.85, 0.65], moves: [['pounce', 0.4], ['bristle', 1.2], ['spire', 1], ['claw', 1.5]],
             claw: { lines: [3, 3], gap: 4.6, swipes: [3, 4] }, jump: 7, hopX: [6, 16], lively: 1 }
     };

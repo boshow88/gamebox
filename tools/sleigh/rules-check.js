@@ -2024,8 +2024,8 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
 }
 // The playful Yule Cat (second on the second night, over the forest village): it never
 // pounces; mostly yarn, bouncing straight up and down, and webs of yarn, five to seven strands
-// pulled right across the band and on past it, picked evenly among all lines crossing it; its swipes are one claw, now and
-// then two once hurt, rarer than either and never fierce; landing by one of the forest's giant pines, it shoves it over: the
+// pulled right across the band and on past it, picked evenly among all lines crossing it; its swipes are always one claw,
+// rarer than either and never fierce; landing by one of the forest's giant pines, it shoves it over: the
 // pine is gone and in its place one falls about its foot on the ground toward the middle,
 // down before it gets here. An expert beats it.
 {
@@ -2076,7 +2076,7 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
         assert(Math.max(...hits) < 1.2 * Math.min(...hits), 'Its strands cross every spot of the band about as often (' + hits.map(n => (n / 200).toFixed(1) + '%').join(' ') + ')');
     }
     const sw = [...swipes.values()].map(l => l.length);
-    assert(sw.length >= 2 && sw.every(n => n === 1 || n === 2) && sw.filter(n => n === 1).length > sw.length / 2, 'Its swipes are one claw, now and then two (' + sw.join('') + ')');
+    assert(sw.length >= 2 && sw.every(n => n === 1), 'Its swipes are always one claw (' + sw.join('') + ')');
     const fell = trees.filter(t => t.down);
     assert(fell.length >= 1 && fell.every(({ gone, h, down }) => gone && down.fall.py === 0 && Math.abs(down.turn - down.fall.to) < 1e-9 && near(down.len, h.len)
         && (down.fall.px > 0 ? down.turn > Math.PI / 2 : down.turn < Math.PI / 2) && Math.min(down.turn, Math.PI - down.turn) >= T.TOPPLE_LIE[0] - 1e-9 && Math.min(down.turn, Math.PI - down.turn) <= T.TOPPLE_LIE[1] + 1e-9),

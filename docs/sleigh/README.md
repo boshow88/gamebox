@@ -581,8 +581,7 @@ again if it misses the band, so every spot of the band is as likely to be crosse
 other; drawn across the band and `WEB_OVER` on past its edges, so the web closes round
 the whole band; closing at `WEB_CLOSING`, the way through a gap between them). Everything
 it throws comes on at its `pace` (three quarters of the usual speed), and its calm
-spells are longer; its swipes, the rarest of its moves, are a single claw (two now and
-then once hurt, up to half the time when nearly beaten), drawn as soft pink scratches
+spells are longer; its swipes, the rarest of its moves, are always a single claw, drawn as soft pink scratches
 with a pale pink glow, and it never pounces. The raging one never bats yarn. Its claws are
 `fierce`: at full speed, three to a swipe and closer set, and drawn as jagged blades
 (`rip`, teeth along both edges) glowing a flickering red, so they read as the quicker
@@ -940,7 +939,7 @@ than at the sleigh, mobs of crows steering after the sleigh, silent owls hanging
 the band then diving one at a time at where the sleigh is heading, its moves arriving one
 after another with a breath between), playful Yule Cat (over the forest village, never
 pouncing, its yarn bouncing straight up and down, its webs of five to seven strands right
-across the band and on past it, picked so every spot is crossed about as often, its swipes of one claw and now and then two, rarer than yarn or webs and never fierce, a giant pine it lands by shoved
+across the band and on past it, picked so every spot is crossed about as often, its swipes always of one claw, rarer than yarn or webs and never fierce, a giant pine it lands by shoved
 over about its foot toward the middle), gingerbread man (the little men coming a flock
 at a time, let go over a few seconds about one spot, flitting about their lines; ribbons
 of syrup from his right hand and cream from his left, drop after drop along a line through
