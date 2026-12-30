@@ -61,7 +61,8 @@ overlay there.
 
 The dot means "something not shown to you yet": opening the list puts it out. A post keeps its
 own mark until it is expanded, or until Mark all as read, which covers the posts further down too.
-Editing a published post raises its revision, so it is news again.
+Editing a published post raises its revision, so it is news again. On a guest's first visit what is
+already published counts as read: only later posts are news.
 
 - **When it asks**: when a page opens or is returned to, at most every five minutes per device;
   one read of the version index. Only when that has something new to this device does it read the

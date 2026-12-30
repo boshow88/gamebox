@@ -118,6 +118,14 @@ const CHOOSE = lang => `(f => { document.body.append(f); f.contentWindow.localSt
         for (const count of [10, 15]) { await page.press('.news-more'); await page.until(`document.querySelectorAll('.news-item').length === ${count} && !document.querySelector('.news-more').disabled`, 'five earlier ones below'); }
         await key('Escape', 27); await page.until(closed, 'Esc closes it'); await later(); await game('hashi'); await page.until(looked, 'looked again'); assert.equal(await page.run(lit), false, 'stays out: all were shown');
         await news(); assert.equal((await fresh()).length, 3, 'the two that were opened are read, the others are still marked'); await shut();
+        // Someone here for the first time: nothing published before today is news to them, only what comes after.
+        const before = await page.run(`JSON.stringify(localStorage)`), published = posts.length;
+        await page.navigate(base + '/blank'); await page.run(`localStorage.clear(); localStorage.setItem('gamebox:lang', '"zh"')`);
+        await game('hashi'); await page.until(looked, 'the first look'); assert.equal(await page.run(lit), false, 'no dot on a first visit');
+        await news(); assert.deepEqual(await fresh(), [], 'and no marks in the list'); await shut();
+        publish('later', '2027-01-02T00:00:00Z', '新公告'); await later(); await game('zip'); await page.until(lit, 'what is published afterwards is news');
+        posts.splice(0, posts.length - published);
+        await page.navigate(base + '/blank'); await page.run(`localStorage.clear(); Object.entries(${before}).forEach(([key, value]) => localStorage.setItem(key, value))`);
         // A changed post is news again.
         posts.find(p => p.id === 'old3').revision = 2; await later(); await game('hashi'); await page.until(lit, 'a changed post lights it');
 

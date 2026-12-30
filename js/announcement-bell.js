@@ -124,7 +124,10 @@
     async function fetchIndex() {
         const document = await ask('/announcement_meta/index');
         const versions = numbers(document && fields(document).versions);
+        // To someone here for the first time nothing is news: only what is published from now on.
+        const newcomer = !read(INDEX) && !member() && !read(GUEST.reads) && !read(GUEST.seen);
         keep(INDEX, { at: Date.now(), versions });
+        if (newcomer) addMarks('reads', versions);
         return versions;
     }
     // The account's marks, which another device may have added to.
