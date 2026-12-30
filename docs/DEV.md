@@ -455,6 +455,7 @@ None of this is needed to change a game.
 | Admin panel, statistics, popularity | [analytics](analytics/PLAN.md) |
 | Online rooms | [ROOMS.md](ROOMS.md) |
 | Automatic checks and GitHub runs | [CI.md](CI.md) |
+| How the code was put in order on 2026-12-31, what was left alone and why (in Chinese) | [report](site/architecture-review.html) |
 
 ## Adding a new game
 
