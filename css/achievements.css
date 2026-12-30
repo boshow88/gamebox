@@ -34,6 +34,9 @@
 .ach-tip[hidden] { display: none; }
 .ach-tip::after { content: ''; position: absolute; top: 100%; left: var(--at); width: 8px; height: 8px; margin: -4px 0 0 -4px; border: solid color-mix(in srgb, var(--text-primary) 26%, var(--bg-hover)); border-width: 0 1px 1px 0; background: inherit; transform: rotate(45deg); }
 .ach { cursor: default; }
+/* Badges are not pictures to save: a long press on a phone brings no menu. */
+.ach-badge, .ach-light, .rec-tab-badge, .ach-panel-list img { pointer-events: none; }
+.ach, .ach-near, .ach-won, .rec-tab, .ach-panel-list { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .ach-view .ach:not(.soon) { cursor: pointer; }
 .ach-arrow:active, .ach-close:active { background: color-mix(in srgb, var(--text-primary) 22%, transparent); }
 .ach:focus-visible { outline: 2px solid var(--accent-primary, currentColor); outline-offset: -2px; border-radius: 10px; }

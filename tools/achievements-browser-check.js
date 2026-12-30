@@ -95,7 +95,9 @@ const server = http.createServer((request, response) => {
             if (n === 0) await shot('sleigh-badge-near');
             await corner(); await page.until(`${near} === '' && ${away('.ach-dialog')} === 0`, 'a tap elsewhere puts it back');
             assert(await page.run(open), 'and the list stays open');
+            assert(await page.run(`!document.activeElement.closest('.ach') && ${tip} === ''`), 'with no frame or tip left on the badge');
         }
+        assert(await page.run(`[...document.querySelectorAll('img.ach-badge')].every(b => getComputedStyle(b).pointerEvents === 'none')`), 'A long press finds no picture to save');
         await page.tap(badgeAt(2)); assert.equal(await page.run(near), '', 'One not open yet does not come closer');
         assert(await inOneRow('.ach-dialog'), 'One row on a phone too');
         assert.equal(await page.run(inView(7)), false, 'which does not hold them all');
@@ -130,6 +132,7 @@ const server = http.createServer((request, response) => {
         assert(await page.run(large), 'It is large on a computer too');
         await key('Escape'); await page.until(`${near} === ''`, 'Esc puts it back');
         assert(await page.run(open), 'and only the badge, not the list');
+        assert.equal(await page.run(`document.activeElement.querySelector('.ach-name')?.textContent`), WALL[1][0], 'and the keyboard is back on it');
         await wholeBadges([1920, 1060, 1024, 900, 768, 700, 430, 390, 360, 320]);
         await size(1280, 800, false);
         await key('Escape'); await page.until(closed, 'Esc closes the list');

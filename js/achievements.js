@@ -197,6 +197,7 @@
             return `translate(${r.left + r.width / 2 - x}px, ${r.top + r.height / 2 - y}px) scale(${r.width / art.offsetWidth})`;
         };
         const move = (node, frames, duration, easing) => node.animate(frames, { duration: still ? 0 : duration, easing, fill: 'both' });
+        const ring = li.matches(':focus-visible');   // the keyboard was on it
         let leaving = false;
         putBack = () => {
             if (leaving) return;
@@ -208,7 +209,7 @@
         // The second half of a double click is not a wish to close it.
         layer.addEventListener('click', e => { if (e.detail < 2) putBack(); });
         layer.addEventListener('cancel', e => { e.preventDefault(); putBack(); });
-        layer.addEventListener('close', () => { near = null; from.style.visibility = ''; layer.remove(); });
+        layer.addEventListener('close', () => { near = null; from.style.visibility = ''; layer.remove(); /* faded already */ if (!ring) li.blur(); });   // iPhone would frame it
         near = layer;
         li.closest('.ach-view').append(layer);
         layer.showModal();
