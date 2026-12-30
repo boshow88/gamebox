@@ -6,22 +6,15 @@
      node tools/admin-content-browser-check.js [/path/to/chrome] */
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs'), http = require('node:http'), path = require('node:path');
 const { openChrome } = require('./helpers/chrome.js');
+const { serveSite } = require('./helpers/site-server.js');
 
-const root = path.resolve(__dirname, '..');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
-const server = http.createServer((request, response) => {
-    const file = path.join(root, new URL(request.url, 'http://localhost').pathname);
-    if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { response.writeHead(404).end(); return; }
-    response.writeHead(200, { 'Content-Type': (TYPES[path.extname(file)] || 'application/octet-stream') + '; charset=utf-8' }).end(fs.readFileSync(file));
-});
 const LANG = `if (!localStorage.getItem('gamebox:lang')) localStorage.setItem('gamebox:lang', '"zh"');`;
 
 (async () => {
-    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const site = await serveSite({ keep: true });
     const page = await openChrome({ bin: process.argv[2], scripts: [LANG], flags: ['--mute-audio', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] });
-    const panel = 'http://127.0.0.1:' + server.address().port + '/docs/analytics/preview.html?sample';
+    const panel = site.base + '/docs/analytics/preview.html?sample';
     const size = (width, height) => page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     const type = (selector, value) => page.run(`(el => { el.value = ${JSON.stringify(value)}; el.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector(${JSON.stringify(selector)}))`);
     const labelled = (scope, text) => page.press({ find: `[...document.querySelectorAll('${scope} button')].find(b => b.textContent === '${text}')` });
@@ -211,5 +204,5 @@ const LANG = `if (!localStorage.getItem('gamebox:lang')) localStorage.setItem('g
         await page.until(`!document.getElementById('view-members').hidden && location.hash === '#members'`, 'another section from an open note');
         assert.deepEqual(page.errors, []);
         console.log('PASS: posts and feedback in the admin panel: every way out of an open post, the live preview, drafts to deletion, stale and failed saves, what is waiting and what counts as seen, replies that survive, narrow windows.');
-    } finally { await page.close(); server.close(); }
+    } finally { await page.close(); await site.close(); }
 })().catch(error => { console.error(error); process.exit(1); });

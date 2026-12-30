@@ -4,26 +4,11 @@
  */
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const http = require('node:http');
-const path = require('node:path');
+const { serveSite } = require('../helpers/site-server.js');
 const { until } = require('../helpers/page-actions.js');
-const root = path.resolve(__dirname, '../..');
 const endpoint = process.argv[2];
 if (!endpoint || !/^wss?:\/\//.test(endpoint)) throw new Error('Pass the browser CDP WebSocket URL as the first argument');
-const server = http.createServer((request, response) => {
-    let file;
-    try { file = path.resolve(root, '.' + decodeURIComponent(new URL(request.url, 'http://local').pathname)); }
-    catch (_) { response.writeHead(400).end(); return; }
-    if (!file.startsWith(root + path.sep)) { response.writeHead(403).end(); return; }
-    fs.readFile(file, (error, content) => {
-        if (error) { response.writeHead(404).end(); return; }
-        const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
-        response.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
-        response.end(content);
-    });
-});
-let socket, page, targetId, base, serial = 0;
+let site, socket, page, targetId, base, serial = 0;
 const pending = new Map(), errors = [];
 function call(method, params = {}, sessionId = page) {
     return new Promise((resolve, reject) => {
@@ -146,7 +131,7 @@ async function createPage() {
     await call('Page.addScriptToEvaluateOnNewDocument', { source: `(()=>{for(const type of ['pointerdown','pointermove','pointerup','pointercancel'])document.addEventListener(type,e=>{(window.__inputEvents||=[]).push({type,x:e.clientX,y:e.clientY,id:e.pointerId,target:e.target.id,grabbed:window.__inputState?.grabbed,drag:window.__inputState?.drag});if(window.__inputEvents.length>8)window.__inputEvents.shift()});let api;Object.defineProperty(window,'UnshackleView',{configurable:true,get(){return api},set(value){api=value;const create=api.create;api.create=(canvas)=>{const view=create(canvas);if(!view)return view;const render=view.render;view.render=s=>{window.__inputState=s;window.__inputView=view;if(!window.__captureInputColours)return render(s);window.__captureInputColours=false;const gl=canvas.getContext('webgl'),draw=gl.drawArrays,colours=[];let location;gl.drawArrays=function(...args){location||=gl.getUniformLocation(gl.getParameter(gl.CURRENT_PROGRAM),'uColor');colours.push(Array.from(gl.getUniform(gl.getParameter(gl.CURRENT_PROGRAM),location)));return draw.apply(gl,args)};try{return render(s)}finally{gl.drawArrays=draw;window.__inputColours=colours}};return view}}})})();` });
 }
 async function run() {
-    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve)); base = `http://127.0.0.1:${server.address().port}`;
+    site = await serveSite(); base = site.base;
     socket = new WebSocket(endpoint);
     socket.onmessage = ({ data }) => {
         const message = JSON.parse(data);
@@ -234,5 +219,5 @@ async function run() {
 }
 run().catch(error => { console.error(error); process.exitCode = 1; }).finally(async () => {
     if (targetId && socket?.readyState === WebSocket.OPEN) await call('Target.closeTarget', { targetId }, null).catch(() => {});
-    socket?.close(); server.close();
+    socket?.close(); await site?.close();
 });

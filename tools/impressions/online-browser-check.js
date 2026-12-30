@@ -2,9 +2,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
-const http = require('node:http');
 const Color = require('../../js/games/impressions/color.js'), Match=require('../../js/games/impressions/match.js');
 const Quantity = require('../../js/games/impressions/quantity.js');
 const root = path.resolve(__dirname, '../..'), args = process.argv.slice(2);
@@ -39,55 +37,48 @@ class Protocol {
     close() { for (const task of this.pending.values()) { clearTimeout(task.timer); task.reject(new Error('Browser closed')); } this.pending.clear(); this.socket.close(); }
 }
 const { startChrome } = require('../helpers/chrome.js'), pageActions = require('../helpers/page-actions.js');
+const { serveSite } = require('../helpers/site-server.js');
 let describe;   // what every page is doing, once there are pages
 const until = (check, label, timeout = 30000) => pageActions.until(check, label, { timeout, describe });
 (async () => {
     const codec = await import('../../js/net/rtdb-values.mjs');
     let canonicalTime = 100000;
-    const server = http.createServer(async (request, response) => {
-        try {
-            const url = new URL(request.url, 'http://localhost');
-            if (url.pathname === '/__analytics') { let raw='';for await(const chunk of request)raw+=chunk;const upload=JSON.parse(raw),mode=url.searchParams.get('mode'),prior=analyticsAttempts.filter(a=>a.id===upload.id&&a.mode===mode).length;analyticsAttempts.push({...upload,mode});let status=mode==='denied'?'denied':mode==='retry'&&prior===0?'failed':analyticsDocuments.has(upload.id)?'duplicate':'created';if(status==='created')analyticsDocuments.set(upload.id,upload.record);response.writeHead(200,{'Content-Type':'application/json'});response.end(JSON.stringify({status}));return; }
-            if (url.pathname === '/__fixture') { await backend.handle(request, response, url); return; }
-            let body, type = 'text/javascript';
-            if (url.pathname === '/__sdk/firebase-app.js') body = 'export const initializeApp=()=>({});';
-            else if (url.pathname === '/__sdk/firebase-auth.js') body = auth;
-            else if (url.pathname === '/__sdk/firebase-firestore.js') body = firestore;
-            else if (url.pathname === '/__sdk/firebase-database.js') body = backend.sdk
+    const site = await serveSite({
+        async answer(url, request, response) {
+            if (url.pathname === '/__analytics') { let raw='';for await(const chunk of request)raw+=chunk;const upload=JSON.parse(raw),mode=url.searchParams.get('mode'),prior=analyticsAttempts.filter(a=>a.id===upload.id&&a.mode===mode).length;analyticsAttempts.push({...upload,mode});let status=mode==='denied'?'denied':mode==='retry'&&prior===0?'failed':analyticsDocuments.has(upload.id)?'duplicate':'created';if(status==='created')analyticsDocuments.set(upload.id,upload.record);return { body: JSON.stringify({status}), type: 'application/json' }; }
+            if (url.pathname === '/__fixture') { await backend.handle(request, response, url); return true; }
+            const database = backend.sdk
                 .replace('serverTimestamp = () => Date.now()', 'serverTimestamp = () => window.__impressionsEpoch')
                 .replace('export async function runTransaction(target, updater, options) {',
                     "export async function runTransaction(target, updater, options) {if(window.__impressionsDenyRoom)throw Object.assign(new Error('Permission denied'),{code:'PERMISSION_DENIED'});");
-            else {
-                const file = path.resolve(root, '.' + decodeURIComponent(url.pathname));
-                if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { response.writeHead(404); response.end(); return; }
-                body = fs.readFileSync(file, 'utf8');
-                if (!args.includes('--recovery') && !args.includes('--analytics') && !args.includes('--rematch') && !args.includes('--ranking') && !args.includes('--flow') && !args.includes('--ux') && !args.includes('--cpu') && !args.includes('--challenge') && file.endsWith(path.join('impressions', 'categories.js')))body=body.replace('input = input || {};','input = Object.assign({challengeVersion:0},input);');
-                // Historical regression modes deliberately freeze deadline-only v12 matches.
-                if(!args.includes('--recovery') && !args.includes('--analytics') && !args.includes('--rematch') && !args.includes('--ranking') && !args.includes('--flow')&&file.endsWith(path.join('impressions', 'match.js')))body=body.replace('protocolVersion: VERSION','protocolVersion: 12');
-                if (file.endsWith('firebase-config.js')) body += '\nwindow.FIREBASE_ROOMS={databaseURL:"https://fixture.firebaseio.com"};';
-                if(args.includes('--throw-recorder')&&file.endsWith(path.join('impressions', 'analytics.js')))body+='\nImpressionsAnalytics.create=()=>{if(innerWidth>680)throw Error("fixture create failure");return {observe(){throw Error("fixture observe failure");},destroy(){throw Error("fixture destroy failure");}};};';
-                if (file.endsWith(path.join('impressions', 'audio.js'))) body = require('./helpers/audio-probe.js').instrument(body);
-                // Existing modes keep their RGB compatibility fixtures. The Color
-                // variant mode explicitly exercises the retained legacy Hue configuration.
-                if (!args.includes('--recovery') && !args.includes('--analytics') && !args.includes('--rematch') && !args.includes('--ranking') && !args.includes('--flow') && !args.includes('--ux') && !args.includes('--cpu') && !args.includes('--challenge') && !args.includes('--pitch-variations') && file.endsWith(path.join('impressions', 'room.js'))) body = body.replace('Match.options(input.options)', args.includes('--color-variants') ? 'Match.options(Object.assign({},input.options,{color:window.ImpressionsColorVariants.configuration({variantSelectionVersion:1}),pitch:Object.assign({},input.options&&input.options.pitch,{variantSelectionVersion:0})}))' : 'Match.options(Object.assign({},input.options,{color:{variantSelectionVersion:0},pitch:Object.assign({},input.options&&input.options.pitch,{variantSelectionVersion:0})}))');
-                if (url.pathname === '/js/net/net.js') body = body.replace('const BASE = `https://www.gstatic.com/firebasejs/${SDK}`;', "const BASE=location.origin+'/__sdk';")
-                    .replace('createRealtimeRoomClock(rtdbSdk, rtdb, options)', 'createRealtimeRoomClock(rtdbSdk,rtdb,Object.assign({},options,{monotonicNow:()=>window.__impressionsEpoch}))');
-                if ((args.includes('--groups') || args.includes('--color-variants') || args.includes('--pitch-variations')) && file.endsWith(path.join('impressions', 'online.js'))) {const marker='now: clock.now, audioStatus:view.audioReadiness, onChange: onRoom';assert(body.includes(marker),'Missing deterministic legacy fixture seed hook');body=body.replace(marker,'now: clock.now, audioStatus:view.audioReadiness, seedSource:()=>window.__impressionsEpoch>>>0, onChange: onRoom');}
-                if (file.endsWith(path.join('impressions', 'game.js'))) body = body
-                    .replace("var local = create({ root: document.getElementById('impressions-game') });", "var local = window.__impressionsView = create({ root: document.getElementById('impressions-game') });")
-                    .replace('if (window.ImpressionsOnline) window.ImpressionsOnline.create(', 'if (window.ImpressionsOnline) window.__impressionsOnline = window.ImpressionsOnline.create(');
-                if (file.endsWith('.html')) {
-                    type = 'text/html'; if(args.includes('--disable-recorder'))body=body.replace('<script src="../js/games/impressions/analytics.js"></script>',''); body = body.replace('<head>', `<head><script>window.__impressionsBoot=Number(sessionStorage.getItem('fixture:boot')||0)+1;sessionStorage.setItem('fixture:boot',window.__impressionsBoot);window.__impressionsEpoch=${canonicalTime};window.__skew=Number(new URLSearchParams(location.search).get('skew')||0);Date.now=()=>window.__impressionsEpoch+window.__skew;window.__pageErrors=[];addEventListener('error',e=>__pageErrors.push(e.message));addEventListener('unhandledrejection',e=>__pageErrors.push(String(e.reason)));</script>`);
-                } else if (file.endsWith('.css')) type = 'text/css';
-                else if (file.endsWith('.svg')) type = 'image/svg+xml';
+            const sdk = { '/__sdk/firebase-app.js': 'export const initializeApp = () => ({});', '/__sdk/firebase-auth.js': auth, '/__sdk/firebase-firestore.js': firestore, '/__sdk/firebase-database.js': database }[url.pathname];
+            return sdk && { body: sdk };
+        },
+        edit(file, body) {
+            if (!args.includes('--recovery') && !args.includes('--analytics') && !args.includes('--rematch') && !args.includes('--ranking') && !args.includes('--flow') && !args.includes('--ux') && !args.includes('--cpu') && !args.includes('--challenge') && file.endsWith('impressions/categories.js'))body=body.replace('input = input || {};','input = Object.assign({challengeVersion:0},input);');
+            // Historical regression modes deliberately freeze deadline-only v12 matches.
+            if(!args.includes('--recovery') && !args.includes('--analytics') && !args.includes('--rematch') && !args.includes('--ranking') && !args.includes('--flow')&&file.endsWith('impressions/match.js'))body=body.replace('protocolVersion: VERSION','protocolVersion: 12');
+            if (file.endsWith('firebase-config.js')) body += '\nwindow.FIREBASE_ROOMS={databaseURL:"https://fixture.firebaseio.com"};';
+            if(args.includes('--throw-recorder')&&file.endsWith('impressions/analytics.js'))body+='\nImpressionsAnalytics.create=()=>{if(innerWidth>680)throw Error("fixture create failure");return {observe(){throw Error("fixture observe failure");},destroy(){throw Error("fixture destroy failure");}};};';
+            if (file.endsWith('impressions/audio.js')) body = require('./helpers/audio-probe.js').instrument(body);
+            // Existing modes keep their RGB compatibility fixtures. The Color
+            // variant mode explicitly exercises the retained legacy Hue configuration.
+            if (!args.includes('--recovery') && !args.includes('--analytics') && !args.includes('--rematch') && !args.includes('--ranking') && !args.includes('--flow') && !args.includes('--ux') && !args.includes('--cpu') && !args.includes('--challenge') && !args.includes('--pitch-variations') && file.endsWith('impressions/room.js')) body = body.replace('Match.options(input.options)', args.includes('--color-variants') ? 'Match.options(Object.assign({},input.options,{color:window.ImpressionsColorVariants.configuration({variantSelectionVersion:1}),pitch:Object.assign({},input.options&&input.options.pitch,{variantSelectionVersion:0})}))' : 'Match.options(Object.assign({},input.options,{color:{variantSelectionVersion:0},pitch:Object.assign({},input.options&&input.options.pitch,{variantSelectionVersion:0})}))');
+            if (file === 'js/net/net.js') body = body.replace('const BASE = `https://www.gstatic.com/firebasejs/${SDK}`;', "const BASE=location.origin+'/__sdk';")
+                .replace('createRealtimeRoomClock(rtdbSdk, rtdb, options)', 'createRealtimeRoomClock(rtdbSdk,rtdb,Object.assign({},options,{monotonicNow:()=>window.__impressionsEpoch}))');
+            if ((args.includes('--groups') || args.includes('--color-variants') || args.includes('--pitch-variations')) && file.endsWith('impressions/online.js')) {const marker='now: clock.now, audioStatus:view.audioReadiness, onChange: onRoom';assert(body.includes(marker),'Missing deterministic legacy fixture seed hook');body=body.replace(marker,'now: clock.now, audioStatus:view.audioReadiness, seedSource:()=>window.__impressionsEpoch>>>0, onChange: onRoom');}
+            if (file.endsWith('impressions/game.js')) body = body
+                .replace("var local = create({ root: document.getElementById('impressions-game') });", "var local = window.__impressionsView = create({ root: document.getElementById('impressions-game') });")
+                .replace('if (window.ImpressionsOnline) window.ImpressionsOnline.create(', 'if (window.ImpressionsOnline) window.__impressionsOnline = window.ImpressionsOnline.create(');
+            if (file.endsWith('.html')) {
+                if(args.includes('--disable-recorder'))body=body.replace('<script src="../js/games/impressions/analytics.js"></script>',''); body = body.replace('<head>', `<head><script>window.__impressionsBoot=Number(sessionStorage.getItem('fixture:boot')||0)+1;sessionStorage.setItem('fixture:boot',window.__impressionsBoot);window.__impressionsEpoch=${canonicalTime};window.__skew=Number(new URLSearchParams(location.search).get('skew')||0);Date.now=()=>window.__impressionsEpoch+window.__skew;window.__pageErrors=[];addEventListener('error',e=>__pageErrors.push(e.message));addEventListener('unhandledrejection',e=>__pageErrors.push(String(e.reason)));</script>`);
             }
-            response.writeHead(200, { 'Content-Type': type + ';charset=utf-8', 'Cache-Control': 'no-store' }); response.end(body);
-        } catch (error) { response.writeHead(500); response.end(String(error)); }
+            return body;
+        },
     });
-    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     let browser, protocol, deadline;
     try {
-        browser = await startChrome({ bin: chrome, flags: ['--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--explicitly-allowed-ports=' + server.address().port] });
+        browser = await startChrome({ bin: chrome, flags: ['--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--explicitly-allowed-ports=' + site.port] });
         deadline = setTimeout(() => browser.process.kill(), pageActions.SLOW * (args.includes('--ux') ? 600000 : args.includes('--cpu') ? 360000 : args.includes('--pitch-variations') ? 450000 : args.includes('--color-variants') ? 360000 : 180000));
         const socket = new WebSocket('ws://127.0.0.1:' + browser.port + browser.endpoint);
         await Promise.race([new Promise((resolve, reject) => { socket.addEventListener('open', resolve, { once: true }); socket.addEventListener('error', reject, { once: true }); }), pause(10000).then(() => { throw new Error('Debugger connection timed out'); })]);
@@ -108,7 +99,7 @@ const until = (check, label, timeout = 30000) => pageActions.until(check, label,
             // Each context represents an independent foreground device. Chrome
             // otherwise hides older targets when the next test client is created.
             await p.send('Emulation.setFocusEmulationEnabled', { enabled: true });
-            await p.send('Page.navigate', { url: 'http://127.0.0.1:' + server.address().port + '/games/impressions.html?name=' + encodeURIComponent(name) + '&skew=' + skew + (args.includes('--playtest') ? '&playtest=1' : '') });
+            await p.send('Page.navigate', { url: site.base + '/games/impressions.html?name=' + encodeURIComponent(name) + '&skew=' + skew + (args.includes('--playtest') ? '&playtest=1' : '') });
             await until(() => p.eval('!!window.__impressionsView && !!window.__impressionsOnline'), 'Impressions boot ' + name);
             if (args.includes('--playtest')) {
                 await p.eval("document.getElementById('impressions-playtest-source').value='automated';document.getElementById('impressions-playtest-source').dispatchEvent(new Event('change'));document.getElementById('impressions-playtest-record').click()");
@@ -877,6 +868,6 @@ const until = (check, label, timeout = 30000) => pageActions.until(check, label,
     } finally {
         clearTimeout(deadline); if (protocol) protocol.close();
         await browser?.close();
-        server.closeAllConnections(); await new Promise(resolve => server.close(resolve));
+        await site.close();
     }
 })().catch(error => { console.error(error); process.exitCode = 1; });

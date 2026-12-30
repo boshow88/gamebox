@@ -16,9 +16,9 @@
 //   addresses   shared links, right and wrong ones, old records and settings already in storage
 // It needs no network: Firebase is not reached. Not in CI: there is no version before to compare with.
 'use strict';
-const fs = require('node:fs'), http = require('node:http'), path = require('node:path'), os = require('node:os');
+const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
 const { execFile } = require('node:child_process'), { inflateSync } = require('node:zlib');
-const { openChrome } = require('../helpers/chrome.js');
+const { openChrome } = require('../helpers/chrome.js'), { serveSite } = require('../helpers/site-server.js');
 
 const args = process.argv.slice(2), option = (name, fallback) => { const i = args.indexOf('--' + name); return i < 0 ? fallback : args.splice(i, 2)[1]; };
 const only = option('only', 'generators,pages,solve,addresses').split(','), games = option('games')?.split(','), jobs = Number(option('jobs', 4));
@@ -26,17 +26,6 @@ const seeds = Number(option('seeds', 1)), actions = Number(option('actions', 25)
 const roots = [path.resolve(args[0] || ''), path.resolve(args[1] || path.join(__dirname, '../..'))];
 if (!args[0] || !fs.existsSync(path.join(roots[0], 'index.html'))) { console.error('Usage: versions.js <folder with the version before>'); process.exit(2); }
 const wanted = game => !games || games.includes(game);
-
-const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', json: 'application/json', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', mp4: 'video/mp4', wasm: 'application/wasm' };
-const serve = root => new Promise(done => {
-    const server = http.createServer((request, response) => {
-        const file = path.join(root, decodeURIComponent(new URL(request.url, 'http://x').pathname));
-        fs.readFile(file.endsWith(path.sep) ? file + 'index.html' : file, (error, data) => {
-            response.writeHead(error ? 404 : 200, { 'content-type': TYPES[path.extname(file).slice(1)] || 'application/octet-stream', 'cache-control': 'no-store' });
-            response.end(error ? '' : data);
-        });
-    }).listen(0, '127.0.0.1', () => done(server));
-});
 
 const PATHS = { home: 'index.html', panel: 'docs/analytics/preview.html' };   // the panel shows its sample numbers
 const PUZZLES = { queens: [7, 8], tango: [6, 8], sudoku: [6, 9], nonogram: [7, 10], guards: [8, 10], hashi: [7, 9], patches: [6, 8], zip: [6, 7] };
@@ -147,7 +136,7 @@ function difference(old, now) {
         }
         console.log(`generators: ${puzzles} puzzles compared`);
     }
-    const servers = await Promise.all(roots.map(serve)), ports = servers.map(s => s.address().port), queue = [...scenes].sort((a, b) => (b.solve ? 0 : b.actions || 0) - (a.solve ? 0 : a.actions || 0));
+    const servers = await Promise.all(roots.map(root => serveSite({ root }))), ports = servers.map(s => s.port), queue = [...scenes].sort((a, b) => (b.solve ? 0 : b.actions || 0) - (a.solve ? 0 : a.actions || 0));
     await Promise.all(Array.from({ length: Math.min(jobs, queue.length) }, async () => {
         let page, open;
         const begin = async () => {
@@ -171,7 +160,7 @@ function difference(old, now) {
         }
         await page.close();
     }));
-    servers.forEach(s => { s.closeAllConnections(); s.close(); });
+    await Promise.all(servers.map(s => s.close()));
     if (wrong.length) console.log('\n' + wrong.map(text => '  ' + text).join('\n'));
     console.log(`\n${puzzles} puzzles, ${scenes.length} runs over ${new Set(scenes.map(s => s.game)).size} pages, ${looks} moments looked at, ${solved}/${tried} puzzles solved: ${wrong.length} differ (${Math.round((Date.now() - begun) / 1000)} s)`);
     process.exit(wrong.length ? 1 : 0);

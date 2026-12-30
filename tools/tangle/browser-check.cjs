@@ -1,10 +1,11 @@
 // node tools/tangle/browser-check.cjs ? real Chrome/CDP, local files only.
-const fs = require('node:fs'), path = require('node:path'), http = require('node:http');
+const fs = require('node:fs'), path = require('node:path');
 const {startChrome}=require('../helpers/chrome.js'),{until,PAGE,SLOW}=require('../helpers/page-actions.js');
+const { serveSite } = require('../helpers/site-server.js');
 const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const root = path.resolve(__dirname, '..', '..'), pause = ms => new Promise(r => setTimeout(r, ms));
-const missing = [], errors = [], external = [], reports = [];
+const errors = [], external = [], reports = [];
 function connect(url) {
     return new Promise((resolve,reject) => {
         const ws = new WebSocket(url), pending = new Map(), listeners = new Map(); let serial = 0;
@@ -31,22 +32,14 @@ function connect(url) {
     });
 }
 (async () => {
-    const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml'};
     const live = process.argv.includes('--live');
-    const server=http.createServer((req,res)=>{
-        const pathname = new URL(req.url,'http://localhost').pathname;
-        const file = pathname.replace(/^\/gamebox\//, '');
-        const type = types[path.extname(file)];
-        const allowed = file === 'favicon.svg' || /^(?:games|css|js|tools\/tangle)\/[\w./-]+$/.test(file);
-        const asset = path.join(root, file);
-        if (!allowed || !type || !fs.statSync(asset, { throwIfNoEntry: false })?.isFile()) {
-            missing.push(pathname); res.writeHead(404); res.end(); return;
-        }
-        res.writeHead(200, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-store' });
-        res.end(fs.readFileSync(asset));
-    });
-    await new Promise(r=>server.listen(0,'127.0.0.1',r));
-    const base=live?'https://gamebox-play.pages.dev/':`http://127.0.0.1:${server.address().port}/gamebox/`;
+    // The page and its files, and nothing else, below a folder as on GitHub Pages.
+    const site=await serveSite({ answer(url){
+        const file=url.pathname.replace(/^\/gamebox\//,'');
+        if(!(file==='favicon.svg'||/^(?:games|css|js|tools\/tangle)\/[\w./-]+$/.test(file)))return false;
+        url.pathname='/'+file;
+    } }),{missing}=site;
+    const base=live?'https://gamebox-play.pages.dev/':`${site.base}/gamebox/`;
     let browser,cdp;
     try {
         browser=await startChrome({bin:process.argv.slice(2).find(a=>!a.startsWith('--')),graphics:process.argv.includes('--hardware')?'hardware':'angle'});
@@ -343,6 +336,6 @@ function connect(url) {
     } finally {
         if(cdp){try{await cdp.send('Browser.close');}catch(_){}cdp.close();}
         await browser?.close();
-        await new Promise(r=>server.close(r));
+        await site.close();
     }
 })().catch(e=>{console.error(e);process.exitCode=1;});

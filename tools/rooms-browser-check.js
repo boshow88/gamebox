@@ -2,19 +2,16 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const http = require('node:http');
 const path = require('node:path');
+const { serveSite } = require('./helpers/site-server.js');
 const { execFileSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
 const baseline = args.includes('--baseline');
 const baselineAssets = new Map();
-function readAsset(file) {
-    if (!baseline) return fs.readFileSync(file);
-    const relative = path.relative(root, file).replace(/\\/g, '/');
-    if (!baselineAssets.has(relative)) baselineAssets.set(relative,
-        execFileSync('git', ['show', 'HEAD:' + relative], { cwd: root, windowsHide: true }));
-    return baselineAssets.get(relative);
+function atHead(file) {
+    if (!baselineAssets.has(file)) baselineAssets.set(file, execFileSync('git', ['show', 'HEAD:' + file], { cwd: root, windowsHide: true }).toString());
+    return baselineAssets.get(file);
 }
 const mode = args.includes('--invalid-rtdb') ? 'invalid' : 'rtdb';
 const accountOnly = args.includes('--account');
@@ -338,25 +335,19 @@ ${dartsOnly ? fs.readFileSync(path.join(__dirname, 'darts/helpers/browser-v2.js'
 
 async function main() {
     if (!fs.existsSync(chrome)) throw new Error('Chrome not found; pass its executable as the first argument');
-    const server = http.createServer((request, response) => {
-        const url = new URL(request.url, 'http://localhost');
-        let body, type = 'text/javascript';
-        if (url.pathname === '/__check') { body = runner; type = 'text/html'; }
-        else if (url.pathname === '/__account') {
-            body = '<!doctype html><script src="/js/firebase-config.js"></script><script type="module" src="/js/net/net.js"></script>'; type = 'text/html';
-        }
-        else if (url.pathname === '/__sdk/firebase-app.js') body = 'export const initializeApp = () => ({});';
-        else if (url.pathname === '/__sdk/firebase-auth.js') body = auth;
-        else if (url.pathname === '/__sdk/firebase-firestore.js') body = firestore;
-        else if (url.pathname === '/__sdk/firebase-database.js') body = database;
-        else {
-            const file = path.resolve(root, '.' + url.pathname);
-            if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { response.writeHead(404); response.end(); return; }
-            body = readAsset(file);
-            if (file.endsWith('firebase-config.js')) body = body.toString()
+    const site = await serveSite({
+        answer(url) {
+            if (url.pathname === '/__check') return { body: runner, type: 'text/html' };
+            if (url.pathname === '/__account') return { body: '<!doctype html><script src="/js/firebase-config.js"></script><script type="module" src="/js/net/net.js"></script>', type: 'text/html' };
+            const sdk = { '/__sdk/firebase-app.js': 'export const initializeApp = () => ({});', '/__sdk/firebase-auth.js': auth, '/__sdk/firebase-firestore.js': firestore, '/__sdk/firebase-database.js': database }[url.pathname];
+            return sdk && { body: sdk };
+        },
+        edit(file, body) {
+            if (baseline) body = atHead(file);
+            if (file.endsWith('firebase-config.js')) body = body
                 + '\nwindow.FIREBASE_ROOMS = ' + JSON.stringify({ databaseURL: mode === 'invalid' ? '' : 'https://demo-local-test.firebaseio.com' }) + ';';
-            if (file.endsWith('net.js')) body = body.toString().replace('const BASE = `https://www.gstatic.com/firebasejs/${SDK}`;', "const BASE = location.origin + '/__sdk';");
-            if (file.endsWith(path.join('darts', 'game.js')) && dartsOnly) body = body.toString().replace(/\}\)\(\);\s*$/, `
+            if (file.endsWith('net.js')) body = body.replace('const BASE = `https://www.gstatic.com/firebasejs/${SDK}`;', "const BASE = location.origin + '/__sdk';");
+            if (file.endsWith('darts/game.js') && dartsOnly) body = body.replace(/\}\)\(\);\s*$/, `
                 window.__dartsTest = {
                     gesture: function () { if (!canThrow()) return false; if (G.dartState === 'landed') freshDart(); launchThrow(analyseGesture([{t:0,x:0,y:0},{t:.05,x:0,y:50},{t:.1,x:0,y:140},{t:.15,x:0,y:230}])); return true; },
                     // A dart held in the air: how long the check takes must not decide whether it has landed.
@@ -379,9 +370,8 @@ async function main() {
                     snapshot: function () { return {match:match,room:room,uid:room && online ? online.service.currentPlayer().uid : 'local-controller',data:roomData(),darts:G.darts,dartState:G.dartState,shellState:shell.state,feedback:feedbackState,gestureActive:!!gesture}; }
                 }; })();`);
             if (file.endsWith('.html')) {
-                type = 'text/html';
-                body = body.toString().replace('<head>', '<head><script>addEventListener("error",e=>parent.postMessage({roomError:e.message},location.origin));addEventListener("unhandledrejection",e=>parent.postMessage({roomError:String(e.reason)},location.origin));</script>');
-                if (file.endsWith('darts.html') && dartsOnly) body = body.toString().replace('<head>', `<head><script>
+                body = body.replace('<head>', '<head><script>addEventListener("error",e=>parent.postMessage({roomError:e.message},location.origin));addEventListener("unhandledrejection",e=>parent.postMessage({roomError:String(e.reason)},location.origin));</script>');
+                if (file.endsWith('darts.html') && dartsOnly) body = body.replace('<head>', `<head><script>
                     window.__dartsNow=Date.now();Date.now=function(){return window.__dartsNow;};
                     const originalMatchMedia=window.matchMedia.bind(window), reducedMotion=new EventTarget();
                     let reduced=false, coarse=new URLSearchParams(location.search).get('testUser').startsWith('touch-');
@@ -393,12 +383,10 @@ async function main() {
                     window.matchMedia=query=>query.replace(/\\s+/g,'')==='(prefers-reduced-motion:reduce)'?reducedMotion:query.replace(/\\s+/g,'')==='(pointer:coarse)'?coarsePointer:originalMatchMedia(query);
                     window.__dartsReducedMotion=value=>{reduced=!!value;const event=new Event('change');Object.defineProperty(event,'matches',{value:reduced});reducedMotion.dispatchEvent(event);};
                 </script>`);
-            } else if (file.endsWith('.css')) type = 'text/css';
-            else if (file.endsWith('.svg')) type = 'image/svg+xml';
-        }
-        response.writeHead(200, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-store' }); response.end(body);
+            }
+            return body;
+        },
     });
-    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     let browser;
     try {
         const extra = [];
@@ -413,7 +401,7 @@ async function main() {
             const target = path.join(root, '.cache'); fs.mkdirSync(target, { recursive: true });
             extra.push('--screenshot=' + path.join(target, 'darts-' + (cricketFocusOnly ? 'cricket-focus-' : turnHitOnly ? 'turn-hit-' : openingOnly ? 'opening-' : guideOnly ? 'guide-' : cpuOnly ? 'cpu-' : '') + (lobbyPreview ? 'lobby-' : corkPreview ? 'cork-' : '') + preview + '.png'), '--window-size=' + (preview === 'mobile' ? '390,844' : '1200,800'), '--hide-scrollbars');
         }
-        const targetUrl = 'http://127.0.0.1:' + server.address().port + '/__check';
+        const targetUrl = site.base + '/__check';
         const flags = [...extra, '--disable-background-timer-throttling'];
         let output;
         if (shoot) output = await dumpPage({ bin: chrome, flags, url: targetUrl, budget: dartsOnly ? 180000 : 45000, timeout: 90000 });
@@ -426,7 +414,7 @@ async function main() {
         console.log((baseline ? 'BASELINE HEAD: ' : '') + match[1]);
     } finally {
         await browser?.close();
-        await new Promise(resolve => server.close(resolve));
+        await site.close();
     }
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

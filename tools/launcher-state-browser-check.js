@@ -5,11 +5,11 @@
      node tools/launcher-state-browser-check.js <chrome> */
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs'), http = require('node:http'), path = require('node:path');
+const fs = require('node:fs'), path = require('node:path');
 const { startChrome } = require('./helpers/chrome.js'), { until: waitUntil, PAGE } = require('./helpers/page-actions.js');
+const { serveSite } = require('./helpers/site-server.js');
 
 const root = path.resolve(__dirname, '..'), chrome = process.argv[2] || 'google-chrome';
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 // A signed-out account layer for the sign-in cases; other cases load the real js/net/net.js,
@@ -24,14 +24,6 @@ const NET_STUB = `{
     window.clouds = clouds; dispatchEvent(new CustomEvent('arcade-net-ready'));
 }`;
 let stubNet = false;
-const server = http.createServer((request, response) => {
-    if (stubNet && request.url === '/js/net/net.js') { response.writeHead(200, { 'Content-Type': 'text/javascript' }); response.end(NET_STUB); return; }
-    const file = path.resolve(root, '.' + new URL(request.url, 'http://localhost').pathname);
-    if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { response.writeHead(404); response.end(); return; }
-    response.writeHead(200, { 'Content-Type': (TYPES[path.extname(file)] || 'application/octet-stream') + '; charset=utf-8' });
-    response.end(fs.readFileSync(file));
-});
-
 async function connect(chrome) {
     const socket = new WebSocket('ws://127.0.0.1:' + chrome.port + chrome.endpoint);
     await new Promise((resolve, reject) => { socket.addEventListener('open', resolve, { once: true }); socket.addEventListener('error', reject, { once: true }); });
@@ -72,8 +64,7 @@ async function openPage(browser, base, { init } = {}) {
 }
 
 (async () => {
-    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-    const base = 'http://127.0.0.1:' + server.address().port;
+    const site = await serveSite({ answer: url => stubNet && url.pathname === '/js/net/net.js' ? { body: NET_STUB } : undefined, keep: true }), { base } = site;
     const child = await startChrome({ bin: chrome, flags: ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1'] });
     let browser;
     try {
@@ -311,7 +302,7 @@ async function openPage(browser, base, { init } = {}) {
         console.log('PASS: the homepage works without storage, shares one sound switch with the games, catches up after Back, names every record once and offers guest records at every sign-in.');
     } finally {
         if (browser) browser.close();
-        await child.close(); server.close(); server.closeAllConnections();
+        await child.close(); await site.close();
         await pause(300);
     }
 })().catch(error => { console.error(error); process.exit(1); });

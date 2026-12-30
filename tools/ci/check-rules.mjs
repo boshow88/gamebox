@@ -12,6 +12,8 @@ import { related } from './related.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+// Their own server is what they are about: the host's caching, the files of an older commit, Night Market's own tools.
+const SERVERS = ['tools/helpers/site-server.js', 'tools/update-browser-check.js', 'tools/trash-toss/performance-check.js', 'tools/night-market/perf/lib.js', 'tools/night-market/traffic/light-page.js', 'tools/ci/check-rules.mjs'];
 const LIST = 'tools/ci/fixed-waits.json';
 const HOW = 'const page = await openChrome({ bin }) or startChrome() from tools/helpers/chrome.js';
 
@@ -24,6 +26,10 @@ export function broken(files, allowed = {}) {
         // a flag for WebGL, the one that lacked it failed 59 runs.
         if (file !== 'tools/helpers/chrome.js') lines.forEach((line, i) => {
             if (/['"`]--(headless|remote-debugging-port|user-data-dir)/.test(line)) wrong.push(`${at(i)} starts its own Chrome. Use ${HOW}; a flag every check needs goes in there.`);
+        });
+        // One way to serve the site. 24 files each had their own list of file types.
+        if (!SERVERS.includes(file)) lines.forEach((line, i) => {
+            if (/\bcreateServer\(/.test(line)) wrong.push(`${at(i)} starts its own web server. Use serveSite() from tools/helpers/site-server.js; its answer() and edit() take what the check needs different.`);
         });
         // One way to wait. A wait written by hand gives up after a time that a slow machine
         // exceeds, and says "timed out" without saying what the page was doing.

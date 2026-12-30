@@ -6,15 +6,13 @@
  */
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 const { accountStub } = require('../helpers/birthday-browser-fixtures.js');
 const popularity = require('../../js/game-popularity.js');
 
 const { dumpPage } = require('../helpers/chrome.js');
-const root = path.resolve(__dirname, '../..');
+const { serveSite } = require('../helpers/site-server.js');
 const args = process.argv.slice(2);
 const chrome = args.find(arg => !arg.startsWith('--')) || 'google-chrome';
 const screenshot = args.includes('--screenshot') ? path.join(os.tmpdir(), 'gamebox-popular-sort.png') : null;
@@ -25,46 +23,30 @@ const wipIds = require('../../js/game-catalog.js').GAMES.filter(game => game.wip
 
 async function run({ plays, status = 200, lang = 'en', shot = false }) {
     const reads = [];
-    const server = http.createServer((request, response) => {
-        const url = new URL(request.url, 'http://localhost');
-        let body, type = 'text/javascript';
-        if (url.pathname === '/rtdb/plays.json') {
+    const site = await serveSite({
+        answer(url) {
+            if (url.pathname === '/js/net/net.js') return { body: accountStub };
+            if (url.pathname !== '/rtdb/plays.json') return undefined;
             reads.push(url.searchParams);
-            response.writeHead(status, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
-            response.end(status === 200 ? JSON.stringify(plays) : '{"error":"unavailable"}');
-            return;
-        }
-        if (url.pathname === '/js/net/net.js') body = accountStub;
-        else {
-            const file = path.resolve(root, '.' + url.pathname);
-            if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { response.writeHead(404); response.end(); return; }
-            body = fs.readFileSync(file);
-            if (file.endsWith('.html')) {
-                type = 'text/html';
-                const origin = 'http://127.0.0.1:' + server.address().port;
-                body = body.toString().replace('<head>', '<head><script>'
-                    + 'localStorage.setItem("gamebox:launcher-sort", "popular");'
-                    + 'localStorage.setItem("gamebox:lang", JSON.stringify(' + JSON.stringify(lang) + '));'
-                    + 'window.GAMEBOX_STATS_TARGET = { base: "' + origin + '/firestore/", projectId: "demo-gamebox", plays: { database: "' + origin + '/rtdb/" } };'
-                    + '</script>');
-            } else if (file.endsWith('.css')) type = 'text/css';
-            else if (file.endsWith('.svg')) type = 'image/svg+xml';
-        }
-        response.writeHead(200, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-store' });
-        response.end(body);
+            return { status, body: status === 200 ? JSON.stringify(plays) : '{"error":"unavailable"}', type: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' } };
+        },
+        edit: (file, body) => !file.endsWith('.html') ? body : body.replace('<head>', '<head><script>'
+            + 'localStorage.setItem("gamebox:launcher-sort", "popular");'
+            + 'localStorage.setItem("gamebox:lang", JSON.stringify(' + JSON.stringify(lang) + '));'
+            + 'window.GAMEBOX_STATS_TARGET = { base: "' + site.base + '/firestore/", projectId: "demo-gamebox", plays: { database: "' + site.base + '/rtdb/" } };'
+            + '</script>'),
     });
-    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     try {
-        const flags = ['--window-size=1100,1400', '--explicitly-allowed-ports=' + server.address().port];
+        const flags = ['--window-size=1100,1400', '--explicitly-allowed-ports=' + site.port];
         if (screenshot && shot) flags.push('--screenshot=' + screenshot);
-        const dom = await dumpPage({ bin: chrome, flags, url: 'http://127.0.0.1:' + server.address().port + '/index.html?testAccount=popular&suppressAuto=1', budget: 4000 });
+        const dom = await dumpPage({ bin: chrome, flags, url: site.base + '/index.html?testAccount=popular&suppressAuto=1', budget: 4000 });
         assert.ok(dom.includes('games-grid'), 'the home page shows its games');
         const cards = [...dom.matchAll(/<a [^>]*class="game-card"[^>]*data-game="([a-z-]+)"/g)].map(match => match[1]);
         const select = dom.match(/<select[^>]*id="game-sort"[\s\S]*?<\/select>/)[0];
         const headings = [...dom.matchAll(/<h2 class="games-section-title">([^<]*)/g)].map(match => match[1]);
         return { cards, select, reads, headings };
     } finally {
-        server.close();
+        await site.close();
     }
 }
 

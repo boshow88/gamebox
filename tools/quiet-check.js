@@ -13,8 +13,9 @@
  * A failure names the lines that keep working.
  */
 'use strict';
-const fs = require('node:fs'), http = require('node:http'), path = require('node:path');
+const fs = require('node:fs'), path = require('node:path');
 const { openChrome } = require('./helpers/chrome.js');
+const { serveSite } = require('./helpers/site-server.js');
 
 const args = process.argv.slice(2), option = name => { const at = args.indexOf(name); return at < 0 ? null : args.splice(at, 2)[1]; };
 const root = path.resolve(option('--root') || path.join(__dirname, '..')), [part, parts] = (option('--part') || '1/1').split('/').map(Number);
@@ -68,7 +69,6 @@ const SPY = `(() => {
 
 const SAYS = { refresh: 'asks for every screen refresh', picture: 'keeps drawing', text: 'keeps writing what is there already', timer: 'keeps waking up by timers' };
 const HOW = 'Work when something changes, then stop: see "Work only when something changes" in docs/DEV.md.';
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' };
 const wrong = [];
 // A page that does everything wrong. If it is not found out, neither is a real one.
 const SAMPLE = `<!DOCTYPE html><canvas id="c"></canvas><p id="t"></p><script>
@@ -92,14 +92,7 @@ function spinning() {
     const games = fs.readdirSync(path.join(root, 'games')).filter(f => f.endsWith('.html')).map(f => f.slice(0, -5)).sort();
     const all = ['home', 'admin', ...games], pages = only.length ? all.filter(p => only.includes(p)) : all.filter((_, i) => i % parts === part - 1);
     if (part === 1) spinning();
-    const server = http.createServer((req, res) => {
-        if (req.url === '/sample') return void res.writeHead(200, { 'content-type': 'text/html' }).end(SAMPLE);
-        const file = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname));
-        if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return void res.writeHead(404).end();
-        res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' }); fs.createReadStream(file).pipe(res);
-    });
-    await new Promise(done => server.listen(0, '127.0.0.1', done));
-    const base = 'http://127.0.0.1:' + server.address().port;
+    const site = await serveSite({ root, answer: url => url.pathname === '/sample' ? { body: SAMPLE, type: 'text/html' } : undefined, keep: true }), { base } = site;
     const page = await openChrome({ bin, graphics: 'angle', scripts: [SPY], flags: ['--mute-audio', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] });
     try {
         await page.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
@@ -129,7 +122,7 @@ function spinning() {
             }
             console.log('looked at ' + name);
         }
-    } finally { await page.close(); server.close(); }
+    } finally { await page.close(); await site.close(); }
     if (wrong.length) { console.error(wrong.map(w => 'WORKS FOR NOTHING  ' + w).join('\n') + '\n' + HOW); process.exit(1); }
     console.log(`PASS: ${pages.length} pages work only when something changes`);
 })().catch(error => { console.error(error); process.exit(1); });

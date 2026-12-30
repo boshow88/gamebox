@@ -11,17 +11,14 @@
  */
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const http = require('node:http');
 const path = require('node:path');
 
 const { dumpPage, openChrome } = require('../helpers/chrome.js');
+const { serveSite } = require('../helpers/site-server.js');
 // Errors in the pages end a wait at once.
 const WAITS = `Object.defineProperty(window, 'errors', { get: () => (window.world ? window.world.errors : []) });\n` + require('../helpers/page-actions.js').IN_PAGE_UNTIL;
-const root = path.resolve(__dirname, '../..');
 const engine = process.argv.includes('--engine') ? process.argv[process.argv.indexOf('--engine') + 1] : null;
 const chrome = process.argv[2] || 'google-chrome';
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
 
 const clock = `<script>
 const RealDate = Date, world = top.world, started = performance.now();
@@ -327,28 +324,23 @@ async function phoneCheck(base) {
 }
 
 (async () => {
-    const server = http.createServer((request, response) => {
-        const url = new URL(request.url, 'http://localhost'), file = path.join(root, url.pathname);
-        let body, type = 'text/html';
-        if (url.pathname === '/' && url.search === '?phone') body = `<!doctype html><meta charset="utf-8"><body><script>${WAITS}(${phoneTools})(); window.ready = (${driver})(true).then(() => 'ok', e => e.stack);</script>`;
-        else if (url.pathname === '/') body = `<!doctype html><meta charset="utf-8"><pre id="results">RUNNING</pre><script>${WAITS}(${driver})().then(r => { results.textContent = JSON.stringify(r).replace(/</g, '\\\\u003c'); }, e => { results.textContent = 'FAILED ' + e.stack; }).finally(() => { document.querySelectorAll('iframe').forEach(f => f.remove()); document.title = 'done'; });</script>`;
-        else if (url.pathname === '/js/net/net.js') { body = net; type = 'text/javascript'; }
-        else if (url.pathname === '/js/net/monitor.mjs') { body = monitor; type = 'text/javascript'; }
-        else if (/^\/(index\.html|games\/|js\/|css\/|docs\/analytics\/|favicon)/.test(url.pathname) && file.startsWith(root) && fs.existsSync(file)) {
-            body = fs.readFileSync(file); type = TYPES[path.extname(file)] || 'application/octet-stream';
-            if (type === 'text/html') body = body.toString().replace(/<head>/, '<head>' + clock).replace(/<link rel="(?:preconnect|modulepreload)"[^>]*>/g, '');
-        } else { response.writeHead(404); response.end(); return; }
-        response.writeHead(200, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-store' });
-        response.end(body);
+    const site = await serveSite({
+        answer(url) {
+            if (url.pathname === '/' && url.search === '?phone') return { type: 'text/html', body: `<!doctype html><meta charset="utf-8"><body><script>${WAITS}(${phoneTools})(); window.ready = (${driver})(true).then(() => 'ok', e => e.stack);</script>` };
+            if (url.pathname === '/') return { type: 'text/html', body: `<!doctype html><meta charset="utf-8"><pre id="results">RUNNING</pre><script>${WAITS}(${driver})().then(r => { results.textContent = JSON.stringify(r).replace(/</g, '\\\\u003c'); }, e => { results.textContent = 'FAILED ' + e.stack; }).finally(() => { document.querySelectorAll('iframe').forEach(f => f.remove()); document.title = 'done'; });</script>` };
+            if (url.pathname === '/js/net/net.js') return { body: net };
+            if (url.pathname === '/js/net/monitor.mjs') return { body: monitor };
+            return /^\/(index\.html|games\/|js\/|css\/|docs\/analytics\/|favicon)/.test(url.pathname) ? undefined : false;
+        },
+        edit: (file, body) => file.endsWith('.html') ? body.replace(/<head>/, '<head>' + clock).replace(/<link rel="(?:preconnect|modulepreload)"[^>]*>/g, '') : body,
     });
-    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-    if (process.argv.includes('--phone')) { try { await phoneCheck('http://127.0.0.1:' + server.address().port + '/'); } finally { server.closeAllConnections(); server.close(); } return; }
+    if (process.argv.includes('--phone')) { try { await phoneCheck(site.base + '/'); } finally { await site.close(); } return; }
     let dom;
     try {
-        const port = server.address().port;
+        const port = site.port;
         dom = await dumpPage({ bin: chrome, flags: ['--explicitly-allowed-ports=' + port], url: 'http://127.0.0.1:' + port + '/', budget: 60000 });
     } finally {
-        server.close();
+        await site.close();
     }
     const text = dom.match(/<pre id="results">([\s\S]*?)<\/pre>/)?.[1];
     assert.ok(text?.startsWith('{'), (text || dom).slice(0, 1500));

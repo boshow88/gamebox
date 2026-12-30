@@ -1,8 +1,9 @@
 /** Explicit live Auth/RTDB smoke test. Serves unchanged local assets; no SDK/time/seed mocks. */
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), http = require('node:http');
+const fs = require('node:fs'), path = require('node:path');
 const { startChrome } = require('../helpers/chrome.js'), pageActions = require('../helpers/page-actions.js');
+const { serveSite } = require('../helpers/site-server.js');
 const Categories = require('../../js/games/impressions/categories.js'), Colors = require('../../js/games/impressions/color-variants.js'), Match = require('../../js/games/impressions/match.js');
 const Pitch = require('../../js/games/impressions/pitch.js'), Pitches = require('../../js/games/impressions/pitch-variations.js'), Rules = require('../../js/games/impressions/rules.js');
 const root = path.resolve(__dirname, '../..'), args = process.argv.slice(2);
@@ -43,21 +44,15 @@ addEventListener('error',e=>__liveErrors.push(e.message));addEventListener('unha
 let onlineApi;Object.defineProperty(window,'ImpressionsOnline',{configurable:true,get:()=>onlineApi,set:api=>{const create=api.create;api.create=function(options){window.__liveView=options.view;return window.__liveOnline=create(options);};onlineApi=api;}});
 addEventListener('arcade-net-ready',()=>{const net=window.ArcadeNet;if(!net?.ok)return;net.onAuth(user=>{if(user?.anon&&!window.__liveAuthUid)window.__liveAuthUid=user.uid;});const create=net.rooms.create;net.rooms.create=function(options){const service=create(options);return {...service,cleanup:()=>Promise.resolve(0)};};});`;
 (async () => {
-    const server = http.createServer((request, response) => {
-        const url = new URL(request.url, 'http://localhost'), file = path.resolve(root, '.' + decodeURIComponent(url.pathname));
-        if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { response.writeHead(404); response.end(); return; }
-        const type = file.endsWith('.html') ? 'text/html' : file.endsWith('.css') ? 'text/css' : file.endsWith('.svg') ? 'image/svg+xml' : 'text/javascript';
-        response.writeHead(200, { 'Content-Type': type + ';charset=utf-8', 'Cache-Control': 'no-store' }); fs.createReadStream(file).pipe(response);
-    });
-    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-    const origin = 'http://localhost:' + server.address().port;
+    const site = await serveSite();
+    const origin = 'http://localhost:' + site.port;
     const clients = [];
     let browser, protocol, watchdog, roomCode, failure;
     fs.mkdirSync(path.join(root, '.cache'), { recursive: true });
     const reportFile = path.join(root, '.cache', recoveryMode?'impressions-live-recovery-smoke.json':rematchMode?'impressions-live-rematch-smoke.json':rankingMode?'impressions-live-ranking-smoke.json':flowMode?'impressions-live-flow-smoke.json':uxMode?'impressions-live-ux-smoke.json':cpuMode?'impressions-live-cpu-smoke.json':v4Mode?'impressions-live-v4-smoke.json':challengeMode?'impressions-live-challenge-smoke.json':focusedMode ? 'impressions-live-focused-smoke.json' : playtestMode ? 'impressions-live-playtest-smoke.json' : pitchMode ? 'impressions-live-pitch-smoke.json' : 'impressions-live-smoke.json');
     report.origin = origin; report.startedAt = new Date().toISOString();
     try {
-        browser = await startChrome({ bin: chrome, flags: ['--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--explicitly-allowed-ports=' + server.address().port] });
+        browser = await startChrome({ bin: chrome, flags: ['--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--explicitly-allowed-ports=' + site.port] });
         watchdog = setTimeout(() => browser.process.kill(), 480000);
         const socket = new WebSocket('ws://127.0.0.1:' + browser.port + browser.endpoint); await new Promise((resolve, reject) => { socket.addEventListener('open', resolve, { once: true }); socket.addEventListener('error', reject, { once: true }); }); protocol = new Protocol(socket);
         async function page(name, width) {
@@ -206,7 +201,7 @@ addEventListener('arcade-net-ready',()=>{const net=window.ArcadeNet;if(!net?.ok)
         }
         clearTimeout(watchdog);
         await browser?.close();
-        server.closeAllConnections(); await new Promise(resolve => server.close(resolve));
+        await site.close();
         report.finishedAt = new Date().toISOString(); if (failure) report.status = 'failed'; if (!report.status) report.status = 'connected'; fs.writeFileSync(reportFile, JSON.stringify(report, null, 2) + '\n');
         console.log('Report: ' + reportFile); if (failure) process.exitCode = 1;
     }

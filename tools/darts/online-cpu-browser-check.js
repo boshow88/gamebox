@@ -1,11 +1,10 @@
 /** Independent Chrome contexts + HTTP fake RTDB. Never contacts production Firebase. */
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const { startChrome } = require('../helpers/chrome.js'), pageActions = require('../helpers/page-actions.js');
-const http = require('node:http');
+const { serveSite } = require('../helpers/site-server.js');
 const path = require('node:path');
-const root = path.resolve(__dirname, '../..'), pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const backend = require('../helpers/network-rtdb-fixture.js')();
 const Rules = require('../../js/games/darts/rules.js');
 const auth = `export const getAuth=()=>({}), onAuthStateChanged=(_auth,cb)=>queueMicrotask(()=>cb({uid:'same-account',displayName:'Player',isAnonymous:true}));
@@ -44,32 +43,21 @@ class Protocol {
 }
 (async () => {
     const codec = await import('../../js/net/rtdb-values.mjs');
-    const server = http.createServer(async (request, response) => {
-        try {
-            const url = new URL(request.url, 'http://localhost');
-            if (url.pathname === '/__fixture') { await backend.handle(request, response, url); return; }
-            let body, type = 'text/javascript';
-            if (url.pathname === '/__sdk/firebase-app.js') body = 'export const initializeApp=()=>({});';
-            else if (url.pathname === '/__sdk/firebase-auth.js') body = auth;
-            else if (url.pathname === '/__sdk/firebase-firestore.js') body = firestore;
-            else if (url.pathname === '/__sdk/firebase-database.js') body = backend.sdk;
-            else {
-                const file = path.resolve(root, '.' + url.pathname);
-                if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { response.writeHead(404); response.end(); return; }
-                body = fs.readFileSync(file, 'utf8');
-                if (file.endsWith('firebase-config.js')) body += '\nwindow.FIREBASE_ROOMS={databaseURL:"https://fixture.firebaseio.com"};';
-                if (file.endsWith('net.js')) body = body.replace('const BASE = `https://www.gstatic.com/firebasejs/${SDK}`;', "const BASE=location.origin+'/__sdk';");
-                if (file.endsWith(path.join('darts', 'game.js'))) body = instrument(body);
-                if (file.endsWith(path.join('darts', 'cpu-strategy.js'))) body += '\nconst choose=window.DartsCpuStrategy.choose;window.DartsCpuStrategy.choose=(...args)=>{window.__cpuChoices=(window.__cpuChoices||0)+1;return choose(...args);};';
-                if (file.endsWith('.html')) {
-                    type = 'text/html'; body = body.replace('<head>', '<head><script>window.__cpuAutoBlocked=true;window.__clock=100000;Date.now=()=>window.__clock;window.__pageErrors=[];addEventListener("error",e=>__pageErrors.push(e.message));addEventListener("unhandledrejection",e=>__pageErrors.push(String(e.reason)));</script>');
-                } else if (file.endsWith('.css')) type = 'text/css';
-                else if (file.endsWith('.svg')) type = 'image/svg+xml';
-            }
-            response.writeHead(200, { 'Content-Type': type + ';charset=utf-8', 'Cache-Control': 'no-store' }); response.end(body);
-        } catch (error) { response.writeHead(500); response.end(String(error)); }
+    const site = await serveSite({
+        async answer(url, request, response) {
+            if (url.pathname === '/__fixture') { await backend.handle(request, response, url); return true; }
+            const sdk = { '/__sdk/firebase-app.js': 'export const initializeApp = () => ({});', '/__sdk/firebase-auth.js': auth, '/__sdk/firebase-firestore.js': firestore, '/__sdk/firebase-database.js': backend.sdk }[url.pathname];
+            return sdk && { body: sdk };
+        },
+        edit(file, body) {
+            if (file.endsWith('firebase-config.js')) body += '\nwindow.FIREBASE_ROOMS={databaseURL:"https://fixture.firebaseio.com"};';
+            if (file.endsWith('net.js')) body = body.replace('const BASE = `https://www.gstatic.com/firebasejs/${SDK}`;', "const BASE=location.origin+'/__sdk';");
+            if (file.endsWith('darts/game.js')) body = instrument(body);
+            if (file.endsWith('darts/cpu-strategy.js')) body += '\nconst choose=window.DartsCpuStrategy.choose;window.DartsCpuStrategy.choose=(...args)=>{window.__cpuChoices=(window.__cpuChoices||0)+1;return choose(...args);};';
+            if (file.endsWith('.html')) body = body.replace('<head>', '<head><script>window.__cpuAutoBlocked=true;window.__clock=100000;Date.now=()=>window.__clock;window.__pageErrors=[];addEventListener("error",e=>__pageErrors.push(e.message));addEventListener("unhandledrejection",e=>__pageErrors.push(String(e.reason)));</script>');
+            return body;
+        },
     });
-    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const chrome = process.argv[2] || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
     const browser = await startChrome({ bin: chrome, flags: ['--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
     let protocol;
@@ -91,7 +79,7 @@ class Protocol {
                 }
             };
             await protocol.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 761 }, sessionId);
-            await protocol.send('Page.navigate', { url: 'http://127.0.0.1:' + server.address().port + '/games/darts.html' }, sessionId);
+            await protocol.send('Page.navigate', { url: site.base + '/games/darts.html' }, sessionId);
             await until(() => client.eval('!!window.__cpuTest && __cpuTest.snapshot().lobby'), 'independent Darts page');
             await client.eval("ArcadeCommon.i18n.setLocale('en')"); return client;
         }
@@ -331,6 +319,6 @@ class Protocol {
         clearTimeout(deadline);
         if (protocol) { try { await protocol.send('Browser.close'); } catch (_) {} protocol.socket.close(); }
         await browser.close();
-        server.closeAllConnections(); await new Promise(resolve => server.close(resolve));
+        await site.close();
     }
 })().catch(error => { console.error(error); process.exitCode = 1; });

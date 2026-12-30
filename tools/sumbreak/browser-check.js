@@ -10,7 +10,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { startChrome } = require('../helpers/chrome.js'), { until: waitUntil, measured, PAGE } = require('../helpers/page-actions.js');
-const http = require('node:http');
+const { serveSite } = require('../helpers/site-server.js');
 const os = require('node:os');
 const path = require('node:path');
 const Rules = require('../../js/games/sumbreak/rules.js');
@@ -19,12 +19,10 @@ const Reasoning = require('../../js/games/sumbreak/reasoning.js');
 const Gen = require('../../js/generators/sumbreak.js');
 const { accountStub } = require('../helpers/birthday-browser-fixtures.js');
 
-const root = path.resolve(__dirname, '..', '..');
 const chrome = process.argv.slice(2).find((a) => !a.startsWith('--')) || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const shots = process.argv.includes('--shots') ? [] : null;
 const R = Rules.DEFAULT;
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const SMOKE = ['guards', 'tango', 'sudoku', 'zip', 'hashi', 'queens', 'nonogram', 'patches', 'unshackle'];
 
 // A rectangular start position of numbers only that exercises every feedback path: a tile
@@ -109,28 +107,6 @@ function pickAdd() {
     throw new Error('No easy puzzle with an adder');
 }
 
-// `hits` counts requests per path; paths in `blocked` answer 404 without counting as missing.
-function serve(missing, hits, blocked) {
-    return http.createServer((request, response) => {
-        const url = new URL(request.url, 'http://localhost');
-        hits[url.pathname] = (hits[url.pathname] || 0) + 1;
-        if (blocked.has(url.pathname)) { response.writeHead(404); response.end(); return; }
-        let body;
-        if (url.pathname === '/js/net/net.js') body = accountStub;
-        else {
-            const file = path.resolve(root, '.' + decodeURIComponent(url.pathname));
-            if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
-                if (url.pathname !== '/favicon.ico') missing.push(url.pathname);
-                response.writeHead(404); response.end(); return;
-            }
-            body = fs.readFileSync(file);
-        }
-        const type = TYPES[path.extname(url.pathname)] || 'text/javascript';
-        response.writeHead(200, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-store' });
-        response.end(body);
-    });
-}
-
 function connect(wsUrl) {
     return new Promise((resolve, reject) => {
         const socket = new WebSocket(wsUrl), pending = new Map(), listeners = new Map();
@@ -164,12 +140,14 @@ function connect(wsUrl) {
 
 (async () => {
     const pick = pickPuzzle(), mulPick = pickMul(), addPick = pickAdd(), holePick = pickHoles(), searchPick = pickSearch(), widePick = pickWide();
-    const missing = [], errors = [], hits = {}, blocked = new Set();
-    const server = serve(missing, hits, blocked);
+    const errors = [], hits = {}, blocked = new Set();   // hits: requests for each path; blocked: paths that are not there, on purpose
+    const site = await serveSite({ answer(url) {
+        hits[url.pathname] = (hits[url.pathname] || 0) + 1;
+        if (blocked.has(url.pathname) || url.pathname === '/favicon.ico') return { status: 404 };
+        return url.pathname === '/js/net/net.js' ? { body: accountStub } : undefined;
+    } }), { base, missing } = site;
     const WORKER = '/js/games/sumbreak/worker.js', workers = () => hits[WORKER] || 0;
     const until = (fn, what) => waitUntil(fn, what);
-    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-    const base = 'http://127.0.0.1:' + server.address().port;
     let browser, cdp;
     try {
         browser = await startChrome({ bin: chrome, flags: ['--window-size=1100,1000', '--lang=en-US'] });
@@ -879,6 +857,6 @@ function connect(wsUrl) {
     } finally {
         if (cdp) cdp.close();
         await browser?.close();
-        await new Promise((resolve) => server.close(resolve));
+        await site.close();
     }
 })().catch((err) => { console.error(err); process.exitCode = 1; });

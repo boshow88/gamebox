@@ -4,16 +4,14 @@
  * Real touch acquisition and materials are covered by input-check.js. */
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const http = require('node:http');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { startChrome } = require('../helpers/chrome.js'), { until, PAGE } = require('../helpers/page-actions.js');
+const { serveSite } = require('../helpers/site-server.js');
 
 const root = path.resolve(__dirname, '..', '..');
 const [chrome = '/usr/bin/google-chrome', ...only] = process.argv.slice(2);
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
 const FREE = 'size=12&diff=easy&seed=5&mode=free&fv=6', CLASSIC = 'size=12&diff=easy&seed=5', MATCH = 'size=12&diff=easy&seed=0&mode=match&mv=3';
 // The page exports no state: read it from the renderer, in the test tab only.
 const HOOK = `(() => { let api; Object.defineProperty(window, 'UnshackleView', { configurable: true, get: () => api, set(value) {
@@ -181,16 +179,7 @@ const cases = {
 };
 
 async function main() {
-    const server = http.createServer((request, response) => {
-        const { pathname } = new URL(request.url, 'http://local'), file = path.join(root, decodeURIComponent(pathname));
-        if (!file.startsWith(root + path.sep) || (workerBlocked && pathname.endsWith('/free-worker.js'))) { response.writeHead(503).end(); return; }
-        fs.readFile(file, (error, content) => {
-            if (error) { response.writeHead(404).end(); return; }
-            response.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
-            response.end(content);
-        });
-    });
-    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve)); base = `http://127.0.0.1:${server.address().port}`;
+    const site = await serveSite({ answer: url => workerBlocked && url.pathname.endsWith('/free-worker.js') ? { status: 503 } : undefined }); base = site.base;
     const browser = await startChrome({ bin: chrome, graphics: 'angle', flags: ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1'] });
     try {
         socket = new WebSocket(`ws://127.0.0.1:${browser.port}${browser.endpoint}`);
@@ -210,7 +199,7 @@ async function main() {
         }
     } finally {
         socket?.close(); await browser.close();
-        server.closeAllConnections(); server.close();
+        await site.close();
     }
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

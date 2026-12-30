@@ -3,9 +3,8 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const os = require('node:os');
-const http = require('node:http');
 const { startChrome } = require('../helpers/chrome.js'), pageActions = require('../helpers/page-actions.js');
+const { serveSite } = require('../helpers/site-server.js');
 const Color = require('../../js/games/impressions/color.js');
 const root = path.resolve(__dirname, '../..'), args = process.argv.slice(2);
 const chrome = args.find(arg => !arg.startsWith('--')) || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
@@ -47,24 +46,16 @@ class Protocol {
 let describe;   // what the page is doing, once there is one
 const until = (check, label, timeout = 30000) => pageActions.until(check, label, { timeout, describe });
 (async () => {
-    const server = http.createServer((request, response) => {
-        const url = new URL(request.url, 'http://localhost');
-        const file = path.resolve(root, '.' + decodeURIComponent(url.pathname));
-        if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
-            response.writeHead(404); response.end(); return;
-        }
-        let body = fs.readFileSync(file, 'utf8');
-        if (!args.includes('--challenge-only') && !args.includes('--ux-local-only') && !args.includes('--pitch-init-only') && file.endsWith(path.join('impressions', 'categories.js'))) body=body.replace('input = input || {};','input = Object.assign({challengeVersion:0},input);');
-        if (file.endsWith(path.join('impressions', 'game.js'))) body = instrument(body);
-        if (file.endsWith(path.join('impressions', 'audio.js'))) body = require('./helpers/audio-probe.js').instrument(body);
+    const site = await serveSite({ edit(file, body) {
+        if (!args.includes('--challenge-only') && !args.includes('--ux-local-only') && !args.includes('--pitch-init-only') && file.endsWith('impressions/categories.js')) body=body.replace('input = input || {};','input = Object.assign({challengeVersion:0},input);');
+        if (file.endsWith('impressions/game.js')) body = instrument(body);
+        if (file.endsWith('impressions/audio.js')) body = require('./helpers/audio-probe.js').instrument(body);
         if (file.endsWith('impressions.html')) body = body.replace('<head>', '<head><script>window.__impressionsNow=1000;window.__impressionsSeeds=0;window.__pageErrors=[];addEventListener("error",e=>__pageErrors.push(e.message));addEventListener("unhandledrejection",e=>__pageErrors.push(String(e.reason)));</script>');
-        const type = file.endsWith('.html') ? 'text/html' : file.endsWith('.css') ? 'text/css' : file.endsWith('.svg') ? 'image/svg+xml' : 'text/javascript';
-        response.writeHead(200, { 'Content-Type': type + ';charset=utf-8', 'Cache-Control': 'no-store' }); response.end(body);
-    });
-    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+        return body;
+    } });
     let browser, protocol, deadline;
     try {
-        browser = await startChrome({ bin: chrome, flags: ['--explicitly-allowed-ports=' + server.address().port] });
+        browser = await startChrome({ bin: chrome, flags: ['--explicitly-allowed-ports=' + site.port] });
         deadline = setTimeout(() => browser.process.kill(), (args.includes('--playtest-only') || args.includes('--focused-only') ? 240000 : 90000) * pageActions.SLOW);
         const port = browser.port;
         const targets = await (await fetch('http://127.0.0.1:' + port + '/json/list')).json();
@@ -128,14 +119,14 @@ const until = (check, label, timeout = 30000) => pageActions.until(check, label,
                 const message=document.querySelector('#impressions-phase-message').getBoundingClientRect();return message.bottom<=header.bottom;})()`),
             'Phase instructions must not overlap the stage');
         }
-        if(args.includes('--ux-local-only')){await require('./helpers/ux-local-browser.js')({protocol,evaluate,snapshot,advance,click,key,setupAudio,screenshot,until,origin:'http://127.0.0.1:'+server.address().port});assert.deepEqual(protocol.exceptions,[]);return;}
-        if(args.includes('--pitch-init-only')){for(const width of [1200,390,320]){await protocol.send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<700});await protocol.send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/tools/impressions/pitch-initialization.html'});await until(()=>evaluate('!!window.ImpressionsPitchInitTool'),'Pitch initialization tool');let s=await evaluate('ImpressionsPitchInitTool.snapshot()');assert(s.comparison.current.valid&&s.comparison.reference.valid);const initial=s.answers;await click('#fine');assert.deepEqual((await evaluate('ImpressionsPitchInitTool.snapshot()')).answers,initial);assert((await evaluate('ImpressionsPitchInitTool.snapshot()')).fine);const selector='#reference-mode .impressions-wheel';if(width<700)await touchDrag(selector,10);else await drag(selector,10);s=await evaluate('ImpressionsPitchInitTool.snapshot()');const id=s.question.tones.find(id=>!s.question.fixed.includes(id));assert(Math.abs(1200*Math.log2(s.answers[1][id]/initial[1][id])-5)<.001);await click('#sound');await until(()=>evaluate('document.getElementById("sound-status").textContent.includes("已啟用")'),'diagnostic audio');await click('#reference');assert.equal(await evaluate('typeof window.ArcadeNet'),'undefined');assert(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'));await screenshot('pitch-initialization-'+width);}assert.deepEqual(protocol.exceptions,[]);console.log('PASS: offline 1200/390/320px same-question initialization A/B, actual shared wheels/fine touch, unchanged mode values, Hz/cents and audio; no Firebase.');return;}
-        if(args.includes('--cpu-tool-only')){for(const width of [1200,390,320]){await protocol.send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<700});await protocol.send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/tools/impressions/cpu.html'});await until(()=>evaluate('!!window.ImpressionsCpuTool'),'CPU diagnostic boot');await evaluate("document.getElementById('samples').value=10;document.getElementById('run').click()");await until(()=>evaluate('document.getElementById("status").textContent.startsWith("Completed")'),'CPU synthetic diagnostics');assert.equal((await evaluate('ImpressionsCpuTool.rows()')).length,60);assert.equal(await evaluate('typeof window.ArcadeNet'),'undefined');assert(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'));await screenshot('cpu-diagnostics-'+width);}assert.deepEqual(protocol.exceptions,[]);console.log('PASS: 1200/390/320px offline CPU diagnostics, 60 variant/stage/difficulty groups and export-ready statistics; no Firebase.');return;}
-        if (args.includes('--challenge-only')) {await require('./helpers/challenge-browser.js')({protocol,evaluate,snapshot,advance,click,drag,touchDrag,key,screenshot,until,root,origin:'http://127.0.0.1:'+server.address().port});assert.deepEqual(protocol.exceptions,[]);return;}
-        if (args.includes('--focused-only')) { await require('./helpers/focused-browser.js')({protocol,evaluate,snapshot,advance,click,drag,touchDrag,key,screenshot,until,root,origin:'http://127.0.0.1:'+server.address().port});assert.deepEqual(protocol.exceptions,[]);return; }
+        if(args.includes('--ux-local-only')){await require('./helpers/ux-local-browser.js')({protocol,evaluate,snapshot,advance,click,key,setupAudio,screenshot,until,origin:site.base});assert.deepEqual(protocol.exceptions,[]);return;}
+        if(args.includes('--pitch-init-only')){for(const width of [1200,390,320]){await protocol.send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<700});await protocol.send('Page.navigate',{url:site.base+'/tools/impressions/pitch-initialization.html'});await until(()=>evaluate('!!window.ImpressionsPitchInitTool'),'Pitch initialization tool');let s=await evaluate('ImpressionsPitchInitTool.snapshot()');assert(s.comparison.current.valid&&s.comparison.reference.valid);const initial=s.answers;await click('#fine');assert.deepEqual((await evaluate('ImpressionsPitchInitTool.snapshot()')).answers,initial);assert((await evaluate('ImpressionsPitchInitTool.snapshot()')).fine);const selector='#reference-mode .impressions-wheel';if(width<700)await touchDrag(selector,10);else await drag(selector,10);s=await evaluate('ImpressionsPitchInitTool.snapshot()');const id=s.question.tones.find(id=>!s.question.fixed.includes(id));assert(Math.abs(1200*Math.log2(s.answers[1][id]/initial[1][id])-5)<.001);await click('#sound');await until(()=>evaluate('document.getElementById("sound-status").textContent.includes("已啟用")'),'diagnostic audio');await click('#reference');assert.equal(await evaluate('typeof window.ArcadeNet'),'undefined');assert(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'));await screenshot('pitch-initialization-'+width);}assert.deepEqual(protocol.exceptions,[]);console.log('PASS: offline 1200/390/320px same-question initialization A/B, actual shared wheels/fine touch, unchanged mode values, Hz/cents and audio; no Firebase.');return;}
+        if(args.includes('--cpu-tool-only')){for(const width of [1200,390,320]){await protocol.send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<700});await protocol.send('Page.navigate',{url:site.base+'/tools/impressions/cpu.html'});await until(()=>evaluate('!!window.ImpressionsCpuTool'),'CPU diagnostic boot');await evaluate("document.getElementById('samples').value=10;document.getElementById('run').click()");await until(()=>evaluate('document.getElementById("status").textContent.startsWith("Completed")'),'CPU synthetic diagnostics');assert.equal((await evaluate('ImpressionsCpuTool.rows()')).length,60);assert.equal(await evaluate('typeof window.ArcadeNet'),'undefined');assert(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'));await screenshot('cpu-diagnostics-'+width);}assert.deepEqual(protocol.exceptions,[]);console.log('PASS: 1200/390/320px offline CPU diagnostics, 60 variant/stage/difficulty groups and export-ready statistics; no Firebase.');return;}
+        if (args.includes('--challenge-only')) {await require('./helpers/challenge-browser.js')({protocol,evaluate,snapshot,advance,click,drag,touchDrag,key,screenshot,until,root,origin:site.base});assert.deepEqual(protocol.exceptions,[]);return;}
+        if (args.includes('--focused-only')) { await require('./helpers/focused-browser.js')({protocol,evaluate,snapshot,advance,click,drag,touchDrag,key,screenshot,until,root,origin:site.base});assert.deepEqual(protocol.exceptions,[]);return; }
         if (args.includes('--playtest-only')) {
             const Analysis = require('./helpers/playtest-analysis.js'), recordedQuestions = [], baselineQuestions = [];
-            const origin = 'http://127.0.0.1:' + server.address().port;
+            const origin = site.base;
             const data = () => evaluate('ImpressionsPlaytestUI.current.data()');
             async function runRound(i, compare) {
                 assert(await evaluate('__impressionsTest.start()')); let s = await snapshot();
@@ -199,7 +190,7 @@ const until = (check, label, timeout = 30000) => pageActions.until(check, label,
             console.log('PASS: recording-on/off canonical questions and adaptation agree, observer failures cannot interrupt gameplay, native JSON/CSV downloads and file:// descriptive report/source filters work without Firebase.');return;
         }
         if (args.includes('--color-layout-only')) {
-            await protocol.send('Emulation.setDeviceMetricsOverride',{width:320,height:568,mobile:true,deviceScaleFactor:1});await protocol.send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/games/impressions.html'});await until(()=>evaluate('!!window.__impressionsTest'),'Color layout boot');
+            await protocol.send('Emulation.setDeviceMetricsOverride',{width:320,height:568,mobile:true,deviceScaleFactor:1});await protocol.send('Page.navigate',{url:site.base+'/games/impressions.html'});await until(()=>evaluate('!!window.__impressionsTest'),'Color layout boot');
             await evaluate(`(()=>{const roster={a:{id:'a',type:'human',controllerId:'a'},b:{id:'b',type:'human',controllerId:'b'}},w={single:0,hue2:0,hue3:0,hue4:1};window.__layoutGame=ImpressionsMatch.create(roster,['a','b'],{categoryMode:'color',color:{variantSelectionVersion:1,weights:{easy:w,hard:w}}},42,1000,'layout');__impressionsTest.setShared({game:__layoutGame,participantId:'a',now:()=>__impressionsNow,connected:true,onSubmit:()=>{}});__impressionsNow=__layoutGame.timeline.answerAt+100;__impressionsTest.tick();__impressionsTest.reveal();})()`);
             console.log(await evaluate(`JSON.stringify(Object.fromEntries(['.impressions-phase-header','#impressions-modern-palette','#impressions-hsl-wheels','#impressions-action','.impressions-display','.impressions-workspace'].map(selector=>{const r=document.querySelector(selector).getBoundingClientRect();return[selector,{top:r.top,bottom:r.bottom,height:r.height}];})))`));
             await evaluate('scrollTo(0,document.documentElement.scrollHeight);__impressionsTest.reveal()');assert(await evaluate('(()=>{const r=document.getElementById("impressions-modern-palette").getBoundingClientRect(),a=document.getElementById("impressions-action").getBoundingClientRect();return r.top>=80&&r.bottom<=innerHeight&&a.top>=0&&a.bottom<=innerHeight})()'),'Revealing after result scrolling restores both palette and submit');
@@ -214,7 +205,7 @@ const until = (check, label, timeout = 30000) => pageActions.until(check, label,
             } }
             for (const viewport of args.includes('--color-tool-only') ? [] : [{width:1200,height:900,mobile:false},{width:390,height:844,mobile:true},{width:320,height:568,mobile:true}]) for (const variant of H.variants) {
                 await protocol.send('Emulation.setDeviceMetricsOverride',{...viewport,deviceScaleFactor:1}); await protocol.send('Emulation.setTouchEmulationEnabled',{enabled:viewport.mobile,maxTouchPoints:1});
-                await protocol.send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/games/impressions.html'});await until(()=>evaluate('!!window.__impressionsTest'),'Color boot');
+                await protocol.send('Page.navigate',{url:site.base+'/games/impressions.html'});await until(()=>evaluate('!!window.__impressionsTest'),'Color boot');
                 const weights=Object.fromEntries(H.variants.map(id=>[id,id===variant?1:0]));
                 await evaluate(`ArcadeCommon.i18n.setLocale('en');__impressionsTest.setPracticeConfig({selectionVersion:3,categoryMode:'color',categoryWeights:{color:2,quantity:0,pitch:0},adaptive:{enabled:true,initial:5,jitter:0},color:{variantSelectionVersion:1,weights:{easy:${JSON.stringify(weights)},hard:${JSON.stringify(weights)}}}})`);
                 await click('#impressions-action');let s=await snapshot();assert.equal(s.question.variant,variant);assert.equal(s.question.version,2);
@@ -245,7 +236,7 @@ const until = (check, label, timeout = 30000) => pageActions.until(check, label,
             async function setCounts(answer) { await evaluate(`(()=>{for(const [id,value] of Object.entries(${JSON.stringify(answer)})){const e=document.querySelector('#impressions-wheel-group-'+id+' .impressions-wheel');for(const key of ['Home',...Array(Math.floor(value/25)).fill('PageUp'),...Array(value%25).fill('ArrowUp')])e.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}));}})()`); }
             for (const viewport of [{ width: 1200, height: 900, mobile: false }, { width: 390, height: 844, mobile: true }, { width: 320, height: 568, mobile: true }]) for (const variant of ['multi2', 'multi3']) {
                 await protocol.send('Emulation.setDeviceMetricsOverride', { ...viewport, deviceScaleFactor: 1 }); await protocol.send('Emulation.setTouchEmulationEnabled', { enabled: viewport.mobile, maxTouchPoints: 1 });
-                await protocol.send('Page.navigate', { url: 'http://127.0.0.1:' + server.address().port + '/games/impressions.html' }); await until(() => evaluate('!!window.__impressionsTest'), 'group practice boot');
+                await protocol.send('Page.navigate', { url: site.base + '/games/impressions.html' }); await until(() => evaluate('!!window.__impressionsTest'), 'group practice boot');
                 const weights = Object.fromEntries(['single', 'multi2', 'multi3'].map(id => [id, id === variant ? 1 : 0]));
                 await evaluate(`ArcadeCommon.i18n.setLocale('en');__impressionsTest.setPracticeConfig({selectionVersion:3,categoryMode:'quantity',categoryWeights:{color:0,quantity:2,pitch:0},adaptive:{enabled:true,initial:${variant === 'multi2' ? 5 : 3},jitter:0},quantity:{variantSelectionVersion:1,multi:{weights:{easy:${JSON.stringify(weights)},hard:${JSON.stringify(weights)}}}}})`);
                 await click('#impressions-action'); let state = await snapshot(); assert.equal(state.question.variant, variant); assert.equal(state.question.version, 2);
@@ -290,7 +281,7 @@ const until = (check, label, timeout = 30000) => pageActions.until(check, label,
         if (args.includes('--weighted-only')) {
             for (const viewport of [{ width: 1200, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 568 }]) {
                 await protocol.send('Emulation.setDeviceMetricsOverride', { ...viewport, deviceScaleFactor: 1, mobile: viewport.width < 700 });
-                await protocol.send('Page.navigate', { url: 'http://127.0.0.1:' + server.address().port + '/games/impressions.html' }); await until(() => evaluate('!!window.__impressionsTest'), 'weighted practice boot');
+                await protocol.send('Page.navigate', { url: site.base + '/games/impressions.html' }); await until(() => evaluate('!!window.__impressionsTest'), 'weighted practice boot');
                 await evaluate("__impressionsTest.setPracticeConfig({selectionVersion:3,categoryMode:'weighted',categoryWeights:{color:2,quantity:2,pitch:2},adaptive:{enabled:true,initial:5}});ArcadeCommon.i18n.setLocale('en');document.getElementById('impressions-practice-settings').open=true");
                 async function weight(id, value) { await evaluate(`(()=>{const e=document.getElementById('impressions-local-weight-${id}');e.value=${value};e.dispatchEvent(new Event('change',{bubbles:true}));})()`); }
                 await weight('color', 4); await weight('quantity', 2); await weight('pitch', 1);
@@ -333,7 +324,7 @@ const until = (check, label, timeout = 30000) => pageActions.until(check, label,
             async function exact(q){for(let i=0;i<q.tones.length;i++){if(q.fixed.includes(q.tones[i]))continue;if(q.tones.length===5)await select(i);const selector=q.tones.length===5?'#impressions-wheel-pitch-shared .impressions-wheel':'#impressions-wheel-pitch-'+i+' .impressions-wheel',cents=Math.round(Pitch.hzToCents(q.target[q.tones[i]]));await evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(selector)}),n=${cents};for(const key of ['Home',...Array(Math.floor(n/100)).fill('PageUp'),...Array(n%100).fill('ArrowUp')])e.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}));})()`);}}
             for(const viewport of [{width:1200,height:900,mobile:false},{width:390,height:844,mobile:true},{width:320,height:568,mobile:true}])for(const [n,refs,position] of cases){
                 const config=settings(n,refs);let seed=0;while(seed<1000){const v=V.select(seed,5,config).variation;if(v.fixedIndices.length===refs&&(refs===2||v.fixedIndices[0]===position))break;seed++;}assert(seed<1000);
-                await protocol.send('Emulation.setDeviceMetricsOverride',{...viewport,deviceScaleFactor:1});await protocol.send('Emulation.setTouchEmulationEnabled',{enabled:viewport.mobile,maxTouchPoints:1});await protocol.send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/games/impressions.html'});await until(()=>evaluate('!!window.__impressionsTest'),'varied Pitch boot');
+                await protocol.send('Emulation.setDeviceMetricsOverride',{...viewport,deviceScaleFactor:1});await protocol.send('Emulation.setTouchEmulationEnabled',{enabled:viewport.mobile,maxTouchPoints:1});await protocol.send('Page.navigate',{url:site.base+'/games/impressions.html'});await until(()=>evaluate('!!window.__impressionsTest'),'varied Pitch boot');
                 await evaluate(`ArcadeCommon.i18n.setLocale('en');__impressionsTest.setPracticeConfig({selectionVersion:3,categoryMode:'pitch',categoryWeights:{color:0,quantity:0,pitch:2},adaptive:{initial:5,jitter:0},pitch:{variantSelectionVersion:1,variations:${JSON.stringify(config)}}})`);
                 assert(await evaluate('document.getElementById("impressions-action").disabled'));await setupAudio();await until(()=>evaluate('__impressionsTest.audioReady()'),'varied real AudioContext');await evaluate('__impressionsTest.start('+seed+')');let s=await snapshot(),q=s.question;assert.equal(q.version,2);assert.equal(q.tones.length,n);assert.equal(q.fixed.length,refs);q.tones.forEach(id=>assert.equal(s.draft[id],q.fixed.includes(id)?q.target[id]:440));
                 const before=await evaluate('__impressionsAudioProbe[0].notes.length');await advance(s.timeline.memorizeAt);assert.equal((await snapshot()).audio.scheduled,n*2);for(let i=0;i<4;i++)await evaluate('__impressionsTest.tick()');assert.equal(await evaluate('__impressionsAudioProbe[0].notes.length'),before+n*2);
@@ -366,7 +357,7 @@ const until = (check, label, timeout = 30000) => pageActions.until(check, label,
             for (const viewport of [{ name: 'desktop', width: 1200, height: 900, mobile: false }, { name: 'mobile', width: 390, height: 844, mobile: true }, { name: 'small-mobile', width: 320, height: 568, mobile: true }]) {
                 await protocol.send('Emulation.setDeviceMetricsOverride', { width: viewport.width, height: viewport.height, deviceScaleFactor: 1, mobile: viewport.mobile });
                 await protocol.send('Emulation.setTouchEmulationEnabled', { enabled: viewport.mobile, maxTouchPoints: 1 });
-                await protocol.send('Page.navigate', { url: 'http://127.0.0.1:' + server.address().port + '/games/impressions.html' });
+                await protocol.send('Page.navigate', { url: site.base + '/games/impressions.html' });
                 await until(() => evaluate('!!window.__impressionsTest'), 'Pitch boot'); await evaluate("ArcadeCommon.i18n.setLocale('en');document.getElementById('impressions-local-category').value='pitch';document.getElementById('impressions-local-category').dispatchEvent(new Event('change',{bubbles:true}))");
                 assert.equal(await evaluate('document.getElementById("impressions-action").disabled'), true);
                 await setupAudio(); await until(() => evaluate('__impressionsTest.audioReady()'), 'real AudioContext running');
@@ -411,7 +402,7 @@ const until = (check, label, timeout = 30000) => pageActions.until(check, label,
                 await evaluate('__impressionsTest.destroy()'); assert.equal(await evaluate('__impressionsAudioProbe[0].context.state'), 'closed');
                 console.log('PASS: Pitch ' + viewport.name + ': real Web Audio readiness/scheduling, one-cent/coarse input, reference lock, previews/replacement/stop, exact RMS results, deadline/freeze/navigation cleanup and late-target suppression.');
             }
-            await protocol.send('Page.navigate', { url: 'http://127.0.0.1:' + server.address().port + '/games/impressions.html' }); await until(() => evaluate('!!window.__impressionsTest'), 'audio failure boot');
+            await protocol.send('Page.navigate', { url: site.base + '/games/impressions.html' }); await until(() => evaluate('!!window.__impressionsTest'), 'audio failure boot');
             await evaluate("window.AudioContext=class {constructor(){throw new Error('Audio disabled')}};document.getElementById('impressions-local-category').value='pitch';document.getElementById('impressions-local-category').dispatchEvent(new Event('change',{bubbles:true}))");
             await setupAudio(); assert.equal(await evaluate('document.getElementById("impressions-action").disabled'), true); assert(await evaluate('document.getElementById("impressions-local-audio-status").textContent.includes("Audio unavailable")'));
             const rendered = await evaluate(`(async()=>{const offline=new OfflineAudioContext(1,96000,48000),audio=ImpressionsAudio.create({contextFactory:()=>({state:'running',currentTime:0,destination:offline.destination,resume:()=>Promise.resolve(),close:()=>Promise.resolve(),createOscillator:()=>offline.createOscillator(),createGain:()=>offline.createGain()})});await audio.enable();audio.play([440,660],{leadMs:0},{repeats:1});const samples=(await offline.startRendering()).getChannelData(0);return {peak:Math.max(...samples),rms:Math.sqrt(samples.reduce((s,n)=>s+n*n,0)/samples.length),first:samples[0],tail:samples.at(-1)}})()`);
@@ -442,7 +433,7 @@ const until = (check, label, timeout = 30000) => pageActions.until(check, label,
                 { name: 'mobile', width: 390, height: 844, mobile: true }, { name: 'small-mobile', width: 320, height: 568, mobile: true }]) {
                 await protocol.send('Emulation.setDeviceMetricsOverride', { width: viewport.width, height: viewport.height, deviceScaleFactor: 1, mobile: viewport.mobile });
                 await protocol.send('Emulation.setTouchEmulationEnabled', { enabled: viewport.mobile, maxTouchPoints: 1 });
-                await protocol.send('Page.navigate', { url: 'http://127.0.0.1:' + server.address().port + '/games/impressions.html' });
+                await protocol.send('Page.navigate', { url: site.base + '/games/impressions.html' });
                 await until(() => evaluate('!!window.__impressionsTest'), 'Quantity page boot'); await evaluate("ArcadeCommon.i18n.setLocale('en')");
                 await mode('quantity'); assert.equal((await snapshot()).categoryMode, 'quantity');
                 assert.equal(await evaluate('document.querySelector("#impressions-wheel-quantity [role=spinbutton]").getAttribute("aria-valuemax")'), '220');
@@ -551,7 +542,7 @@ const until = (check, label, timeout = 30000) => pageActions.until(check, label,
             }
             for (const width of [1200, 390, 320]) {
                 await protocol.send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 700 });
-                await protocol.send('Page.navigate', { url: 'http://127.0.0.1:' + server.address().port + '/tools/impressions/color-map.html' });
+                await protocol.send('Page.navigate', { url: site.base + '/tools/impressions/color-map.html' });
                 await until(() => evaluate('document.getElementById("color-map")?.dataset.ready === "true"'), 'color map boot');
                 assert(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Color map fits narrow screens');
                 const defaults = await evaluate('JSON.stringify(ImpressionsColor.defaults)');
@@ -662,7 +653,7 @@ const until = (check, label, timeout = 30000) => pageActions.until(check, label,
         if (args.includes('--calibration-only')) {
             for (const width of [1200, 390, 320]) {
                 await protocol.send('Emulation.setDeviceMetricsOverride', { width, height: 844, deviceScaleFactor: 1, mobile: width < 700 });
-                await protocol.send('Page.navigate', { url: 'http://127.0.0.1:' + server.address().port + '/tools/impressions/scoring.html' });
+                await protocol.send('Page.navigate', { url: site.base + '/tools/impressions/scoring.html' });
                 await until(() => evaluate('document.querySelectorAll(".proposed-score").length === 15 && document.querySelector(".proposed-score").textContent === "100.000"'), 'calibration fixtures');
                 assert(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Calibration fits narrow viewports');
                 assert.equal(await evaluate('document.querySelector("[data-fixture=high-accuracy] .old-score").textContent'),
@@ -692,7 +683,7 @@ const until = (check, label, timeout = 30000) => pageActions.until(check, label,
             { name: 'mobile', width: 390, height: 844, mobile: true }, { name: 'small-mobile', width: 320, height: 568, mobile: true }]) {
             await protocol.send('Emulation.setDeviceMetricsOverride', { width: viewport.width, height: viewport.height, deviceScaleFactor: 1, mobile: viewport.mobile });
             await protocol.send('Emulation.setTouchEmulationEnabled', { enabled: viewport.mobile, maxTouchPoints: 1 });
-            await protocol.send('Page.navigate', { url: 'http://127.0.0.1:' + server.address().port + '/games/impressions.html' });
+            await protocol.send('Page.navigate', { url: site.base + '/games/impressions.html' });
             await until(() => evaluate('!!window.__impressionsTest'), 'Impressions boot');
             assert.equal(await evaluate('ImpressionsGame.defaults.scoring.version'), 4, 'Local practice defaults to V4');
             assert.equal((await snapshot()).phase, 'idle');
@@ -851,6 +842,6 @@ const until = (check, label, timeout = 30000) => pageActions.until(check, label,
         clearTimeout(deadline);
         if (protocol) protocol.close();
         await browser?.close();
-        server.closeAllConnections(); await new Promise(resolve => server.close(resolve));
+        await site.close();
     }
 })().catch(error => { console.error(error); process.exitCode = 1; });

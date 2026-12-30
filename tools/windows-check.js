@@ -6,11 +6,11 @@
      node tools/windows-check.js [/path/to/chrome] */
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs'), http = require('node:http'), path = require('node:path');
+const fs = require('node:fs'), path = require('node:path');
 const { openChrome } = require('./helpers/chrome.js');
+const { serveSite } = require('./helpers/site-server.js');
 
 const root = path.resolve(__dirname, '..'), read = file => fs.readFileSync(path.join(root, file), 'utf8');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
 
 // A window that is already in the page: its script only calls showModal() and close().
 const inPage = (file, page, id) => ({ file, page, ready: `!!document.getElementById('${id}')`, open: `document.getElementById('${id}').showModal()`, close: `document.getElementById('${id}').close()`, box: '#' + id });
@@ -63,15 +63,9 @@ document.addEventListener('animationstart', e => { if (!e.pseudoElement && e.tar
 const animate = Element.prototype.animate;
 Element.prototype.animate = function (frames, options) { if (Array.isArray(frames) && frames.some(f => 'opacity' in f)) note(this, Number(frames.at(-1).opacity) === 0); return animate.call(this, frames, options); };`;
 
-const server = http.createServer((request, response) => {
-    const url = new URL(request.url, 'http://localhost'), file = path.join(root, url.pathname);
-    if (url.pathname === '/recap-page') { response.writeHead(200, { 'Content-Type': 'text/html' }).end('<!DOCTYPE html><script>window.GameBoxRecapPage = {};</script>'); return; }
-    if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { response.writeHead(404).end(); return; }
-    response.writeHead(200, { 'Content-Type': (TYPES[path.extname(file)] || 'application/octet-stream') + '; charset=utf-8' }).end(fs.readFileSync(file));
-});
 (async () => {
-    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-    const base = 'http://127.0.0.1:' + server.address().port + '/';
+    const site = await serveSite({ answer: url => url.pathname === '/recap-page' ? { body: '<!DOCTYPE html><script>window.GameBoxRecapPage = {};</script>', type: 'text/html' } : undefined, keep: true });
+    const base = site.base + '/';
     const NO_OVERLAY = `CSS.supports = (supports => (...asked) => asked[0] !== 'overlay' && supports(...asked))(CSS.supports.bind(CSS));`;
     async function all(scripts, as) {
     const page = await openChrome({ bin: process.argv[2], scripts: [RECORD, ...scripts], flags: ['--mute-audio', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] });
@@ -99,5 +93,5 @@ const server = http.createServer((request, response) => {
     try {
         await Promise.all([all([], ''), all([NO_OVERLAY], ', without `overlay`')]);
         console.log(`PASS: ${WINDOWS.length} windows fade in and out, with and without \`overlay\` in CSS; every file that opens one is among them`);
-    } finally { server.close(); }
+    } finally { await site.close(); }
 })().catch(error => { console.error(error); process.exit(1); });

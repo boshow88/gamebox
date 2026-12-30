@@ -7,12 +7,10 @@
  */
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const http = require('node:http');
 const path = require('node:path');
 
 const { dumpPage } = require('../helpers/chrome.js');
-const root = path.resolve(__dirname, '../..');
+const { serveSite } = require('../helpers/site-server.js');
 const chrome = process.argv[2] || 'google-chrome';
 
 // One game page. Its clock and the server's answers come from the page around it.
@@ -173,27 +171,19 @@ async function driver() {
 }
 
 (async () => {
-    const server = http.createServer((request, response) => {
-        const url = new URL(request.url, 'http://localhost');
-        let body, type = 'text/html';
-        if (url.pathname === '/') body = '<!doctype html><body><pre id="results"></pre><script>(' + driver + ')().catch(error => { document.getElementById("results").textContent = "ERROR " + error.stack; });</script>';
-        else if (url.pathname.startsWith('/frame/')) body = frame(url.pathname.split('/')[2]);
-        else {
-            type = 'text/javascript';
-            if (url.pathname === '/js/net/analytics-auth.mjs') body = 'export async function getAnalyticsAuth() { return { currentUser: parent.world.user }; }';
-            else if (['/js/site-analytics.js', '/js/firebase-config.js'].includes(url.pathname)) body = fs.readFileSync(path.join(root, url.pathname));
-            else { response.writeHead(404); response.end(); return; }
-        }
-        response.writeHead(200, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-store' });
-        response.end(body);
-    });
-    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const site = await serveSite({ answer(url) {
+        if (url.pathname === '/') return { type: 'text/html', body: '<!doctype html><body><pre id="results"></pre><script>(' + driver + ')().catch(error => { document.getElementById("results").textContent = "ERROR " + error.stack; });</script>' };
+        if (url.pathname.startsWith('/frame/')) return { type: 'text/html', body: frame(url.pathname.split('/')[2]) };
+        if (url.pathname === '/js/net/analytics-auth.mjs') return { body: 'export async function getAnalyticsAuth() { return { currentUser: parent.world.user }; }' };
+        // Nothing else of the site is there.
+        return ['/js/site-analytics.js', '/js/firebase-config.js'].includes(url.pathname) ? undefined : false;
+    } });
     let dom;
     try {
-        const port = server.address().port;
+        const port = site.port;
         dom = await dumpPage({ bin: chrome, flags: ['--explicitly-allowed-ports=' + port], url: 'http://127.0.0.1:' + port + '/', budget: 20000 });
     } finally {
-        server.close();
+        await site.close();
     }
     const text = dom.match(/<pre id="results">([\s\S]*?)<\/pre>/)?.[1];
     assert.ok(text?.startsWith('{'), (text || dom).slice(0, 1500));

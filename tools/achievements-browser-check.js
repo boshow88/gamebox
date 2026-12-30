@@ -4,22 +4,14 @@
      node tools/achievements-browser-check.js [/path/to/chrome] [--shots=<folder>] */
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs'), http = require('node:http'), path = require('node:path');
+const fs = require('node:fs'), path = require('node:path');
 const { openChrome } = require('./helpers/chrome.js');
+const { serveSite } = require('./helpers/site-server.js');
 
-const root = path.resolve(__dirname, '..'), args = process.argv.slice(2);
+const args = process.argv.slice(2);
 const bin = args.find(arg => !arg.startsWith('--')), shots = args.find(arg => arg.startsWith('--shots='))?.slice(8);
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
-const server = http.createServer((request, response) => {
-    const file = path.join(root, new URL(request.url, 'http://localhost').pathname);
-    if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { response.writeHead(404); response.end(); return; }
-    response.writeHead(200, { 'Content-Type': (TYPES[path.extname(file)] || 'application/octet-stream') + '; charset=utf-8' });
-    response.end(fs.readFileSync(file));
-});
-
 (async () => {
-    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-    const base = 'http://127.0.0.1:' + server.address().port;
+    const site = await serveSite({ keep: true }), { base } = site;
     const page = await openChrome({ bin, flags: ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1'] });
     const key = async (name, code = name) => { for (const type of ['keyDown', 'keyUp']) await page.send('Input.dispatchKeyEvent', { type, key: name, code, windowsVirtualKeyCode: { Escape: 27, ' ': 32, Enter: 13, Tab: 9 }[name], text: type === 'keyDown' && !['Escape', 'Tab'].includes(name) ? (name === 'Enter' ? '\r' : name) : undefined }); };
     const size = (width, height, mobile) => page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile });
@@ -249,6 +241,6 @@ const server = http.createServer((request, response) => {
         assert(await page.run(`(() => { const t = document.querySelectorAll('.ach-tip')[1], a = t.getBoundingClientRect(), b = document.querySelector('.ach-panel-game:nth-child(2) li:nth-child(10)').getBoundingClientRect(); return !t.hidden && Math.abs(a.bottom - b.top) < 8 && a.left < b.right && a.right > b.left; })()`), 'over the badge it is about');
         await shot('admin-achievements');
         assert.deepEqual(page.errors.filter(error => !/ERR_|net::|Failed to fetch|firebase/i.test(error)), []);
-    } finally { await page.close(); server.close(); }
+    } finally { await page.close(); await site.close(); }
     console.log('PASS: the trophy opens the badges and pauses the run, its keys stay out of the game, and Records & achievements keeps achievements in their own tab.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -5,13 +5,13 @@
      node tools/announcement-bell-check.js [/path/to/chrome] [--shots=<folder>] */
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs'), http = require('node:http'), path = require('node:path');
+const fs = require('node:fs'), path = require('node:path');
 const { openChrome } = require('./helpers/chrome.js');
+const { serveSite } = require('./helpers/site-server.js');
 const { until } = require('./helpers/page-actions.js');
 
 const root = path.resolve(__dirname, '..'), args = process.argv.slice(2);
 const bin = args.find(arg => !arg.startsWith('--')), shots = args.find(arg => arg.startsWith('--shots='))?.slice(8);
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
 
 // ---------- the server: Firestore's answers for the four requests the bell makes ----------
 const posts = [], profiles = {}, asked = [];
@@ -42,21 +42,14 @@ function answer(request, url, body) {
     }
     return [403, {}];
 }
-const server = http.createServer((request, response) => {
-    const url = new URL(request.url, 'http://localhost');
-    if (url.pathname.startsWith('/firestore/')) {
-        let text = '';
-        request.on('data', piece => { text += piece; }).on('end', () => {
-            const [status, body] = answer(request, url, text && JSON.parse(text));
-            response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
-        });
-        return;
-    }
-    if (url.pathname === '/blank') { response.writeHead(200, { 'Content-Type': 'text/html' }).end('<!DOCTYPE html>'); return; }
-    const file = path.join(root, url.pathname);
-    if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { response.writeHead(404).end(); return; }
-    response.writeHead(200, { 'Content-Type': (TYPES[path.extname(file)] || 'application/octet-stream') + '; charset=utf-8' }).end(fs.readFileSync(file));
-});
+async function fixture(url, request) {
+    if (url.pathname === '/blank') return { body: '<!DOCTYPE html>', type: 'text/html' };
+    if (!url.pathname.startsWith('/firestore/')) return undefined;
+    let text = '';
+    for await (const piece of request) text += piece;
+    const [status, body] = answer(request, url, text && JSON.parse(text));
+    return { status, body: JSON.stringify(body), type: 'application/json' };
+}
 // The page's own account, as a check may name it.
 const SETUP = `window.FIREBASE_CONFIG = { projectId: 'p', apiKey: 'k' };
 window.GAMEBOX_ANNOUNCEMENTS_TARGET = { base: '/firestore/', account: async () => { const uid = localStorage.getItem('arcadeGames:activeScope'); return uid && uid !== 'guest' ? { uid, token: uid } : null; } };`;
@@ -65,8 +58,7 @@ window.GAMEBOX_ANNOUNCEMENTS_TARGET = { base: '/firestore/', account: async () =
 const CHOOSE = lang => `(f => { document.body.append(f); f.contentWindow.localStorage.setItem('gamebox:lang', '"${lang}"'); f.remove(); })(document.createElement('iframe'))`;
 
 (async () => {
-    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-    const base = 'http://127.0.0.1:' + server.address().port;
+    const site = await serveSite({ answer: fixture, keep: true }), { base } = site;
     const page = await openChrome({ bin, scripts: [SETUP], flags: ['--mute-audio', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] });
     const size = (width, height, mobile) => page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile });
     const shot = async name => { if (shots) fs.writeFileSync(path.join(shots, name + '.png'), Buffer.from((await page.send('Page.captureScreenshot', { format: 'png' })).data, 'base64')); };
@@ -190,5 +182,5 @@ const CHOOSE = lang => `(f => { document.body.append(f); f.contentWindow.localSt
         }
         assert.deepEqual(wrong, []);
         console.log(`PASS: the bell's dot, list and marks for guests and accounts, on the homepage and in games, a paused run behind it, and the top bar of ${games.length} games`);
-    } finally { await page.close(); server.close(); }
+    } finally { await page.close(); await site.close(); }
 })().catch(error => { console.error(error); process.exit(1); });

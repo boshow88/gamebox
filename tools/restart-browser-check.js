@@ -13,8 +13,9 @@
  */
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs'), http = require('node:http'), path = require('node:path');
+const fs = require('node:fs'), path = require('node:path');
 const { openChrome } = require('./helpers/chrome.js'), { IN_PAGE_HOLD_CLOCK } = require('./helpers/page-actions.js');
+const { serveSite } = require('./helpers/site-server.js');
 
 const root = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
@@ -355,15 +356,8 @@ async function clocks() {
         const html = fs.readFileSync(path.join(root, 'games', file), 'utf8');
         if (/id="(restart-btn|new-game-btn|reset-btn|reset)"/.test(html)) assert(listed.has(file.slice(0, -5)), file + ' has a Restart, New Game or Reset button: list it in tools/restart-browser-check.js');
     }
-    const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.wasm': 'application/wasm' };
-    const server = http.createServer((req, res) => {
-        const file = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname));
-        if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404).end(); return; }
-        res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
-        fs.createReadStream(file).pipe(res);
-    });
-    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-    base = 'http://127.0.0.1:' + server.address().port;
+    const site = await serveSite({ keep: true });
+    base = site.base;
     page = await openChrome({ bin, graphics: 'angle', flags: ['--hide-scrollbars', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--mute-audio', '--autoplay-policy=no-user-gesture-required'], scripts: [HOOK, IN_PAGE_HOLD_CLOCK] });
     const failed = [];
     try {
@@ -385,7 +379,7 @@ async function clocks() {
                 await size(390, 844);
             }
         }
-    } finally { await page.close(); server.close(); }
+    } finally { await page.close(); await site.close(); }
     if (failed.length) { console.log('FAIL: ' + failed.join(', ')); process.exitCode = 1; }
     else console.log('PASS: Restart, Reset and New Game ask exactly when there is something to lose (not asked on purpose: ' + Object.keys(NOT_ASKED).join(', ') + ')');
 })().catch(error => { console.error(error); process.exitCode = 1; });
