@@ -25,7 +25,25 @@ const siteMaintenance = new Set([
     'Games: write scores and labels only when they change, and a check that pages come to rest',
     'Tangle: at rest it computes and draws nothing',
     'Games: the language is chosen on the homepage',
-    'Announcements under a bell, on the homepage and in every game'
+    'Announcements under a bell, on the homepage and in every game',
+    // The order of the code, 2026-12-31: nothing a player sees changed (docs/site/architecture-review.html).
+    'Each puzzle keeps its own texts in its own file',
+    'The puzzle shell owns shared links, seeds, the progress bar and undo; eight games drop their copies',
+    'One iOS double-tap guard for both shells',
+    'One list of the games for the homepage, statistics, recap, announcements and checks',
+    'Arcade shell: one stage and one staged choice; five canvas games drop their copies',
+    'One wait for the online service; room errors told apart by code, not by their text',
+    'Puzzle shell: one hint, one conflict display and one paint tool for the puzzles that share them',
+    'Rune Stones: the rules and the computer rival are modules of their own, one set of rules for both sides',
+    'Beam: its puzzles and its match rules are modules of their own, with a check that the same seed always gives the same puzzle',
+    'Texts, functions and values that nothing used any more are gone',
+    'Darts: the throw\'s physics is a module that the game, the CPU and the checks all call; the checks no longer patch the game to reach it',
+    'Prime Zuma: how a field becomes a track is a module of its own, with a check over every field',
+    'Darts: one set of seat rules for the lobby on this device and for a room, with a check; one place says which Cricket \'auto\' means',
+    'Sleigh: where a hazard will be is worked out once, for the red marks and for the check\'s pilot; nights and sounds in files of their own, with a check for the nights',
+    'Impressions: one set of seeded numbers, one way of changing settings for practice and rooms, and the single-count board in a view of its own like the other questions',
+    'Trash Toss: the angle\'s range, the number of rounds, the penalty and the match score are the rules\' alone',
+    'Docs: outdated sentences corrected, a glossary, three decisions written down'
 ]);
 
 // The combined release changed Trash Toss gameplay and added telemetry to the other games.

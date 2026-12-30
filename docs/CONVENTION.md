@@ -79,6 +79,8 @@ rather than leaving several competing explanations of the current system.
 |---|---|
 | [CONVENTION.md](CONVENTION.md) | Organization, module boundaries, documentation ownership and refactoring method |
 | [DEV.md](DEV.md) | Shared engine/UI conventions, adding a game |
+| [GLOSSARY.md](../GLOSSARY.md) | What the words mean that several games share |
+| [adr/](adr/) | Decisions that look odd without their reason, one short file each |
 | [CI.md](CI.md) | Automatic checks: running, writing and trusting them |
 | `docs/site/` ([list](DEV.md#the-website-around-the-games)) | One website feature each: homepage, page loading, accounts, announcements, feedback, birthday, seasons, recap |
 | [DEBUG.md](DEBUG.md) | Tool pages, Firebase emulators on this computer |
