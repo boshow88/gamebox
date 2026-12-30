@@ -12,6 +12,45 @@
     'use strict';
 
     const PC = window.PuzzleCommon;
+
+    // -----------------------------------------------------------------
+    // Texts of this game's own; the ones every puzzle shows are in js/puzzle.js.
+    // -----------------------------------------------------------------
+    Object.assign(PC.i18n.STRINGS.en, {
+        guardsName: 'Guards',
+        guardsBoardAria: 'Guards puzzle board',
+        guardsToolsAria: 'Input mode',
+        guardsToolCycle: 'Cycle',
+        guardsToolBulb: 'Guard',
+        guardsToolMark: 'Mark',
+        guardsToolErase: 'Erase',
+        guardsHelp1Html:
+            'Post a <span class="inline-icon lu-ico-bulb" data-icon="user"></span> on a white <strong>floor</strong> cell to watch its whole row and column; its view runs until it meets a black <strong>pillar</strong> or the board edge.',
+        guardsHelp2Html:
+            'No two <span class="inline-icon lu-ico-bulb" data-icon="user"></span> may see each other, and a numbered pillar must hold <strong>exactly that many</strong> <span class="inline-icon lu-ico-bulb" data-icon="user"></span> in the four cells next to it (up, down, left, right).',
+        guardsHelp3Html:
+            'Four input modes: <span class="inline-icon lu-ico-cycle" data-icon="refresh-cw"></span> cycle, <span class="inline-icon lu-ico-bulb" data-icon="user"></span> guard, <span class="inline-icon lu-ico-mark" data-icon="x"></span> mark, <span class="inline-icon lu-ico-erase" data-icon="eraser"></span> erase. Tap to apply, or drag to paint from the first cell.',
+        guardsHelp4Html:
+            'Solved when every floor cell is watched and no rule is broken.',
+    });
+    Object.assign(PC.i18n.STRINGS.zh, {
+        guardsName: 'Guards',
+        guardsBoardAria: '守衛盤面',
+        guardsToolsAria: '輸入模式',
+        guardsToolCycle: '循環',
+        guardsToolBulb: '守衛',
+        guardsToolMark: '標記',
+        guardsToolErase: '擦除',
+        guardsHelp1Html:
+            '在白色的<strong>地板</strong>格上放一名 <span class="inline-icon lu-ico-bulb" data-icon="user"></span>，看守其整行與整列；視線會一直延伸，直到被黑色的<strong>柱子</strong>或邊界擋住。',
+        guardsHelp2Html:
+            '任兩名 <span class="inline-icon lu-ico-bulb" data-icon="user"></span> <strong>不能</strong>互相看到；有數字的柱子，其上下左右緊鄰的 <span class="inline-icon lu-ico-bulb" data-icon="user"></span> 數必須<strong>剛好</strong>等於該數字。',
+        guardsHelp3Html:
+            '四種輸入模式：<span class="inline-icon lu-ico-cycle" data-icon="refresh-cw"></span> 循環、<span class="inline-icon lu-ico-bulb" data-icon="user"></span> 守衛、<span class="inline-icon lu-ico-mark" data-icon="x"></span> 標記、<span class="inline-icon lu-ico-erase" data-icon="eraser"></span> 擦除。點一下套用，或從起點拖曳連續塗畫。',
+        guardsHelp4Html:
+            '當每一格地板都被看守、且沒有違反任何規則時即過關。',
+    });
+
     const LU = window.PuzzleSolvers.guards;
     const EMITTER_ICON = 'user'; // the guard symbol (theme: Guards)
     const BOARD = 480;

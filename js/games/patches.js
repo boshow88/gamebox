@@ -14,6 +14,83 @@
 
     const PC = window.PuzzleCommon;
 
+    // -----------------------------------------------------------------
+    // Texts of this game's own; the ones every puzzle shows are in js/puzzle.js.
+    // -----------------------------------------------------------------
+    Object.assign(PC.i18n.STRINGS.en, {
+        patchesName: 'Patches',
+        patchesBoardAria: 'Patches puzzle board',
+        patchesHelp1:
+            'Divide the whole grid into rectangles so that every rectangle contains exactly one clue.',
+        patchesHelp2Html:
+            'A clue\u2019s shape fixes its rectangle: <strong>square</strong>, <strong>wide</strong> (w&gt;h), <strong>tall</strong> (h&gt;w), or <strong>any</strong>.',
+        patchesHelp3:
+            'If a clue shows a number, its rectangle must have exactly that many cells.',
+        patchesHelp4:
+            'Drag over a clue to draw its rectangle; drag from inside a placed rectangle to expand it. Click a placed rectangle to remove it.',
+        patchesHelp5:
+            'Solved when every clue owns one valid rectangle and the rectangles fill the grid with no gaps or overlaps.',
+        patchesHint1:
+            'The outlined shape has only one way to be completed. With the current cells locked in, this is the only way to complete the shape.',
+        patchesHint2:
+            'The outlined shape has only one valid placement. Every other placement conflicts with another clue, so this is the only valid placement.',
+        patchesHint3:
+            'The outlined cell can only belong to the highlighted shape\u2019s region. It can\u2019t connect to any other clue or region without breaking a rule, so it must go here.',
+        patchesHint3Multi:
+            'The outlined cells can only belong to the highlighted shape\u2019s region. None can connect to any other clue or region without breaking a rule, so they must all go here.',
+        patchesHintCore:
+            'The outlined cell must belong to the highlighted shape\u2019s region: however that shape is finally drawn, it always covers this cell \u2014 so you can extend it here.',
+        patchesHintCoreMulti:
+            'The outlined cells must belong to the highlighted shape\u2019s region: however that shape is finally drawn, it always covers them \u2014 so you can extend it to include them.',
+        patchesConflictSizeOver: (x) =>
+            `This patch can hold at most ${x} cell${x === 1 ? '' : 's'}.`,
+        patchesConflictShapeSquare: 'This patch must be a square.',
+        patchesConflictShapeWide:
+            'This patch must be a wide rectangle (wider than tall).',
+        patchesConflictShapeTall:
+            'This patch must be a tall rectangle (taller than wide).',
+        patchesHintWrong:
+            'This rectangle can\u2019t be part of the solution — remove it and try another shape.',
+        patchesHintWrongMulti:
+            'None of these rectangles can be part of the solution — remove them and try other shapes.',
+        patchesHintNone: 'No further deductions available right now.',
+        patchesMinSize: 'Every region is at least 2 cells — drag to draw a rectangle.',
+    });
+    Object.assign(PC.i18n.STRINGS.zh, {
+        patchesName: 'Patches',
+        patchesBoardAria: 'Patches 盤面',
+        patchesHelp1:
+            '把整個盤面切成數個矩形，使每個矩形內恰好包含一個提示。',
+        patchesHelp2Html:
+            '提示的形狀決定其矩形：<strong>方形</strong>、<strong>寬</strong>（寬&gt;高）、<strong>高</strong>（高&gt;寬）或<strong>任意</strong>。',
+        patchesHelp3:
+            '若提示上有數字，其矩形就必須剛好是那麼多格。',
+        patchesHelp4:
+            '在盤面拖曳畫出涵蓋某提示的矩形；從已放置矩形內部拖曳可將它擴大。點擊已放置的矩形可移除它。',
+        patchesHelp5:
+            '當每個提示都擁有一個合法矩形，且所有矩形不重疊、無空隙地填滿盤面時即過關。',
+        patchesHint1:
+            '此外框形狀只有一種完成方式。目前格子已鎖定，這是完成該形狀的唯一解法。',
+        patchesHint2:
+            '此外框形狀只有一個有效位置。由於其他位置皆與既有線索衝突，因此這是唯一的有效位置。',
+        patchesHint3:
+            '畫出外框的格子只能屬於此醒目標示形狀的區域。在不違反規則的情況下，它無法與任何其他線索或區域相連，因此必須置於此處。',
+        patchesHint3Multi:
+            '畫出外框的格子只能屬於此醒目標示形狀的區域。在不違反規則的情況下，它們無法與任何其他線索或區域相連，因此必須置於此處。',
+        patchesHintCore:
+            '外框的格子必屬於此醒目標示形狀的區域：無論該形狀最後怎麼畫，都一定會涵蓋此格，因此可以先把它畫進來。',
+        patchesHintCoreMulti:
+            '外框的格子必屬於此醒目標示形狀的區域：無論該形狀最後怎麼畫，都一定會涵蓋這些格，因此可以先把它們畫進來。',
+        patchesConflictSizeOver: (x) => `此有色區域最多只能有 ${x} 格。`,
+        patchesConflictShapeSquare: '此有色區域必須是正方形。',
+        patchesConflictShapeWide: '此有色區域必須是橫向長方形（寬 > 高）。',
+        patchesConflictShapeTall: '此有色區域必須是直向長方形（高 > 寬）。',
+        patchesHintWrong: '這個矩形不是解答的一部分，把它移除再試試別的形狀。',
+        patchesHintWrongMulti: '這些矩形都不是解答的一部分，把它們移除再試試別的形狀。',
+        patchesHintNone: '目前沒有更進一步可推論的地方了。',
+        patchesMinSize: '每個區域至少要有 2 格，用拖曳畫出矩形。',
+    });
+
     const BOARD_SIZE = 480;
     const MIN_SIZE = 5;
     const MAX_SIZE = 12;
@@ -1176,5 +1253,6 @@
 
     // Boot once the page is parsed, not at DOMContentLoaded (which also waits for
     // module scripts): the game is drawn in the first frame.
-    PC.whenParsed(init);
+    // tools/patches-solver-trace.html loads this file for its hint texts and has no board.
+    if (document.getElementById('board')) PC.whenParsed(init);
 })();

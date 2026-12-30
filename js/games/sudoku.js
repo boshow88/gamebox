@@ -30,6 +30,128 @@
     const PC = window.PuzzleCommon;
 
     // -----------------------------------------------------------------
+    // Texts of this game's own; the ones every puzzle shows are in js/puzzle.js.
+    // -----------------------------------------------------------------
+    Object.assign(PC.i18n.STRINGS.en, {
+        sudokuName: 'Sudoku',
+        sudokuBoardAria: 'Sudoku puzzle board',
+        sudokuNumPadAria: 'Number pad',
+        sudokuNotes: 'Notes',
+        sudokuErase: 'Erase',
+        sudokuEraseAria: 'Erase',
+        sudokuEraseTitle: 'Erase (Backspace / Delete / 0)',
+        sudokuHelp1: 'Click a cell to select it. Pre-filled (locked) cells stay grey.',
+        sudokuHelp2:
+            'Fill a digit with the on-screen keypad or your keyboard. The same key again clears that digit.',
+        sudokuHelp3Html:
+            'Toggle <strong>Notes</strong> (or press <kbd>N</kbd>) to write small candidate marks instead of a full digit.',
+        sudokuHelp4Html:
+            'Each <strong>row</strong>, <strong>column</strong> and <strong>box</strong> must contain every digit exactly once.',
+        sudokuHelp5Html:
+            '<kbd>Backspace</kbd> / <kbd>Delete</kbd> / <kbd>0</kbd> clears the cell. Arrow keys move the selection.',
+        // Sudoku hint texts (unit names + one string per solver step).
+        sudokuHintUnitRow: 'row',
+        sudokuHintUnitCol: 'column',
+        sudokuHintUnitBox: 'box',
+        sudokuHintFullHouse: (unit, v) =>
+            `This ${unit} has only ${v} left as an option.`,
+        sudokuHintNaked: (v) =>
+            `Given its row, column and box, this cell can only be ${v}.`,
+        sudokuHintNakedDerived: (v) =>
+            `The earlier eliminations leave this cell with only ${v}.`,
+        sudokuHintHidden: (unit, v) =>
+            `Every other cell in this ${unit} is blocked by another ${v}, so ${v} can only go here.`,
+        sudokuHintHiddenDerived: (unit, v) =>
+            `After the earlier eliminations, ${v} can only go in this cell of the ${unit}.`,
+        sudokuHintLockedPointing: (unit, d) =>
+            `In this ${unit}, ${d} only fits along one line — so ${d} can be removed from the rest of that line.`,
+        sudokuHintLockedClaiming: (unit, d) =>
+            `In this ${unit}, ${d} only fits inside one box — so ${d} can be removed from the rest of that box.`,
+        sudokuHintNakedPair: (unit, d) =>
+            `These two cells (yellow) can only be ${d}, so those digits can be removed from the rest of the ${unit}.`,
+        sudokuHintHiddenPair: (unit, d) =>
+            `In this ${unit}, ${d} fit only these two cells (yellow) — every other candidate in them can be removed.`,
+        sudokuHintNakedTriple: (unit, d) =>
+            `These three cells (yellow) only hold ${d}, so those digits can be removed from the rest of the ${unit}.`,
+        sudokuHintHiddenTriple: (unit, d) =>
+            `In this ${unit}, ${d} fit only these three cells (yellow) — every other candidate in them can be removed.`,
+        sudokuHintXWing: (d, fish) => (fish === 'col'
+            ? `X-Wing: ${d} is confined to the same two rows across two columns, so ${d} can be removed from the rest of those rows.`
+            : `X-Wing: ${d} is confined to the same two columns across two rows, so ${d} can be removed from the rest of those columns.`),
+        sudokuHintXYWing: (d) =>
+            `XY-Wing: whichever value the pivot (purple) takes, one of its two wings must be ${d}, so any cell seeing both wings can drop ${d}.`,
+        sudokuHintContradiction: (unit, v, n) =>
+            `This ${unit} has too many ${v}s. Every ${unit} must contain the digits 1–${n} without repeats.`,
+        sudokuHintWrong: 'The highlighted cell is incorrect.',
+        sudokuHintNoteConflict:
+            'These pencil marks clash with a placed digit — cleared for you (struck red).',
+        sudokuHintNoteMissing:
+            'The correct candidate was crossed out here — added back for you (green).',
+        sudokuHintNoAvail:
+            'No simple next step found from the current board.',
+        sudokuHintTierStep: 'STEP',
+        sudokuHintTierError: 'ERROR',
+    });
+    Object.assign(PC.i18n.STRINGS.zh, {
+        sudokuName: 'Sudoku',
+        sudokuBoardAria: 'Sudoku 盤面',
+        sudokuNumPadAria: '數字鍵盤',
+        sudokuNotes: '筆記',
+        sudokuErase: '清除',
+        sudokuEraseAria: '清除',
+        sudokuEraseTitle: '清除（Backspace / Delete / 0）',
+        sudokuHelp1: '點擊格子選取它。預填（鎖定）的格子為灰色。',
+        sudokuHelp2:
+            '用螢幕鍵盤或實體鍵盤輸入數字。再按一次同一個鍵會清除該數字。',
+        sudokuHelp3Html:
+            '切換 <strong>筆記</strong>（或按 <kbd>N</kbd>）可寫入小型候選數字，而非正式數字。',
+        sudokuHelp4Html:
+            '每個 <strong>列</strong>、<strong>行</strong>、<strong>區域</strong> 都必須恰好包含每個數字各一次。',
+        sudokuHelp5Html:
+            '<kbd>Backspace</kbd> / <kbd>Delete</kbd> / <kbd>0</kbd> 清除格子；方向鍵移動選取。',
+        sudokuHintUnitRow: '列',
+        sudokuHintUnitCol: '行',
+        sudokuHintUnitBox: '區域',
+        sudokuHintFullHouse: (unit, v) =>
+            `此${unit}只剩下 ${v} 這個選項。`,
+        sudokuHintNaked: (v) =>
+            `根據其所屬行、列、區域的情況，這格只剩下 ${v} 這個選項。`,
+        sudokuHintNakedDerived: (v) =>
+            `此格其餘候選都已被先前的推理排除，只剩下 ${v}。`,
+        sudokuHintHidden: (unit, v) =>
+            `此${unit}其餘所有格子都因為其他 ${v} 的存在而無法再放置，所以 ${v} 只能放在這一格。`,
+        sudokuHintHiddenDerived: (unit, v) =>
+            `經過先前的候選排除後，此${unit}只剩這一格能放 ${v}。`,
+        sudokuHintLockedPointing: (unit, d) =>
+            `此${unit}內的 ${d} 只能落在同一條線上，因此該線其餘格子可以排除 ${d}。`,
+        sudokuHintLockedClaiming: (unit, d) =>
+            `此${unit}內的 ${d} 只能落在同一個區域裡，因此該區域其餘格子可以排除 ${d}。`,
+        sudokuHintNakedPair: (unit, d) =>
+            `這兩格（黃色）只可能是 ${d}，所以同${unit}其餘格子可以排除這些數字。`,
+        sudokuHintHiddenPair: (unit, d) =>
+            `此${unit}中的 ${d} 只能放在這兩格（黃色），因此這兩格其餘候選都可以排除。`,
+        sudokuHintNakedTriple: (unit, d) =>
+            `這三格（黃色）只可能是 ${d}，所以同${unit}其餘格子可以排除這些數字。`,
+        sudokuHintHiddenTriple: (unit, d) =>
+            `此${unit}中的 ${d} 只能放在這三格（黃色），因此這三格其餘候選都可以排除。`,
+        sudokuHintXWing: (d, fish) => (fish === 'col'
+            ? `X-Wing：${d} 在這兩行都只能落在相同的兩列，所以這兩列的其餘格子都可以排除 ${d}。`
+            : `X-Wing：${d} 在這兩列都只能落在相同的兩行，所以這兩行的其餘格子都可以排除 ${d}。`),
+        sudokuHintXYWing: (d) =>
+            `XY-Wing：不論樞紐格（紫色）填哪個值，它的兩個翼之一必為 ${d}，所以同時看到這兩個翼的格子都可以排除 ${d}。`,
+        sudokuHintContradiction: (unit, v, n) =>
+            `此${unit}有太多 ${v} 了。每${unit}都必須包含數字 1–${n}，不得重複。`,
+        sudokuHintWrong: '醒目標示的格子不正確。',
+        sudokuHintNoteConflict:
+            '這些筆記和已填入的數字衝突，已為你清除（紅色刪除線）。',
+        sudokuHintNoteMissing:
+            '這幾格的正確候選被劃掉了，已為你補回（綠色）。',
+        sudokuHintNoAvail: '從目前的盤面找不到簡單的下一步。',
+        sudokuHintTierStep: '步驟',
+        sudokuHintTierError: '錯誤',
+    });
+
+    // -----------------------------------------------------------------
     // Constants
     // -----------------------------------------------------------------
 
@@ -1567,5 +1689,6 @@
 
     // Boot once the page is parsed, not at DOMContentLoaded (which also waits for
     // module scripts): the game is drawn in the first frame.
-    PC.whenParsed(init);
+    // tools/sudoku-solver-trace.html loads this file for its hint texts and has no board.
+    if (document.getElementById('board')) PC.whenParsed(init);
 })();

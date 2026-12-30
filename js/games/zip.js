@@ -32,6 +32,37 @@
     const PC = window.PuzzleCommon;
 
     // -----------------------------------------------------------------
+    // Texts of this game's own; the ones every puzzle shows are in js/puzzle.js.
+    // -----------------------------------------------------------------
+    Object.assign(PC.i18n.STRINGS.en, {
+        zipName: 'Zip',
+        zipBoardAria: 'Zip puzzle board',
+        zipHelp1Html:
+            'Drag from the cell marked <strong>1</strong> to draw a path through every white cell.',
+        zipHelp2Html:
+            'Visit the numbered checkpoints in order — <strong>1 → 2 → 3 → … → N</strong>.',
+        zipHelp3Html:
+            'The path cannot cross black <strong>walls</strong>; only orthogonal (up/down/left/right) moves.',
+        zipHelp4:
+            'You can pick up the drag from any cell already on the path — everything after that cell is dropped.',
+        zipHelp5:
+            'Solved when the path covers every white cell with checkpoints in the right order.',
+    });
+    Object.assign(PC.i18n.STRINGS.zh, {
+        zipName: 'Zip',
+        zipBoardAria: 'Zip 盤面',
+        zipHelp1Html:
+            '從標示 <strong>1</strong> 的格子開始拖曳，畫一條經過每個白色格子的路徑。',
+        zipHelp2Html:
+            '依數字順序通過檢查點 — <strong>1 → 2 → 3 → … → N</strong>。',
+        zipHelp3Html:
+            '路徑不能越過黑色<strong>牆</strong>；只能沿上下左右正交方向移動。',
+        zipHelp4:
+            '可以從路徑上任何一格重新拖曳 — 該格之後的部分都會被取消。',
+        zipHelp5: '當路徑覆蓋每個白格，且檢查點都依序通過時即過關。',
+    });
+
+    // -----------------------------------------------------------------
     // Constants
     // -----------------------------------------------------------------
 

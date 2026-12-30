@@ -10,6 +10,53 @@
     'use strict';
 
     const PC = window.PuzzleCommon;
+
+    // -----------------------------------------------------------------
+    // Texts of this game's own; the ones every puzzle shows are in js/puzzle.js.
+    // -----------------------------------------------------------------
+    Object.assign(PC.i18n.STRINGS.en, {
+        hashiName: 'Hashi',
+        hashiBoardAria: 'Hashi puzzle board',
+        hashiCrossBlocked: 'A bridge there would cross an existing one.',
+        hashiToolsAria: 'Input mode',
+        hashiToolBuild: 'Build',
+        hashiToolMark: 'Mark',
+        hashiMarkNeedsFull: 'That island isn\u2019t full yet \u2014 finish it before marking it done.',
+        hashiAssist: 'Left',
+        hashiAssistTitle: 'Show each island\u2019s remaining bridges instead of its number',
+        hashiHelp1Html:
+            'Each <strong>island</strong>\u2019s number is how many <strong>bridges</strong> connect to it. Bridges run straight (horizontal or vertical), at most two between a pair, and never cross.',
+        hashiHelp2Html:
+            '<strong>Build</strong> mode: <strong>drag</strong> island to island, or <strong>click the gap</strong> between two. Left adds a bridge (0 \u2192 1 \u2192 2 \u2192 0), right reverses.',
+        hashiHelp3Html:
+            '<strong>Mark</strong> mode: click a corridor to confirm its count, or a full island to mark it done (locking its connections). Marks are just aids and don\u2019t affect the puzzle.',
+        hashiHelpLeftHtml:
+            '<strong>Left (\u03A3)</strong>: show each island\u2019s remaining bridges.',
+        hashiHelp4Html:
+            'Solved when every island\u2019s number is met and all islands form <strong>one connected network</strong>.',
+    });
+    Object.assign(PC.i18n.STRINGS.zh, {
+        hashiName: 'Hashi',
+        hashiBoardAria: 'Hashi 盤面',
+        hashiCrossBlocked: '這裡會和現有的橋交叉，不能架。',
+        hashiToolsAria: '輸入模式',
+        hashiToolBuild: '建橋',
+        hashiToolMark: '標記',
+        hashiMarkNeedsFull: '這座島還沒湊滿，無法標為完成。',
+        hashiAssist: '剩餘',
+        hashiAssistTitle: '島上顯示「還差幾座橋」，而非原本的數字',
+        hashiHelp1Html:
+            '每座<strong>島</strong>上的數字，代表要連到它的<strong>橋</strong>數。橋只走直線 (上下或左右)，一對島之間最多兩座，且不可交叉。',
+        hashiHelp2Html:
+            '<strong>建橋</strong>模式：從島<strong>拖</strong>到相鄰的島，或<strong>點兩島之間的橋位</strong>。左鍵加橋 (0 → 1 → 2 → 0)，右鍵反向。',
+        hashiHelp3Html:
+            '<strong>標記</strong>模式：點橋位標為確定，或點已湊滿的島標為完成 (會一併鎖定四周)。標記只是輔助，不影響解答。',
+        hashiHelpLeftHtml:
+            '<strong>剩餘 (\u03A3)</strong>：島上改顯示「還差幾座橋」。',
+        hashiHelp4Html:
+            '當每座島的橋數都剛好、且所有島連成<strong>單一相通的網路</strong>時過關。',
+    });
+
     const HS = window.PuzzleSolvers.hashi;
     const BOARD = 480;
     const VIOLATION_DELAY_MS = 800;

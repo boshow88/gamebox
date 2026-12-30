@@ -23,6 +23,32 @@
     const PC = window.PuzzleCommon;
 
     // -----------------------------------------------------------------
+    // Texts of this game's own; the ones every puzzle shows are in js/puzzle.js.
+    // -----------------------------------------------------------------
+    Object.assign(PC.i18n.STRINGS.en, {
+        tangoName: 'Tango',
+        tangoBoardAria: 'Tango puzzle board',
+        tangoHelp1Html:
+            'Click a cell to cycle through <strong>empty → <span class="inline-icon sun" data-icon="sun"></span> → <span class="inline-icon moon" data-icon="moon"></span></strong>. Pre-filled cells are locked.',
+        tangoHelp2Html:
+            'Each row and column must contain <strong>half <span class="inline-icon sun" data-icon="sun"></span> and half <span class="inline-icon moon" data-icon="moon"></span></strong>, and never three of the same in a row.',
+        tangoHelp3Html:
+            'The badges between cells are constraints: <strong>=</strong> means the two neighbours must match, <strong>×</strong> means they must differ.',
+        tangoHelp4: 'The puzzle is solved when every cell is filled and no rule is broken.',
+    });
+    Object.assign(PC.i18n.STRINGS.zh, {
+        tangoName: 'Tango',
+        tangoBoardAria: 'Tango 盤面',
+        tangoHelp1Html:
+            '點擊格子在 <strong>空 → <span class="inline-icon sun" data-icon="sun"></span> → <span class="inline-icon moon" data-icon="moon"></span></strong> 之間循環。預填的格子是鎖定的。',
+        tangoHelp2Html:
+            '每列、每行必須是<strong>半數 <span class="inline-icon sun" data-icon="sun"></span>、半數 <span class="inline-icon moon" data-icon="moon"></span></strong>，且不能連續三個相同。',
+        tangoHelp3Html:
+            '格子間的標記是限制：<strong>=</strong> 表示兩格相同，<strong>×</strong> 表示兩格相異。',
+        tangoHelp4: '所有格子都填滿、且無違規時即過關。',
+    });
+
+    // -----------------------------------------------------------------
     // Constants
     // -----------------------------------------------------------------
 

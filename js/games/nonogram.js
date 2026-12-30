@@ -10,6 +10,41 @@
     'use strict';
 
     const PC = window.PuzzleCommon;
+
+    // -----------------------------------------------------------------
+    // Texts of this game's own; the ones every puzzle shows are in js/puzzle.js.
+    // -----------------------------------------------------------------
+    Object.assign(PC.i18n.STRINGS.en, {
+        nonogramName: 'Nonogram',
+        nonogramBoardAria: 'Nonogram puzzle board',
+        nonogramToolsAria: 'Input mode',
+        nonogramToolCycle: 'Cycle',
+        nonogramToolFill: 'Fill',
+        nonogramToolMark: 'Mark',
+        nonogramToolErase: 'Erase',
+        nonogramHelp1Html:
+            'Each clue number is a run of <strong>that many consecutive <span class="inline-icon nono-ico-fill" data-icon="square"></span> cells</strong>, in the listed order (left→right for rows, top→bottom for columns), with at least one gap between runs.',
+        nonogramHelp2Html:
+            'Four input modes: <span class="inline-icon nono-ico-cycle" data-icon="refresh-cw"></span> cycle, <span class="inline-icon nono-ico-fill" data-icon="square"></span> fill, <span class="inline-icon nono-ico-mark" data-icon="x"></span> mark, <span class="inline-icon nono-ico-erase" data-icon="eraser"></span> erase. Tap to apply, or drag to paint from the first cell.',
+        nonogramHelp3Html:
+            'Solved when the <span class="inline-icon nono-ico-fill" data-icon="square"></span> cells match every row and column clue.',
+    });
+    Object.assign(PC.i18n.STRINGS.zh, {
+        nonogramName: 'Nonogram',
+        nonogramBoardAria: 'Nonogram 盤面',
+        nonogramToolsAria: '輸入模式',
+        nonogramToolCycle: '循環',
+        nonogramToolFill: '填滿',
+        nonogramToolMark: '標記',
+        nonogramToolErase: '擦除',
+        nonogramHelp1Html:
+            '每個線索數字代表一段<strong>連續的 <span class="inline-icon nono-ico-fill" data-icon="square"></span> 格</strong>，依數字順序排列（列由左到右、行由上到下），且段與段之間至少空一格。',
+        nonogramHelp2Html:
+            '四種輸入模式：<span class="inline-icon nono-ico-cycle" data-icon="refresh-cw"></span> 循環、<span class="inline-icon nono-ico-fill" data-icon="square"></span> 填滿、<span class="inline-icon nono-ico-mark" data-icon="x"></span> 標記、<span class="inline-icon nono-ico-erase" data-icon="eraser"></span> 擦除。點一下套用，或從起點拖曳連續塗畫。',
+        nonogramHelp3Html:
+            '當 <span class="inline-icon nono-ico-fill" data-icon="square"></span> 格子符合所有列與行的線索即過關。',
+    });
+
     const Solver = window.PuzzleSolvers.nonogram;
     // Board drawing area is 480; the SVG viewBox is "-3 -3 486 486" (matching
     // every other game) so the stroke-3 outer frame gets 3px of bleed instead

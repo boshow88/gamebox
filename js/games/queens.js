@@ -21,6 +21,71 @@
     const PC = window.PuzzleCommon;
 
     // -----------------------------------------------------------------
+    // Texts of this game's own; the ones every puzzle shows are in js/puzzle.js.
+    // -----------------------------------------------------------------
+    Object.assign(PC.i18n.STRINGS.en, {
+        queensName: 'Queens',
+        queensBoardAria: 'Queens puzzle board',
+        queensHelp1Html:
+            'Click a cell to cycle through <strong>empty → <span class="inline-icon queen-x" data-icon="x"></span> → <span class="inline-icon queen" data-icon="crown"></span></strong> (the <span class="inline-icon queen-x" data-icon="x"></span> is just a personal "no" marker).',
+        queensHelp2Html:
+            'Every row, every column, and every color region may hold at most one <span class="inline-icon queen" data-icon="crown"></span>, and no two queens may occupy adjacent cells (including diagonal ones).',
+        queensHelp3Html:
+            'Solve the board by placing exactly N <span class="inline-icon queen" data-icon="crown"></span> — one per row, column, and region — with no two adjacent.',
+        // Queens hint texts. Wording is kept close to the trace-tool
+        // strings so a player who reads the debug view sees the same
+        // reasoning.
+        queensHintKindRow: 'row',
+        queensHintKindCol: 'column',
+        queensHintKindRegion: 'region',
+        queensHintT1:
+            'The highlighted <span class="inline-icon queen" data-icon="crown"></span> dominates its row, column, region, and adjacent cells. Rule out the striped cells.',
+        queensHintT2: (kind) =>
+            `Every other cell in the highlighted ${kind} has been ruled out — place <span class="inline-icon queen" data-icon="crown"></span> on the marked cell.`,
+        queensHintT3: (axis) =>
+            `Each highlighted region needs one <span class="inline-icon queen" data-icon="crown"></span>, and those ${axis}s are already spoken for — every other region's cell in them is impossible.`,
+        queensHintCover: (kind) =>
+            `The highlighted ${kind} must contain a <span class="inline-icon queen" data-icon="crown"></span>. Every candidate here would kill the striped cells, so the striped cells cannot hold a queen.`,
+        queensHintConflict:
+            'The highlighted <span class="inline-icon queen" data-icon="crown"></span> break a rule (same row, column, region, or adjacent).',
+        queensHintWrongOne:
+            'The highlighted cell is incorrect.',
+        queensHintWrongMany: (n) =>
+            `${n} highlighted cells are incorrect.`,
+        queensHintNoAvail:
+            'No more deductions available right now. You may need to look for a subtler pattern.',
+    });
+    Object.assign(PC.i18n.STRINGS.zh, {
+        queensName: 'Queens',
+        queensBoardAria: 'Queens 盤面',
+        queensHelp1Html:
+            '點擊格子在 <strong>空 → <span class="inline-icon queen-x" data-icon="x"></span> → <span class="inline-icon queen" data-icon="crown"></span></strong> 之間循環（<span class="inline-icon queen-x" data-icon="x"></span> 為個人「不放這」的標記）。',
+        queensHelp2Html:
+            '每個列、每個行、每個色塊區域最多只能有一個 <span class="inline-icon queen" data-icon="crown"></span>，且任兩個皇后不能位於相鄰的格子（含對角）。',
+        queensHelp3Html:
+            '在不違反規則的情況下放下 N 個 <span class="inline-icon queen" data-icon="crown"></span> 即過關 — 每列、每行、每區域各一，且不互相相鄰。',
+        queensHintKindRow: '列',
+        queensHintKindCol: '行',
+        queensHintKindRegion: '區域',
+        queensHintT1:
+            '此<span class="inline-icon queen" data-icon="crown"></span>把同行、同列、同區域或相鄰位置的格子封死了。排除掉條紋格子。',
+        queensHintT2: (kind) =>
+            `此${kind}的其他所有格子都被排除了。請將<span class="inline-icon queen" data-icon="crown"></span>放置在醒目標示的格子中。`,
+        queensHintT3: (axis) =>
+            `每個醒目標示的區域都需要一個<span class="inline-icon queen" data-icon="crown"></span>。這幾${axis}已經沒有地方放其他區域的<span class="inline-icon queen" data-icon="crown"></span>了。排除掉條紋格子。`,
+        queensHintCover: (kind) =>
+            `醒目標示的${kind}內必須有<span class="inline-icon queen" data-icon="crown"></span>。條紋格子中的<span class="inline-icon queen" data-icon="crown"></span>把此${kind}封死了。排除掉條紋格子。`,
+        queensHintConflict:
+            '醒目標示的 <span class="inline-icon queen" data-icon="crown"></span> 違反了規則（同行、同列、同區域或相鄰）。',
+        queensHintWrongOne:
+            '醒目標示的格子不正確。',
+        queensHintWrongMany: (n) =>
+            `醒目標示的 ${n} 格不正確。`,
+        queensHintNoAvail:
+            '目前沒有更進一步可以推論的地方了，可能需要找更細微的線索。',
+    });
+
+    // -----------------------------------------------------------------
     // Constants
     // -----------------------------------------------------------------
 
