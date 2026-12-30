@@ -13,7 +13,7 @@ const ready=async p=>{
  }
  throw Error(JSON.stringify(p.take()));
 };
-withBrowser('/usr/bin/google-chrome',async p=>{
+withBrowser(process.env.CHROME,async p=>{
  const [,,option]=process.argv;
  const widths=option?[+option]:[360,390];
  for(const w of widths){

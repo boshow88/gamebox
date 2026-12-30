@@ -3,59 +3,14 @@
    sign-in and sign-out. Runs the real module against in-memory storage and profiles. */
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
+const { openTab, storage, plain, flush } = require('./helpers/cloud-sync-tab.js');
 
-const source = fs.readFileSync(path.join(__dirname, '../js/cloud-sync.js'), 'utf8');
 const MARK = 'arcadeGames:migratedAt', SCOPE = 'arcadeGames:activeScope', DRAWER = 'arcadeGames:bucket:guest';
 const LADDER = 'arcadeGames:scores:colour-ladder', STORM = 'arcadeGames:scores:bullet-storm';
 const A = { uid: 'uid-a', anon: false, name: 'A' }, B = { uid: 'uid-b', anon: false, name: 'B' };
 const now = Date.now();
 const scores = best => JSON.stringify({ best, recent: [] });
 const bests = (local, key) => (JSON.parse(local.getItem(key)) || {}).best || {};
-const plain = value => JSON.parse(JSON.stringify(value));
-const flush = async () => { for (let i = 0; i < 8; i++) await new Promise(setImmediate); };
-
-// `limit`: total characters the storage holds, like a browser's quota.
-function storage(initial = {}, max = Infinity) {
-    const map = new Map(Object.entries(initial));
-    const used = () => [...map].reduce((sum, [key, value]) => sum + key.length + value.length, 0);
-    const limit = typeof max === 'function' ? max : () => max;
-    return {
-        before: null,   // called ahead of every access: where another tab can cut in
-        used, get length() { return map.size; }, key: i => [...map.keys()][i] ?? null,
-        getItem(key) { this.before?.(); return map.has(key) ? map.get(key) : null; },
-        setItem(key, value) {
-            this.before?.();
-            const old = map.has(key) ? key.length + map.get(key).length : 0;
-            if (used() - old + key.length + String(value).length > limit()) throw new Error('QuotaExceededError');
-            map.set(key, String(value));
-        },
-        removeItem(key) { this.before?.(); map.delete(key); },
-    };
-}
-// Firestore merge: true deep-merges maps.
-function merge(a, b) {
-    const out = Object.assign({}, a);
-    for (const key of Object.keys(b)) out[key] = b[key] && typeof b[key] === 'object' ? merge(out[key] || {}, b[key]) : b[key];
-    return out;
-}
-// One browser tab. Tabs given the same `local` share storage, as real ones do.
-function openTab(local, clouds, network = {}) {
-    let user = null, auth;
-    const context = { localStorage: local, console, window: {
-        addEventListener() {},
-        ArcadeNet: { ok: true, onAuth: fn => { auth = fn; }, currentUser: () => user, field: { delete: () => null },
-            profile: {
-                get: async uid => { const read = plain(clouds[uid] || null); await network.gate; return read; },
-                save: async (uid, data) => { clouds[uid] = merge(clouds[uid] || {}, plain(data)); },
-                saveFields: async () => {},
-            } },
-    } };
-    vm.runInNewContext(source, context);
-    return { sync: context.window.CloudSync, auth: async next => { user = next; auth(next); await flush(); } };
-}
 const cloudOf = (name, best, extra) => ({ name, recordsMigratedAt: now, games: Object.assign({ 'colour-ladder': { bests: { default: best } } }, extra) });
 
 (async () => {

@@ -79,7 +79,7 @@ const sets={
  wrong:['C&v=19',{150:'left',191:'right',221:'right'},[202,223,230,235,238,242,244,246],{hit:1,n:3}],
  alley:['alley&faster=20&parking=street',{359:'left'},[160,187,220,250,260,280,300,314,327,335,343,349,354,360,369,382,393]],
 };
-if(require.main===module)withBrowser('/usr/bin/google-chrome',async page=>{
+if(require.main===module)withBrowser(process.env.CHROME,async page=>{
  const args=process.argv.slice(2);
  for(const w of process.env.NIGHT_WIDTH?[+process.env.NIGHT_WIDTH]:[390,360])for(const id of args.length?args:Object.keys(sets))await play(page,w,id,...sets[id]);
 }).catch(e=>{console.error(e);process.exitCode=1});

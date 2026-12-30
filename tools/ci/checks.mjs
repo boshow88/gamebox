@@ -56,6 +56,9 @@ export const CHECKS = [
     { group: 'node', ms: 1300, cmd: ['tools/trash-toss/session-check.js'] },
     { group: 'node', ms: 2200, cmd: ['tools/trash-toss/view-check.js'] },
     { group: 'node', ms: 2300, cmd: ['tools/trash-toss/cpu-check.js'] },
+    { group: 'node', ms: 13000, cmd: ['tools/trash-toss/truck-check.js'] },
+    { group: 'node', ms: 50000, cmd: ['tools/trash-toss/wind-shift-check.js'] },
+    { group: 'node', ms: 45000, cmd: ['tools/tangle/expansion-check.cjs'] },
     { group: 'node', ms: 2100, cmd: ['tools/impressions/focused-check.js'] },
     { group: 'node', ms: 1900, cmd: ['tools/impressions/color-variants-check.js'] },
     { group: 'node', ms: 3100, cmd: ['tools/sumbreak/solver-check.js'] },
@@ -193,6 +196,7 @@ export const CHECKS = [
     { group: 'browser', ms: 32000, cmd: ['tools/night-market/night/multitouch-browser.js', '$CHROME'] },
     { group: 'browser', ms: 55000, cmd: ['tools/night-market/night/backswipe-browser.js', '$CHROME'] },
     { group: 'browser', ms: 20000, cmd: ['tools/night-market/night/launch-browser.js', '$CHROME'] },
+    { group: 'browser', ms: 32000, cmd: ['tools/night-market/night/final-browser.js', '390'] },
     { group: 'browser', ms: 30000, cmd: ['tools/night-market/street/edge-line-browser.js', '$CHROME'] },
 
     // ---- Firebase emulators (one CI job per group, checks run one at a time) -----

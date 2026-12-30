@@ -17,7 +17,7 @@ if(process.argv.includes('--all-open')){
   for(let i=0;i<ticks;i++){s.tick();S.validateState(s.state,s.config);checked++;}s.reset();assert.deepEqual(s.snapshot(),saved);cases++;
  }
  const report={passed:true,cases,states:checked,counts:'every integer 2–128',percent:'every 5% 50–250',ticks:'30 at eight priority thicknesses, 1 otherwise'};
- fs.writeFileSync('.cache/expansion-open.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));process.exit(0);
+ fs.mkdirSync('.cache',{recursive:true});fs.writeFileSync('.cache/expansion-open.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));process.exit(0);
 }
 for(let percent=50;percent<=250;percent+=5)for(const category of ['open','extended','coiled','freeform'])for(const count of category==='open'?[2,18,64,128]:C.COUNTS.filter(n=>C.categories(n).includes(category)))for(const seed of (category==='open'?[0]:[0,1,5])){
  const r=category==='open'?null:C.generate({category,count,percent,seed,candidate:category==='coiled'&&percent<=100?'constructive14':'existing'}),s=r?S.create(r.config,r.state):S.create({count,topology:'open',tube:.18*percent/100});
@@ -26,4 +26,4 @@ for(let percent=50;percent<=250;percent+=5)for(const category of ['open','extend
  for(let i=0;i<30;i++){s.tick();S.validateState(s.state,s.config);states++;}
  s.reset();assert.deepEqual(s.snapshot(),original);results.push({category,count,percent,seed,valid:true});
 }
-fs.writeFileSync('.cache/expansion-check.json',JSON.stringify({states,results},null,2));console.log(JSON.stringify({states,cases:results.length,passed:true}));
+fs.mkdirSync('.cache',{recursive:true});fs.writeFileSync('.cache/expansion-check.json',JSON.stringify({states,results},null,2));console.log(JSON.stringify({states,cases:results.length,passed:true}));

@@ -7,7 +7,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { CHECKS, UNSTABLE } from './checks.mjs';
+import { CHECKS, EXCLUDED, UNSTABLE } from './checks.mjs';
 import { related } from './related.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -91,6 +91,10 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
     }
     const wrong = broken(files, allowed || {});
     wrong.push(...badExcuses(UNSTABLE, CHECKS.map(c => c.cmd.filter(a => a !== '$CHROME').join(' '))));
+    // A check nobody runs says nothing: three were written and never listed. One that another check starts is listed there.
+    const run = new Set(CHECKS.flatMap(c => c.cmd)), left = Object.keys(EXCLUDED).map(key => key.split(' ')[0]);
+    for (const name of names) if (/-(check|audit)\.[cm]?js$/.test(name) && !run.has(name) && !left.includes(name) && !files.some(([file, source]) => run.has(file) && source.includes(path.basename(name))))
+        wrong.push(`${name} is run by nothing. List it in CHECKS in tools/ci/checks.mjs, or in EXCLUDED with the reason.`);
     // Pages that work for nothing heat phones, and nobody sees it on a computer.
     const quiet = CHECKS.filter(c => c.cmd[0] === 'tools/quiet-check.js');
     if (quiet.length !== Number(quiet[0]?.cmd.at(-1).split('/')[1])) wrong.push('tools/ci/checks.mjs must run every part of tools/quiet-check.js.');

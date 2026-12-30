@@ -4,12 +4,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { openTab, storage } = require('./helpers/cloud-sync-tab.js');
 
-function storage() {
-    const values = new Map();
-    return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)),
-        removeItem: key => values.delete(key), key: i => [...values.keys()][i], get length() { return values.size; } };
-}
 const sandbox = { window: {}, Date, Set, String, localStorage: storage(), sessionStorage: storage() };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js/birthday.js'), 'utf8'), sandbox);
 const birthday = sandbox.window.GameBoxBirthday.isBirthday;
@@ -109,53 +105,49 @@ assert(api.eligibleProfile({ birthday: { month: 11, day: 3 }, birthdayEnabled: f
 assert(!api.eligibleProfile({ birthday: null }, today));
 
 (async () => {
-    let user = { uid: 'birthday-player', anon: false, name: 'Player' }, auth, reads = 0;
+    let user = { uid: 'birthday-player', anon: false, name: 'Player' };
     const waiters = [], saves = [], metadataSaves = [];
-    const context = { localStorage: storage(), console, Promise, Date, JSON, Object, window: {
-        ArcadeNet: { ok: true, onAuth: fn => { auth = fn; }, currentUser: () => user,
-            field: { delete: () => null },
-            profile: { get: async uid => { reads++; return new Promise(resolve => waiters.push({ uid, resolve })); },
-                save: (uid, data) => { saves.push({ uid, data }); return Promise.resolve(); },
-                saveFields: (uid, data) => { metadataSaves.push({ uid, data }); return Promise.resolve(); } },
-        }, addEventListener() {},
-    } };
-    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js/cloud-sync.js'), 'utf8'), context);
+    const tab = openTab(storage(), {}, { profile: {
+        get: uid => { tab.reads++; return new Promise(resolve => waiters.push({ uid, resolve })); },
+        save: async (uid, data) => { saves.push({ uid, data }); },
+        saveFields: async (uid, data) => { metadataSaves.push({ uid, data }); },
+    } });
     const events = [];
-    context.window.CloudSync.onProfile((profile, uid) => events.push({ profile, uid }));
-    auth(user);
-    assert.equal(reads, 1, 'Metadata subscriptions must reuse the existing login profile read');
+    tab.sync.onProfile((profile, uid) => events.push({ profile, uid }));
+    await tab.auth(user);
+    assert.equal(tab.reads, 1, 'Metadata subscriptions must reuse the existing login profile read');
     waiters.shift().resolve({ birthday: { month: 11, day: 3 }, name: 'Player' });
     await new Promise(setImmediate);
     assert.equal(events.length, 1);
     assert.deepEqual(events[0].profile.birthday, { month: 11, day: 3 });
     assert.equal(events[0].uid, user.uid);
     let replay;
-    context.window.CloudSync.onProfile((profile, uid) => { replay = { profile, uid }; });
+    tab.sync.onProfile((profile, uid) => { replay = { profile, uid }; });
     assert.deepEqual(replay.profile.birthday, { month: 11, day: 3 }, 'A late launcher listener receives the loaded profile');
-    assert.equal(reads, 1, 'Replaying metadata must not perform another read');
+    assert.equal(tab.reads, 1, 'Replaying metadata must not perform another read');
     assert(saves.every(item => !Object.hasOwn(item.data, 'birthday')), 'Record sync must not overwrite birthday metadata');
 
-    const staleSettingsRead = context.window.CloudSync.sync(), staleSettings = waiters.shift(), beforeSaveReads = reads;
-    await context.window.CloudSync.saveProfileFields({ birthday: { month: 4, day: 5 } }, user.uid);
-    assert.equal(reads, beforeSaveReads, 'Saving metadata must not add a read');
+    const staleSettingsRead = tab.sync.sync(), staleSettings = waiters.shift(), beforeSaveReads = tab.reads;
+    await tab.sync.saveProfileFields({ birthday: { month: 4, day: 5 } }, user.uid);
+    assert.equal(tab.reads, beforeSaveReads, 'Saving metadata must not add a read');
     assert.equal(metadataSaves.length, 1);
     assert.equal(events.at(-1).profile.birthday.month, 4);
     staleSettings.resolve({ birthday: { month: 11, day: 3 } }); await staleSettingsRead;
     assert.equal(events.at(-1).profile.birthday.month, 4, 'An earlier profile read must not overwrite acknowledged settings');
     assert.deepEqual(Object.keys(metadataSaves[0].data), ['birthday'], 'Birthday saves must not write extra metadata or cleanup fields');
-    await assert.rejects(context.window.CloudSync.saveProfileFields({ games: {} }, user.uid));
-    await assert.rejects(context.window.CloudSync.saveProfileFields({ birthday: null }, 'wrong-account'));
+    await assert.rejects(tab.sync.saveProfileFields({ games: {} }, user.uid));
+    await assert.rejects(tab.sync.saveProfileFields({ birthday: null }, 'wrong-account'));
     assert.equal(metadataSaves.length, 1, 'Invalid fields and account mismatches must not write');
-    const freshSettingsRead = context.window.CloudSync.sync();
+    const freshSettingsRead = tab.sync.sync();
     waiters.shift().resolve({ birthday: { month: 6, day: 7 } }); await freshSettingsRead;
     assert.equal(events.at(-1).profile.birthday.month, 6, 'A later explicit read may adopt newer cloud settings');
 
-    const oldRead = context.window.CloudSync.sync();
+    const oldRead = tab.sync.sync();
     const late = waiters.shift();
     let finishOldSave;
-    context.window.ArcadeNet.profile.saveFields = () => new Promise(resolve => { finishOldSave = resolve; });
-    const oldSave = context.window.CloudSync.saveProfileFields({ birthday: null }, user.uid);
-    user = { uid: 'other-player', name: 'Other', anon: false }; auth(user);
+    tab.window.ArcadeNet.profile.saveFields = () => new Promise(resolve => { finishOldSave = resolve; });
+    const oldSave = tab.sync.saveProfileFields({ birthday: null }, user.uid);
+    user = { uid: 'other-player', name: 'Other', anon: false }; await tab.auth(user);
     const next = waiters.shift();
     const before = events.length;
     late.resolve({ birthday: { month: 11, day: 3 } }); await oldRead;
@@ -164,9 +156,9 @@ assert(!api.eligibleProfile({ birthday: null }, today));
     assert.equal(events.length, before, 'A late metadata save must not replace the new account profile');
     next.resolve({ name: 'Other' }); await new Promise(setImmediate);
     assert.equal(events.at(-1).uid, 'other-player');
-    user = null; auth(null);
+    user = null; await tab.auth(null);
     let signedOutReplay = false;
-    context.window.CloudSync.onProfile(() => { signedOutReplay = true; });
+    tab.sync.onProfile(() => { signedOutReplay = true; });
     assert.equal(signedOutReplay, false, 'Sign-out clears cached profile metadata');
     console.log('PASS: birthday dates, directional wind, no extra profile reads, metadata preservation, late subscriptions and account-switch isolation.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
