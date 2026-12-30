@@ -233,6 +233,22 @@ function stepUntil(run, input, done, label, seconds = 60) {
     }
 }
 const near = (a, b) => Math.abs(a - b) < 1e-6;
+// A bird squad's moves: when each thing let go will reach the sleigh, by its move (`run`),
+// an owl still waiting to swoop counted from when it dives; and that each move's first
+// arrives at least its squad's `gap` (the least, nearly beaten) after the last of the one
+// before, give or take the odd frame.
+function timeArrivals(run, b, timed, arrivals) {
+    for (const h of run.hazards) {
+        if (timed.has(h) || h.run === undefined) continue;
+        timed.add(h);
+        const left = h.z - run.z, at = h.swoop && !h.swoop.to ? h.swoop.at + left / T.OWL_CLOSING : b.time + left / (run.speed - h.vz);
+        arrivals.set(h.run, (arrivals.get(h.run) || []).concat(at));
+    }
+}
+function oneAfterAnother(arrivals, gap, who) {
+    const ids = [...arrivals.keys()].sort((p, q) => p - q), gaps = ids.slice(1).map((id, i) => Math.min(...arrivals.get(id)) - Math.max(...arrivals.get(ids[i])));
+    assert(ids.length >= 10 && gaps.every(g => g >= gap[1] - 0.1), 'The moves of ' + who + ' reach the sleigh one after another, a breath between, none together (' + gaps.map(g => g.toFixed(2)).join(' ') + ')');
+}
 // A building near enough the route to be in the way (open ground keeps the district's
 // houses SCENERY off either side).
 const inWay = b => b.x1 > -C.SCENERY[0] + 6 && b.x0 < C.SCENERY[0] - 6;
@@ -1608,18 +1624,20 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
 // spreading back about V_SPACING apart (each bird straying up to V_LOOSE), the point first,
 // any of the four ways; its mobs are crows after the sleigh, steering until they commit;
 // its owls, silent, hang OWL_HIGH over the band OWL_FAR ahead for OWL_WARN, then dive
-// at where the sleigh is heading (up to OWL_LEAD on), within OWL_OFF of it, one at a time.
-// An expert beats it.
+// at where the sleigh is heading (up to OWL_LEAD on), within OWL_OFF of it, one at a time;
+// its moves reach the sleigh one after another, SQUAD_GAP between, none together. An
+// expert beats it.
 {
     const run = S.create(5, 2);
     S.jumpToFight(run, run.route.findIndex(f => f.name === 'birds'));
     run.keepSafe = true;
-    const clouds = new Map(), vees = new Map(), flocks = new Map(), owls = new Map(), mobs = [];
+    const clouds = new Map(), vees = new Map(), flocks = new Map(), owls = new Map(), mobs = [], arrivals = new Map(), timed = new Set();
     let mobSteers = false;
     stepUntil(run, () => ({ aim: { x: Math.sin(run.time * 0.9) * 12, y: S.band(run)[0] + 11 + Math.cos(run.time * 0.7) * 6 } }), () => {
         const b = run.boss;
         if (!b) return false;
         const hurt = b.hp <= b.max / 2, at = [Math.max(-C.X_MAX, Math.min(C.X_MAX, run.x)), Math.max(S.band(run)[0], Math.min(S.band(run)[1], run.y))];
+        timeArrivals(run, b, timed, arrivals);
         for (const h of run.hazards) {
             if (h.mob && h.vx) mobSteers = true;
             if (h.swoop) {
@@ -1653,6 +1671,7 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
         && cs.every((c, i) => !i || c.at - cs[i - 1].at > T.SQUAD_AGAIN.cloud - 0.02),
     'Its murmurations drift across as one, each bird in its place about the middle, arriving inside the band, one after another from opposite sides (' + cs.length + ' clouds)');
     assert(cs.every(c => c.birds.every(p => p.bird === 'starling')), 'Its murmurations are starlings');
+    oneAfterAnother(arrivals, T.SQUAD_GAP, 'the bird squad');
     const fs = [...flocks.values()], spawns = [...cs.map(c => c.at), ...fs.map(f => f.at)].sort((p, q) => p - q);
     assert(fs.length >= 4 && fs.every(f => {
         const h0 = f.birds[0].h;
@@ -1805,7 +1824,8 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
 // openings LANE_HOLE across (narrower once hurt), sliding across at LANE_SLIDE (each lane
 // the other way from the one under it), the openings ending up inside the band; its tin
 // crows come in pairs, one from either side of the sleigh, steering after it until they
-// commit, then flying straight, and a few see each wave of lanes off; its tin owl's
+// commit, then flying straight; its moves reach the sleigh one after another, MB_GAP
+// between, none together and nothing between them (no escort after the lanes); its tin owl's
 // searchlight follows the sleigh no faster than SPOT_SPEED for SPOT_TRACK (the first
 // starting within SPOT_NEAR of it), stops for SPOT_LOCK, and the owl dives right at it,
 // DIVES at a time; like the bird squad it sends murmurations (lattices of tin starlings
@@ -1814,12 +1834,13 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
     const run = S.create(5, 2);
     S.jumpToFight(run, run.route.findIndex(f => f.name === 'mechBirds'));
     run.keepSafe = true;
-    const waves = new Map(), crows = [], flights = new Set(), lattices = new Map(), spots = new Map(), dives = [];
+    const waves = new Map(), crows = [], flights = new Set(), lattices = new Map(), spots = new Map(), dives = [], arrivals = new Map(), timed = new Set();
     let straight = true, loose = false;
     stepUntil(run, () => ({ aim: { x: Math.sin(run.time * 0.9) * 12, y: S.band(run)[0] + 11 + Math.cos(run.time * 0.7) * 6 } }), () => {
         const b = run.boss;
         if (!b) return false;
         const hurt = b.hp <= b.max / 2, at = [Math.max(-C.X_MAX, Math.min(C.X_MAX, run.x)), Math.max(S.band(run)[0], Math.min(S.band(run)[1], run.y))];
+        timeArrivals(run, b, timed, arrivals);
         if (b.spot) {
             const s = spots.get(b.spot.id) || { path: [], hurt };
             s.path.push({ time: b.time, x: b.spot.x, y: b.spot.y, locked: b.time >= b.spot.lockAt, sleigh: at }); spots.set(b.spot.id, s);
@@ -1877,6 +1898,7 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
     const runs = new Map();
     ss.forEach(([id]) => runs.set(Math.floor(id / 10), (runs.get(Math.floor(id / 10)) || 0) + 1));
     assert(runs.size >= 2 && [...runs.values()].every(n => T.DIVES.includes(n)), 'It dives ' + T.DIVES.join(' or ') + ' times a run (' + [...runs.values()].join(', ') + ')');
+    oneAfterAnother(arrivals, T.MB_GAP, 'the mech bird squad');
     const bot = expert(5);
     stepUntil(run, () => bot(run), () => { run.hp = C.HP; return !run.boss || run.boss.kind !== 'mechBirds'; }, 'the mech bird squad falling', 150);
 }
@@ -2001,7 +2023,7 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
     stepUntil(run, () => bot(run), () => { run.hp = C.HP; return !run.boss || run.boss.kind !== 'rageCat'; }, 'the raging Yule Cat falling', 150);
 }
 // The playful Yule Cat (second on the second night, over the forest village): it never
-// pounces; mostly yarn, bouncing straight up and down, and webs of yarn, five to seven strands
+// pounces; mostly yarn, bouncing straight up and down, and webs of yarn, four to six strands
 // pulled right across the band and on past it, picked evenly among all lines crossing it; its swipes are one claw, now and
 // then two once hurt, rarer than either and never fierce; landing by one of the forest's giant pines, it shoves it over: the
 // pine is gone and in its place one falls about its foot on the ground toward the middle,
@@ -2041,7 +2063,7 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
     assert(ws.length >= 3 && ws.every(w => w.strands.length >= c.webs[w.hurt ? 1 : 0][0] && w.strands.length <= c.webs[w.hurt ? 1 : 0][1] && w.strands.every(s => [1, -1].every(e => {
         const end = [s.x + e * s.ax * s.len, s.y + e * s.ay * s.len], edge = [s.x + e * s.ax * (s.len - T.WEB_OVER), s.y + e * s.ay * (s.len - T.WEB_OVER)];
         return outside(w, end) > 0 && Math.abs(outside(w, edge)) < 1e-6;
-    }))) && ws.some(w => w.strands.length >= 6), 'Its webs of yarn: five to seven strands, each right across the band and on past it (' + ws.map(w => w.strands.length).join('') + ')');
+    }))) && ws.some(w => w.strands.length >= 5), 'Its webs of yarn: four to six strands, each right across the band and on past it (' + ws.map(w => w.strands.length).join('') + ')');
     // Its strands are picked evenly among all lines crossing the band: every spot of it is
     // crossed about as often as any other, the middle, the edges and the corners alike.
     {

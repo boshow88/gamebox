@@ -574,15 +574,16 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                     draw(puff, model([c.x + Math.sin(u * 19 + k) * 0.25, c.top + 0.4 + u * rise, c.z + Math.cos(u * 13 + k) * 0.25], u * 3, u * 2, 0, 1.8 + Math.sin(u * 11 + k) * 0.25));
                 }
             });
-            // A mech musician's rings of sound: golden, see-through, in short arcs round the
-            // rim, as thick as what hurts, fading as they near.
+            // A mech musician's rings of sound: golden, see-through, as thick as what hurts,
+            // fading as they near; laid round the rim in pieces short enough, and meeting end to
+            // end, that the ring runs smooth.
             run.hazards.forEach(h => {
                 if (h.kind !== 'wave') return;
-                const bits = Math.max(16, Math.min(48, Math.round(h.r * 3))), near = Math.max(0, Math.min(1, (h.z - run.z) / 40));
+                const bits = Math.max(36, Math.min(120, Math.round(h.r * 6))), near = Math.max(0, Math.min(1, (h.z - run.z) / 40));
                 gl.uniform1f(uni.uAlpha, 0.35 + 0.35 * near);
                 for (let i = 0; i < bits; i++) {
                     const a = (i + 0.5) / bits * Math.PI * 2;
-                    draw(up.waveBit, model([h.x + Math.cos(a) * h.r, h.y + Math.sin(a) * h.r, h.z], 0, 0, a + Math.PI / 2, [2 * Math.PI * h.r / bits * 0.8, 2 * h.w, 1]));
+                    draw(up.waveBit, model([h.x + Math.cos(a) * h.r, h.y + Math.sin(a) * h.r, h.z], 0, 0, a + Math.PI / 2, [2 * Math.PI * h.r / bits, 2 * h.w, 1]));
                 }
             });
             // A wisp's fading trail, back along its path; a thrown snowball's warm halo,

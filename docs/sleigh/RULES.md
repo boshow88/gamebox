@@ -185,10 +185,11 @@ in the sky rather than at you, so nowhere is safer than anywhere else, arms spre
 back, the birds keeping their places loosely as real birds do (move past a point, not
 across an arm); most often, **mobs of crows**, cawing, that set off one after another
 and chase you, steering after you until close, then flying straight (keep moving and
-change direction); and, hardest of all, **owls**, four or five one after another, each
+change direction); and, hardest of all, **owls**, five or six one after another, each
 appearing high over the sky with its eyes blazing (a soft hoot is all you hear), then
 diving silently at where you are heading (dodge late, and change direction rather than
 flying on). Its clouds, flocks and Vs fly in from far off, so you can see them coming.
+Its moves never arrive together: each comes in just after the last has gone by.
 
 Over the forest village the playful **Yule Cat**, in a little Santa hat, hops from roof
 to roof with small, easy jumps, knocking little pines over as it lands; landing beside
@@ -197,7 +198,7 @@ above it or past its tip). Its weak points are its brow, the bell on its collar 
 front paws. Everything it throws comes at an easy pace. Mostly it plays with yarn:
 smallish **yarn balls** that bounce high, some arcing up past the top of the sky,
 straight up and down, trailing their yarn (be out of their column, or under them when
-they're high), and, most often, **webs of yarn**, five to seven strands pulled right across the sky at
+they're high), and, most often, **webs of yarn**, four to six strands pulled right across the sky at
 different slants, woven every which way and reaching past the edges of the sky, every
 spot as likely to be crossed as any other (slip through a gap between them). Once in a while it **swipes
 its claws**: a single soft pink scratch at a slant, then more at other slants (once it is hurt,
@@ -268,12 +269,12 @@ like the bird squad it sends **murmurations** — rigid lattices of tin starling
 formations** of tin geese; its **tin crows** come in pairs, one from either side of you,
 each setting off with a clanking caw, steering after you and aiming a little ahead of
 where you are going before flying straight in the last moment, so the pair closes in from
-both sides (go up or down, or stop short, to slip out of the pincer); two follow each wave
-of lanes once it has gone by. And its **tin owl** sweeps a **searchlight** over you: a
+both sides (go up or down, or stop short, to slip out of the pincer). And its **tin owl** sweeps a **searchlight** over you: a
 disc of light that follows you, slower than you can fly, then stops and turns red with a
 double beep, and the owl dives right at it (be out of the light when it comes), three or
-four times in a row. Hurt, two waves of lanes come with narrower, quicker openings, and
-more crows and dives come.
+four times in a row. Like the bird squad's, its moves never arrive together; its lanes
+come alone, and whatever follows comes in just after they have gone by. Hurt, two waves
+of lanes come with narrower, quicker openings, and more crows and dives come.
 
 Last on night two comes the **Frost Phoenix**, with two bars of health, in the **ice
 crystal canyon** between towering cliffs of ice columns and frozen waterfalls.
