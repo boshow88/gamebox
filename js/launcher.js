@@ -35,7 +35,6 @@
     var STRINGS = {
         en: {
             subtitle: 'A collection of small games.',
-            allGames: 'All games',
             filterGames: 'Filter games by tag',
             gameSort: 'Sort by',
             sort_default: 'Default order',
@@ -85,21 +84,6 @@
             wipGateStay: 'I\u2019ll wait',
             wipGateGo: 'Let me in anyway',
             feedbackLink: 'Feedback',
-            feedbackTitle: 'Feedback box',
-            feedbackHint: 'Report an issue, suggestion, or idea.',
-            feedbackAccountHint: 'Your feedback and admin replies will appear in My feedback.',
-            feedbackGuestHint: 'Sign in with Google before sending to keep track of feedback and receive replies.',
-            feedbackPlaceholder: 'Type your feedback…',
-            feedbackSend: 'Send',
-            feedbackCancel: 'Cancel',
-            feedbackThanks: 'Thanks — got it!',
-            feedbackError: 'Couldn\u2019t send — please try again later.',
-            feedbackKindLabel: 'Type',
-            feedbackGameLabel: 'Game',
-            feedbackKindIdea: 'Idea',
-            feedbackKindBug: 'Bug',
-            feedbackKindOther: 'Other',
-            feedbackGameAny: 'Not specified',
             menu: 'Menu',
             myRecords: 'Records & achievements',
             share: 'Share with friends',
@@ -111,17 +95,13 @@
             recordScore: 'High score', recSurvived: 'Time survived',
             recordsTab: 'Records', recordsOther: 'Action and more',
             achievementsTab: 'Achievements',
-            recordPlace: 'Best place',
             recTotal: 'Best total',
             recSpin: 'Best spin',
-            recWins: 'W/G',
             diffEasy: 'Easy',
             diffNormal: 'Normal', diffMedium: 'Medium',
             diffHard: 'Hard',
             diffInsane: 'Insane',
-            anonLabel: 'Guest',
             del: 'Delete',
-            confirmDelete: 'Confirm?',
             analyticsTitle: 'Admin',
             adminSection: 'Administration',
             devMode: 'Developer mode',
@@ -184,7 +164,6 @@
         },
         zh: {
             subtitle: '一個小遊戲合輯。',
-            allGames: '全部遊戲',
             filterGames: '依分類篩選遊戲',
             gameSort: '排序',
             sort_default: '預設',
@@ -234,21 +213,6 @@
             wipGateStay: '再等等',
             wipGateGo: '我硬要玩',
             feedbackLink: '意見箱',
-            feedbackTitle: '意見箱',
-            feedbackHint: '回報問題、建議或想法。',
-            feedbackAccountHint: '送出後可在「我的意見」查看紀錄與管理員回覆。',
-            feedbackGuestHint: '若要追蹤意見與接收回覆，請先以 Google 帳號登入再送出。',
-            feedbackPlaceholder: '寫下你的意見…',
-            feedbackSend: '送出',
-            feedbackCancel: '取消',
-            feedbackThanks: '收到了，謝謝！',
-            feedbackError: '送出失敗，請稍後再試。',
-            feedbackKindLabel: '類型',
-            feedbackGameLabel: '遊戲',
-            feedbackKindIdea: '建議',
-            feedbackKindBug: '問題回報',
-            feedbackKindOther: '其他',
-            feedbackGameAny: '不指定',
             menu: '選單',
             myRecords: '紀錄與成就',
             share: '分享給朋友',
@@ -260,17 +224,13 @@
             recordScore: '最高分', recSurvived: '存活時間',
             recordsTab: '紀錄', recordsOther: '動作與其他',
             achievementsTab: '成就',
-            recordPlace: '最佳名次',
             recTotal: '最高總傷害',
             recSpin: '最佳單轉',
-            recWins: '勝/場',
             diffEasy: '簡單',
             diffNormal: '普通', diffMedium: '中等',
             diffHard: '困難',
             diffInsane: '瘋狂',
-            anonLabel: '訪客',
             del: '刪除',
-            confirmDelete: '確定刪除？',
             analyticsTitle: '管理後台',
             adminSection: '管理員專區',
             devMode: '開發者模式',
@@ -500,8 +460,8 @@
         { id: 'drawer-personalization', label: 'personalization', open: function () { if (personalization) personalization.show(); } },
         { id: 'drawer-records', label: 'myRecords', open: function () { showRecords(); } },
         { id: 'drawer-share', label: 'share', open: function () { shareSite(); } },
-        { id: 'drawer-feedback', label: 'feedbackLink', open: function () { showFeedback(); } },
-        { id: 'footer-feedback', label: 'feedbackLink', open: function () { showFeedback(); } },   // the foot of the page
+        { id: 'drawer-feedback', label: 'feedbackLink', open: function () { feedback.compose(); } },
+        { id: 'footer-feedback', label: 'feedbackLink', open: function () { feedback.compose(); } },   // the foot of the page
         { id: 'drawer-analytics-admin', label: 'analyticsTitle', admin: true },
         { id: 'drawer-dev-mode', admin: true, open: function () { setDevMode(!devMode()); } },
     ];
@@ -829,49 +789,6 @@
         S.site(t('shareText')).then(function (how) { if (how !== 'shared') showToast(how === 'copied' ? t('shareCopied') : S.SITE); });
     }
 
-    // Feedback submission; account history and replies live in js/feedback.js.
-    function showFeedback() {
-        var hint = textEl('p', 'feedback-hint', t('feedbackHint') + ' ' + t(accountUser && !accountUser.anon ? 'feedbackAccountHint' : 'feedbackGuestHint'));
-        // Category + target-game selectors (both optional context for triage).
-        var row = document.createElement('div'); row.className = 'feedback-row';
-        var kindSel = document.createElement('select'); kindSel.className = 'feedback-select gb-select';
-        var kindAny = document.createElement('option'); kindAny.value = ''; kindAny.textContent = t('feedbackGameAny'); kindSel.appendChild(kindAny);
-        [['idea', 'feedbackKindIdea'], ['bug', 'feedbackKindBug'], ['other', 'feedbackKindOther']].forEach(function (p) {
-            var o = document.createElement('option'); o.value = p[0]; o.textContent = t(p[1]); kindSel.appendChild(o);
-        });
-        var gameSel = document.createElement('select'); gameSel.className = 'feedback-select gb-select';
-        var any = document.createElement('option'); any.value = ''; any.textContent = t('feedbackGameAny'); gameSel.appendChild(any);
-        GAMES.forEach(function (g) { var o = document.createElement('option'); o.value = g.id; o.textContent = gameName(g.id); gameSel.appendChild(o); });
-        var kindLab = document.createElement('label'); kindLab.className = 'feedback-field';
-        var ks = document.createElement('span'); ks.textContent = t('feedbackKindLabel'); kindLab.appendChild(ks); kindLab.appendChild(kindSel);
-        var gameLab = document.createElement('label'); gameLab.className = 'feedback-field';
-        var gs = document.createElement('span'); gs.textContent = t('feedbackGameLabel'); gameLab.appendChild(gs); gameLab.appendChild(gameSel);
-        row.appendChild(kindLab); row.appendChild(gameLab);
-        var ta = document.createElement('textarea'); ta.className = 'feedback-input'; ta.maxLength = 2000; ta.rows = 4; ta.placeholder = t('feedbackPlaceholder');
-        var c = confirmCard([textEl('p', 'wip-gate-msg', t('feedbackTitle')), hint, row, ta], t('feedbackCancel'), t('feedbackSend'));
-        var card = c.card, send = c.go;
-        card.classList.add('form-card');
-        card.setAttribute('aria-label', t('feedbackTitle'));
-        var dialog = openDialog(card);
-        var ov = dialog.ov, close = dialog.close;
-        ov.dataset.feedbackComposer = 'true';
-        c.stay.addEventListener('click', close);
-        send.addEventListener('click', function () {
-            var text = (ta.value || '').trim();
-            if (!text) { ta.focus(); return; }
-            send.disabled = true;
-            whenNet(function (N) {
-                if (!N || !N.ok || !N.feedback) { showToast(t('feedbackError')); send.disabled = false; return; }
-                // Feedback needs a signed-in user; fall back to a silent guest sign-in
-                // so visitors who never logged in can still send.
-                var ready = (N.currentUser && N.currentUser()) ? Promise.resolve() : Promise.resolve(N.signInGuest && N.signInGuest());
-                ready.then(function () { if (ov.isConnected) return N.feedback({ text: text, lang: lang, kind: kindSel.value || null, game: gameSel.value || null }); })
-                    .then(function () { if (ov.isConnected) { showToast(t('feedbackThanks')); close(); } })
-                    .catch(function () { if (ov.isConnected) { showToast(t('feedbackError')); send.disabled = false; } });
-            });
-        });
-    }
-
     // --- Global sound toggle (shared with every game via `gamebox:muted`) --------
     var MUTE_KEY = 'gamebox:muted';
     function isMuted() { try { return /^(1|true)$/.test(localStorage.getItem(MUTE_KEY)); } catch (e) { return false; } }
@@ -1133,8 +1050,6 @@
             if (hadFocus && opener && opener.isConnected && opener !== document.body && !opener.closest('[inert], [aria-hidden="true"]')) opener.focus({ preventScroll: true });
         }
         ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
-        // Feature modules that only hold the element close it properly through this.
-        ov.addEventListener('gamebox-dialog-close', close);
         document.addEventListener('keydown', onKey);
         document.body.insertBefore(ov, document.querySelector('.wip-gate-exiting'));
         overlayOpened(close);
@@ -1143,7 +1058,7 @@
         return dialog;
     }
 
-    // The two-button confirm card (WIP gate, feedback composer, claim prompt):
+    // The two-button confirm card (WIP gate, js/feedback.js, claim prompt):
     // `parts` above a [stay | go] row. Returns { card, stay, go }.
     function confirmCard(parts, stayText, goText) {
         var card = document.createElement('div'); card.className = 'wip-gate-card';
@@ -1803,7 +1718,9 @@
         personalization = window.GameBoxBirthdaySettings && window.GameBoxBirthdaySettings.create({ getLocale: function () { return lang; }, openModal: openModal });
         notifications = window.GameBoxNotifications.create({ getLocale: function () { return lang; } });
         notifications.bind(document.getElementById('menu-btn'), 'menu', function (state) { return t('menu') + (state.unread ? ' · ' + notifications.describe(state) : ''); });
-        feedback = window.GameBoxFeedback && window.GameBoxFeedback.create({ getLocale: function () { return lang; }, gameName: gameName, openModal: openModal, notifications: notifications });
+        feedback = window.GameBoxFeedback && window.GameBoxFeedback.create({ getLocale: function () { return lang; }, games: GAMES, gameName: gameName, openModal: openModal,
+            openDialog: openDialog, confirmCard: confirmCard, toast: showToast, whenNet: whenNet,
+            account: function () { return accountUser; }, notifications: notifications });
         window.GameBoxBell.mount(document.querySelector('.header-actions'), { bell: document.getElementById('header-announcements'), opened: overlayOpened, closed: overlayClosed });
         // Auth can finish before Firestore and rooms. Subscribe to its small facade first.
         if (window.ArcadeAuth) observeAccount(window.ArcadeAuth);

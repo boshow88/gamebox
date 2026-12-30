@@ -1,9 +1,10 @@
-/* A player's own feedback: their notes with the replies, and the dot for unread replies. For an
+/* A player's own feedback: writing a note, their notes with the replies, and the dot for unread replies. For an
    administrator also the dot on Admin in the menu: the inbox itself is in the panel
    (js/admin/feedback.js), which draws a note with note() below. See docs/site/feedback.md. */
 (function () {
     'use strict';
     var MOST = 20;      // a watched list is never longer: that many means "at least"
+    var KINDS = ['idea', 'bug', 'other'];
     var COPY = {
         zh: {
             mine: '我的意見', loading: '正在讀取…', empty: '目前沒有意見紀錄。',
@@ -14,6 +15,11 @@
             noticeError: '回覆通知暫時無法讀取，可開啟「我的意見」重新整理。',
             notice: function (count) { return '你有 ' + count + ' 則未讀回覆'; },
             submissions: function (count) { return '有 ' + count + ' 則新意見'; },
+            write: '意見箱', hint: '回報問題、建議或想法。',
+            accountHint: '送出後可在「我的意見」查看紀錄與管理員回覆。',
+            guestHint: '若要追蹤意見與接收回覆，請先以 Google 帳號登入再送出。',
+            kind: '類型', game: '遊戲', any: '不指定', placeholder: '寫下你的意見…',
+            send: '送出', cancel: '取消', thanks: '收到了，謝謝！', sendError: '送出失敗，請稍後再試。',
         },
         en: {
             mine: 'My feedback', loading: 'Loading…', empty: 'No feedback yet.',
@@ -24,6 +30,11 @@
             noticeError: 'Reply notifications are unavailable. Open My feedback to refresh.',
             notice: function (count) { return 'You have ' + count + ' unread ' + (count === '1' ? 'reply' : 'replies'); },
             submissions: function (count) { return count + ' new ' + (count === '1' ? 'note' : 'notes'); },
+            write: 'Feedback box', hint: 'Report an issue, suggestion, or idea.',
+            accountHint: 'Your feedback and admin replies will appear in My feedback.',
+            guestHint: 'Sign in with Google before sending to keep track of feedback and receive replies.',
+            kind: 'Type', game: 'Game', any: 'Not specified', placeholder: 'Type your feedback…',
+            send: 'Send', cancel: 'Cancel', thanks: 'Thanks — got it!', sendError: 'Couldn\u2019t send — please try again later.',
         },
     };
     function node(tag, className, text) {
@@ -51,7 +62,7 @@
         card.dataset.feedbackId = fb.id;
         card.classList.toggle('is-resolved', fb.resolved === true);
         tags.append(node('span', 'fb-tag fb-state', fb.resolved ? c.resolved : c.pending));
-        if (['idea', 'bug', 'other'].indexOf(fb.kind) !== -1) tags.append(node('span', 'fb-tag', c[fb.kind]));
+        if (KINDS.indexOf(fb.kind) !== -1) tags.append(node('span', 'fb-tag', c[fb.kind]));
         if (fb.game) tags.append(node('span', 'fb-tag', options.gameName(fb.game)));
         meta.append(tags, node('time', 'fb-date', when(fb.at, options.lang)));
         card.append(meta, text);
@@ -123,6 +134,43 @@
         }
         // The dot leads to what it is about.
         function paintInbox() { if (panel) panel.setAttribute('href', panelHref + (inbox.items.length ? '#feedback' : '')); hub.refresh(); }
+
+        // One choice that helps sorting the notes; both may stay open.
+        function choice(label, entries) {
+            var field = node('label', 'feedback-field'), select = node('select', 'feedback-select gb-select');
+            [['', copy().any]].concat(entries).forEach(function (entry) { var o = node('option', '', entry[1]); o.value = entry[0]; select.append(o); });
+            field.append(node('span', '', label), select);
+            return { field: field, select: select };
+        }
+        var composer = null;    // the dialog being written in
+        function compose() {
+            var c = copy(), account = options.account(), kind = choice(c.kind, KINDS.map(function (k) { return [k, c[k]]; }));
+            var game = choice(c.game, options.games.map(function (g) { return [g.id, options.gameName(g.id)]; }));
+            var row = node('div', 'feedback-row'), input = node('textarea', 'feedback-input');
+            row.append(kind.field, game.field);
+            input.maxLength = 2000; input.rows = 4; input.placeholder = c.placeholder;
+            var form = options.confirmCard([node('p', 'wip-gate-msg', c.write), node('p', 'feedback-hint', c.hint + ' ' + (account && !account.anon ? c.accountHint : c.guestHint)), row, input], c.cancel, c.send);
+            form.card.classList.add('form-card');
+            form.card.setAttribute('aria-label', c.write);
+            var dialog = composer = options.openDialog(form.card), send = form.go;
+            dialog.ov.dataset.feedbackComposer = 'true';
+            form.stay.addEventListener('click', dialog.close);
+            function say(text) { if (dialog.ov.isConnected) options.toast(text); }
+            send.addEventListener('click', function () {
+                var text = (input.value || '').trim();
+                if (!text) { input.focus(); return; }
+                send.disabled = true;
+                options.whenNet(function (N) {
+                    if (!N || !N.ok || !N.feedback) { options.toast(c.sendError); send.disabled = false; return; }
+                    // Feedback needs a signed-in user; fall back to a silent guest sign-in
+                    // so visitors who never logged in can still send.
+                    var ready = (N.currentUser && N.currentUser()) ? Promise.resolve() : Promise.resolve(N.signInGuest && N.signInGuest());
+                    ready.then(function () { if (dialog.ov.isConnected) return N.feedback({ text: text, lang: lang(), kind: kind.select.value || null, game: game.select.value || null }); })
+                        .then(function () { say(c.thanks); if (dialog.ov.isConnected) dialog.close(); })
+                        .catch(function () { say(c.sendError); send.disabled = false; });
+                });
+            });
+        }
 
         function close(how) { if (modal) modal.close(how); modal = null; }
         function show(unreadOnly) {
@@ -209,12 +257,10 @@
         if (notice) notice.addEventListener('click', function () { show(true); });
         document.addEventListener('visibilitychange', function () { replies.watch(); inbox.watch(); });
         return {
+            compose: compose,
             setUser: function (next) {
                 if ((next && next.uid) === (user && user.uid) && !!(next && next.anon) === !!(user && user.anon)) { user = next; return; }
-                if (signed() || next && !next.anon) document.querySelectorAll('[data-feedback-composer]').forEach(function (el) {
-                    el.dispatchEvent(new Event('gamebox-dialog-close'));   // closes it through openDialog (history, focus)
-                    if (el.isConnected) el.remove();
-                });
+                if ((signed() || next && !next.anon) && composer) composer.close({ immediate: true });
                 epoch++; close({ immediate: true }); user = next; isAdmin = false;
                 replies.restart(); inbox.restart();
             },
