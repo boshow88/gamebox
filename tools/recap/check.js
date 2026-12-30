@@ -49,13 +49,8 @@ for (const none of [null, undefined, {}, { ...release, on: false }, { on: true }
     kept = null; await R.load({ ...options, year: 2027, now: Date.UTC(2028, 0, 3) }); await settle();
     assert.deepEqual([saves[1][0], saves[1][2].stats.queens, saves[1][2].final], [2027, { s: 5, t: 300, e: 2 }, true]);
 
-    // Same names as the launcher; a title for every game.
-    const launcher = fs.readFileSync(path.join(root, 'js/launcher.js'), 'utf8');
-    const zhStart = launcher.lastIndexOf("sort_name: '");
+    // A title for every game.
     for (const game of model.GAMES) {
-        const id = model.LAUNCHER_IDS[game.id] || game.id;
-        const name = [...launcher.slice(zhStart).matchAll(/'?([\w-]+)_name'?: '([^']+)'/g)].find(m => m[1] === id);
-        assert.equal(S.gameName(game.id, true), name[2], game.id);
         for (const locale of ['zh', 'en']) assert.equal(S.TITLES[locale][game.id].length, 2, game.id);
     }
 

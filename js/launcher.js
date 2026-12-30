@@ -2,13 +2,9 @@
  * GameBox — unified launcher.
  *
  * Framework-free, no build step (matches the two game collections it hosts).
- * Everything is data-driven: each game is one entry in GAMES with a `tags`
- * array, and the launcher renders cards + a tag filter bar from that list.
- * The arcade / puzzle split is NOT a user-facing category — it only decides
- * which sub-folder a game lives in (and, inside the game, which theme it uses).
- *
- * Adding a game = append one entry to GAMES (+ its strings). Nothing else here
- * needs editing, so two people can add different games with minimal conflict.
+ * Everything is data-driven: the games come from js/game-catalog.js, and the launcher renders
+ * cards and a tag filter bar from that list. A new game needs its `_tagline` and `_body` here,
+ * and an entry in REC_SCHEMA if it keeps scores (docs/DEV.md, "Adding a new game").
  */
 (function () {
     'use strict';
@@ -26,115 +22,12 @@
     ];
 
     // ---------------------------------------------------------------
-    // Games. `href` is relative to this launcher. `theme` is informational
-    // only (which collection / palette the game itself uses).
+    // Games (js/game-catalog.js), by the id their records, feedback and drawings are kept under.
     // ---------------------------------------------------------------
-    var GAMES = [
-        { id: 'tangle', theme: 'arcade', icon: 'tangle', color: '#65bcaf', href: './games/tangle.html', tags: ['casual'] },
-        {
-            id: 'trash-toss', theme: 'arcade', icon: 'trash-2', color: '#92969e', wip: true,
-            href: './games/trash-toss.html',
-            tags: ['action', 'multi'],
-        },
-        {
-            id: 'night-market', theme: 'arcade', icon: 'cat', color: '#ff8a3d', wip: true,
-            href: './games/night-market.html',
-            tags: ['action'],
-        },
-        {
-            id: 'sleigh', theme: 'arcade', icon: 'gift', color: '#ef5b5b',
-            href: './games/sleigh.html',
-            tags: ['action'],
-        },
-        {
-            id: 'rune-stones', theme: 'arcade', icon: 'stone', color: '#86cfc6',
-            href: './games/rune-stones.html',
-            tags: ['casual', 'multi'],
-        },
-        {
-            id: 'colour-ladder', theme: 'arcade', icon: 'ladder', color: '#f472b6',
-            href: './games/colour-ladder.html',
-            tags: ['action'],
-        },
-        {
-            id: 'bullet-storm', theme: 'arcade', icon: 'target', color: '#a78bfa',
-            href: './games/bullet-storm.html',
-            tags: ['action'],
-        },
-        {
-            id: 'beam', theme: 'arcade', icon: 'zap', color: '#22d3ee',
-            href: './games/beam.html',
-            tags: ['casual', 'multi'],
-        },
-        {
-            id: 'prime-zuma', theme: 'arcade', icon: 'coins', color: '#f97316',
-            href: './games/prime-zuma.html',
-            tags: ['action'],
-        },
-        {
-            id: 'darts', theme: 'arcade', icon: 'darts', color: '#22c55e',
-            href: './games/darts.html',
-            tags: ['action', 'multi'],
-        },
-        {
-            // Keep the existing feedback/record identity across the Impressions rename.
-            id: 'memory', theme: 'arcade', icon: 'blend', color: '#d7b98e',
-            href: './games/impressions.html',
-            tags: ['casual', 'multi'], wip: true,
-        },
-        {
-            id: 'patches', theme: 'puzzle', icon: 'layout-template-ccw', color: '#e5484d',
-            href: './games/patches.html',
-            tags: ['logic'],
-        },
-        {
-            id: 'hashi', theme: 'puzzle', icon: 'graph-star', color: '#8a5a2c',
-            href: './games/hashi.html',
-            tags: ['logic'],
-        },
-        {
-            id: 'tango', theme: 'puzzle', icon: 'sun-moon-balance', color: '#f5a623',
-            href: './games/tango.html',
-            tags: ['logic'],
-        },
-        {
-            id: 'sudoku', theme: 'puzzle', icon: 'grid-3x3', color: '#2e7d32',
-            href: './games/sudoku.html',
-            tags: ['logic'],
-        },
-        {
-            id: 'zip', theme: 'puzzle', icon: 'route', color: '#3b82f6',
-            href: './games/zip.html',
-            tags: ['logic'],
-        },
-        {
-            id: 'guards', theme: 'puzzle', icon: 'user', color: '#4f46e5',
-            href: './games/guards.html',
-            tags: ['logic'],
-        },
-        {
-            id: 'nonogram', theme: 'puzzle', icon: 'image', color: '#7c3aed',
-            href: './games/nonogram.html',
-            tags: ['logic'],
-        },
-        {
-            id: 'queens', theme: 'puzzle', icon: 'crown', color: '#b341d1',
-            href: './games/queens.html',
-            tags: ['logic'],
-        },
-        {
-            id: 'unshackle', theme: 'puzzle', icon: 'unlink', color: '#b5684e',
-            href: './games/unshackle.html',
-            tags: ['casual'],
-        },
-        {
-            id: 'fuse', theme: 'puzzle', icon: 'combine', color: '#0d9488',
-            href: './games/sumbreak.html',
-            tags: ['logic'],
-        },
-    ];
-
-    GAMES.sort(byDefaultOrder);
+    var CATALOG = window.GameBoxCatalog;
+    var GAMES = CATALOG.GAMES.map(function (g) {
+        return { id: g.card || g.id, puzzle: g.kind === 'puzzle', icon: g.icon, color: g.color, href: './games/' + g.id + '.html', tags: g.tags, wip: g.wip, released: g.released };
+    }).sort(byDefaultOrder);
 
     // ---------------------------------------------------------------
     // i18n
@@ -243,69 +136,49 @@
             tag_casual: 'Casual',
             tag_multi: 'Multiplayer',
 
-            'rune-stones_name': 'Rune Stones',
             'rune-stones_tagline': 'Match runes to score, or duel to win.',
             'rune-stones_body': 'Drag a stone to line up three or more of a colour. The colours you clear are your attack.',
-            'colour-ladder_name': 'Colour Ladder',
             'colour-ladder_tagline': 'Right ball, right basket. Keep up.',
             'colour-ladder_body': 'Coloured balls fall down the lines. Move the rungs to bring each into its own basket.',
-            'bullet-storm_name': 'Bullet Storm',
             'bullet-storm_tagline': 'Dodge the bullets, outlast the storm.',
             'bullet-storm_body': 'Bullets fly in from every side. Slip through the gaps and see how long you last.',
-            'trash-toss_name': 'Trash Toss',
             'trash-toss_tagline': 'Find your angle. Make the toss.',
             'trash-toss_body': 'Set the angle, hold for power and let go. The narrower the bin, the higher the score.',
             ttRecTruck: 'Wait for me!', ttRecArena: 'Street arena', ttRecOffice: 'Office', ttRecPark: 'Park', ttRecConstruction: 'Construction', ttRecLiving: 'Living room',
-            'night-market_name': 'Night Market Dash',
             'night-market_tagline': 'The boss is after you. Just run.',
             'night-market_body': 'Run through a night market. Dodge scooters and carts, grab snacks and don’t get caught.',
-            'sleigh_name': 'Sleigh Express',
             'sleigh_tagline': 'One night, five districts, until dawn.',
             'sleigh_body': 'Fly Santa’s sleigh through the night. Dodge what comes and drop presents down the chimneys.',
-            'beam_name': 'Beam',
             'beam_tagline': 'Memorise mirrors, trace the laser.',
             'beam_body': 'Remember the mirrors. They vanish, a laser comes in, and you say where it gets out.',
-            'prime-zuma_name': 'Prime Zuma',
             'prime-zuma_tagline': 'The chain is coming. Break it to nothing.',
             'prime-zuma_body': 'A chain of balls rolls toward the core. Fire primes to divide it away before it gets there.',
             pzrec_levels: 'Levels', pzrec_endless: 'Endless',
             pzrec_balanced: 'Balanced', pzrec_gnarly: 'Heavy', pzrec_blitz: 'Blitz', pzrec_hardPrimes: 'Tricky',
             pzrec_vortex: 'Vortex', pzrec_box: 'Box', pzrec_serpent: 'Serpent', pzrec_star: 'Star', pzrec_twin: 'Twin', pzrec_tri: 'Tri', pzrec_maze: 'Maze', pzrec_duo: 'Duo', pzrec_trine: 'Trine',
-            'darts_name': 'Darts',
             'darts_tagline': 'One flick. Bullseye.',
             'darts_body': 'Hold, flick up, and the dart flies. Direction and speed decide where it lands.',
-            'memory_name': 'Impressions',
             'memory_tagline': 'One look. How much do you remember?',
             'memory_body': 'Glance at a colour or some dots, or hear a sound, then set it again from memory.',
-            'patches_name': 'Patches',
             'patches_tagline': 'A perfect fit, not a cell to spare.',
             'patches_body': 'Cut the whole board into rectangles, so that each one holds exactly one clue.',
-            'hashi_name': 'Hashi',
             'hashi_tagline': 'Bridge every island.',
             'hashi_body': 'Build bridges until every island has as many as its number says. No crossings, all joined up.',
-            'tango_name': 'Tango',
             'tango_tagline': 'Sun & moon balance.',
             'tango_body': 'Fill the grid with suns and moons: half of each in every line, and never three in a row.',
-            'sudoku_name': 'Sudoku',
             'sudoku_tagline': 'Classic number logic.',
             'sudoku_body': 'Every row, column and box holds each number once. Work it out from the ones you have.',
-            'zip_name': 'Zip',
             'zip_tagline': 'One path, every cell.',
             'zip_body': 'Draw one line from 1 through the numbers in order, until it has crossed every cell.',
-            'guards_name': 'Guards',
             'guards_tagline': 'Watch every corridor.',
             'guards_body': 'Place guards so that every cell is watched, but no two guards can see each other.',
-            'nonogram_name': 'Nonogram',
             'nonogram_tagline': 'Reveal the hidden picture.',
             'nonogram_body': 'The numbers at the edge say which cells to fill. Follow them and a picture appears.',
-            'queens_name': 'Queens',
             'queens_tagline': 'Royal regions, one queen each.',
             'queens_body': 'One queen in every row, column and coloured region, and no two queens may touch.',
-            'tangle_name': 'Tangle', 'tangle_tagline': 'A 3D toy to twist and turn.', 'tangle_body': 'A toy you can twist forever. Pull it, turn it; there is nothing to win or lose.',
-            'unshackle_name': 'Unshackle',
+            'tangle_tagline': 'A 3D toy to twist and turn.', 'tangle_body': 'A toy you can twist forever. Pull it, turn it; there is nothing to win or lose.',
             'unshackle_tagline': 'A different angle. A way out.',
             'unshackle_body': 'Shackles locked together in 3D. Turn them around and find the one that slides out first.',
-            'fuse_name': 'Sumbreak',
             'fuse_tagline': 'Pair them up. End with one.',
             'fuse_body': 'Merge two touching tiles with the same number and it doubles. Get down to one last tile.',
         },
@@ -412,112 +285,52 @@
             tag_casual: '輕鬆休閒',
             tag_multi: '多人對戰',
 
-            'rune-stones_name': '盧恩符石',
             'rune-stones_tagline': '轉珠連消，衝傷害或對戰。',
             'rune-stones_body': '拖著一顆符石走，把三顆以上同色的排在一起。消掉的顏色就是你的攻擊。',
-            'colour-ladder_name': '彩球梯',
             'colour-ladder_tagline': '球一直掉，別掉錯籃子。',
             'colour-ladder_body': '彩色的球沿著直線往下掉。移動橫桿，把每顆球帶進同色的籃子。',
-            'bullet-storm_name': '彈幕風暴',
             'bullet-storm_tagline': '閃避子彈，撐過風暴。',
             'bullet-storm_body': '子彈從四面八方飛來，在縫隙裡一直閃，看能撐多久。',
-            'trash-toss_name': '丟垃圾',
             'trash-toss_tagline': '找準角度，蓄力入桶。',
             'trash-toss_body': '調好角度，按住蓄力，放開就把垃圾丟出去。桶口越窄，分數越高。',
             ttRecTruck: '等等我啦！', ttRecArena: '街頭競技場', ttRecOffice: '辦公室', ttRecPark: '公園', ttRecConstruction: '工地', ttRecLiving: '客廳',
-            'night-market_name': '夜市逃亡',
             'night-market_tagline': '老闆在追，先跑再說。',
             'night-market_body': '在夜市裡一路往前跑，閃過機車和攤車，沿路拿小吃，別被老闆追上。',
-            'sleigh_name': '雪橇快遞',
             'sleigh_tagline': '一個晚上、五個地區，飛到天亮。',
             'sleigh_body': '駕著聖誕老人的雪橇飛過冬夜，一邊閃開天上的東西，一邊把禮物丟進煙囪。',
-            'beam_name': '追光',
             'beam_tagline': '記住鏡子，追蹤雷射。',
             'beam_body': '先記住鏡子的位置。鏡子消失以後雷射射進來，猜它會從哪一格出去。',
-            'prime-zuma_name': '質數祖瑪',
             'prime-zuma_tagline': '球鏈逼近，拆到一顆不剩。',
             'prime-zuma_body': '球鏈沿著軌道一直往中心滾。發射質數球把上面的數字除掉，在它滾到中心以前清光。',
             pzrec_levels: '關卡', pzrec_endless: '無盡',
             pzrec_balanced: '均衡', pzrec_gnarly: '繁瑣', pzrec_blitz: '高速', pzrec_hardPrimes: '刁鑽',
             pzrec_vortex: '漩渦', pzrec_box: '方陣', pzrec_serpent: '蛇行', pzrec_star: '星形', pzrec_twin: '雙生', pzrec_tri: '三角', pzrec_maze: '迷宮', pzrec_duo: '雙環', pzrec_trine: '三環',
-            'darts_name': '飛鏢',
             'darts_tagline': '手指一甩，正中紅心。',
             'darts_body': '按住往上一甩，飛鏢就射出去。方向和速度決定它落在哪裡。',
-            'memory_name': '印象派',
             'memory_tagline': '只看一眼，你記得多少？',
             'memory_body': '看一眼顏色、看一眼圓點，或聽一段音，然後憑印象調回來，看看差多少。',
-            'patches_name': 'Patches',
             'patches_tagline': '拼到剛剛好，一格不剩。',
             'patches_body': '把整個盤面切成一塊塊長方形，每一塊裡面剛好有一個提示。',
-            'hashi_name': 'Hashi',
             'hashi_tagline': '把每座島連起來。',
             'hashi_body': '照著島上的數字搭橋，讓每座島接出剛好那麼多座橋。橋不能交叉，最後所有的島要連在一起。',
-            'tango_name': 'Tango',
             'tango_tagline': '太陽與月亮的平衡。',
             'tango_body': '用太陽和月亮填滿格子。每一列、每一行兩種各一半，而且不能連續三個一樣。',
-            'sudoku_name': 'Sudoku',
             'sudoku_tagline': '經典數字邏輯。',
             'sudoku_body': '每一列、每一行、每個區域裡，同一個數字只能出現一次。從已知的數字慢慢推，把空格填滿。',
-            'zip_name': 'Zip',
             'zip_tagline': '一條路徑，貫穿每格。',
             'zip_body': '從 1 開始畫一條線，照數字的順序走，最後把每一格都走過。',
-            'guards_name': 'Guards',
             'guards_tagline': '看守每一條走廊。',
             'guards_body': '把守衛放進走廊，讓每一格都有人看著，但守衛之間不能互相看到。',
-            'nonogram_name': 'Nonogram',
             'nonogram_tagline': '還原隱藏的圖案。',
             'nonogram_body': '照著旁邊的數字把格子塗滿，藏在裡面的圖案就會出現。',
-            'queens_name': 'Queens',
             'queens_tagline': '皇家領地，每區一后。',
             'queens_body': '每一列、每一行、每個顏色的區域各放一個皇后，而且皇后不能相鄰。',
-            'tangle_name': 'Tangle', 'tangle_tagline': '隨手扭轉的玩具。', 'tangle_body': '一個可以一直扭的玩具。拉一拉、轉一轉，沒有輸贏。',
-            'unshackle_name': '枷鎖',
+            'tangle_tagline': '隨手扭轉的玩具。', 'tangle_body': '一個可以一直扭的玩具。拉一拉、轉一轉，沒有輸贏。',
             'unshackle_tagline': '轉個角度，找到出口。',
             'unshackle_body': '立體的枷鎖互相卡在一起。轉個角度看清楚，找出哪一個可以先抽走。',
-            'fuse_name': 'Sumbreak',
             'fuse_tagline': '兩兩相併，合而為一。',
             'fuse_body': '把相鄰、數字一樣的兩塊合成一塊，數字會加倍。合到只剩最後一塊就過關。',
         },
-    };
-
-    // ---------------------------------------------------------------
-    // Icons — inline Lucide subset (same glyphs the collections use).
-    // ---------------------------------------------------------------
-    var ICONS = {
-        // Three interwoven loops, shared by the launcher, game and dashboard.
-        tangle: '<path d="M7.6 7.5C9 1.5 15 1.5 16.4 7.5C17.1 10.8 16.3 14.1 14.4 16.2"/><path transform="rotate(120 12 13.5)" d="M7.6 7.5C9 1.5 15 1.5 16.4 7.5C17.1 10.8 16.3 14.1 14.4 16.2"/><path transform="rotate(240 12 13.5)" d="M7.6 7.5C9 1.5 15 1.5 16.4 7.5C17.1 10.8 16.3 14.1 14.4 16.2"/>',
-        // custom: open wastebasket; mirror of js/arcade.js.
-        'construction': '<rect x="2" y="6" width="20" height="8" rx="1"/><path d="M17 14v7M7 14v7M17 3v3M7 3v3M10 14 2.3 6.3M14 6l7.7 7.7M8 6l8 8"/>',
-        'trash-2': '<path d="M4 7h16M9 3h6l1 4H8l1-4Zm-3 4 1 14h10l1-14M10 10v7m4-7v7"/>',
-        // custom: two rounded links separating along a diagonal.
-        unlink: '<path d="m9 15-2 2a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m2 8a3.5 3.5 0 0 0 5 0l4-4a3.5 3.5 0 0 0-5-5l-2 2M9 3v2m-6 0 2 2m14 10 2 2m-6 0v2"/>',
-        ladder: '<path d="M8 3v18"/><path d="M16 3v18"/><path d="M8 8h8"/><path d="M8 13h8"/><path d="M8 18h8"/>',
-        // lucide: gift; mirror of js/arcade.js.
-        gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>',
-        target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
-        // lucide: blend; mirror of js/arcade.js.
-        blend: '<circle cx="15" cy="9" r="7"/><circle cx="9" cy="15" r="7"/>',
-        // custom: a dartboard (two rings + pip) with a dart arriving from the top-right
-        darts: '<circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="3.5"/><circle cx="11" cy="13" r="0.5"/><path d="m11 13 9-9"/><path d="M21 4h-3m3 0v3"/>',
-        stone: '<path d="M11.264 2.205A4 4 0 0 0 6.42 4.211l-4 8a4 4 0 0 0 1.359 5.117l6 4a4 4 0 0 0 4.438 0l6-4a4 4 0 0 0 1.576-4.592l-2-6a4 4 0 0 0-2.53-2.53z"/><path d="M11.99 22 14 12l7.822 3.184"/><path d="M14 12 8.47 2.302"/>',
-        // lucide: graph-star (Hashi)
-        'graph-star': '<path d="m12.342 9.316 1.764-3.527"/><path d="m12.59 14.545 2.35 3.759"/><path d="m13.982 12.332 4.03.447"/><path d="M5.414 17.586 8.88 14.12"/><path d="M9.025 9.742 5.317 5.505"/><circle cx="11" cy="12" r="3"/><circle cx="15" cy="4" r="2"/><circle cx="16" cy="20" r="2"/><circle cx="20" cy="13" r="2"/><circle cx="4" cy="19" r="2"/><circle cx="4" cy="4" r="2"/>',
-        // lucide: layout-template, rotated 90° counter-clockwise (Patches)
-        'layout-template-ccw': '<g transform="rotate(-90 12 12)"><rect width="18" height="7" x="3" y="3" rx="1"/><rect width="9" height="7" x="3" y="14" rx="1"/><rect width="5" height="7" x="16" y="14" rx="1"/></g>',
-        // custom: lucide sun rays around a lucide moon crescent at the centre (Tango)
-        'sun-moon-balance': '<path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/><g transform="translate(6 6) scale(0.5)" stroke-width="4"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></g>',
-        'grid-3x3': '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/>',
-        route: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
-        user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
-        image: '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
-        crown: '<path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/>',
-        // lucide: cat (modified) — two forehead stripes, like the runner (Night Market Dash); mirror of js/arcade.js
-        cat: '<path d="M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3-9-7.56c0-1.25.5-2.4 1-3.44 0 0-1.89-6.42-.5-7 1.39-.58 4.72.23 6.5 2.23A9.04 9.04 0 0 1 12 5Z"/><path d="M10 5.3v3"/><path d="M14 5.3v3"/><path d="M8 13.5v.5"/><path d="M16 13.5v.5"/><path d="M11.25 16.25h1.5L12 17l-.75-.75Z"/>',
-        zap: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
-        // lucide: combine (Sumbreak); mirror of js/puzzle.js
-        combine: '<path d="M14 3a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1"/><path d="M19 3a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1"/><path d="m7 15 3 3"/><path d="m7 21 3-3H5a2 2 0 0 1-2-2v-2"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="3" width="7" height="7" rx="1"/>',
-        // lucide: coins (modified) — front coin "2", back coin "3" (Prime Zuma); mirror of js/arcade.js
-        coins: '<circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M6.3 7.1Q6.3 5.8 8 5.8 9.7 5.8 9.7 7.3 9.7 8.6 6.3 10.2L9.8 10.2"/><g transform="rotate(12 16.3 16)"><path d="M14.8 14.1Q16 13.3 17.2 14.3 18 15.2 16.2 16.1 18 17 17.1 18 15.9 18.8 14.7 17.9"/></g>',
     };
 
     // Preserve the original launcher ranking (main at 17a788f) for Default.
@@ -536,14 +349,6 @@
     }
 
     function byDefaultOrder(a, b) { return defaultColorOrder(a.color) - defaultColorOrder(b.color); }
-
-    function iconSvg(name) {
-        var inner = ICONS[name];
-        if (!inner) return '';
-        return '<svg class="icon" viewBox="0 0 24 24" width="1em" height="1em"'
-            + ' fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"'
-            + ' stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
-    }
 
     // ---------------------------------------------------------------
     // State + helpers
@@ -586,7 +391,7 @@
         if (sortOptions.includes(savedSort)) activeSort = savedSort;
     } catch (_) { /* Keep the default when storage is unavailable. */ }
     var gameDates = {
-        released: window.GameBoxGameReleases || {},
+        released: Object.fromEntries(GAMES.map(function (g) { return [g.href, g.released]; })),
         updated: window.GameBoxGameUpdates || {}
     };
     // When each game was last opened by whoever this device's records belong to now
@@ -674,7 +479,7 @@
         if (activeSort === 'name') {
             var collator = new Intl.Collator(lang === 'zh' ? 'zh-Hant-TW' : 'en', { numeric: true, sensitivity: 'base' });
             return games.sort(function (a, b) {
-                return collator.compare(t(a.id + '_name'), t(b.id + '_name')) || byDefaultOrder(a, b);
+                return collator.compare(gameName(a.id), gameName(b.id)) || byDefaultOrder(a, b);
             });
         }
         return games.sort(function (a, b) { return isNew(b) - isNew(a) || (isNew(a) ? newest.indexOf(a.id) - newest.indexOf(b.id) : 0); });
@@ -825,7 +630,7 @@
         next.type = 'button';
         next.addEventListener('click', function () { spotlight.at++; renderSpotlight(true); });
         actions.append(play, next);
-        words.append(textEl('p', 'spotlight-label', t('random')), textEl('h2', '', t(g.id + '_name')), textEl('p', 'spotlight-text', t(g.id + '_body')), actions);
+        words.append(textEl('p', 'spotlight-label', t('random')), textEl('h2', '', gameName(g.id)), textEl('p', 'spotlight-text', t(g.id + '_body')), actions);
         root.replaceChildren(frame, words);
         if (focus) next.focus({ preventScroll: true });
         // Once, when the page itself has everything it needs; then it rests on its last picture.
@@ -902,7 +707,7 @@
             link.className = 'recent-game';
             link.href = g.href;
             art.className = 'recent-art';
-            link.append(art, textEl('span', 'recent-name', t(g.id + '_name')));
+            link.append(art, textEl('span', 'recent-name', gameName(g.id)));
             if (g.wip) link.addEventListener('click', function (ev) { guardWip(ev, g.href); });
             return link;
         }));
@@ -926,13 +731,13 @@
         if (g.wip) card.dataset.wip = '';
         if (note) art.append(textEl('span', 'game-card-note', note));
         if (date) art.append(date);
-        card.append(art, textEl('strong', 'game-name', t(g.id + '_name')), textEl('small', 'game-tagline', t(g.id + '_tagline')));
+        card.append(art, textEl('strong', 'game-name', gameName(g.id)), textEl('small', 'game-tagline', t(g.id + '_tagline')));
         card.addEventListener('pointerdown', function () { window.GameBoxPreview.load(pageOf(g)); });
         card.addEventListener('click', function (ev) {
             if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) { if (g.wip) guardWip(ev, g.href); return; }
             ev.preventDefault();
             window.GameBoxPreview.open({
-                page: pageOf(g), name: t(g.id + '_name'), text: t(g.id + '_body'), href: card.href, from: art, words: { play: t('play'), close: t('close') },
+                page: pageOf(g), name: gameName(g.id), text: t(g.id + '_body'), href: card.href, from: art, words: { play: t('play'), close: t('close') },
                 // The question of an unfinished game waits until this window is gone: it would lie under it.
                 onPlay: g.wip && function (event, close) { guardWip(event, card.href, close); },
                 opened: overlayOpened, closed: overlayClosed,
@@ -1201,7 +1006,6 @@
     // Puzzle games (js/puzzle.js): the fastest time per board, i.e. per
     // "<size>x<size>:<difficulty>" bucket of puzzleGames:solves:<id>. How many were solved is kept there too, but is not a
     // record; nor is a board solved only before times were kept (9 December 2026).
-    var PUZZLE_RECORDS = { queens: 1, hashi: 1, tango: 1, zip: 1, guards: 1, nonogram: 1, sudoku: 1, patches: 1, fuse: 1, unshackle: 1 };
     var PUZZLE_DIFF = { easy: 0, medium: 1, hard: 2 };
     function fmtTime(ms) {
         var s = Math.max(1, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = String(s % 60).padStart(2, '0');
@@ -1227,11 +1031,11 @@
     function collectRecords() {
         var P = 'arcadeGames', blocks = [];
         GAMES.forEach(function (g) {
-            var groups = PUZZLE_RECORDS[g.id] ? puzzleRecord(g)
+            var groups = g.puzzle ? puzzleRecord(g)
                 : (g.id === 'beam') ? beamGroups(P)
                 : (g.id === 'rune-stones') ? runeGroups(P)
                 : scoreGroups(P, g);
-            if (groups.length) blocks.push({ game: g, puzzle: !!PUZZLE_RECORDS[g.id], groups: groups });
+            if (groups.length) blocks.push({ game: g, puzzle: g.puzzle, groups: groups });
         });
         return blocks;
     }
@@ -1374,7 +1178,7 @@
 
     function gameHeading(game) {
         var nm = document.createElement('div'); nm.className = 'rec-game-name';
-        var ic = document.createElement('span'); ic.className = 'game-icon'; ic.innerHTML = iconSvg(game.icon);
+        var ic = document.createElement('span'); ic.className = 'game-icon'; ic.innerHTML = CATALOG.iconSvg(game.icon);
         nm.appendChild(ic); nm.appendChild(document.createTextNode(gameName(game.id)));
         return nm;
     }
@@ -1701,7 +1505,7 @@
     // this device does. We list them (scrollable if many) and move them all on accept.
     // Each sign-in makes its own offer; observeAccount closes one the account has outlived.
     var claimDialog = null;
-    function gameName(id) { var n = t(id + '_name'); return (n === id + '_name') ? id : n; }
+    function gameName(id) { return CATALOG.name(id, lang === 'zh'); }
     function showClaimPrompt(offer) {
         if (claimDialog || !offer || !offer.games || !offer.games.length) return;
         var list = document.createElement('ul'); list.className = 'wip-gate-list';

@@ -183,28 +183,28 @@
         paint();
     }
 
-    let model = null;
-    // The games' names, icons and colours (js/site-stats-model.js), only for a post that shows one.
+    let catalog = null;
+    // js/game-catalog.js, only for a post that shows a game.
     function games() {
-        return model ||= (global.GameBoxStatsModel ? Promise.resolve() : new Promise(resolve => {
+        return catalog ||= (global.GameBoxCatalog ? Promise.resolve() : new Promise(resolve => {
             const script = document.createElement('script');
-            script.src = new URL('js/site-stats-model.js', root); script.onload = script.onerror = resolve;
+            script.src = new URL('js/game-catalog.js', root); script.onload = script.onerror = resolve;
             document.head.append(script);
-        })).then(() => global.GameBoxStatsModel || null);
+        })).then(() => global.GameBoxCatalog || null);
     }
-    const gameName = (id, lang) => games().then(model => (model ? model.gameName(id, lang === 'zh') : id));
-    // The launcher's ids for two games are their old addresses, which lead on to the new ones.
+    const gameName = (id, lang) => games().then(list => (list ? list.name(id, lang === 'zh') : id));
     const here = location.pathname.split('/').pop().replace(/\.html$/, '');
+    // The homepage's older ids for two games are their old addresses, which lead on to the new ones.
     const PAGE_OF = { memory: 'impressions', fuse: 'sumbreak' };
     const pagesOf = item => (Array.isArray(item.games) ? item.games : [item.game]).filter(id => /^[a-z0-9-]{1,80}$/.test(id || '')).map(id => PAGE_OF[id] || id);
     // An important post is told apart by its icon alone: its game's, or GameBox's own mark when it
     // is not about one game. At the right, so every title starts in the same place.
     const GAMEBOX = '<svg viewBox="10 10 28 28" aria-hidden="true"><rect x="12" y="12" width="10" height="10" rx="2.5" fill="#6ea8fe"/><rect x="26" y="12" width="10" height="10" rx="2.5" fill="#37d399"/><rect x="12" y="26" width="10" height="10" rx="2.5" fill="#f5a623"/><rect x="26" y="26" width="10" height="10" rx="2.5" fill="#d9544e"/></svg>';
     function mark(item, lang) {
-        const pages = pagesOf(item), model = global.GameBoxStatsModel, game = pages.length === 1 && model && model.GAMES.find(game => game.id === pages[0]);
+        const pages = pagesOf(item), list = global.GameBoxCatalog, game = pages.length === 1 && list && list.find(pages[0]);
         const icon = part('span', 'news-mark');
         icon.setAttribute('role', 'img'); icon.setAttribute('aria-label', word('important', lang));
-        icon.innerHTML = game ? model.iconSvg(game.icon) : GAMEBOX;
+        icon.innerHTML = game ? list.iconSvg(game.icon) : GAMEBOX;
         if (game) icon.style.color = game.color;
         return icon;
     }

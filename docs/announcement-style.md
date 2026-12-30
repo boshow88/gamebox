@@ -28,7 +28,7 @@ Open game        ← from the selected related games; several are links by name
 Focus on **new features** and **updates that affect play**. Skip pure internal
 refactors, WIP games (in development, still behind the gate) and plain bug fixes.
 
-- WIP check: games with `wip: true` in the registry in `js/launcher.js` are not
+- WIP check: games with `wip: true` in `js/game-catalog.js` are not
   open to players yet, so hold their announcements.
 
 ## Combined vs standalone

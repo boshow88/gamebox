@@ -148,7 +148,7 @@
     const shown = e => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && !e.closest('[hidden]') && getComputedStyle(e).visibility !== 'hidden'; };
 
     // Presses whatever is there: buttons, keys, taps and strokes on the board, chosen by `seed`.
-    async function monkey(seed, actions, avoid = 'a, .topbar-actions *, #restart-btn[data-never]') {
+    async function monkey(seed, actions, avoid = 'a, .topbar-actions *, .recap-button') {
         const pick = seeded(seed), one = list => list[Math.floor(pick() * list.length)], did = [];
         for (let n = 0; n < actions; n++) {
             const dialog = [...document.querySelectorAll('dialog[open]')].at(-1), scope = dialog || document.querySelector('main') || document.body;

@@ -538,6 +538,7 @@
         </main>
     </div>
 
+    <script src="../../js/game-catalog.js"></script>
     <script src="../../js/site-stats-model.js"></script>
     <script src="../../js/game-popularity.js"></script>
     <script src="../../js/recap.js"></script>
@@ -711,7 +712,6 @@
         const stamp = at => new Intl.DateTimeFormat(locale(), { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Taipei' }).format(at);
         const dayLabel = day => new Intl.DateTimeFormat(locale(), { month: 'numeric', day: 'numeric', timeZone: 'UTC' }).format(new Date(day + 'T00:00:00Z'));
         const gameById = id => model.GAMES.find(game => game.id === id);
-        const gameByName = name => model.GAMES.find(game => game.name === name);
 
         function duration(seconds) {
             if (seconds === null || !Number.isFinite(seconds)) return '—';
@@ -986,15 +986,15 @@
 
         function renderOnline() {
             byId('online-state').textContent = messages.rooms;
-            const live = Object.fromEntries((loaded.rooms || []).map(row => [row.name, row]));
+            const live = Object.fromEntries((loaded.rooms || []).map(row => [row.game, row]));
             const games = report ? report.games : [];
-            const names = new Set([...Object.keys(live), ...games.filter(game => game.roomsCreated || game.matches).map(game => game.name)]);
-            byId('online-rows').replaceChildren(...[...names].map(name => {
-                const game = gameByName(name);
-                const stats = games.find(item => item.name === name);
+            const ids = new Set([...Object.keys(live), ...games.filter(game => game.roomsCreated || game.matches).map(game => game.id)]);
+            byId('online-rows').replaceChildren(...[...ids].map(id => {
+                const game = gameById(id);
+                const stats = games.find(item => item.id === id);
                 const tr = document.createElement('tr');
-                tr.insertCell().append(game ? gameCell(game) : document.createTextNode(name));
-                cell(tr, live[name] ? fmt(live[name].activeRooms) + '／' + fmt(live[name].players) : '—');
+                tr.insertCell().append(game ? gameCell(game) : document.createTextNode(id));
+                cell(tr, live[id] ? fmt(live[id].activeRooms) + '／' + fmt(live[id].players) : '—');
                 cell(tr, stats ? fmt(stats.roomsCreated) : '—');
                 cell(tr, pct(stats?.roomsCreated ? Math.min(1, stats.matches / stats.roomsCreated) : null));
                 cell(tr, pct(stats?.matches ? stats.rematches / stats.matches : null));
@@ -1547,9 +1547,9 @@
                     e1a2b3c4d: { p: 'prime_zuma', m: "TypeError: Cannot read properties of undefined (reading 'x') @ game.js:812", n: 9, t: now - 600_000 },
                     e0badc0de: { p: 'darts', m: 'Unhandled rejection: FirebaseError: Missing or insufficient permissions.', n: 5, t: now - 3_600_000 } } },
                 rooms: [
-                    { name: 'Beam', rooms: 3, activeRooms: 2, players: 5 }, { name: 'Rune Stones', rooms: 1, activeRooms: 1, players: 2 },
-                    { name: 'Darts', rooms: 2, activeRooms: 1, players: 3 }, { name: 'Trash Toss', rooms: 0, activeRooms: 0, players: 0 },
-                    { name: 'Impressions', rooms: 1, activeRooms: 0, players: 0 }
+                    { game: 'beam', rooms: 3, activeRooms: 2, players: 5 }, { game: 'rune-stones', rooms: 1, activeRooms: 1, players: 2 },
+                    { game: 'darts', rooms: 2, activeRooms: 1, players: 3 }, { game: 'trash-toss', rooms: 0, activeRooms: 0, players: 0 },
+                    { game: 'impressions', rooms: 1, activeRooms: 0, players: 0 }
                 ],
                 members: {
                     stats: {

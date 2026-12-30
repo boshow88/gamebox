@@ -12,7 +12,6 @@
     'use strict';
     var YEAR = recap.YEAR, EDITION = recap.EDITIONS[YEAR];       // wording for one year only lives in js/recap.js
     var OPENED = '2026-10-14';                                   // first day of the site, Taipei
-    var PROFILE_IDS = { fuse: 'sumbreak', memory: 'impressions' };   // record ids that differ from the page id
     var OLD_IDS = { 'rune-clash': 'rune-stones', 'ladder-connect': 'colour-ladder' };   // before a rename: played, but scored differently
     var UNRELEASED = { 'trash-toss': 1, 'night-market': 1 };                 // still behind the "in development" notice: never recommended
     // [title, line] for the game of the year.
@@ -75,7 +74,7 @@
     function facts(input) {
         var numbers = input.numbers || {}, stats = numbers.stats || {}, games = {}, records = {};
         Object.keys(numbers.games || {}).forEach(function (id) {
-            if (OLD_IDS[id]) games[OLD_IDS[id]] = 1; else records[PROFILE_IDS[id] || id] = numbers.games[id];
+            if (OLD_IDS[id]) games[OLD_IDS[id]] = 1; else records[model.pageOf(id)] = numbers.games[id];
         });
         // Night Market Dash: 'default' is the retired 2D game's best, which counts for nothing now.
         var market = records['night-market'], run = market && market.bests && market.bests.run;
@@ -208,5 +207,5 @@
                 : 'This recap made itself from your own records. No staff peeked, because we have no staff. An AI wrote the jokes in advance and finds them hilarious.' });
         return { facts: f, slides: zh ? tidy(slides) : slides, card: zh ? tidy(card) : card };
     }
-    return { tell: tell, facts: facts, gameName: gameName, ZH_NAMES: model.ZH_NAMES, TITLES: TITLES, OPENED: OPENED };
+    return { tell: tell, facts: facts, gameName: gameName, TITLES: TITLES, OPENED: OPENED };
 });

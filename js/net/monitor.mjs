@@ -7,8 +7,8 @@ import { createFeedbackInbox } from './feedback-admin.mjs';
 
 const sdk = 'https://www.gstatic.com/firebasejs/10.14.1';
 const ROOM_GROUPS = [
-    ['beam_rooms', 'Beam'], ['duel_rooms', 'Rune Stones'], ['darts_rooms', 'Darts'],
-    ['trash_toss_rooms', 'Trash Toss'], ['memory_rooms', 'Impressions']
+    ['beam_rooms', 'beam'], ['duel_rooms', 'rune-stones'], ['darts_rooms', 'darts'],
+    ['trash_toss_rooms', 'trash-toss'], ['memory_rooms', 'impressions']
 ];
 const ACTIVE_ROOM_MS = 10 * 60_000;
 const REPO = 'boshow88/gamebox';
@@ -50,7 +50,7 @@ export async function openMonitor() {
         const base = window.FIREBASE_ROOMS?.databaseURL;
         if (!base) throw new MonitorError('offline');
         const token = await user.getIdToken();
-        return Promise.all(ROOM_GROUPS.map(async ([group, name]) => {
+        return Promise.all(ROOM_GROUPS.map(async ([group, game]) => {
             // REST reads hold no realtime connection, so they never take one of the 100 slots for long.
             const response = await fetch(new URL('rooms/' + group + '.json?auth=' + encodeURIComponent(token), base), { cache: 'no-store' });
             if (response.status === 401 || response.status === 403) throw new MonitorError('denied');
@@ -59,7 +59,7 @@ export async function openMonitor() {
             const active = rooms.filter(room => Number(room.lastActionAt) >= now - ACTIVE_ROOM_MS);
             const players = room => Object.keys(room.players || {}).length;
             return {
-                group, name, rooms: rooms.length, activeRooms: active.length,
+                group, game, rooms: rooms.length, activeRooms: active.length,
                 players: active.reduce((sum, room) => sum + players(room), 0)
             };
         }));

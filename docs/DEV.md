@@ -37,7 +37,8 @@ js/shell-core.js             GameBoxCore — plumbing both shells share: storage
                              icons, audio synth, toast, rng, whenParsed, the top bar's buttons
 js/announcement-bell.js      The bell there and on the homepage (docs/site/announcements.md)
 js/arcade.js                 ArcadeCommon — all shared arcade plumbing (see below)
-js/launcher.js               Game manifest (GAMES) + tags + render/filter + account UI
+js/game-catalog.js           The games: names, icons, colours, kinds, dates; every list of games reads it
+js/launcher.js               The homepage: cards, filter and sort, records, account UI
 js/net/net.js                Firebase room layer (window.ArcadeNet)
 js/net/rooms.mjs             Shared configurable matchmaking and room sessions
 js/net/rtdb-rooms.mjs        RTDB transport (deployment: docs/ROOMS.md)
@@ -295,7 +296,7 @@ at both phone and desktop widths when changing its layout.
 
 ### Icons
 
-- **DOM icon registries** (`js/launcher.js`, `js/puzzle.js`, `js/arcade.js` → their
+- **DOM icon registries** (`js/game-catalog.js`, `js/puzzle.js`, `js/arcade.js` → their
   `ICONS` objects) are keyed by the Lucide icon name and hold the icon's inner SVG
   verbatim where possible.
 - **Canvas icons** (e.g. Rune Stones' runes/UI in `js/games/rune-stones.js`) store
@@ -455,22 +456,23 @@ None of this is needed to change a game.
 
 The launcher's **Release date** sort uses the first successful GitHub Pages
 deployment that lists the game on the homepage, including WIP cards. After
-that deployment, record its success timestamp and deployment ID in
-`js/game-release-dates.js`. If the game is renamed, move the entry to its new
-URL and keep the original timestamp.
+that deployment, record its success timestamp and deployment ID as the game's
+`released` in `js/game-catalog.js`. Renaming a game keeps it.
 
 The launcher's **Update date** sort uses committed changes to each game's own
 page, scripts, generator and stylesheet. After committing a game update, run
 `node tools/update-game-dates.cjs` and include the refreshed
 `js/game-update-dates.js` so the static site can show the new date.
 
-1. **Launcher entry**: append one object to `GAMES` in `js/launcher.js`
-   (`id`, `href`, `icon`, `color`, `tags`: its main kind first, one of `logic`, `action`, `casual`;
-   a second one only if it is as much that; `multi` if it can be played together), with its
-   `_name`, `_tagline` (one short line that makes one curious, not how to play) and `_body` (two sentences: what one does in it). Add its drawing
+1. **Game list**: add an object to `GAMES` in `js/game-catalog.js` and its icon there (the
+   fields are explained at the top of the file; `tags` has its main kind first, one of `logic`,
+   `action`, `casual`; a second one only if it is as much that; `multi` if it can be played
+   together), and its key in both rules files, in the same order. Give it a `_tagline` (one short line that makes one
+   curious, not how to play) and a `_body` (two sentences: what one does in it) in `STRINGS`
+   of `js/launcher.js`, EN + 中. Add its drawing
    and its clip ([Drawings and clips](site/launcher.md#drawings-and-clips)).
 2. **Accent colour**: set `body { --game-color: #…; }` in the game page's inline
-   `<style>` (the launcher card uses the `color` field from its `GAMES` entry).
+   `<style>` (the launcher card uses the `color` of the game list).
 3. **Game page** `games/<id>.html`: copy `colour-ladder.html` — topbar,
    the HUD pills **your** game needs, a `.stage-wrap` with the
    `<canvas id="stage">` + overlay, controls, and the *How to play*
@@ -505,14 +507,13 @@ page, scripts, generator and stylesheet. After committing a game update, run
    uses 600×760 portrait, capped/centred via a `.stage-wrap { max-width }`
    on its page) and scale the backing store by `devicePixelRatio` in a
    `fitCanvas()`.
-5. **Launcher strings** (`<id>_name` / `_tagline` / `_body`, EN + 中) go in
-   `STRINGS` in `js/launcher.js`; per-game gameplay strings stay in the game file.
+5. Per-game gameplay strings stay in the game file.
 6. Write `docs/<game>/RULES.md` for players, using the HTML filename without `.html` for
    `<game>`. Add a row under [Games](#games) linking the rules and any developer README.
 7. Register the game's checks in `tools/ci/checks.mjs` so CI runs them.
 8. **Plays and statistics**: load `../js/site-analytics.js` with
-   `data-analytics-page="<id>"` in the page's `<head>`, and list the game in `GAMES` in
-   `js/site-stats-model.js` (with its launcher icon in `ICONS`), in `statsPages()` in
+   `data-analytics-page="<id>"` in the page's `<head>`, and list the game in
+   `js/game-catalog.js`, in `statsPages()` in
    `firestore.rules` and in the `plays` rule of `database.rules.json`, all in the same
    order (ids with `_` for `-`). `tools/analytics/check.cjs` and
    `tools/analytics/plays-check.cjs` fail if any is missed. Both rule files only take

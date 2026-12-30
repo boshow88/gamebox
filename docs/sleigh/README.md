@@ -847,7 +847,7 @@ in: the shell is told not to record one (`canRecord` false), and the best scores
 from before (`default`, `night2`) stay stored but the launcher shows only its achievements.
 The page loads Firebase, cloud sync and site
 analytics like the other game pages and counts plays as `sleigh` (in
-`js/site-stats-model.js`, `statsPages()` in `firestore.rules` and the `plays` rule in
+`js/game-catalog.js`, `statsPages()` in `firestore.rules` and the `plays` rule in
 `database.rules.json`; see [analytics](../analytics/PLAN.md) for publishing those rules).
 The player's rules are in [RULES.md](RULES.md).
 

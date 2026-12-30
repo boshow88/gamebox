@@ -21,8 +21,7 @@ const screenshot = args.includes('--screenshot') ? path.join(os.tmpdir(), 'gameb
 const DAY_MS = 86_400_000;
 const today = popularity.dayKey(Date.now());
 const daysAgo = n => popularity.dayKey(Date.now() - n * DAY_MS);
-const launcher = fs.readFileSync(path.join(root, 'js/launcher.js'), 'utf8');
-const wipIds = [...launcher.matchAll(/id: '([a-z-]+)'[^}]*?wip: true/g)].map(match => match[1]);
+const wipIds = require('../../js/game-catalog.js').GAMES.filter(game => game.wip).map(game => game.card || game.id);
 
 async function run({ plays, status = 200, lang = 'en', shot = false }) {
     const reads = [];
@@ -70,7 +69,7 @@ async function run({ plays, status = 200, lang = 'en', shot = false }) {
 }
 
 (async () => {
-    assert.ok(wipIds.length >= 1, 'work-in-progress cards were not found in js/launcher.js');
+    assert.ok(wipIds.length >= 1, 'no game in js/game-catalog.js is in progress any more: this check needs one');
 
     // Most played first, recent days weighing more; work in progress stays last.
     const plays = {

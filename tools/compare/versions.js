@@ -12,6 +12,7 @@
 //               compares the page's elements and texts, what is saved, the address, each canvas pixel by
 //               pixel, every sound and every error; at the end a screenshot.
 //   solve       puzzles solved to the end and undone (solve.js)
+//               The year recap is only seen shut: its slides need a member (tools/recap/check.js).
 //   addresses   shared links, right and wrong ones, old records and settings already in storage
 // It needs no network: Firebase is not reached. Not in CI: there is no version before to compare with.
 'use strict';

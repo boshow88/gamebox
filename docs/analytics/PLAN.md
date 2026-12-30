@@ -118,7 +118,7 @@ Spark 方案的 Firestore 每天有 2 萬次寫入、5 萬次讀取，全站共�
 
 1. 在 Firebase Console 的 Firestore「規則」分頁貼上完整的 `firestore.rules` 並發布，**先於**網站程式上線。規則沒發布前，瀏覽器的寫入只會被拒絕，不影響遊戲。
 2. 合併後 GitHub Pages 更新，從管理員選單開「管理後台」。資料從上線那天開始算。
-3. 新增遊戲時，同時更新 [資料格式](../../js/site-stats-model.js) 的 `GAMES`、Firestore 規則的 `statsPages()` 和 RTDB 規則 `plays` 的遊戲清單。`tools/analytics/check.cjs` 和 `tools/analytics/plays-check.cjs` 會檢查這三處和首頁卡片、遊戲頁一致，漏改任何一處 CI 就會失敗。用街機外殼的遊戲要傳 `analytics: true`，沒有回報開局的遊戲頁 `check.cjs` 也會擋下。
+3. 新增遊戲時，同時更新 [遊戲清單](../../js/game-catalog.js)、Firestore 規則的 `statsPages()` 和 RTDB 規則 `plays` 的遊戲清單。`tools/analytics/check.cjs` 和 `tools/analytics/plays-check.cjs` 會檢查這三處和遊戲頁一致，漏改任何一處 CI 就會失敗。用街機外殼的遊戲要傳 `analytics: true`，沒有回報開局的遊戲頁 `check.cjs` 也會擋下。
 4. 熱門排序上線前，先在 Firebase Console 的 Realtime Database「規則」分頁貼上完整的 `database.rules.json` 並發布。規則沒發布前，投票只會被拒絕，首頁照預設順序排。
 
 ```text

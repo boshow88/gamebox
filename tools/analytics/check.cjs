@@ -251,19 +251,17 @@ assert.deepEqual(members.map(row => [row.uid, row.name, row.first, row.lastDay, 
 assert.deepEqual(members.map(row => row.last), [50, 20, 10], 'Last online: the later of a visit and a round; a visit alone counts');
 assert.deepEqual(members.map(row => row.birthday), [true, false, null], 'Only whether a birthday is set; unknown stays unknown');
 
-// Game colours and icons mirror the launcher cards.
-const launcher = readFileSync(resolve(root, 'js/launcher.js'), 'utf8');
-const cards = Object.fromEntries([...launcher.matchAll(/id: '([\w-]+)', theme: '\w+', icon: '([\w-]+)', color: '(#[0-9a-fA-F]+)'/g)]
-    .map(([, id, icon, color]) => [id, { icon, color }]));
-const iconBlock = launcher.slice(launcher.indexOf('var ICONS = {') + 'var ICONS = '.length);
-const launcherIcons = new Function('return ' + iconBlock.slice(0, iconBlock.indexOf('\n    };') + 6))();
-for (const game of model.GAMES) {
-    const card = cards[model.LAUNCHER_IDS[game.id] || game.id];
-    if (!card) continue; // Pages without a launcher card (Birthday Proceedings).
-    assert.deepEqual([game.icon, game.color.toLowerCase()], [card.icon, card.color.toLowerCase()], game.id);
-    assert.equal(model.ICONS[game.icon], launcherIcons[game.icon], game.icon);
+// A game's page draws its icon from the table of its engine: the same drawing as on the homepage.
+const catalog = require('../../js/game-catalog.js');
+const icons = file => {
+    const block = readFileSync(resolve(root, file), 'utf8').split('const ICONS = {')[1];
+    return new Function('return {' + block.slice(0, block.indexOf('\n    };') + 6))();
+};
+const drawn = { arcade: icons('js/arcade.js'), puzzle: icons('js/puzzle.js') };
+for (const game of catalog.GAMES) {
+    assert.ok(catalog.iconSvg(game.icon), game.id + ' icon');
+    for (const kind of Object.keys(drawn)) if (drawn[kind][game.icon]) assert.equal(drawn[kind][game.icon], catalog.ICONS[game.icon], game.icon + ' in js/' + kind + '.js');
+    assert.equal(catalog.find(game.card || game.id), game, game.id);
 }
-assert.ok(Object.keys(cards).length >= 18, 'launcher cards parsed');
-for (const game of model.GAMES) assert.ok(model.iconSvg(game.icon), game.id + ' icon');
 
 console.log('site statistics checks passed');

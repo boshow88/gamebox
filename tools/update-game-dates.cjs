@@ -3,12 +3,11 @@
 // Refresh the static launcher metadata after committing game changes.
 // GitHub Pages serves the file as-is, so browsers can sort offline.
 const { execFileSync } = require('node:child_process');
-const { readFileSync, writeFileSync } = require('node:fs');
+const { writeFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 
 const root = resolve(__dirname, '..');
-const launcher = readFileSync(resolve(root, 'js/launcher.js'), 'utf8');
-const games = [...new Set(Array.from(launcher.matchAll(/href: '\.\/games\/([\w-]+)\.html'/g), match => match[1]))].sort();
+const games = require('../js/game-catalog.js').GAMES.map(game => game.id).sort();
 
 // These site-wide commits touched game entry points for shell or telemetry work.
 const siteMaintenance = new Set([
@@ -51,7 +50,6 @@ function lastUpdate(game) {
     return { commit, date: new Date(date).toISOString() };
 }
 
-if (!games.length) throw new Error('No game links found in the launcher');
 const entries = games.map(game => {
     const { commit, date } = lastUpdate(game);
     return `    "./games/${game}.html": "${date}", // ${commit}`;
