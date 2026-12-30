@@ -215,7 +215,7 @@ async function check(game, group, prefix) {
         await until(() => read().game.round === 2, 'round settlement');
         if (!Object.values(read().game.hp).every(hp => hp === 2900) || read().game.settledRound !== 1) throw new Error('Incorrect round settlement');
     }
-    const end = () => { const all = JSON.parse(localStorage.getItem('__rooms-browser-db')); const room = decode(all[roomKey]); room.game.status = 'over'; room.game.winner = room.hostUid; if (game === 'beam') room.status = 'lobby'; all[roomKey] = encode(room); localStorage.setItem('__rooms-browser-db', JSON.stringify(all)); };
+    const end = reason => { const all = JSON.parse(localStorage.getItem('__rooms-browser-db')); const room = decode(all[roomKey]); room.game.status = 'over'; room.game.winner = room.hostUid; if (reason) room.game.endReason = reason; if (game === 'beam') room.status = 'lobby'; all[roomKey] = encode(room); localStorage.setItem('__rooms-browser-db', JSON.stringify(all)); };
     end();
     await until(() => !a.contentDocument.getElementById('lobby').hidden && !b.contentDocument.getElementById('lobby').hidden, 'results');
     layout(a); layout(b);
@@ -227,7 +227,8 @@ async function check(game, group, prefix) {
     await until(() => enabled(a, prefix + 'StartMatch'), 'rematch button enabled'); button(a, prefix + 'StartMatch');
     await until(() => read().game.status === 'playing' &&
         a.contentDocument.getElementById('lobby').hidden && b.contentDocument.getElementById('lobby').hidden, 'rematch start');
-    end(); await until(() => !b.contentDocument.getElementById('lobby').hidden, 'second results');
+    end('timeout'); await until(() => !a.contentDocument.getElementById('lobby').hidden && !b.contentDocument.getElementById('lobby').hidden, 'second results');
+    if (game === 'rune-stones' && !a.contentDocument.getElementById('lobby').textContent.includes(a.contentWindow.ArcadeCommon.i18n.t('rdReasonForfeit'))) throw new Error('The winner must be told that the other player ran out of time');
     button(b, prefix + 'LeaveRoom');
     await until(() => Object.keys(read().players).length === 1, 'leave');
     const join = b.contentDocument.querySelector('#lobby input'); join.value = code;

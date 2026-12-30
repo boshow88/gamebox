@@ -1740,7 +1740,8 @@
             if (s && !s.done && s.dmg > 0) { G.shake = 0.4; addFloat(W / 2, BOARD_TOP - 70, '-' + s.dmg, '#ff6b6b', 24); sndHurt(); }   // show the finishing blow
             G.online.strike = null;
             if (g.hp) { G.youHp = g.hp[my]; G.aiHp = g.hp[opp]; updateHud(); }
-            duelOver(g.winner === my, !g.winner);   // no winner recorded → draw (e.g. simultaneous KO)
+            const won = g.winner === my;
+            duelOver(won, !g.winner, won && g.endReason === 'timeout' ? 'forfeit' : undefined);   // no winner recorded → draw (e.g. simultaneous KO)
         }
     }
     // =================================================================
