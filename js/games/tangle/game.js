@@ -110,7 +110,7 @@
     const categoryKey={baseline:'tgOriginal',coiled:'tgCoiled',extended:'tgExtended',freeform:'tgFreeform',surprise:'tgSurprise'};
     const candidateKey={existing:'tgCoiledExisting',return3:'tgCoiledReturn3',return4:'tgCoiledReturn4',constructive13:'tgCoiledConstructive13',constructive14:'tgCoiledConstructive14'};
     let candidateThickness=null,availableCandidates=[];
-    function cancelGeneration(){generation++;busy=false;shapeMessage='';if(sim)status();}
+    function cancelGeneration(){generation++;busy=false;shapeMessage='';if(sim){status();wake();}}
     function label(config){return t('tgState',config.count,t(config.topology==='closed'?'tgClosed':'tgOpen'));}
     function status(){
         if(!sim)return;el('configuration-label').textContent=label(sim.config);
@@ -139,11 +139,11 @@
     }
     function fatal(key){errorKey=key;el('fatal-error').hidden=false;el('fatal-error').textContent=t(key);}
     function setup(options,record=null){
-        const next=S.create(options,record?.state);
+        const next=S.create(options,record?.state,wake);
         next.setDragResponse(el('drag-response').value);
         next.setFeel(sim?.feel||S.FEEL_PRESETS.comfort);
         next.setMode(el('interaction-mode').value);
-        const nextView=view||window.TangleView.create(canvas,next.config);
+        const nextView=view||window.TangleView.create(canvas,next.config,wake);
         if(view)view.setTube(next.config.tube,next.config.topology);
         analyticsRun?.finish();
         input?.dispose();sim=next;view=nextView;shapeRecord=record||(sim.config.topology==='closed'?C.record(sim.config,sim.state,'baseline',0):null);
@@ -183,17 +183,24 @@
         if(shapeRecord){const q=shapeRecord.quality;el('diagnostics').textContent+=`\n${t('tgGeneration')}: ${C.VERSION} / ${generationMs.toFixed(1)} / ${shapeRecord.details.accepted||0}\n${t('tgShapeQuality')}: ${[q.clearance,q.spread,q.elongation,q.planarity].map(f).join(' / ')}`;}
         el('diagnostics').textContent+=`\n${t('tgEffort')}: ${d.clockTicks} / ${d.extraSteps}`;
     }
+    // The page works only while something moves. Whatever changes the shape or the view calls
+    // wake(); once the shape is at rest and drawn, nothing runs until the next change.
+    function paint(){view.draw(sim.bodies,sim.grabs);markers();}
+    function wake(){if(!raf&&!disposed&&!contextLost&&!document.hidden)raf=requestAnimationFrame(frame);}
+    function sleep(){cancelAnimationFrame(raf);raf=0;last=0;}
     function frame(now){
-        if(disposed||contextLost)return;
-        const elapsed=last?(now-last)/1000:0;last=now;
+        raf=0;if(disposed||contextLost||!view)return;
+        // The first frame after a rest counts as an ordinary one, so a drag is felt at once.
+        const elapsed=last?(now-last)/1000:1/60;last=now;
         const start=performance.now(),steps=busy?0:sim.advance(elapsed);
         if(steps)stepTime=stepTime*.9+(performance.now()-start)/steps*.1;
-        view.draw(sim.bodies,sim.grabs);markers();frameCount++;frameTime+=elapsed;
+        paint();frameCount++;frameTime+=elapsed;
         if(frameTime>=.5){fps=frameCount/frameTime;frameCount=0;frameTime=0;}
-        if(now-debugAt>300&&el('debug').open){debug();debugAt=now;}
-        raf=requestAnimationFrame(frame);
+        const rest=busy||sim.resting;
+        if(el('debug').open&&(rest||now-debugAt>300)){debug();debugAt=now;}
+        if(rest)sleep();else wake();
     }
-    try{const initial=C.initialDefault();setup(initial.config,initial);restoreControls();raf=requestAnimationFrame(frame);}catch(error){console.error('[Tangle]',error);fatal('tgWebGL');return;}
+    try{const initial=C.initialDefault();setup(initial.config,initial);restoreControls();wake();}catch(error){console.error('[Tangle]',error);fatal('tgWebGL');return;}
     el('reset').addEventListener('click',reset);
     function feelStatus(){
         for(const k of ['resistance','friction','locality']){el('feel-'+k).value=sim.feel[k];el('value-'+k).textContent=sim.feel[k].toFixed(2);}
@@ -234,7 +241,7 @@
             if(token!==generation||disposed||contextLost)return;
             generationMs=performance.now()-start;setup(next.value.config,next.value);committedCategory=category;thicknessBlocked=false;thicknessStatus();shapeMessage='';
         }catch(_){if(token===generation){errorKey='';shapeMessage='tgGenerateFailed';restoreControls();}}
-        finally{if(token===generation){busy=false;last=0;status();}}
+        finally{if(token===generation){busy=false;last=0;status();wake();}}
     }
     el('setup-form').addEventListener('submit',e=>{e.preventDefault();newShape();});
     el('shuffle-shape').addEventListener('click',()=>newShape(true));
@@ -249,19 +256,22 @@
         else if(e.key==='Home'){e.preventDefault();input.clear();view.fit(sim.bodies);}
         else if(e.key.toLowerCase()==='r')reset();
     });
-    function visibility(){cancelAnimationFrame(raf);last=0;if(!document.hidden&&!disposed&&!contextLost)raf=requestAnimationFrame(frame);}
+    function visibility(){sleep();wake();}
     document.addEventListener('visibilitychange',visibility);
+    // A new size is drawn before it is shown; there may be no other frame to do it.
+    const sized=new ResizeObserver(()=>{if(!disposed&&!contextLost)paint();});sized.observe(canvas);
+    el('debug').addEventListener('toggle',wake);
     canvas.addEventListener('webglcontextlost',e=>{
-        e.preventDefault();contextLost=true;cancelGeneration();input.dispose();cancelAnimationFrame(raf);canvas.inert=true;
+        e.preventDefault();contextLost=true;cancelGeneration();input.dispose();sleep();canvas.inert=true;
         for(const id of ['reset','pin-mode','release','fit-view','zoom-in','zoom-out','interaction-mode'])el(id).disabled=true;
         for(const control of el('setup-form').elements)control.disabled=true;
         fatal('tgContextLost');
     });
     const unsubscribe=AC.i18n.subscribe(()=>{status();thicknessStatus();if(contextLost)fatal('tgContextLost');if(el('debug').open)debug();});
-    window.addEventListener('pagehide',e=>{cancelGeneration();input.clear();cancelAnimationFrame(raf);last=0;if(!e.persisted){disposed=true;input.dispose();view.dispose();unsubscribe();document.removeEventListener('visibilitychange',visibility);}});
+    window.addEventListener('pagehide',e=>{cancelGeneration();input.clear();sleep();if(!e.persisted){disposed=true;sized.disconnect();input.dispose();view.dispose();unsubscribe();document.removeEventListener('visibilitychange',visibility);}});
     window.addEventListener('pageshow',e=>{if(e.persisted)visibility();});
     // Read-only inspection surface for local browser checks, without production URL flags.
-    window.TanglePrototype=Object.freeze({shape:()=>JSON.parse(JSON.stringify(shapeRecord)),feel:()=>({...sim.feel}),snapshot:()=>sim.snapshot(),diagnostics:()=>({...sim.diagnostics(),mode:sim.mode,dragResponse:sim.dragResponse,fps,stepTime,pointers:input.pointers.size,generating:busy,generationMs}),
+    window.TanglePrototype=Object.freeze({shape:()=>JSON.parse(JSON.stringify(shapeRecord)),feel:()=>({...sim.feel}),snapshot:()=>sim.snapshot(),diagnostics:()=>({...sim.diagnostics(),mode:sim.mode,dragResponse:sim.dragResponse,fps,stepTime,awake:!!raf,pointers:input.pointers.size,generating:busy,generationMs}),
         project:(segment,angle=Math.PI/4)=>view.project(G.worldPoint(sim.bodies[segment],G.localPoint(angle,sim.config.radius))),
         pick:(x,y)=>view.pick(x,y,sim.bodies),camera:()=>view.camera});
 })();

@@ -23,7 +23,8 @@
         }
         return new Float32Array(vertices);
     }
-    function create(canvas,config) {
+    // changed(): the next picture would differ (camera, size, colours, thickness).
+    function create(canvas,config,changed=()=>{}){
         // Use identical single-sample coverage in the canvas and peel target.
         // MSAA sample positions otherwise differ and leak the front layer into
         // the rear layer. Modest supersampling below restores smooth silhouettes.
@@ -173,18 +174,19 @@
             gl.disable(gl.CULL_FACE);
         }
         resize();
-        return {draw,fit,resize,orbit,project,plane,pick,setAppearance(name,variant=0){appearance=global.TangleAppearance.get(name,variant);},
+        const act=fn=>(...args)=>{fn(...args);changed();};
+        return {draw,fit:act(fit),resize:act(resize),orbit:act(orbit),project,plane,pick,setAppearance:act((name,variant=0)=>{appearance=global.TangleAppearance.get(name,variant);}),
             // Explicit orthographic frame for equal-scale diagnostic comparisons.
             // Normal gameplay continues to use fit/orbit/zoom unchanged.
-            setCamera(frame){
+            setCamera:act(frame=>{
                 right=unit(frame.right);up=unit(frame.up);forward=unit(cross(right,up));
                 center=frame.center.slice();span=frame.span;zoom=1;resize();
-            },setTube(tube,topology=config.topology){
+            }),setTube:act((tube,topology=config.topology)=>{
                 if(disposed||gl.isContextLost())throw new Error('View unavailable');
                 const next={...config,tube,topology},updated=mesh(next);
                 gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,updated,gl.STATIC_DRAW);
                 config=next;vertices=updated;
-            },zoom:factor=>{zoom=G.clamp(zoom*factor,.25,5);resize();},
+            }),zoom:act(factor=>{zoom=G.clamp(zoom*factor,.25,5);resize();}),
             get camera(){return {right:right.slice(),up:up.slice(),forward:forward.slice(),zoom,span};},
             dispose(){disposed=true;gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.deleteTexture(depthTexture);gl.deleteRenderbuffer(depthBuffer);gl.deleteFramebuffer(depthTarget);}};
     }

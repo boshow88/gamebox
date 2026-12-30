@@ -71,6 +71,25 @@ module.exports=async function({assert,evaluate,resize,open,base,layout,click,sho
  await until(async()=>await snapshot()!==resetState,'the dragged piece moves');   // before letting go, or a slow page never drags
  await cdp.send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',buttons:0,clickCount:1,x:mouse.x+35,y:mouse.y+20});
  assert.notEqual(await snapshot(),resetState);await click('#reset');assert.equal(await snapshot(),resetState);
+ // At rest the page does nothing: no steps, no pictures, until something changes what is seen.
+ const asleep=async why=>{await until(()=>evaluate('!TanglePrototype.diagnostics().awake'),why);
+  const work=()=>evaluate('[TanglePrototype.diagnostics().clockTicks,pictures].join()'),before=await work();await pause(300);   // on purpose: nothing may happen in it
+  assert.equal(await work(),before,why);};
+ await evaluate(`window.pictures=0;for(const C of [WebGLRenderingContext,WebGL2RenderingContext]){const clear=C.prototype.clearColor;C.prototype.clearColor=function(...a){pictures++;return clear.apply(this,a);}}`);
+ const drawn=async(act,why)=>{const before=await evaluate('pictures');await act();await until(async()=>await evaluate('pictures')>before,why);await asleep(why+', then rests');};
+ await asleep('rests when nobody touches it');
+ await drawn(()=>click('#zoom-in'),'zoom is drawn');await drawn(()=>click('#fit-view'),'fit is drawn');
+ await drawn(()=>change('appearance','jelly'),'a new look is drawn');await drawn(()=>change('appearance','classic'),'the old look is drawn');
+ await drawn(()=>resize(1100,800,true),'a new size is drawn');await drawn(()=>resize(1280,900,true),'the old size is drawn');
+ // In the quickest mode: the others close in on a held finger for some ten seconds.
+ await change('interaction-mode','legacy');
+ {const [p]=await pickPoints(1),held=await snapshot(),at=(x,y)=>({x:p.x+x,y:p.y+y}),mouse=(type,to,buttons)=>cdp.send('Input.dispatchMouseEvent',{type,button:'left',buttons,clickCount:1,...to});
+  await mouse('mousePressed',p,1);await mouse('mouseMoved',at(30,18),1);await until(async()=>await snapshot()!==held,'a drag wakes it');
+  await until(()=>evaluate('!TanglePrototype.diagnostics().awake'),'held still, it settles');const settled=await snapshot();await pause(200);   // on purpose: nothing may move in it
+  assert.equal(await snapshot(),settled);
+  await mouse('mouseMoved',at(-30,-18),1);await until(async()=>await snapshot()!==settled,'moving the finger again wakes it');
+  await mouse('mouseReleased',at(-30,-18),0);await asleep('let go');await click('#reset');}
+ await change('interaction-mode','sliding');
  for(const count of [5,10]){
   const points=(await pickPoints(count)).map((p,i)=>({...p,id:i+1,radiusX:2,radiusY:2,force:1}));
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:points});

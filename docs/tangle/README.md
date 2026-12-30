@@ -82,6 +82,10 @@ the two differ, this file and the code are right.
 - Jelly draws two front layers and treats anything deeper as opaque. It is the expensive one
   on software rendering with long chains; Classic and Soft Matte are the light ones.
 - Picking uses the same mesh as drawing.
+- The page works only while something moves. Whatever changes the shape or the view (`act` in
+  `simulation.js` and `view.js`) wakes it; once nothing has visibly moved for a tenth of a second
+  (`resting`), no step is computed and nothing is drawn. A new way to change either must go
+  through `act`, or the change will not show.
 
 ## Checks
 

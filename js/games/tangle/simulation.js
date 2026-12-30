@@ -108,14 +108,15 @@
         }
         stats.contactResidual=Math.max(0,...rows.map(({row,bound})=>bound-row.reduce((s,x,k)=>s+x*velocity[k+6],0)));
     }
-    function create(options = {}, initialState) {
+    // changed(): something was done to the shape from outside, so it may move again.
+    function create(options = {}, initialState, changed = () => {}) {
         let config=configuration(options);
         let mode='legacy';
         let feel=FEEL_PRESETS.relaxed;
         let dragResponse='baseline',effortCredit=0;
         const seed=initialState?copy(initialState):null;
         if(seed)validateState(seed,config);
-        let state=seed?copy(seed):initial(config),bodies=G.forward(state,config),velocity=Array(config.count+5).fill(0),accumulator=0;
+        let state=seed?copy(seed):initial(config),bodies=G.forward(state,config),velocity=Array(config.count+5).fill(0),accumulator=0,quiet=0;
         const grabs=new Map();
         const stats={steps:0,clockTicks:0,extraSteps:0,forceLimited:0,speedLimited:0,accepted:0,rejected:0,backtracks:0,iterations:0,maxMotion:0,droppedTime:0,
             closureRejected:0,motionRejected:0,collisionRejected:0,midpointRejected:0,
@@ -320,6 +321,9 @@
             const extra=Math.min(2,Math.floor(effortCredit+1e-12));effortCredit-=extra;
             solveStep();
             for(let i=0;i<extra;i++){solveStep();stats.extraSteps++;}
+            // A held piece closes in on the finger by ever smaller steps. Below this one, all the
+            // way that is left comes to less than half a pixel at the closest zoom.
+            quiet=stats.maxMotion<5e-6*config.radius?quiet+1:0;
         }
         function advance(seconds){
             if(!Number.isFinite(seconds)||seconds<0)return 0;
@@ -328,7 +332,14 @@
             return steps;
         }
         function snapshot(){return {version:1,config:{...config},state:copy(state)};}
-        return {get config(){return config;},get feel(){return feel;},get dragResponse(){return dragResponse;},setDragResponse,setFeel,setThickness,grabs,stats,grab,target,release,releaseAll,reset,tick,advance,snapshot,setMode,get mode(){return mode;},
+        const act=fn=>(...args)=>{const result=fn(...args);quiet=0;changed();return result;};
+        return {get config(){return config;},get feel(){return feel;},get dragResponse(){return dragResponse;},
+            // For a tenth of a second nothing has moved, and nothing will by itself: no step or
+            // picture is needed until changed().
+            get resting(){return quiet*STEP>=.1;},
+            setDragResponse:act(setDragResponse),setFeel:act(setFeel),setThickness:act(setThickness),setMode:act(setMode),
+            grab:act(grab),target:act(target),release:act(release),releaseAll:act(releaseAll),reset:act(reset),
+            grabs,stats,tick,advance,snapshot,get mode(){return mode;},
             get bodies(){return bodies;},get state(){return copy(state);},
             diagnostics:()=>({...G.metrics(bodies,config),...stats,activeGrabs:grabs.size,maxSpeed:Math.max(...velocity.map(Math.abs))})};
     }

@@ -83,7 +83,7 @@ function connect(url) {
         };
         const open=async url=>{
             await cdp.send('Page.navigate',{url});
-            try{await wait('!!window.TanglePrototype && TanglePrototype.diagnostics().steps > 2');}catch(error){throw new Error(error.message+' '+JSON.stringify(errors));}
+            try{await wait('!!window.TanglePrototype && TanglePrototype.diagnostics().steps > 0');}catch(error){throw new Error(error.message+' '+JSON.stringify(errors));}
             assert.equal(await evaluate('document.getElementById("fatal-error").hidden'),true);
         };
         const layout=async()=>{
