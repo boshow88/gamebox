@@ -102,11 +102,6 @@
         #variants a[aria-current], :is(#traffic-options,#encounters,#playtest) a[aria-current], #roof-options a[aria-current], #exit-options a[aria-current], #pillar-options a[aria-current], #hurdle-options a[aria-current], #trail-options a[aria-current], #cut-options a[aria-current], #level-options a[aria-current], #trial a[aria-current] { background: #1f494b; border-color: #6abaa8; color: #cbffea; font-weight: 700; }
         .view-switch { font-size: 12px; padding: 4px 9px; border-radius: 12px; border: 1px solid #ffb86a; color: #ffd8a0; text-decoration: none; white-space: nowrap; }
         .stage-wrap { max-width: min(100%, max(256px, (100svh - 209px) * .6667)); margin: auto; border: 1px solid #624978; container-type: inline-size; }
-        #status { position: absolute; bottom: 0; left: 0; right: 0; padding: 10% 4% 3%;
-            display: flex; align-items: end; justify-content: space-between; color: #fff2cc;
-            background: linear-gradient(transparent,#100d2de8); font-weight: bold; font-size: clamp(11px,3.4cqw,16px); pointer-events: none; }
-        .stage-wrap:has(:is([data-view="idle"], [data-view="over"]):not([hidden])) #status { display: none; }
-        #build { color: #7ef6db; font-size: .89em; text-align: right; }
         .overlay { padding: 4%; backdrop-filter: none; touch-action: pan-y; }
         .overlay-card { background: #211938f7; border-color: #805070; gap: 12px; padding: 6%; }
         .overlay-title { color: #ffe5aa; }
@@ -269,7 +264,6 @@
             <canvas class="stage-canvas drag-stage" id="stage" width="600" height="900" data-view-3d
                     role="img" aria-label="Night Market Dash play field"></canvas>
             <span id="run-clock" role="timer" aria-label="跑動時間">0.0</span>
-            <div id="status"><span id="vouchers"></span><span id="build"></span></div>
             <div class="overlay" id="overlay" hidden>
                 <div class="overlay-card">
                     <span class="overlay-badge" id="overlay-badge" aria-hidden="true"></span>
@@ -375,6 +369,6 @@
     <script src="../js/games/night-market/ui/trials.js?v=load1"></script>
     <script src="../js/games/night-market/ui/cpu-boost.js?v=under2"></script>
     <script data-art-review src="../js/games/night-market/render/night-view.js?v=load1"></script>
-    <script src="../js/games/night-market/game.js?v=load1"></script>
+    <script src="../js/games/night-market/game.js?v=under1"></script>
 </body>
 </html>

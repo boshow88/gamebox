@@ -80,7 +80,7 @@ function load(query){
         querySelectorAll:()=>[],setAttribute(){},dataset:{},classList:{add(){},remove(){},toggle(){}}};
     const doc={
         // Option bars, camera tools and the trial row do not exist here, so no links are built.
-        getElementById:id=>id==='stage'||id==='stage-pad'||['score','snacks','route','vouchers','build','overlay','choices'].includes(id)?{...nodeStub}:null,
+        getElementById:id=>id==='stage'||id==='stage-pad'||['score','snacks','route','overlay','choices'].includes(id)?{...nodeStub}:null,
         querySelectorAll:()=>[],querySelector:()=>null,createElement:()=>({...nodeStub}),body:{...nodeStub},
         addEventListener(){},documentElement:{...nodeStub}};
     // An ordinary global object: a contextified one makes every Math lookup ~20× slower.

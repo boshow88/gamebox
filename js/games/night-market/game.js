@@ -67,7 +67,7 @@
         nmSwap: key => 'A new skill replaces ' + t('nmSkill', key),
         nmExit: n => 'Go home · +' + n + ' pts',
         nmContinue: n => 'Stay for ' + n + ' pts per gold snack. Crash and lose half your vouchers.',
-        nmVoucher: n => 'Vouchers ' + n, nmBonus: n => 'Goal! +' + n + ' vouchers',
+        nmBonus: n => 'Goal! +' + n + ' vouchers',
         nmBank: (n, total) => 'Vouchers +' + n + ' pts (' + total + ' held)',
         nmEscaped: 'Made it home!', nmBlocked: 'Saved by the charm!',
         nmHelp4Html: view3d ? 'Meet district goals and collect gold snacks for <strong>vouchers</strong>. Choose a skill between districts and carry up to two. All vouchers count toward your final score.' : 'Each district lasts about 45s. Meet goals and collect gold snacks for <strong>vouchers</strong>. Choose a skill between districts and carry up to two. After every third district, <strong>go home</strong> for full voucher points or continue for higher rewards. Crashing banks half.',
@@ -111,7 +111,7 @@
         nmSwap: key => '選新能力將替換「' + t('nmSkill', key) + '」',
         nmExit: n => '安全撤離，兌換 ' + n + ' 分',
         nmContinue: n => '繼續跑，每份金色小吃可賺 ' + n + ' 點夜市券。失敗只留一半。',
-        nmVoucher: n => '夜市券 ' + n, nmBonus: n => '達標！夜市券 +' + n,
+        nmBonus: n => '達標！夜市券 +' + n,
         nmBank: (n, total) => '夜市券兌換 +' + n + ' 分（持有 ' + total + '）',
         nmEscaped: '帶著宵夜回家了！', nmBlocked: '護身符擋下了！',
         nmHelp4Html: view3d ? '完成區域任務和吃金色小吃能賺<strong>夜市券</strong>，結算時全數計分。每區結束可選能力，最多同時持有兩個。' : '每區約 45 秒，達標和吃金色小吃都能賺<strong>夜市券</strong>。區間休息時選能力，最多同時持有兩個。每過三區可<strong>安全撤離</strong>兌換全部券分，或留下挑戰更高收益。失敗時只兌換一半。',
@@ -399,8 +399,6 @@
         snacks: document.getElementById('snacks'),
         pad: document.getElementById('stage-pad'),
         route: document.getElementById('route'),
-        vouchers: document.getElementById('vouchers'),
-        build: document.getElementById('build'),
     };
     let fontCache = null;
     function font() {
@@ -1242,9 +1240,6 @@
         dom.snacks.style.color = G.heat >= 3 ? '#ff8a3d' : G.heat >= 2 ? '#ffd36b' : '';
         const zone = district();
         setText(dom.route, t('nmZone', zone) + ' · ' + t('nmTask', zone) + ' ' + G.progress + '/' + goals[zone]);
-        setText(dom.vouchers, t('nmVoucher', G.vouchers));
-        setText(dom.build, G.build.map(key => t('nmSkill', key) +
-            (key === 'rush' ? ' ' + G.charge + '/5' : key === 'guard' && G.shield ? ' ✓' : '')).join(' · '));
     }
 
     // =================================================================
