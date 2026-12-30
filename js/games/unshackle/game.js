@@ -726,9 +726,6 @@
     });
     $('view-reset-btn').addEventListener('click', () => { cancelPointerInput(); if (state.mode === 'free') view.setPieces(state.pieces); view.reset(); syncUI(); invalidate(); });
     $('next-level-btn').addEventListener('click', startPuzzle);
-    $('share-btn').addEventListener('click', async () => {
-        const ok = await PC.share.copyCurrentUrl(); PC.toast.show(t(ok ? 'shareCopied' : 'shareFailed'));
-    });
 
     // Keep independent tap state for numeric buttons and the serving plate.
     // Delegation survives replacement of the plate contents after every move.

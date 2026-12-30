@@ -67,24 +67,6 @@
     // Shareable URL (size/diff/seed), mirroring the other games.
     // -----------------------------------------------------------------
     const MIN_SIZE = 6, MAX_SIZE = 16;
-    const VALID_DIFFS = new Set(['easy', 'medium', 'hard']);
-
-    function readUrlInitial() {
-        if (!PC.share) return null;
-        const raw = PC.share.readParams();
-        if (!(raw.size >= MIN_SIZE && raw.size <= MAX_SIZE)) return null;
-        if (!VALID_DIFFS.has(raw.difficulty)) return null;
-        if (!Number.isInteger(raw.seed)) return null;
-        return { size: raw.size, difficulty: raw.difficulty, seed: raw.seed };
-    }
-    const urlInitial = readUrlInitial();
-    let pendingSeed = urlInitial ? urlInitial.seed : null;
-
-    async function onShareClick() {
-        if (!PC.share) return;
-        const ok = await PC.share.copyCurrentUrl();
-        if (PC.toast) PC.toast.show(PC.i18n.t(ok ? 'shareCopied' : 'shareFailed'));
-    }
 
     // -----------------------------------------------------------------
     // State
@@ -103,12 +85,6 @@
     let shell = null;
     let board = null;
     let undoHistory = null;
-
-    async function generatePuzzle(size, difficulty, seed) {
-        // Generation is sub-50ms, so skip the determinate bar and let the
-        // shell's indeterminate overlay flash briefly.
-        return window.PuzzleGenerators.nonogram(size, difficulty, seed, null);
-    }
 
     // -----------------------------------------------------------------
     // Layout — equal top/left gutters sized to the longest clue so the
@@ -326,7 +302,7 @@
         ev.preventDefault();
         try { board.setPointerCapture(ev.pointerId); } catch (_) { /* ignore */ }
         clearHint();
-        pushUndo();
+        undoHistory.push();
         const [r, c] = cell;
         const target = resolveTarget(state.mode, state.grid[idx(r, c)]);
         state.dragging = { pointerId: ev.pointerId, target, last: [r, c] };
@@ -383,7 +359,6 @@
             repaintCells();
         }
         updateStatusRow();
-        updateUndoButton();
     }
 
     function isWin() {
@@ -412,12 +387,6 @@
         clearHint();
         repaintCells();
         updateStatusRow();
-    }
-    function pushUndo() { if (undoHistory && !state.won) { undoHistory.push(); updateUndoButton(); } }
-    function doUndo() { if (state.puzzle && undoHistory && undoHistory.undo()) updateUndoButton(); }
-    function updateUndoButton() {
-        const btn = document.getElementById('undo-btn');
-        if (btn) btn.disabled = !(undoHistory && undoHistory.canUndo());
     }
 
     // -----------------------------------------------------------------
@@ -610,32 +579,25 @@
     // -----------------------------------------------------------------
     // Toolbar actions
     // -----------------------------------------------------------------
-    async function startNewGame() {
-        const seed = (pendingSeed != null) ? pendingSeed
-            : ((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0);
-        pendingSeed = null;
-        state.puzzle = await generatePuzzle(shell.size, shell.difficulty, seed);
+    function showPuzzle(puzzle) {
+        state.puzzle = puzzle;
         state.grid = new Int8Array(shell.size * shell.size);
         state.dragging = null;
         state.won = false;
         state.hint = null;
-        if (undoHistory) undoHistory.clear();
         renderBoard();
         updateStatusRow();
-        updateUndoButton();
-        if (PC.share) PC.share.replaceUrl({ size: shell.size, difficulty: shell.difficulty, seed });
     }
 
     function resetBoard() {
         if (!state.puzzle) return;
-        if (state.won) { if (undoHistory) undoHistory.clear(); }
-        else pushUndo();
+        if (state.won) undoHistory.clear();
+        else undoHistory.push();
         state.grid = new Int8Array(state.puzzle.size * state.puzzle.size);
         state.won = false;
         clearHint();
         repaintCells();
         updateStatusRow();
-        updateUndoButton();
     }
 
     function onReveal() {
@@ -681,21 +643,18 @@
                     }, d * 45);
                 });
             },
-            difficulty: { default: urlInitial ? urlInitial.difficulty : 'medium' },
-            size: { kind: 'slider', min: MIN_SIZE, max: MAX_SIZE, default: urlInitial ? urlInitial.size : 10 },
-            onNewGame: startNewGame,
+            difficulty: { default: 'medium' },
+            size: { kind: 'slider', min: MIN_SIZE, max: MAX_SIZE, default: 10 },
+            onPuzzle: showPuzzle,
+            showProgress: false,   // made in a moment
             onReset: resetBoard,
             onReveal: onReveal,
         });
         board = shell.dom.board;
         state.hintBanner = document.getElementById('hint-banner');
 
-        undoHistory = PC.history.create({ limit: 20, snapshot: snapshotState, restore: restoreSnapshot });
+        undoHistory = PC.history.create({ snapshot: snapshotState, restore: restoreSnapshot, locked: () => state.won, buttons: true });
 
-        const shareBtn = document.getElementById('share-btn');
-        if (shareBtn) shareBtn.addEventListener('click', onShareClick);
-        const undoBtn = document.getElementById('undo-btn');
-        if (undoBtn) undoBtn.addEventListener('click', doUndo);
         const hintBtn = document.getElementById('hint-btn');
         if (hintBtn) hintBtn.addEventListener('click', showHint);
 
@@ -723,10 +682,6 @@
             PC.i18n.subscribe(() => { if (state.hint) renderHintBanner(); });
         }
         window.addEventListener('keydown', (ev) => {
-            if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && (ev.key === 'z' || ev.key === 'Z')) {
-                doUndo(); ev.preventDefault();
-                return;
-            }
             if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
             const k = ev.key.toLowerCase();
             const mode = (k === '1') ? 'cycle'

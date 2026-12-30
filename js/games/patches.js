@@ -127,17 +127,6 @@
     // determinate progress bar — mirrors the other games).
     // -----------------------------------------------------------------
 
-    async function generatePuzzle(size, difficulty, seed) {
-        const progress = PC.progress;
-        const onProgress = progress
-            ? async (fraction) => {
-                progress.setFraction(fraction);
-                await progress.waitNextPaint();
-            }
-            : null;
-        return window.PuzzleGenerators.patches(size, difficulty, seed, onProgress);
-    }
-
     // -----------------------------------------------------------------
     // State
     // -----------------------------------------------------------------
@@ -161,25 +150,6 @@
     let hintBanner = null;
     let clueAt = null;    // Map "r,c" -> clue index, rebuilt per puzzle
     let undoHistory = null;
-
-    // ----- Shared-puzzle URL (seed round-trips through ?size&difficulty&seed) -----
-    const VALID_SIZES = new Set([5, 6, 7, 8, 9, 10, 11, 12]);
-    const VALID_DIFFS = new Set(['easy', 'medium', 'hard']);
-
-    // Each field applies on its own — a bare ?diff=hard or ?size=10 sets that
-    // control without needing a seed too.
-    function readUrlInitial() {
-        if (!PC.share) return null;
-        const raw = PC.share.readParams();
-        const size = VALID_SIZES.has(raw.size) ? raw.size : null;
-        const difficulty = VALID_DIFFS.has(raw.difficulty) ? raw.difficulty : null;
-        const seed = Number.isInteger(raw.seed) ? raw.seed : null;
-        if (size == null && difficulty == null && seed == null) return null;
-        return { size, difficulty, seed };
-    }
-
-    const urlInitial = readUrlInitial();
-    let pendingSeed = urlInitial ? urlInitial.seed : null;
 
     function resetPlacements() {
         state.placements = [];
@@ -249,24 +219,6 @@
         repaintRects();
         scheduleViolations();
         updateStatusRow();
-    }
-
-    function pushUndo() {
-        if (!undoHistory || state.won) return;
-        undoHistory.push();
-        updateUndoButton();
-    }
-
-    // Undo stays available after winning (to review the last moves); it's
-    // only cleared on Reset-after-win / New Game.
-    function doUndo() {
-        if (!state.puzzle) return;
-        if (undoHistory && undoHistory.undo()) updateUndoButton();
-    }
-
-    function updateUndoButton() {
-        const btn = document.getElementById('undo-btn');
-        if (btn) btn.disabled = !(undoHistory && undoHistory.canUndo());
     }
 
     function placementIndexUnder(r, c) {
@@ -625,7 +577,6 @@
         updateStatusRow();
         if (state.won) clearViolationDisplay();
         else scheduleViolations();
-        updateUndoButton();
     }
 
     // -----------------------------------------------------------------
@@ -1093,7 +1044,7 @@
         }
         if (willChange) {
             shell.recordMove();
-            pushUndo();
+            undoHistory.push();
         }
 
         if (!d.moved) {
@@ -1144,55 +1095,28 @@
     // Shell callbacks
     // -----------------------------------------------------------------
 
-    async function startNewGame() {
-        const seed = pendingSeed != null
-            ? pendingSeed
-            : ((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0);
-        pendingSeed = null;
-        state.puzzle = await generatePuzzle(shell.size, shell.difficulty, seed);
+    function showPuzzle(puzzle) {
+        state.puzzle = puzzle;
         rebuildIndices();
         resetPlacements();
-        if (undoHistory) undoHistory.clear();
         renderBoard();
         clearViolationDisplay();
         clearHint();
         updateStatusRow();
-        updateUndoButton();
-        if (PC.share) {
-            PC.share.replaceUrl({
-                size: shell.size, difficulty: shell.difficulty, seed,
-            });
-        }
-    }
-
-    async function onShareClick() {
-        if (!PC.share) return;
-        const ok = await PC.share.copyCurrentUrl();
-        if (PC.toast) PC.toast.show(PC.i18n.t(ok ? 'shareCopied' : 'shareFailed'));
-    }
-
-    function onKeyDown(ev) {
-        if (!state.puzzle) return;
-        if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey
-            && (ev.key === 'z' || ev.key === 'Z')) {
-            doUndo();
-            ev.preventDefault();
-        }
     }
 
     function resetAction() {
         if (!state.puzzle) return;
         // Mid-game Reset is undoable; a post-win Reset ends the session and
         // discards its undo history.
-        if (state.won) { if (undoHistory) undoHistory.clear(); }
-        else pushUndo();
+        if (state.won) undoHistory.clear();
+        else undoHistory.push();
         resetPlacements();
         clearViolationDisplay();
         clearHint();
         repaintRects();
         repaintClues();
         updateStatusRow();
-        updateUndoButton();
     }
 
     function onReveal(revealed) {
@@ -1216,12 +1140,13 @@
                 PC.audio.tone(392, 0.2, { type: 'triangle', volume: 0.12, attack: 0.006, filter: { type: 'lowpass', freq: 2000 } });
                 setTimeout(function () { PC.audio.tone(523, 0.3, { type: 'triangle', volume: 0.12, attack: 0.006, detune: 5, filter: { type: 'lowpass', freq: 2400 } }); }, 110);
             },
-            difficulty: { default: (urlInitial && urlInitial.difficulty) || 'medium' },
+            difficulty: { default: 'medium' },
             size: {
                 kind: 'slider', min: MIN_SIZE, max: MAX_SIZE,
-                default: (urlInitial && urlInitial.size) || 8,
+                default: 8,
             },
-            onNewGame: startNewGame,
+            onPuzzle: showPuzzle,
+            linkParts: true,
             onReset: resetAction,
             onReveal,
         });
@@ -1235,18 +1160,13 @@
         board.addEventListener('pointerup', onPointerUp);
         board.addEventListener('pointercancel', onPointerCancel);
         board.addEventListener('contextmenu', (ev) => ev.preventDefault());
-        window.addEventListener('keydown', onKeyDown);
 
         undoHistory = PC.history.create({
-            limit: 20,
             snapshot: snapshotState,
             restore: restoreSnapshot,
+            locked: () => state.won,
+            buttons: true,
         });
-
-        const shareBtn = document.getElementById('share-btn');
-        if (shareBtn) shareBtn.addEventListener('click', onShareClick);
-        const undoBtn = document.getElementById('undo-btn');
-        if (undoBtn) undoBtn.addEventListener('click', doUndo);
 
         shell.start();
     }

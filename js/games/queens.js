@@ -133,17 +133,6 @@
     // `PC.progress` UI.
     // -----------------------------------------------------------------
 
-    async function generatePuzzle(size, difficulty, seed) {
-        const progress = PC.progress;
-        const onProgress = progress
-            ? async (fraction) => {
-                progress.setFraction(fraction);
-                await progress.waitNextPaint();
-            }
-            : null;
-        return window.PuzzleGenerators.queens(size, difficulty, seed, onProgress);
-    }
-
     // -----------------------------------------------------------------
     // Game state
     // -----------------------------------------------------------------
@@ -251,26 +240,6 @@
         state.displayedPairs = state.conflictPairs;
         repaintSymbols();
         updateStatusRow();
-    }
-
-    function pushUndo() {
-        // A solved board is never snapshotted (edits blocked while won; a
-        // post-win Reset clears history instead of pushing).
-        if (!undoHistory || state.won) return;
-        undoHistory.push();
-        updateUndoButton();
-    }
-
-    // Undo stays available AFTER winning (to review the last moves); it's
-    // only cleared on Reset / New Game.
-    function doUndo() {
-        if (!state.puzzle) return;
-        if (undoHistory && undoHistory.undo()) updateUndoButton();
-    }
-
-    function updateUndoButton() {
-        const btn = document.getElementById('undo-btn');
-        if (btn) btn.disabled = !(undoHistory && undoHistory.canUndo());
     }
 
     function commitViolationDisplay() {
@@ -633,7 +602,7 @@
         shell.recordMove();
         // First real change of this gesture → snapshot the pre-gesture board
         // once, so the whole drag/tap undoes in a single step.
-        if (!gestureDirty) { pushUndo(); gestureDirty = true; }
+        if (!gestureDirty) { undoHistory.push(); gestureDirty = true; }
         state.placements[r][c] = next;
 
         const queenInvolved = cur === STATES.QUEEN || next === STATES.QUEEN;
@@ -650,7 +619,6 @@
                 updateStatusRow();
                 // Keep the undo history so the winning moves can be reviewed;
                 // cleared on Reset / New Game.
-                updateUndoButton();
                 return;
             }
             // Show unrelated conflicts immediately; debounce the ones
@@ -1221,79 +1189,27 @@
         }
     }
 
-    // URL share state — same pattern as Tango. `urlInitial` is
-    // captured at module load, so a friend who opens a shared link
-    // arrives here with the requested puzzle. We hand the seed to
-    // startNewGame *once*; subsequent New Game clicks roll a fresh
-    // seed and the address bar re-syncs to whatever just generated.
-    const VALID_SIZES = new Set([5, 6, 7, 8, 9, 10, 11, 12]);
-    const VALID_DIFFS = new Set(['easy', 'medium', 'hard']);
-
-    function readUrlInitial() {
-        if (!PC.share) return null;
-        const raw = PC.share.readParams();
-        if (!VALID_SIZES.has(raw.size)) return null;
-        if (!VALID_DIFFS.has(raw.difficulty)) return null;
-        if (!Number.isInteger(raw.seed)) return null;
-        return { size: raw.size, difficulty: raw.difficulty, seed: raw.seed };
-    }
-
-    const urlInitial = readUrlInitial();
-    let pendingSeed = urlInitial ? urlInitial.seed : null;
-
-    async function startNewGame() {
-        const seed = pendingSeed != null
-            ? pendingSeed
-            : ((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0);
-        pendingSeed = null;
-        state.puzzle = await generatePuzzle(shell.size, shell.difficulty, seed);
+    function showPuzzle(puzzle) {
+        state.puzzle = puzzle;
         ensurePlacementsForCurrent();
-        if (undoHistory) undoHistory.clear();
-        updateUndoButton();
         clearHint();
         renderBoard();
         updateStatusRow();
-        if (PC.share) {
-            PC.share.replaceUrl({
-                size: shell.size,
-                difficulty: shell.difficulty,
-                seed,
-            });
-        }
-    }
-
-    async function onShareClick() {
-        if (!PC.share) return;
-        const ok = await PC.share.copyCurrentUrl();
-        if (PC.toast) {
-            PC.toast.show(PC.i18n.t(ok ? 'shareCopied' : 'shareFailed'));
-        }
     }
 
     function resetPlacements() {
         if (!state.puzzle) return;
         if (state.won) {
             // Post-win Reset ends the session — discard its undo history.
-            if (undoHistory) undoHistory.clear();
+            undoHistory.clear();
         } else {
-            pushUndo(); // mid-game Reset is undoable.
+            undoHistory.push(); // mid-game Reset is undoable.
         }
         ensurePlacementsForCurrent();
         state.won = false;
         clearHint();
         repaintSymbols();
         updateStatusRow();
-        updateUndoButton();
-    }
-
-    function onKeyDown(ev) {
-        if (!state.puzzle) return;
-        // Ctrl/⌘+Z → undo (Queens has no other keyboard input).
-        if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey
-            && (ev.key === 'z' || ev.key === 'Z')) {
-            doUndo();
-            ev.preventDefault();
-        }
     }
 
     // -----------------------------------------------------------------
@@ -1307,14 +1223,12 @@
                 [523, 784, 1047].forEach(function (f, i) { setTimeout(function () { PC.audio.tone(f, 0.14, { type: 'triangle', volume: 0.12, attack: 0.004, detune: 7, filter: { type: 'lowpass', freq: 3600 } }); }, i * 70); });
                 setTimeout(function () { PC.audio.tone(1047, 0.3, { type: 'triangle', volume: 0.13, detune: 8, filter: { type: 'lowpass', freq: 4000 } }); PC.audio.tone(1319, 0.3, { type: 'triangle', volume: 0.08 }); }, 230);
             },
-            difficulty: {
-                default: urlInitial ? urlInitial.difficulty : 'medium',
-            },
+            difficulty: { default: 'medium' },
             size: {
                 kind: 'slider', min: 5, max: 12,
-                default: urlInitial ? urlInitial.size : 8,
+                default: 8,
             },
-            onNewGame: startNewGame,
+            onPuzzle: showPuzzle,
             onReset: resetPlacements,
             onReveal: repaintSymbols,
         });
@@ -1325,12 +1239,12 @@
         board.addEventListener('pointerup', onPointerUp);
         board.addEventListener('pointercancel', onPointerUp);
         board.addEventListener('contextmenu', (ev) => ev.preventDefault());
-        window.addEventListener('keydown', onKeyDown);
 
         undoHistory = PC.history.create({
-            limit: 20,
             snapshot: snapshotState,
             restore: restoreSnapshot,
+            locked: () => state.won,
+            buttons: true,
         });
 
         state.hintBanner = document.getElementById('hint-banner');
@@ -1339,12 +1253,6 @@
             state.hintButton.addEventListener('click', showHint);
         }
 
-        const shareBtn = document.getElementById('share-btn');
-        if (shareBtn) {
-            shareBtn.addEventListener('click', onShareClick);
-        }
-        const undoBtn = document.getElementById('undo-btn');
-        if (undoBtn) undoBtn.addEventListener('click', doUndo);
         // Rerender the banner if the player flips the locale mid-hint,
         // so a T4 / T3 / etc. explanation picks up the new language
         // without needing to re-request the hint.

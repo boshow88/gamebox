@@ -775,10 +775,6 @@
     });
     $('undo-btn').addEventListener('click', () => history.undo());
     $('hint-btn').addEventListener('click', toggleHint);
-    $('share-btn').addEventListener('click', async () => {
-        const ok = await PC.share.copyCurrentUrl();
-        PC.toast.show(t(ok ? 'shareCopied' : 'shareFailed'));
-    });
     PC.i18n.subscribe(sync);
     startPuzzle();
 })();

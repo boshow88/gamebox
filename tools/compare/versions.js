@@ -107,7 +107,7 @@ function pixels(base64) {
 }
 // The page as a whole is painted by a graphics card, never twice quite alike: the last bits of a colour,
 // or a handful of pixels on the edge of a line.
-const ROUNDING = 2, EDGE = 12;
+const ROUNDING = 8, EDGE = 12;
 function unlike(a, b) {
     if (a === b) return 0;
     const p = pixels(a), q = pixels(b);

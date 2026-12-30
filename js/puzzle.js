@@ -381,7 +381,7 @@
         const gameId = opts.gameId;
         const sizeCfg = opts.size;
         const diffCfg = opts.difficulty || { default: 'medium' };
-        const onNewGame = opts.onNewGame || (() => {});
+        const onNewGame = opts.onPuzzle ? newPuzzle : opts.onNewGame || (() => {});
         const onReset = opts.onReset || (() => {});
         const onReveal = opts.onReveal || (() => {});
 
@@ -395,6 +395,7 @@
             resetBtn: document.getElementById('reset-btn'),
             revealBtn: document.getElementById('reveal-btn'),
             hintBtn: document.getElementById('hint-btn'),
+            shareBtn: document.getElementById('share-btn'),
             timer: document.getElementById('timer'),
             violations: document.getElementById('violations'),
             violationsText: document.getElementById('violations-text'),
@@ -442,12 +443,16 @@
                 .filter((n) => !Number.isNaN(n));
         }
 
-        let difficulty = diffCfg.default;
+        // The puzzle a shared link names, for a game that leaves new boards to the shell.
+        const linked = opts.onPuzzle ? readLink() : { size: null, difficulty: null, seed: null };
+        const firstSize = linked.size ?? sizeCfg.default;
+
+        let difficulty = linked.difficulty ?? diffCfg.default;
         let size = sizeCfg.kind === 'slider'
             ? (sizeCfg.values
-                ? nearestValue(sizeCfg.default, sizeCfg.values)
-                : clamp(sizeCfg.default, sizeCfg.min, sizeCfg.max))
-            : sizeCfg.default;
+                ? nearestValue(firstSize, sizeCfg.values)
+                : clamp(firstSize, sizeCfg.min, sizeCfg.max))
+            : firstSize;
         // "Committed" mirrors the difficulty/size that the currently
         // displayed puzzle was generated with. It diverges from
         // `difficulty`/`size` the moment the player picks a new value
@@ -604,6 +609,29 @@
             }
         }
 
+        // A link counts only whole, unless the game takes its parts one by one (`linkParts`).
+        // A size between two steps of the slider is taken, and moved to the nearest step.
+        function readLink() {
+            const raw = share.readParams();
+            const known = sizeCfg.kind === 'slider' ? raw.size >= sizeCfg.min && raw.size <= sizeCfg.max : segmentedSizes?.includes(raw.size);
+            const link = {
+                size: known ? raw.size : null,
+                difficulty: DIFFICULTY_VALUES.includes(raw.difficulty) ? raw.difficulty : null,
+                seed: raw.seed,
+            };
+            return opts.linkParts || Object.values(link).every((part) => part != null) ? link : { size: null, difficulty: null, seed: null };
+        }
+
+        // The board of the link first, then a new one each time.
+        async function newPuzzle() {
+            const seed = linked.seed ?? rngSeed();
+            linked.seed = null;
+            const puzzle = await global.PuzzleGenerators[gameId](size, difficulty, seed, opts.showProgress === false ? null : progress.follow);
+            boardHistory?.clear();
+            opts.onPuzzle(puzzle);
+            share.replaceUrl({ size, difficulty, seed });
+        }
+
         let isGenerating = false;
         async function startFreshGame() {
             if (isGenerating) return;
@@ -740,6 +768,11 @@
         }
         if (dom.revealBtn) {
             dom.revealBtn.addEventListener('click', toggleReveal);
+        }
+        if (dom.shareBtn) {
+            dom.shareBtn.addEventListener('click', async () => {
+                toast.show(t(await share.copyCurrentUrl() ? 'shareCopied' : 'shareFailed'));
+            });
         }
 
         // ---------- initial paint ----------
@@ -970,7 +1003,13 @@
             });
         }
 
-        return { start, update, setFraction, finish, waitNextPaint };
+        // What a generator reports to: move the bar, and let the browser paint it.
+        function follow(fraction) {
+            setFraction(fraction);
+            return waitNextPaint();
+        }
+
+        return { start, update, setFraction, finish, waitNextPaint, follow };
     })();
 
     // -----------------------------------------------------------------
@@ -983,6 +1022,7 @@
     // `share.readParams()` on boot and uses them to seed their first
     // puzzle. Anything missing or malformed is silently ignored —
     // partial state is treated as "no shared puzzle, use defaults".
+    // The shell does both for a game that gives it `onPuzzle`.
     //
     // The seed travels as base36 (uint32 → up to 7 chars) to match
     // the format already baked into `puzzle.id`. Determinism of the
@@ -1089,6 +1129,9 @@
 
     const toast = core.toast;
 
+    // A seed for a board nobody asked for by link.
+    const rngSeed = () => (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
+
     // -----------------------------------------------------------------
     // Undo history
     //
@@ -1104,28 +1147,45 @@
     // changed() compares. `board()` is what counts as work, by default the whole snapshot;
     // a game whose snapshot holds more than that (a cursor) supplies its own. A page has one
     // board, so the shell reads the history last made.
+    //
+    // With `buttons: true` it also owns the undo button and Ctrl/⌘+Z. While `locked()` (a
+    // solved board) nothing is added.
     function createHistory(opts) {
-        const limit = (opts && opts.limit) || 20;
-        const snapshot = opts.snapshot;
-        const restore = opts.restore;
+        const limit = opts.limit || 20;
+        const { snapshot, restore, locked } = opts;
+        const button = opts.buttons ? document.getElementById('undo-btn') : null;
         const print = () => JSON.stringify((opts.board || snapshot)(), (key, value) => (value instanceof Set || value instanceof Map ? [...value] : value));
         let stack = [];
         let untouched = null;
-        return boardHistory = {
+        const history = boardHistory = {
             mark() { untouched = print(); },
             changed() { return untouched != null && print() !== untouched; },
             push() {
+                if (locked?.()) return;
                 stack.push(snapshot());
                 if (stack.length > limit) stack.shift();
+                showButton();
             },
             undo() {
                 if (!stack.length) return false;
                 restore(stack.pop());
+                showButton();
                 return true;
             },
-            clear() { stack = []; },
+            clear() { stack = []; showButton(); },
             canUndo() { return stack.length > 0; },
         };
+        function showButton() { if (button) button.disabled = !stack.length; }
+        if (button) {
+            button.addEventListener('click', history.undo);
+            window.addEventListener('keydown', (ev) => {
+                if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && (ev.key === 'z' || ev.key === 'Z')) {
+                    history.undo();
+                    ev.preventDefault();
+                }
+            });
+        }
+        return history;
     }
 
     global.PuzzleCommon = {
@@ -1135,7 +1195,7 @@
         timer: createTimer,
         shell: { create: createShell },
         audio,
-        rng: { make: core.rng.make, pickInt: core.rng.int, shuffle: core.rng.shuffle },
+        rng: { make: core.rng.make, pickInt: core.rng.int, shuffle: core.rng.shuffle, seed: rngSeed },
         clamp,
         el,
         svgEl,

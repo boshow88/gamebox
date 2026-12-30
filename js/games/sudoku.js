@@ -162,20 +162,6 @@
     // Puzzle generation (thin wrapper around the external generator).
     // -----------------------------------------------------------------
 
-    async function generatePuzzle(size, difficulty, seed) {
-        const progress = PC.progress;
-        // Drive a determinate bar off the generator's per-chunk callback.
-        // When it's fast the bar just races to 100%; when it's slow (12×12)
-        // it gives real feedback.
-        const onProgress = progress
-            ? async (fraction) => {
-                progress.setFraction(fraction);
-                await progress.waitNextPaint();
-            }
-            : null;
-        return window.PuzzleGenerators.sudoku(size, difficulty, seed, onProgress);
-    }
-
     // -----------------------------------------------------------------
     // Game state
     // -----------------------------------------------------------------
@@ -1367,7 +1353,7 @@
         const sel = state.selected;
         if (!sel) return;
         if (isPrefilled(sel.r, sel.c)) return;
-        pushUndo();
+        undoHistory.push();
         shell.recordMove();
         const cur = state.placements[sel.r][sel.c];
         if (cur === d) {
@@ -1385,7 +1371,7 @@
         const sel = state.selected;
         if (!sel) return;
         if (isPrefilled(sel.r, sel.c)) return;
-        pushUndo();
+        undoHistory.push();
         shell.recordMove();
         // Notes only show on cells without a final digit. Adding a note
         // to a digit-occupied cell would visually clobber the digit, so
@@ -1418,7 +1404,7 @@
         // Nothing to erase → don't push a no-op onto the undo stack.
         if (state.placements[sel.r][sel.c] === 0
             && state.notes[sel.r][sel.c].size === 0) return;
-        pushUndo();
+        undoHistory.push();
         shell.recordMove();
         state.placements[sel.r][sel.c] = 0;
         state.notes[sel.r][sel.c].clear();
@@ -1447,7 +1433,6 @@
             updateStatusRow();
             // Keep the undo history so the player can step back and review
             // the winning moves; it's cleared on Reset / New Game.
-            updateUndoButton();
             return;
         }
         scheduleViolationRefresh(r, c);
@@ -1468,13 +1453,6 @@
 
     function onKeyDown(ev) {
         if (!state.puzzle) return;
-        // Ctrl/⌘+Z → undo (Shift not held, so we don't hijack redo chords).
-        if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey
-            && (ev.key === 'z' || ev.key === 'Z')) {
-            doUndo();
-            ev.preventDefault();
-            return;
-        }
         // Ignore key strokes when modifier keys other than Shift are held
         // — leaves the browser's own shortcuts (Ctrl+R, ⌘+L…) alone.
         if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
@@ -1516,61 +1494,23 @@
         updateKeypadMode();
     }
 
-    // Shareable-URL state: a link carries (size, diff, seed); because the
-    // generator is deterministic, the friend who opens it gets the same
-    // puzzle. The seed is used once for the first board, then New Game rolls
-    // a fresh one and the address bar re-syncs.
-    const VALID_SIZES = new Set([6, 9, 12]);
-    const VALID_DIFFS = new Set(['easy', 'medium', 'hard']);
-
-    function readUrlInitial() {
-        if (!PC.share) return null;
-        const raw = PC.share.readParams();
-        if (!VALID_SIZES.has(raw.size)) return null;
-        if (!VALID_DIFFS.has(raw.difficulty)) return null;
-        if (!Number.isInteger(raw.seed)) return null;
-        return { size: raw.size, difficulty: raw.difficulty, seed: raw.seed };
-    }
-
-    const urlInitial = readUrlInitial();
-    let pendingSeed = urlInitial ? urlInitial.seed : null;
-
-    async function onShareClick() {
-        if (!PC.share) return;
-        const ok = await PC.share.copyCurrentUrl();
-        if (PC.toast) PC.toast.show(PC.i18n.t(ok ? 'shareCopied' : 'shareFailed'));
-    }
-
-    async function startNewGame() {
-        const seed = (pendingSeed != null)
-            ? pendingSeed
-            : ((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0);
-        pendingSeed = null;
-        state.puzzle = await generatePuzzle(shell.size, shell.difficulty, seed);
+    function showPuzzle(puzzle) {
+        state.puzzle = puzzle;
         ensurePlacementsForCurrent();
-        if (undoHistory) undoHistory.clear();
-        updateUndoButton();
         renderBoard();
         buildKeypad();
         clearHint();
         updateStatusRow();
-        if (PC.share) {
-            PC.share.replaceUrl({
-                size: shell.size,
-                difficulty: shell.difficulty,
-                seed,
-            });
-        }
     }
 
     function resetPlacements() {
         if (!state.puzzle) return;
         if (state.won) {
             // Post-win Reset ends the session — discard its undo history.
-            if (undoHistory) undoHistory.clear();
+            undoHistory.clear();
         } else {
             // Mid-game Reset is undoable — snapshot before wiping.
-            pushUndo();
+            undoHistory.push();
         }
         ensurePlacementsForCurrent();
         state.won = false;
@@ -1578,7 +1518,6 @@
         repaintSelection();
         repaintSymbols();
         updateStatusRow();
-        updateUndoButton();
     }
 
     // -----------------------------------------------------------------
@@ -1616,26 +1555,6 @@
         updateStatusRow();
     }
 
-    function pushUndo() {
-        // A solved board is never snapshotted (edits are blocked while won,
-        // and a post-win Reset clears history instead of pushing).
-        if (!undoHistory || state.won) return;
-        undoHistory.push();
-        updateUndoButton();
-    }
-
-    // Undo stays available AFTER winning (to step back and review the last
-    // moves) — it's only cleared on Reset / New Game.
-    function doUndo() {
-        if (!state.puzzle) return;
-        if (undoHistory && undoHistory.undo()) updateUndoButton();
-    }
-
-    function updateUndoButton() {
-        const btn = document.getElementById('undo-btn');
-        if (btn) btn.disabled = !(undoHistory && undoHistory.canUndo());
-    }
-
     // -----------------------------------------------------------------
     // Init
     // -----------------------------------------------------------------
@@ -1643,9 +1562,9 @@
     function init() {
         shell = PC.shell.create({
             gameId: 'sudoku',
-            difficulty: { default: urlInitial ? urlInitial.difficulty : 'medium' },
-            size: { kind: 'segmented', default: urlInitial ? urlInitial.size : 6 },
-            onNewGame: startNewGame,
+            difficulty: { default: 'medium' },
+            size: { kind: 'segmented', default: 6 },
+            onPuzzle: showPuzzle,
             onReset: resetPlacements,
             onReveal: repaintSymbols,
             solveSound: function () {
@@ -1660,19 +1579,16 @@
         board.addEventListener('click', onBoardClick);
 
         undoHistory = PC.history.create({
-            limit: 20,
             snapshot: snapshotState,
             restore: restoreSnapshot,
             board: () => [state.placements, state.notes],   // the selected cell is not work
+            locked: () => state.won,
+            buttons: true,
         });
 
         state.hintBanner = document.getElementById('hint-banner');
         const hintBtn = document.getElementById('hint-btn');
         if (hintBtn) hintBtn.addEventListener('click', showHint);
-        const shareBtn = document.getElementById('share-btn');
-        if (shareBtn) shareBtn.addEventListener('click', onShareClick);
-        const undoBtn = document.getElementById('undo-btn');
-        if (undoBtn) undoBtn.addEventListener('click', doUndo);
 
         // Re-render the hint banner if the locale flips while a hint is
         // on screen, so the technique wording follows the language.

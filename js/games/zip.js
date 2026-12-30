@@ -95,40 +95,6 @@
     // the unified determinate progress bar (mirrors the other games).
     // -----------------------------------------------------------------
 
-    async function generatePuzzle(size, difficulty, seed) {
-        // Generation is one opaque compute (a single forceUnique search) with no
-        // reliable sub-progress, so we DON'T drive a determinate bar — that would
-        // just stall then jump. We leave the shell's progress overlay in its
-        // indeterminate (sliding) mode by passing no onProgress; the slide is a
-        // compositor animation, so it keeps moving even while the main thread is
-        // blocked generating.
-        return window.PuzzleGenerators.zip(size, difficulty, seed, null);
-    }
-
-    // Shareable-URL state: a link carries (size, diff, seed); the generator is
-    // deterministic, so opening it reproduces the same board. The seed is used
-    // once for the first board; New Game then rolls a fresh one and re-syncs
-    // the address bar. Mirrors the other games.
-    const VALID_DIFFS = new Set(['easy', 'medium', 'hard']);
-
-    function readUrlInitial() {
-        if (!PC.share) return null;
-        const raw = PC.share.readParams();
-        if (!(raw.size >= MIN_SIZE && raw.size <= MAX_SIZE)) return null;
-        if (!VALID_DIFFS.has(raw.difficulty)) return null;
-        if (!Number.isInteger(raw.seed)) return null;
-        return { size: raw.size, difficulty: raw.difficulty, seed: raw.seed };
-    }
-
-    const urlInitial = readUrlInitial();
-    let pendingSeed = urlInitial ? urlInitial.seed : null;
-
-    async function onShareClick() {
-        if (!PC.share) return;
-        const ok = await PC.share.copyCurrentUrl();
-        if (PC.toast) PC.toast.show(PC.i18n.t(ok ? 'shareCopied' : 'shareFailed'));
-    }
-
     // -----------------------------------------------------------------
     // Game state
     // -----------------------------------------------------------------
@@ -185,24 +151,7 @@
         repaintCheckpoints();
         repaintPath();
         updateStatusRow();
-    }
-
-    function pushUndo() {
-        if (!undoHistory || state.won) return;
-        undoHistory.push();
-        updateUndoButton();
-    }
-
-    // Undo stays available after winning (to review the last moves); it's only
-    // cleared on Reset-after-win / New Game.
-    function doUndo() {
-        if (!state.puzzle) return;
-        if (undoHistory && undoHistory.undo()) { clearHint(); updateUndoButton(); }
-    }
-
-    function updateUndoButton() {
-        const btn = document.getElementById('undo-btn');
-        if (btn) btn.disabled = !(undoHistory && undoHistory.canUndo());
+        clearHint();
     }
 
     // -----------------------------------------------------------------
@@ -743,7 +692,7 @@
         if (!cell) return;
         if (!canStartDragAt(cell)) return;
         clearHint();                            // a fresh gesture invalidates any hint
-        pushUndo();                             // snapshot the pre-gesture path
+        undoHistory.push();                     // snapshot the pre-gesture path
         tryStartDragAt(cell, ev.pointerId);     // guaranteed to start now
         ev.preventDefault();
         try { board.setPointerCapture(ev.pointerId); } catch (_) { /* ignore */ }
@@ -1023,37 +972,27 @@
     // Event handlers (toolbar / actions)
     // -----------------------------------------------------------------
 
-    async function startNewGame() {
-        const seed = (pendingSeed != null)
-            ? pendingSeed
-            : ((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0);
-        pendingSeed = null;
-        state.puzzle = await generatePuzzle(shell.size, shell.difficulty, seed);
+    function showPuzzle(puzzle) {
+        state.puzzle = puzzle;
         rebuildPuzzleIndices();
         resetPath();
         state.hint = null;
-        if (undoHistory) undoHistory.clear();
         renderBoard();
         updateStatusRow();
-        updateUndoButton();
-        if (PC.share) {
-            PC.share.replaceUrl({ size: shell.size, difficulty: shell.difficulty, seed });
-        }
     }
 
     function resetPathAction() {
         if (!state.puzzle) return;
         // Mid-game Reset is undoable; a post-win Reset ends the session and
         // discards its undo history.
-        if (state.won) { if (undoHistory) undoHistory.clear(); }
-        else pushUndo();
+        if (state.won) undoHistory.clear();
+        else undoHistory.push();
         resetPath();
         clearHint();
         clearWinAnim();
         repaintCheckpoints();
         repaintPath();
         updateStatusRow();
-        updateUndoButton();
     }
 
     function onRevealToggle() {
@@ -1068,9 +1007,10 @@
     function init() {
         shell = PC.shell.create({
             gameId: 'zip',
-            difficulty: { default: urlInitial ? urlInitial.difficulty : 'medium' },
-            size: { kind: 'slider', min: MIN_SIZE, max: MAX_SIZE, default: urlInitial ? urlInitial.size : 7 },
-            onNewGame: startNewGame,
+            difficulty: { default: 'medium' },
+            size: { kind: 'slider', min: MIN_SIZE, max: MAX_SIZE, default: 7 },
+            onPuzzle: showPuzzle,
+            showProgress: false,   // made in a moment
             onReset: resetPathAction,
             onReveal: onRevealToggle,
         });
@@ -1078,15 +1018,12 @@
         state.hintBanner = document.getElementById('hint-banner');
 
         undoHistory = PC.history.create({
-            limit: 20,
             snapshot: snapshotState,
             restore: restoreSnapshot,
+            locked: () => state.won,
+            buttons: true,
         });
 
-        const shareBtn = document.getElementById('share-btn');
-        if (shareBtn) shareBtn.addEventListener('click', onShareClick);
-        const undoBtn = document.getElementById('undo-btn');
-        if (undoBtn) undoBtn.addEventListener('click', doUndo);
         const hintBtn = document.getElementById('hint-btn');
         if (hintBtn) hintBtn.addEventListener('click', showHint);
         // Re-render the hint banner if the locale flips while a hint is up.
@@ -1094,12 +1031,6 @@
             PC.i18n.subscribe(() => { if (state.hint) renderHintBanner(); });
         }
         // Ctrl/⌘+Z → undo (Shift not held, so we don't hijack redo chords).
-        window.addEventListener('keydown', (ev) => {
-            if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && (ev.key === 'z' || ev.key === 'Z')) {
-                doUndo();
-                ev.preventDefault();
-            }
-        });
 
         board.classList.add('drag-board');
         board.addEventListener('pointerdown', onPointerDown);

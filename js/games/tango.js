@@ -58,26 +58,6 @@
 
     const VIOLATION_DELAY_MS = 800;
 
-    async function generatePuzzle(size, difficulty, seed) {
-        const progress = PC.progress;
-        // Tango's generator is the only async one — it drives a real
-        // determinate bar via the per-K progress callback. Other
-        // games keep their sync paths and use the indeterminate bar
-        // that `startFreshGame` shows around `onNewGame()`.
-        //
-        // We deliberately don't surface K (e.g. "3/30") in the text:
-        // a fraction next to "Generating puzzle…" reads like "puzzle
-        // 3 of 30", which is wrong. The bar itself carries the
-        // progress signal.
-        const onProgress = progress
-            ? async (fraction) => {
-                progress.setFraction(fraction);
-                await progress.waitNextPaint();
-            }
-            : null;
-        return window.PuzzleGenerators.tango(size, difficulty, seed, onProgress);
-    }
-
     // -----------------------------------------------------------------
     // Game state
     // -----------------------------------------------------------------
@@ -148,26 +128,6 @@
         state.displayedPairs = state.conflictPairs;
         repaintSymbols();
         updateStatusRow();
-    }
-
-    function pushUndo() {
-        // A solved board is never snapshotted (edits blocked while won; a
-        // post-win Reset clears history instead of pushing).
-        if (!undoHistory || state.won) return;
-        undoHistory.push();
-        updateUndoButton();
-    }
-
-    // Undo stays available AFTER winning (to review the last moves); it's
-    // only cleared on Reset / New Game.
-    function doUndo() {
-        if (!state.puzzle) return;
-        if (undoHistory && undoHistory.undo()) updateUndoButton();
-    }
-
-    function updateUndoButton() {
-        const btn = document.getElementById('undo-btn');
-        if (btn) btn.disabled = !(undoHistory && undoHistory.canUndo());
     }
 
     function ensurePlacementsForCurrent() {
@@ -634,7 +594,7 @@
         if (!state.puzzle || state.won) return;
         if (isPrefilled(r, c)) return;
         shell.recordMove();
-        pushUndo();
+        undoHistory.push();
         // The hint banner sits below the board now, so touching any cell
         // dismisses it without misleading the player. (pendingHint /
         // lastMove are intentionally NOT cleared here — clearHint only
@@ -672,7 +632,6 @@
             updateStatusRow();
             // Keep the undo history so the winning moves can be reviewed;
             // cleared on Reset / New Game.
-            updateUndoButton();
             return;
         }
 
@@ -687,16 +646,6 @@
         const r = parseInt(target.getAttribute('data-r'), 10);
         const c = parseInt(target.getAttribute('data-c'), 10);
         cycleCell(r, c);
-    }
-
-    function onKeyDown(ev) {
-        if (!state.puzzle) return;
-        // Ctrl/⌘+Z → undo (Tango has no other keyboard input).
-        if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey
-            && (ev.key === 'z' || ev.key === 'Z')) {
-            doUndo();
-            ev.preventDefault();
-        }
     }
 
     // -----------------------------------------------------------------
@@ -1079,67 +1028,25 @@
         }
     }
 
-    // URL share state. `urlInitial` is captured at module load, so
-    // refresh / direct nav arrives here with the requested puzzle. We
-    // hand the seed back to startNewGame *once*; subsequent New Game
-    // clicks roll a fresh seed, and the address bar then re-syncs to
-    // whatever just generated.
-    const VALID_SIZES = new Set([6, 8, 10]);
-    const VALID_DIFFS = new Set(['easy', 'medium', 'hard']);
-
-    function readUrlInitial() {
-        if (!PC.share) return null;
-        const raw = PC.share.readParams();
-        if (!VALID_SIZES.has(raw.size)) return null;
-        if (!VALID_DIFFS.has(raw.difficulty)) return null;
-        if (!Number.isInteger(raw.seed)) return null;
-        return { size: raw.size, difficulty: raw.difficulty, seed: raw.seed };
-    }
-
-    const urlInitial = readUrlInitial();
-    let pendingSeed = urlInitial ? urlInitial.seed : null;
-
-    async function startNewGame() {
-        const seed = pendingSeed != null
-            ? pendingSeed
-            : ((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0);
-        pendingSeed = null;
-        state.puzzle = await generatePuzzle(shell.size, shell.difficulty, seed);
+    function showPuzzle(puzzle) {
+        state.puzzle = puzzle;
         ensurePlacementsForCurrent();
-        if (undoHistory) undoHistory.clear();
-        updateUndoButton();
         renderBoard();
         updateStatusRow();
-        if (PC.share) {
-            PC.share.replaceUrl({
-                size: shell.size,
-                difficulty: shell.difficulty,
-                seed,
-            });
-        }
-    }
-
-    async function onShareClick() {
-        if (!PC.share) return;
-        const ok = await PC.share.copyCurrentUrl();
-        if (PC.toast) {
-            PC.toast.show(PC.i18n.t(ok ? 'shareCopied' : 'shareFailed'));
-        }
     }
 
     function resetPlacements() {
         if (!state.puzzle) return;
         if (state.won) {
             // Post-win Reset ends the session — discard its undo history.
-            if (undoHistory) undoHistory.clear();
+            undoHistory.clear();
         } else {
-            pushUndo(); // mid-game Reset is undoable.
+            undoHistory.push(); // mid-game Reset is undoable.
         }
         ensurePlacementsForCurrent();
         state.won = false;
         repaintSymbols();
         updateStatusRow();
-        updateUndoButton();
     }
 
     // -----------------------------------------------------------------
@@ -1165,25 +1072,23 @@
                 pop(first);
                 setTimeout(function () { pop(second); }, 260);
             },
-            difficulty: {
-                default: urlInitial ? urlInitial.difficulty : 'medium',
-            },
+            difficulty: { default: 'medium' },
             size: {
                 kind: 'segmented',
-                default: urlInitial ? urlInitial.size : 6,
+                default: 6,
             },
-            onNewGame: startNewGame,
+            onPuzzle: showPuzzle,
             onReset: resetPlacements,
             onReveal: repaintSymbols,
         });
         board = shell.dom.board;
         board.addEventListener('click', onBoardClick);
-        window.addEventListener('keydown', onKeyDown);
 
         undoHistory = PC.history.create({
-            limit: 20,
             snapshot: snapshotState,
             restore: restoreSnapshot,
+            locked: () => state.won,
+            buttons: true,
         });
 
         state.hintBanner = document.getElementById('hint-banner');
@@ -1191,13 +1096,6 @@
         if (state.hintButton) {
             state.hintButton.addEventListener('click', showHint);
         }
-
-        const shareBtn = document.getElementById('share-btn');
-        if (shareBtn) {
-            shareBtn.addEventListener('click', onShareClick);
-        }
-        const undoBtn = document.getElementById('undo-btn');
-        if (undoBtn) undoBtn.addEventListener('click', doUndo);
 
         // Re-render the hint banner if the locale flips while a hint
         // is on screen (error / deduction / noHint all carry source

@@ -63,24 +63,6 @@
 
     const SIZE_STEPS = [7, 9, 11, 13, 15, 17, 21, 25];
     const MIN_SIZE = 7, MAX_SIZE = 25;
-    const VALID_DIFFS = new Set(['easy', 'medium', 'hard']);
-
-    function readUrlInitial() {
-        if (!PC.share) return null;
-        const raw = PC.share.readParams();
-        if (!(raw.size >= MIN_SIZE && raw.size <= MAX_SIZE)) return null;
-        if (!VALID_DIFFS.has(raw.difficulty)) return null;
-        if (!Number.isInteger(raw.seed)) return null;
-        return { size: raw.size, difficulty: raw.difficulty, seed: raw.seed };
-    }
-    const urlInitial = readUrlInitial();
-    let pendingSeed = urlInitial ? urlInitial.seed : null;
-
-    async function onShareClick() {
-        if (!PC.share) return;
-        const ok = await PC.share.copyCurrentUrl();
-        if (PC.toast) PC.toast.show(PC.i18n.t(ok ? 'shareCopied' : 'shareFailed'));
-    }
 
     // -----------------------------------------------------------------
     // State
@@ -109,21 +91,6 @@
         cs: 0,
     };
     let shell = null, board = null, undoHistory = null;
-
-    // Same shape as Queens / Tango / Sudoku: the generator reports progress and, by
-    // awaiting the next paint each time, gives the browser room to render. With a
-    // null callback it ran every attempt in one blocking stretch: the page froze
-    // (no progress bar, and the page-to-page transition into Hashi never played).
-    async function generatePuzzle(size, difficulty, seed) {
-        const progress = PC.progress;
-        const onProgress = progress
-            ? async (fraction) => {
-                progress.setFraction(fraction);
-                await progress.waitNextPaint();
-            }
-            : null;
-        return window.PuzzleGenerators.hashi(size, difficulty, seed, onProgress);
-    }
 
     function parsePuzzle(p) {
         const N = p.size;
@@ -529,7 +496,7 @@
         const v = state.edgeVal[e];
         const nv = button === 2 ? (v + 2) % 3 : (v + 1) % 3;
         if (nv >= 1 && crossingBlocked(e)) return; // safety: crossed-out corridors are inert
-        pushUndo();
+        undoHistory.push();
         shell.recordMove();
         state.edgeVal[e] = nv;
         state.edgeMark[e] = 0; // changing the count drops any prior "confirmed" mark
@@ -544,11 +511,10 @@
     // puzzle. Corridors an existing bridge crosses can't be marked.
     function toggleEdgeMark(e) {
         if (crossingBlocked(e)) return;
-        pushUndo();
+        undoHistory.push();
         shell.recordMove();
         state.edgeMark[e] ^= 1;
         repaint();
-        updateUndoButton();
     }
 
     function setAssist(on) {
@@ -576,21 +542,21 @@
     // clears just the island flag.
     function toggleDone(v) {
         if (state.doneMark[v]) {
-            pushUndo();
+            undoHistory.push();
             shell.recordMove();
             state.doneMark[v] = 0;
-            repaint(); updateUndoButton();
+            repaint();
             return;
         }
         if (islandSum(v) !== state.needs[v]) {
             if (PC.toast) PC.toast.show(PC.i18n.t('hashiMarkNeedsFull'));
             return;
         }
-        pushUndo();
+        undoHistory.push();
         shell.recordMove();
         state.doneMark[v] = 1;
         for (const e of state.G.incident[v]) if (!crossingBlocked(e)) state.edgeMark[e] = 1; // lock all its connections
-        repaint(); updateUndoButton();
+        repaint();
     }
 
     function afterChange() {
@@ -608,7 +574,6 @@
             repaint();
         }
         updateStatusRow();
-        updateUndoButton();
     }
     function updateStatusRow() { shell.setWin(state.won); updateViolationPill(); }
 
@@ -626,9 +591,6 @@
         showAllViolationsNow();
         clearHint(); repaint(); updateStatusRow();
     }
-    function pushUndo() { if (undoHistory && !state.won) { undoHistory.push(); updateUndoButton(); } }
-    function doUndo() { if (state.puzzle && undoHistory && undoHistory.undo()) updateUndoButton(); }
-    function updateUndoButton() { const btn = document.getElementById('undo-btn'); if (btn) btn.disabled = !(undoHistory && undoHistory.canUndo()); }
 
     // -----------------------------------------------------------------
     // Hints
@@ -899,26 +861,21 @@
     // -----------------------------------------------------------------
     // Toolbar actions
     // -----------------------------------------------------------------
-    async function startNewGame() {
-        const seed = (pendingSeed != null) ? pendingSeed
-            : ((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0);
-        pendingSeed = null;
-        state.puzzle = await generatePuzzle(shell.size, shell.difficulty, seed);
+    function showPuzzle(puzzle) {
+        state.puzzle = puzzle;
         parsePuzzle(state.puzzle);
         state.dragging = null; state.won = false; state.hint = null;
         clearViolations();
-        if (undoHistory) undoHistory.clear();
         renderBoard();
-        updateStatusRow(); updateUndoButton();
-        if (PC.share) PC.share.replaceUrl({ size: shell.size, difficulty: shell.difficulty, seed });
+        updateStatusRow();
     }
     function resetBoard() {
         if (!state.puzzle) return;
-        if (state.won) { if (undoHistory) undoHistory.clear(); } else pushUndo();
+        if (state.won) undoHistory.clear(); else undoHistory.push();
         state.edgeVal = new Int8Array(state.G.edges.length);
         state.edgeMark = new Int8Array(state.G.edges.length);
         state.doneMark = new Int8Array(state.islands.length);
-        state.won = false; clearViolations(); clearHint(); repaint(); updateStatusRow(); updateUndoButton();
+        state.won = false; clearViolations(); clearHint(); repaint(); updateStatusRow();
     }
     function onReveal() {
         const layer = board && board.querySelector('#hashi-reveal');
@@ -966,20 +923,16 @@
                     })(L);
                 }
             },
-            difficulty: { default: urlInitial ? urlInitial.difficulty : 'medium' },
-            size: { kind: 'slider', values: SIZE_STEPS, min: MIN_SIZE, max: MAX_SIZE, default: urlInitial ? urlInitial.size : 11 },
-            onNewGame: startNewGame,
+            difficulty: { default: 'medium' },
+            size: { kind: 'slider', values: SIZE_STEPS, min: MIN_SIZE, max: MAX_SIZE, default: 11 },
+            onPuzzle: showPuzzle,
             onReset: resetBoard,
             onReveal: onReveal,
         });
         board = shell.dom.board;
         state.hintBanner = document.getElementById('hint-banner');
-        undoHistory = PC.history.create({ limit: 20, snapshot: snapshotState, restore: restoreSnapshot });
+        undoHistory = PC.history.create({ snapshot: snapshotState, restore: restoreSnapshot, locked: () => state.won, buttons: true });
 
-        const shareBtn = document.getElementById('share-btn');
-        if (shareBtn) shareBtn.addEventListener('click', onShareClick);
-        const undoBtn = document.getElementById('undo-btn');
-        if (undoBtn) undoBtn.addEventListener('click', doUndo);
         const hintBtn = document.getElementById('hint-btn');
         if (hintBtn) hintBtn.addEventListener('click', showHint);
 
@@ -1002,9 +955,6 @@
         if (PC.i18n && typeof PC.i18n.subscribe === 'function') {
             PC.i18n.subscribe(() => { if (state.hint) renderHintBanner(); });
         }
-        window.addEventListener('keydown', (ev) => {
-            if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && (ev.key === 'z' || ev.key === 'Z')) { doUndo(); ev.preventDefault(); }
-        });
 
         shell.start();
     }
