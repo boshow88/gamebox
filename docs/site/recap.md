@@ -1,20 +1,19 @@
 # Year recap
 
 ```text
-js/recap.js                  Year recap: open dates, one year's numbers, year-end snapshot, launcher banner and menu entry
+js/recap.js                  Year recap: open dates, one year's numbers, year-end snapshot, homepage strip and menu entry
 js/games/recap/              Recap page: story.js (all wording, pure), card.js (share picture), game.js;
                              overlay.js floats it over the home page or the admin panel (css/recap-overlay.css)
-css/recap.css, css/recap-entry.css  Recap page and its launcher banner
+css/recap.css, css/recap-entry.css  Recap page and its strip on the homepage
 ```
 
 `games/recap.html` tells a signed-in member's year in a few slides and ends with a
 picture to share. Administrators decide in the admin panel (年度回顧) whether members can
 open it and on which Taipei days; the setting is `recaps/2026` (`on`, `from`,
-`banner`, `to`), and without one the recap stays closed. The launcher shows its banner through
+`banner`, `to`), and without one the recap stays closed. The homepage shows its strip through
 `banner` (15 January unless set otherwise), then an entry in the menu through `to`; a setting
-without `banner` keeps the banner to the end. The launcher remembers the last setting, so neither needs a wait.
-The banner's year rolls up to its digits once, when the page opens (not under a mouse: the banner
-is in the way to the games); it stands still with reduced motion. localStorage
+without `banner` keeps the strip to the end. The launcher remembers the last setting, so neither needs a wait.
+The strip's year rolls up to its digits once, when the page opens; it stands still with reduced motion. localStorage
 `gamebox:season-preview` = `recap` opens it at any time, for testing only. Administrators can
 open their own at any time from the panel (先看我的回顧, `games/recap.html?own`); for anyone else
 that address behaves like the plain one.
@@ -27,7 +26,7 @@ members, how many there are, or how the site is made. Unfinished games stay out:
 `js/games/recap/music.js` is the background tune: synthesised, written a second ahead while it
 plays. It follows `gamebox:muted` like every game. The shared picture has no sound.
 
-The banner and 先看我的回顧 open the recap over the page they are on (`overlay.js`): the whole
+The strip and 先看我的回顧 open the recap over the page they are on (`overlay.js`): the whole
 screen on a phone, a card on a computer; closing it, or Back, leaves that page as it was. It is
 `games/recap.html` in a frame. Phones allow no sound before a tap and forget that tap when the
 page changes, so staying put is what lets the music start with the first slide. On its own
@@ -77,7 +76,7 @@ Checks: `tools/recap/check.js`, `tools/recap/browser-check.js`, `tools/analytics
 From 1 November the panel shows this list and marks the 年度回顧 tab until a new edition exists.
 The 2026 recap can't be set to open after 30 June 2027 (`SPAN` in `js/recap.js`).
 
-1. Add the year to `EDITIONS` in `js/recap.js`: banner, opening, joining sentence, any note about
+1. Add the year to `EDITIONS` in `js/recap.js`: strip (`banner`), opening, joining sentence, any note about
    counting, and `joinDays` for the samples. `YEAR` follows by itself, and every sentence
    that is true of one year only belongs there.
 2. Count records and puzzles solved in that year only. `profiles/{uid}` keeps all-time figures;

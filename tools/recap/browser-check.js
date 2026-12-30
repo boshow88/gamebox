@@ -170,8 +170,8 @@ async function driver(phone) {
     reset(local(2026, 11, 30, 12), { user: null }); await open('/index.html');
     const words = () => ['h2', 'p'].map(tag => $('recap-entry').querySelector(tag)?.textContent), auth = () => view.contentWindow.ArcadeAuth;
     const titled = async (title, when) => { await until(() => words()[0] === title, when); out.guestBanner.push(words()); }; out.guestBanner = [];
-    await titled('2026 年度回顧來了', 'signed-out banner'); await auth().signInGoogle(); await titled('你的 2026 年度回顧來了', 'the banner after signing in');
-    await auth().signOut(); await titled('2026 年度回顧來了', 'the banner after signing out');
+    await titled('年度回顧來了', 'signed-out banner'); await auth().signInGoogle(); await titled('你的年度回顧來了', 'the banner after signing in');
+    await auth().signOut(); await titled('年度回顧來了', 'the banner after signing out');
 
     // Until the account has answered, the page says nothing that may turn out wrong: no "looking back at
     // your year" to a guest. Only over the home page, on a member's device, is that known at once.
@@ -361,8 +361,8 @@ async function phoneCheck(base) {
     assert.deepEqual(r.role, ['已把 Pat <i> 改成「VIP」。', ['# 管理員（1）', 'Boss:管理員（你）', '# VIP（1）', 'Pat <i>:vip'], [['p', 'vip']]]);
     assert.match(r.means, /管理員可以/); assert.deepEqual(r.refused, [['# 管理員（1）', 'Boss:管理員（你）', '# VIP（1）', 'Pat <i>:vip'], 1], 'A refused change leaves the role as it was');
     assert.deepEqual(r.banner, [[false, 0, 0], [true, 0, 0], [false, 1, 1]]);
-    assert.deepEqual(r.year, [true, 'Your 2026 recap is here', '2026']);
-    const invites = ['2026 年度回顧來了', '有帳號的話，登入就能看你的這一年。還沒有？現在加入，明年就有你的份。'];
+    assert.deepEqual(r.year, [true, 'Your recap is here', '2026']);
+    const invites = ['年度回顧來了', '登入就能看。還沒有帳號？現在加入，明年就有你的份。'];
     assert.deepEqual([r.guestBanner[0], r.guestBanner[2]], [invites, invites], 'Signed out the banner invites');
     assert.ok(r.guestBanner[1][1] && r.guestBanner[1][1] !== invites[1], 'A member is not invited');
     assert.deepEqual(r.menu, [true, '2026 年度回顧', 1, true], 'The menu takes over from the banner');

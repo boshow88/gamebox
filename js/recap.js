@@ -3,7 +3,7 @@
  *   - when members can open it (an administrator's setting), and one year's numbers out of memberStats/{uid};
  *   - the copy kept once a year is over, which only that member can read;
  *   - EDITIONS: the wording that belongs to one year only;
- *   - the launcher's banner, and the menu entry that takes over from it.
+ *   - the homepage's strip, and the menu entry that takes over from it.
  * The story and its wording live in js/games/recap/.
  */
 (function (root, factory) {
@@ -40,12 +40,12 @@
     var COPY_KEY = 'gamebox:recap-copy';             // the last year this device knows is kept
     var METRICS = ['s', 't', 'e'];
     var COPY = {
-        zh: { title: '你的 ' + YEAR + ' 年度回顧來了', body: EDITIONS[YEAR].zh.banner, cta: '看我的回顧', menu: YEAR + ' 年度回顧',
-            guestTitle: YEAR + ' 年度回顧來了',
-            guest: '有帳號的話，登入就能看你的這一年。還沒有？現在加入，明年就有你的份。' },
-        en: { title: 'Your ' + YEAR + ' recap is here', body: EDITIONS[YEAR].en.banner, cta: 'See my recap', menu: YEAR + ' recap',
-            guestTitle: 'The ' + YEAR + ' recap is here',
-            guest: 'Have an account? Sign in to see your year. New here? Join now and next year’s will have you in it.' },
+        zh: { title: '你的年度回顧來了', body: EDITIONS[YEAR].zh.banner, cta: '看我的回顧', menu: YEAR + ' 年度回顧',
+            guestTitle: '年度回顧來了',
+            guest: '登入就能看。還沒有帳號？現在加入，明年就有你的份。' },
+        en: { title: 'Your recap is here', body: EDITIONS[YEAR].en.banner, cta: 'See it', menu: YEAR + ' recap',
+            guestTitle: 'The recap is here',
+            guest: 'Sign in to see yours. New here? Join now and be in next year’s.' },
     };
 
     // recaps/{YEAR}: { on, from, banner, to }, set in the admin panel. Dates are Taipei days, all
@@ -153,7 +153,7 @@
             if (!root) return;
             root.hidden = where !== 'banner';
             if (root.hidden) return;
-            root.setAttribute('aria-label', title);
+            root.setAttribute('aria-label', copy.menu);
             // Built once: signing in or another language only changes the words, so the year
             // isn't cut short while it rolls.
             if (!banner) { banner = buildBanner(); root.append(banner.link); }
@@ -162,10 +162,9 @@
             banner.cta.textContent = copy.cta;
         }
         function buildBanner() {
-            var link = node('a', 'christmas-entry-link'), text = node('div', 'christmas-entry-copy'), art = yearArt();
-            var title = node('h2', 'christmas-entry-title'), body = node('p', 'christmas-entry-body'), cta = node('span', 'christmas-entry-cta');
+            var link = node('a', ''), text = node('div', ''), title = node('h2', ''), body = node('p', ''), cta = node('span', 'recap-entry-cta');
             link.href = './games/recap.html';
-            text.append(title, body, cta); link.append(text, art);
+            text.append(title, body); link.append(yearArt(), text, cta);
             if (window.GameBoxRecapOverlay) window.GameBoxRecapOverlay.bind(link, options.overlay);
             return { link: link, title: title, body: body, cta: cta };
         }
