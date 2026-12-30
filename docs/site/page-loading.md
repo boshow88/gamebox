@@ -37,19 +37,19 @@ zero-specificity 1em box for each not-yet-rendered `[data-icon]`, and the
 
 A tab can stay open for weeks, and a tab Chrome unloaded to save memory, or restored
 after a restart, runs the files it kept without asking the site. So `keepCurrent` in
-`js/shell-core.js` (the launcher and every game page) compares the page's own
-`document.lastModified` with the `Last-Modified` the site answers now: GitHub Pages
-stamps every file with the deploy time (its servers differ by seconds, so under a minute
-counts as the same deploy), and there is no version number to raise. It asks
-when a page opens, when someone comes back to it and every 30 minutes, at most once per
-ten minutes for the whole browser.
+`js/shell-core.js` (the launcher and every game page) notes the version of each script and style it runs and
+compares it with the version the site names now: an `ETag` on Cloudflare Pages, on the GitHub
+address the deploy time in `Last-Modified` (its servers differ by seconds, so under a minute
+counts as the same deploy). There is no version number to raise. It asks when a page opens,
+when someone comes back to it and every 30 minutes, at most once per ten minutes for each file
+in the whole browser. A change to a page's HTML alone is not noticed.
 
 An old page renews its scripts and styles and reloads: at once if nobody has used it
 since it opened (or since coming back after ten minutes or more), otherwise after two
 minutes without input. It waits while a round is on (`GameBoxAnalytics.playing()`,
 paused rounds included), in an online room (`GameBoxInRoom`, set by `js/net/rooms.mjs`),
 over a dialog in use, in full screen and while typed text is unsent, and it reloads once
-per version at most. Only the published site does this.
+per version at most. Only the published site does this, at both addresses.
 `tools/update-browser-check.js` covers the rules and opens every page; `--engine webkit`
 or `--engine firefox` runs it there (Playwright).
 

@@ -574,21 +574,22 @@
     // -----------------------------------------------------------------
     // Tabs left open move on to the newest version. A tab can stay open for weeks, and one
     // that Chrome unloaded or restored runs the files it kept without asking the site.
-    // GitHub Pages stamps every file with the time it was deployed, so a page is old when
-    // the site's stamp is newer than its own: no version number to maintain. It then
-    // reloads, but never during a round, in a room, over a dialog in use or text half written.
+    // The host names each file's version (an ETag; the GitHub address, the deploy time), so a
+    // page is old when a script or style it runs has another version on the site now: no
+    // version number to maintain. It then reloads, but never during a round, in a room, over a
+    // dialog in use or text half written.
     // -----------------------------------------------------------------
-    const UPDATE_KEY = 'gamebox:site-version';        // { at, live }: the last answer, shared by every page
-    const UPDATED_KEY = 'gamebox:updated-to';         // per tab: the version it last reloaded for
+    const UPDATE_KEY = 'gamebox:site-files';          // { url: [at, version] }: the last answers, shared by every page
+    const UPDATED_KEY = 'gamebox:updated-to';         // per tab: the versions it last reloaded for
     const CHECK_MS = 10 * 60_000;                     // how long an answer is good for, and how long away is "away"
     const SAME_DEPLOY_MS = 60_000;                    // GitHub's servers stamp one deploy a few seconds apart
     const QUIET_MS = 2 * 60_000;                      // between rounds: this long without input
     function keepCurrent() {
         // Checks name themselves; anywhere else only the published site updates itself.
-        if (!global.GAMEBOX_UPDATE_CHECK && (location.hostname !== 'boshow88.github.io' || navigator.webdriver)) return;
-        const own = Date.parse(document.lastModified);
+        if (!global.GAMEBOX_UPDATE_CHECK && (!['gamebox-play.pages.dev', 'boshow88.github.io'].includes(location.hostname) || navigator.webdriver)) return;
+        let running = null;                           // url -> the version this page runs, read once as it opens
         const typed = new Set();                      // fields someone has written in
-        let used = false, touched = false, lastInput = 0, hiddenAt = 0, stale = 0, waiting = null, updating = false;
+        let used = false, touched = false, lastInput = 0, hiddenAt = 0, stale = '', waiting = null, updating = false;
 
         function busy() {
             if (global.GameBoxInRoom || document.fullscreenElement) return true;
@@ -601,19 +602,40 @@
         }
         const quiet = () => !document.hidden && !busy() && (!touched || Date.now() - lastInput >= QUIET_MS);
 
+        const ours = () => [...new Set(performance.getEntriesByType('resource').map(entry => entry.name.split('#')[0])
+            .filter(url => url.startsWith(location.origin + '/') && /\.(m?js|css)(\?|$)/.test(url)))];
+        async function versions(urls, how) {
+            const found = {}, left = [...urls];
+            await Promise.all(Array.from({ length: 6 }, async () => {
+                for (let url; (url = left.pop());) {
+                    const answer = await fetch(url, how).catch(() => null);
+                    if (!answer?.ok) continue;
+                    answer.body?.cancel().catch(() => {});
+                    // Compressed or not (W/), it is the same version.
+                    found[url] = answer.headers.get('last-modified') || (answer.headers.get('etag') || '').replace(/^W\//, '');
+                }
+            }));
+            return found;
+        }
+        function differs(own, live) {
+            if (!own || !live || own === live) return false;
+            return own.startsWith('"') || !(Math.abs(Date.parse(own) - Date.parse(live)) <= SAME_DEPLOY_MS);
+        }
+
+        let asking = false;
         async function check() {
-            if (document.hidden || stale) return;
-            let known = null;
-            try { known = JSON.parse(localStorage.getItem(UPDATE_KEY)); } catch (e) { /* ask again */ }
-            if (!known || !(known.at <= Date.now() && Date.now() - known.at < CHECK_MS)) {
-                try {
-                    const answer = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' });
-                    known = { at: Date.now(), live: answer.ok ? Date.parse(answer.headers.get('last-modified')) || 0 : 0 };
-                    localStorage.setItem(UPDATE_KEY, JSON.stringify(known));
-                } catch (e) { if (!known) return; /* offline, or no storage */ }
-            }
-            if (!(known.live - own > SAME_DEPLOY_MS)) return;
-            stale = known.live;
+            if (document.hidden || stale || !running || asking) return;
+            asking = true;
+            const own = await running, now = Date.now();
+            let known = {};
+            try { known = JSON.parse(localStorage.getItem(UPDATE_KEY)) || {}; } catch (e) { /* ask again */ }
+            known = Object.fromEntries(Object.entries(known).filter(([, [at]]) => at <= now && now - at < CHECK_MS));
+            const live = await versions(Object.keys(own).filter(url => !known[url]), { method: 'HEAD', cache: 'no-store' });
+            for (const url of Object.keys(live)) known[url] = [now, live[url]];
+            try { localStorage.setItem(UPDATE_KEY, JSON.stringify(known)); } catch (e) { /* no storage: ask again next time */ }
+            asking = false;
+            stale = Object.keys(own).filter(url => known[url] && differs(own[url], known[url][1])).sort().map(url => url + ' ' + known[url][1]).join('\n');
+            if (!stale) return;
             waiting = setInterval(update, 15_000);
             update();
         }
@@ -622,19 +644,17 @@
             if (updating || !quiet()) return;
             // One reload per version and tab: a copy that stays old must not loop.
             try {
-                if (sessionStorage.getItem(UPDATED_KEY) === String(stale)) { clearInterval(waiting); return; }
+                if (sessionStorage.getItem(UPDATED_KEY) === stale) { clearInterval(waiting); return; }
             } catch (e) { clearInterval(waiting); return; }
             updating = true;
             // A reload may still reuse scripts and styles fetched minutes ago: renew them first.
-            const files = new Set(performance.getEntriesByType('resource').map(entry => entry.name.split('#')[0])
-                .filter(url => url.startsWith(location.origin + '/') && /\.(m?js|css)(\?|$)/.test(url)));
             await Promise.race([
-                Promise.allSettled([...files].map(url => fetch(url, { cache: 'reload' }))),
+                Promise.allSettled(ours().map(url => fetch(url, { cache: 'reload' }))),
                 new Promise(resolve => setTimeout(resolve, 5000))
             ]);
             updating = false;
             if (!quiet()) return;
-            try { sessionStorage.setItem(UPDATED_KEY, String(stale)); } catch (e) { clearInterval(waiting); return; }
+            try { sessionStorage.setItem(UPDATED_KEY, stale); } catch (e) { clearInterval(waiting); return; }
             clearInterval(waiting);
             location.reload();
         }
@@ -654,7 +674,11 @@
         }
         document.addEventListener('visibilitychange', visible);
         global.addEventListener('pageshow', event => { if (event.persisted) visible(); });
-        global.addEventListener('load', () => setTimeout(check, 0), { once: true });
+        global.addEventListener('load', () => setTimeout(() => {
+            // The copies the browser kept are the ones this page runs; another tab may renew them later.
+            running = versions(ours(), { cache: 'force-cache' });
+            check();
+        }, 0), { once: true });
         setInterval(check, 30 * 60_000);
     }
     if (typeof document !== 'undefined' && typeof location !== 'undefined') keepCurrent();

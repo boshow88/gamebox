@@ -74,9 +74,12 @@ async function driver(PAGES, FIRST, DAY) {
         document.body.append(view);
         if (['/small', '/bare', '/before'].includes(url)) await settle();
     }
-    async function deploy() { await site('page=' + (FIRST + DAY) + '&live=' + (FIRST + DAY)); }
+    let version = 0;
+    const deploy = () => site('version=' + ++version);
+    // The browser has kept the page's files from the deploy before: what a restored tab runs.
+    const keep = () => Promise.all(['/version.js', '/js/site-analytics.js', '/js/shell-core.js', '/js/firebase-config.js', '/js/net/analytics-auth.mjs'].map(file => fetch(file, { cache: 'reload' })));
     async function scenario(name, run, url = '/small') {
-        await site('page=' + FIRST + '&live=' + FIRST);
+        await deploy(); await keep();
         const steps = [];
         // Where a reload is due, a busy machine gets a few seconds to make it.
         await run(async due => {
@@ -90,11 +93,18 @@ async function driver(PAGES, FIRST, DAY) {
 
     await scenario('current', async (note, url) => { await open(url); await note(); await away(); await note(); });
     await scenario('restored', async (note, url) => {
-        await site('page=' + FIRST + '&live=' + (FIRST + DAY) + '&once=1'); await open(url); await note(2); await pass(MIN); await note(2);
+        await deploy(); await open(url); await note(2); await pass(MIN); await note(2);
     });
-    // GitHub's servers stamp one deploy a few seconds apart: the page from one, the answer from another.
-    await scenario('twoServers', async (note, url) => { await site('page=' + FIRST + '&live=' + (FIRST + 2000)); await open(url); await note(); await away(); await note(); });
-    await scenario('back', async (note, url) => { await open(url); touch(); await deploy(); await away(); await note(2); results.version = inside().VERSION; });
+    // The same file, compressed for one request and not for the other.
+    await scenario('compressed', async (note, url) => { await site('version=' + version + '&weak=1'); await open(url); await note(); await away(); await note(); });
+    // Another tab has already renewed the kept files; this page still runs the old ones.
+    await scenario('otherTab', async (note, url) => { await open(url); await deploy(); await keep(); await away(); await note(2); });
+    // The GitHub address gives deploy times instead, a few seconds apart between its servers.
+    await scenario('twoServers', async (note, url) => {
+        await site('version=1&time=' + FIRST); await keep(); await site('version=1&time=' + (FIRST + 2000)); await open(url); await note(); await away(); await note();
+        await site('version=1&time=' + (FIRST + DAY)); await away(); await note(2);
+    });
+    await scenario('back', async (note, url) => { await open(url); touch(); await deploy(); await away(); await note(2); results.version = [inside().VERSION, version]; });
     await scenario('round', async (note, url) => {
         await open(url); await deploy();
         const run = inside().GameBoxAnalytics.createRun({ outcomes: true });
@@ -120,21 +130,21 @@ async function driver(PAGES, FIRST, DAY) {
         text.value = 'half'; text.dispatchEvent(new Event('input', { bubbles: true })); await away(); await note();
         text.value = ''; await pass(MIN); await note(2);
     });
-    await scenario('staysOld', async (note, url) => { await site('page=' + FIRST + '&live=' + (FIRST + DAY)); await open(url); await pass(20 * MIN); await away(); await note(2); });
+    await scenario('staysOld', async (note, url) => { await site('version=' + version + '&head=' + (version + 1)); version++; await open(url); await pass(20 * MIN); await away(); await note(2); });
     await scenario('blockedUntouched', async (note, url) => { await open(url); await deploy(); await away(); await note(2); }, '/bare');
     await scenario('blockedUsed', async (note, url) => { await open(url); touch(); await deploy(); await away(); await pass(10 * MIN); await note(); }, '/bare');
     // A page from before all this renews the files it kept when it asks for the sign-in module.
     for (const [name, url] of [['before', '/before'], ['since', '/small']]) await scenario(name, async note => {
-        await open(url); await fetch('/version.js', { cache: 'reload' });   // kept: the old one
+        await open(url); const old = version;
         await deploy();
         await inside().eval("import('/js/net/analytics-auth.mjs')"); await pass(MIN); await note();
         // The module arrives, then loads another that asks for the files: give that real time.
         const kept = async () => (await inside().fetch('/version.js', { cache: 'force-cache' })).text();
-        for (let turn = 0; turn < 40 && !(await kept()).includes(FIRST + DAY); turn++) await wait(name === 'before' ? 50 : 10);
-        results[name + 'Kept'] = await kept();
+        for (let turn = 0; turn < 40 && (await kept()) !== `window.VERSION = ${version};`; turn++) await wait(name === 'before' ? 50 : 10);
+        results[name + 'Kept'] = [await kept(), `window.VERSION = ${name === 'before' ? version : old};`];
     });
     for (const page of PAGES) {
-        await site('page=' + FIRST + '&live=' + (FIRST + DAY) + '&once=1');
+        await fetch('/js/shell-core.js'); await deploy();              // every page runs this one: kept from the deploy before
         await open('/' + page);
         for (let turn = 0; world.loads < 2 && turn < 160; turn++) await wait(50);
         await wait(150);
@@ -144,7 +154,7 @@ async function driver(PAGES, FIRST, DAY) {
 }
 
 (async () => {
-    let stamp = { page: FIRST, live: FIRST, once: false };
+    let stamp = { version: 0, head: 0, time: 0, weak: false };
     const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' };
     let report;
     const reported = new Promise(resolve => { report = resolve; });
@@ -163,20 +173,22 @@ async function driver(PAGES, FIRST, DAY) {
         if (name === '/') return send('<!doctype html><body><script>(' + driver + ')(' + [PAGES, FIRST, DAY].map(value => JSON.stringify(value))
             + ').catch(error => fetch("/results", { method: "POST", body: "ERROR " + error.stack }));</script>', 'text/html');
         if (name === '/site') {
-            stamp = { page: Number(url.searchParams.get('page')), live: Number(url.searchParams.get('live')), once: url.searchParams.has('once') };
+            const number = name => Number(url.searchParams.get(name));
+            stamp = { version: number('version'), head: number('head') || number('version'), time: number('time'), weak: url.searchParams.has('weak') };
             return send('ok', 'text/plain');
         }
-        // As on GitHub Pages: a script may be reused for ten minutes without asking.
-        if (name === '/version.js') return send('window.VERSION = ' + stamp.live + ';', 'text/javascript', { 'Cache-Control': 'max-age=600' });
+        // Every file of ours names its version and may be reused without asking: as in a tab
+        // the browser brings back, and for ten minutes on GitHub Pages.
+        const kept = { 'Cache-Control': 'max-age=600', ...(stamp.time ? { 'Last-Modified': new Date(stamp.time).toUTCString() }
+            : { ETag: (stamp.weak ? 'W/' : '') + '"deploy-' + (request.method === 'HEAD' ? stamp.head : stamp.version) + '"' }) };
+        if (name === '/version.js') return send('window.VERSION = ' + stamp.version + ';', 'text/javascript', kept);
         const page = name === '/small' || name === '/bare' ? small(name === '/small')
             : name === '/before' ? small(false).replace(/<script src="\/js\/shell-core.js"><\/script>/, '<script>window.GameBoxAnalytics = {};</script>') : null;
         const file = path.join(root, name);
         if (!page && (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile())) { response.writeHead(404); response.end(); return; }
         const extension = page ? '.html' : path.extname(file);
-        if (extension !== '.html') return send(fs.readFileSync(file), TYPES[extension] || 'application/octet-stream');
-        const modified = request.method === 'HEAD' ? stamp.live : stamp.page;
-        if (request.method !== 'HEAD' && stamp.once) stamp.page = stamp.live;   // an old copy first, the new one after a reload
-        send(page || fs.readFileSync(file, 'utf8').replace(/<head>/, '<head>' + PRELUDE), 'text/html', { 'Last-Modified': new Date(modified).toUTCString() });
+        if (extension !== '.html') return send(fs.readFileSync(file), TYPES[extension] || 'application/octet-stream', /js$|css$/.test(extension) ? kept : {});
+        send(page || fs.readFileSync(file, 'utf8').replace(/<head>/, '<head>' + PRELUDE), 'text/html');
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     let text, timer, diagnostics = '';
@@ -207,16 +219,19 @@ async function driver(PAGES, FIRST, DAY) {
     if (process.argv.includes('--show')) console.log(results, real);
     // Page loads after each step: one more is one reload.
     assert.deepEqual(results.current, [1, 1], 'the newest version is left alone');
-    assert.deepEqual(results.twoServers, [1, 1], 'the same deploy, stamped seconds apart, is not a new version');
+    assert.deepEqual(results.compressed, [1, 1], 'a compressed copy is the same version');
+    assert.deepEqual(results.otherTab, [2], 'files another tab renewed do not hide that this page is old');
+    assert.deepEqual(results.twoServers, [1, 1, 2], 'the same deploy, stamped seconds apart, is not a new version; a later one is');
     assert.deepEqual(results.restored, [2, 2], 'an old copy reloads as it opens, once');
     assert.deepEqual(results.back, [2], 'back after a while');
-    assert.equal(results.version, FIRST + DAY, 'the reload runs the new scripts, not ones kept for ten minutes');
+    assert.equal(...results.version, 'the reload runs the new scripts, not ones kept for ten minutes');
     assert.deepEqual(results.round, [1, 1, 1, 2], 'a round, paused or not, then its result, are left alone until it is quiet');
     for (const name of ['room', 'dialog', 'writing']) assert.deepEqual(results[name], [1, 2], name);
     assert.deepEqual(results.staysOld, [2], 'a copy that stays old does not loop');
     assert.deepEqual([results.blockedUntouched, results.blockedUsed], [[2], [1]], 'without the statistics script only an unused page reloads');
-    assert.deepEqual([results.before, results.beforeKept], [[1], `window.VERSION = ${FIRST + DAY};`], 'an older page has the new files for its next load, undisturbed');
-    assert.deepEqual([results.since, results.sinceKept], [[1], `window.VERSION = ${FIRST};`], 'a page that updates itself needs none of that');
+    assert.deepEqual(results.before, [1], 'an older page has the new files for its next load, undisturbed');
+    assert.deepEqual(results.since, [1], 'a page that updates itself needs none of that');
+    for (const [kept, due] of [results.beforeKept, results.sinceKept]) assert.equal(kept, due);
     assert.deepEqual(real, Object.fromEntries(PAGES.map(page => [page, 2])), 'every page');
     console.log(`PASS: an open tab moves on to the newest version, never over a round, room, dialog or text; ${PAGES.length} pages`);
 })().catch(error => { console.error(error); process.exit(1); });
