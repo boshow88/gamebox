@@ -687,7 +687,7 @@
         const sample = (loopback || location.protocol === 'file:') && params.has('sample');
         const byId = id => document.getElementById(id);
         const state = { days: 7, cohort: 'all', sort: 'starts', direction: 'descending', open: new Set(), lang: readLang() };
-        const loaded = { now: Date.now(), stats: {}, statsReady: false, errors: {}, errorsReady: false, rooms: null, members: null, plays: null, release: undefined };
+        const loaded = { now: Date.now(), stats: {}, statsReady: false, errors: {}, errorsReady: false, rooms: null, members: null, plays: null, release: undefined, newNotes: 0, answered: new Set() };   // answered: the parts heard from
         const messages = { errors: '', rooms: '', health: '', members: '', recaps: '' };
         let health = null, status = { key: 'loading' }, banner = null, report = null, range = null;
 
@@ -961,19 +961,19 @@
             return t('ok');
         }
         function renderQuota() {
-            const now = loaded.now, today = model.taipeiDay(now);
+            const now = loaded.now, today = model.taipeiDay(now), none = name => t(loaded.answered.has(name) ? 'unreadable' : 'loading');
             if (loaded.statsReady) {
                 const used = loaded.stats[today]?.writes || 0;
                 paintQuota('quota-stats', used, model.STATS_CAP, quotaNote(used, model.STATS_CAP, now, t('full')));
-            } else paintQuota('quota-stats', null, model.STATS_CAP, t('unreadable'));
+            } else paintQuota('quota-stats', null, model.STATS_CAP, none('stats'));
             if (loaded.errorsReady) {
                 const used = loaded.errors[today]?.writes || 0;
                 paintQuota('quota-errors', used, model.ERRORS_CAP, quotaNote(used, model.ERRORS_CAP, now, t('errorsFull')));
-            } else paintQuota('quota-errors', null, model.ERRORS_CAP, t('unreadable'));
+            } else paintQuota('quota-errors', null, model.ERRORS_CAP, none('errors'));
             if (loaded.rooms) {
                 const players = loaded.rooms.reduce((total, row) => total + row.players, 0);
                 paintQuota('quota-rooms', players, 100, players >= 70 ? t('roomsHigh') : t('ok'));
-            } else paintQuota('quota-rooms', null, 100, t('unreadable'));
+            } else paintQuota('quota-rooms', null, 100, none('rooms'));
             byId('reset-stats').textContent = t('resetStats', { t: until(model.nextTaipeiMidnight(now), now) });
             byId('reset-firestore').textContent = t('resetFirestore', { t: until(model.nextPacificMidnight(now), now) });
         }
@@ -1114,7 +1114,7 @@
             byId('member-rows').querySelectorAll('select').forEach(select => { select.disabled = true; });
             let result;
             try {
-                if (!sample) await (await monitorPromise).setMemberRole(uid, to);
+                if (!sample) await (await connect()).setMemberRole(uid, to);
                 loaded.members.people[uid].role = to;
                 result = t(sample ? 'roleSample' : 'roleDone', { who, to: t('role_' + to) });
             } catch (error) {
@@ -1402,18 +1402,20 @@
             return (await response.json()) || {};
         }
 
-        let monitorPromise, loadVersion = 0;
+        let connection, loadVersion = 0;
+        const monitorModule = () => import('../../js/net/monitor.mjs');
+        // One connection for the whole panel; a failed one is tried again by whoever needs it next.
+        const connect = () => connection ||= monitorModule().then(module => module.openMonitor()).catch(error => { connection = null; throw error; });
         async function loadLive(force) {
             const version = ++loadVersion;
             status = { key: 'loading' };
             banner = null;
             renderStatus();
-            const module = await import('../../js/net/monitor.mjs');
-            let monitor;
+            let module, monitor;
             try {
-                monitor = await (monitorPromise ||= module.openMonitor());
+                module = await monitorModule();
+                monitor = await connect();
             } catch (error) {
-                monitorPromise = null;
                 if (version !== loadVersion) return;
                 status = { key: { 'signed-out': 'signedOut', denied: 'denied' }[error?.code] || 'offline' };
                 renderStatus();
@@ -1423,37 +1425,38 @@
             // 31 days of statistics also cover the 7-day return rates of the 30-day view's first week only partly; that is fine.
             const days = model.dayRange(31, now);
             const today = days[days.length - 1];
-            const [stats, errors, rooms, healthResult, members, plays, release] = await Promise.allSettled([
-                monitor.readStats(days[0], today, 31),
-                monitor.readErrors(days[days.length - 7], today, 7),
-                monitor.readRooms(now),
-                module.readHealth({ force }),
-                monitor.readMembers(),
-                readPlays(),
-                monitor.readRecapRelease(window.GameBoxRecap.YEAR)
+            Object.assign(loaded, { now, me: monitor.uid });
+            // Each part shows as soon as its own answer is in, so one slow source holds up nothing else.
+            // A refresh keeps the numbers there are until the new ones replace them.
+            async function part(name, request, take, render) {
+                if (!loaded.answered.has(name)) { messages[name] = t('loading'); render(); }
+                let value, error = null;
+                try { value = await request; } catch (caught) { error = caught; }
+                if (version !== loadVersion) return error;
+                loaded.answered.add(name);
+                messages[name] = error ? failure(error, 'w' + name[0].toUpperCase() + name.slice(1)) : '';
+                if (error?.code === 'quota') banner = { key: 'quotaOut', values: { t: clock(model.nextPacificMidnight(now)) } };
+                take(value, !error);
+                render();
+                renderAttention();
+                renderStatus();
+                return error;
+            }
+            // The site's health comes from GitHub: the slowest, and no part of whether the panel is up to date.
+            part('health', module.readHealth({ force }), value => { health = value || null; }, renderHealth);
+            const [failed] = await Promise.all([
+                part('stats', monitor.readStats(days[0], today, 31), (value, ok) => Object.assign(loaded, { stats: value || {}, statsReady: ok }),
+                    () => { renderStats(); renderQuota(); renderOnline(); }),
+                part('errors', monitor.readErrors(days[days.length - 7], today, 7), (value, ok) => Object.assign(loaded, { errors: value || {}, errorsReady: ok }),
+                    () => { renderErrors(); renderQuota(); }),
+                part('rooms', monitor.readRooms(now), value => { loaded.rooms = value || null; }, () => { renderOnline(); renderQuota(); }),
+                part('members', monitor.readMembers(), value => { loaded.members = value || null; }, () => { renderMembers(); renderRecaps(); }),
+                part('plays', readPlays(), value => { loaded.plays = value || null; }, renderStats),
+                part('recaps', monitor.readRecapRelease(window.GameBoxRecap.YEAR), (value, ok) => { loaded.release = ok ? value : undefined; fillRelease(); }, renderRecaps)
             ]);
             if (version !== loadVersion) return;
-            Object.assign(loaded, {
-                now, me: monitor.uid,
-                stats: stats.value || {}, statsReady: stats.status === 'fulfilled',
-                errors: errors.value || {}, errorsReady: errors.status === 'fulfilled',
-                rooms: rooms.value || null, members: members.value || null, plays: plays.value || null,
-                release: release.status === 'fulfilled' ? release.value : undefined
-            });
-            fillRelease();
-            health = healthResult.value || null;
-            messages.errors = errors.status === 'rejected' ? failure(errors.reason, 'wErrors') : '';
-            messages.rooms = rooms.status === 'rejected' ? failure(rooms.reason, 'wRooms') : '';
-            messages.health = healthResult.status === 'rejected' ? failure(healthResult.reason, 'wHealth') : '';
-            messages.members = members.status === 'rejected' ? failure(members.reason, 'wMembers') : '';
-            messages.recaps = release.status === 'rejected' ? failure(release.reason, 'wRecaps') : '';
-            if ([stats, errors, members].some(result => result.reason?.code === 'quota')) {
-                banner = { key: 'quotaOut', values: { t: clock(model.nextPacificMidnight(now)) } };
-            }
-            status = stats.status === 'rejected'
-                ? { key: 'failed', values: { what: t('wStats'), why: reason(stats.reason) } }
-                : { key: 'updated', values: { t: clock(now) } };
-            renderAll();
+            status = failed ? { key: 'failed', values: { what: t('wStats'), why: reason(failed) } } : { key: 'updated', values: { t: clock(now) } };
+            renderStatus();
         }
 
         // Deterministic sample data for checking the layout without Firebase (loopback only).
@@ -1550,7 +1553,7 @@
             byId('release-note').textContent = '';
             renderRelease();
             try {
-                if (!sample) await (await monitorPromise).saveRecapRelease(window.GameBoxRecap.YEAR, form);
+                if (!sample) await (await connect()).saveRecapRelease(window.GameBoxRecap.YEAR, form);
                 loaded.release = form;
                 fillRelease();
                 byId('release-note').textContent = t(sample ? 'releaseSample' : 'releaseSaved');

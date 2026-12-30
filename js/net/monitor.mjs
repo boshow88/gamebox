@@ -131,7 +131,7 @@ export async function readHealth({ force = false } = {}) {
     let response;
     try {
         response = await fetch('https://api.github.com/repos/' + REPO + '/actions/runs?branch=main&per_page=30', {
-            headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store'
+            headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store', signal: AbortSignal.timeout(10_000)
         });
     } catch (_) {
         throw new MonitorError('offline');
