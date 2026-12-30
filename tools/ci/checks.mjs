@@ -45,6 +45,7 @@ export const CHECKS = [
     { group: 'node', ms: 100, cmd: ['tools/analytics/check.cjs'] },
     { group: 'node', ms: 100, cmd: ['tools/analytics/plays-check.cjs'] },
     { group: 'node', ms: 400, cmd: ['tools/rune-room-check.js'] },
+    { group: 'node', ms: 1500, cmd: ['tools/rune-stones/rules-check.js'] },
     { group: 'node', ms: 1600, cmd: ['tools/rtdb-room-check.js'] },
     { group: 'node', ms: 400, cmd: ['tools/impressions/analytics-tools-check.js'] },
     { group: 'node', ms: 5100, cmd: ['tools/impressions/analytics-check.js'] },

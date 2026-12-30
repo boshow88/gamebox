@@ -51,7 +51,10 @@ function gameClient(game, backend, modules, uid = 'account', now = Date.now) {
     };
     const source = fs.readFileSync(path.join(__dirname, '../../js/games/' + game + '.js'), 'utf8');
     assert(/\}\)\(\);\s*$/.test(source));
-    vm.runInNewContext(source.replace(/\}\)\(\);\s*$/, hooks.join('\n')), sandbox);
+    vm.createContext(sandbox);
+    for (const name of game === 'rune-stones' ? ['rules', 'ai'] : [])
+        vm.runInContext(fs.readFileSync(path.join(__dirname, '../../js/games/rune-stones/' + name + '.js'), 'utf8'), sandbox);
+    vm.runInContext(source.replace(/\}\)\(\);\s*$/, hooks.join('\n')), sandbox);
     return Object.assign(client, { api: sandbox.window.roomTest, events, errors });
 }
 

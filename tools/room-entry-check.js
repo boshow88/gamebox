@@ -20,7 +20,8 @@ const entry = source.slice(start, end);
             return new Promise(() => {});
         } });
         const context = vm.createContext({ Promise, setTimeout, clearTimeout, URL,
-            window: { ArcadeNet: net, createDartsRoom: () => { factories++; return { service,
+            AC: { online: { service: async () => net } },
+            window: { createDartsRoom: () => { factories++; return { service,
                 create: async () => { creates++; return 'ABCD'; }, join: async () => { joins++; return 'ABCD'; } }; } },
             net: null, netUser: null, online: null, room: null, onlineLoading: null, onlineAuthLoading: null, entryCleanupUid: null,
             localRoom: { phase: 'lobby', options: {}, seatOrder: ['p'], participants: { p: { id: 'p' } } },

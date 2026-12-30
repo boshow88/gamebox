@@ -17,6 +17,7 @@
     const AC = window.ArcadeCommon;
     const PI2 = Math.PI * 2;
     const t = (k, ...a) => AC.i18n.t(k, ...a);
+    const Rules = window.RuneRules, Rival = window.RuneAI, { COLS, ELEMENTS, ATTACK_ELEMENTS, CARDS, DUEL } = Rules;
 
     // =================================================================
     // i18n
@@ -174,22 +175,18 @@
     // =================================================================
 
     const W = 600, H = 760;
-    const COLS = 6;
     const CELL = 100;
     // Rows (and the board's top edge) depend on the mode: duel/online is 6×5, Sandbag is
     // 6×6 (taller board, slimmer enemy band above). applyBoardGeometry() sets these per run.
-    const DUEL_ROWS = 5;
-    let ROWS = DUEL_ROWS;
+    let ROWS = DUEL.rows;
     let BOARD_TOP = H - ROWS * CELL; // duel = 260, sandbox = 160
     function applyBoardGeometry() {
-        ROWS = (G.mode === 'sandbox') ? SAND.rows : DUEL_ROWS;
+        ROWS = (G.mode === 'sandbox') ? SAND.rows : DUEL.rows;
         BOARD_TOP = H - ROWS * CELL;
     }
     // layout anchors for the top HUD (above the board) — tweak here to re-space
     const LAY = { handY: 90, handH: 70, energyY: 168, actY: 178, actH: 32, youHpY: 238, youHpH: 12 };
 
-    const ELEMENTS = ['fire', 'water', 'wood', 'light', 'dark', 'heart'];
-    const ATTACK_ELEMENTS = ['fire', 'water', 'wood', 'light', 'dark'];
     const ELEMENT_COLORS = {
         fire: '#c35540', water: '#4f7ba4', wood: '#5f8a52',
         light: '#c3a24a', dark: '#7b6a99', heart: '#c1738a',
@@ -255,9 +252,6 @@
         const p = new Path2D(); p.arc(op.c[0], op.c[1], op.c[2], 0, PI2); return p;
     });
 
-    const WEIGHTS = { fire: 1, water: 1, wood: 1, light: 1, dark: 1, heart: 0.75 };
-    const WEIGHT_TOTAL = ELEMENTS.reduce((s, e) => s + WEIGHTS[e], 0);
-
     // =================================================================
     // Config + balance + cards
     // =================================================================
@@ -266,14 +260,9 @@
         orbRadius: 40, iconScale: 0.8, iconStroke: 0.12, iconTint: -0.15,
         enhTint: 0.70,   // enhanced runes: brightened element colour for the rim + icon (vs the old near-white)
         popTime: 0.12, popGap: 0.12, fallAnim: 0.2, fallGap: 0.06,   // short anims + deliberate gaps between steps
-        bigThreshold: 5, scoreCap: 999999,
+        scoreCap: 999999,
     };
-    const BALANCE = {
-        spinTime: 6, baseDamage: 12, heartHeal: 30, comboStep: 0.25, enhancedMult: 1.5,
-    };
-    const DUEL = {
-        hp: 3000, maxRounds: 30,
-        energy: 10, maxHand: 10, drawCost: 1,   // one mixed hand; draw pulls from the current phase's pool
+    const PACE = {
         phaseTimeDef: 30,               // seconds to decide in the defense phase
         phaseTimeAtk: 40,               // seconds to decide in the attack phase
         resolvePause: 1.6,              // hold at round end so the mutual attack is readable
@@ -341,57 +330,6 @@
     const DRAFT_TIER = { blue: '#5aa0e0', purple: '#a86fe0', gold: '#e3b63a', red: '#e0554f' };   // draft frame colour per rarity
     // The active Sandbag element pool for the committed difficulty (G.aiLevel).
     function sandElements() { return SAND.elements[G.aiLevel] || SAND.elements.normal; }
-    // Elemental multiplier grid: RESTRAINT[attacker][defender]. Not a simple triangle, so a
-    // grid is clearer to tune. (Water>Fire>Wood>Water, Light<->Dark, Spirit/Steel; Spirit/Steel resist light/dark.)
-    const RESTRAINT = {
-        water: { water: 1.0, fire: 1.5, wood: 0.5, light: 1.0, dark: 1.0, yao: 1.0, steel: 1.0 },
-        fire:  { water: 0.5, fire: 1.0, wood: 1.5, light: 1.0, dark: 1.0, yao: 1.0, steel: 1.0 },
-        wood:  { water: 1.5, fire: 0.5, wood: 1.0, light: 1.0, dark: 1.0, yao: 1.0, steel: 1.0 },
-        light: { water: 1.0, fire: 1.0, wood: 1.0, light: 1.0, dark: 1.5, yao: 0.5, steel: 1.0 },
-        dark:  { water: 1.0, fire: 1.0, wood: 1.0, light: 1.5, dark: 1.0, yao: 0.5, steel: 1.0 },
-        yao:   { water: 1.0, fire: 1.0, wood: 1.0, light: 1.0, dark: 1.0, yao: 1.5, steel: 0.5 },
-        steel: { water: 1.0, fire: 1.0, wood: 1.0, light: 0.5, dark: 0.5, yao: 1.5, steel: 0.5 },
-    };
-    function restraint(atk, def) { return (RESTRAINT[atk] && RESTRAINT[atk][def]) || 1; }
-    // Card pools (data-driven). type = phase it's played in; cat = behaviour;
-    // cost = energy; weight = draw weight within its pool. Cards are generated so the
-    // pool can grow freely. Display names come from cardName() (parameterised i18n).
-    const CARDS = {};
-    (function buildCards() {
-        let ord = 0;
-        const D = (id, o) => { o.order = ord++; CARDS[id] = o; };
-        // ---- DEFENSE POOL (shields the rival's spin must satisfy, + slow) ----
-        for (const el of ELEMENTS) {
-            D('ban_' + el, { type: 'defense', cost: 2, weight: 2, cat: 'ban', el });
-            D('need_' + el, { type: 'defense', cost: 2, weight: 2, cat: 'need', el });
-            D('nEnh_' + el, { type: 'defense', cost: 6, weight: 1, cat: 'needEnhEl', el });
-        }
-        D('ban_rand', { type: 'defense', cost: 2, weight: 4, cat: 'banRand' });
-        D('ban_pick', { type: 'defense', cost: 4, weight: 4, cat: 'banPick' });
-        D('need_rand', { type: 'defense', cost: 2, weight: 4, cat: 'needRand' });
-        D('need_pick', { type: 'defense', cost: 4, weight: 4, cat: 'needPick' });
-        D('nEnh_any', { type: 'defense', cost: 4, weight: 6, cat: 'needEnhAny' });
-        D('nEnh_rand', { type: 'defense', cost: 6, weight: 2, cat: 'needEnhRand' });
-        D('nEnh_pick', { type: 'defense', cost: 8, weight: 2, cat: 'needEnhPick' });
-        [[8, 7, 4], [7, 5, 8], [6, 3, 8], [5, 2, 6]].forEach(([n, cost, weight]) => D('cmin' + n, { type: 'defense', cost, weight, cat: 'comboMin', n }));
-        [[4, 2, 6], [3, 4, 8], [2, 6, 8], [1, 8, 4]].forEach(([n, cost, weight]) => D('fmax' + n, { type: 'defense', cost, weight, cat: 'firstMax', n }));
-        D('slow', { type: 'defense', cost: 3, weight: 15, cat: 'slow' });
-        // ---- ATTACK POOL (reshape your board / break shields / more time) ----
-        for (const from of ELEMENTS) for (const to of ELEMENTS) if (from !== to) D('tr_' + from + '_' + to, { type: 'enhance', cost: 3, weight: 1, cat: 'transmute', from, to });
-        for (const el of ELEMENTS) {
-            D('trTo_' + el, { type: 'enhance', cost: 5, weight: 2, cat: 'transToPick', from: el });
-            D('trFr_' + el, { type: 'enhance', cost: 5, weight: 2, cat: 'transFromPick', to: el });
-            D('ench_' + el, { type: 'enhance', cost: 5, weight: 3, cat: 'enchEl', el });
-        }
-        D('tr_both', { type: 'enhance', cost: 7, weight: 4, cat: 'transBoth' });
-        D('ench_rand', { type: 'enhance', cost: 6, weight: 6, cat: 'enchRand' });
-        D('ench_pick', { type: 'enhance', cost: 7, weight: 4, cat: 'enchPick' });
-        D('fast', { type: 'enhance', cost: 4, weight: 15, cat: 'fast' });
-        D('brk_rand', { type: 'enhance', cost: 5, weight: 10, cat: 'breakRand' });
-        D('brk_pick', { type: 'enhance', cost: 8, weight: 5, cat: 'breakPick' });
-    })();
-    const DEF_IDS = Object.keys(CARDS).filter((id) => CARDS[id].type === 'defense');
-    const ENH_IDS = Object.keys(CARDS).filter((id) => CARDS[id].type === 'enhance');
     function elName(el) { return t('el_' + el); }
     function cardName(id) {
         const c = CARDS[id]; if (!c) return id;
@@ -399,7 +337,7 @@
             case 'ban': return t('cwBan', elName(c.el)); case 'need': return t('cwNeed', elName(c.el)); case 'needEnhEl': return t('cwNeedEnh', elName(c.el));
             case 'banRand': return t('cwBanRand'); case 'banPick': return t('cwBanPick'); case 'needRand': return t('cwNeedRand'); case 'needPick': return t('cwNeedPick');
             case 'needEnhAny': return t('cwNeedEnhAny'); case 'needEnhRand': return t('cwNeedEnhRand'); case 'needEnhPick': return t('cwNeedEnhPick');
-            case 'comboMin': return t('cwComboMin', c.n); case 'comboMax': return t('cwComboMax', c.n); case 'firstMin': return t('cwFirstMin', c.n); case 'firstMax': return t('cwFirstMax', c.n);
+            case 'comboMin': return t('cwComboMin', c.n); case 'firstMax': return t('cwFirstMax', c.n);
             case 'slow': return t('cwSlow'); case 'fast': return t('cwFast');
             case 'transmute': return t('cwTrans', elName(c.from), elName(c.to)); case 'transToPick': return t('cwTransToPick', elName(c.from)); case 'transFromPick': return t('cwTransFromPick', elName(c.to)); case 'transBoth': return t('cwTransBoth');
             case 'enchEl': return t('cwEnchEl', elName(c.el)); case 'enchRand': return t('cwEnchRand'); case 'enchPick': return t('cwEnchPick');
@@ -432,7 +370,6 @@
         sandPowerSel: null,     // sandbox: index of the expanded Powers row (shows its description), or null
         aiBoard: null,          // vs-AI: the rival's own board (cells {el,enhanced})
         aiHand: [],             // vs-AI: the rival's own card hand (mixed, like yours — hidden from you)
-        aiEnergy: 0,            // vs-AI: the rival's energy this phase
         aiTimeMult: 1,          // vs-AI: the rival's spin-time multiplier (Fast ×1/0.7, your Shorten ×0.7) → beam size
         aiPlayed: [],           // vs-AI: cards the rival played this round (revealed in its panel)
         aiStatus: '',           // vs-AI: '' | 'spin' | 'done'
@@ -459,7 +396,6 @@
         preSpinBoard: null,     // board snapshot (post-cards, pre-spin) sent to the rival's preview
         palette: null,          // active colour picker: { title, els, exclude, onPick }
         shieldPick: null,       // active "break which shield" picker: { i, id }
-        empowerNext: 1,
         held: null,
         spinTimer: 0,
         resolving: false,
@@ -526,8 +462,6 @@
             case 'needEnhRand': return [g('check'), g('qmark'), g('diamond')];
             case 'needEnhPick': return [g('check'), g('crosshair'), g('diamond')];
             case 'comboMin': return [g('ellipsis'), tx('\u2265' + c.n)];
-            case 'comboMax': return [g('ellipsis'), tx('\u2264' + c.n)];
-            case 'firstMin': return [tx('\u2460\u2265' + c.n)];
             case 'firstMax': return [tx('\u2460\u2264' + c.n)];
             case 'transmute': return [el(c.from), g('arrowRight'), el(c.to)];
             case 'transToPick': return [el(c.from), g('arrowRight'), g('crosshair')];
@@ -588,9 +522,7 @@
             }
             return els[AC.rng.int(G.rng, 0, els.length)];   // difficulty-scaled pool, equal weight
         }
-        let x = AC.rng.float(G.rng, 0, WEIGHT_TOTAL);
-        for (const el of ELEMENTS) { x -= WEIGHTS[el]; if (x <= 0) return el; }
-        return 'fire';
+        return Rules.randomElement(G.rng);
     }
     function makeShape(rng) {
         const jit = [];
@@ -601,95 +533,9 @@
         return { rot: AC.rng.float(rng, -0.06, 0.06), jit, speckles, toneShift: AC.rng.float(rng, -0.07, 0.07) };
     }
     function newOrb(el, x, y, enhanced) { return { el, x, y, scale: 1, shape: makeShape(G.rng), enhanced: !!enhanced }; }
-    function elAt(r, c) { const o = board[r * COLS + c]; return o ? o.el : null; }
-
-    function fillBoardNoMatches() {
-        for (let idx = 0; idx < COLS * ROWS; idx++) board[idx] = newOrb(randomEl(), cellCX(idx), cellCY(idx));
-        let guard = 0, groups = findMatches();
-        while (groups.length > 0 && guard++ < 200) {
-            for (const g of groups) for (const idx of g.cells) board[idx].el = randomEl();
-            groups = findMatches();
-        }
-    }
-    // Minimum run length to clear a colour. Default 3; the Sandbag draft's sd_quick drops one
-    // chosen element to 2 (sandbox only — never affects the duel / AI match logic).
-    function matchMinLen(el) {
-        if (G.mode === 'sandbox' && G.sandAbil && G.sandAbil.quickMatchEl === el) return DRAFT.quickMatchLen;
-        return 3;
-    }
-    function findMatches() {
-        const n = COLS * ROWS;
-        const matched = new Array(n).fill(false);
-        for (let r = 0; r < ROWS; r++) {
-            let c = 0;
-            while (c < COLS) {
-                const el = elAt(r, c);
-                let c2 = c; while (c2 < COLS && elAt(r, c2) === el && el != null) c2++;
-                if (el != null && c2 - c >= matchMinLen(el)) for (let k = c; k < c2; k++) matched[r * COLS + k] = true;
-                c = Math.max(c2, c + 1);
-            }
-        }
-        for (let c = 0; c < COLS; c++) {
-            let r = 0;
-            while (r < ROWS) {
-                const el = elAt(r, c);
-                let r2 = r; while (r2 < ROWS && elAt(r2, c) === el && el != null) r2++;
-                if (el != null && r2 - r >= matchMinLen(el)) for (let k = r; k < r2; k++) matched[k * COLS + c] = true;
-                r = Math.max(r2, r + 1);
-            }
-        }
-        const groups = [];
-        const seen = new Array(n).fill(false);
-        for (let idx = 0; idx < n; idx++) {
-            if (!matched[idx] || seen[idx] || !board[idx]) continue;
-            const el = board[idx].el;
-            const stack = [idx], cells = [];
-            seen[idx] = true;
-            while (stack.length) {
-                const cur = stack.pop();
-                cells.push(cur);
-                const r = cellRow(cur), c = cellCol(cur);
-                const nb = [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]];
-                for (const [nr, nc] of nb) {
-                    if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) continue;
-                    const ni = nr * COLS + nc;
-                    if (matched[ni] && !seen[ni] && board[ni] && board[ni].el === el) { seen[ni] = true; stack.push(ni); }
-                }
-            }
-            groups.push({ el, cells });
-        }
-        return groups;
-    }
-    function applyGravity(enhanceEls) {
-        const refilled = [];
-        for (let c = 0; c < COLS; c++) {
-            let write = ROWS - 1;
-            for (let r = ROWS - 1; r >= 0; r--) {
-                const idx = r * COLS + c;
-                if (board[idx] != null) {
-                    const w = write * COLS + c;
-                    if (w !== idx) { board[w] = board[idx]; board[idx] = null; }
-                    write--;
-                }
-            }
-            let above = 1;
-            for (let r = write; r >= 0; r--) { const idx = r * COLS + c; board[idx] = newOrb(randomEl(), cellCX(idx), BOARD_TOP - above * CELL + CELL / 2); above++; refilled.push(idx); }
-        }
-        // forge enhanced runes among the freshly-dropped runes — one per colour that just
-        // cleared 5+ (so a big wood clear guarantees an enhanced wood in the next drop).
-        if (enhanceEls && enhanceEls.length && refilled.length) {
-            const pool = refilled.slice();
-            for (const el of enhanceEls) {
-                if (!pool.length) break;
-                const idx = pool.splice(AC.rng.int(G.rng, 0, pool.length), 1)[0];
-                const o = board[idx]; o.el = el; o.enhanced = true; o.gfx = null;
-            }
-        }
-    }
-    function enchantRandom(n) {
-        const c = []; for (let i = 0; i < COLS * ROWS; i++) { const o = board[i]; if (o && !o.enhanced) c.push(i); }
-        for (let k = 0; k < n && c.length; k++) { const j = AC.rng.int(G.rng, 0, c.length); board[c[j]].enhanced = true; c.splice(j, 1); }
-    }
+    function fillBoardNoMatches() { Rules.fill(board, randomEl, (i) => newOrb(randomEl(), cellCX(i), cellCY(i)), runOf); }
+    // How many in a row clear a colour. The Sandbag draft's sd_quick drops one chosen element to 2.
+    function runOf(el) { return G.mode === 'sandbox' && G.sandAbil && G.sandAbil.quickMatchEl === el ? DRAFT.quickMatchLen : 3; }
 
     // =================================================================
     // Input
@@ -838,21 +684,14 @@
             const ab = G.sandAbil || {};
             return Math.max(0.5, SAND.spinTime + (ab.spinBonusSec || 0));             // sd_time: +1s per stack
         }
-        return Math.max(0.5, BALANCE.spinTime * (G.spinMultSelf || 1) * (G.spinMultOpp || 1));
+        return Math.max(0.5, Rules.BALANCE.spinTime * (G.spinMultSelf || 1) * (G.spinMultOpp || 1));
     }
     // One persistent hand: deal once at the start, then draw a single new card each
     // round. Unplayed cards carry over (they no longer re-roll every phase).
     function curType() { return G.phase === 'defense' ? 'defense' : 'enhance'; }
-    function pickWeighted(ids) {
-        let total = 0; for (const id of ids) total += (CARDS[id].weight || 1);
-        let x = AC.rng.float(G.rng, 0, total);
-        for (const id of ids) { x -= (CARDS[id].weight || 1); if (x <= 0) return id; }
-        return ids[ids.length - 1];
-    }
     function drawFromPool(type) {
         if (G.hand.length >= DUEL.maxHand) return false;
-        const id = pickWeighted(type === 'defense' ? DEF_IDS : ENH_IDS);
-        G.hand.push(id);
+        G.hand.push(Rules.drawCard(G.rng, type));
         return true;
     }
     // Keep the "newest drawn" highlight pointing at the right card after the hand shifts.
@@ -861,7 +700,7 @@
         if (removedIdx === G.lastDrawn) G.lastDrawn = null;
         else if (removedIdx < G.lastDrawn) G.lastDrawn--;
     }
-    function dealStartingHand() { G.hand = []; drawFromPool('defense'); drawFromPool('defense'); drawFromPool('enhance'); drawFromPool('enhance'); G.lastDrawn = null; }
+    function dealStartingHand() { G.hand = Rules.startingHand(G.rng); G.lastDrawn = null; }
     function canDrawMore() {
         return (G.phase === 'defense' || G.phase === 'attack') && !G.resolving && !G.held && !G.palette && !G.shieldPick && !onlineWaiting() && !G.spinOpen && !(G.countdown > 0)
             && G.hand.length < DUEL.maxHand && G.energy >= DUEL.drawCost;
@@ -888,7 +727,7 @@
     }
     function cardPhaseOk(id) { return (CARDS[id].type === 'defense') === (G.phase === 'defense'); }
     function addShield(s) { G.youShields.push(s); }
-    function applySlow() { G.mySlow = (G.mySlow || 0) + 1; if (G.online) G.online.slowOpp = (G.online.slowOpp || 0) + 1; else G.aiTimeMult = (G.aiTimeMult || 1) * 0.7; }   // offline: cramp the AI's spin time → smaller beam
+    function applySlow() { G.mySlow = (G.mySlow || 0) + 1; if (G.online) G.online.slowOpp = (G.online.slowOpp || 0) + 1; else G.aiTimeMult = G.aiTimeMult * Rules.SHORTER; }   // offline: cramp the AI's spin time → smaller beam
     // Random-colour shields pick a non-heart colour you haven't already demanded / banned this
     // round, so stacking two "random colour" cards gives two distinct, useful constraints
     // (only falling back to a repeat once every attack colour is already covered).
@@ -909,25 +748,14 @@
         if (!c || G.resolving || G.held || G.spinOpen || G.energy < c.cost || !playable(id) || !cardPhaseOk(id)) return;
         switch (c.cat) {
             // --- defense shields ---
-            case 'ban': addShield({ type: 'element', mode: 'ban', elements: [c.el] }); break;
-            case 'need': addShield({ type: 'element', mode: 'contains', elements: [c.el] }); break;
-            case 'banRand': addShield({ type: 'element', mode: 'ban', elements: [randShieldEl('ban')] }); break;
-            case 'needRand': addShield({ type: 'element', mode: 'contains', elements: [randShieldEl('need')] }); break;
-            case 'banPick': return openPick(i, id, 'rtShBanPick', (e) => addShield({ type: 'element', mode: 'ban', elements: [e] }));
-            case 'needPick': return openPick(i, id, 'rtShBanPick', (e) => addShield({ type: 'element', mode: 'contains', elements: [e] }));
-            case 'needEnhAny': addShield({ type: 'enhanced' }); break;
-            case 'needEnhEl': addShield({ type: 'enhancedEl', elements: [c.el] }); break;
-            case 'needEnhRand': addShield({ type: 'enhancedEl', elements: [randShieldEl('need')] }); break;
-            case 'needEnhPick': return openPick(i, id, 'rtShBanPick', (e) => addShield({ type: 'enhancedEl', elements: [e] }));
-            case 'comboMin': addShield({ type: 'combo', mode: 'min', n: c.n }); break;
-            case 'comboMax': addShield({ type: 'combo', mode: 'max', n: c.n }); break;
-            case 'firstMin': addShield({ type: 'firstWave', mode: 'min', n: c.n }); break;
-            case 'firstMax': addShield({ type: 'firstWave', mode: 'max', n: c.n }); break;
+            case 'ban': case 'need': case 'needEnhAny': case 'needEnhEl': case 'comboMin': case 'firstMax': addShield(Rules.shieldOf(id)); break;
+            case 'banRand': case 'needRand': case 'needEnhRand': addShield(Rules.shieldOf(id, randShieldEl(c.cat === 'banRand' ? 'ban' : 'need'))); break;
+            case 'banPick': case 'needPick': case 'needEnhPick': return openPick(i, id, 'rtShBanPick', (e) => addShield(Rules.shieldOf(id, e)));
             case 'slow': applySlow(); break;
             // --- attack ---
-            case 'fast': G.spinMultSelf *= (1 / 0.7); break;
+            case 'fast': G.spinMultSelf *= 1 / Rules.SHORTER; break;
             case 'enchEl': enchantElement(c.el, 3); break;
-            case 'enchRand': enchantRandom(3); break;
+            case 'enchRand': Rules.enchantRandom(board, 3, G.rng); break;
             case 'enchPick': return openPick(i, id, 'rtTransmuteFrom', (e) => enchantElement(e, 3));
             case 'transmute': applyTransmute(c.from, c.to); break;
             case 'transToPick': return openPick(i, id, 'rtTransmuteTo', (to) => applyTransmute(c.from, to), c.from);
@@ -960,8 +788,8 @@
         } });
     }
     function openShieldPick(i) { if (breakTargets().length) { G.shieldPick = { i, id: G.hand[i] }; markDirty(); } }
-    function slowStacks(mult) { mult = mult || 1; return mult >= 1 ? 0 : Math.max(1, Math.round(Math.log(mult) / Math.log(0.7))); }
-    function removeSlowStack() { G.spinMultOpp = Math.min(1, (G.spinMultOpp || 1) / 0.7); }
+    function slowStacks(mult) { mult = mult || 1; return mult >= 1 ? 0 : Math.max(1, Math.round(Math.log(mult) / Math.log(Rules.SHORTER))); }
+    function removeSlowStack() { G.spinMultOpp = Math.min(1, (G.spinMultOpp || 1) / Rules.SHORTER); }
     // things a Break card can remove: the rival's shields + each stack of its Shorten on you
     function breakTargets() {
         const out = G.aiShields.map((s, i) => ({ kind: 'shield', i, s, label: shieldLabel(s) }));
@@ -971,10 +799,10 @@
     }
     function enchantElement(el, n) {
         const c = []; for (let k = 0; k < COLS * ROWS; k++) { const o = board[k]; if (o && o.el === el && !o.enhanced) c.push(k); }
-        for (let j = 0; j < n && c.length; j++) { const r = AC.rng.int(G.rng, 0, c.length); board[c[r]].enhanced = true; board[c[r]].gfx = null; c.splice(r, 1); }
+        for (let j = 0; j < n && c.length; j++) { const r = AC.rng.int(G.rng, 0, c.length); board[c[r]].enhanced = true; c.splice(r, 1); }
     }
     function applyTransmute(fromEl, toEl) {
-        for (let i = 0; i < COLS * ROWS; i++) { const o = board[i]; if (o && o.el === fromEl) { o.el = toEl; o.gfx = null; } }
+        Rules.transmute(board, fromEl, toEl);
         G.palette = null;
     }
 
@@ -992,20 +820,20 @@
     }
     function beginCascade() {
         G.resolve.wave++;
-        G.resolve.pending = findMatches();
+        G.resolve.pending = Rules.matches(board, runOf);
         G.resolve.popIndex = 0;
         if (G.resolve.pending.length === 0) { finishResolve(); return; }
         popGroup();
     }
     function popGroup() {
         G.clearing.length = 0;
-        if (G.resolve.popIndex >= G.resolve.pending.length) { applyGravity(G.resolve.enhNext); G.resolve.enhNext = []; G.resolve.stage = 'fall'; G.resolve.t = 0; return; }
+        if (G.resolve.popIndex >= G.resolve.pending.length) { Rules.fall(board, (i, above) => newOrb(randomEl(), cellCX(i), BOARD_TOP - above * CELL + CELL / 2), G.resolve.enhNext, G.rng); G.resolve.enhNext = []; G.resolve.stage = 'fall'; G.resolve.t = 0; return; }
         const g = G.resolve.pending[G.resolve.popIndex++];
         g.wave = G.resolve.wave;
-        const big = g.cells.length >= CONFIG.bigThreshold;   // 5+ clear: forge an enhanced rune + fiercer sound/animation (both modes)
+        const big = g.cells.length >= Rules.BIG;   // 5+ clear: forge an enhanced rune + fiercer sound/animation (both modes)
         let enh = 0;
         for (const idx of g.cells) { const o = board[idx]; if (o.enhanced) enh++; o.scale = 1; G.clearing.push(o); spawnClearBurst(o.x, o.y, g.el, big); board[idx] = null; }
-        g.enhanced = enh;
+        g.enhanced = enh; g.count = g.cells.length;
         if (big) G.resolve.enhNext.push(g.el);   // forge an enhanced of this colour in the next drop
         G.resolve.combos.push(g);
         G.resolve.stage = 'pop'; G.resolve.t = 0;
@@ -1043,29 +871,6 @@
 
     // --- Shields ---
 
-    function shieldUnmet(shield, stats) {
-        if (!shield) return false;
-        switch (shield.type) {
-            case 'enhanced': return stats.enhancedCleared <= 0;
-            case 'enhancedEl': return !shield.elements.some((el) => (stats.enhancedEls && stats.enhancedEls.has(el)));
-            case 'combo':
-                if (shield.mode === 'min') return stats.combos < shield.n;
-                if (shield.mode === 'max') return stats.combos > shield.n;
-                if (shield.mode === 'exact') return stats.combos !== shield.n;
-                return false;
-            case 'firstWave':
-                if (shield.mode === 'min') return stats.firstWave < shield.n;
-                if (shield.mode === 'max') return stats.firstWave > shield.n;
-                return false;
-            case 'firstWaveMax': return stats.firstWave > shield.n;
-            case 'element':
-                if (shield.mode === 'ban') return shield.elements.some((el) => stats.elements.has(el));
-                return !shield.elements.every((el) => stats.elements.has(el));
-            default: return false;
-        }
-    }
-    function shieldsBlock(shields, stats) { return shields.some((s) => shieldUnmet(s, stats)); }
-    function sameShield(a, b) { return !!a && !!b && a.type === b.type && a.mode === b.mode && a.n === b.n && (a.elements || []).join(',') === (b.elements || []).join(','); }
     function shieldLabel(s) {
         if (!s) return '';
         const names = (s.elements || []).map((el) => t('el_' + el)).join('·');
@@ -1073,321 +878,14 @@
         if (s.type === 'enhancedEl') return t('cwNeedEnh', names);
         if (s.type === 'combo') return s.mode === 'max' ? t('cwComboMax', s.n) : t('cwComboMin', s.n);
         if (s.type === 'firstWave') return s.mode === 'max' ? t('cwFirstMax', s.n) : t('cwFirstMin', s.n);
-        if (s.type === 'firstWaveMax') return t('cwFirstMax', s.n);
         if (s.type === 'element') return s.mode === 'ban' ? t('cwBan', names) : t('cwNeed', names);
         return '';
     }
-    function oneShield(round) {
-        const el = () => ATTACK_ELEMENTS[AC.rng.int(G.rng, 0, ATTACK_ELEMENTS.length)];
-        switch (AC.rng.int(G.rng, 0, 6)) {
-            case 0: return { type: 'enhanced' };
-            case 1: return { type: 'combo', mode: 'min', n: 5 + Math.min(3, (round / 3) | 0) };
-            case 2: return { type: 'combo', mode: 'max', n: 3 };
-            case 3: return { type: 'firstWave', mode: 'min', n: 4 };
-            case 4: return { type: 'element', mode: 'contains', elements: [el()] };
-            default: return { type: 'element', mode: 'ban', elements: [el()] };
-        }
-    }
-    function rollRivalShields(round) {
-        if (round < 2) return [];                 // round 1 is free
-        const count = round >= 6 ? 2 : 1;         // the rival stacks a 2nd shield later
-        const out = [];
-        for (let i = 0; i < count; i++) out.push(oneShield(round));
-        return out;
-    }
-    // =================================================================
-    // AI opponent (vs-AI): the rival has its own board + cards and really spins.
-    // Difficulty scales the solver's search (how good its spins are), how skilfully it
-    // reacts to your shields, and how often it mends / stacks shields.
-    // =================================================================
-    // ------------------------------------------------------------------------------------
-    // AI difficulty parameters — the ONLY place to tune the rival. The rival plays from its
-    // own hand/energy (dealt + drawn like yours), and reasons about card EFFECTS, so changing
-    // card costs / counts / weights (the CARDS table) only changes the odds of what it draws,
-    // never this logic. There is no artificial cap on how many cards / shields it plays — a
-    // weaker level just chooses worse, not fewer.
-    //   beamW / beamD   beam-search width × depth for the real spin at baseline spin time.
-    //                   Tuned so with NO cards played, average combos land at ~2 (easy) /
-    //                   ~4 (normal) / ~7 (hard). Fast cards grow it, your Shorten shrinks it.
-    //   evalW / evalD   beam used only to JUDGE card plays. Bigger = it foresees more
-    //                   accurately which shields it can out-spin vs. must break.
-    //   skill           quality of its choices (card + target). 1 = always the best option;
-    //                   lower = more often takes a weaker (but still helpful) play / target.
-    // ------------------------------------------------------------------------------------
-    const AI_LEVELS = {
-        easy:   { beamW: 1,  beamD: 2,  evalW: 2, evalD: 4, skill: 0.2  },
-        normal: { beamW: 3,  beamD: 5,  evalW: 3, evalD: 5, skill: 0.6  },
-        hard:   { beamW: 10, beamD: 11, evalW: 6, evalD: 8, skill: 0.97 },
-    };
-    function aiCfg() { return AI_LEVELS[G.aiLevel] || AI_LEVELS.normal; }
-    // lightweight board = array of { el, enhanced } | null (no gfx/shape — sim only)
-    function simClone(a) { return a.map((o) => (o ? { el: o.el, enhanced: o.enhanced } : null)); }
-    function simFromBoard(bd) { return bd.map((o) => (o ? { el: o.el, enhanced: !!o.enhanced } : null)); }
-    function simMatchesOn(a) {
-        const n = COLS * ROWS, matched = new Array(n).fill(false);
-        const el = (r, c) => { const o = a[r * COLS + c]; return o ? o.el : null; };
-        for (let r = 0; r < ROWS; r++) { let c = 0; while (c < COLS) { const e = el(r, c); let c2 = c; while (c2 < COLS && el(r, c2) === e && e != null) c2++; if (e != null && c2 - c >= 3) for (let k = c; k < c2; k++) matched[r * COLS + k] = true; c = Math.max(c2, c + 1); } }
-        for (let c = 0; c < COLS; c++) { let r = 0; while (r < ROWS) { const e = el(r, c); let r2 = r; while (r2 < ROWS && el(r2, c) === e && e != null) r2++; if (e != null && r2 - r >= 3) for (let k = r; k < r2; k++) matched[k * COLS + c] = true; r = Math.max(r2, r + 1); } }
-        const groups = [], seen = new Array(n).fill(false);
-        for (let idx = 0; idx < n; idx++) {
-            if (!matched[idx] || seen[idx] || !a[idx]) continue;
-            const e = a[idx].el, stack = [idx], cells = []; seen[idx] = true;
-            while (stack.length) { const cur = stack.pop(); cells.push(cur); const r = cellRow(cur), c = cellCol(cur);
-                for (const nb of [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]]) { if (nb[0] < 0 || nb[0] >= ROWS || nb[1] < 0 || nb[1] >= COLS) continue; const ni = nb[0] * COLS + nb[1]; if (matched[ni] && !seen[ni] && a[ni] && a[ni].el === e) { seen[ni] = true; stack.push(ni); } } }
-            groups.push({ el: e, cells });
-        }
-        return groups;
-    }
-    function simGravityOn(a, enhanceEls) {
-        const refilled = [];
-        for (let c = 0; c < COLS; c++) {
-            let write = ROWS - 1;
-            for (let r = ROWS - 1; r >= 0; r--) { const idx = r * COLS + c; if (a[idx] != null) { const w = write * COLS + c; if (w !== idx) { a[w] = a[idx]; a[idx] = null; } write--; } }
-            for (let r = write; r >= 0; r--) { a[r * COLS + c] = { el: randomEl(), enhanced: false }; refilled.push(r * COLS + c); }
-        }
-        if (enhanceEls && enhanceEls.length) {
-            const pool = refilled.slice();
-            for (const el of enhanceEls) { if (!pool.length) break; const idx = pool.splice(AC.rng.int(G.rng, 0, pool.length), 1)[0]; a[idx].el = el; a[idx].enhanced = true; }
-        }
-    }
-    // Resolve a spin on a sim board (mutates it); returns stats + damage/heal like computeSpinResult.
-    function simResolve(a) {
-        let n = 0, firstWave = 0, enhanced = 0, dmg = 0, heal = 0, wave = 0;
-        const elements = new Set(), enhancedEls = new Set();
-        for (let guard = 0; guard < 40; guard++) {
-            const groups = simMatchesOn(a); if (!groups.length) break;
-            const enhNext = [];
-            for (const g of groups) {
-                let e = 0; for (const i of g.cells) if (a[i] && a[i].enhanced) e++;
-                n++; if (wave === 0) firstWave++; enhanced += e; elements.add(g.el); if (e > 0) enhancedEls.add(g.el);
-                const count = g.cells.length + e * (BALANCE.enhancedMult - 1);
-                if (g.el === 'heart') heal += count * BALANCE.heartHeal; else dmg += count * BALANCE.baseDamage;
-                if (g.cells.length >= CONFIG.bigThreshold) enhNext.push(g.el);
-                for (const i of g.cells) a[i] = null;
-            }
-            simGravityOn(a, enhNext); wave++;
-        }
-        const comboMult = n > 0 ? 1 + BALANCE.comboStep * (n - 1) : 0;
-        return { stats: { combos: n, firstWave, enhancedCleared: enhanced, elements, enhancedEls }, dmg: Math.round(dmg * comboMult), heal: Math.round(heal * comboMult) };
-    }
-    function aiFillBoard() {
-        const a = new Array(COLS * ROWS);
-        for (let i = 0; i < a.length; i++) a[i] = { el: randomEl(), enhanced: false };
-        let guard = 0, g = simMatchesOn(a);
-        while (g.length && guard++ < 200) { for (const grp of g) for (const i of grp.cells) a[i].el = randomEl(); g = simMatchesOn(a); }
-        return a;
-    }
-    function neighborsOf(idx) { const r = cellRow(idx), c = cellCol(idx), out = []; if (r > 0) out.push(idx - COLS); if (r < ROWS - 1) out.push(idx + COLS); if (c > 0) out.push(idx - 1); if (c < COLS - 1) out.push(idx + 1); return out; }
-    function simEnchant(a, n) { const c = []; for (let i = 0; i < a.length; i++) if (a[i] && !a[i].enhanced) c.push(i); for (let k = 0; k < n && c.length; k++) { const j = AC.rng.int(G.rng, 0, c.length); a[c[j]].enhanced = true; c.splice(j, 1); } }
-    function simTransmuteTo(a, to, n) { const c = []; for (let i = 0; i < a.length; i++) if (a[i] && a[i].el !== to) c.push(i); for (let k = 0; k < n && c.length; k++) { const j = AC.rng.int(G.rng, 0, c.length); a[c[j]].el = to; c.splice(j, 1); } }
-    function simTransmuteAll(a, from, to) { for (let i = 0; i < a.length; i++) if (a[i] && a[i].el === from) a[i].el = to; }   // mirror playCard's "all of a colour → another"
-    function simEnchantEl(a, el, n) { for (let i = 0; i < a.length && n > 0; i++) if (a[i] && a[i].el === el && !a[i].enhanced) { a[i].enhanced = true; n--; } }
-    // Beam-search core: keep the `width` best drag-path prefixes at each of `depth` steps,
-    // scoring each prefix by the spin it would produce (combos first, then damage, never a
-    // shield-blocked one). Returns the best spin result + its settled board (board untouched).
-    function beamSpin(a, youShields, width, depth) {
-        const N = COLS * ROWS;
-        let cur = [];
-        for (let s = 0; s < N; s++) cur.push({ board: simClone(a), pos: s });
-        let bestKey = -Infinity, bestRes = null, bestSettled = null;
-        for (let d = 0; d < depth; d++) {
-            const scored = [];
-            for (const node of cur) {
-                for (const nx of neighborsOf(node.pos)) {
-                    const placed = simClone(node.board);
-                    const tmp = placed[node.pos]; placed[node.pos] = placed[nx]; placed[nx] = tmp;
-                    const settled = simClone(placed);
-                    const res = simResolve(settled);   // settled now holds the post-spin board
-                    const blocked = shieldsBlock(youShields, res.stats);
-                    const key = (blocked ? -1e9 : 0) + res.stats.combos * 1000 + res.dmg;
-                    if (key > bestKey) { bestKey = key; bestRes = res; bestSettled = settled; }
-                    scored.push({ key, board: placed, pos: nx });
-                }
-            }
-            if (!scored.length) break;
-            scored.sort((x, y) => y.key - x.key);
-            cur = scored.slice(0, width).map((e) => ({ board: e.board, pos: e.pos }));
-        }
-        return { res: bestRes, settled: bestSettled };
-    }
-    // Beam size tracks the AI's effective spin time: timeMult = 1 is the calibrated baseline
-    // (no cards / no Shorten → ~2/4/7 combos); your Shorten ×0.7 each shrinks it, the AI's
-    // Fast ×1/0.7 each grows it. Clamped so stacks can't explode the search (depth floor 2
-    // lets the easy level's short spin actually land fewer combos).
-    function beamDims(wBase, dBase, timeMult) {
-        const m = Math.max(0.3, Math.min(2.2, timeMult || 1));
-        return { width: Math.max(1, Math.round(wBase * m)), depth: Math.max(2, Math.round(dBase * (0.7 + 0.3 * m))) };
-    }
-    // The real spin: run the difficulty beam at the AI's current spin time, write the settled
-    // board back to `a` (so the mini-board shows exactly the result), return that same rollout.
-    function aiSolve(a, youShields) {
-        const cfg = aiCfg();
-        const { width, depth } = beamDims(cfg.beamW || 4, cfg.beamD || 6, G.aiTimeMult || 1);
-        const r = beamSpin(a, youShields, width, depth);
-        if (r.settled) for (let i = 0; i < a.length; i++) a[i] = r.settled[i];
-        return r.res || simResolve(a);
-    }
-    // Judge a hypothetical spin from board `a` against `shields` at spin-time `timeMult`.
-    // Returns an expected-value scalar (a blocked spin is awful). Used to rank card plays.
-    function aiEval(a, shields, timeMult) {
-        const cfg = aiCfg();
-        const { width, depth } = beamDims(cfg.evalW || 4, cfg.evalD || 6, timeMult);
-        const r = beamSpin(simClone(a), shields, Math.max(2, width), Math.max(4, depth));
-        if (!r.res) return 0;
-        const blocked = shieldsBlock(shields, r.res.stats);
-        return blocked ? -1e6 + r.res.stats.combos : r.res.dmg + r.res.heal * 0.3;
-    }
-    // Concrete ways the AI could play one attack card `id` from the state (board a, your
-    // shields, spin-time timeMult). For cards with a target choice it enumerates options so
-    // the greedy picks the best. Each option = { board, shields, timeMult }.
-    function aiCardOptions(id, a, shields, timeMult) {
-        const c = CARDS[id]; if (!c) return [];
-        const opts = [];
-        const boardOpt = (mut) => { const b = simClone(a); mut(b); return { board: b, shields, timeMult }; };
-        switch (c.cat) {
-            case 'fast': opts.push({ board: a, shields, timeMult: timeMult / 0.7 }); break;
-            case 'breakRand': case 'breakPick':
-                for (let i = 0; i < shields.length; i++) opts.push({ board: a, shields: shields.slice(0, i).concat(shields.slice(i + 1)), timeMult });
-                if (timeMult < 1) opts.push({ board: a, shields, timeMult: timeMult / 0.7 });   // break can also undo a Shorten
-                break;
-            case 'enchRand': opts.push(boardOpt((b) => simEnchant(b, 3))); break;
-            case 'enchEl': opts.push(boardOpt((b) => simEnchantEl(b, c.el, 3))); break;
-            case 'enchPick': for (const el of ELEMENTS) opts.push(boardOpt((b) => simEnchantEl(b, el, 3))); break;
-            case 'transmute': opts.push(boardOpt((b) => simTransmuteAll(b, c.from, c.to))); break;
-            case 'transToPick': for (const to of ELEMENTS) if (to !== c.from) opts.push(boardOpt((b) => simTransmuteAll(b, c.from, to))); break;
-            case 'transFromPick': for (const from of ELEMENTS) if (from !== c.to) opts.push(boardOpt((b) => simTransmuteAll(b, from, c.to))); break;
-            case 'transBoth': {   // pick the AI's most-abundant colour as source, try each target
-                const cnt = {}; for (const o of a) if (o) cnt[o.el] = (cnt[o.el] || 0) + 1;
-                const from = ELEMENTS.slice().sort((x, y) => (cnt[y] || 0) - (cnt[x] || 0))[0];
-                for (const to of ELEMENTS) if (to !== from) opts.push(boardOpt((b) => simTransmuteAll(b, from, to)));
-                break;
-            }
-            default: break;
-        }
-        return opts;
-    }
-    // --- the rival's own deck / hand (mirrors yours; hidden from you) ---
-    function aiDealStartingHand() { G.aiHand = []; for (let i = 0; i < 2; i++) G.aiHand.push(pickWeighted(DEF_IDS)); for (let i = 0; i < 2; i++) G.aiHand.push(pickWeighted(ENH_IDS)); }
-    function aiDrawOne(type) {
-        if (G.aiHand.length >= DUEL.maxHand || G.aiEnergy < DUEL.drawCost) return false;
-        G.aiHand.push(pickWeighted(type === 'defense' ? DEF_IDS : ENH_IDS)); G.aiEnergy -= DUEL.drawCost; return true;
-    }
-    function aiMakeRoom(type) {   // drop one card to cycle: prefer the other phase's, else the priciest
-        if (G.aiHand.length < DUEL.maxHand) return;
-        let drop = G.aiHand.findIndex((id) => CARDS[id].type !== type);
-        if (drop < 0) drop = G.aiHand.reduce((m, id, i) => (CARDS[id].cost > CARDS[G.aiHand[m]].cost ? i : m), 0);
-        G.aiHand.splice(drop, 1);
-    }
-    // Draw a little to vary its options: keep drawing while it has no affordable card of this
-    // phase, plus a small tendency for extra variety — but always leave energy to actually play.
-    function aiDraw(type) {
-        let guard = 0;
-        while (guard++ < 6 && G.aiEnergy > DUEL.drawCost + 2) {
-            const canAct = G.aiHand.some((id) => CARDS[id].type === type && CARDS[id].cost <= G.aiEnergy);
-            if (canAct && AC.rng.float(G.rng, 0, 1) > 0.35) break;
-            aiMakeRoom(type);
-            if (!aiDrawOne(type)) break;
-        }
-    }
-    // Defense-card value given your board: demand the colour you're short on, forbid the one
-    // you're flooded with, prize hard combo / first-wave / enhanced gates. ~0 means "useless".
-    function aiDefenseValue(id, cnt, round) {
-        const c = CARDS[id]; if (!c || c.type !== 'defense') return { v: 0 };
-        const scarce = ATTACK_ELEMENTS.slice().sort((x, y) => cnt[x] - cnt[y]);
-        const low = scarce[0], high = scarce[scarce.length - 1], tot = ROWS * COLS;
-        switch (c.cat) {
-            case 'need': return { v: 40 + (tot / 6 - cnt[c.el]) * 6, el: c.el };
-            case 'ban': return { v: 40 + (cnt[c.el] - tot / 6) * 6, el: c.el };
-            case 'needRand': case 'needPick': return { v: 55, el: low };
-            case 'banRand': case 'banPick': return { v: 55, el: high };
-            case 'needEnhAny': return { v: 60 };
-            case 'needEnhEl': return { v: 58, el: c.el };
-            case 'needEnhRand': case 'needEnhPick': return { v: 62, el: low };
-            case 'comboMin': return { v: 35 + c.n * 9 };
-            case 'firstMax': return { v: 80 - c.n * 10 };
-            case 'slow': return { v: 48 + Math.min(12, round * 2) };
-            default: return { v: 0 };
-        }
-    }
-    function defenseShield(id, el) {   // the shield a defense card lays on you (el resolved for pick/rand)
-        const c = CARDS[id];
-        switch (c.cat) {
-            case 'need': case 'needRand': case 'needPick': return { type: 'element', mode: 'contains', elements: [el || c.el] };
-            case 'ban': case 'banRand': case 'banPick': return { type: 'element', mode: 'ban', elements: [el || c.el] };
-            case 'needEnhAny': return { type: 'enhanced' };
-            case 'needEnhEl': case 'needEnhRand': case 'needEnhPick': return { type: 'enhancedEl', elements: [el || c.el] };
-            case 'comboMin': return { type: 'combo', mode: 'min', n: c.n };
-            case 'firstMax': return { type: 'firstWave', mode: 'max', n: c.n };
-            default: return null;
-        }
-    }
-
-    // Defense: refill energy, draw a little, then play defense cards FROM ITS HAND onto you —
-    // shields that read off your board (demand a scarce colour, forbid a flooded one, gate
-    // combos / first-wave / enhanced) plus Shorten. No cap: it keeps laying worthwhile shields
-    // while energy lasts; a weaker level just picks worse cards / targets. Decided now, hidden,
-    // revealed when you reach the attack phase. Returns { shields, hastenStacks }.
-    function aiPlanDefense(round) {
-        const cfg = aiCfg();
-        G.aiEnergy = DUEL.energy;
-        aiDraw('defense');
-        const shields = []; let hastenStacks = 0;
-        for (let guard = 0; guard < 8; guard++) {
-            const cnt = {}; for (const e of ELEMENTS) cnt[e] = 0;
-            for (let i = 0; i < COLS * ROWS; i++) { const o = board[i]; if (o) cnt[o.el]++; }
-            const cands = [];
-            for (let h = 0; h < G.aiHand.length; h++) {
-                const id = G.aiHand[h], c = CARDS[id];
-                if (!c || c.type !== 'defense' || c.cost > G.aiEnergy) continue;
-                const val = aiDefenseValue(id, cnt, round);
-                if (val.v > 0) cands.push({ h, id, v: val.v, el: val.el });
-            }
-            if (!cands.length) break;
-            cands.sort((x, y) => y.v - x.v);
-            const pick = (AC.rng.float(G.rng, 0, 1) < cfg.skill) ? cands[0] : cands[AC.rng.int(G.rng, 0, cands.length)];
-            const id = pick.id, c = CARDS[id];
-            if (c.cat === 'slow') { hastenStacks++; }
-            else {
-                let el = pick.el;
-                if (el && AC.rng.float(G.rng, 0, 1) > cfg.skill) el = ATTACK_ELEMENTS[AC.rng.int(G.rng, 0, ATTACK_ELEMENTS.length)];   // weak: wrong target
-                let s = defenseShield(id, el);
-                if (s && el && shields.some((o) => sameShield(o, s))) {   // colour already covered → shift to a free one, else drop
-                    const free = ATTACK_ELEMENTS.map((e) => defenseShield(id, e)).filter((x) => x && !shields.some((o) => sameShield(o, x)));
-                    s = free.length ? free[AC.rng.int(G.rng, 0, free.length)] : null;
-                }
-                if (s && !shields.some((o) => sameShield(o, s))) shields.push(s);
-            }
-            G.aiEnergy -= c.cost; G.aiHand.splice(pick.h, 1);
-            // stop once we've spent most of our energy on defense (leave a little slack)
-            if (G.aiEnergy < 2) break;
-        }
-        return { shields, hastenStacks };
-    }
-
     // --- Damage / duel flow ---
 
-    function computeSpinResult(combos) {
-        const n = combos.length;
-        const stats = { combos: n, firstWave: 0, enhancedCleared: 0, elements: new Set(), enhancedEls: new Set() };
-        if (n === 0) return { dmg: 0, heal: 0, n: 0, blocked: false };
-        const comboMult = 1 + BALANCE.comboStep * (n - 1);
-        let dmg = 0, heal = 0;
-        for (const g of combos) {
-            if (g.wave === 0) stats.firstWave++;
-            stats.enhancedCleared += (g.enhanced || 0);
-            if (g.enhanced > 0) stats.enhancedEls.add(g.el);
-            stats.elements.add(g.el);
-            const count = g.cells.length + (g.enhanced || 0) * (BALANCE.enhancedMult - 1);
-            if (g.el === 'heart') { heal += count * BALANCE.heartHeal; continue; }
-            dmg += count * BALANCE.baseDamage;
-        }
-        const blocked = shieldsBlock(G.aiShields, stats);
-        const total = blocked ? 0 : dmg * comboMult * (G.empowerNext || 1);
-        return { dmg: Math.round(total), heal: Math.round(heal * comboMult), n, blocked };
-    }
     function finishResolve() {
         if (G.mode === 'sandbox') { finishResolveSandbox(); return; }
-        const { dmg, heal, n, blocked } = computeSpinResult(G.resolve.combos);
+        const { stats, dmg, heal } = Rules.spinResult(G.resolve.combos), n = stats.combos, blocked = Rules.blocked(G.aiShields, stats);
         if (G.online) {
             if (n > 0) {
                 if (heal > 0) addFloat(W / 2, BOARD_TOP - 40, '+' + heal, ELEMENT_COLORS.heart, 20);
@@ -1395,7 +893,6 @@
                 else if (dmg > 0) { addFloat(W / 2, 92, '-' + dmg, '#ff8a8a', 32); spawnDuelProjectiles(G.resolve.combos); }
                 addFloat(W / 2, 132, t('rtCombo', n), accent(), 18);
             }
-            G.empowerNext = 1;
             G.cardSel = null; G.palette = null;
             G.resolving = false; G.resolve = null;
             G.online.sub = 'waitAtk';
@@ -1412,63 +909,31 @@
             addFloat(W / 2, 132, t('rtCombo', n), accent(), 18);
         }
         if (!blocked && dmg > 0) recordDuelSpin(dmg);   // best single-hit (vs-computer)
-        G.empowerNext = 1;
         G.cardSel = null; G.palette = null;
         G.resolving = false; G.resolve = null;
         if (G.aiHp <= 0) { G.aiHp = 0; updateHud(); duelOver(true); return; }
         G.phase = 'ai';
         G.aiStatus = 'spin';   // the rival is now thinking / spinning
         aiPlayCards();          // reveal its cards + reshaped board immediately; it spins after aiThink
-        G.aiTimer = DUEL.aiThink;
+        G.aiTimer = PACE.aiThink;
         updateHud();
     }
-    // Step 1 (runs the moment the rival's turn begins): it refills energy, draws, then plays
-    // attack cards FROM ITS HAND. Each step it simulates every way it could play each affordable
-    // card — break one of your shields, transmute / enchant its own board, or Fast to spin
-    // longer (bigger beam) — and plays the one that most raises its expected damage. No cap:
-    // it keeps spending while plays help; a weaker level more often takes a weaker helpful
-    // play / target. Revealed immediately so you see the cards + reshaped board before it spins.
+    // Step 1 (runs the moment the rival's turn begins): it plays its attack cards. Shown at once, so you
+    // see the cards and its reshaped board before it spins.
     function aiPlayCards() {
-        const cfg = aiCfg();
-        G.aiPlayed = [];
-        if (!G.aiBoard) G.aiBoard = aiFillBoard();
-        G.aiEnergy = DUEL.energy;
-        aiDraw('enhance');
-        let a = simFromBoard(G.aiBoard);
-        let shields = G.youShields.slice();
-        let timeMult = G.aiTimeMult || 1;          // includes your Shorten, applied in defense
-        for (let guard = 0; guard < 12; guard++) {
-            const base = aiEval(a, shields, timeMult);
-            const cands = [];
-            for (let h = 0; h < G.aiHand.length; h++) {
-                const id = G.aiHand[h], c = CARDS[id];
-                if (!c || c.type !== 'enhance' || c.cost > G.aiEnergy) continue;
-                let bestOpt = null, bestG = -Infinity;
-                for (const opt of aiCardOptions(id, a, shields, timeMult)) {
-                    const g = aiEval(opt.board, opt.shields, opt.timeMult) - base;
-                    if (g > bestG) { bestG = g; bestOpt = opt; }
-                }
-                if (bestOpt) cands.push({ h, id, opt: bestOpt, g: bestG });
-            }
-            const minGain = base > 0 ? base * 0.12 + 10 : 1;
-            const worth = cands.filter((x) => x.g >= minGain);
-            if (!worth.length) break;
-            worth.sort((x, y) => y.g - x.g);
-            const pick = (AC.rng.float(G.rng, 0, 1) < cfg.skill) ? worth[0] : worth[AC.rng.int(G.rng, 0, worth.length)];
-            a = pick.opt.board; shields = pick.opt.shields; timeMult = pick.opt.timeMult;
-            G.aiEnergy -= CARDS[pick.id].cost; G.aiPlayed.push(pick.id); G.aiHand.splice(pick.h, 1);
-        }
-        G.aiBoard = a;              // reshaped board shown now (card effects visible before the spin)
-        G.youShields = shields;     // shields it broke are gone for the imminent spin + block check
-        G.aiTimeMult = timeMult;    // Fast cards it played grow its spin; broken Shorten restored it
+        const turn = Rival.prepare({ rng: G.rng, level: G.aiLevel, hand: G.aiHand, board: G.aiBoard, shields: G.youShields, timeMult: G.aiTimeMult });
+        G.aiBoard = turn.board;
+        G.youShields = turn.shields;     // shields it broke are gone for the imminent spin
+        G.aiTimeMult = turn.timeMult;
+        G.aiPlayed = turn.played;
         updateHud(); markDirty();
     }
     // Step 2 (after a short think): it actually spins, settling its board, then strikes.
     function aiSpin() {
-        if (!G.aiBoard) G.aiBoard = aiFillBoard();
-        const res = aiSolve(G.aiBoard, G.youShields);   // mutates G.aiBoard to the settled result
+        const res = Rival.spin({ rng: G.rng, level: G.aiLevel, board: G.aiBoard, shields: G.youShields, timeMult: G.aiTimeMult });
+        G.aiBoard = res.board;           // the mini-board shows exactly the result
         G.aiStatus = 'done';
-        const blocked = shieldsBlock(G.youShields, res.stats);
+        const blocked = Rules.blocked(G.youShields, res.stats);
         if (res.heal > 0) { G.aiHp = Math.min(G.aiMaxHp, G.aiHp + res.heal); addFloat(W / 2, 48, '+' + res.heal, ELEMENT_COLORS.heart, 18); }
         if (blocked) {
             addFloat(W / 2, BOARD_TOP - 70, t('rtBlocked'), '#9fe0ff', 22);
@@ -1481,7 +946,7 @@
         }
         updateHud();
         if (G.youHp <= 0) { G.youHp = 0; updateHud(); duelOver(false); return; }
-        G.phase = 'resolved'; G.resolveHold = DUEL.resolvePause;   // hold so the exchange is readable
+        G.phase = 'resolved'; G.resolveHold = PACE.resolvePause;   // hold so the exchange is readable
     }
     // Defense phase: play shields on yourself; the rival "plays its defense" (the
     // shields your spin must break). Then "To attack" → the attack phase.
@@ -1494,16 +959,14 @@
         G.mySlow = 0;
         G.spinMultSelf = 1;
         G.spinMultOpp = 1;
-        G.empowerNext = 1;
-        G.phaseTimer = G.phaseMax = DUEL.phaseTimeDef;
+        G.phaseTimer = G.phaseMax = PACE.phaseTimeDef;
         G.lastDrawn = null;
         G.spinOpen = false;
         G.playedThisRound = [];   // last round's attack-card chips clear now (both sides)
         G.aiPlayed = [];
-        if (G.online) { G.online.sub = 'def'; G.online.strike = null; G.online.slowOpp = 0; G.online.phaseDeadline = Date.now() + DUEL.phaseTimeDef * 1000; G.aiShields = []; G.online.oppLastCards = []; pushLive(); updateHud(); return; }
-        if (!G.aiBoard) G.aiBoard = aiFillBoard();
+        if (G.online) { G.online.sub = 'def'; G.online.strike = null; G.online.slowOpp = 0; G.online.phaseDeadline = Date.now() + PACE.phaseTimeDef * 1000; G.aiShields = []; G.online.oppLastCards = []; pushLive(); updateHud(); return; }
         G.aiStatus = '';
-        G.aiPlan = aiPlanDefense(G.round);   // decided now but hidden; revealed when you reach the attack phase (like online)
+        G.aiPlan = Rival.defend({ rng: G.rng, level: G.aiLevel, hand: G.aiHand, target: board, round: G.round });   // decided now but hidden; revealed when you reach the attack phase (like online)
         G.aiShields = [];
         G.spinMultOpp = 1;
         updateHud();
@@ -1513,13 +976,13 @@
         G.energy = DUEL.energy;
         G.cardSel = null;
         G.spinMultSelf = 1;
-        G.phaseTimer = G.phaseMax = DUEL.phaseTimeAtk;
+        G.phaseTimer = G.phaseMax = PACE.phaseTimeAtk;
         G.playedThisRound = [];
         G.preSpinBoard = null;
         G.lastDrawn = null;
         G.spinOpen = false;
-        if (G.online) { G.online.sub = 'atk'; G.online.phaseDeadline = Date.now() + DUEL.phaseTimeAtk * 1000; pushLive(); updateHud(); return; }
-        if (G.aiPlan) { G.aiShields = G.aiPlan.shields; G.spinMultOpp = Math.pow(0.7, G.aiPlan.hastenStacks || 0); G.aiPlan = null; }   // reveal the rival's defense now
+        if (G.online) { G.online.sub = 'atk'; G.online.phaseDeadline = Date.now() + PACE.phaseTimeAtk * 1000; pushLive(); updateHud(); return; }
+        if (G.aiPlan) { G.aiShields = G.aiPlan.shields; G.spinMultOpp = Math.pow(Rules.SHORTER, G.aiPlan.slows); G.aiPlan = null; }   // reveal the rival's defense now
         updateHud();
     }
     // Phase clock ran out: defense → go attack; attack (not yet spinning) → open the
@@ -1715,9 +1178,9 @@
         openSandDraft();                    // opening drafts before the first round
     }
     // Sandbag draft helper: sd_aoe4 (global) makes EVERY colour AoE at DRAFT.aoeThreshold (4);
-    // otherwise AoE needs a 5+ group (CONFIG.bigThreshold).
+    // otherwise AoE needs a 5+ group (Rules.BIG).
     function sandAoe4() { return !!(G.sandAbil && G.sandAbil.aoe4All); }
-    function sandIsAoe(cells) { return cells >= (sandAoe4() ? DRAFT.aoeThreshold : CONFIG.bigThreshold); }
+    function sandIsAoe(cells) { return cells >= (sandAoe4() ? DRAFT.aoeThreshold : Rules.BIG); }
     // After a sandbox spin resolves: turn the cleared groups into one strike per element (in the
     // order each element was first cleared). AoE (5+, or 4+ with sd_aoe4) hits all three; otherwise
     // the strike hits 1 enemy plus sd_allaoe's extra targets for that element.
@@ -1725,12 +1188,12 @@
         const combos = G.resolve ? G.resolve.combos : [];
         const n = combos.length;
         const ab = G.sandAbil || {};
-        const comboStep = BALANCE.comboStep + (ab.comboStepBonus || 0);                  // sd_combo
+        const comboStep = Rules.BALANCE.comboStep + (ab.comboStepBonus || 0);                  // sd_combo
         const comboMult = n > 0 ? 1 + comboStep * (n - 1) : 0;
         const atk = ab.atkMult || 1;                                                     // sd_atk (all damage)
         const raw = {}, aoe = {}, order = [];
         for (const g of combos) {
-            let d = (g.cells.length + (g.enhanced || 0) * (BALANCE.enhancedMult - 1)) * BALANCE.baseDamage;
+            let d = (g.cells.length + (g.enhanced || 0) * (Rules.BALANCE.enhancedMult - 1)) * Rules.BALANCE.baseDamage;
             d *= (g.wave === 0) ? (ab.firstWaveMult || 1) : (ab.laterWaveMult || 1);     // sd_first / sd_later
             d *= 1 + ((ab.dmgMult && ab.dmgMult[g.el]) || 0);                            // sd_dmg
             if (!(g.el in raw)) { raw[g.el] = 0; order.push(g.el); }
@@ -1769,7 +1232,7 @@
         pool.sort((a, b) => {
             const da = a.hp > 0 ? 0 : 1, db = b.hp > 0 ? 0 : 1;
             if (da !== db) return da - db;
-            const ba = restraint(el, a.el) > 1 ? 0 : 1, bb = restraint(el, b.el) > 1 ? 0 : 1;
+            const ba = Rules.restraint(el, a.el) > 1 ? 0 : 1, bb = Rules.restraint(el, b.el) > 1 ? 0 : 1;
             if (ba !== bb) return ba - bb;
             if (a.hp !== b.hp) return a.hp - b.hp;
             return idx(a) - idx(b);
@@ -1786,7 +1249,7 @@
         }
     }
     function sandApplyHit(s, e, A) {
-        const mult = restraint(s.el, e.el);
+        const mult = Rules.restraint(s.el, e.el);
         const d = Math.round(s.dmg * mult);
         e.hp -= d; e.flash = 0.5;
         G.sandTotal += d; A.spinTotal += d;   // raw damage, overkill counts
@@ -2006,7 +1469,7 @@
         let cx = px + (panelW - rowW) / 2;
         const iconCy = py + padTop + headH + 15;
         for (const a of pool) {
-            const m = restraint(a, e.el), c = cx + chipW / 2;
+            const m = Rules.restraint(a, e.el), c = cx + chipW / 2;
             const strong = m > 1, weak = m < 1;
             const col = strong ? '#6ee07f' : (weak ? '#ff6b6b' : 'rgba(255,255,255,0.5)');
             drawRuneIcon(a, c, iconCy, 22, ELEMENT_COLORS[a] || '#fff', 2.4);
@@ -2174,11 +1637,11 @@
         // (1) opponent idle too long → they forfeit, you win
         if (onlineWaiting()) {
             const oppIn = G.online.sub === 'waitDef' ? !!(g.def && g.def[opp]) : !!(g.atk && g.atk[opp]);
-            if (!oppIn && now - (G.online.waitSince || now) > DUEL.stallSec * 1000) { forfeitOpponent(); return; }
+            if (!oppIn && now - (G.online.waitSince || now) > PACE.stallSec * 1000) { forfeitOpponent(); return; }
         }
         // (2) both attacked but no one tallied (host gone) → take over the resolve
         if (g.atk && g.atk[my] && g.atk[opp] && G.online.lastResolvedRound >= (g.round || 1)
-            && G.online.bothAtkSince && now - G.online.bothAtkSince > DUEL.takeoverSec * 1000) {
+            && G.online.bothAtkSince && now - G.online.bothAtkSince > PACE.takeoverSec * 1000) {
             G.online.bothAtkSince = Date.now();
             hostResolve(g);
         }
@@ -2215,7 +1678,7 @@
             if (s.youFinal != null) G.youHp = s.youFinal;
             if (s.aiFinal != null) G.aiHp = s.aiFinal;
             G.online.strike = null;
-            G.phase = 'resolved'; G.resolveHold = DUEL.resolvePause;
+            G.phase = 'resolved'; G.resolveHold = PACE.resolvePause;
         }
         updateHud();
     }
@@ -2260,7 +1723,7 @@
             G.online.oppLastCards = (g.atk[opp] && g.atk[opp].cards) || [];   // reveal what the rival played
             const oppDmg = (g.atk[opp] && g.atk[opp].dmg) || 0, oppHeal = (g.atk[opp] && g.atk[opp].heal) || 0;
             if (oppHeal > 0) { G.aiHp = Math.min(G.aiMaxHp, G.aiHp + oppHeal); addFloat(W / 2, 48, '+' + oppHeal, ELEMENT_COLORS.heart, 18); }   // beat 1: heal
-            G.online.strike = { t: DUEL.strikeDelay, dmg: oppDmg, done: false, ready: false };                                                  // beat 2: queued hit
+            G.online.strike = { t: PACE.strikeDelay, dmg: oppDmg, done: false, ready: false };                                                  // beat 2: queued hit
             if (matchmaking.host(data) === my) hostResolve(g);
             return;
         }
@@ -2273,7 +1736,7 @@
             G.online.strike = null;
             if (g.hp) { G.youHp = g.hp[my]; G.aiHp = g.hp[opp]; }
             updateHud();
-            G.phase = 'resolved'; G.resolveHold = DUEL.resolvePause;   // hold so the exchange is readable
+            G.phase = 'resolved'; G.resolveHold = PACE.resolvePause;   // hold so the exchange is readable
             return;
         }
         // over
@@ -2308,7 +1771,7 @@
             G.countdown = Math.max(0, G.countdown - dt);
             if (G.countdown <= 0) {
                 G.phaseTimer = G.phaseMax;   // start the decide clock fresh now
-                if (G.online && !onlineWaiting()) G.online.phaseDeadline = Date.now() + (G.phase === 'attack' ? DUEL.phaseTimeAtk : DUEL.phaseTimeDef) * 1000;
+                if (G.online && !onlineWaiting()) G.online.phaseDeadline = Date.now() + (G.phase === 'attack' ? PACE.phaseTimeAtk : PACE.phaseTimeDef) * 1000;
                 AC.audio.tone(784, 0.1, { type: 'triangle', volume: 0.12, attack: 0.004, filter: { type: 'lowpass', freq: 3200 } });
                 setTimeout(() => AC.audio.tone(1047, 0.12, { type: 'triangle', volume: 0.1 }), 60);
             } else if (Math.ceil(G.countdown) !== before) {
@@ -2594,7 +2057,6 @@
             if (!s) continue;
             if (s.type === 'combo') { if (s.mode === 'max') cmax = Math.min(cmax, s.n); else cmin = Math.max(cmin, s.n); }
             else if (s.type === 'firstWave') { if (s.mode === 'min') fmin = Math.max(fmin, s.n); else fmax = Math.min(fmax, s.n); }
-            else if (s.type === 'firstWaveMax') fmax = Math.min(fmax, s.n);
             else if (s.type === 'enhanced') anyEnh = true;
             else if (s.type === 'enhancedEl') (s.elements || []).forEach((e) => needElEnh.add(e));
             else if (s.type === 'element') { if (s.mode === 'ban') (s.elements || []).forEach((e) => banEl.add(e)); else (s.elements || []).forEach((e) => needEl.add(e)); }
@@ -3033,7 +2495,7 @@
     function drawPhaseTimer() {
         if (G.phase !== 'defense' && G.phase !== 'attack') return;
         if (onlineWaiting() || G.spinOpen || G.countdown > 0 || (G.held && G.held.moved) || G.resolving) return;   // spin timer / waiting / countdown own this slot
-        const ratio = AC.math.clamp(G.phaseTimer / (G.phaseMax || DUEL.phaseTimeDef), 0, 1);
+        const ratio = AC.math.clamp(G.phaseTimer / (G.phaseMax || PACE.phaseTimeDef), 0, 1);
         const urgent = G.phaseTimer <= 5;
         ctx.save();
         ctx.fillStyle = 'rgba(255,255,255,0.08)';
@@ -3165,7 +2627,6 @@
         G.playedThisRound = [];
         G.lastDrawn = null;
         G.spinOpen = false;
-        G.empowerNext = 1;
         G.held = null;
         G.spinTimer = 0;
         G.resolving = false;
@@ -3189,13 +2650,13 @@
         // --- duel / online ---
         G.youHp = G.youMaxHp = DUEL.hp;
         G.aiHp = G.aiMaxHp = DUEL.hp;
-        G.aiBoard = aiFillBoard();
+        G.aiBoard = Rival.newBoard(G.rng);
         G.aiPlayed = [];
         G.aiStatus = '';
         G.aiPlan = null;
         fillBoardNoMatches();
         dealStartingHand();
-        aiDealStartingHand();
+        G.aiHand = Rules.startingHand(G.rng);
         startDefensePhase();
         G.countdown = 3;   // 3-2-1 preview of the opening board & hand before the clock starts
         updateHud();
@@ -3404,7 +2865,7 @@
         });
         level = AC.choice.create({
             gameId: 'rune-stones', pref: 'difficulty', seg: document.getElementById('difficulty-seg'), attr: 'diff',
-            valid: d => !!AI_LEVELS[d], first: 'normal', running: () => G.aiLevel,
+            valid: d => !!Rival.LEVELS[d], first: 'normal', running: () => G.aiLevel,
             picked: () => { if (!applied()) { level.sync(); updateHud(); } },
         });
         G.mode = mode.value; G.aiLevel = level.value;
