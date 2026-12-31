@@ -55,17 +55,31 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
+      # Layout checks measure Chinese text, which needs a CJK font installed. Its package is kept
+      # between runs: the mirrors are slow now and then (13 minutes once). Raise v1 for a newer font.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/gamebox-font
+          key: noto-cjk-v1-${{ runner.os }}
       # Ubuntu 24.04 blocks the unprivileged user namespaces Chrome's sandbox uses.
-      # Layout checks measure Chinese text, which needs a CJK font installed. The package
-      # mirrors fail now and then (apt exit 100), so the install is retried before giving up.
+      # Without a kept package the font is downloaded; the mirrors also fail now and then
+      # (apt exit 100), so that is retried before giving up.
       - run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-          for attempt in 1 2 3 4; do
-            sudo apt-get update -qq -o Acquire::Retries=3 \
-              && sudo apt-get install -y -qq --no-install-recommends -o Acquire::Retries=3 fonts-noto-cjk > /dev/null \
-              && break
-            echo "::warning::apt attempt $attempt failed; retrying"; sleep $((attempt * 15))
-          done
+          kept=~/.cache/gamebox-font
+          if sudo dpkg -i "$kept"/*.deb > /dev/null 2>&1; then
+            echo "CJK font: from the kept package"
+          else
+            echo "CJK font: downloading"
+            for attempt in 1 2 3 4; do
+              rm -rf "$kept" && mkdir -p "$kept" \
+                && sudo apt-get update -qq -o Acquire::Retries=3 \
+                && (cd "$kept" && apt-get download -qq -o Acquire::Retries=3 fonts-noto-cjk) \
+                && sudo dpkg -i "$kept"/*.deb > /dev/null \
+                && break
+              echo "::warning::font attempt $attempt failed; retrying"; sleep $((attempt * 15))
+            done
+          fi
           fc-list | grep -qi "Noto Sans CJK" || { echo "::error::CJK font fonts-noto-cjk could not be installed"; exit 1; }
       # One fixed Chrome (tools/ci/chrome-version.txt), not whichever this machine has today.
       - uses: actions/cache@v4

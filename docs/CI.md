@@ -63,7 +63,7 @@ turn every fourth push red. So:
 
 CI runs Node 24, the version the Impressions
 fixtures were recorded with (Node 22's math differs in the last bit of some
-floats), and installs a CJK font for the browser checks. `EXCLUDED` lists what deliberately stays out of CI (live
+floats), and installs a CJK font for the browser checks, from a package kept between runs. `EXCLUDED` lists what deliberately stays out of CI (live
 site and real Firebase, benchmarks, tools that need a hand-started browser).
 
 When something is red, read the last job, "new or already broken?" (`report.mjs`), first. It says for each
