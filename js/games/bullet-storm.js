@@ -124,7 +124,7 @@
         ended: false,
     };
 
-    let seedCounter = 1;
+    let seedCounter = (Date.now() >>> 0);   // a new storm each visit, not the same first run after every reload
     let shell = null;
     let picked = null;          // the difficulty chosen in the toolbar (AC.choice)
     let drag = null;            // { ax, ay, sx, sy } relative-control anchor
