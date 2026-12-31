@@ -95,9 +95,9 @@ window.SleighSound = function (A, beamAim) {
         gunner() { A.tone(620, 0.07, { type: 'sine', slideTo: 260, volume: 0.05 }); A.noise(0.05, { volume: 0.05, filter: { type: 'bandpass', freq: 1700 } }); clack(0.03); },
         horn() { [0, 400, 800].forEach(ms => later(ms, () => A.tone(233, 0.32, { type: 'sawtooth', slideTo: 247, detune: 12, attack: 0.03, volume: 0.04, filter: { type: 'lowpass', freq: 1600 } }))); },
         charge() { for (let i = 0; i < 6; i++) later(i * 70, () => clack(0.04)); whoosh(0.06, 300, 1100, 0.5); },
-        // The squad's wall: a whistle and a snare roll as the soldiers fly in to line up; a rush
-        // as the row charges.
-        wall() { A.tone(2400, 0.25, { type: 'sine', slideTo: 2900, volume: 0.05 }); later(260, () => A.tone(2400, 0.4, { type: 'sine', slideTo: 2200, volume: 0.05 })); for (let i = 0; i < 16; i++) later(500 + i * 60, () => snare(0.02 + i * 0.002)); },
+        // The squad's wall: a snare roll as the soldiers fly in to line up (its bugle call is
+        // the charge warning); a rush as the row charges.
+        wall() { for (let i = 0; i < 20; i++) later(200 + i * 60, () => snare(0.02 + i * 0.002)); },
         wallCharge() { A.noise(1.1, { volume: 0.12, attack: 0.08, filter: { type: 'bandpass', freq: 500, to: 1800 } }); kick(70, 0.12, 0.3); for (let i = 0; i < 6; i++) later(i * 70, () => clack(0.04)); },
         goldnuts() { [0, 40, 80].forEach(ms => later(ms, () => { A.tone(880, 0.06, { type: 'sine', slideTo: 420, volume: 0.05 }); A.noise(0.04, { volume: 0.05, filter: { type: 'bandpass', freq: 2200 } }); })); },
         // The Yule Cat: a hiss and a rush as it pounces; soft bounces of yarn; a pine's
@@ -150,8 +150,12 @@ window.SleighSound = function (A, beamAim) {
         }
         else if (name === 'aim') { for (let i = 0; i < 7; i++) later(i * 70, () => clack(0.05)); later(520, () => [0, 120].forEach(ms => later(ms, () => A.tone(1760, 0.08, { type: 'square', volume: 0.04 })))); }
         else if (name === 'charge') {
-            // The dragon rears up with a growl; the black sleigh sounds its klaxon.
-            if (run.boss && run.boss.kind === 'dragon') { A.tone(70, 1, { type: 'sawtooth', slideTo: 140, detune: 35, attack: 0.2, volume: 0.09, filter: { type: 'lowpass', freq: 500, to: 1400 } }); A.noise(1, { volume: 0.08, attack: 0.4, filter: { type: 'bandpass', freq: 400, to: 900 } }); }
+            // Each boss's own warning: the dragon rears up with a growl; the raging cat
+            // yowls; the toy soldiers' bugle sounds the charge; the black sleigh sounds its klaxon.
+            const kind = run.boss && run.boss.kind;
+            if (kind === 'dragon') { A.tone(70, 1, { type: 'sawtooth', slideTo: 140, detune: 35, attack: 0.2, volume: 0.09, filter: { type: 'lowpass', freq: 500, to: 1400 } }); A.noise(1, { volume: 0.08, attack: 0.4, filter: { type: 'bandpass', freq: 400, to: 900 } }); }
+            else if (kind === 'rageCat') { A.tone(420, 0.7, { type: 'sawtooth', slideTo: 760, detune: 25, attack: 0.08, volume: 0.05, filter: { type: 'lowpass', freq: 1800 } }); later(450, () => A.tone(760, 0.4, { type: 'sawtooth', slideTo: 380, detune: 25, volume: 0.045, filter: { type: 'lowpass', freq: 1800 } })); }
+            else if (kind === 'mechSoldiers') [[392, 0], [523, 140], [659, 280], [784, 420], [659, 640], [784, 780]].forEach(([f, ms], i) => later(ms, () => brass([f], 0.045, i === 5 ? 0.6 : 0.13)));
             else { [880, 660, 880, 660].forEach((f, i) => later(i * 120, () => A.tone(f, 0.1, { type: 'square', volume: 0.05 }))); A.tone(60, 1, { type: 'sawtooth', slideTo: 180, volume: 0.08, filter: { type: 'lowpass', freq: 400, to: 1600 } }); }
         }
         // A boss going on to its next bar: a roar and a crack of ice; the phoenix reborn: a

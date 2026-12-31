@@ -198,11 +198,11 @@ above it or past its tip). Its weak points are its brow, the bell on its collar 
 front paws. Everything it throws comes at an easy pace. Mostly it plays with yarn:
 smallish **yarn balls** that bounce high, some arcing up past the top of the sky,
 straight up and down, trailing their yarn (be out of their column, or under them when
-they're high), and, most often, **webs of yarn**, four to six strands pulled right across the sky at
+they're high), and, most often, **webs of yarn**, five to seven strands pulled right across the sky at
 different slants, woven every which way and reaching past the edges of the sky, every
 spot as likely to be crossed as any other (slip through a gap between them). Once in a while it **swipes
-its claws**: a single soft pink scratch at a slant, then more at other slants (once it is hurt,
-sometimes two scratches side by side). It never pounces.
+its claws**: a single soft pink scratch at a slant, then more at other slants, always one
+at a time. It never pounces.
 
 Then, over the snow outside the town, a little winged **gingerbread man** in a Santa hat
 hops about, his sweets each coming on their own, so they keep crossing one another:
@@ -247,19 +247,19 @@ clear warning, so you see each attack from well out; what they send hangs where 
 let go, coming at you no faster than the ground. Most are gunners: a hatch in the chest
 opens on a barrel, which fires five walnuts, one at a spot near you (sometimes right at
 you) and the rest scattered round it (find the room between them), then draws back in. Musicians drop their jaw and put out
-a trumpet, blowing two or three **rings of sound** at once, one inside another (the
-outer half as wide again as the inner), centred where the trumpet is and widening as they
+a trumpet, blowing a **ring of sound** (two together once the squad is hurt, one inside
+the other, the outer half as wide again as the inner), centred where the trumpet is and widening as they
 come (be inside, outside or between them as they arrive). Green **chargers** ride at you
 all the way from far off, faster than the ground, steering after you across the sky until
 close (dodge late). Now and then the squad calls a **wall**: no more soldiers come; every
 soldier still ahead flies back on jets to line up in a row right across the sky in front
 of the squad, leaving one gap not far from where you are, always in sight (more fly in
-from far off to fill the row, any extra fly away off to the side), a klaxon and "look out,
-charge!" sound once the row is formed, then the whole row charges at you very fast (watch
-where the gap forms and be there). In between, the three on the
+from far off to fill the row, any extra fly away off to the side); a bugle sounds the
+charge and "look out, charge!" shows as they start to line up, then the whole row charges
+at you very fast (watch where the gap forms and be there). In between, the three on the
 planes take turns raising their popguns to fire **golden walnuts**, five in a short row
 through where you are (move off the row). Hurt,
-the musicians blow three rings and the wall's gap is narrower.
+the musicians blow two rings and the wall's gap is narrower.
 
 The **mech bird squad** is the bird squad cast in gleaming metal — glowing cyan eyes and
 cores — with the same weak points, each of its moves again one bird's. Its **lanes** of

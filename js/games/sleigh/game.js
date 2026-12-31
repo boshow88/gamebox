@@ -941,7 +941,8 @@
         else if (e.type === 'smoke') sound('smoke');
         // The Yule Cat landing on the roofs: a soft thud, its bell, a puff of snow.
         else if (e.type === 'stomp') { burst(e.at, '#eef4ff', 10); quake = Math.max(quake, 0.06); sound('stomp'); }
-        else if (e.type === 'charge') { banner = { text: t('sleighCharge'), color: '#ff8a7a', t: 0, life: 1.2 }; sound('charge'); }
+        // A wall of soldiers is called well before it charges: its warning stays up while it lines up.
+        else if (e.type === 'charge') { banner = { text: t('sleighCharge'), color: '#ff8a7a', t: 0, life: run.boss && run.boss.kind === 'mechSoldiers' ? 2 : 1.2 }; sound('charge'); }
         else if (e.type === 'aim') sound('aim');
         else if (e.type === 'beam') { banner = { text: t('sleighBeam'), color: '#8ff3ff', t: 0, life: 1.4 }; sound('beam'); }
         else if (e.type === 'volley') { banner = { text: t('sleighVolley'), color: '#c9a7ff', t: 0, life: 1.2 }; sound('volley'); }

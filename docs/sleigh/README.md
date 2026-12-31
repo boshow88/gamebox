@@ -417,18 +417,21 @@ one that is easy but comes often. Even so the bots read some attacks far better 
 person does and some far worse, so the numbers were set from how hard each boss felt in
 play (a climb from the bird squad, the playful Yule Cat, the gingerbread man and the
 mech soldier squad to the mech bird squad and the phoenix), not from one curve in hits
-a minute: about 2.05 (bird squad), 1.25 (Yule Cat), 2.7 (gingerbread man), 5.8 (mech
+a minute: about 1.9 (bird squad), 1.3 (Yule Cat), 2.6 (gingerbread man), 5.7 (mech
 soldier squad), 9.1 (mech bird squad), and 1.9 and 2.2 on the phoenix's two bars (120
 seeds). The bird squads, the mech soldier squad and the gingerbread man were made
 harder and the phoenix and the Yule Cat gentler on request, from play, so the order of
 these numbers no longer follows how hard each felt: the bots find the many small threats of the bird squads
 and the mech soldiers much harder, and the phoenix's sweeping moves much easier, than a
-person does. Every second-night boss, once built or made
-stronger for it, must press them at least `NIGHT2_MARK` (1.1) and hit a sleigh that
-never moves, parked anywhere, at least `STILL_FLOOR` (10) times a minute, so standing
-still is never the answer (`STRONG` in the check; `--night2` prints the whole route
-against both, stand-ins included). All of them meet it. The first night's balance is
-still judged with the casual and sloppy dodgers.
+person does. These numbers are only reported (`--night2` prints the whole route against
+both, stand-ins included): thirty seeds of a gentle boss come to a few dozen hits, so any
+small change swings them by a fifth or more, and the feel in play decides. What the
+check holds every second-night boss to (`STRONG` in the check), once built or made
+stronger for it, is that a sleigh that never moves, parked at any of five spots over the
+band (`STILL_SPOTS`, ten seeds each), is hit at least `STILL_FLOOR` (10) times a minute
+over them all and `SPOT_FLOOR` (8) at each one, so standing still is never the answer and
+no one corner is a haven (all of them sit between about 11 and 25). The first night's
+balance is still judged with the casual and sloppy dodgers.
 
 ### The Frost Phoenix
 
@@ -567,7 +570,7 @@ between (`calm`), it swipes its claws (`claw`, its temper's `lines` parallel
 scratches `gap` apart at any slant, the middle one within `CLAW_NEAR` of the sleigh,
 closing at `CLAW_CLOSING`; `swipes` of them `CLAW_AGAIN` apart at well different
 slants, more once hurt) and does what its temper does. The playful one
-mostly plays with yarn: yarn balls (`yarn`, a few, more once hurt, its `yarnR` round, `YARN_GAP`
+mostly plays with yarn: yarn balls (`yarn`, two or three, three or four once hurt, its `yarnR` round, `YARN_GAP`
 apart in depth) batted from its paws, each out over a spot within `YARN_SPREAD` across
 of the sleigh and flung up to top out anywhere from `YARN_TOP` under the top of the band
 to `YARN_OVER` over it (so the top of the band is no haven),
@@ -576,15 +579,14 @@ time, only ever straight up and down (so where it will be is easy to read), neve
 higher than the band (`bounceAt` gives where it will be, for the check and the threat
 marks), trailing a dotted strand of its own colour behind it (`path`), closing at
 `YARN_CLOSING`; and webs of it woven every which way (`yarnWeb`, more often than the
-balls: four or five `strand`s, five or six once hurt, lines `STRAND_W` either side striped in the
+balls: five or six `strand`s, six or seven once hurt, lines `STRAND_W` either side striped in the
 yarn's colours, each a line picked evenly among all those crossing the band, `webLine`:
 its slant and its distance from the band's middle along its normal each even, picked
 again if it misses the band, so every spot of the band is as likely to be crossed as any
 other; drawn across the band and `WEB_OVER` on past its edges, so the web closes round
 the whole band; closing at `WEB_CLOSING`, the way through a gap between them). Everything
 it throws comes on at its `pace` (three quarters of the usual speed), and its calm
-spells are longer; its swipes, the rarest of its moves, are a single claw (two now and
-then once hurt, up to half the time when nearly beaten), drawn as soft pink scratches
+spells are longer; its swipes, the rarest of its moves, are always a single claw, drawn as soft pink scratches
 with a pale pink glow, and it never pounces. The raging one never bats yarn. Its claws are
 `fierce`: at full speed, three to a swipe and closer set, and drawn as jagged blades
 (`rip`, teeth along both edges) glowing a flickering red, so they read as the quicker
@@ -632,7 +634,7 @@ sleeves (`piston`) up to the soldier's feet; the soldier itself stretched to sta
 piston still shows) to `SOLDIER_TOP` above the band (`soldiertower`, a box from the ground up,
 `SOLDIER_HALF` either side, `CHARGER_HALF` for a charger), so every soldier fills the
 band's height and they all fire from the same height:
-- a gunner (red, by far the most; `soldierGunner`) or a musician (blue;
+- a gunner (red, the most, about twice as many as musicians; `soldierGunner`) or a musician (blue;
   `soldierMusician`) comes on at `SOLDIER_CLOSING` of the sleigh's speed (its carrier
   drives on the way the sleigh flies) and acts as it passes the squad, having warned
   `GUN_WARN` before; what it sends stands still where it was let go, so it comes on at the
@@ -644,7 +646,7 @@ band's height and they all fire from the same height:
   barrel in and shuts the hatch; the musician drops
   its jaw (`soldierJaw`) and puts out a trumpet (`soldierHorn`: a silver mouthpiece, a
   lead pipe and tuning slide, three valve casings with pearl buttons, a bell flaring to a
-  rolled rim), blows `WAVES` rings of sound at once (more once hurt; `wave`, a `ring`
+  rolled rim), blows `WAVES` rings of sound at once (one, two once hurt; `wave`, a `ring`
   hazard that hurts along its rim, `w` either side of its radius `r`, which widens at
   `grow`), round where the bell is and never following, sized `WAVE_RATIO` to one another
   (the outer half as wide again as the inner, the inner from `WAVE_R0` at `WAVE_GROW`, all
@@ -665,9 +667,10 @@ from the edges of one gap `WALL_GAP` across inside the band (narrower once hurt)
 what it held; places left over are filled by soldiers flying in fast from far off
 (`fill`), the nearest soldiers take the places and any left over fly off to the side
 (`leaving`: outward from `WALL_LEAVE`, faster by `LEAVE_ACCEL` every second, without
-stopping, until well outside what the view can see at their distance, and gone); once the
-row is formed the squad sounds its charge (the `charge` event: a klaxon and "look out,
-charge!" across the screen, as for the dragon's lunge); after `WALL_HOLD` the whole row charges at the sleigh at
+stopping, until well outside what the view can see at their distance, and gone); as the
+wall is called the squad sounds its charge (the `charge` event: a toy bugle's charge over
+a snare roll, and "look out, charge!" across the screen, as for the dragon's lunge, each
+boss with its own sound for it); once the row is formed and `WALL_HOLD` on, the whole row charges at the sleigh at
 `WALL_CLOSING`, jets blazing and leaning in (`charging`), and new soldiers come on again:
 the flight to the row is the time to read where the gap is, and the charge is the time to
 get there.
@@ -942,15 +945,15 @@ formations of geese one at a time with their points spread evenly over the band 
 than at the sleigh, mobs of crows steering after the sleigh, silent owls hanging over
 the band then diving one at a time at where the sleigh is heading, its moves arriving one
 after another with a breath between), playful Yule Cat (over the forest village, never
-pouncing, its yarn bouncing straight up and down, its webs of four to six strands right
-across the band and on past it, picked so every spot is crossed about as often, its swipes of one claw and now and then two, rarer than yarn or webs and never fierce, a giant pine it lands by shoved
+pouncing, its yarn bouncing straight up and down, its webs of five to seven strands right
+across the band and on past it, picked so every spot is crossed about as often, its swipes always of one claw, rarer than yarn or webs and never fierce, a giant pine it lands by shoved
 over about its foot toward the middle), gingerbread man (the little men coming a flock
 at a time, let go over a few seconds about one spot, flitting about their lines; ribbons
 of syrup from his right hand and cream from his left, drop after drop along a line through
 near where the sleigh was, too close to slip between, two crossing once hurt; small canes
 one at a time, unevenly, spinning about spots spread evenly over the band, either way; all on their own
 clocks, crossing one another), mech soldier squad (soldiers coming on from far off on
-their carriers, standing the band's height, the gunners far the most, gunners and
+their carriers, standing the band's height, the gunners the most, gunners and
 musicians slower than the sleigh and acting as they pass the squad after their warning,
 what they send standing where it was let go; a gunner's walnuts scattered about a spot near
 the sleigh, often right at it; a musician's rings one inside another round its trumpet,
@@ -971,7 +974,7 @@ band with one opening inside it sweeping along a gentle curve, wide at the way i
 easing narrower and then slowly wider, its feather sweeps right across the band through
 anywhere rather than at the sleigh, its icicles falling evenly, comets once reborn at
 spots picked as it rears back, an expert beating it and so the night), its bosses made
-for it meeting its standard on every bar, the third night's Krampus (chains hanging from
+for it leaving no spot safe to sit still in on every bar, the third night's Krampus (chains hanging from
 above and swinging about straight down, cowbells at the sleigh, birch lashes fanned from
 a corner) and raging Yule Cat (pouncing, never yarn, its fierce claws, rings of needles
 spreading from its body through about where the sleigh was, a spire
