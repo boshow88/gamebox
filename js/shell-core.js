@@ -285,12 +285,12 @@
         }
         function subscribe(cb) { subscribers.add(cb); return () => subscribers.delete(cb); }
 
-        // Games have no switch of their own: the language is the one chosen on the homepage, also
-        // when it is changed there while this page waits in another tab or behind the Back button.
-        function followHomepage() { setLocale(shared.readJSON(LANG_KEY, current)); }
+        // The language is one for the whole site: follow it when it is changed on another page
+        // while this one waits in another tab or behind the Back button.
+        function followSite() { setLocale(shared.readJSON(LANG_KEY, current)); }
         if (typeof window !== 'undefined') {
-            window.addEventListener('storage', (e) => { if (e.key === LANG_KEY) followHomepage(); });
-            window.addEventListener('pageshow', (e) => { if (e.persisted) followHomepage(); });
+            window.addEventListener('storage', (e) => { if (e.key === LANG_KEY) followSite(); });
+            window.addEventListener('pageshow', (e) => { if (e.persisted) followSite(); });
         }
 
         // What every game page has at the right of its top bar: the bell and the sound switch
@@ -320,6 +320,7 @@
             translateNode(document); // also renders [data-icon] placeholders
             document.documentElement.classList.remove('i18n-pending'); // see the inline script in the page <head>
             wireTopbar();
+            if (global.GameBoxFooter) global.GameBoxFooter.mount({ locale: () => current, setLocale, subscribe });   // js/site-footer.js
         }
         whenParsed(bootstrap);
 

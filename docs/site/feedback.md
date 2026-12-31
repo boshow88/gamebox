@@ -4,9 +4,13 @@ Players and administrators have separate code, joined only by the stored note:
 
 | | Player | Administrator |
 | --- | --- | --- |
-| Where | Homepage: feedback box, My feedback | 意見箱 in the [admin panel](../analytics/PLAN.md) |
+| Where | Homepage: feedback box, My feedback. Every game: the feedback box, at the foot of the page | 意見箱 in the [admin panel](../analytics/PLAN.md) |
 | Screen | `js/feedback.js`, `css/feedback.css` | `js/admin/feedback.js`, `css/admin.css` |
 | Store | `js/net/feedback.mjs` (`ArcadeNet.feedbackBox`, every page with rooms) | `js/net/feedback-admin.mjs`, over the panel's own connection (`js/net/monitor.mjs`) |
+
+`GameBoxFeedback.form()` is the form itself: the homepage puts it in its own dialog, `js/site-footer.js` in
+a `<dialog>` over the game, with that game chosen. There it loads the script, its style and, where the
+page has none, the connection when the box is first opened.
 
 `ArcadeNet.feedback(data)` is the submission entry point. Text is set with `textContent`.
 

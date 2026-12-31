@@ -8,7 +8,7 @@ const PAGE='games/night-market.html';
 function roleOf(file){
     if(file==='js/shell-core.js')return 'core';
     if(file==='js/games/night-market/game.js')return 'game';
-    if(['js/window-fade.js','js/arcade.js','js/announcement-bell.js','js/games/night-market/art.js','js/site-analytics.js','js/firebase-config.js','js/net/net.js','js/cloud-sync.js'].includes(file))return 'stub';
+    if(['js/window-fade.js','js/arcade.js','js/announcement-bell.js','js/site-footer.js','js/games/night-market/art.js','js/site-analytics.js','js/firebase-config.js','js/net/net.js','js/cloud-sync.js'].includes(file))return 'stub';
     if(file==='js/games/night-market/hud.js' || file.startsWith('js/games/night-market/course/'))return 'gameplay';
     if(/^js\/games\/night-market\/(assets|street|render|ui)\//.test(file))return 'render';
     throw Error('Unclassified 3D script: '+file);

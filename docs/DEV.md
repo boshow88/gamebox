@@ -36,6 +36,7 @@ css/arcade.css               Arcade game-page chrome: topbar, HUD pills, stamina
 js/shell-core.js             GameBoxCore — plumbing both shells share: storage, i18n,
                              icons, audio synth, toast, rng, whenParsed, the top bar's buttons
 js/announcement-bell.js      The bell there and on the homepage (docs/site/announcements.md)
+js/site-footer.js            The line at the foot of every game page: feedback box, language (docs/site/launcher.md)
 js/arcade.js                 ArcadeCommon — all shared arcade plumbing (see below)
 js/game-catalog.js           The games: names, icons, colours, kinds, dates; every list of games reads it
 js/launcher.js               The homepage: cards, filter and sort, records, account UI
@@ -78,7 +79,7 @@ docs/DEV.md                  This file
 | `math` | `clamp`. |
 | `format` | `score(n)` (thousands). |
 | `icon(name)` / `icons.render(root)` | Inline Lucide-subset icons; fills every `[data-icon]` placeholder. |
-| `i18n` | EN/中 strings (the language chosen on the homepage; game pages have no switch), `t(key, ...args)`, `setLocale`, `subscribe`, `translateNode`, and the mutable `STRINGS` table. |
+| `i18n` | EN/中 strings (one language for the whole site, switched at the foot of any page), `t(key, ...args)`, `setLocale`, `subscribe`, `translateNode`, and the mutable `STRINGS` table. |
 | `toast` | One shared bottom-centre notice: `toast.show(text, ms)`. |
 | `input.keyboard(opts)` | Window-level key state + edge (`onPress`) callbacks. |
 | `loop.create(opts)` | Fixed-timestep rAF loop (accumulator). |
@@ -153,7 +154,8 @@ play again is each game's policy, in its own configuration. See
 - A game registers its strings by mutating
   `ArcadeCommon.i18n.STRINGS.en` / `.zh` at load time (top of the game
   file, synchronously) — before the DOM-ready translate pass.
-- Dynamic text subscribes with `ArcadeCommon.i18n.subscribe(cb)`.
+- Dynamic text subscribes with `ArcadeCommon.i18n.subscribe(cb)`: a player can change the language
+  in the middle of a game. `tools/site-footer-check.js` finds words left behind on a page just opened.
 
 ## Shared conventions
 
@@ -481,7 +483,7 @@ page, scripts, generator and stylesheet. After committing a game update, run
 3. **Game page** `games/<id>.html`: copy `colour-ladder.html` — topbar,
    the HUD pills **your** game needs, a `.stage-wrap` with the
    `<canvas id="stage">` + overlay, controls, and the *How to play*
-   footer. Load `../js/shell-core.js`, `../js/announcement-bell.js`, `../js/arcade.js`, then `../js/games/<id>.js` (add
+   footer. Load `../js/shell-core.js`, `../js/announcement-bell.js`, `../js/site-footer.js`, `../js/arcade.js`, then `../js/games/<id>.js` (add
    `../js/firebase-config.js` + `../js/net/net.js` + `../js/cloud-sync.js` before
    the game script only if it syncs scores or goes online).
    The shared `<head>` blocks come from one place: run
@@ -490,8 +492,8 @@ page, scripts, generator and stylesheet. After committing a game update, run
    `css/page-transition.css` link (page-to-page animation), the inline script that
    hides English placeholders while Chinese is pending (`i18n-pending`), the
    `rel="expect"` render hint, `modulepreload` hints for `net.js` and its imports
-   (read from `net.js` itself), `css/announcement-bell.css` after `css/common.css`, and `shell-core.js` and
-   `announcement-bell.js` right before the shell. Boot the
+   (read from `net.js` itself), `css/announcement-bell.css` and `css/site-footer.css` after `css/common.css`, and `shell-core.js`,
+   `announcement-bell.js` and `site-footer.js` right before the shell. Boot the
    game with `AC.whenParsed(init)` / `PC.whenParsed(init)` rather than
    `DOMContentLoaded`; the check flags `DOMContentLoaded` listeners in `js/`.
    If the page generates a puzzle on load, never block the main thread for long:

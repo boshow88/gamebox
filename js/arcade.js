@@ -238,7 +238,7 @@
     // -----------------------------------------------------------------
     // i18n
     //
-    // The language is the one chosen on the homepage (js/shell-core.js). Games extend the
+    // The language is one for the whole site (js/shell-core.js). Games extend the
     // table by mutating AC.i18n.STRINGS[loc] before bootstrap fires.
     //
     // `data-i18n="key"` sets textContent; keys ending in `Html` set

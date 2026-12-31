@@ -45,7 +45,9 @@ const siteMaintenance = new Set([
     'Sleigh: where a hazard will be is worked out once, for the red marks and for the check\'s pilot; nights and sounds in files of their own, with a check for the nights',
     'Impressions: one set of seeded numbers, one way of changing settings for practice and rooms, and the single-count board in a view of its own like the other questions',
     'Trash Toss: the angle\'s range, the number of rounds, the penalty and the match score are the rules\' alone',
-    'Docs: outdated sentences corrected, a glossary, three decisions written down'
+    'Docs: outdated sentences corrected, a glossary, three decisions written down',
+    'Texts that stayed in the old language now follow a switch: Sumbreak\'s spoken line, the generating message, Darts\' default names',
+    'Every game ends with the homepage\'s line: feedback box and language'
 ]);
 
 // The combined release changed Trash Toss gameplay and added telemetry to the other games.

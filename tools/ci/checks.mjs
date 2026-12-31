@@ -174,6 +174,7 @@ export const CHECKS = [
     { group: 'browser', ms: 5500, cmd: ['tools/feedback-browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 2100, cmd: ['tools/announcements-browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 13000, cmd: ['tools/announcement-bell-check.js', '$CHROME'] },
+    { group: 'browser', ms: 20000, cmd: ['tools/site-footer-check.js', '$CHROME'] },
     { group: 'browser', ms: 2500, cmd: ['tools/admin-content-browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 9000, cmd: ['tools/analytics/popular-browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 2000, cmd: ['tools/analytics/counting-browser-check.js', '$CHROME'] },

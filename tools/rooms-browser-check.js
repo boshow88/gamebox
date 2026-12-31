@@ -392,17 +392,17 @@ async function main() {
     });
     let browser;
     try {
-        const extra = [];
+        const extra = dartsOnly ? ['--hide-scrollbars'] : [];      // it is tried at a phone's widths, where a scrollbar takes no room
         // Preview modes normally also save a screenshot, which needs --dump-dom with a
         // virtual-time budget. Virtual time fast-forwards the page's timers but not real
         // async work (module loads, the fake room relay, animation frames), so waits can
         // expire before the work they wait for: flaky. --no-screenshot keeps the preview
         // layout but runs in real time through CDP, like every other check (CI uses it).
         const shoot = preview && !args.includes('--no-screenshot');
-        if (preview && !shoot) extra.push('--window-size=' + (preview === 'mobile' ? '390,844' : '1200,800'), '--hide-scrollbars');
+        if (preview && !shoot) extra.push('--window-size=' + (preview === 'mobile' ? '390,844' : '1200,800'));
         if (shoot) {
             const target = path.join(root, '.cache'); fs.mkdirSync(target, { recursive: true });
-            extra.push('--screenshot=' + path.join(target, 'darts-' + (cricketFocusOnly ? 'cricket-focus-' : turnHitOnly ? 'turn-hit-' : openingOnly ? 'opening-' : guideOnly ? 'guide-' : cpuOnly ? 'cpu-' : '') + (lobbyPreview ? 'lobby-' : corkPreview ? 'cork-' : '') + preview + '.png'), '--window-size=' + (preview === 'mobile' ? '390,844' : '1200,800'), '--hide-scrollbars');
+            extra.push('--screenshot=' + path.join(target, 'darts-' + (cricketFocusOnly ? 'cricket-focus-' : turnHitOnly ? 'turn-hit-' : openingOnly ? 'opening-' : guideOnly ? 'guide-' : cpuOnly ? 'cpu-' : '') + (lobbyPreview ? 'lobby-' : corkPreview ? 'cork-' : '') + preview + '.png'), '--window-size=' + (preview === 'mobile' ? '390,844' : '1200,800'));
         }
         const targetUrl = site.base + '/__check';
         const flags = [...extra, '--disable-background-timer-throttling'];

@@ -18,7 +18,7 @@ const over=n=>`NightMarketDebug.shell.start();NightMarketDebug.shell.gameOver({s
         await p.until("document.fonts.status==='loaded'");
         await p.run("ArcadeCommon.i18n.setLocale('en');0");
         assert.deepEqual(await p.run("[document.title,document.getElementById('overlay-title').textContent]"),['Night Market Dash · GameBox','Night Market Dash']);
-        const seen=await p.run("document.querySelector('.game-shell').innerText");
+        const seen=await p.run("[...document.querySelector('.game-shell').children].filter(e=>e.getClientRects().length&&!e.matches('.site-footer')).map(e=>e.innerText).join('\\n')");   // the line at the foot names the other language: tools/site-footer-check.js
         assert(!/[\u4e00-\u9fff]/.test(seen),'Chinese in the English page: '+seen);
         await p.run("ArcadeCommon.i18n.setLocale('zh');0");
         console.log('PASS 乾淨的網址就是正式玩法，標題跟著語言換');

@@ -1,0 +1,10 @@
+/* ----------------------------------------------------------------
+   The line at the foot of the homepage and of every game page (js/site-footer.js): the feedback
+   box and the other language, for whoever has seen the whole page. Colours come from the page.
+   ---------------------------------------------------------------- */
+.site-footer { margin-top: var(--space-2xl); text-align: center; font-size: 0.75rem; color: var(--text-muted); }
+.game-shell > .site-footer { margin-top: var(--space-md); }
+/* The padding is for the finger. */
+.footer-link { appearance: none; min-height: 0; padding: 12px 5px; border: 0; background: none; font: inherit; color: var(--text-secondary); cursor: pointer; }
+@media (hover: hover) { .footer-link:hover { color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; } }
+.footer-link:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 8px; }

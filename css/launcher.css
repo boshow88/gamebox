@@ -515,27 +515,6 @@ button { font-family: inherit; cursor: pointer; }
 
 .icon { width: 1em; height: 1em; overflow: visible; }
 
-/* ---------------- Misc ---------------- */
-
-.app-footer {
-    margin-top: var(--space-2xl);
-    text-align: center;
-    font-size: 0.75rem;
-    color: var(--text-muted);
-}
-
-/* The feedback box and the other language, for whoever has seen the whole page. The padding is for the finger. */
-.footer-link {
-    appearance: none;
-    background: none;
-    border: 0;
-    padding: 12px 5px;
-    font: inherit;
-    color: var(--text-secondary);
-}
-@media (hover: hover) { .footer-link:hover { color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; } }
-.footer-link:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 8px; }
-
 /* ---------------- Slide-out menu (drawer) ---------------- */
 .drawer-scrim {
     position: fixed;
@@ -891,7 +870,7 @@ button { font-family: inherit; cursor: pointer; }
 /* Cards rise in order across the parts (--card-index is set per card); the rest
    land together after the tenth, so there is no long wait. */
 .intro .game-card { animation-delay: calc(160ms + min(var(--card-index, 0), 10) * 35ms); }
-.intro .app-footer { animation: gb-fade-in 600ms ease-out 450ms both; }
+.intro .site-footer { animation: gb-fade-in 600ms ease-out 450ms both; }
 
 /* Blocks that show up later (after sign-in / data load) ease in instead of popping. */
 .birthday-entry:not([hidden]), .feedback-notification:not([hidden]) {
@@ -899,7 +878,7 @@ button { font-family: inherit; cursor: pointer; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .intro .app-header, .intro .game-discovery, .intro .spotlight, .intro .game-card, .intro .app-footer,
+    .intro .app-header, .intro .game-discovery, .intro .spotlight, .intro .game-card, .intro .site-footer,
     .birthday-entry:not([hidden]), .feedback-notification:not([hidden]) { animation: none; }
 }
 

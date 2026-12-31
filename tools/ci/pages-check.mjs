@@ -14,8 +14,8 @@
 //            (pages that load net.js)
 //   expect   <link rel=expect> holding first paint until the document is parsed
 //   page-transition stylesheet, first among the stylesheets, with js/window-fade.js after it
-//   shell-core.js and announcement-bell.js right before the page's shell script, and
-//            css/announcement-bell.css right after css/common.css
+//   shell-core.js, announcement-bell.js and site-footer.js right before the page's shell
+//            script, and css/announcement-bell.css and css/site-footer.css right after css/common.css
 // Redirect stubs (pages that only location.replace() elsewhere) are skipped.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -112,18 +112,18 @@ for (const page of pages) {
     }
 
     if (usesShell) {
-        const common = `    <link rel="stylesheet" href="${base}css/common.css">\n`, bell = `    <link rel="stylesheet" href="${base}css/announcement-bell.css">\n`;
-        if (!html.includes(common + bell)) {
-            if (!fix || !html.includes(common)) report('css/announcement-bell.css must come right after css/common.css');
-            else html = html.replace(bell, '').replace(common, common + bell);
+        const link = name => `    <link rel="stylesheet" href="${base}css/${name}.css">\n`, common = link('common'), shared = ['announcement-bell', 'site-footer'].map(link);
+        if (!html.includes(common + shared.join(''))) {
+            if (!fix || !html.includes(common)) report('css/announcement-bell.css and css/site-footer.css must come right after css/common.css');
+            else html = shared.reduce((text, sheet) => text.replace(sheet, ''), html).replace(common, common + shared.join(''));
         }
         const tag = html.match(/^([ \t]*)<script src="([^"]*)js\/(arcade|puzzle)\.js"><\/script>/m);
-        const before = html.slice(0, tag.index).trimEnd().split('\n').slice(-2).map(line => line.trim()).join('\n');
-        const parts = ['shell-core', 'announcement-bell'].map(name => `<script src="${tag[2]}js/${name}.js"></script>`);
+        const before = html.slice(0, tag.index).trimEnd().split('\n').slice(-3).map(line => line.trim()).join('\n');
+        const parts = ['shell-core', 'announcement-bell', 'site-footer'].map(name => `<script src="${tag[2]}js/${name}.js"></script>`);
         if (before !== parts.join('\n')) {
-            if (!fix) report(`js/shell-core.js and js/announcement-bell.js must load right before js/${tag[3]}.js`);
+            if (!fix) report(`js/shell-core.js, js/announcement-bell.js and js/site-footer.js must load right before js/${tag[3]}.js`);
             else {
-                html = html.replace(new RegExp(`^[ \\t]*<script src="[^"]*js/(?:shell-core|announcement-bell)\\.js"></script>\\n`, 'gm'), '');
+                html = html.replace(new RegExp(`^[ \\t]*<script src="[^"]*js/(?:shell-core|announcement-bell|site-footer)\\.js"></script>\\n`, 'gm'), '');
                 html = html.replace(/^([ \t]*)(<script src="[^"]*js\/(?:arcade|puzzle)\.js"><\/script>)/m, (m, pad) => parts.map(part => pad + part + '\n').join('') + m);
             }
         }

@@ -3,6 +3,11 @@ const dartsApi = f => f.contentWindow.__dartsTest;
 const dartsDoc = f => f.contentDocument;
 const dartsData = f => dartsApi(f).snapshot().data;
 function dartsAssert(value, message) { if (!value) throw new Error(message); }
+// The whole game is on the screen, and nothing but the site's line at the foot is below it.
+function dartsFits(doc, height) {
+    const game = doc.querySelector('.game-shell').getBoundingClientRect(), line = doc.querySelector('.site-footer').getBoundingClientRect();
+    return game.bottom + doc.defaultView.scrollY <= height + 1 && line.top >= game.bottom && doc.documentElement.scrollHeight <= height + (line.bottom - game.bottom) + 1;
+}
 function dartsAssertPlayerOrder(f, ids) {
     const doc = dartsDoc(f), state = dartsApi(f).snapshot().match, cards = [...doc.querySelectorAll('.darts-player')];
     dartsAssert(JSON.stringify(cards.map(card => card.dataset.playerUid)) === JSON.stringify(ids), 'Player cards follow the fixed Leg order');
@@ -786,7 +791,7 @@ async function checkDartsLayoutsV2() {
             const dimensions = [...board, ...panel, ...summary];
             if (!baseline) baseline = dimensions;
             else dartsAssert(dimensions.every((value, i) => Math.abs(value - baseline[i]) <= .6), 'Mode changes move board/panels at ' + width);
-            dartsAssert(doc.documentElement.scrollWidth <= w.innerWidth + 1 && doc.documentElement.scrollHeight <= w.innerHeight + 1, 'Live game requires scrolling at ' + width + ' ' + mode);
+            dartsAssert(doc.documentElement.scrollWidth <= w.innerWidth + 1 && dartsFits(doc, w.innerHeight), 'Live game requires scrolling at ' + width + ' ' + mode);
             const cards = [...doc.querySelectorAll('.darts-player')]; dartsAssert(cards.length === count, 'Correct player cards');
             for (const card of cards) { const b = card.getBoundingClientRect(); within([b.x, b.y, b.width, b.height], summary, 'player card'); }
             if (mode === 'cricket') {
@@ -1668,7 +1673,7 @@ async function checkDartsThrowGuideV2() {
         const messageBounds = doc.getElementById('throw-guide-message').getBoundingClientRect();
         dartsAssert(doc.elementFromPoint(messageBounds.left + 2, messageBounds.top + 2).closest('#throw-surface'), 'The visible hint text lets real pointer input through to the existing throw surface');
         dartsAssert(w.getComputedStyle(doc.getElementById('mode-panel')).touchAction === 'none' && w.getComputedStyle(doc.getElementById('gesture-contact')).pointerEvents === 'none', 'Mode-panel swipes prevent page scrolling and gesture feedback cannot intercept input');
-        dartsAssert(doc.documentElement.scrollWidth <= width && doc.documentElement.scrollHeight <= height,
+        dartsAssert(doc.documentElement.scrollWidth <= width && dartsFits(doc, height),
             'Guidance creates no horizontal or vertical page overflow');
         w.ArcadeCommon.i18n.setLocale('zh');
         dartsAssert(hint.textContent.includes(width < 761 ? '下方計分區' : '右側計分區') && !/\p{Script=Han} +\p{Script=Han}/u.test(hint.textContent), 'Chinese guidance is concise and uses natural spacing');
@@ -1820,7 +1825,7 @@ async function checkDartsRandomOpeningV2() {
         w.__dartsNow = at + w.DartsOpening.TIMING.draw; api.refresh();
         dartsAssert(doc.getElementById('turn-notice-title').textContent.includes(dartsData(f).roster[state.active]) && !doc.querySelector('.starter-draw'), 'Result stops on the accepted starter and names them');
         dartsAssert(JSON.stringify(doc.getElementById('stage').getBoundingClientRect().toJSON()) === JSON.stringify(before), 'Opening presentation never moves or resizes the board');
-        dartsAssert(doc.documentElement.scrollWidth <= width && doc.documentElement.scrollHeight <= height, 'Opening creates no page overflow');
+        dartsAssert(doc.documentElement.scrollWidth <= width && dartsFits(doc, height), 'Opening creates no page overflow');
         w.__dartsNow = end - 1; api.refresh(); dartsAssert(!api.gesture(), 'Reveal still blocks the final millisecond');
         dartsAssertPlayerOrder(f, state.players);
         w.__dartsNow = end; api.refresh();
@@ -2053,7 +2058,7 @@ async function checkDartsCricketFocusV2() {
         dartsAssert(JSON.stringify(pixel(20)) === JSON.stringify(pixel(13)), 'X01 retains its original board palette');
         dartsAssert(JSON.stringify(api.boardPixel(20, 1)) === JSON.stringify(api.boardPixel(13, 1)), 'X01 keeps ordinary dark single beds');
         dartsAssert(JSON.stringify(doc.getElementById('stage').getBoundingClientRect().toJSON()) === JSON.stringify(bounds), 'Focus never resizes or repositions the board');
-        dartsAssert(doc.documentElement.scrollWidth <= width && doc.documentElement.scrollHeight <= height, 'Focus creates no viewport overflow');
+        dartsAssert(doc.documentElement.scrollWidth <= width && dartsFits(doc, height), 'Focus creates no viewport overflow');
         f.remove();
     }
 }

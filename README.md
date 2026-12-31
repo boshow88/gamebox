@@ -39,6 +39,7 @@ js/
   cloud-sync.js       Cross-device high-score sync (window.CloudSync)
   notifications.js   Shared unread-source aggregation and UI indicators
   announcement-bell.js Announcements under the bell, on the homepage and in every game
+  site-footer.js       The line at the foot of every game page: feedback box, language
   feedback.js         A player's own feedback and replies
   admin/              Announcements and the feedback inbox in the admin panel
   birthday.js         Birthday-only homepage entry (see docs/site/birthday.md)

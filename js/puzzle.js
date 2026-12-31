@@ -768,7 +768,7 @@
     // -----------------------------------------------------------------
     // i18n
     //
-    // The language is the one chosen on the homepage (js/shell-core.js).
+    // The language is one for the whole site (js/shell-core.js).
     //
     // Strings table is intentionally flat: one key → one string (or
     // formatter function) per locale. Games can extend it at load

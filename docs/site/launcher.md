@@ -28,7 +28,7 @@ own their entries' labels and actions. Sound is set once and left alone, so it
 is a quiet line at the bottom of the drawer (`.drawer-quick`), not an entry; the page's top right
 keeps only Records & achievements, the [announcement bell](announcements.md#the-bell) and the account. Feedback is also a link at the foot of the page
 (`#footer-feedback`), not a floating button: on a phone that would cover a game. The language is
-switched there too (`#footer-lang`), and only there: the page follows the browser's language at
+switched there too (`#footer-lang`): the page follows the browser's language at
 first, and the button names the other one in its own words, for whoever cannot read this one.
 
 Share with friends (`js/share.js`, also behind the recap's invitations) opens the system's share
@@ -74,8 +74,10 @@ they're unhidden. All of this is off under `prefers-reduced-motion`.
 
 Kind, sorting and language changes update the DOM synchronously, and `animateHome` fades the
 new list in when motion is enabled.
-Game pages have no language switch: they follow the homepage's, also while they wait in
-another tab, and so does a second open homepage. Their Menu, bell, trophy and sound share a 32px height, with the border and
+Game pages end with the same line (`js/site-footer.js`), below everything else, so it never covers a
+game; in Darts and Night Market Dash, which fill the screen, a little further down: their play fields
+take the swipes themselves, so playing does not scroll the page. A language chosen on any page holds
+for all of them, also those waiting in another tab. The games' Menu, bell, trophy and sound share a 32px height, with the border and
 background defined in `css/common.css`. On a phone Menu is only its arrow.
 
 ## The games
