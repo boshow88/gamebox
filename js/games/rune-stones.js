@@ -59,7 +59,7 @@
         rdRematch: 'Rematch', rdRematchWait: 'Waiting for the host to start a rematch…',
         rdAlreadyStarted: 'That match already started', rdRoomGone: 'The room closed.',
         rdLvEasy: 'Easy', rdLvNormal: 'Normal', rdLvHard: 'Hard', rdTimeShort: 'Time shorten',
-        rdReasonForfeit: 'Opponent left or timed out \u2014 you win.',
+        rdReasonForfeit: 'Opponent left or timed out \u2014 you win.', rdReasonTimedOut: 'You ran out of time \u2014 you lose.',
         rdReasonKoWin: 'Rival HP hit 0 \u2014 you win.', rdReasonKoLose: 'Your HP hit 0 \u2014 you lose.', rdReasonDoubleKo: 'Both HP hit 0 \u2014 draw.',
         rdReasonHpWin: 'Round limit reached \u2014 more HP, you win.', rdReasonHpLose: 'Round limit reached \u2014 less HP, you lose.', rdReasonTimeDraw: 'Round limit reached, equal HP \u2014 draw.',
         rdRoomNotFound: 'Room not found', rdRoomFull: 'Room is full', rdNetErr: 'Network error',
@@ -130,7 +130,7 @@
         rdRematch: '再來一場', rdRematchWait: '等待房主再開一場…',
         rdAlreadyStarted: '該場對戰已經開始', rdRoomGone: '房間已關閉。',
         rdLvEasy: '簡單', rdLvNormal: '普通', rdLvHard: '困難', rdTimeShort: '時間縮短',
-        rdReasonForfeit: '對手離開或逾時未行動，你獲勝。',
+        rdReasonForfeit: '對手離開或逾時未行動，你獲勝。', rdReasonTimedOut: '你逾時未行動，你落敗。',
         rdReasonKoWin: '對手血量歸零，你獲勝。', rdReasonKoLose: '你的血量歸零，你落敗。', rdReasonDoubleKo: '雙方同時血量歸零，平手。',
         rdReasonHpWin: '回合數耗盡，你的血量較高，你獲勝。', rdReasonHpLose: '回合數耗盡，你的血量較低，你落敗。', rdReasonTimeDraw: '回合數耗盡且血量相同，平手。',
         rdRoomNotFound: '找不到房間', rdRoomFull: '房間已滿', rdNetErr: '連線錯誤',
@@ -1005,7 +1005,7 @@
     }
     // Spell out why the match ended (KO / HP at round limit / forfeit / draw).
     function reasonText(win, draw, reasonKey) {
-        if (reasonKey === 'forfeit') return t('rdReasonForfeit');
+        if (reasonKey === 'forfeit') return t(win ? 'rdReasonForfeit' : 'rdReasonTimedOut');
         const youKo = G.youHp <= 0, aiKo = G.aiHp <= 0;
         if (draw) return (youKo && aiKo) ? t('rdReasonDoubleKo') : t('rdReasonTimeDraw');
         if (youKo || aiKo) return win ? t('rdReasonKoWin') : t('rdReasonKoLose');
@@ -1741,7 +1741,7 @@
             G.online.strike = null;
             if (g.hp) { G.youHp = g.hp[my]; G.aiHp = g.hp[opp]; updateHud(); }
             const won = g.winner === my;
-            duelOver(won, !g.winner, won && g.endReason === 'timeout' ? 'forfeit' : undefined);   // no winner recorded → draw (e.g. simultaneous KO)
+            duelOver(won, !g.winner, g.winner && g.endReason === 'timeout' ? 'forfeit' : undefined);   // no winner recorded → draw (e.g. simultaneous KO)
         }
     }
     // =================================================================

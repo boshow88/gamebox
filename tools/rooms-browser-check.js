@@ -228,7 +228,9 @@ async function check(game, group, prefix) {
     await until(() => read().game.status === 'playing' &&
         a.contentDocument.getElementById('lobby').hidden && b.contentDocument.getElementById('lobby').hidden, 'rematch start');
     end('timeout'); await until(() => !a.contentDocument.getElementById('lobby').hidden && !b.contentDocument.getElementById('lobby').hidden, 'second results');
-    if (game === 'rune-stones' && !a.contentDocument.getElementById('lobby').textContent.includes(a.contentWindow.ArcadeCommon.i18n.t('rdReasonForfeit'))) throw new Error('The winner must be told that the other player ran out of time');
+    const told = (frame, key) => frame.contentDocument.getElementById('lobby').textContent.includes(frame.contentWindow.ArcadeCommon.i18n.t(key));
+    if (game === 'rune-stones' && !told(a, 'rdReasonForfeit')) throw new Error('The winner must be told that the other player ran out of time');
+    if (game === 'rune-stones' && !told(b, 'rdReasonTimedOut')) throw new Error('The loser must be told that they ran out of time');
     button(b, prefix + 'LeaveRoom');
     await until(() => Object.keys(read().players).length === 1, 'leave');
     const join = b.contentDocument.querySelector('#lobby input'); join.value = code;
