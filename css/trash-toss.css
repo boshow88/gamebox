@@ -102,6 +102,8 @@ body { --game-color: #92969e; }
 .tt-status-row .tt-power-control output { color: var(--ink); }
 
 [data-layout="wide"] .tt-console { display: none; }
+/* The words change at the press; the bar beside them must not move. */
+[data-layout="wide"].can-aim #tt-status { min-width: 17.5em; text-align: center; }
 [data-layout="stack"] .tt-console { grid-template-rows: auto auto 1fr; min-height: var(--console, 0); }
 [data-layout="stack"] :is(.tt-rules-summary, #tt-next) { display: none; }
 [data-layout="stack"] .tt-status-row { font-size: .75rem; padding: 4px 11px; min-height: 28px; }

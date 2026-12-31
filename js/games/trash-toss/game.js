@@ -7,7 +7,7 @@
             ttLaunching: 'Releasing…', ttName: 'Trash Toss', ttOnline: 'Online duel', ttRoom: 'Online room', ttArena: 'Street arena · multi-level', ttParrot: 'the pet parrot',
             ttInputInterrupted: 'The gesture was interrupted. Hold and release to try again.',
             ttReceipt: 'Losing lottery receipt', ttBubbletea: 'Drained bubble tea', ttSnapback: 'Stepped-on snapback', ttCassette: 'Unspooled mixtape', ttSpraycan: 'Empty spray can', ttMic: 'Mic that lost the battle', ttVinyl: 'Scratched vinyl', ttDeck: 'Half a skateboard', ttBoombox: 'Dead boombox', ttSneaker: 'Sole-flapping sneaker', ttSettings: 'Game settings', ttMode: 'Mode', ttPractice: 'Practice', ttCpu: 'Vs CPU', ttLocal: 'Two players',
-            ttMouseAim: 'Point to aim, hold to charge, let go to throw.', ttMouseIntro: 'Point the mouse to aim. Hold to charge, let go to throw.', ttYourTurn: 'Your throw', ttTheirTurn: name => name + ' to throw', ttRoundTurn: (round, turn) => 'Round ' + round + ' · ' + turn,
+            ttMouseAim: 'Point to aim, hold to charge, let go to throw.', ttMouseIntro: 'Point the mouse to aim. Hold to charge, let go to throw.', ttMouseCharge: 'Let go to throw. Right-click to cancel.', ttTouchCharge: 'Slide off the button to cancel.', ttLetGoCancel: 'Let go to cancel', ttYourTurn: 'Your throw', ttTheirTurn: name => name + ' to throw', ttRoundTurn: (round, turn) => 'Round ' + round + ' · ' + turn,
             ttScene: 'Scene', ttOffice: 'Office · medium', ttLiving: 'Living room · short', ttPark: 'Park · medium', ttItem: 'Object', ttPaper: 'Scrunched memo', ttCan: 'Crushed soda can', ttBook: 'Outdated comic',
             ttBottle: 'Empty bottle', ttCup: 'Yesterday’s coffee cup', ttCarton: 'Empty cookie box', ttPeel: 'Banana peel', ttApple: 'Apple core',
             ttLaptop: 'Retired laptop', ttMouse: 'Striking mouse', ttFolder: 'Rejected folder', ttVoodoo: 'Boss curse doll', ttKeyboard: 'Keyless keyboard', ttBadge: 'Expired work badge', ttStapler: 'Jammed stapler', ttOvertime: 'Overtime alarm',
@@ -67,7 +67,7 @@
         },
         zh: {
             ttLaunching: '準備出手…', ttName: '丟垃圾', ttOnline: '連線對戰', ttRoom: '連線房間', ttArena: '街頭競技場・多層挑戰', ttParrot: '寵物鸚鵡',
-            ttMouseAim: '滑鼠移動瞄準，按住蓄力，放開就丟。', ttMouseIntro: '滑鼠移動瞄準，按住蓄力，放開就丟。', ttYourTurn: '換你丟', ttTheirTurn: name => '換' + name + '丟', ttRoundTurn: (round, turn) => '第' + round + '回合・' + turn,
+            ttMouseAim: '滑鼠移動瞄準，按住蓄力，放開就丟。', ttMouseIntro: '滑鼠移動瞄準，按住蓄力，放開就丟。', ttMouseCharge: '放開就丟，按右鍵可取消。', ttTouchCharge: '手指滑離按鈕可取消。', ttLetGoCancel: '放開取消', ttYourTurn: '換你丟', ttTheirTurn: name => '換' + name + '丟', ttRoundTurn: (round, turn) => '第' + round + '回合・' + turn,
             ttInputInterrupted: '手勢已被系統中斷，請重新按住並放開投擲。',
             ttReceipt: '沒中的發票', ttBubbletea: '喝完的珍奶', ttSnapback: '被踩扁的棒球帽', ttCassette: '磁帶被扯出來的卡帶', ttSpraycan: '噴完的噴漆罐', ttMic: '輸掉 battle 的麥克風', ttVinyl: '刮花黑膠唱片', ttDeck: '斷成一半的滑板', ttBoombox: '沒電的手提音響', ttSneaker: '開口笑球鞋', ttSettings: '遊戲設定', ttMode: '模式', ttPractice: '自由練習', ttCpu: '挑戰電腦', ttLocal: '同機雙人',
             ttScene: '場景', ttOffice: '辦公室・中距離', ttLiving: '客廳・短距離', ttPark: '公園・中距離', ttItem: '投擲物', ttPaper: '廢紙團', ttCan: '喝扁的汽水罐', ttBook: '過期漫畫',
@@ -157,7 +157,7 @@
     const COLUMN = 186, CONTROLS = 150, touch = window.matchMedia('(hover: none) and (pointer: coarse)');
     let arranged = '';
     // Mouse aiming: where the pointer last was, and whether the angle still has to follow it.
-    let layout = '', hover = null, hoverFresh = false, bannerKey = '';
+    let layout = '', slidOff = false, hover = null, hoverFresh = false, bannerKey = '';
     let shell, match, scene, pendingMatch, phase = 'aim', time = 0, power = 0, angle = 45;
     // ghost is the dashed path drawn this turn: the active player's own last flight (QA: the previous test).
     let ball = null, trail = [], ghost = [], ghosts = [null, null], result = null, resultTime = 0, plan = null;
@@ -210,9 +210,15 @@
         AC.prefs.set('trash-toss', Object.assign({ version: 4, motion: undefined }, c));
     }
     function cancelCharge() {
-        angleHold = null; resetAngleRepeat(); charging = null; pointerId = null; power = 0;
+        angleHold = null; resetAngleRepeat(); charging = null; slidOff = false; pointerId = null; power = 0;
         if (phase === 'charge') phase = 'aim';
     }
+    // The player takes the press back: nothing is thrown, the same turn and its clock go on.
+    function callOff() {
+        if (phase !== 'charge' || !canInput()) return false;
+        cancelCharge(); inputMessage = ''; sync(); render(true); return true;
+    }
+    function letGo() { if (slidOff) callOff(); else release(true); }
     function interruptCharge() {
         if (phase !== 'charge') return;
         cancelCharge(); inputMessage = t('ttInputInterrupted'); sync(); render(true);
@@ -461,11 +467,11 @@
     }
     function syncControls() {
         const input = canInput();
-        if (unchanged('controls', input, phase, match, last[match.active], AC.i18n.locale)) return;
+        if (unchanged('controls', input, slidOff, phase, match, last[match.active], AC.i18n.locale)) return;
         putClass($('tt-game'), 'can-aim', input);
         for (const id of ['tt-angle', 'tt-angle-down', 'tt-angle-up', 'tt-throw']) putDisabled(id, !input);
-        putClass($('tt-throw'), 'is-charging', phase === 'charge');
-        putText('tt-throw-label', t(!input ? 'ttWait' : phase === 'charge' ? 'ttCharging' : 'ttHold'));
+        putClass($('tt-throw'), 'is-charging', phase === 'charge' && !slidOff);
+        putText('tt-throw-label', t(!input ? 'ttWait' : slidOff ? 'ttLetGoCancel' : phase === 'charge' ? 'ttCharging' : 'ttHold'));
         const previous = last[match.active];
         putText('tt-last', previous ? material(previous) + ' · ' + t('ttLast', Math.round(previous.angle), Math.round(previous.power)) : t('ttNoLast'));
         putHidden('tt-last-mark', !previous);
@@ -480,6 +486,7 @@
         if (phase === 'launch') return t('ttLaunching');
         if (phase === 'flight') return t(ball && ball.hits.length ? 'ttHitContinue' : 'ttFlying');
         if (isCpu()) return t('ttCpuAim');
+        if (phase === 'charge') return t(layout === 'wide' ? 'ttMouseCharge' : 'ttTouchCharge');
         const previous = last[match.active];
         if (previous) return t('ttLast', Math.round(previous.angle), Math.round(previous.power));
         return t(layout === 'wide' ? 'ttMouseAim' : 'ttAim');
@@ -694,6 +701,7 @@
             return;
         }
         if (online && !isOnline() && chosen().mode === 'online' && ['Space', 'Enter'].includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); online.open(); return; }
+        if (e.code === 'Escape' && callOff()) { e.preventDefault(); e.stopImmediatePropagation(); return; }
         if (!shell.isPlaying()) { if (e.code === 'Space') e.preventDefault(); return; }
         if (e.key.startsWith('Arrow') && canInput()) {
             e.preventDefault();
@@ -820,8 +828,18 @@
         e.preventDefault(); beginCharge('pointer'); pointerId = e.pointerId;
         try { $('tt-throw').setPointerCapture(e.pointerId); } catch (_) { /* Window/touch release still works without capture. */ }
     });
-    window.addEventListener('pointerup', e => { if (charging === 'pointer' && e.pointerId === pointerId) release(true); }, true);
-    window.addEventListener('touchend', e => { if (!e.touches.length && charging === 'pointer') release(true); }, { capture: true, passive: true });
+    window.addEventListener('pointerup', e => { if (charging === 'pointer' && e.pointerId === pointerId) letGo(); }, true);
+    window.addEventListener('touchend', e => { if (!e.touches.length && charging === 'pointer') letGo(); }, { capture: true, passive: true });
+    // Taking a press back: the finger slides off the button, or with a mouse the other button. (Escape: see keydown.)
+    window.addEventListener('pointermove', e => {
+        if (charging !== 'pointer' || e.pointerId !== pointerId) return;
+        // A second button pressed while the first is held arrives as a move, not as a press of its own.
+        if (e.buttons & 2) { callOff(); return; }
+        if (layout === 'wide') return;
+        const box = $('tt-throw').getBoundingClientRect(), slack = 24;
+        const off = e.clientX < box.left - slack || e.clientX > box.right + slack || e.clientY < box.top - slack || e.clientY > box.bottom + slack;
+        if (off !== slidOff) { slidOff = off; sync(); }
+    }, true);
     window.addEventListener('pointercancel', e => { if (e.pointerId === pointerId) interruptCharge(); }, true);
     // Losing capture alone is not a cancelled gesture. Window pointerup/touchend
     // still releases the throw; pointercancel or blur explicitly cancels it.
