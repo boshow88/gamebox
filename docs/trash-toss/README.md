@@ -173,7 +173,8 @@ cannot drift from the game. Units are game pixels and seconds, not metres.
 Trash Toss uses the [shared room service](../ROOMS.md): Google/anonymous auth, four-code
 entry, one tab identity per connection, captured session listeners, presence
 counters, host-controlled start and preparation of the next match. Its own collection
-is `trash_toss_rooms`, capacity is two humans, spectators are disabled. The guest
+is `trash_toss_rooms`, capacity is two humans, spectators are disabled. Abandoned rooms
+are cleared on creating or joining one and every 30 s by a room's host. The guest
 must ready up before the host starts. The room lobby has a host-controlled map
 selector; the initial map may come from the offline selection but is editable
 after room creation. Preparing the next match retains both players and the room

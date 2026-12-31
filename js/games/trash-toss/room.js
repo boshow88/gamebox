@@ -143,7 +143,7 @@
     function create(options) {
         const now = options.now || options.net.rooms.now || Date.now, net = options.net;
         const presence = net.rooms.presence({ timeoutMs: 15000 });
-        let room = null, busy = false, active = true;
+        let room = null, busy = false, active = true, sweptAt = -Infinity;
         const service = net.rooms.create({ collection: 'trash_toss_rooms', identity: 'tab', layout: 'slots', presenceField: 'presence',
             minPlayers: 2, maxPlayers: 2, waitingStatus: 'waiting', occupiedStatus: 'waiting', startMode: 'host',
             isAvailable: uid => presence.isAvailable(uid), isPlaying: data => ['aim', 'flight'].includes((data.game || {}).status),
@@ -211,6 +211,9 @@
                 return { game: accept(g, angle, power, now(), false, at) };
             });
         }
+        // Rooms everyone has walked away from: whoever comes in and, while a room is open, its
+        // host clears them (docs/ROOMS.md, Cleanup). Never waited for.
+        function sweep() { sweptAt = now(); service.cleanup().catch(() => {}); }
         async function poll() {
             if (!room || !room.data || busy || !service.currentPlayer() || !service.isConnected()) return;
             busy = true;
@@ -220,6 +223,7 @@
                 if (room !== entry) return;
                 const dead = presence.disconnected(data);
                 if (dead.length) { await service.releaseDisconnected(entry.code, dead); return; }
+                if (service.host(data) === service.currentPlayer().uid && now() - sweptAt >= 30000) sweep();
                 const g = data.game, at = now();
                 if (!g || !g.matchId) return;
                 if (g.status === 'aim' && at >= g.turnStartedAt + R.WORLD.turnSeconds * 1000) {
@@ -243,8 +247,8 @@
         }
         return { service, presence, session, now, canControl, configure, submit, poll,
             get room() { return room; },
-            async create(input) { const code = await service.create(input); presence.reset(); session.attach(code); room = session.room; return code; },
-            async join(code) { code = await service.join(code); presence.reset(); session.attach(code); room = session.room; return code; },
+            async create(input) { const code = await service.create(input); presence.reset(); session.attach(code); room = session.room; sweep(); return code; },
+            async join(code) { code = await service.join(code); presence.reset(); session.attach(code); room = session.room; sweep(); return code; },
             async leave() { room = null; presence.reset(); await session.leave(); },
             ready,
             start: () => room ? service.start(room.code) : Promise.resolve(false),

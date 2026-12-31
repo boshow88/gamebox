@@ -7,12 +7,14 @@ const Room = require('../../js/games/trash-toss/room.js');
     const modules = Object.assign({}, await import('../../js/net/rooms.mjs'), await import('../../js/net/rtdb-rooms.mjs'), await import('../../js/net/rtdb-values.mjs'));
     const db = require('../helpers/rtdb-fixtures.js').realtimeGameBackend(modules);
     let clock = 1000, serial = 0;
-    const errors = [];
+    const errors = [], sweeps = {};
     function make() {
         const id = 'trash-tab-' + ++serial, user = { uid: 'shared-account', name: id };
         return Room.create({ now: () => clock, onError: e => errors.push(e), net: { rooms: {
             presence: options => modules.createRoomPresence({ ...options, now: () => clock }),
-            create: config => modules.createRoomService({ store: db.createStore(config, () => user, id, () => clock),
+            create: config => modules.createRoomService({ store: { ...db.createStore(config, () => user, id, () => clock),
+                // What a sweep deletes is tools/room-cleanup-check.js; here, that they happen. A failed one bothers nobody.
+                cleanup: () => { sweeps[id] = (sweeps[id] || 0) + 1; return Promise.reject(new Error('cleanup')); } },
                 getUser: () => user, sessionId: id, generateCode: () => 'ABCD', now: () => clock }, config),
         } } });
     }
@@ -86,6 +88,10 @@ const Room = require('../../js/games/trash-toss/room.js');
         await flush(b.leave()); await flush(a.leave()); assert.equal(data(), null);
     }
     await flush(a.create({ scene: 'arena' })); await flush(b.join(' r-abcd '));
+    // Abandoned rooms: cleared on entering one, then every half minute by the host alone.
+    assert.deepEqual(sweeps, { 'trash-tab-1': 1, 'trash-tab-2': 1 }, 'Creating and joining each clear once');
+    for (let i = 0; i < 25; i++) { clock += 3000; await beatBoth(); await Promise.all([a.poll(), b.poll()]); await db.flush(); }
+    assert.deepEqual(sweeps, { 'trash-tab-1': 3, 'trash-tab-2': 1 }, 'The host clears again after 30 and 60 of these 75 seconds');
     assert.notEqual(A, B, 'Same-account tabs have independent seats');
     await assert.rejects(c.join('ABCD'), /full/);
     assert.equal(await flush(b.configure('park')), false, 'Only the host changes the map');
