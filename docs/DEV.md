@@ -207,9 +207,12 @@ reduced motion either). A window with a different motion sets its own `transitio
 - Safari and Firefox lack `overlay` in CSS, so there `js/window-fade.js` keeps a closing window until
   it has faded. A style of its own for a closed window is for `:is(:not([open]), .window-leaving)`.
   Delete the file once both have it.
+- On a touch screen the page behind a modal `<dialog>` does not scroll, also from the same stylesheet.
+  `overscroll-behavior: contain` alone does not do that: it says nothing for a window's head, or for
+  a list too short to scroll.
 - On the homepage build it with `openDialog` ([launcher](site/launcher.md)), which fades by itself.
 
-`tools/windows-check.js` opens and closes every window. A file that opens one fails it until it
+`tools/windows-check.js` opens and closes every window, and swipes over it as on a phone. A file that opens one fails it until it
 is listed there.
 
 ### Asking before progress is lost

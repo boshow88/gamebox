@@ -49,3 +49,6 @@ dialog:not([open]), dialog.window-leaving { pointer-events: none; }
     dialog:is(:not([open]), .window-leaving), dialog:is(:not([open]), .window-leaving)::backdrop { opacity: 0; }
     @starting-style { dialog[open], dialog[open]::backdrop { opacity: 0; } }
 }
+/* The page behind an open window stays where it is, also when the window has nothing to scroll itself.
+   Touch only: on a computer the scrollbar would go, and the page jump sideways. */
+@media (hover: none) { html:has(dialog:modal) { overflow: hidden; } }

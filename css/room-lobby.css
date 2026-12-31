@@ -1,5 +1,7 @@
 /* Shared room lobby: one layout for entry, waiting, spectators and results. */
 .room-lobby { position: fixed; z-index: 20; }
+/* Not a <dialog>, so it keeps the page behind it still by itself (css/page-transition.css does it for those). */
+@media (hover: none) { html:has(.room-lobby:not([hidden])) { overflow: hidden; } }
 /* It fades like every window (css/page-transition.css), though it is no <dialog>. */
 @media (prefers-reduced-motion: no-preference) {
     .room-lobby { transition: opacity 160ms ease, display 160ms allow-discrete; }

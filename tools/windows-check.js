@@ -2,7 +2,8 @@
    css/page-transition.css gives every <dialog> the fade, so what goes wrong is a script that takes the
    element away at once, or a style of its own that replaces the fade. A file that opens a window
    fails this until WINDOWS says how to open and close it. All of it twice: as Chrome is, and told that
-   it lacks `overlay` in CSS, like Safari and Firefox, where js/window-fade.js does the closing. Offline.
+   it lacks `overlay` in CSS, like Safari and Firefox, where js/window-fade.js does the closing. A third
+   time on a phone, where a finger on the window must not scroll the page behind it. Offline.
      node tools/windows-check.js [/path/to/chrome] */
 'use strict';
 const assert = require('node:assert/strict');
@@ -68,11 +69,23 @@ Element.prototype.animate = function (frames, options) { if (Array.isArray(frame
     const site = await serveSite({ answer: url => url.pathname === '/recap-page' ? { body: '<!DOCTYPE html><script>window.GameBoxRecapPage = {};</script>', type: 'text/html' } : undefined, keep: true });
     const base = site.base + '/';
     const NO_OVERLAY = `CSS.supports = (supports => (...asked) => asked[0] !== 'overlay' && supports(...asked))(CSS.supports.bind(CSS));`;
-    async function all(scripts, as) {
+    async function all(scripts, as, phone) {
     const page = await openChrome({ bin: process.argv[2], scripts: [RECORD, ...scripts], flags: ['--mute-audio', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] });
     const run = code => page.run(`(() => { ${code}; })()`);
     try {
-        await page.send('Emulation.setDeviceMetricsOverride', { width: 1100, height: 800, deviceScaleFactor: 1, mobile: false });
+        await page.send('Emulation.setDeviceMetricsOverride', { width: phone ? 393 : 1100, height: phone ? 760 : 800, deviceScaleFactor: 1, mobile: !!phone });
+        if (phone) {
+            await page.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+            await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'hover', value: 'none' }, { name: 'pointer', value: 'coarse' }] });
+        }
+        // A finger moves 200px from (x, y), `way` 1 down or -1 up: how far does the page go?
+        const swipe = async ({ x, y }, way) => {
+            await page.run(`document.body.style.minHeight = '300vh'; scrollTo({ top: 300, behavior: 'instant' })`);
+            for (let gone = 0; gone <= 200; gone += 20) await page.send('Input.dispatchTouchEvent', { type: gone ? 'touchMove' : 'touchStart', touchPoints: [{ x, y: y + way * gone }] });
+            await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+            return page.run('new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(Math.abs(300 - Math.round(scrollY))))))', true);
+        };
+        const BESIDE = { x: 3, y: 700 };       // on no game's play field, which would keep the finger to itself
         for (const w of WINDOWS) {
             const name = `${w.box} (${w.file}) on ${w.page}${as}`, faded = (what, way) => `window.__fades.some(f => f.way === '${way}' && f.el.matches('${what}'))`;
             const seen = `[...document.querySelectorAll('${w.box}')].some(el => el.getClientRects().length)`;
@@ -84,15 +97,21 @@ Element.prototype.animate = function (frames, options) { if (Array.isArray(frame
             await page.until(faded(w.entering || w.box, 'in'), name + ' fades in');
             // Closed only when it is quite there, as a player would.
             await page.until(`[...document.querySelectorAll('${w.box}')].every(el => el.getAnimations({ subtree: true }).every(a => a.playState !== 'running' || a.effect.getComputedTiming().iterations === Infinity))`, name + ' is there');
+            if (phone) {
+                const head = await page.run(`(() => { const r = [...document.querySelectorAll('${w.box}')].find(el => el.getClientRects().length).getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(Math.max(r.y, 0) + 14) }; })()`);
+                assert.deepEqual([await swipe(head, 1), await swipe(BESIDE, -1)], [0, 0], name + ': a finger on the window, or beside it, leaves the page behind where it is');
+            }
             await run('window.__fades.length = 0;' + w.close);
             await page.until(faded(w.leaving || w.box, 'out'), name + ' fades out');
             await page.until(`!${seen}`, name + ' is gone');
             assert.equal(await page.run(`[...document.querySelectorAll('${w.box}')].some(el => el.matches('[open], .window-leaving'))`), false, name + ' is closed for good');
+            // The same finger does move the page once no window is open.
+            if (phone && !await page.run(`!!document.querySelector('dialog:modal')`)) assert(await swipe(BESIDE, -1) > 100, name + ': the page scrolls again once it is closed');
         }
     } finally { await page.close(); }
     }
     try {
-        await Promise.all([all([], ''), all([NO_OVERLAY], ', without `overlay`')]);
-        console.log(`PASS: ${WINDOWS.length} windows fade in and out, with and without \`overlay\` in CSS; every file that opens one is among them`);
+        await Promise.all([all([], ''), all([NO_OVERLAY], ', without `overlay`'), all([], ', on a phone', true)]);
+        console.log(`PASS: ${WINDOWS.length} windows fade in and out, with and without \`overlay\` in CSS; every file that opens one is among them; behind an open one a finger does not move the page`);
     } finally { await site.close(); }
 })().catch(error => { console.error(error); process.exit(1); });
