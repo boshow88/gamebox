@@ -210,6 +210,8 @@ async function openPage(browser, base, { init } = {}) {
             await page.evaluate(`window.restored = false; addEventListener('pageshow', event => { window.restored = event.persisted; }); document.querySelector('.game-card[data-game="colour-ladder"]').click(); document.querySelector('.game-preview .game-play').click()`);
             await page.until(`window.ArcadeCommon && document.readyState === 'complete' && document.getElementById('sound-toggle')`, 'the game');
             await page.evaluate(`ArcadeCommon.i18n.setLocale('zh'); document.getElementById('sound-toggle').click()`);
+            assert.equal(await page.evaluate(`localStorage.getItem('gamebox:recent-games')`), null, 'Opening a game is not playing it');
+            await page.evaluate(`document.getElementById('overlay-btn').click()`);
             await page.evaluate('setTimeout(() => history.back(), 0)');
             await page.until(`location.pathname === '/index.html' && window.restored !== undefined`, 'the homepage again');
             if (await page.evaluate('window.restored')) {

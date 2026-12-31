@@ -1,5 +1,5 @@
-/* "Recently played": each game page stamps its open time under the device's current
-   identity (js/site-analytics.js), and CloudSync merges a signed-in account's list with
+/* "Recently played": a game is stamped as a run of it starts, not as its page opens, under the
+   device's current identity (js/site-analytics.js), and CloudSync merges a signed-in account's list with
    its profile (js/cloud-sync.js) without extra reads and without repeat writes. */
 'use strict';
 const assert = require('node:assert/strict');
@@ -11,26 +11,47 @@ const { openTab, storage } = require('./helpers/cloud-sync-tab.js');
 const KEY = 'gamebox:recent-games', SCOPE = 'arcadeGames:activeScope';
 const read = local => JSON.parse(local.getItem(KEY) || '{}');
 
-// 1. Opening a game page stamps it under the live scope, even off the published site.
-function openGame(local, file, page) {
+// 1. Playing stamps the game under the live scope, even off the published site; opening its page does not.
+function openGame(local, file, page, clock = Date) {
     const source = fs.readFileSync(path.join(__dirname, '../js/site-analytics.js'), 'utf8');
     const window = { addEventListener() {} };
-    vm.runInNewContext(source, { window, localStorage: local, JSON, Date, Object, console,
+    vm.runInNewContext(source, { window, localStorage: local, JSON, Date: clock, Math, Object, console,
         location: { protocol: 'file:', pathname: '/games/' + file, hostname: '' },
         document: { currentScript: { dataset: { analyticsPage: page }, src: 'file:///js/site-analytics.js' } } });
+    return window.GameBoxAnalytics;
 }
+const play = (...game) => openGame(...game).createRun({ outcomes: true }).start();
 {
     const local = storage({ [SCOPE]: 'uid-a' });
     openGame(local, 'hashi.html', 'hashi');
-    assert.ok(read(local)['uid-a']['hashi.html'] > 0, 'A game page must stamp the signed-in scope');
-    local.setItem(SCOPE, 'guest'); openGame(local, 'zip.html', 'zip');
-    assert.deepEqual(Object.keys(read(local)['uid-a']), ['hashi.html'], 'A guest open must not touch the account list');
+    assert.deepEqual(read(local), {}, 'Opening a game page is not playing it');
+    play(local, 'hashi.html', 'hashi');
+    assert.ok(read(local)['uid-a']['hashi.html'] > 0, 'A round must stamp the signed-in scope');
+    local.setItem(SCOPE, 'guest'); play(local, 'zip.html', 'zip');
+    assert.deepEqual(Object.keys(read(local)['uid-a']), ['hashi.html'], 'A guest round must not touch the account list');
     assert.ok(read(local).guest['zip.html'] > 0);
-    openGame(local, 'index.html', 'home');
+    play(local, 'index.html', 'home');
     assert.equal(read(local).guest['index.html'], undefined, 'The launcher itself is not a game');
-    openGame(local, 'sudoku', 'sudoku');
+    play(local, 'sudoku', 'sudoku');
     assert.ok(read(local).guest['sudoku.html'] > 0, 'An extensionless URL must stamp the file name the launcher looks up');
     assert.equal(read(local).guest.sudoku, undefined);
+
+    // A match in a room: a seat of one's own counts, watching does not.
+    const match = openGame(local, 'darts.html', 'darts').createMatch();
+    match.sync('m', 0, true); match.sync('m', 1, false);
+    assert.equal(read(local).guest['darts.html'], undefined, 'Watching a match, or waiting for it, is not playing');
+    match.sync('m', 1, true);
+    assert.ok(read(local).guest['darts.html'] > 0, 'A match one plays in counts');
+
+    // A puzzle left open and gone on with later is the last one played; its every move is not a write.
+    let now = 1e12, writes = 0;
+    const kept = storage({ [SCOPE]: 'guest' }), set = kept.setItem.bind(kept);
+    kept.setItem = (key, value) => { writes++; set(key, value); };
+    const run = openGame(kept, 'zip.html', 'zip', { now: () => now }).createRun();
+    for (let move = 0; move < 30; move++) { now += 1000; run.start(); }
+    assert.equal(writes, 1, 'Thirty moves in half a minute write once');
+    now += 3600e3; run.start();
+    assert.equal(read(kept).guest['zip.html'], now, 'Going on after an hour counts anew');
 }
 
 // 2. CloudSync merges the account's list with the profile it already reads.

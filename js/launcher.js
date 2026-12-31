@@ -354,7 +354,7 @@
         released: Object.fromEntries(GAMES.map(function (g) { return [g.href, g.released]; })),
         updated: window.GameBoxGameUpdates || {}
     };
-    // When each game was last opened by whoever this device's records belong to now
+    // When each game was last played by whoever this device's records belong to now
     // (js/site-analytics.js writes it, js/cloud-sync.js syncs an account's list).
     function recentDates() {
         var out = {};

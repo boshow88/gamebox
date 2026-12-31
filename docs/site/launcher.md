@@ -89,9 +89,12 @@ new); the recap's strip while it is open; one game picked at random; the four ki
 - **Lists**: as the page opens, one part for each kind; on a phone each is two rows that slide
   sideways. A kind or a sorting makes one list, with the way back beside its heading. The three newest
   come first in their part, marked 新; unfinished games come last everywhere, marked 開發中.
+- **Played** means a run began or went on, not that the page was opened (`markPlayed` in `js/site-analytics.js`,
+  `gamebox:recent-games`). Continue, the Recently played sort and the random game all read those times. Times
+  kept before 2026-12-31 were of opening the page.
 - **The random game** (`spotlightDeck`): as often one not played yet as one not played for a while (the
   six longest ago), so that someone who never plays action games is not offered only those. A side with
-  fewer than three games gets less. It reads only the times of `gamebox:recent-games`. "Another one"
+  fewer than three games gets less. "Another one"
   goes on the same way through all the others before one comes back, the last three played at the end.
   Unfinished games are never offered.
 - There is no search: with 21 games in kinds it was hardly used, and took a row on a phone.

@@ -351,21 +351,31 @@
     const script = document.currentScript;
     const page = script.dataset.analyticsPage;
 
-    // Not a statistic: the launcher's "Recently played" sort. Every game page loads this
-    // script, so it stamps when this game was last opened, under whoever the device's
-    // records belong to now ('guest' or a uid, see js/cloud-sync.js). Stays on the device;
-    // CloudSync copies a signed-in account's list into its own profile.
-    if (page && page !== 'home') {
+    // Not a statistic: when this game was last played, for the homepage's "Continue" row, its
+    // "Recently played" sort and the game it picks. Opening the page is not playing (an old tab
+    // even reloads by itself): a run that starts or goes on is. Kept under whoever the
+    // device's records belong to now ('guest' or a uid, see js/cloud-sync.js). Stays on the
+    // device; CloudSync copies a signed-in account's list into its own profile.
+    let playedAt = 0;
+    function markPlayed() {
+        const now = Date.now();
+        if (!page || page === 'home' || Math.abs(now - playedAt) < 60_000) return;   // a puzzle says so at every move
+        playedAt = now;
         try {
             const scope = localStorage.getItem('arcadeGames:activeScope') || 'guest';
             const all = JSON.parse(localStorage.getItem('gamebox:recent-games')) || {};
             const mine = all[scope] && typeof all[scope] === 'object' ? all[scope] : {};
             // Cloudflare Pages serves games/x.html at games/x; the launcher looks up x.html.
-            mine[location.pathname.split('/').pop().replace(/(\.html)?$/, '.html')] = Date.now();
+            mine[location.pathname.split('/').pop().replace(/(\.html)?$/, '.html')] = now;
             all[scope] = mine;
             localStorage.setItem('gamebox:recent-games', JSON.stringify(all));
-        } catch (_) { /* Storage may be unavailable; the sort then falls back to the default order. */ }
+        } catch (_) { /* Storage may be unavailable: nothing counts as played. */ }
     }
+    // Where nothing is counted, a run still says that the game was played.
+    window.GameBoxAnalytics = {
+        createRun: () => ({ start: markPlayed, pause() {}, settle() {}, finish() {} }),
+        createMatch: () => ({ sync(matchKey, seats, active) { if (seats && active) markPlayed(); }, settle() {} })
+    };
 
     if (!page || !/^https?:$/.test(location.protocol) || !window.crypto?.randomUUID) return;
 
@@ -817,6 +827,7 @@
 
         const run = {
             start() {
+                markPlayed();
                 if (running) return;
                 if (!attempt) {
                     const capture = { startedAt: Date.now(), reported: 0, sampled: false, abandoned: false, completed: false };

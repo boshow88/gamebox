@@ -359,7 +359,7 @@
     function bucketSet(scope, arr) { return wr(BUCKET + scope, arr); }
 
     // --- recently played (launcher sort) ----------------------------------------
-    // js/site-analytics.js stamps each game page open into RECENT_KEY under the live
+    // js/site-analytics.js stamps each game as it is played into RECENT_KEY under the live
     // scope ('guest' or a uid), so a guest's list never mixes into an account. A signed-in
     // account's list also lives in profiles/{uid}.recentGames and follows the player: it
     // rides on the profile read/write below, adding no read and a write only when changed.

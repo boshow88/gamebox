@@ -517,7 +517,8 @@ page, scripts, generator and stylesheet. After committing a game update, run
    `<game>`. Add a row under [Games](#games) linking the rules and any developer README.
 7. Register the game's checks in `tools/ci/checks.mjs` so CI runs them.
 8. **Plays and statistics**: load `../js/site-analytics.js` with
-   `data-analytics-page="<id>"` in the page's `<head>`, and list the game in
+   `data-analytics-page="<id>"` in the page's `<head>`, start a run with it as play begins (both
+   shells do; it is also what puts the game under Continue on the homepage), and list the game in
    `js/game-catalog.js`, in `statsPages()` in
    `firestore.rules` and in the `plays` rule of `database.rules.json`, all in the same
    order (ids with `_` for `-`). `tools/analytics/check.cjs` and
