@@ -421,12 +421,13 @@ seeds). The bird squads, the mech soldier squad and the gingerbread man were mad
 harder and the phoenix and the Yule Cat gentler on request, from play, so the order of
 these numbers no longer follows how hard each felt: the bots find the many small threats of the bird squads
 and the mech soldiers much harder, and the phoenix's sweeping moves much easier, than a
-person does. Every second-night boss, once built or made
-stronger for it, must press them at least `NIGHT2_MARK` (1.1) and hit a sleigh that
-never moves, parked anywhere, at least `STILL_FLOOR` (10) times a minute, so standing
-still is never the answer (`STRONG` in the check; `--night2` prints the whole route
-against both, stand-ins included). All of them meet it. The first night's balance is
-still judged with the casual and sloppy dodgers.
+person does. These numbers are only reported (`--night2` prints the whole route against
+both, stand-ins included): thirty seeds of a gentle boss come to a few dozen hits, so any
+small change swings them by a fifth or more, and the feel in play decides. What the
+check holds every second-night boss to (`STRONG` in the check), once built or made
+stronger for it, is that a sleigh that never moves, parked anywhere, is hit at least
+`STILL_FLOOR` (10) times a minute, so standing still is never the answer. The first
+night's balance is still judged with the casual and sloppy dodgers.
 
 ### The Frost Phoenix
 
@@ -967,7 +968,7 @@ band with one opening inside it sweeping along a gentle curve, wide at the way i
 easing narrower and then slowly wider, its feather sweeps right across the band through
 anywhere rather than at the sleigh, its icicles falling evenly, comets once reborn at
 spots picked as it rears back, an expert beating it and so the night), its bosses made
-for it meeting its standard on every bar, the third night's Krampus (chains hanging from
+for it leaving no spot safe to sit still in on every bar, the third night's Krampus (chains hanging from
 above and swinging about straight down, cowbells at the sleigh, birch lashes fanned from
 a corner) and raging Yule Cat (pouncing, never yarn, its fierce claws, rings of needles
 spreading from its body through about where the sleigh was, a spire
