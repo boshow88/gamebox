@@ -377,7 +377,7 @@
     // likely as any other, so no place is safer than another, CANE_LEN either side of its
     // middle, CANE_W thick, its crook a curl CANE_HOOK round at one end (`hook`): watch
     // which way each will lie when it gets there and be off its line.
-    var GINGER_DIST = 48, GINGER_SCALE = 1.35, GINGER_EVERY = { minis: [5.2, 4], syrup: [3.6, 2.7], cream: [3.6, 2.7], canes: [0.48, 0.32] }, GINGER_FIRST = { minis: 1, syrup: 2.4, cream: 4.4, canes: 1.8 };
+    var GINGER_DIST = 48, GINGER_SCALE = 1.35, GINGER_EVERY = { minis: [5.2, 4], syrup: [3.8, 2.85], cream: [3.8, 2.85], canes: [0.53, 0.35] }, GINGER_FIRST = { minis: 1, syrup: 2.4, cream: 4.4, canes: 1.8 };
     var MINIS = 10, MINI_TIME = 3.6, MINI_R = 0.8, MINI_CLOSING = 9.8, MINI_SWAY = [3, 1.7, 1.2], MINI_JITTER = [0.9, 0.7, 2.6], MINI_SPREAD = [11, 7];
     var SYRUP_DROPS = 44, SYRUP_R = 0.75, SYRUP_TIME = 1.2, SYRUP_CLOSING = 22, SYRUP_LEN = 54, SYRUP_NEAR = 2.5, SYRUP_WAVE = 1.6, SYRUP_CROSS = 0.7;
     var CANE_EVERY = [0.35, 1.65], CANE_MARGIN = 3, CANE_LEN = 5.4, CANE_W = 0.48, CANE_HOOK = 1.55, CANE_SPIN = 0.7, CANE_CLOSING = 15;
@@ -473,14 +473,14 @@
     var SQUAD_WEAK = [[0, 3.3, -3.9], [0, -0.5, -3.9], [-8, 3, 0.4], [8, 3, 0.4]];
     var CLOUD_BIRDS = 22, CLOUD_RX = 4, CLOUD_RY = 2.9, CLOUD_SWAY = 0.8, CLOUD_FREQ = [2, 3.2], CLOUD_DRIFT = 6, CLOUD_R = 0.6, CLOUD_TIME = 3.4, CLOUD_DEPTH = 3;
     var V_BIRDS = 9, V_SPACING = 2.6, V_SPREAD = 0.6, V_R = 1, V_TIME = 2.4, V_LOOSE = [0.7, 0.2, 1.4], V_MARGIN = 2;
-    var SQUAD_MOVES = { cloud: 1, vee: 1, mob: 1.1, owl: 1 }, SQUAD_COUNT = { cloud: [13, 16], vee: [19, 24], mob: [8, 11], owl: [5, 6] }, SQUAD_AGAIN = { cloud: 0.19, vee: 0.15, mob: 0.22, owl: 0.55 }, MECH_GRID = 1.5;
+    var SQUAD_MOVES = { cloud: 1, vee: 1, mob: 1.1, owl: 1 }, SQUAD_COUNT = { cloud: [12, 15], vee: [19, 24], mob: [8, 11], owl: [5, 6] }, SQUAD_AGAIN = { cloud: 0.19, vee: 0.15, mob: 0.22, owl: 0.55 }, MECH_GRID = 1.5;
     var MB_COUNT = { cloud: [34, 40], vee: [26, 34] }, MB_AGAIN = { cloud: 0.11, vee: 0.117 };
     var MOB_R = 0.75, MOB_LAT = 9, MOB_TURN = 12, MOB_COMMIT = 9, MOB_CLOSING = 24, MOB_LEAD = 0.25, MOB_OFF = 2.5;
     // A little flock of sparrows, as the districts' are: SPARROW_FLOCK of them SPARROW_R round,
     // packed within SPARROW_SPREAD of their middle (across, up and down, in depth), flying in
     // together from SQUAD_FAR straight at where the sleigh is as they set off, from anywhere
     // across the band, arriving in SPARROW_TIME: get out of their way.
-    var SPARROW_EVERY = 4, SPARROW_FLOCK = [8, 11], SPARROW_R = 0.45, SPARROW_SPREAD = [2.4, 1.4, 2], SPARROW_TIME = 2.8;
+    var SPARROW_EVERY = 4, SPARROW_FLOCK = [7, 10], SPARROW_R = 0.45, SPARROW_SPREAD = [2.4, 1.4, 2], SPARROW_TIME = 3;
     // An owl swoops without a sound: it comes out of the dark OWL_HIGH over the band,
     // anywhere across, OWL_FAR ahead, and hangs there with its eyes lit for OWL_WARN, then,
     // a hunter, dives straight at where the sleigh will be up to OWL_LEAD on at the pace it
@@ -904,7 +904,7 @@
     // (`soldiertower`, a box from the ground up, SOLDIER_HALF either side,
     // CHARGER_HALF for a charger), so every soldier fills the band's height and fires from the
     // same height:
-    // - a gunner (red, by far the most) and a musician (blue) come on at SOLDIER_CLOSING of
+    // - a gunner (red, the most) and a musician (blue) come on at SOLDIER_CLOSING of
     //   the sleigh's speed (their carriers drive on the way the sleigh flies) and act as they
     //   pass the squad, having warned GUN_WARN before; what they send stands still where it
     //   was let go, so it comes on at the sleigh's own speed, drawing away from them:
@@ -927,13 +927,13 @@
     // band (narrower once hurt) within WALL_REACH across of where the sleigh is, so it is in
     // sight and within reach, stowing what it held; places left over are filled by
     // soldiers flying in fast from far off, and any not needed fly off to the side, ever
-    // faster (WALL_LEAVE, LEAVE_ACCEL), till they are out of sight; once the row is formed
-    // the squad sounds its charge, and after WALL_HOLD the row charges at the sleigh at
-    // WALL_CLOSING and new soldiers come on again: be at the gap.
+    // faster (WALL_LEAVE, LEAVE_ACCEL), till they are out of sight; the squad sounds its
+    // charge as it calls the wall, and once the row is formed and WALL_HOLD on it charges at
+    // the sleigh at WALL_CLOSING and new soldiers come on again: be at the gap.
     var MS_DIST = 58, MS_SCALE = 0.9, MS_FLANK = 6.5, MS_FLY = 7, MS_CALM = [1.9, 1.35];
-    var TOWER_FAR = 130, TOWER_EVERY = [0.49, 0.38], TOWER_X = 24, SOLDIER_TOP = 2, SOLDIER_FOOT = 0.45, FOOT_MIN = 3, SOLDIER_HALF = 1.6, CHARGER_HALF = 2.1, SOLDIER_CLOSING = 0.8, TOWER_KINDS = [['gunner', 4.5], ['musician', 0.9], ['charger', 0.525]];
+    var TOWER_FAR = 130, TOWER_EVERY = [0.49, 0.38], TOWER_X = 24, SOLDIER_TOP = 2, SOLDIER_FOOT = 0.45, FOOT_MIN = 3, SOLDIER_HALF = 1.6, CHARGER_HALF = 2.1, SOLDIER_CLOSING = 0.8, TOWER_KINDS = [['gunner', 3.6], ['musician', 1.8], ['charger', 0.525]];
     var GUN_WARN = 0.6, GUN_AIMED = 0.25, GUN_TRUE = 1, GUN_SPREAD = 5, GUN_SCATTER = 5.8, GUN_APART = 3, NUTS = 5, NUT_R = 0.8;
-    var WAVES = [2, 3], WAVE_RATIO = { 2: [1, 1.5], 3: [1, 1.25, 1.5] }, WAVE_R0 = 3.5, WAVE_GROW = 2, WAVE_W = 0.3;
+    var WAVES = [1, 2], WAVE_RATIO = { 1: [1], 2: [1, 1.5] }, WAVE_R0 = 3.5, WAVE_GROW = 2, WAVE_W = 0.3;
     var RUN_SPEED = 7, CHARGE_TURN = 10, CHARGE_LAT = 5, CHARGE_COMMIT = 17;
     var WALL_FIRST = 9, WALL_EVERY = [14, 11], WALL_NEAR = 5, WALL_GATHER = 1.6, WALL_HOLD = 0.35, WALL_STEP = 3.6, WALL_GAP = [7.5, 6.5], WALL_REACH = 10, WALL_CLOSING = 42, WALL_LEAVE = 30, LEAVE_ACCEL = 40, WALL_LIFT = 5;
     var BURSTS = [3, 3], BURST = 5, BURST_EVERY = 0.45, BURST_SPREAD = 1.8, GOLD_R = 0.8, GOLD_CLOSING = 22;
@@ -992,8 +992,8 @@
         keep.forEach(function (h, i) {
             Object.assign(h, { kind: 'soldiertower', formation: { from: [h.x, h.z - run.z], to: [places[i], row], arrive: arrive }, homing: false, level: false, vx: 0, vy: 0, vz: run.speed, hx: SOLDIER_HALF, hz: SOLDIER_HALF, shots: 1, stowAt: run.time });
         });
-        b.wall = { start: b.time, charge: b.time + WALL_GATHER + WALL_HOLD, men: keep, gap: [g - gap / 2, g + gap / 2] };
-        events.push({ type: 'throw', what: 'wall' });
+        b.wall = { start: b.time, charge: b.time + WALL_GATHER + WALL_HOLD, men: keep, gap: [g - gap / 2, g + gap / 2], warned: true };
+        events.push({ type: 'throw', what: 'wall' }, { type: 'charge' });
     }
     // Soldiers not needed in a row fly off to the side, ever faster, until well outside
     // anything the view can see at their distance.
@@ -1014,7 +1014,6 @@
             h.z = run.z + h.formation.from[1] + (h.formation.to[1] - h.formation.from[1]) * e;
             h.lift = WALL_LIFT * Math.sin(Math.PI * u); h.flying = u < 1;
         });
-        if (u >= 1 && !w.formed) { w.formed = true; events.push({ type: 'charge' }); }
         if (b.time < w.charge) return;
         w.men.forEach(function (h) { h.vz = run.speed - WALL_CLOSING; h.charging = true; h.flying = true; h.lift = 0; });
         b.wall = null; b.towerAt = b.time;

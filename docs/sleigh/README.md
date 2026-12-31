@@ -415,7 +415,7 @@ one that is easy but comes often. Even so the bots read some attacks far better 
 person does and some far worse, so the numbers were set from how hard each boss felt in
 play (a climb from the bird squad, the playful Yule Cat, the gingerbread man and the
 mech soldier squad to the mech bird squad and the phoenix), not from one curve in hits
-a minute: about 2.05 (bird squad), 1.25 (Yule Cat), 2.7 (gingerbread man), 5.8 (mech
+a minute: about 1.9 (bird squad), 1.3 (Yule Cat), 2.6 (gingerbread man), 5.7 (mech
 soldier squad), 9.1 (mech bird squad), and 1.9 and 2.2 on the phoenix's two bars (120
 seeds). The bird squads, the mech soldier squad and the gingerbread man were made
 harder and the phoenix and the Yule Cat gentler on request, from play, so the order of
@@ -425,9 +425,11 @@ person does. These numbers are only reported (`--night2` prints the whole route 
 both, stand-ins included): thirty seeds of a gentle boss come to a few dozen hits, so any
 small change swings them by a fifth or more, and the feel in play decides. What the
 check holds every second-night boss to (`STRONG` in the check), once built or made
-stronger for it, is that a sleigh that never moves, parked anywhere, is hit at least
-`STILL_FLOOR` (10) times a minute, so standing still is never the answer. The first
-night's balance is still judged with the casual and sloppy dodgers.
+stronger for it, is that a sleigh that never moves, parked at any of five spots over the
+band (`STILL_SPOTS`, ten seeds each), is hit at least `STILL_FLOOR` (10) times a minute
+over them all and `SPOT_FLOOR` (8) at each one, so standing still is never the answer and
+no one corner is a haven (all of them sit between about 11 and 25). The first night's
+balance is still judged with the casual and sloppy dodgers.
 
 ### The Frost Phoenix
 
@@ -630,7 +632,7 @@ sleeves (`piston`) up to the soldier's feet; the soldier itself stretched to sta
 piston still shows) to `SOLDIER_TOP` above the band (`soldiertower`, a box from the ground up,
 `SOLDIER_HALF` either side, `CHARGER_HALF` for a charger), so every soldier fills the
 band's height and they all fire from the same height:
-- a gunner (red, by far the most; `soldierGunner`) or a musician (blue;
+- a gunner (red, the most, about twice as many as musicians; `soldierGunner`) or a musician (blue;
   `soldierMusician`) comes on at `SOLDIER_CLOSING` of the sleigh's speed (its carrier
   drives on the way the sleigh flies) and acts as it passes the squad, having warned
   `GUN_WARN` before; what it sends stands still where it was let go, so it comes on at the
@@ -642,7 +644,7 @@ band's height and they all fire from the same height:
   barrel in and shuts the hatch; the musician drops
   its jaw (`soldierJaw`) and puts out a trumpet (`soldierHorn`: a silver mouthpiece, a
   lead pipe and tuning slide, three valve casings with pearl buttons, a bell flaring to a
-  rolled rim), blows `WAVES` rings of sound at once (more once hurt; `wave`, a `ring`
+  rolled rim), blows `WAVES` rings of sound at once (one, two once hurt; `wave`, a `ring`
   hazard that hurts along its rim, `w` either side of its radius `r`, which widens at
   `grow`), round where the bell is and never following, sized `WAVE_RATIO` to one another
   (the outer half as wide again as the inner, the inner from `WAVE_R0` at `WAVE_GROW`, all
@@ -663,9 +665,10 @@ from the edges of one gap `WALL_GAP` across inside the band (narrower once hurt)
 what it held; places left over are filled by soldiers flying in fast from far off
 (`fill`), the nearest soldiers take the places and any left over fly off to the side
 (`leaving`: outward from `WALL_LEAVE`, faster by `LEAVE_ACCEL` every second, without
-stopping, until well outside what the view can see at their distance, and gone); once the
-row is formed the squad sounds its charge (the `charge` event: a klaxon and "look out,
-charge!" across the screen, as for the dragon's lunge); after `WALL_HOLD` the whole row charges at the sleigh at
+stopping, until well outside what the view can see at their distance, and gone); as the
+wall is called the squad sounds its charge (the `charge` event: a toy bugle's charge over
+a snare roll, and "look out, charge!" across the screen, as for the dragon's lunge, each
+boss with its own sound for it); once the row is formed and `WALL_HOLD` on, the whole row charges at the sleigh at
 `WALL_CLOSING`, jets blazing and leaning in (`charging`), and new soldiers come on again:
 the flight to the row is the time to read where the gap is, and the charge is the time to
 get there.
@@ -947,7 +950,7 @@ of syrup from his right hand and cream from his left, drop after drop along a li
 near where the sleigh was, too close to slip between, two crossing once hurt; small canes
 one at a time, unevenly, spinning about spots spread evenly over the band, either way; all on their own
 clocks, crossing one another), mech soldier squad (soldiers coming on from far off on
-their carriers, standing the band's height, the gunners far the most, gunners and
+their carriers, standing the band's height, the gunners the most, gunners and
 musicians slower than the sleigh and acting as they pass the squad after their warning,
 what they send standing where it was let go; a gunner's walnuts scattered about a spot near
 the sleigh, often right at it; a musician's rings one inside another round its trumpet,

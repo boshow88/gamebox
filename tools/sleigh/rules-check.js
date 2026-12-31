@@ -319,25 +319,30 @@ function bossPressure(who) {
     return FIGHTS.map(([name, stage, bar, fight]) => ONLY && !ONLY.includes(name) ? NaN : pressureOf(stage, bar, fight, who, hitKinds[name] = {}));
 }
 // The second night: each of its bosses, once built or made stronger for it (STRONG), hits
-// a sleigh that never moves, parked at any of STILL_SPOTS, at least STILL_FLOOR times a
-// minute, so standing still is never the answer. How hard each presses the two fair
+// a sleigh that never moves, parked at STILL_SPOTS, at least STILL_FLOOR times a minute
+// over them all and SPOT_FLOOR at each one, so standing still is never the answer and no
+// one corner is a haven. How hard each presses the two fair
 // players (calm and hurried) together is only reported (`--night2` prints its whole
 // route against both): set from play, it is too unsteady from seed to seed, and the bots
 // read some attacks too unlike a person, to hold a boss to.
-const STRONG = ['icebird', 'gingerbread', 'birds', 'yuleCat', 'mechSoldiers', 'mechBirds'], STILL_FLOOR = 10, STILL_SPOTS = [[0, 0.5], [-12, 0.25], [12, 0.75], [-6, 0.8], [8, 0.2]];
+const STRONG = ['icebird', 'gingerbread', 'birds', 'yuleCat', 'mechSoldiers', 'mechBirds'], STILL_FLOOR = 10, SPOT_FLOOR = 8, STILL_SPOTS = [[0, 0.5], [-12, 0.25], [12, 0.75], [-6, 0.8], [8, 0.2]];
+// Hits a minute at each of STILL_SPOTS (over ten seeds).
 function parkedPressure(f, bar) {
-    let hits = 0, time = 0;
-    for (const seed of PRESSURE_SEEDS.slice(0, 10)) for (const [sx, sy] of STILL_SPOTS) {
-        const spot = () => run => { const [lo, hi] = S.band(run); return { aim: { x: sx, y: lo + (hi - lo) * sy } }; };
-        time += stretch(f.stage, true, seed, 40, (run, ev) => { hits += ev.filter(e => e.type === 'hit').length; }, spot, bar, { night: 2, name: f.name, preview: true });
-    }
-    return hits / time * 60;
+    return STILL_SPOTS.map(([sx, sy]) => {
+        let hits = 0, time = 0;
+        for (const seed of PRESSURE_SEEDS.slice(0, 10)) {
+            const spot = () => run => { const [lo, hi] = S.band(run); return { aim: { x: sx, y: lo + (hi - lo) * sy } }; };
+            time += stretch(f.stage, true, seed, 40, (run, ev) => { hits += ev.filter(e => e.type === 'hit').length; }, spot, bar, { night: 2, name: f.name, preview: true });
+        }
+        return hits / time * 60;
+    });
 }
 // Every bar of a boss with more than one must meet it.
 function night2Standard(f) {
     const where = { night: 2, name: f.name, preview: true };
-    const per = (f.first ? [1, 2] : [1]).map(bar => ({ both: pressureOf(f.stage, bar, where, calm) + pressureOf(f.stage, bar, where, hurried), still: parkedPressure(f, bar) }));
-    return { fight: f.name + (f.wip ? ' (stand-in ' + f.boss + ')' : ''), both: per.map(p => p.both.toFixed(2)).join(' / '), 'never moving': per.map(p => p.still.toFixed(1)).join(' / '), meets: per.every(p => p.still >= STILL_FLOOR) };
+    const per = (f.first ? [1, 2] : [1]).map(bar => { const spots = parkedPressure(f, bar); return { both: pressureOf(f.stage, bar, where, calm) + pressureOf(f.stage, bar, where, hurried), still: spots.reduce((s, v) => s + v, 0) / spots.length, least: Math.min(...spots) }; });
+    return { fight: f.name + (f.wip ? ' (stand-in ' + f.boss + ')' : ''), both: per.map(p => p.both.toFixed(2)).join(' / '), 'never moving': per.map(p => p.still.toFixed(1)).join(' / '), 'least spot': per.map(p => p.least.toFixed(1)).join(' / '),
+        meets: per.every(p => p.still >= STILL_FLOOR && p.least >= SPOT_FLOOR) };
 }
 // Hits a minute for a sleigh that never moves, in each district's flight.
 function stillPressure() {
@@ -432,7 +437,7 @@ if (process.argv.includes('--bosses')) {
     process.exit(0);
 }
 if (process.argv.includes('--night2')) {
-    console.log('The second night (the calm and hurried dodgers together, hits/min, for reference; never moving at least ' + STILL_FLOOR + '):');
+    console.log('The second night (the calm and hurried dodgers together, hits/min, for reference; never moving at least ' + STILL_FLOOR + ' over the five spots and ' + SPOT_FLOOR + ' at each):');
     console.table(NIGHT2.map(night2Standard));
     process.exit(0);
 }
@@ -1721,7 +1726,7 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
 // across. Now and then the squad calls a wall: no new soldiers meanwhile but fill-ins, every
 // soldier WALL_NEAR or more ahead flies to a row right across in front of the squad,
 // WALL_STEP apart but for one gap at least WALL_GAP across inside the band, firing nothing
-// more, the charge is sounded once it is formed and the row charges at WALL_CLOSING; any
+// more, the charge is sounded as it is called and the row charges at WALL_CLOSING; any
 // not needed fly off to the side without stopping till out of sight, and are gone. The
 // soldiers stand from SOLDIER_FOOT of the way up to the band. The squad's golden walnuts come BURST at a time
 // in a short row through where the sleigh was, the three taking turns. An expert beats it.
@@ -1740,7 +1745,7 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
         if (b.wall && !wall) { wall = { w: b.wall, hurt: b.hp <= b.max / 2, band, start: b.time, x0: at[0] }; walls.push(wall); }
         if (wall && !b.wall && !wall.row) {
             const men = wall.w.men;
-            wall.row = { z: men.map(h => h.z - run.z), xs: men.map(h => h.x).sort((p, q) => p - q), charging: men.every(h => h.charging && h.vz === run.speed - T.WALL_CLOSING), dist: b.dist, warned: wall.w.formed };
+            wall.row = { z: men.map(h => h.z - run.z), xs: men.map(h => h.x).sort((p, q) => p - q), charging: men.every(h => h.charging && h.vz === run.speed - T.WALL_CLOSING), dist: b.dist, warned: wall.w.warned };
             wall = null;
         }
         // Those sent away keep flying outward until they are out of sight, then are gone.
@@ -1788,8 +1793,8 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
     const count = k => towers.filter(o => o.kind === k).length;
     assert(towers.length >= 80 && towers.every(o => Math.abs(o.ahead - T.TOWER_FAR) < 1 && Math.abs(o.x) <= T.TOWER_X && near(o.tall, o.top) && near(o.h.base, o.base) && (o.h.fill ||
         (o.kind === 'charger' ? o.vz === -T.RUN_SPEED && o.hx === T.CHARGER_HALF : near(o.vz, run.speed * (1 - T.SOLDIER_CLOSING)) && o.vz > 0 && o.hx === T.SOLDIER_HALF)))
-        && count('gunner') > 3 * count('musician') && count('musician') > 0 && count('charger') > 0,
-        'Its soldiers come on from far off on their carriers, standing the band\'s height, gunners and musicians slower than the sleigh, chargers faster, the gunners far the most (' + ['gunner', 'musician', 'charger'].map(count).join(' / ') + ')');
+        && count('gunner') > count('musician') && count('musician') > count('charger') && count('charger') > 0,
+        'Its soldiers come on from far off on their carriers, standing the band\'s height, gunners and musicians slower than the sleigh, chargers faster, the gunners the most (' + ['gunner', 'musician', 'charger'].map(count).join(' / ') + ')');
     const vs = [...volleys.values()].filter(v => v.land.length === T.NUTS), miss = v => Math.hypot(v.at[0] - v.sleigh[0], v.at[1] - v.sleigh[1]);
     assert(vs.length >= 18 && vs.every(v => {
         const d = p => Math.hypot(p[0] - v.at[0], p[1] - v.at[1]);
@@ -1800,8 +1805,8 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
     const rs = [...rings.values()];
     assert(rs.length >= 4 && fixed && rs.every(r => r.list.length === r.waves && T.WAVES.includes(r.waves) && r.warned >= T.GUN_WARN - 0.05 && Math.abs(r.near - r.dist) < 0.5
         && r.list.every((h, i) => h.vz === 0 && h.seen.x === r.list[0].seen.x && h.seen.y === r.list[0].seen.y && h.seen.time === r.list[0].seen.time && near(h.seen.r / r.list[0].seen.r, T.WAVE_RATIO[r.waves][i]) && near(h.grow / r.list[0].grow, T.WAVE_RATIO[r.waves][i])))
-        && rs.every(r => near(T.WAVE_RATIO[r.waves][r.waves - 1], 1.5)),
-        'A musician blows its rings at once round its trumpet, the outer half as wide again as the inner, widening together, standing where they were let go (' + rs.length + ')');
+        && rs.every(r => r.waves === 1 || near(T.WAVE_RATIO[r.waves][r.waves - 1], 1.5)) && T.WAVES.every(n => rs.some(r => r.waves === n)),
+        'A musician blows one ring, or two at once once hurt, round its trumpet, the outer half as wide again as the inner, widening together, standing where they were let go (' + rs.length + ')');
     assert(chargers.length >= 3 && steered && chargers.every(h => h.formation || h.leaving || (h.homing && h.level)), 'A charger rides at the sleigh from far off, steering after it across (' + chargers.length + ')');
     const done = walls.filter(w => w.row);
     assert(done.length >= 2 && !spawnedInWall && !firedInWall && done.every(w => {
@@ -2182,7 +2187,7 @@ assert(both[dragon1] > both[rival] && both[dragon1] < both[dragon2],
 // The second night's bosses made for it leave no spot safe to sit still in.
 for (const kind of STRONG) {
     const row = night2Standard(onNight2(kind));
-    assert(row.meets, 'The second night’s ' + kind + ' hits a sleigh that never moves (' + row['never moving'] + ' vs ' + STILL_FLOOR + ')');
+    assert(row.meets, 'The second night’s ' + kind + ' hits a sleigh that never moves, wherever it sits (' + row['never moving'] + ' vs ' + STILL_FLOOR + ', the least spot ' + row['least spot'] + ' vs ' + SPOT_FLOOR + ')');
 }
 
 const rows = balanceRows();
