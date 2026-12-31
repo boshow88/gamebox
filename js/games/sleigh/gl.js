@@ -131,7 +131,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             yarns: M.yarnBalls().map(upload), yarnDots: M.yarnDots().map(upload), spireBlocks: M.spireBlocks().map(upload), claw: upload(M.slash('#fff0f7')), clawGlow: upload(M.slash('#ffb0d8')), rip: upload(M.rip('#fff3e8')), ripGlow: upload(M.rip('#ff2238')), spoke: upload(new Mesh().box(-1, -1, -0.04, 1, 1, 0.04, '#7fe6ff', 1)), spokeCore: upload(new Mesh().box(-1, -1, -0.05, 1, 1, 0.05, '#f4fdff', 1)),
             spokeHaze: upload(new Mesh().box(-1, -1, -0.02, 1, 1, 0.02, '#a98bff', 1)), streak: upload(M.streak()), frostStreak: upload(M.streak('#b98bff', '#f0e6ff')),
             frostGlow: upload(new Mesh().sphere(0, 0, 0, 1, '#b9a3ff', 1, null, null, 10, 7)), redEye: upload(new Mesh().sphere(0, 0, 0, 1, '#ff3030', 1, [0.9, 0.7, 1.3], null, 8, 6)),
-            cart: upload(M.cartBase()), piston: upload(M.piston()), jet: upload(M.jetFlame()), soldierJaw: upload(M.soldierJaw()), towerMen: { gunner: upload(M.soldierGunner()), musician: upload(M.soldierMusician()), charger: upload(M.soldierCharger()) },
+            cart: upload(M.cartBase()), piston: upload(M.piston()), jetFlame: upload(M.jetFlame()), soldierJaw: upload(M.soldierJaw()), towerMen: { gunner: upload(M.soldierGunner()), musician: upload(M.soldierMusician()), charger: upload(M.soldierCharger()) },
             hatchDoor: upload(M.hatchDoor()), soldierBarrel: upload(M.soldierBarrel()), soldierHorn: upload(M.soldierHorn()), walnut: upload(M.walnut()), goldnut: upload(M.walnut(true)),
             waveBit: upload(new Mesh().box(-0.5, -0.5, -0.12, 0.5, 0.5, 0.12, '#ffe9a8', 1)), popgun: upload(M.popgun()), muzzle: upload(M.muzzleFlash()),
             planeRed: upload(M.toyPlane('#d83a3a')), planeBlue: upload(M.toyPlane('#3f6fd8')), propeller: upload(M.propeller()),
@@ -215,7 +215,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             const C = B.constants, sx = h.hx / 1.3, lift = h.lift || 0, base = h.base, k = (h.top - base) / 20, toward = h.soldier === 'charger' && !h.formation;
             const lean = h.charging ? -0.12 : toward ? -0.1 : 0, bob = toward || h.charging ? Math.abs(Math.sin(time * 9 + h.ph)) * 0.4 : 0;
             draw(up.cart, model([h.x, lift + bob * 0.3, h.z], toward ? 0 : Math.PI, 0, 0, [sx, 1, sx]));
-            if (h.flying) [-0.8, 0.8].forEach(dz => draw(up.jet, model([h.x, lift + 0.3, h.z + dz * sx], 0, 0, 0, [sx * 0.9, 1.2 + Math.sin(time * 40 + dz) * 0.25 + (h.charging ? 1 : 0), sx * 0.9])));
+            if (h.flying) [-0.8, 0.8].forEach(dz => draw(up.jetFlame, model([h.x, lift + 0.3, h.z + dz * sx], 0, 0, 0, [sx * 0.9, 1.2 + Math.sin(time * 40 + dz) * 0.25 + (h.charging ? 1 : 0), sx * 0.9])));
             draw(up.piston, model([h.x, lift + M.CART_H, h.z], 0, 0, 0, [sx * 0.9, base - M.CART_H, sx * 0.9]));
             const y0 = lift + base + bob, at = (px, py, pz) => [h.x + px * sx, y0 + py * k, h.z + pz * sx];
             draw(up.towerMen[h.soldier], model([h.x, y0, h.z], 0, lean, 0, [sx, k, sx]));

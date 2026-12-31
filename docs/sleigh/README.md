@@ -893,6 +893,7 @@ node tools/sleigh/rules-check.js [--table | --bosses | --night2 | --stages | --e
 node tools/sleigh/rules-check.js --bosses --seeds=30 "--only=rival,dragon 1"
 node tools/sleigh/rules-check.js --falls --nights=48
 node tools/sleigh/records-check.js
+node tools/sleigh/models-check.js
 ```
 
 `records-check.js` covers the first night's record's migrations from `cleared` and
