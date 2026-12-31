@@ -32,7 +32,7 @@
         function sweepPlan(span) { return { out: R.clamp(span / 260, .9, 1.8), hold: .45, back: .5 }; }
         function sweep(scene) {
             const layout = R.SCENES[scene.scene];
-            const span = R.fieldWidth(scene) - (portrait ? layout.phoneWidth : layout.viewWidth);
+            const span = R.fieldWidth(scene) - (space ? frameWidth(R.fieldWidth(scene)) : portrait ? layout.phoneWidth : layout.viewWidth);
             if (qa || span <= 0) { intro = null; return 0; }
             const plan = sweepPlan(span);
             intro = Object.assign({ start: clock() }, plan);
@@ -46,26 +46,41 @@
         const playfield = canvas.parentElement.closest?.('.tt-playfield');
         const reduceMotion = root.matchMedia?.('(prefers-reduced-motion: reduce)');
         function cameraEnabled() { return !qa && worldWidth > frameWidth(); }
-        function frameWidth() { return qa ? worldWidth : portrait ? viewport.phoneWidth : viewport.viewWidth; }
+        // The room the page gives the picture, in CSS pixels. The picture takes the room's shape: a wide window sees
+        // more of the field at once. It never shows less than an upright phone does, nor past the painted field.
+        let space = null, shownScale = 1;
+        const PIXELS = 1920 * 1216;   // backing pixels at most; a larger window is enlarged rather than redrawn finer
+        function setSpace(width, height) { space = width > 0 && height > 0 ? { width, height } : null; fit(); }
+        function frameWidth(world = worldWidth) {
+            if (qa) return world;
+            if (space) return R.clamp((W.height + overviewHeight) * space.width / space.height, viewport.phoneWidth, Math.max(world, W.width));
+            return portrait ? viewport.phoneWidth : viewport.viewWidth;
+        }
         function frameHeight() { return qa ? Math.max(W.height, W.height * worldWidth / W.width) : W.height; }
         function fit() {
             const dpr = Math.min(root.devicePixelRatio || 1, 2);
-            portrait = !qa && root.innerWidth <= 620 && root.innerHeight > root.innerWidth;
+            const roomy = space && !qa;
+            portrait = !roomy && !qa && root.innerWidth <= 620 && root.innerHeight > root.innerWidth;
             canvas.parentElement.classList.toggle('is-portrait', portrait);
             canvas.parentElement.classList.toggle('is-camera', cameraEnabled());
             canvas.parentElement.classList.toggle('has-overview', !qa);
-            const maxWidth = !qa && !portrait ? frameWidth() + 'px' : '';
+            const total = frameHeight() + (!qa ? overviewHeight : 0);
+            const shown = roomy ? Math.floor(Math.min(space.width - 2, space.height * frameWidth() / total)) : 0;
+            if (canvas.parentElement.style) canvas.parentElement.style.width = roomy ? shown + 2 + 'px' : '';
+            const maxWidth = !qa && !portrait && !roomy ? frameWidth() + 'px' : '';
             canvas.parentElement.style.maxWidth = maxWidth;
             if (playfield) playfield.style.maxWidth = maxWidth;
-            canvas.parentElement.style.setProperty('--tt-map-height', ((canvas.parentElement.clientWidth - 2) * overviewHeight / frameWidth()) + 'px');
+            canvas.parentElement.style.setProperty('--tt-map-height', ((shown || canvas.parentElement.clientWidth - 2) * overviewHeight / frameWidth()) + 'px');
             // A dragged camera keeps its place, but a wider view (rotating the phone) must not show past the field's end.
             if (!cameraEnabled()) { manual = false; cameraX = 0; cameraY = 0; }
             else cameraX = R.clamp(cameraX, 0, worldWidth - frameWidth());
             // Match backing pixels to the displayed size, rather than the whole logical map.
-            const displayWidth = Math.min(frameWidth(), Math.max(1, canvas.parentElement.clientWidth - 2));
-            pixelScale = dpr * displayWidth / frameWidth();
+            const displayWidth = shown || Math.min(frameWidth(), Math.max(1, canvas.parentElement.clientWidth - 2));
+            shownScale = displayWidth / frameWidth();
+            pixelScale = dpr * shownScale;
+            if (roomy) pixelScale = Math.min(pixelScale, Math.sqrt(PIXELS / (frameWidth() * total)));
             canvas.width = Math.round(frameWidth() * pixelScale);
-            canvas.height = Math.round((frameHeight() + (!qa ? overviewHeight : 0)) * pixelScale);
+            canvas.height = Math.round(total * pixelScale);
             ctx.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
             backdrop = null; backdropScene = '';
             binLayers = new WeakMap(); personLayers = new Map(); restingLayers = new WeakMap(); ruler = null;
@@ -85,6 +100,20 @@
             manual = true; cameraY = 0;
             cameraX = R.clamp(x - overviewGrab, 0, worldWidth - frameWidth());
             return true;
+        }
+        function inOverview(clientY) {
+            const bounds = canvas.getBoundingClientRect();
+            return !qa && (clientY - bounds.top) / bounds.height * (W.height + overviewHeight) >= W.height;
+        }
+        // The camera has been moved away from the thrower, by hand or by the last flight.
+        function away() { return cameraX > 2; }
+        // The angle from the thrower's hand to a point of the screen; null where that says nothing.
+        function aimAt(scene, clientX, clientY) {
+            if (away() || inOverview(clientY)) return null;
+            const bounds = canvas.getBoundingClientRect();
+            const x = cameraX + (clientX - bounds.left) / bounds.width * frameWidth() - W.launchX;
+            const y = W.floor - (scene.launchY || layout.launchY) - (cameraY + (clientY - bounds.top) / bounds.height * (W.height + overviewHeight));
+            return x <= 4 && y <= 4 ? null : R.clamp(Math.atan2(y, Math.max(x, .01)) * 180 / Math.PI, 0, 90);
         }
         function panBy(pixels, clientY, clientX) {
             if (!cameraEnabled()) return;
@@ -1474,7 +1503,9 @@
                 const launchY = scene.launchY || layout.launchY;
                 // The aim line starts at the object's edge, so it never crosses the object or the gripping hand.
                 const edge = (R.ITEMS[scene.item] || { radius: 10 }).radius + 6;
-                ctx.setLineDash([5, 7]); line([[heldX + Math.cos(angle) * edge, heldY - Math.sin(angle) * edge], [heldX + Math.cos(angle) * (edge + 60), heldY - Math.sin(angle) * (edge + 60)]], '#315d51', 2); ctx.setLineDash([]);
+                if (root.TrashTossAim && !qa) root.TrashTossAim.draw(ctx, { x: heldX, y: heldY, angle: model.angle, edge, power: model.power || 0, charging: model.charging, truck: !!scene.truck,
+                    time: model.time, u: R.clamp(.92 / shownScale, 1, 1.6) });
+                else { ctx.setLineDash([5, 7]); line([[heldX + Math.cos(angle) * edge, heldY - Math.sin(angle) * edge], [heldX + Math.cos(angle) * (edge + 60), heldY - Math.sin(angle) * (edge + 60)]], '#315d51', 2); ctx.setLineDash([]); }
                 if (!visible(73, 100)) trash(scene.item, heldX, heldY, -.3);
             }
             // The road moves on under a finished throw, so on the truck map its path goes with the flight.
@@ -1533,7 +1564,7 @@
         // rig: the skeleton solver, for tools/trash-toss/rig-check.js (bone lengths, bend sides, hands on targets).
         const rig = { BONES, ELBOW, KNEE, roles: Object.keys(LOOKS), skeleton, throwingPose: (model, role) => throwingPose(model, LOOKS[role] || LOOKS.walker) };
         if (root.TrashTossStreet) street = root.TrashTossStreet.create({ get ctx() { return ctx; }, get scale() { return pixelScale; }, rect, line, circle, poly, text, shade, layer, blit, person, trash });
-        fit(); return { fit, render, follow, beginPan, panBy, canPan: cameraEnabled, isPortrait: () => portrait, sweep, skipSweep, sweeping, rig };
+        fit(); return { fit, setSpace, aimAt, away, inOverview, render, follow, beginPan, panBy, canPan: cameraEnabled, isPortrait: () => portrait, sweep, skipSweep, sweeping, rig };
     }
     root.TrashTossView = { create };
 })(window);

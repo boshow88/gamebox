@@ -7,6 +7,7 @@
             ttLaunching: 'Releasing…', ttName: 'Trash Toss', ttOnline: 'Online duel', ttRoom: 'Online room', ttArena: 'Street arena · multi-level', ttParrot: 'the pet parrot',
             ttInputInterrupted: 'The gesture was interrupted. Hold and release to try again.',
             ttReceipt: 'Losing lottery receipt', ttBubbletea: 'Drained bubble tea', ttSnapback: 'Stepped-on snapback', ttCassette: 'Unspooled mixtape', ttSpraycan: 'Empty spray can', ttMic: 'Mic that lost the battle', ttVinyl: 'Scratched vinyl', ttDeck: 'Half a skateboard', ttBoombox: 'Dead boombox', ttSneaker: 'Sole-flapping sneaker', ttSettings: 'Game settings', ttMode: 'Mode', ttPractice: 'Practice', ttCpu: 'Vs CPU', ttLocal: 'Two players',
+            ttMouseAim: 'Point to aim, hold to charge, let go to throw.', ttMouseIntro: 'Point the mouse to aim. Hold to charge, let go to throw.', ttYourTurn: 'Your throw', ttTheirTurn: name => name + ' to throw', ttRoundTurn: (round, turn) => 'Round ' + round + ' · ' + turn,
             ttScene: 'Scene', ttOffice: 'Office · medium', ttLiving: 'Living room · short', ttPark: 'Park · medium', ttItem: 'Object', ttPaper: 'Scrunched memo', ttCan: 'Crushed soda can', ttBook: 'Outdated comic',
             ttBottle: 'Empty bottle', ttCup: 'Yesterday’s coffee cup', ttCarton: 'Empty cookie box', ttPeel: 'Banana peel', ttApple: 'Apple core',
             ttLaptop: 'Retired laptop', ttMouse: 'Striking mouse', ttFolder: 'Rejected folder', ttVoodoo: 'Boss curse doll', ttKeyboard: 'Keyless keyboard', ttBadge: 'Expired work badge', ttStapler: 'Jammed stapler', ttOvertime: 'Overtime alarm',
@@ -19,7 +20,7 @@
             ttCleaner: 'the cleaner', ttWorker: 'a worker', ttPlanks: 'the planks', ttWheelbarrow: 'the wheelbarrow',
             ttMother: 'Mom', ttBaby: 'the crawling baby',
             ttCleaning: n => n + '-point bin: cleaner on the way', ttCleaningWork: n => n + '-point bin: collecting trash', ttCleaned: n => n + '-point bin cleared; cleaner leaving',
-            ttFirstThrow: 'First throw', ttSecondThrow: 'Second throw', ttQaScore: 'Test points',
+            ttQaScore: 'Test points',
             ttQaComplete: 'Test: no basket, 0 points. No score is saved.', ttQaBasket: points => 'Test: basket, +' + points + ' points. No score is saved.',
             ttQaFreeComplete: 'Free-flight test complete. Bin collisions and scoring are off.',
             ttBasketAfterHit: base => 'Collision −5 · Basket +' + base,
@@ -33,7 +34,7 @@
             ttEventTornado: 'Tornado on the field!', ttEventWhirlwind: 'Indoor whirlwind!', ttEventTornadoHint: 'Trash that flies into the funnel gets flung somewhere.',
             ttWeather: 'Weather and wind', ttWindLight: 'Light: wind pushes it far', ttWindNormal: 'Medium: some wind drift', ttWindHeavy: 'Heavy: wind barely moves it', ttDebris: n => n + (n === 1 ? ' piece' : ' pieces') + ' on the field',
             ttFiles: 'the files', ttUmbrella: 'the umbrella', ttBlocked: 'Blocked by earlier trash. Try a higher arc.',
-            ttStrength: 'CPU strength', ttEasy: 'Easy', ttNormal: 'Normal', ttHard: 'Hard', ttNew: 'New game', ttRound: 'Round', ttBestFive: 'Best five rounds',
+            ttStrength: 'CPU strength', ttEasy: 'Easy', ttNormal: 'Normal', ttHard: 'Hard', ttRound: 'Round', ttBestFive: 'Best',
             ttYou: 'You', ttPlayer: n => 'Player ' + n, ttComputer: 'CPU', ttControls: 'Throwing controls', ttCanvas: 'Throwing field. Drag sideways to inspect the field or overview; release a throw to return to the thrower and follow the trash.',
             ttAngle: 'Angle', ttPower: 'Power', ttLower: 'Lower angle', ttRaise: 'Raise angle', ttAngleHint: '← / → to adjust',
             ttHold: 'Hold to charge', ttRelease: 'Release to throw', ttReleaseKey: ' · Space', ttCharging: 'Release to throw', ttWait: 'Watch the throw',
@@ -44,9 +45,9 @@
             ttLong: 'Too far. Try less power.', ttGap: 'Between the bins. Adjust angle or power.', ttTimeout: 'Time up. No points.',
             ttObstacle: name => 'Hit ' + name + '. −5', ttBoss: 'the boss', ttWalker: 'the walker', ttCart: 'the cart', ttBird: 'a bird',
             ttCalm: 'No wind', ttWind: (arrow, n) => arrow + ' Wind ' + n, ttTime: n => n + 's to release',
-            ttTurn: name => name + ' to throw', ttReadyTitle: 'Find your angle.', ttIntro: 'Set an angle. Hold to charge. Release to land it.',
+            ttReadyTitle: 'Find your angle.', ttIntro: 'Set an angle. Hold to charge. Release to land it.',
             ttStart: 'Start throwing', ttAgain: 'Play again', ttWinner: name => name + ' wins!', ttDraw: 'A draw!',
-            ttFinal: (a, b) => a + ' : ' + b, ttExtra: n => 'Extra ' + n, ttPending: (a, b) => a + ' → ' + b + ' · Apply with New game',
+            ttFinal: (a, b) => a + ' : ' + b, ttExtra: n => 'Extra ' + n,
             ttTruck: 'Wait for me! · garbage truck', ttTrashbag: 'Knotted trash bag', ttCitybag: 'Official city trash bag', ttRedbag: 'Striped market bag', ttWovenbag: 'Grandma’s woven bag', ttClearbag: 'Recycling bag', ttScrapbag: 'Bag of leftovers',
             ttRicecooker: 'Retired rice cooker', ttFan: 'Wobbly electric fan', ttPomelo: 'Pomelo rind hat', ttBreakfast: 'Breakfast-shop milk tea',
             ttTruckPoints: 'In the opening 10 · Power 70+ 15 · Flat smash at power 90+ 30 · Burst an oncoming load 10–20, double if the garbage truck does it',
@@ -57,15 +58,16 @@
             ttTruckLob: points => 'Hard enough! +' + points + '. Throw it in flat and the truck goes flying.', ttTruckMoving: points => 'Smashed in! +' + points + '. The truck was rolling away with it: wait for the brake lights, or go for full power.', ttTruckBounced: points => 'In off the bodywork: +' + points + '. Straight in would have sent it flying!',
             ttTruckShell: 'Clang! That was the truck’s body. Aim for the big dark opening.', ttTruckRim: 'Off the lip of the hopper. So close!',
             ttTruckShort: 'Did not catch up. Throw harder, or wait until the truck is closer.', ttTruckLong: 'Flew past the truck. Ease off, or throw while it pulls away.',
-            ttTruckAim: 'Something coming ahead of the truck? Knock the truck into it!',
+           
             ttHelpTruck: 'Wait for me!: get it into the big dark opening at the back of the garbage truck; anywhere in the opening counts for 10, and 70+ power makes it 15. Smash it in flat with 90+ power and the whole truck goes flying down the road: 30! Pickups come the other way, piled up with boxes, melons or fireworks. One in front of you: burst its load for 10 to 20, or let it pass. One still ahead of the truck: knock the truck into it and the load pays double. While the truck is driving it rolls with the blow and takes nearly full power, so go when it stops. Try 15°: start charging as its brake lights come on and let go at about 96 power.',
-            ttHelp1: 'Set the angle, hold Space or the throw button to charge, then release. Drag the scene to look around.',
+            ttHelp1: 'Point the mouse where you want to aim, hold to charge, let go to throw. On a keyboard use the arrow keys and Space; on a phone, the slider and the button. Drag the small map below to look around.',
             ttHelp2: 'Each bin shows its points; narrower openings score more. Hitting a person, animal or cleaner costs 5.',
             ttDrift: n => ['Wind barely moves it', 'Wind moves it a little', 'Wind moves it a fair way', 'Wind carries it far'][n], ttHelp3: 'In calm air every object flies the same way. Wind pushes light trash far and barely moves heavy trash; the arrows beside the trash show how far this wind will carry it. Rain is only weather. In a round, both players get the same trash and weather.',
             ttHelp4: 'Matches have five rounds and 12 seconds per throw (no limit against the easy CPU); ties play up to three extra rounds. P pauses, R returns to ready, M mutes.',
         },
         zh: {
             ttLaunching: '準備出手…', ttName: '丟垃圾', ttOnline: '連線對戰', ttRoom: '連線房間', ttArena: '街頭競技場・多層挑戰', ttParrot: '寵物鸚鵡',
+            ttMouseAim: '滑鼠移動瞄準，按住蓄力，放開就丟。', ttMouseIntro: '滑鼠移動瞄準，按住蓄力，放開就丟。', ttYourTurn: '換你丟', ttTheirTurn: name => '換' + name + '丟', ttRoundTurn: (round, turn) => '第' + round + '回合・' + turn,
             ttInputInterrupted: '手勢已被系統中斷，請重新按住並放開投擲。',
             ttReceipt: '沒中的發票', ttBubbletea: '喝完的珍奶', ttSnapback: '被踩扁的棒球帽', ttCassette: '磁帶被扯出來的卡帶', ttSpraycan: '噴完的噴漆罐', ttMic: '輸掉 battle 的麥克風', ttVinyl: '刮花黑膠唱片', ttDeck: '斷成一半的滑板', ttBoombox: '沒電的手提音響', ttSneaker: '開口笑球鞋', ttSettings: '遊戲設定', ttMode: '模式', ttPractice: '自由練習', ttCpu: '挑戰電腦', ttLocal: '同機雙人',
             ttScene: '場景', ttOffice: '辦公室・中距離', ttLiving: '客廳・短距離', ttPark: '公園・中距離', ttItem: '投擲物', ttPaper: '廢紙團', ttCan: '喝扁的汽水罐', ttBook: '過期漫畫',
@@ -80,7 +82,7 @@
             ttCleaner: '清潔人員', ttWorker: '工人', ttPlanks: '木板', ttWheelbarrow: '推車',
             ttMother: '媽媽', ttBaby: '爬行寶寶',
             ttCleaning: n => n + '分桶：清潔人員前往清運', ttCleaningWork: n => n + '分桶：清運中', ttCleaned: n => n + '分桶已清空，清潔人員離場中',
-            ttFirstThrow: '本回合先手', ttSecondThrow: '本回合後手', ttQaScore: '本投測試分數',
+            ttQaScore: '本投測試分數',
             ttQaComplete: '測試判定：未入桶，０分；不寫入遊戲成績。', ttQaBasket: points => '測試判定：進桶，加' + points + '分；不寫入遊戲成績。',
             ttQaFreeComplete: '自由飛行測試完成；目前已關閉垃圾桶碰撞與計分。',
             ttBasketAfterHit: base => '碰撞 −5分 · 入桶 ＋' + base + '分',
@@ -94,7 +96,7 @@
             ttEventTornado: '龍捲風出沒！', ttEventWhirlwind: '室內旋風出沒！', ttEventTornadoHint: '飛進漏斗的垃圾會被甩到不知道哪裡去。',
             ttWeather: '天氣與風力', ttWindLight: '怕風：風一吹就飄', ttWindNormal: '普通：會被風吹偏', ttWindHeavy: '不怕風：幾乎吹不動', ttDebris: n => '場上垃圾：' + n + '件',
             ttFiles: '文件堆', ttUmbrella: '雨傘', ttBlocked: '被之前的垃圾擋住了，試著提高拋物線。',
-            ttStrength: '電腦強度', ttEasy: '簡單', ttNormal: '普通', ttHard: '困難', ttNew: '新遊戲', ttRound: '回合', ttBestFive: '五回合最佳',
+            ttStrength: '電腦強度', ttEasy: '簡單', ttNormal: '普通', ttHard: '困難', ttRound: '回合', ttBestFive: '五回合最佳',
             ttYou: '你', ttPlayer: n => '玩家' + n, ttComputer: '電腦', ttControls: '投擲控制', ttCanvas: '投擲場地：可左右拖曳場景或全場小圖查看，出手時切回投擲者並跟隨垃圾。',
             ttAngle: '角度', ttPower: '力度', ttLower: '降低角度', ttRaise: '提高角度', ttAngleHint: '←／→調整角度',
             ttHold: '按住蓄力', ttRelease: '放開投擲', ttReleaseKey: '・空白鍵', ttCharging: '放開投擲', ttWait: '觀看投擲',
@@ -105,9 +107,9 @@
             ttLong: '太遠了，試著減少力度。', ttGap: '落在兩桶之間，調整角度或力度再試。', ttTimeout: '時間到，本投不計分。',
             ttObstacle: name => '撞到' + name + '，扣５分。', ttBoss: '老闆', ttWalker: '阿伯', ttCart: '推車', ttBird: '鳥',
             ttCalm: '無風', ttWind: (arrow, n) => arrow + '風力' + n, ttTime: n => '剩' + n + '秒出手',
-            ttTurn: name => '輪到' + name, ttReadyTitle: '找準角度，丟進去。', ttIntro: '調整角度，按住蓄力，放開投擲。',
+            ttReadyTitle: '找準角度，丟進去。', ttIntro: '調整角度，按住蓄力，放開投擲。',
             ttStart: '開始投擲', ttAgain: '再來一場', ttWinner: name => name + '獲勝！', ttDraw: '平手！',
-            ttFinal: (a, b) => a + '：' + b, ttExtra: n => '加賽' + n, ttPending: (a, b) => a + ' → ' + b + '；按「新遊戲」套用',
+            ttFinal: (a, b) => a + '：' + b, ttExtra: n => '加賽' + n,
             ttTruck: '等等我啦！・追垃圾車', ttTrashbag: '打死結的垃圾袋', ttCitybag: '專用垃圾袋', ttRedbag: '紅白塑膠袋', ttWovenbag: '阿嬤的茄芷袋', ttClearbag: '回收透明袋', ttScrapbag: '滴湯的廚餘袋',
             ttRicecooker: '退休電鍋', ttFan: '搖頭電風扇', ttPomelo: '柚子皮帽', ttBreakfast: '喝完的早餐店奶茶',
             ttTruckPoints: '進洞10・力度70以上15・平平地用90以上砸進去30・砸爆對向來車10～20，垃圾車撞爆的加倍',
@@ -118,9 +120,9 @@
             ttTruckLob: points => '夠大力！加' + points + '分，平平地砸進去就能轟飛', ttTruckMoving: points => '砸進去了！加' + points + '分。車在跑會卸掉力道，等煞車燈亮再砸，或蓄到全滿', ttTruckBounced: points => '撞一下才進！加' + points + '分，直接砸進洞就能轟飛',
             ttTruckShell: '哐！撞到車殼了，瞄準後面那個大黑洞。', ttTruckRim: '擦到斗緣彈走，差一點！',
             ttTruckShort: '沒追上車！再大力一點，或等車靠近再丟。', ttTruckLong: '飛過頭了！收一點力，或趁車開遠時再丟。',
-            ttTruckAim: '前方有來車？把垃圾車轟過去一起撞爆！',
+           
             ttHelpTruck: '「等等我啦！」丟進垃圾車後面的大黑洞就算進，洞裡哪個位置都可以，10分；力度70以上15分。平平地用90以上的力度砸進去，整台車會往前轟飛，30分！對向會有發財車開過來，載著紙箱、西瓜或煙火：擋在你前面時，可以直接砸爆它拿10到20分，也可以等它過去；還在垃圾車前方時，把垃圾車轟過去一起撞爆，貨的分數加倍。車在跑的時候會卸掉力道，要接近全滿才轟得動，所以最好趁它停下來。可以先試15°：煞車燈一亮就開始蓄力，力度到96左右放開。',
-            ttHelp1: '調整角度，按住空白鍵或投擲鈕蓄力，放開出手。拖曳場景可查看各處。',
+            ttHelp1: '滑鼠指向哪裡就瞄哪裡，按住蓄力，放開出手；鍵盤用方向鍵和空白鍵，手機用下方的滑桿和按鈕。拖曳下方的小圖可查看各處。',
             ttHelp2: '各桶標示分數，桶口越窄分數越高；撞到人物、動物或清潔人員扣５分。',
             ttDrift: n => ['幾乎不會被吹偏', '會被吹偏一點', '會被吹偏不少', '會被吹偏很多'][n], ttHelp3: '無風時每種垃圾飛法都一樣；風會把輕的垃圾吹很遠，重的幾乎吹不動，垃圾旁的箭頭亮越多格，代表這陣風會把它吹得越偏。下雨只是天氣。同一回合雙方的垃圾與天氣相同。',
             ttHelp4: '比賽共五回合，每投限十二秒內出手（挑戰簡單電腦不限時）；平手最多加賽三回合。P暫停，R回到準備畫面，M靜音。',
@@ -151,6 +153,11 @@
     let announcedScene = null;
     let hudAngle = null, hudPower = null;
     let online = null, netCache = null, netKey = '', netFinished = '', sending = false, pendingRelease = null, inputMessage = '';
+    // The side column of css/trash-toss.css with its gap, and the least height the upright controls need.
+    const COLUMN = 186, CONTROLS = 150, touch = window.matchMedia('(hover: none) and (pointer: coarse)');
+    let arranged = '';
+    // Mouse aiming: where the pointer last was, and whether the angle still has to follow it.
+    let layout = '', hover = null, hoverFresh = false, bannerKey = '';
     let shell, match, scene, pendingMatch, phase = 'aim', time = 0, power = 0, angle = 45;
     // ghost is the dashed path drawn this turn: the active player's own last flight (QA: the previous test).
     let ball = null, trail = [], ghost = [], ghosts = [null, null], result = null, resultTime = 0, plan = null;
@@ -196,13 +203,9 @@
         const c = chosen();
         const locked = !!(online && online.inRoom());
         Object.values(fields).forEach(field => { field.disabled = locked; });
-        $('tt-apply').disabled = locked;
         $('tt-difficulty-field').hidden = c.mode !== 'cpu';
         // The room button only matters for online duels: shown when Online is picked or a room is open.
         $('tt-online-room').hidden = !online || (c.mode !== 'online' && !locked);
-        const different = JSON.stringify(c) !== JSON.stringify(match.config);
-        $('tt-pending').hidden = !different;
-        $('tt-pending').textContent = different ? t('ttPending', setupLabel(match.config), setupLabel(c)) : '';
         // Drop the retired frame-rate preference when preferences are serialized.
         AC.prefs.set('trash-toss', Object.assign({ version: 4, motion: undefined }, c));
     }
@@ -228,7 +231,7 @@
         angle = last[match.active] ? last[match.active].angle : 45;
         phase = handoff ? 'handoff' : 'aim';
         releaseAt = null;
-        plan = null;
+        plan = null; hoverFresh = !!hover;
         if (isCpu() && !intro) planCpu();
         sync();
     }
@@ -384,15 +387,14 @@
         putText('tt-score-a', isQa() ? result ? result.points : 0 : scores[0]); putText('tt-score-b', scores[1]);
         putText('tt-player-label', isQa() ? t('ttQaScore') : playerName(0)); putText('tt-rival-label', playerName(1));
         putHidden('tt-rival-stat', isFree()); putHidden('tt-best-stat', match.config.mode !== 'cpu');
-        putClass($('tt-score-a').parentElement, 'is-active', match.active === 0);
+        putClass($('tt-side-a'), 'is-active', match.active === 0);
         putClass($('tt-rival-stat'), 'is-active', match.active === 1);
     }
     function syncTurn() {
         if (unchanged('turn', match, AC.i18n.locale)) return;
         const practice = isFree();
         putText('tt-round', practice ? '∞' : match.round > R.ROUNDS ? t('ttExtra', match.round - R.ROUNDS) : match.round + ' / ' + R.ROUNDS);
-        putText('tt-turn', isQa() ? t('ttQaName') : practice ? t('ttPractice') : t('ttTurn', playerName(match.active)));
-        putText('tt-turn-order', practice ? '' : t(match.turn === 0 ? 'ttFirstThrow' : 'ttSecondThrow'));
+        announceTurn();
     }
     // Indoors a hurricane is the A/C (office) or the fan (living room) running wild; a tornado is a whirlwind.
     function weatherName(s) {
@@ -460,9 +462,10 @@
     function syncControls() {
         const input = canInput();
         if (unchanged('controls', input, phase, match, last[match.active], AC.i18n.locale)) return;
+        putClass($('tt-game'), 'can-aim', input);
         for (const id of ['tt-angle', 'tt-angle-down', 'tt-angle-up', 'tt-throw']) putDisabled(id, !input);
         putClass($('tt-throw'), 'is-charging', phase === 'charge');
-        putText('tt-throw-label', t(phase === 'charge' ? 'ttCharging' : input ? 'ttHold' : 'ttWait'));
+        putText('tt-throw-label', t(!input ? 'ttWait' : phase === 'charge' ? 'ttCharging' : 'ttHold'));
         const previous = last[match.active];
         putText('tt-last', previous ? material(previous) + ' · ' + t('ttLast', Math.round(previous.angle), Math.round(previous.power)) : t('ttNoLast'));
         putHidden('tt-last-mark', !previous);
@@ -476,7 +479,22 @@
         if (phase === 'handoff') return t('ttHandoff', playerName(match.active));
         if (phase === 'launch') return t('ttLaunching');
         if (phase === 'flight') return t(ball && ball.hits.length ? 'ttHitContinue' : 'ttFlying');
-        return isCpu() ? t('ttCpuAim') : t(scene.truck ? 'ttTruckAim' : 'ttAim');
+        if (isCpu()) return t('ttCpuAim');
+        const previous = last[match.active];
+        if (previous) return t('ttLast', Math.round(previous.angle), Math.round(previous.power));
+        return t(layout === 'wide' ? 'ttMouseAim' : 'ttAim');
+    }
+    // Say large, once, that the turn has passed on. The first throw of a match needs no such word.
+    function announceTurn() {
+        const key = isFree() || match.over ? '' : match.round + ':' + match.turn;
+        if (key === bannerKey) return;
+        const opening = !bannerKey || key === '1:0'; bannerKey = key;
+        if (!key || opening || !shell || !shell.isPlaying()) return;
+        const mine = match.config.mode === 'cpu' ? match.active === 0 : isOnline() && online.seat() === match.active;
+        const turn = mine ? t('ttYourTurn') : t('ttTheirTurn', playerName(match.active));
+        const banner = $('tt-banner');
+        banner.textContent = match.turn === 0 ? t('ttRoundTurn', match.round, turn) : turn;
+        banner.classList.remove('is-showing'); void banner.offsetWidth; banner.classList.add('is-showing');
     }
     function syncStatus() {
         const clock = timed() && ['aim', 'charge'].includes(phase) ? Math.max(0, Math.ceil(R.WORLD.turnSeconds - time)) : null;
@@ -526,7 +544,7 @@
         releaseAt = g.status === 'flight' && !g.shot.timeout ? (g.shot.at - g.originAt) / 1000 : null;
         if (g.status === 'flight') { angle = g.shot.angle; power = g.shot.power; phase = result ? 'result' : netCache.launched ? 'flight' : 'launch'; }
         else if (g.status === 'over') phase = 'over';
-        else if (changed || !['aim', 'charge', 'sending'].includes(phase)) { phase = 'aim'; angle = previousThrow ? previousThrow.angle : 45; }
+        else if (changed || !['aim', 'charge', 'sending'].includes(phase)) { phase = 'aim'; angle = previousThrow ? previousThrow.angle : 45; hoverFresh = !!hover; }
         if (phase === 'charge') power = R.chargePower(time - chargeStart);
         if (changed) Object.keys(fields).forEach(key => { if (fields[key].value !== match.config[key]) fields[key].value = match.config[key]; });
         if (g.status === 'over' && netFinished !== g.matchId) {
@@ -543,6 +561,10 @@
     function canAim() { return canInput() && (phase === 'aim' || phase === 'charge'); }
     function adjustAngle(dt) {
         if (!canAim()) return;
+        if (hoverFresh && !intro) {
+            const aimed = view.aimAt(scene, hover.x, hover.y);
+            if (aimed != null) { angle = R.aimAngle(aimed); hoverFresh = false; }
+        }
         const keys = shell.keyboard;
         const editing = document.activeElement && document.activeElement.matches('select, input, button:not(#tt-throw)');
         const direction = angleHold ? angleHold.delta : editing ? 0 : (keys.isDown('ArrowRight', 'ArrowUp') ? 1 : 0) - (keys.isDown('ArrowLeft', 'ArrowDown') ? 1 : 0);
@@ -699,45 +721,78 @@
         preventKeys: [], update, render, reset, canPause: () => !isOnline(), canRestart: () => !(online && online.inRoom()),
         hasProgress: enough => enough && !isQa(),
         onStart() {
-            if (isOnline()) { applyOnline(); sync(); return; }
+            if (isOnline()) { applyOnline(); arrange(); sync(); return; }
             if (JSON.stringify(chosen()) !== JSON.stringify(match.config)) reset();
+            arrange();
             // Each match opens with a sweep across the field so every bin is seen once.
             intro = isQa() ? 0 : view.sweep(scene);
             if (intro && isCpu()) { cpu.cancel(); plan = null; }
             sync();
-            if ((view.isPortrait() || window.innerWidth > window.innerHeight && window.innerHeight <= 480) && !isQa()) $('tt-playfield').scrollIntoView({ block: 'start', behavior: 'smooth' });
+            if (layout === 'side') $('tt-playfield').scrollIntoView({ block: 'start', behavior: 'smooth' });
+            else if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'smooth' });
         },
         onPause() { cancelCharge(); sync(); }, onResume: sync,
         overlayContent(state) {
+            $('tt-game').dataset.card = state; arrange();
             if (state === 'idle') return { title: t(chosen().mode === 'qa' ? 'ttQaName' : 'ttReadyTitle'),
-                message: t(chosen().mode === 'qa' ? 'ttQaIntro' : 'ttIntro'), button: t('ttStart'), hint: setupLabel(chosen()) };
+                message: t(chosen().mode === 'qa' ? 'ttQaIntro' : layout === 'wide' ? 'ttMouseIntro' : 'ttIntro'), button: t('ttStart') };
             if (state === 'over') return { badge: match.winner == null ? 'gamepad-2' : 'trophy',
                 title: match.winner == null ? t('ttDraw') : t('ttWinner', playerName(match.winner)),
-                message: t('ttFinal', match.scores[0], match.scores[1]) + (isOnline() && online.game().endReason ? ' · ' + t(online.game().endReason === 'disconnected' ? 'ttNetExpired' : online.game().endReason === 'left' ? 'ttNetLeft' : 'ttNetLost') : ''), button: t('ttAgain'), hint: setupLabel(match.config) };
+                message: t('ttFinal', match.scores[0], match.scores[1]) + (isOnline() && online.game().endReason ? ' · ' + t(online.game().endReason === 'disconnected' ? 'ttNetExpired' : online.game().endReason === 'left' ? 'ttNetLeft' : 'ttNetLost') : ''), button: t('ttAgain') };
             return {};
         },
     });
+    // How the page is arranged in this window (css/trash-toss.css), and how large the picture can be in it with
+    // everything a throw needs still on the screen. The page itself is the site's usual one and scrolls as usual.
+    function arrange() {
+        const page = $('tt-game'), field = $('tt-playfield'), screen = $('tt-screen').offsetHeight;   // without the browser's own bars
+        const upright = screen > window.innerWidth || window.innerWidth <= 620;
+        page.dataset.layout = isQa() ? 'qa' : !touch.matches && !upright ? 'wide' : upright ? 'stack' : 'side';
+        const width = field.clientWidth, top = Math.round(field.getBoundingClientRect().top + (window.scrollY || 0));
+        const key = [page.dataset.layout, width, screen, top].join();
+        if (key === arranged) return;
+        arranged = key;
+        if (layout !== page.dataset.layout) {
+            layout = page.dataset.layout; sectionInputs = {};
+            // The power is read where the player looks: beside the button on an upright phone, otherwise in the picture.
+            const meter = document.querySelector('.tt-power-control');
+            if (layout === 'stack' || layout === 'qa') $('tt-throw').before(meter); else $('tt-ready').before(meter);
+        }
+        if (layout === 'qa') { view.setSpace(0, 0); return; }
+        const least = layout === 'stack' ? 200 : 240, room = screen - top - (layout === 'stack' ? CONTROLS + 18 : 14);
+        const tall = layout === 'side' ? screen - 14 : Math.min(width * 608 / (layout === 'stack' ? 720 : 960), Math.max(room, least));
+        view.setSpace(width, tall);
+        // The throw button takes what is left below the picture, up to a comfortable size.
+        page.style.setProperty('--console', layout === 'stack' ? Math.min(230, Math.max(CONTROLS - 10, screen - top - tall - 18)) + 'px' : '0px');
+    }
     // The shell does not call reset during construction.
-    reset(); render();
-    Object.values(fields).forEach(field => field.addEventListener('input', () => { syncSettings(); shell.refreshOverlay(); }));
-    $('tt-apply').addEventListener('click', () => {
-        if (online && online.inRoom()) return;
-        shell.requestRestart(() => {
-            shell.goIdle(); sync();
-            if (chosen().mode === 'online' && online) online.open();
-            else $('overlay-btn').focus({ preventScroll: true });
-        });
-    });
+    reset(); arrange(); render(true);
+    Object.values(fields).forEach(field => field.addEventListener('input', () => {
+        // The start card lies over the field it describes, so a choice shows at once.
+        if (shell.state === 'idle' && !isOnline()) { reset(); arrange(); render(true); } else syncSettings();
+        shell.refreshOverlay();
+    }));
     $('tt-ready').addEventListener('click', () => { if (shell.isPlaying()) { phase = 'aim'; sync(); } });
     window.addEventListener('pointerdown', () => { if (intro && shell.isPlaying()) view.skipSweep(); }, true);
     $('stage').addEventListener('pointerdown', e => {
-        if (!view.canPan() || e.button !== 0 || e.isPrimary === false) return;
+        if (e.button !== 0 || e.isPrimary === false) return;
+        // With the whole window as the picture, pressing in it is the throw; only the small map below moves the view.
+        if (layout === 'wide' && !view.inOverview(e.clientY)) {
+            if (intro || !canInput() || phase !== 'aim') return;
+            e.preventDefault();
+            if (view.away()) { view.follow(); hoverFresh = true; hover = { x: e.clientX, y: e.clientY }; render(true); return; }
+            hover = { x: e.clientX, y: e.clientY }; hoverFresh = true; adjustAngle(0);
+            beginCharge('pointer'); pointerId = e.pointerId; $('stage').setPointerCapture(e.pointerId);
+            return;
+        }
+        if (!view.canPan()) return;
         const overview = view.beginPan(e.clientX, e.clientY);
         drag = { id: e.pointerId, startX: e.clientX, startY: e.clientY, lastX: e.clientX, moving: overview };
         $('stage').setPointerCapture(e.pointerId);
         if (overview) render(true);
     });
     $('stage').addEventListener('pointermove', e => {
+        if (layout === 'wide' && !drag && (e.pointerType === 'mouse' || e.pointerId === pointerId)) { hover = { x: e.clientX, y: e.clientY }; hoverFresh = true; return; }
         if (!drag || drag.id !== e.pointerId) return;
         if (!drag.moving && Math.abs(e.clientX - drag.startX) > 6 && Math.abs(e.clientX - drag.startX) > Math.abs(e.clientY - drag.startY)) drag.moving = true;
         if (drag.moving) { e.preventDefault(); view.panBy(e.clientX - drag.lastX, drag.startY, e.clientX); render(true); }
@@ -773,7 +828,8 @@
         if (!e.target.closest('a[href], input:not([type="range"]), select, textarea, [contenteditable]')) e.preventDefault();
     });
     window.addEventListener('blur', () => { drag = null; if (phase === 'charge') interruptCharge(); else cancelCharge(); if (shell.isPlaying()) shell.pause(); });
-    window.addEventListener('resize', () => { view.fit(); render(true); });
+    window.addEventListener('resize', () => { arrange(); sync(); render(true); });
+    touch.addEventListener('change', () => { arranged = ''; arrange(); sync(); render(true); });
     // The browser can drop canvas contents (graphics process restart, reclaimed memory). The restored canvas is
     // blank with default state and so are the cached layers: set the scale again, rebuild them and repaint.
     $('stage').addEventListener('contextrestored', () => { view.fit(); render(true); });

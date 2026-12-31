@@ -9,10 +9,11 @@ function fixture(mobile = false, savedPrefs = { mode: 'local', scene: 'park', it
     class Node {
         constructor(id) {
             this.id = id; this.value = ''; this.textContent = ''; this.hidden = false; this.disabled = false;
-            this.listeners = {}; this.style = {}; this.attributes = {};
+            this.listeners = {}; this.style = { setProperty() {} }; this.attributes = {}; this.dataset = {};
+            this.clientWidth = mobile ? 375 : 960; this.clientHeight = mobile ? 667 : 600;
             this.children = [];
             const classes = new Set();
-            this.classList = { toggle(name, on) { if (on) classes.add(name); else classes.delete(name); }, contains: name => classes.has(name) };
+            this.classList = { toggle(name, on) { if (on) classes.add(name); else classes.delete(name); }, add: name => classes.add(name), remove: name => classes.delete(name), contains: name => classes.has(name) };
         }
         addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
         fire(type, props) {
@@ -22,6 +23,7 @@ function fixture(mobile = false, savedPrefs = { mode: 'local', scene: 'park', it
         setAttribute(key, value) { this.attributes[key] = value; }
         get value() { return this._value; }
         set value(value) { this._value = String(value); }
+        before() {}
         appendChild(node) { this.children.push(node); }
         append(...nodes) { this.children.push(...nodes); }
         replaceChildren(...nodes) { this.children = nodes; }
@@ -46,7 +48,7 @@ function fixture(mobile = false, savedPrefs = { mode: 'local', scene: 'park', it
     const i18n = { STRINGS: { en: {}, zh: {} }, subscribe() {}, t(key, ...args) {
         const value = i18n.STRINGS.en[key]; return typeof value === 'function' ? value(...args) : value || key;
     } };
-    const window = { innerWidth: mobile ? 375 : 960, performance: { now: () => wallMs }, setTimeout(run) { tasks.set(++timerId, run); return timerId; }, clearTimeout(id) { tasks.delete(id); }, TrashTossRules: R, TrashTossView: { create: () => ({ fit() {}, follow() {}, beginPan() { return false; }, panBy() { pans++; }, canPan: () => pannable, sweep: () => (sweepLeft = sweepSeconds), skipSweep() { sweepLeft = 0; }, sweeping: () => sweepLeft > 0, isPortrait: () => false, render(value) { model = value; renders++; } }) },
+    const window = { matchMedia: () => ({ matches: mobile, addEventListener() {} }), innerWidth: mobile ? 375 : 960, performance: { now: () => wallMs }, setTimeout(run) { tasks.set(++timerId, run); return timerId; }, clearTimeout(id) { tasks.delete(id); }, TrashTossRules: R, TrashTossView: { create: () => ({ fit() {}, setSpace() {}, away: () => false, inOverview: () => false, aimAt: () => null, follow() {}, beginPan() { return false; }, panBy() { pans++; }, canPan: () => pannable, sweep: () => (sweepLeft = sweepSeconds), skipSweep() { sweepLeft = 0; }, sweeping: () => sweepLeft > 0, isPortrait: () => false, render(value) { model = value; renders++; } }) },
         addEventListener(type, fn) { (events[type] ||= []).push(fn); }, ArcadeCommon: {
             i18n, prefs: { get: () => prefs, set: (id, value) => { prefs = Object.assign(prefs || {}, value); } }, audio: { unlock() {}, play() {}, tone() {} },
             shell: { create(opts) {
@@ -61,7 +63,7 @@ function fixture(mobile = false, savedPrefs = { mode: 'local', scene: 'park', it
                 return shell;
             } },
         } };
-    const document = { getElementById: get, activeElement: new Node('body'), createElement: tag => new Node(tag) };
+    const document = { getElementById: get, querySelector: get, activeElement: new Node('body'), createElement: tag => new Node(tag) };
     // An online service stand-in: the real controller and replay, without a lobby or transport.
     if (onlineApi) { window.TrashTossRoom = require('../../js/games/trash-toss/room.js'); window.createTrashTossOnline = callbacks => Object.assign(onlineApi, { callbacks, now: () => wallMs }); }
     class Clock extends Date { static now() { return 42; } }
@@ -72,6 +74,7 @@ function fixture(mobile = false, savedPrefs = { mode: 'local', scene: 'park', it
     vm.runInContext(fs.readFileSync(require.resolve('../../js/games/trash-toss/game.js'), 'utf8'), context);
     return { get, shell, model: () => model, result: () => result,
         tick(seconds) { for (let i = 0; i < Math.round(seconds * 60); i++) { runTasks(); if (shell.isPlaying()) options.update(1 / 60); wallMs += 1000 / 60; options.render(); } },
+        restart() { shell.goIdle(); },   // what the Restart button of the pause card does
         renders: () => renders, pans: () => pans, wallMs: () => wallMs,
         frame(milliseconds) {
             runTasks(); wallMs += milliseconds; accumulator += milliseconds / 1000;
@@ -93,7 +96,7 @@ function fixture(mobile = false, savedPrefs = { mode: 'local', scene: 'park', it
 }
 // Release between two 60 Hz steps uses the bar's value at that instant, not the last step's.
 const precise = fixture(false);
-precise.get('tt-mode').value = 'practice'; precise.get('tt-apply').fire('click'); precise.shell.start();
+precise.get('tt-mode').value = 'practice'; precise.restart(); precise.shell.start();
 precise.pointer('pointerdown');
 for (let i = 0; i < 30; i++) precise.frame(1000 / 60);
 const stepPower = Number(precise.get('tt-power-value').textContent);
@@ -103,7 +106,7 @@ assert.ok(Math.abs(released - R.chargePower(.5 + .008)) < 1e-6, 'Sub-frame relea
 assert.notEqual(Math.round(released), stepPower, 'The released power is not snapped to the last 60 Hz step');
 // The angle stays adjustable mid-charge: a second finger on the angle button, or the arrow keys.
 const steer = fixture(false);
-steer.get('tt-mode').value = 'practice'; steer.get('tt-apply').fire('click'); steer.shell.start();
+steer.get('tt-mode').value = 'practice'; steer.restart(); steer.shell.start();
 const steerStart = Number(steer.get('tt-angle').value);
 steer.pointer('pointerdown'); steer.tick(.2);
 assert.equal(steer.get('tt-angle-up').disabled, false, 'Angle controls stay enabled while charging');
@@ -114,7 +117,7 @@ steer.pointer('pointerup'); steer.tick(1 / 60);
 assert.match(steer.get('tt-last').textContent, new RegExp(' ' + (steerStart + 2) + '°'), 'The throw leaves at the angle set during the charge');
 // Setting the angle with the slider leaves it focused: Space must still charge and throw from there.
 const slider = fixture(false);
-slider.get('tt-mode').value = 'practice'; slider.get('tt-apply').fire('click'); slider.shell.start();
+slider.get('tt-mode').value = 'practice'; slider.restart(); slider.shell.start();
 slider.get('tt-angle').focus(); slider.get('tt-angle').value = '60'; slider.get('tt-angle').fire('input');
 slider.key('keydown', ' ', { code: 'Space' }); slider.tick(.3);
 assert.ok(slider.model().charging, 'Space charges while the angle slider has focus');
@@ -134,14 +137,14 @@ for (const [key, code] of [[' ', 'Space'], ['Enter', 'Enter'], ['ArrowRight', 'A
     assert.ok(!reachesShell('pause-btn', key, code), 'A focused button keeps ' + code);
 assert.ok(!reachesShell('tt-angle', 'ArrowRight'), 'The focused slider moves itself with the arrow keys');
 const phone = fixture(true);
-phone.get('tt-mode').value = 'practice'; phone.get('tt-apply').fire('click'); phone.shell.start();
+phone.get('tt-mode').value = 'practice'; phone.restart(); phone.shell.start();
 const beforePaint = phone.renders(); phone.pointer('pointerdown'); phone.highRefresh(1.3);
 assert.ok(phone.renders() - beforePaint <= 79, 'A 120 Hz mobile screen paints at most 60 frames per second');
 assert.ok(phone.renders() - beforePaint >= 77, 'Mobile animation keeps a 60 FPS target');
 assert.equal(phone.get('tt-power-value').textContent, 100, 'Charge keeps fixed 60 Hz simulation timing');
 phone.pointer('pointerup'); phone.tick(1 / 30); assert.ok(phone.model().ball, 'Mobile release still launches normally');
 const jitter = fixture(true);
-jitter.get('tt-mode').value = 'practice'; jitter.get('tt-apply').fire('click'); jitter.shell.start();
+jitter.get('tt-mode').value = 'practice'; jitter.restart(); jitter.shell.start();
 jitter.pointer('pointerdown'); jitter.tick(.8); jitter.pointer('pointerup');
 const beforeJitter = jitter.renders();
 for (let i = 1; i <= 120; i++) {
@@ -155,7 +158,7 @@ for (let i = 1; i <= 120; i++) {
 assert.ok(jitter.renders() - beforeJitter >= 118, 'Small 60 Hz RAF jitter must not discard normal paint callbacks');
 assert.ok(jitter.renders() - beforeJitter <= 120, 'Jitter tolerance does not add paints beyond RAF callbacks');
 const meter = fixture();
-meter.get('tt-mode').value = 'practice'; meter.get('tt-apply').fire('click'); meter.shell.start();
+meter.get('tt-mode').value = 'practice'; meter.restart(); meter.shell.start();
 meter.pointer('pointerdown');
 for (let i = 1; i <= 156; i++) {
     meter.tick(1 / 60);
@@ -166,7 +169,7 @@ for (let i = 1; i <= 156; i++) {
     assert.equal(Number(meter.get('tt-power-meter').attributes['aria-valuenow']), Math.round(expected));
 }
 const touch = fixture(true);
-touch.get('tt-mode').value = 'practice'; touch.get('tt-apply').fire('click'); touch.shell.start();
+touch.get('tt-mode').value = 'practice'; touch.restart(); touch.shell.start();
 touch.pointer('pointerdown'); touch.tick(.2);
 touch.get('tt-throw').fire('lostpointercapture', { pointerId: 9 });
 assert.ok(touch.model().charging, 'A stale capture-loss event must not cancel the active finger');
@@ -177,13 +180,13 @@ const touchBall = touch.model().ball; assert.ok(touchBall, 'Touchend launches if
 touch.pointer('pointerup'); touch.tick(1 / 60);
 assert.equal(touch.model().ball, touchBall, 'Touchend plus pointerup must never launch twice');
 const interrupted = fixture(true);
-interrupted.get('tt-mode').value = 'practice'; interrupted.get('tt-apply').fire('click'); interrupted.shell.start();
+interrupted.get('tt-mode').value = 'practice'; interrupted.restart(); interrupted.shell.start();
 interrupted.pointer('pointerdown'); interrupted.tick(.2); interrupted.pointer('pointercancel'); interrupted.touchEnd(); interrupted.tick(1 / 60);
 assert.equal(interrupted.model().ball, null, 'A cancelled gesture must not become an unintended throw');
 assert.ok(interrupted.get('tt-status').textContent.includes('interrupted'), 'Gesture cancellation must be explained');
 // Only the finger that started a hold or a drag ends it.
 const fingers = fixture(true, undefined, 0, null, true);
-fingers.get('tt-mode').value = 'practice'; fingers.get('tt-apply').fire('click'); fingers.shell.start();
+fingers.get('tt-mode').value = 'practice'; fingers.restart(); fingers.shell.start();
 const stage = fingers.get('stage'), pansWhile = move => { const at = fingers.pans(); move(); return fingers.pans() - at; };
 stage.fire('pointerdown', { clientX: 300, clientY: 50 }); stage.fire('pointermove', { clientX: 280, clientY: 50 });
 stage.fire('pointerdown', { pointerId: 2, isPrimary: false, clientX: 100, clientY: 60 }); stage.fire('pointerup', { pointerId: 2 }); stage.fire('lostpointercapture', { pointerId: 2 });
@@ -200,7 +203,7 @@ assert.deepEqual(['tt-mode', 'tt-scene', 'tt-difficulty'].map(id => firstVisit.g
 assert.equal(firstVisit.get('tt-online-room').hidden, true, 'The Online room button stays hidden unless Online duel is picked');
 const oldPrefs = fixture(false, { mode: 'practice', scene: 'arena', item: 'mixed', difficulty: 'hard', version: 3 });
 assert.deepEqual(['tt-mode', 'tt-scene', 'tt-difficulty'].map(id => oldPrefs.get(id).value), ['cpu', 'office', 'easy'], 'Preferences saved before version 4 start once on the new default');
-f.get('tt-mode').value = 'local'; f.get('tt-scene').value = 'park'; f.get('tt-apply').fire('click'); f.shell.start();
+f.get('tt-mode').value = 'local'; f.get('tt-scene').value = 'park'; f.restart(); f.shell.start();
 assert.equal(f.model().players, 2);
 assert.equal(f.get('tt-previous-wind').hidden, true, 'A first throw has no invented wind reference');
 const first = [f.get('tt-material').textContent, f.get('tt-wind').textContent, f.get('tt-weather-name').textContent];
@@ -265,7 +268,7 @@ f.shell.resume(); assert.equal(f.get('tt-power-value').textContent, 0); assert.e
 f.pointer('pointerdown'); f.tick(.3); f.pointer('pointercancel'); assert.equal(f.get('tt-power-value').textContent, 0);
 f.get('tt-mode').value = 'practice'; f.get('tt-mode').fire('input');
 assert.equal(f.model().players, 2, 'Staged settings do not replace the running session');
-f.get('tt-apply').fire('click');
+f.restart();
 assert.equal(f.model().players, 1); assert.equal(f.model().debris.length, 0); assert.equal(f.model().time, 0, 'Only New game resets the world');
 assert.equal(f.get('tt-previous-wind').hidden, true, 'New game clears wind references');
 f.shell.start(); const oldItem = f.get('tt-material').textContent;
@@ -291,7 +294,7 @@ actualBall.result = { kind: 'basket', points: 5, basketPoints: 10, penalty: -5 }
 assert.match(f.get('tt-status').textContent, /Collision −5 · Basket \+10/);
 assert.equal(Number(f.get('tt-score-a').textContent), scoreBefore + 5, 'The basket adds ten after the separate five-point deduction');
 assert.equal(f.model().result.basketPoints, 10, 'Canvas receives the full positive basket event');
-f.get('tt-mode').value = 'qa'; f.get('tt-scene').value = 'office'; f.get('tt-apply').fire('click'); f.shell.start();
+f.get('tt-mode').value = 'qa'; f.get('tt-scene').value = 'office'; f.restart(); f.shell.start();
 assert.equal(f.get('tt-qa-panel').hidden, false); assert.equal(f.get('tt-normal-controls').hidden, true);
 for (const [id, value] of [['item', 'paper'], ['angle', '45'], ['power', '65'], ['wind', '30']]) f.get('tt-qa-' + id).value = value;
 f.get('tt-qa-form').fire('submit');
@@ -342,7 +345,7 @@ assert.equal(f.result(), undefined, 'QA never submits a competitive score');
 f.get('tt-qa-clear').fire('click');
 assert.equal(f.get('tt-previous-wind').hidden, true, 'Clearing QA also clears its throw reference');
 for (const [name, layout] of Object.entries(R.SCENES)) {
-    f.get('tt-scene').value = name; f.get('tt-apply').fire('click'); f.shell.start();
+    f.get('tt-scene').value = name; f.restart(); f.shell.start();
     assert.deepEqual(f.get('tt-qa-item').children.map(n => n.value), layout.items, 'QA only lists the applied scene’s objects');
     assert.ok(layout.items.includes(f.get('tt-qa-item').value));
 }
@@ -350,7 +353,7 @@ for (const [name, layout] of Object.entries(R.SCENES)) {
 let onlineGame = null;
 const onlineApi = { game: () => onlineGame, isOpen: () => false, inRoom: () => !!onlineGame, canControl: () => true, seat: () => 0 };
 const duel = fixture(false, { scene: 'office', version: 4 }, 0, onlineApi);
-duel.get('tt-mode').value = 'practice'; duel.get('tt-apply').fire('click'); duel.shell.start();
+duel.get('tt-mode').value = 'practice'; duel.restart(); duel.shell.start();
 duel.pointer('pointerdown'); duel.tick(.4); duel.pointer('pointerup');
 let landedAt = null;
 for (let i = 0; i < 300 && landedAt == null; i++) { duel.tick(1 / 60); if (duel.model().effects.length) landedAt = duel.model().time; }
@@ -364,7 +367,7 @@ for (let i = 0; i < Math.ceil((landedAt + .5) * 60); i++) { duel.tick(1 / 60); r
 assert.ok(duel.model().time > landedAt && duel.model().time < landedAt + 1, 'The online clock has passed the practice landing time');
 assert.equal(replayed, 0, 'An online match never replays effects left over from the field before it');
 const cpu = fixture();
-cpu.get('tt-mode').value = 'cpu'; cpu.get('tt-difficulty').value = 'normal'; cpu.get('tt-scene').value = 'construction'; cpu.get('tt-apply').fire('click'); cpu.shell.start();
+cpu.get('tt-mode').value = 'cpu'; cpu.get('tt-difficulty').value = 'normal'; cpu.get('tt-scene').value = 'construction'; cpu.restart(); cpu.shell.start();
 assert.equal(cpu.model().scene.width, 1440); assert.equal(cpu.model().players, 2);
 cpu.tick(12.6);
 assert.equal(cpu.model().active, 1, 'CPU starts planning after the human timeout');
@@ -375,9 +378,9 @@ cpu.tick(12);
 assert.equal(cpu.get('tt-round').textContent, '2 / 5', 'A construction CPU completes its throw after the human timeout');
 assert.equal(cpu.model().active, 0);
 const cancelledCpu = fixture();
-cancelledCpu.get('tt-mode').value = 'cpu'; cancelledCpu.get('tt-difficulty').value = 'normal'; cancelledCpu.get('tt-apply').fire('click'); cancelledCpu.shell.start(); cancelledCpu.tick(12.6);
+cancelledCpu.get('tt-mode').value = 'cpu'; cancelledCpu.get('tt-difficulty').value = 'normal'; cancelledCpu.restart(); cancelledCpu.shell.start(); cancelledCpu.tick(12.6);
 assert.equal(cancelledCpu.model().active, 1);
-cancelledCpu.get('tt-mode').value = 'practice'; cancelledCpu.get('tt-apply').fire('click'); cancelledCpu.shell.start(); cancelledCpu.tick(2);
+cancelledCpu.get('tt-mode').value = 'practice'; cancelledCpu.restart(); cancelledCpu.shell.start(); cancelledCpu.tick(2);
 assert.equal(cancelledCpu.model().active, 0); assert.equal(cancelledCpu.model().ball, null, 'New game cancels pending CPU work without a late throw');
 const relaxed = fixture(false, { mode: 'cpu', scene: 'office', difficulty: 'easy' });
 relaxed.shell.start(); relaxed.tick(20);
@@ -385,17 +388,17 @@ assert.equal(relaxed.model().active, 0, 'Against the easy CPU the player is neve
 assert.equal(relaxed.get('tt-clock').textContent, '', 'No countdown is shown against the easy CPU');
 // The opening camera sweep holds the turn clock (and the CPU) until it ends; any key skips it.
 const swept = fixture(false, { mode: 'cpu', scene: 'office', difficulty: 'normal', version: 4 }, 2);
-swept.get('tt-difficulty').value = 'normal'; swept.get('tt-apply').fire('click'); swept.shell.start(); swept.tick(1.5);
+swept.get('tt-difficulty').value = 'normal'; swept.restart(); swept.shell.start(); swept.tick(1.5);
 assert.ok(swept.get('tt-clock').textContent.includes('12'), 'The turn clock waits for the opening sweep: ' + swept.get('tt-clock').textContent);
 swept.tick(2.5);
 assert.ok(swept.get('tt-clock').textContent.includes('11'), 'The turn clock runs once the sweep ends: ' + swept.get('tt-clock').textContent);
 const skipped = fixture(false, { mode: 'cpu', scene: 'office', difficulty: 'normal', version: 4 }, 2);
-skipped.get('tt-difficulty').value = 'normal'; skipped.get('tt-apply').fire('click'); skipped.shell.start(); skipped.tick(.2); skipped.key('keydown', 'ArrowUp'); skipped.key('keyup', 'ArrowUp'); skipped.tick(1.2);
+skipped.get('tt-difficulty').value = 'normal'; skipped.restart(); skipped.shell.start(); skipped.tick(.2); skipped.key('keydown', 'ArrowUp'); skipped.key('keyup', 'ArrowUp'); skipped.tick(1.2);
 assert.ok(skipped.get('tt-clock').textContent.includes('11'), 'A key press skips the sweep and starts the clock: ' + skipped.get('tt-clock').textContent);
 // The truck map through the real controller: one truck drives through the match; a knock-out is seen out before the
 // next player's turn; pausing freezes it in the air; a restart puts it back at the start.
 {
-    const chase = fixture(); chase.get('tt-mode').value = 'local'; chase.get('tt-scene').value = 'truck'; chase.get('tt-apply').fire('click'); chase.shell.start(); chase.tick(.1);
+    const chase = fixture(); chase.get('tt-mode').value = 'local'; chase.get('tt-scene').value = 'truck'; chase.restart(); chase.shell.start(); chase.tick(.1);
     const truckX = () => R.truckAt(chase.model().scene, chase.model().time), power = 96;
     // Throws at the first comfortable moment for these inputs to earn the wanted grade.
     function throwFor(grade, angle, wanted) {
@@ -418,14 +421,14 @@ assert.ok(skipped.get('tt-clock').textContent.includes('11'), 'A key press skips
     chase.tick(1.2); assert.equal(chase.model().active, 1); assert.equal(chase.get('tt-ready').hidden, false, 'Two players still hand the device over'); chase.get('tt-ready').fire('click');
     throwFor(1, 45, 42); for (let i = 0; i < 400 && chase.model().ball; i++) chase.tick(1 / 60);
     assert.equal(chase.model().result.points, 10, 'The truck is chaseable again right after a knock-out'); chase.tick(3);
-    chase.get('tt-apply').fire('click'); chase.shell.start(); chase.tick(1 / 60); assert.equal(JSON.stringify(chase.model().scene.truck), start, 'A new game starts with the truck where it always starts');
-    assert.equal(chase.get('tt-power-meter').classList.contains('has-zones'), true); chase.get('tt-scene').value = 'park'; chase.get('tt-apply').fire('click'); chase.shell.start(); chase.tick(.1);
+    chase.restart(); chase.shell.start(); chase.tick(1 / 60); assert.equal(JSON.stringify(chase.model().scene.truck), start, 'A new game starts with the truck where it always starts');
+    assert.equal(chase.get('tt-power-meter').classList.contains('has-zones'), true); chase.get('tt-scene').value = 'park'; chase.restart(); chase.shell.start(); chase.tick(.1);
     assert.equal(chase.get('tt-power-meter').classList.contains('has-zones'), false, 'Other maps keep the plain power bar'); assert.equal(chase.get('tt-debris').hidden, false); assert.equal(chase.model().scene.truck, undefined);
 }
 // A CPU match on the truck map runs to its end by itself, whoever wins.
 {
-    const chase = fixture(false, null); chase.get('tt-mode').value = 'cpu'; chase.get('tt-scene').value = 'truck'; chase.get('tt-difficulty').value = 'hard'; chase.get('tt-apply').fire('click'); chase.shell.start();
+    const chase = fixture(false, null); chase.get('tt-mode').value = 'cpu'; chase.get('tt-scene').value = 'truck'; chase.get('tt-difficulty').value = 'hard'; chase.restart(); chase.shell.start();
     for (let i = 0; i < 300 && chase.shell.state === 'playing'; i++) chase.tick(1);
     assert.equal(chase.shell.state, 'over'); assert.ok(Number(chase.get('tt-score-b').textContent) >= 30, 'The hard CPU scored: ' + chase.get('tt-score-b').textContent); assert.equal(chase.result().meta.scene, 'truck');
 }
-console.log('PASS: controller clock continuity, collection lifecycle, separate penalty/basket feedback, construction CPU turn, handoff/pause/cancel, alternating first thrower, per-player wind and flight references, aiming while charging and numeric QA.');
+console.log('PASS: controller clock continuity, collection lifecycle, separate penalty/basket feedback, construction CPU turn, handoff/pause/cancel, one fixed throwing order, per-player wind and flight references, aiming while charging and numeric QA.');
