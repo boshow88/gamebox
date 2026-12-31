@@ -570,7 +570,12 @@
     function init() {
         var local = create({ root: document.getElementById('impressions-game') });
         if (window.ImpressionsOnline) window.ImpressionsOnline.create({ root: document.getElementById('impressions-game'), view: local });
-        try { if (window.ImpressionsPlaytestUI) window.ImpressionsPlaytestUI.mount(local); } catch (_) { /* Optional diagnostics cannot prevent game initialization. */ }
+        // The recording panel is for development: players never load it, only `?playtest=1` does.
+        if (new URLSearchParams(location.search).get('playtest') === '1') {
+            var controls = document.createElement('script'); controls.src = '../tools/impressions/playtest-controls.js';
+            controls.onload = function () { window.ImpressionsPlaytestUI.mount(local); };
+            document.head.append(controls);
+        }
     }
     // Boot once the page is parsed, not at DOMContentLoaded (which also waits for
     // module scripts): the game is drawn in the first frame.
