@@ -48,6 +48,9 @@ Other focused online modes: `--groups`, `--color-variants`, `--pitch`, `--mixed`
 `--calibration-only`, `--challenge-only`. Check each script's argument branches
 before extending it; some modes deliberately freeze earlier protocols.
 
+`node tools/impressions/details-browser-check.js` reads a finished round's answer details in
+both languages, for every kind of question.
+
 The integration scenarios cover native input, shared deadlines, early settlement,
 duplicate receipts/settlements, ownership, rematches and 1200/390/320px layouts.
 Screenshots and failure snapshots go under ignored `.cache/`. Desktop Chrome
