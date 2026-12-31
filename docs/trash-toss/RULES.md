@@ -44,7 +44,7 @@ There are no passers-by, cleaners or rare weather events here.
 ## Modes
 
 Matches last five rounds. Each player throws once per round with the
-same object and weather. The first thrower alternates. Release within
+same object and weather. The same player starts every round. Release within
 12 seconds including charging or score zero, except against the Easy CPU.
 Play extra rounds while tied. A tie after round eight is a draw.
 

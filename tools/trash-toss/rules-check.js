@@ -403,11 +403,11 @@ const firstTurn = R.settle(match, score(25), { angle: 45, power: 70 });
 assert.equal(JSON.stringify(match), original, 'Settlement does not mutate accepted state');
 assert.equal(firstTurn.active, 1); assert.equal(firstTurn.round, 1);
 match = R.settle(firstTurn, score(10), {});
-assert.equal(match.active, 1); assert.equal(match.round, 2, 'Round two starts with B');
+assert.equal(match.active, 0, 'Round two starts with A again'); assert.equal(match.round, 2);
 assert.deepEqual(R.scenario(match.config, 2, match.seed), R.scenario({ ...match.config, item: 'book' }, 2, match.seed), 'Competitive item choice cannot alter the shared round');
 while (!match.over) match = R.settle(match, score(0), {});
 assert.equal(match.round, 5); assert.equal(match.history.length, 10); assert.equal(match.winner, 0);
-assert.deepEqual(match.history.map(entry => entry.player), [0, 1, 1, 0, 0, 1, 1, 0, 0, 1], 'Rounds alternate the first thrower');
+assert.deepEqual(match.history.map(entry => entry.player), [0, 1, 0, 1, 0, 1, 0, 1, 0, 1], 'The same player starts every round');
 assert.equal(R.settle(match, score(25), {}), match, 'Finished matches cannot settle twice');
 let tie = R.createMatch({ mode: 'cpu' }, 1);
 for (let i = 0; i < 15; i++) { tie = R.settle(tie, score(0), {}); assert.equal(tie.over, false); }

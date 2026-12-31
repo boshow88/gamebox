@@ -882,7 +882,6 @@
         do { next = steps.next(); } while (!next.done);
         return next.value;
     }
-    function firstThrower(round) { return (round - 1) % 2; }
     function createMatch(settings, seed) {
         return { config: config(settings), seed: seed >>> 0, round: 1, turn: 0, active: 0,
             scores: [0, 0], history: [], over: false, winner: null };
@@ -894,11 +893,11 @@
         next.history.push({ round: next.round, player: next.active, result: Object.assign({}, result), controls: Object.assign({}, controls) });
         if (next.config.mode === 'practice' || next.config.mode === 'qa') { next.round++; return next; }
         if (next.turn === 0) { next.turn = 1; next.active = 1 - next.active; return next; }
-        // Rounds alternate who throws first, so neither seat always sees the other's shot first.
         if (next.round >= ROUNDS && (next.scores[0] !== next.scores[1] || next.round >= ROUNDS + EXTRA)) {
             next.over = true; next.winner = next.scores[0] === next.scores[1] ? null : next.scores[0] > next.scores[1] ? 0 : 1;
         } else {
-            next.round++; next.turn = 0; next.active = firstThrower(next.round);
+            // The same player starts every round, in every mode: one order to remember.
+            next.round++; next.turn = 0; next.active = 0;
         }
         return next;
     }

@@ -120,8 +120,8 @@ launch point while the road slides back; a throw therefore flies exactly as on o
 
 - Each player has 12 s to release, charging included. Free play and the Easy CPU have no limit.
   A handover on one device pauses only the turn clock.
-- Five rounds, then up to three tied extra rounds, then a draw. The first thrower alternates by
-  round (`firstThrower`), so neither side always sees the other's shot first.
+- Five rounds, then up to three tied extra rounds, then a draw. The same player
+  starts every round, in every mode.
 - A match opens with a camera sweep over every bin (`view.sweep`); the clock and the CPU wait
   until it ends or a key or tap skips it.
 - The CPU searches 277 angle and power pairs with the real physics on the current field, then

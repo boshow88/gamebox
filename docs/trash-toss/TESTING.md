@@ -54,7 +54,7 @@ The dependency-free check executes the actual rules: reproducible flight and CPU
 intent, fixed substeps, descending whole-object aperture crossings, rim/side
 rebounds (including retained trash), obstacle penalties, wind classes,
 cycling charge, sixty objects in six disjoint pools, unchanging actor phase across rounds,
-immutable score transitions, alternating first throwers and bounded tied matches.
+immutable score transitions, one fixed throwing order and bounded tied matches.
 QA traces are checked against the actual simulator, including absent actors,
 unclipped optional free-flight range, wind displacement, shared acceleration,
 bin counts and the normal bucket-collision option. A real bird ricochet followed

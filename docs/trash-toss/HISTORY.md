@@ -51,7 +51,9 @@ keeps in full: `git show 9a5a198:docs/trash-toss/<file>`, with `UNIFIED-FLIGHT-P
 - The cheapest bin is 10 because a hit (−5) and then a 5-point bin looked like a miss.
 - Power is read at the moment of release. Read per frame it moved in steps of 1.28, wider than the
   0.5 window the hardest bin had: a lottery.
-- The first thrower alternates because the second always saw the first one's throw in the same wind.
+- Until 2026-12-31 the first thrower alternated by round, because the second always sees the first one's
+  throw in the same wind. Players only saw someone throw twice in a row and lost track of the turn, so
+  the same player now starts every round, in every mode.
 
 ## People in the way
 
