@@ -18,7 +18,7 @@ window.GameBoxGameUpdates = {
     "./games/sumbreak.html": "2026-12-21T08:19:36.000Z", // 5eabfe3
     "./games/tangle.html": "2026-12-13T21:00:42.000Z", // e6aea08
     "./games/tango.html": "2026-10-20T17:10:25.000Z", // bf3ceb1
-    "./games/trash-toss.html": "2026-12-31T04:47:54.000Z", // db3cf5e
+    "./games/trash-toss.html": "2026-12-31T08:30:57.000Z", // 740b935
     "./games/unshackle.html": "2026-12-28T14:01:52.000Z", // e390dc6
     "./games/zip.html": "2026-12-30T22:12:35.000Z", // fcad7ca
 };
