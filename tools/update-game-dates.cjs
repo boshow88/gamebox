@@ -26,6 +26,8 @@ const siteMaintenance = new Set([
     'Tangle: at rest it computes and draws nothing',
     'Games: the language is chosen on the homepage',
     'Announcements under a bell, on the homepage and in every game',
+    'Safari and Firefox: a closing window fades instead of vanishing',
+    'Launcher: records and account in the header, language follows the browser',
     // The order of the code, 2026-12-31: nothing a player sees changed (docs/site/architecture-review.html).
     'Each puzzle keeps its own texts in its own file',
     'The puzzle shell owns shared links, seeds, the progress bar and undo; eight games drop their copies',
