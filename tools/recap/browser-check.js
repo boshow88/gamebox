@@ -102,13 +102,14 @@ async function driver(phone) {
     out.name = [doc().querySelector('.recap-title').textContent, doc().querySelectorAll('.recap-slide b').length];
     out.december = [world.reads, world.saved.length];
     const box = $('recap-slide').getBoundingClientRect(), PE = view.contentWindow.PointerEvent;
-    const tap = x => ['pointerdown', 'pointerup'].forEach(type => $('recap-slide').dispatchEvent(new PE(type, { bubbles: true, isPrimary: true, clientX: x, clientY: box.top + 300 })));
+    const tap = x => ['pointerdown', 'pointerup'].forEach(type => doc().elementFromPoint(x, box.top + 300).dispatchEvent(new PE(type, { bubbles: true, isPrimary: true, clientX: x, clientY: box.top + 300 })));
     const at = () => doc().querySelectorAll('.recap-progress .is-done').length;
     // Music: silent until the first tap, off and on with the site's own switch.
     const tune = () => view.contentWindow.GameBoxRecapMusic.isPlaying(), sound = $('recap-sound'), heard = [sound.hidden, tune()];
     tap(box.right - 40); heard.push(tune()); sound.click(); heard.push(tune(), localStorage.getItem('gamebox:muted'), sound.getAttribute('aria-label')); tap(box.left + 20); heard.push(tune());
     sound.click(); heard.push(tune(), localStorage.getItem('gamebox:muted')); out.heard = heard;
     tap(box.right - 40); out.taps = [at()]; tap(box.left + 20); out.taps.push(at());
+    tap(view.contentWindow.innerWidth - 2); out.taps.push(at()); tap(2); out.taps.push(at());     // the very edges
     $('recap-lang').click(); out.english = doc().querySelector('.recap-title').textContent; $('recap-lang').click();
     await last();
     await until(() => doc().querySelector('.recap-card').naturalWidth, 'picture');
@@ -362,7 +363,7 @@ async function phoneCheck(base) {
     assert.deepEqual([r.birthday.at(-1), r.noBirthday], [{ birthday: true }, { birthday: false }], 'Only whether a birthday is set leaves the profile');
     assert.deepEqual(r.name, ['Ann <b>，這是你的年度回顧', 0], 'The name is text, never markup');
     assert.deepEqual(r.december, [1, 0], 'Live numbers while the year runs');
-    assert.deepEqual(r.taps, [2, 1]);
+    assert.deepEqual(r.taps, [2, 1, 2, 1]);
     assert.match(r.english, /year in review/);
     assert.deepEqual(r.picture, [1080, 1350]);
     assert.deepEqual(r.save, ['gamebox-2026-recap.png', '_self', null, '圖片已存到下載項目', 'files']);

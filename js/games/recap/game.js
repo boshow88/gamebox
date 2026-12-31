@@ -194,12 +194,13 @@
         if (off) music.stop(); else play();
         paintSound();
     });
-    // Tap the slide to move on, its left third to go back; swipes work too.
+    // Tap the slide to move on, its left third to go back; swipes work too. Heard on the whole recap,
+    // so the margins beside the slide, up to the screen's edges, count as well.
     var down = null;
-    slide.addEventListener('pointerdown', function (e) { down = e.isPrimary ? { x: e.clientX, y: e.clientY } : null; });
-    slide.addEventListener('pointercancel', function () { down = null; });
-    slide.addEventListener('pointerup', function (e) {
-        if (!down || !story || e.target.closest('a, button, img')) { down = null; return; }
+    root.addEventListener('pointerdown', function (e) { down = e.isPrimary ? { x: e.clientX, y: e.clientY } : null; });
+    root.addEventListener('pointercancel', function () { down = null; });
+    root.addEventListener('pointerup', function (e) {
+        if (!down || !story || e.target.closest('a, button, img, .recap-bar, .recap-nav')) { down = null; return; }
         var dx = e.clientX - down.x, dy = e.clientY - down.y, box = slide.getBoundingClientRect(); down = null;
         if (String(getSelection())) return;
         if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
