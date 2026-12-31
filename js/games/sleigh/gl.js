@@ -122,7 +122,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             slash: upload(M.slash()), slashGlow: upload(M.slash('#7ff6ff')),
             ledge: upload(M.ledge()), thrownBall: upload(new Mesh().sphere(0, 0, 0, 1, '#fff8f0', 0.5, null, null, 8, 6)),
             thrownGlow: upload(new Mesh().sphere(0, 0, 0, 1, '#ffc58a', 1, null, null, 10, 7)), iceGlow: upload(new Mesh().sphere(0, 0, 0, 1, '#9fefff', 1, null, null, 10, 7)),
-            plane: upload(M.plane()), jet: upload(M.jet()), blimp: upload(M.blimp()), balloons: [0, 1, 2].map(i => upload(M.balloon(i))),
+            plane: upload(M.plane()), planeProp: upload(M.planeProp()), jet: upload(M.jet()), blimp: upload(M.blimp()), balloons: [0, 1, 2].map(i => upload(M.balloon(i))),
             snowball: upload(M.snowball()), coal: upload(M.coal()), icicle: upload(M.icicle()), soldier: upload(M.soldier()), heart: upload(M.heart()),
             wing: upload(M.dragonWing()), birdWing: upload(M.birdWing()), birdWingFlare: upload(M.birdWingFlare()), feather: upload(M.iceFeather()), crystal: upload(M.iceCrystal()), shard: upload(M.phoenixShard()), curtainSheet: upload(M.sheet('#bff6ff')), curtainEdge: upload(M.sheet('#ffffff')),
             cuteWing: upload(M.cuteWing()), gingerling: upload(M.gingerling()), cane: upload(M.candyCane(B.constants.CANE_W / B.constants.CANE_LEN, B.constants.CANE_HOOK / B.constants.CANE_LEN)), ribbons: Object.fromEntries(Object.entries(M.ribbons()).map(([k, r]) => [k, { drop: upload(r.drop), tube: upload(r.tube) }])), syrupBottle: upload(M.syrupBottle()), creamBag: upload(M.creamBag()), weakOn: upload(M.weakPoint('#ffd54a', 1)), weakOff: upload(M.weakPoint('#3a3f55', 0.2)),
@@ -232,7 +232,9 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             if (up[h.bird || h.kind] && up[h.bird || h.kind].body) return drawBird(h, time);
             // A lane of the bird squad's little birds, bobbing as it comes.
             if (h.kind === 'flock') { draw(flockOf(h), model([h.x, h.y + Math.sin(time * 5 + h.seed) * 0.15, h.z])); return; }
-            if (h.kind === 'plane') draw(up.plane, model([h.x, h.y, h.z], Math.PI / 2));
+            // A light plane, its propeller turning.
+            if (h.kind === 'plane') draw(up.planeProp, model([h.x, h.y - 0.02, h.z - M.PLANE_NOSE], 0, 0, time * 30 + h.x));
+            if (h.kind === 'plane') draw(up.plane, model([h.x, h.y, h.z]));
             else if (h.kind === 'jet') draw(up.jet, model([h.x, h.y, h.z]));
             else if (h.kind === 'balloon') draw(up.balloons[h.tint || 0], model([h.x, h.y, h.z], time * 0.1));
             else if (h.kind === 'blimp') draw(up.blimp, model([h.x, h.y, h.z]));

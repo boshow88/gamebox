@@ -473,20 +473,20 @@
     var SQUAD_WEAK = [[0, 3.3, -3.9], [0, -0.5, -3.9], [-8, 3, 0.4], [8, 3, 0.4]];
     var CLOUD_BIRDS = 22, CLOUD_RX = 4, CLOUD_RY = 2.9, CLOUD_SWAY = 0.8, CLOUD_FREQ = [2, 3.2], CLOUD_DRIFT = 6, CLOUD_R = 0.6, CLOUD_TIME = 3.4, CLOUD_DEPTH = 3;
     var V_BIRDS = 9, V_SPACING = 2.6, V_SPREAD = 0.6, V_R = 1, V_TIME = 2.4, V_LOOSE = [0.7, 0.2, 1.4], V_MARGIN = 2;
-    var SQUAD_MOVES = { cloud: 1, vee: 1, mob: 1.1, owl: 1 }, SQUAD_COUNT = { cloud: [12, 15], vee: [19, 24], mob: [8, 11], owl: [5, 6] }, SQUAD_AGAIN = { cloud: 0.19, vee: 0.15, mob: 0.22, owl: 0.55 }, MECH_GRID = 1.5;
-    var MB_COUNT = { cloud: [34, 40], vee: [26, 34] }, MB_AGAIN = { cloud: 0.11, vee: 0.117 };
-    var MOB_R = 0.75, MOB_LAT = 9, MOB_TURN = 12, MOB_COMMIT = 9, MOB_CLOSING = 24, MOB_LEAD = 0.25, MOB_OFF = 2.5;
+    var SQUAD_MOVES = { cloud: 1, vee: 1, mob: 1.1, owl: 1 }, SQUAD_COUNT = { cloud: [11, 14], vee: [17, 22], mob: [7, 9], owl: [6, 7] }, SQUAD_AGAIN = { cloud: 0.2, vee: 0.16, mob: 0.25, owl: 0.5 }, MECH_GRID = 1.5;
+    var MB_COUNT = { cloud: [32, 37], vee: [24, 31] }, MB_AGAIN = { cloud: 0.115, vee: 0.122 };
+    var MOB_R = 0.75, MOB_LAT = 8, MOB_TURN = 11, MOB_COMMIT = 9, MOB_CLOSING = 24, MOB_LEAD = 0.2, MOB_OFF = 2.5;
     // A little flock of sparrows, as the districts' are: SPARROW_FLOCK of them SPARROW_R round,
     // packed within SPARROW_SPREAD of their middle (across, up and down, in depth), flying in
     // together from SQUAD_FAR straight at where the sleigh is as they set off, from anywhere
     // across the band, arriving in SPARROW_TIME: get out of their way.
-    var SPARROW_EVERY = 4, SPARROW_FLOCK = [7, 10], SPARROW_R = 0.45, SPARROW_SPREAD = [2.4, 1.4, 2], SPARROW_TIME = 3;
+    var SPARROW_EVERY = 4, SPARROW_FLOCK = [6, 9], SPARROW_R = 0.45, SPARROW_SPREAD = [2.4, 1.4, 2], SPARROW_TIME = 3.1;
     // An owl swoops without a sound: it comes out of the dark OWL_HIGH over the band,
     // anywhere across, OWL_FAR ahead, and hangs there with its eyes lit for OWL_WARN, then,
     // a hunter, dives straight at where the sleigh will be up to OWL_LEAD on at the pace it
     // is going (kept in the band), within OWL_OFF of it, OWL_R round, closing at
     // OWL_CLOSING: be aside when it comes, and not just where you were heading.
-    var OWL_FAR = 60, OWL_HIGH = 5, OWL_WARN = 0.45, OWL_LEAD = 0.55, OWL_OFF = 1, OWL_R = 1.6, OWL_CLOSING = 33;
+    var OWL_FAR = 60, OWL_HIGH = 5, OWL_WARN = 0.4, OWL_LEAD = 0.7, OWL_OFF = 0.8, OWL_R = 1.6, OWL_CLOSING = 37;
     // When (boss time) all that is flying will be past the sleigh, with half a unit to
     // spare, an owl still waiting to swoop counted from when it dives.
     function squadClear(run, b) {
@@ -686,7 +686,7 @@
     // different slants, its claws `fierce`: full speed and drawn jagged and red.
     var CAT_SCALE = 0.62, CAT_DIST = 46, CAT_HOP = 0.9, CAT_HOP_Z = 5, CAT_MID = 9 * CAT_SCALE, CAT_SETTLE = 6;
     var CATS = {
-        yuleCat: { calm: [1.05, 0.78], pace: 0.75, moves: [['yarn', 1.35], ['web', 1.7], ['claw', 0.6]], yarns: [[2, 3], [3, 4]], yarnR: 1.9, webs: [[5, 6], [6, 7]],
+        yuleCat: { calm: [1.13, 0.85], pace: 0.75, moves: [['yarn', 1.35], ['web', 1.7], ['claw', 0.6]], yarns: [[2, 3], [3, 4]], yarnR: 1.9, webs: [[5, 6], [6, 7]],
             claw: { lines: [1, 1], gap: 6.5, swipes: [2, 3] }, jump: 4, hopX: [4, 10], lively: 0.5 },
         rageCat: { calm: [0.85, 0.65], moves: [['pounce', 0.4], ['bristle', 1.2], ['spire', 1], ['claw', 1.5]],
             claw: { lines: [3, 3], gap: 4.6, swipes: [3, 4] }, jump: 7, hopX: [6, 16], lively: 1 }
@@ -831,7 +831,7 @@
     // squad does, a murmuration of tin starlings or V formations of tin geese (MB_MOVES weighs
     // them all).
     var MB_GAP = [0.6, 0.4], MB_MOVES = { lanes: 1.3, crows: 1, cloud: 0.8, vee: 0.8, owl: 0.6 };
-    var CROW_PAIRS = [6, 7], CROW_EVERY = 0.64, CROW_PAIR = 0.15, CROW_WIDE = 16, CROW_FAR = 55, CROW_R = 1.1, CROW_LAT = 14, CROW_TURN = 18, CROW_COMMIT = 11, CROW_CLOSING = 24, CROW_LEAD = 0.8, CROW_OFF = 0.6;
+    var CROW_PAIRS = [5, 6], CROW_EVERY = 0.64, CROW_PAIR = 0.15, CROW_WIDE = 16, CROW_FAR = 55, CROW_R = 1.1, CROW_LAT = 14, CROW_TURN = 18, CROW_COMMIT = 11, CROW_CLOSING = 24, CROW_LEAD = 0.8, CROW_OFF = 0.6;
     function crow(b, run, events, side) {
         var x = clamp(clamp(run.x, -X_MAX, X_MAX) + side * CROW_WIDE, -X_MAX - 8, X_MAX + 8), y = clamp(run.y + range(b.rng, -4, 4), lo(run), hi(run)), z = run.z + CROW_FAR;
         run.hazards.push({ kind: 'squadbird', bird: 'mechcrow', shape: 'sphere', x: x, y: y, z: z, vz: run.speed - CROW_CLOSING, r: CROW_R,
@@ -846,7 +846,7 @@
     // closing at DIVE_CLOSING, back in its place DIVE_BACK after: be out of the light when it
     // comes. DIVES of them one after another, each spot setting off from where the last
     // stopped.
-    var DIVES = [3, 4], SPOT_R = 2.6, SPOT_SPEED = 14, SPOT_TRACK = 1.2, SPOT_LOCK = 0.25, SPOT_NEAR = 8, DIVE_CLOSING = 60, MECH_OWL_R = 2.2, DIVE_BACK = 0.8;
+    var DIVES = [3, 4], SPOT_R = 2.6, SPOT_SPEED = 15, SPOT_TRACK = 1.2, SPOT_LOCK = 0.25, SPOT_NEAR = 8, DIVE_CLOSING = 66, MECH_OWL_R = 2.2, DIVE_BACK = 0.8;
     function aimSpot(b, run, dt, events) {
         var s = b.spot, x = clamp(run.x, -X_MAX, X_MAX), y = clamp(run.y, lo(run), hi(run));
         if (b.time < s.lockAt) {
@@ -931,11 +931,11 @@
     // charge as it calls the wall, and once the row is formed and WALL_HOLD on it charges at
     // the sleigh at WALL_CLOSING and new soldiers come on again: be at the gap.
     var MS_DIST = 58, MS_SCALE = 0.9, MS_FLANK = 6.5, MS_FLY = 7, MS_CALM = [1.9, 1.35];
-    var TOWER_FAR = 130, TOWER_EVERY = [0.49, 0.38], TOWER_X = 24, SOLDIER_TOP = 2, SOLDIER_FOOT = 0.45, FOOT_MIN = 3, SOLDIER_HALF = 1.6, CHARGER_HALF = 2.1, SOLDIER_CLOSING = 0.8, TOWER_KINDS = [['gunner', 3.6], ['musician', 1.8], ['charger', 0.525]];
-    var GUN_WARN = 0.6, GUN_AIMED = 0.25, GUN_TRUE = 1, GUN_SPREAD = 5, GUN_SCATTER = 5.8, GUN_APART = 3, NUTS = 5, NUT_R = 0.8;
+    var TOWER_FAR = 130, TOWER_EVERY = [0.6, 0.465], TOWER_X = 24, SOLDIER_TOP = 2, SOLDIER_FOOT = 0.45, FOOT_MIN = 3, SOLDIER_HALF = 1.6, CHARGER_HALF = 2.1, SOLDIER_CLOSING = 0.8, TOWER_KINDS = [['gunner', 2.52], ['musician', 1.8], ['charger', 0.525]];
+    var GUN_WARN = 0.6, GUN_AIMED = 0.25, GUN_TRUE = 1, GUN_SPREAD = 5, GUN_SCATTER = 6.6, GUN_APART = 3.2, NUTS = 6, NUT_R = 0.8;
     var WAVES = [1, 2], WAVE_RATIO = { 1: [1], 2: [1, 1.5] }, WAVE_R0 = 3.5, WAVE_GROW = 2, WAVE_W = 0.3;
     var RUN_SPEED = 7, CHARGE_TURN = 10, CHARGE_LAT = 5, CHARGE_COMMIT = 17;
-    var WALL_FIRST = 9, WALL_EVERY = [14, 11], WALL_NEAR = 5, WALL_GATHER = 1.6, WALL_HOLD = 0.35, WALL_STEP = 3.6, WALL_GAP = [7.5, 6.5], WALL_REACH = 10, WALL_CLOSING = 42, WALL_LEAVE = 30, LEAVE_ACCEL = 40, WALL_LIFT = 5;
+    var WALL_FIRST = 9, WALL_EVERY = [14, 11], WALL_NEAR = 5, WALL_GATHER = 1.6, WALL_HOLD = 0.35, WALL_STEP = 3.6, WALL_GAP = [8.5, 7.5], WALL_REACH = 15, WALL_CLOSING = 42, WALL_LEAVE = 30, LEAVE_ACCEL = 40, WALL_LIFT = 5;
     var BURSTS = [3, 3], BURST = 5, BURST_EVERY = 0.45, BURST_SPREAD = 1.8, GOLD_R = 0.8, GOLD_CLOSING = 22;
     function soldierTower(b, run) {
         var total = 0, roll, top = hi(run) + SOLDIER_TOP;

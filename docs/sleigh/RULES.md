@@ -245,7 +245,7 @@ as tall as the whole sky you fly in, each riding a tracked carrier on a chrome p
 their carriers driving the same way as you, and attack as they pass the squad, after a
 clear warning, so you see each attack from well out; what they send hangs where it was
 let go, coming at you no faster than the ground. Most are gunners: a hatch in the chest
-opens on a barrel, which fires five walnuts, one at a spot near you (sometimes right at
+opens on a barrel, which fires six walnuts, one at a spot near you (sometimes right at
 you) and the rest scattered round it (find the room between them), then draws back in. Musicians drop their jaw and put out
 a trumpet, blowing a **ring of sound** (two together once the squad is hurt, one inside
 the other, the outer half as wide again as the inner), centred where the trumpet is and widening as they

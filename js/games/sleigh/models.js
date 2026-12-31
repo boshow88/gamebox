@@ -348,11 +348,51 @@
                 .sphere(-0.1, 0.28, -0.64, 0.05, '#ff3030', 1).sphere(0.1, 0.28, -0.64, 0.05, '#ff3030', 1),
             wing: () => new Mesh().box(0, -0.03, -0.24, 0.9, 0.03, 0.2, '#6a24c8', 0.45) },
     };
+    // A light plane facing −z, a high-winged four-seater: a rounded white body with a red
+    // line down each side, a raked windshield wrapping round into the cabin's side windows,
+    // wings 6 across on the cabin's roof (struts down to the body, a light at each tip, red
+    // on the left and green on the right, landing lights in the leading edges), a swept
+    // fin, wheels in spats, and a spinner for its propeller (`planeProp`, drawn turning
+    // PLANE_NOSE in front of the middle).
+    const PLANE_NOSE = 3.4;
     function plane() {
-        return new Mesh().box(-3, -0.45, -0.45, 3, 0.45, 0.45, '#dfe5ee').box(3, -0.35, -0.35, 3.5, 0.3, 0.35, '#dfe5ee')
-            .box(-0.6, -0.08, -3, 0.8, 0.08, 3, '#c3ccd9').box(-3, 0.45, -0.08, -2.2, 1.5, 0.08, '#c3ccd9').box(-3, -0.05, -1.2, -2.4, 0.05, 1.2, '#c3ccd9')
-            .box(-2.2, 0.1, -0.47, 2.4, 0.25, 0.47, '#3b4a66').box(0.5, 0, -3.05, 0.7, 0.12, -2.9, '#ff4040', 1).box(0.5, 0, 2.9, 0.7, 0.12, 3.05, '#40ff7a', 1)
-            .box(3.45, -0.15, -0.18, 3.6, 0.15, 0.18, '#fff6d0', 1);
+        const BODY = '#eef2f7', STRIPE = '#d63a44', GLASS = '#22324f', BELLY = '#c9d0db', TYRE = '#22252b', m = new Mesh();
+        const body = [[-3.25, -0.02, 0.37, 0.37], [-2.95, 0, 0.47, 0.45], [-2, 0.02, 0.56, 0.46], [-1.5, 0.1, 0.6, 0.64], [-1.32, 0.1, 0.6, 0.64], [-0.5, 0.1, 0.6, 0.64],
+            [-0.36, 0.1, 0.6, 0.64], [0.2, 0.1, 0.58, 0.62], [1.3, 0.18, 0.4, 0.44], [2.6, 0.3, 0.18, 0.22], [3.15, 0.34, 0.07, 0.09]].map(([z, y, rx, ry]) => ({ x: 0, y, z, rx, ry }));
+        m.loft(body, 16, (k, i, a) => {
+            const c = Math.cos(a);
+            if (k === 2 && c > 0.3 || (k === 4 || k === 6) && c > 0.1 && c < 0.75) return GLASS;
+            if (k > 0 && k < 9 && c < -0.05 && c > -0.4) return STRIPE;
+            return c < -0.75 ? BELLY : BODY;
+        }, 0.12);
+        m.bar([0, 0.475, -2], [0, 0.755, -1.5], 0.05, BODY, 0.12);
+        m.tube(0, -0.02, -3.27, -3.25, 0.37, 0.37, 16, BODY, 0.12).tube(0, -0.02, -3.62, -3.25, 0.03, 0.2, 12, STRIPE, 0.3);
+        [-1, 1].forEach(s => m.box(s * 0.27 - 0.06, -0.08, -3.285, s * 0.27 + 0.06, 0.04, -3.27, '#1b1f27'));
+        m.sphere(0, 0.34, 3.15, 0.09, BODY, 0.12, [0.8, 1, 1], null, 6, 4);
+        m.blob(0, 0.78, -0.85, 3.05, 0.065, 0.6, BODY, 0.12, 0.25, 20, 6);
+        [-1, 1].forEach(s => {
+            m.sphere(s * 3.06, 0.78, -0.95, 0.07, s < 0 ? '#ff4040' : '#40ff7a', 1, null, null, 6, 4);
+            m.box(s * 1.35 - 0.16, 0.73, -1.47, s * 1.35 + 0.16, 0.81, -1.43, '#fff6d0', 1);
+            m.bar([s * 0.5, -0.3, -0.95], [s * 1.9, 0.72, -0.9], 0.07, BELLY, 0.12);
+            m.bar([s * 0.35, -0.42, -0.55], [s * 0.85, -0.66, -0.55], 0.08, BELLY, 0.12);
+            m.blob(s * 0.88, -0.72, -0.55, 0.12, 0.17, 0.34, BODY, 0.12, 0.6, 10, 6).sphere(s * 0.88, -0.78, -0.5, 0.15, TYRE, 0.1, [0.6, 1, 1], null, 8, 5);
+        });
+        m.bar([0, -0.4, -2.55], [0, -0.7, -2.6], 0.07, BELLY, 0.12).sphere(0, -0.74, -2.6, 0.13, TYRE, 0.1, [0.55, 1, 1], null, 8, 5);
+        // The tailplane, and the fin in two plates (the top one red), a beacon on top.
+        m.blob(0, 0.36, 2.8, 1.3, 0.04, 0.34, BODY, 0.12, 0.3, 14, 4);
+        const plate = (pts, color) => {
+            [-1, 1].forEach(s => m.quad(...pts.map(([y, z]) => [s * 0.035, y, z]), color, 0.12, 0, [s, 0, 0]));
+            pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; m.quad([-0.035, p[0], p[1]], [0.035, p[0], p[1]], [0.035, q[0], q[1]], [-0.035, q[0], q[1]], color, 0.12, 0, norm([0, p[1] - q[1], q[0] - p[0]])); });
+        };
+        plate([[0.35, 2.05], [0.35, 3.15], [1, 3.19], [1, 2.48]], BODY);
+        plate([[1, 2.48], [1, 3.19], [1.45, 3.22], [1.45, 2.78]], STRIPE);
+        return m.sphere(0, 1.5, 3.05, 0.06, '#ff4040', 1, null, null, 6, 4);
+    }
+    // Its propeller: two dark blades with yellow tips, about the hub.
+    function planeProp() {
+        const m = new Mesh();
+        [-1, 1].forEach(s => m.blob(s * 0.44, 0, 0, 0.38, 0.07, 0.025, '#2b2f36', 0.2, 0.5, 8, 4).blob(s * 0.84, 0, 0, 0.07, 0.07, 0.026, '#f2c14e', 0.6, 0.5, 6, 4));
+        return m;
     }
     // An airliner facing −z: long fuselage, swept wings 10 across, four engines.
     function jet() {
@@ -1829,7 +1869,7 @@
         Mesh, building, pillar, sleigh: () => sleigh(SANTA), sleighFront: () => sleigh(SANTA, false),
         birds: () => Object.fromEntries(Object.entries(BIRDS).map(([k, b]) => [k, { base: b.base, body: b.body(), wing: b.wing() }])),
         mechBirds: () => Object.fromEntries(['owl', 'sparrow', 'goose', 'starling', 'robin', 'crow'].map(k => ['mech' + k, { base: BIRDS[k].base, body: mechBird(BIRDS[k].body(), k), wing: mechWing(BIRDS[k].wing()) }])),
-        plane, jet, balloon, blimp, snowball, coal, icicle, wisp, beam, ring, twister, slash, personBody, personArm, PERSON_SHOULDER, ledge, heart, stack, soldier: () => nutcracker(new Mesh(), 0, false),
+        plane, planeProp, PLANE_NOSE, jet, balloon, blimp, snowball, coal, icicle, wisp, beam, ring, twister, slash, personBody, personArm, PERSON_SHOULDER, ledge, heart, stack, soldier: () => nutcracker(new Mesh(), 0, false),
         blocks: () => TOYS.map(toyBlock), aimedBlock,
         ironball, lakeTile, canyonTile, northPoleTile, palaceTile, flock, yarnBalls: () => YARN.map(yarnBall), yuleCatTail, catPaw, catLeg, catHat, catLights, furNeedle, rip, strands, CAT_TAIL_ROOT, yarnDots: () => YARN.map(yarnDot), giantPine, spireBlocks, toyPlane, propeller, cartBase, CART_H, piston, jetFlame, soldierGunner, hatchDoor, soldierBarrel, soldierMusician, soldierJaw, soldierHorn, soldierCharger, popgun, muzzleFlash, walnut, chainLinks, cowbell, birchRod,
         bosses: () => ({ snowman: snowmanBoss(), mechSnowman: mechSnowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss(), icebird: iceBird(), icebirdReborn: iceBirdReborn(), gingerbread: gingerBoss(), yuleCat: yuleCat(), mechSoldiers: mechSoldiersBoss(), krampus: krampusBoss() }),

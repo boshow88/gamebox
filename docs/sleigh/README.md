@@ -634,7 +634,7 @@ sleeves (`piston`) up to the soldier's feet; the soldier itself stretched to sta
 piston still shows) to `SOLDIER_TOP` above the band (`soldiertower`, a box from the ground up,
 `SOLDIER_HALF` either side, `CHARGER_HALF` for a charger), so every soldier fills the
 band's height and they all fire from the same height:
-- a gunner (red, the most, about twice as many as musicians; `soldierGunner`) or a musician (blue;
+- a gunner (red, the most, about seven for every five musicians; `soldierGunner`) or a musician (blue;
   `soldierMusician`) comes on at `SOLDIER_CLOSING` of the sleigh's speed (its carrier
   drives on the way the sleigh flies) and acts as it passes the squad, having warned
   `GUN_WARN` before; what it sends stands still where it was let go, so it comes on at the
@@ -825,7 +825,9 @@ balls and snowballs and his coal, from `snow`: gently lumpy, facets in a few clo
 whites; the ice dragon's body, neck, tail and jaws lofted through cross-sections with
 `loft`, its horns, legs and wing bones from `limb`, its crystals from `shard`; the
 heart one plump piece, its outline drawn in ring by ring towards the middle and out of
-the plane front and back, so it keeps its shape as it turns) and `js/games/sleigh/gl.js`
+the plane front and back, so it keeps its shape as it turns; the districts' light plane
+lofted too, a high-winged four-seater whose raked windshield wraps round into the cabin's
+side windows, its propeller, `planeProp`, drawn turning) and `js/games/sleigh/gl.js`
 draws them with hand-written WebGL like Tangle and Unshackle: one buffer per
 building, pillar and block column, per-fragment fog that fades into the sky, and a
 beaten boss bursting into blocks of its colours. See-through
