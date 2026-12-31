@@ -1,4 +1,4 @@
-/* A player's own feedback: writing a note, their notes with the replies, and the dot for unread replies. For an
+/* A player's own feedback: writing a note (also from a game, js/site-footer.js), their notes with the replies, and the dot for unread replies. For an
    administrator also the dot on Admin in the menu: the inbox itself is in the panel
    (js/admin/feedback.js), which draws a note with note() below. See docs/site/feedback.md. */
 (function () {
@@ -86,6 +86,44 @@
         });
     }
 
+    // The form of a new note, for the homepage's dialog (compose below) and a game's (js/site-footer.js).
+    // options: lang, member (has an account to follow the note with), games ([id, name] each), game (the
+    // one chosen already), whenNet(fn), toast(text), failed(text) if not a toast too. Returns { title, parts, cancel, send, written(),
+    // submit(button, isOpen, close) }.
+    function form(options) {
+        var c = COPY[options.lang];
+        // One choice that helps sorting the notes; both may stay open.
+        function choice(label, entries) {
+            var field = node('label', 'feedback-field'), select = node('select', 'feedback-select gb-select');
+            [['', c.any]].concat(entries).forEach(function (entry) { var o = node('option', '', entry[1]); o.value = entry[0]; select.append(o); });
+            field.append(node('span', '', label), select);
+            return { field: field, select: select };
+        }
+        var kind = choice(c.kind, KINDS.map(function (k) { return [k, c[k]]; })), game = choice(c.game, options.games);
+        var row = node('div', 'feedback-row'), input = node('textarea', 'feedback-input');
+        if (options.game) game.select.value = options.game;
+        row.append(kind.field, game.field);
+        input.maxLength = 2000; input.rows = 4; input.placeholder = c.placeholder; input.setAttribute('aria-label', c.placeholder);
+        function text() { return (input.value || '').trim(); }
+        function submit(send, isOpen, close) {
+            var note = text();
+            if (!note) { input.focus(); return; }
+            function failed() { send.disabled = false; if (isOpen()) (options.failed || options.toast)(c.sendError); }
+            send.disabled = true;
+            options.whenNet(function (N) {
+                if (!N || !N.ok || !N.feedback) { failed(); return; }
+                // Feedback needs a signed-in user; fall back to a silent guest sign-in
+                // so visitors who never logged in can still send.
+                var ready = (N.currentUser && N.currentUser()) ? Promise.resolve() : Promise.resolve(N.signInGuest && N.signInGuest());
+                ready.then(function () { if (isOpen()) return N.feedback({ text: note, lang: options.lang, kind: kind.select.value || null, game: game.select.value || null }); })
+                    .then(function () { if (isOpen()) { options.toast(c.thanks); close(); } })
+                    .catch(failed);
+            });
+        }
+        return { title: c.write, parts: [node('p', 'feedback-hint', c.hint + ' ' + (options.member ? c.accountHint : c.guestHint)), row, input],
+            cancel: c.cancel, send: c.send, written: function () { return !!text(); }, submit: submit };
+    }
+
     var reducedMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
     function create(options) {
         var user = null, epoch = 0, modal = null, isAdmin = false;
@@ -135,41 +173,17 @@
         // The dot leads to what it is about.
         function paintInbox() { if (panel) panel.setAttribute('href', panelHref + (inbox.items.length ? '#feedback' : '')); hub.refresh(); }
 
-        // One choice that helps sorting the notes; both may stay open.
-        function choice(label, entries) {
-            var field = node('label', 'feedback-field'), select = node('select', 'feedback-select gb-select');
-            [['', copy().any]].concat(entries).forEach(function (entry) { var o = node('option', '', entry[1]); o.value = entry[0]; select.append(o); });
-            field.append(node('span', '', label), select);
-            return { field: field, select: select };
-        }
         var composer = null;    // the dialog being written in
         function compose() {
-            var c = copy(), account = options.account(), kind = choice(c.kind, KINDS.map(function (k) { return [k, c[k]]; }));
-            var game = choice(c.game, options.games.map(function (g) { return [g.id, options.gameName(g.id)]; }));
-            var row = node('div', 'feedback-row'), input = node('textarea', 'feedback-input');
-            row.append(kind.field, game.field);
-            input.maxLength = 2000; input.rows = 4; input.placeholder = c.placeholder;
-            var form = options.confirmCard([node('p', 'wip-gate-msg', c.write), node('p', 'feedback-hint', c.hint + ' ' + (account && !account.anon ? c.accountHint : c.guestHint)), row, input], c.cancel, c.send);
-            form.card.classList.add('form-card');
-            form.card.setAttribute('aria-label', c.write);
-            var dialog = composer = options.openDialog(form.card), send = form.go;
+            var account = options.account();
+            var writing = form({ lang: lang(), member: !!account && !account.anon, games: options.games.map(function (g) { return [g.id, options.gameName(g.id)]; }), whenNet: options.whenNet, toast: options.toast });
+            var card = options.confirmCard([node('p', 'wip-gate-msg', writing.title)].concat(writing.parts), writing.cancel, writing.send);
+            card.card.classList.add('form-card');
+            card.card.setAttribute('aria-label', writing.title);
+            var dialog = composer = options.openDialog(card.card);
             dialog.ov.dataset.feedbackComposer = 'true';
-            form.stay.addEventListener('click', dialog.close);
-            function say(text) { if (dialog.ov.isConnected) options.toast(text); }
-            send.addEventListener('click', function () {
-                var text = (input.value || '').trim();
-                if (!text) { input.focus(); return; }
-                send.disabled = true;
-                options.whenNet(function (N) {
-                    if (!N || !N.ok || !N.feedback) { options.toast(c.sendError); send.disabled = false; return; }
-                    // Feedback needs a signed-in user; fall back to a silent guest sign-in
-                    // so visitors who never logged in can still send.
-                    var ready = (N.currentUser && N.currentUser()) ? Promise.resolve() : Promise.resolve(N.signInGuest && N.signInGuest());
-                    ready.then(function () { if (dialog.ov.isConnected) return N.feedback({ text: text, lang: lang(), kind: kind.select.value || null, game: game.select.value || null }); })
-                        .then(function () { say(c.thanks); if (dialog.ov.isConnected) dialog.close(); })
-                        .catch(function () { say(c.sendError); send.disabled = false; });
-                });
-            });
+            card.stay.addEventListener('click', dialog.close);
+            card.go.addEventListener('click', function () { writing.submit(card.go, function () { return dialog.ov.isConnected; }, dialog.close); });
         }
 
         function close(how) { if (modal) modal.close(how); modal = null; }
@@ -271,5 +285,5 @@
             refreshLocale: function () { paintReplies(); paintInbox(); close(); },
         };
     }
-    window.GameBoxFeedback = { create: create };
+    window.GameBoxFeedback = { create: create, form: form };
 })();

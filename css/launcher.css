@@ -1033,54 +1033,8 @@ button { font-family: inherit; cursor: pointer; }
 .wip-gate-btn.go { border-color: var(--accent); color: var(--accent); }
 @media (hover: hover) { .wip-gate-btn.go:hover { background: var(--accent); color: var(--text-on-accent); } }
 
-/* Feedback box form (reuses the dialog shell). */
-.feedback-hint {
-    color: var(--text-secondary);
-    font-size: 0.86rem;
-    line-height: 1.5;
-    text-align: left;
-    margin: calc(-1 * var(--space-sm)) 0 0;
-}
-.feedback-input {
-    width: 100%;
-    box-sizing: border-box;
-    resize: vertical;
-    min-height: 92px;
-    padding: 10px 12px;
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-md);
-    background: var(--bg-tertiary);
-    color: var(--text-primary);
-    font-family: inherit;
-    font-size: 0.95rem;
-    line-height: 1.5;
-}
-.feedback-input:focus { outline: none; border-color: var(--accent); }
 /* The composer card takes focus on touch (instead of the text box); no ring for that. */
 .wip-gate-card:focus { outline: none; }
-
-/* Feedback category + target-game selectors. */
-.feedback-row { display: flex; gap: var(--space-sm); }
-.feedback-field { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 0.74rem; color: var(--text-secondary); text-align: left; }
-.feedback-select {
-    width: 100%;
-    box-sizing: border-box;
-    padding: 8px 34px 8px 10px;
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-md);
-    background-color: var(--bg-tertiary);
-    color: var(--text-primary);
-    font-family: inherit;
-    font-size: 0.9rem;
-    cursor: pointer;
-    /* Render the native option popup in dark mode so non-hovered options keep
-       readable contrast (light text on a dark list). */
-    color-scheme: dark;
-}
-/* Explicit option colours — Chromium otherwise paints non-hovered options with
-   low contrast (dark text on the inherited dark control background). */
-.feedback-select option { background: var(--bg-elevated); color: var(--text-primary); }
-.feedback-select:focus { outline: none; border-color: var(--accent); }
 
 /* Shared <select> look: the platform arrow sits flush against the right border and
    differs per browser, so draw one chevron inset from the edge instead. Components
