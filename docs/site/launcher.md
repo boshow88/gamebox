@@ -75,7 +75,7 @@ they're unhidden. All of this is off under `prefers-reduced-motion`.
 Kind, sorting and language changes update the DOM synchronously, and `animateHome` fades the
 new list in when motion is enabled.
 Game pages have no language switch: they follow the homepage's, also while they wait in
-another tab. Their Menu, bell, trophy and sound share a 32px height, with the border and
+another tab, and so does a second open homepage. Their Menu, bell, trophy and sound share a 32px height, with the border and
 background defined in `css/common.css`. On a phone Menu is only its arrow.
 
 ## The games

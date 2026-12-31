@@ -116,6 +116,19 @@ async function openPage(browser, base, { init } = {}) {
             await page.close();
         }
 
+        // The homepage open in two tabs: a language chosen in one is followed by the other.
+        {
+            const page = await openPage(browser, base, { init: `localStorage.setItem('gamebox:lang', localStorage.getItem('gamebox:lang') || '"en"');` });
+            await page.go('/index.html');
+            const english = await page.evaluate(subtitle);
+            // A frame of the same site stands for the other tab: what it stores reaches this page as a storage event.
+            await page.evaluate(`(() => { const other = document.body.appendChild(document.createElement('iframe')); other.contentWindow.localStorage.setItem('gamebox:lang', '"zh"'); })()`);
+            await page.until(`document.documentElement.lang === 'zh-Hant' && document.getElementById('footer-lang').dataset.lang === 'en'`, 'the language chosen in the other tab');
+            assert.notEqual(await page.evaluate(subtitle), english); assert.deepEqual(page.errors, []);
+            await page.evaluate(`localStorage.removeItem('gamebox:lang')`);      // the cases below share this storage
+            await page.close();
+        }
+
         // Work in progress is never sorted in among the released games: last, and marked.
         {
             const page = await openPage(browser, base);

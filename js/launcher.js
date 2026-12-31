@@ -1470,13 +1470,15 @@
             });
         });
         function refreshCards() { if (birthday) birthday.refreshLocale(); if (christmas) christmas.refreshLocale(); if (recap) recap.refreshLocale(); }
+        // The language chosen on another page: in a second tab, or before Back returned here.
+        function followLang() { try { setLang(JSON.parse(localStorage.getItem(LANG_KEY)), refreshCards); } catch (e) { /* keep the current language */ } }
         // Back from a game can restore this page exactly as it was left (bfcache), with no
         // storage events for what changed meanwhile: catch up with the shared settings.
         window.addEventListener('pageshow', function (ev) {
             if (!ev.persisted) return;
             syncSound(); paintDevMode();
             if (activeSort === 'recent') renderGrid(); else renderRecent();
-            try { setLang(JSON.parse(localStorage.getItem(LANG_KEY)), refreshCards); } catch (e) { /* keep the current language */ }
+            followLang();
         });
 
         var menuBtn = document.getElementById('menu-btn'); if (menuBtn) menuBtn.addEventListener('click', function () { openDrawer(); });
@@ -1501,7 +1503,7 @@
         });
         bindDrawerSwipe();
         overlays.start();
-        window.addEventListener('storage', function (ev) { if (ev.key === MUTE_KEY) syncSound(); });
+        window.addEventListener('storage', function (ev) { if (ev.key === MUTE_KEY) syncSound(); if (ev.key === LANG_KEY) followLang(); });
         // Synced records may bring this account's recently played list from another device.
         if (window.CloudSync && window.CloudSync.onApplied) window.CloudSync.onApplied(function () { window.GameBoxBell.update(); renderAccount(accountUser); if (activeSort === 'recent') renderGrid(); else renderRecent(); });
 
@@ -1516,7 +1518,7 @@
         var recap = window.GameBoxRecap && window.GameBoxRecap.create({ getLocale: function () { return lang; }, overlay: {
             opened: overlays.opened,
             // The recap has its own language switch: the home page follows it.
-            closed: function (close) { overlays.closed(close); try { setLang(JSON.parse(localStorage.getItem(LANG_KEY)), refreshCards); } catch (e) { /* no storage */ } },
+            closed: function (close) { overlays.closed(close); followLang(); },
             leave: function () { if (personalization) personalization.show(); }      // its only link out: the birthday setting
         } });
         personalization = window.GameBoxBirthdaySettings && window.GameBoxBirthdaySettings.create({ getLocale: function () { return lang; }, openModal: overlays.openModal });
