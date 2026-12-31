@@ -81,7 +81,8 @@ multiplier. Captured weather values keep the seeded wind/rain sequence.
 The session check runs the actual controller in a minimal DOM/shell fixture,
 advancing fixed ticks to verify the world clock survives turns and rounds,
 debris remains, handoff freezes only turn time, avatar counts follow the mode,
-charging/pause/cancellation are safe and only New game resets the world.
+charging/pause/cancellation are safe, a mouse press fixes the angle, right-click, Escape and sliding
+off the button throw nothing, and only Restart resets the world.
 It also loads the actual QA module, submits numeric shots, checks separate
 previous/reference traces, both collision modes, 19 in-field metric outputs,
 repeated tests and five wind-sweep experiments. QA test points reset per throw,
@@ -89,7 +90,7 @@ baskets report their real judgement, and free-flight results explain that bin
 scoring is disabled; test points never submit a record.
 Previous-wind checks cover per-player references across handoffs and weather
 changes, no reference on the first throw, stable references during a new flight,
-and clearing on New game / Clear tests.
+and clearing on Restart / Clear tests.
 The controller also runs a collection through completion and checks separate
 live -5 and subsequent +10 feedback with one final immutable settlement.
 The view check drives the real renderer with real low/normal/high-angle flights
@@ -134,16 +135,17 @@ Open `games/trash-toss.html` through a local static server, in both languages, a
 
 - **Charge.** The first Space starts the game and must not charge. Hold through 0–100–0–100:
   the power turns at each end, 1.3 s per sweep, and nothing flies until release. Pause, cancel
-  the touch or switch tabs while charging: no throw may escape. On a phone, releasing outside
-  the button still throws.
+  the touch or switch tabs while charging: no throw may escape. Right-click, Escape, or on a phone
+  letting go off the button, takes the press back; the turn clock runs on.
 - **Angle.** A tap is one degree; a hold repeats after 0.3 s and stops on release, blur or
-  cancel. The angle can change while charging.
-- **Settings.** Changing scene or mode leaves the running match alone until New game.
+  cancel. With a mouse the press fixes the angle; the arrow keys still change it.
+- **Settings.** Scene, mode and CPU strength are on the start card, and the picture behind it follows.
 - **Turns.** Handing over freezes the turn clock until Ready while people and loose trash keep
   moving; a bird never jumps back to its start on a throw or a new round. Both players of a round
   see the same object and weather. CPU turns ignore input.
 - **Records.** Only a CPU match saves one, from the first five rounds, under
   `cpu-<scene>-<difficulty>`.
+- **Page.** In every window the round, the score, the aim and the power show without scrolling.
 - **Camera.** On portrait phones the field, overview and throw button fit together. Drag the field
   right: the view goes left; drag the overview right: it goes right. Both return to the thrower on
   release, vertical swipes still scroll the page, and the whole living room shows without dragging.

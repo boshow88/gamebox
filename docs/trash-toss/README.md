@@ -137,6 +137,9 @@ launch point while the road slides back; a throw therefore flies exactly as on o
 
 ## Drawing
 
+- A picture depends on the model and the camera alone, never on the picture before it: every frame
+  starts blank and leaves no canvas setting behind (`render`).
+- `aim.js` draws ten dots from the hand, ten of power each, with the angle or the power at the end.
 - Canvas rendering is capped at 60 FPS on faster screens and the HUD at 30 Hz; the charge bar
   follows every 60 Hz step. Frame deadlines are accumulated and admit a quarter interval of
   jitter, so early callbacks do not drop frames.
@@ -146,8 +149,13 @@ launch point while the road slides back; a throw therefore flies exactly as on o
   ruler and resting trash are cached offscreen; the caches are dropped when the scene or size
   changes, and those of bins and trash are weakly held.
 - Painting stops while the room dialog covers the field or the page is hidden.
-- All maps use the construction viewport, 960 units on a computer and 720 on a phone in
-  portrait, above a 68-unit overview. Dragging the field moves the scene under the hand;
+- The page is the site's usual one. `arrange()` in `game.js` sets `data-layout` (`wide` for a mouse,
+  `stack` for an upright phone, `side` for one held sideways, `qa`) and gives the picture the height
+  left in the window, so the round, the score, the aim and the power are seen without scrolling.
+  Below about 360 px of height the page scrolls.
+- The picture shows 720 units of the map at least and all of it at most, above a 68-unit overview;
+  wider windows show more. With a mouse the field is for aiming and only the overview moves the
+  view. On a phone, dragging the field moves the scene under the hand;
   dragging the overview moves the window with the hand. The next release returns to the thrower.
   `touch-action: pan-y` keeps the page scrolling.
 - Every figure uses one skeleton with fixed bone lengths and two-bone IK (`skeleton()`): poses

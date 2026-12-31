@@ -231,7 +231,7 @@ answers one of the shell's options.
   - `canRestart` false still turns Restart off altogether, before any question: online
     matches, and Night Market Dash at a skill stop.
   - Any other control that throws the run away calls `shell.requestRestart(action)`:
-    Trash Toss's *New game*, the Restart in Sleigh Express's pause menu.
+    the Restart in Sleigh Express's pause menu.
 - **Puzzles** (`askFirst` in `js/puzzle.js`): New Game and Reset ask when the board differs
   from how the puzzle began and isn't solved. The board is what the game's `PC.history`
   snapshots; if that holds more than work (Sudoku's selected cell), pass `board()` too. The

@@ -7,11 +7,15 @@ Land trash in bins or chase the garbage truck. The higher total wins.
 ## Throwing
 
 Set the angle from 15° to 80° with the slider, − / + or arrow keys.
-Hold the throw button or Space to charge, then release. Power cycles
-from 0 to 100 and back, taking 1.3 seconds each way. You can adjust the
-angle while charging. Pausing cancels the charge.
+Hold the throw button or Space to charge, then release. With a mouse, point
+in the picture to aim, hold to charge and let go to throw; the press fixes
+the angle. Power cycles from 0 to 100 and back, taking 1.3 seconds each way.
+The arrow keys and − / + still adjust the angle while charging.
 
-Drag the field or overview to look around. The next throw recentres the view.
+To take a press back, right-click or press Escape, or on a phone slide the
+finger off the button before letting go. Pausing also cancels the charge.
+
+Drag the overview below the field to look around; on a phone, the field too. The next throw recentres the view.
 Use your last trajectory, angle and power to adjust the next throw.
 
 All objects fly alike in still air. Wind pushes light objects most and
@@ -59,5 +63,6 @@ Play extra rounds while tied. A tie after round eight is a draw.
   contact for 15 seconds forfeits the match. Stay in the room for a rematch.
 - **Practice** gives unlimited untimed throws with a chosen item or a mix.
 
-New game applies your settings. The page remembers your last map and
+Restart returns to the start card, where the map, mode and CPU strength are
+chosen. The page remembers your last map and
 starts in the office on your first visit.

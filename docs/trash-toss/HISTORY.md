@@ -54,6 +54,10 @@ keeps in full: `git show 9a5a198:docs/trash-toss/<file>`, with `UNIFIED-FLIGHT-P
 - Until 2026-12-31 the first thrower alternated by round, because the second always sees the first one's
   throw in the same wind. Players only saw someone throw twice in a row and lost track of the turn, so
   the same player now starts every round, in every mode.
+- The page of 2026-12-31 was tried as a game filling the whole window; it looked unlike every other game
+  here and was dropped for the site's usual page with the picture fitted to the window. An arrow and a
+  ring were tried beside the dots for aiming; the dots cover the least. The angle followed the mouse
+  during the charge at first: in the office two degrees of shaking lose half of the good throws.
 
 ## People in the way
 
