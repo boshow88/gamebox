@@ -10,11 +10,12 @@ The list's icons and the editor's preview are drawn by the bell itself (`GameBox
 look as they will for players. The preview is the bell's list with this post in its place among the
 posts already loaded; it is drawn again at every change, in the language being written, and asks for
 nothing. On a narrow screen it takes turns with the writing. A drafted post says so in its row. The editor has Traditional Chinese
-and English title/body fields, an important flag and an optional selector of games and the year
-recap (at most 8), which become links. At least one complete language
+and English title/body fields, an important flag and an optional selector of games, the year
+recap and the achievements (at most 8), which become links. The achievements open on the homepage
+(`index.html#achievements`); the homepage itself opens them in place. At least one complete language
 pair is required; missing translations fall back to the other language. Titles
 are bounded to 120 characters and each body to 6000. Content uses plain text;
-game links resolve only to this site's own game pages. Announcement text cannot
+links resolve only to this site's own pages. Announcement text cannot
 supply HTML or arbitrary link targets. Important puts an icon at the right of the title: the
 game's own when the post names one game, otherwise the GameBox mark. It changes neither the order
 nor the dot.

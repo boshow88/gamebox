@@ -155,9 +155,9 @@
 
     const WORDS = {
         zh: { title: '公告', fresh: '公告，有新消息', close: '關閉', loading: '正在讀取…', empty: '目前沒有公告。', error: '目前無法讀取公告，請稍後再試。',
-            more: '看更早的公告', readAll: '全部標為已讀', open: '前往遊戲', recap: '看我的回顧', important: '重要', unread: '未讀' },
+            more: '看更早的公告', readAll: '全部標為已讀', open: '前往遊戲', recap: '看我的回顧', achievements: '看成就', important: '重要', unread: '未讀' },
         en: { title: 'Announcements', fresh: 'Announcements, something new', close: 'Close', loading: 'Loading…', empty: 'No announcements yet.', error: 'Announcements are unavailable. Please try again later.',
-            more: 'Earlier announcements', readAll: 'Mark all as read', open: 'Open game', recap: 'See my recap', important: 'Important', unread: 'Unread' }
+            more: 'Earlier announcements', readAll: 'Mark all as read', open: 'Open game', recap: 'See my recap', achievements: 'See achievements', important: 'Important', unread: 'Unread' }
     };
     const language = () => (document.documentElement.lang.startsWith('zh') ? 'zh' : 'en'), word = (key, lang = language()) => WORDS[lang][key];
     const localized = (text, lang) => (text && (text[lang] || text[lang === 'zh' ? 'en' : 'zh'])) || '';
@@ -208,12 +208,19 @@
         if (game) icon.style.color = game.color;
         return icon;
     }
+    // Places of the site a post can lead to besides the games. The homepage opens some of them itself (`options.places`).
+    const PLACES = { recap: 'games/recap.html', achievements: 'index.html#achievements' };
+    let places = {}, shutList = null;
     function links(item, lang) {
         const row = part('div', 'news-links'), pages = pagesOf(item).filter(id => id !== here);
         for (const id of pages) {
-            const link = part('a', '', word(id === 'recap' ? 'recap' : 'open', lang));
-            link.href = new URL('games/' + id + '.html', root);
-            if (id !== 'recap' && pages.length > 1) gameName(id, lang).then(name => { link.textContent = name; });
+            const place = PLACES[id], link = part('a', '', word(place ? id : 'open', lang));
+            link.href = new URL(place || 'games/' + id + '.html', root);
+            if (places[id]) link.addEventListener('click', e => {
+                if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;     // a new tab, as asked
+                e.preventDefault(); if (shutList) shutList(); places[id]();
+            });
+            if (!place && pages.length > 1) gameName(id, lang).then(name => { link.textContent = name; });
             row.append(link);
         }
         return row;
@@ -290,7 +297,7 @@
         }
         function shut() {
             if (shown !== dialog) return;
-            shown = null; dialog.close(); global.removeEventListener('resize', place);
+            shown = shutList = null; dialog.close(); global.removeEventListener('resize', place);
             Promise.allSettled(dialog.getAnimations().map(a => a.finished)).then(() => dialog.remove());
             if (options.closed) options.closed(shut);
             onClose();
@@ -302,7 +309,7 @@
             if (e.target === dialog && (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)) shut();
         });
         dialog.addEventListener('close', shut);       // Esc, or Back on Android
-        shown = dialog;
+        shown = dialog; shutList = shut;
         document.body.append(dialog);
         global.addEventListener('resize', place);
         place(); dialog.showModal(); if (options.opened) options.opened(shut);
@@ -313,9 +320,10 @@
     global.addEventListener('keydown', e => { if (shown) e.stopImmediatePropagation(); }, true);
 
     // In a group of buttons; the homepage has its own button in place already (`options.bell`) and
-    // is told when the list opens and closes, so Back closes it.
+    // is told when the list opens and closes, so Back closes it. `options.places`: what the page opens itself, by its name in PLACES.
     function mount(group, options = {}) {
         if (bell || !group) return;
+        places = options.places || {};
         bell = options.bell || part('button', 'sound-toggle news-bell'); bell.type = 'button'; bell.setAttribute('aria-haspopup', 'dialog');
         if (!options.bell) bell.innerHTML = drawn('<path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="M3.3 15.3A1 1 0 0 0 4 17h16a1 1 0 0 0 .7-1.7C19.4 14 18 12.5 18 8A6 6 0 0 0 6 8c0 4.500-1.400 6-2.700 7.300"/>');
         // Enter and Space press the button; they must not also start a run.

@@ -109,11 +109,11 @@ const LANG = `if (!localStorage.getItem('gamebox:lang')) localStorage.setItem('g
         await type('[name="time"]', '');
         await page.press('[name="important"]');
         const add = id => page.run(`(el => { el.value = '${id}'; el.dispatchEvent(new Event('change', { bubbles: true })); })(document.querySelector('.post-add'))`);
-        for (const id of ['darts', 'recap', 'sleigh']) await add(id);
+        for (const id of ['darts', 'achievements', 'recap', 'sleigh']) await add(id);
         await page.press('.post-chip[data-page="sleigh"]');
         await labelled('.post-actions', '儲存草稿');
         const id = await inRow('新遊戲', '草稿');
-        assert.deepEqual(await page.run(`(([, , post]) => [post.published, post.important, post.games.join()])(calls.find(call => call[0] === 'save'))`), [false, true, 'recap,darts']);
+        assert.deepEqual(await page.run(`(([, , post]) => [post.published, post.important, post.games.join()])(calls.find(call => call[0] === 'save'))`), [false, true, 'recap,achievements,darts']);
         await open(id); await labelled('.post-actions', '發布公告'); await inRow('新遊戲', '已發布');
         await open(id); await type('[name="title-zh"]', '新遊戲上線');
         assert.match(await text('.post-head .admin-status'), /鈴鐺會再亮一次/);

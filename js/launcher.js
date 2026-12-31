@@ -1051,8 +1051,8 @@
         });
     }
     // "Records & achievements": two tabs. It opens on the records, or on the achievements for someone
-    // who has only those.
-    function showRecords() {
+    // who has only those, or on the tab asked for (0 records, 1 achievements).
+    function showRecords(tab) {
         var m = overlays.openModal(t('myRecords'), { tall: true, wide: true }), tabs = document.createElement('div'), A = window.GameBoxAchievements, latest = A.latest();
         tabs.className = 'rec-tabs';
         var views = [['recordsTab', recordBlocks], ['achievementsTab', achievementBlocks]].map(function (v, i) {
@@ -1081,7 +1081,7 @@
                 el.animate([{ opacity: 0, transform: 'translateX(' + (n ? 16 : -16) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
             });
         }
-        show(latest && !collectRecords().length ? 1 : 0);
+        show(tab != null ? tab : latest && !collectRecords().length ? 1 : 0);
         m.card.insertBefore(tabs, m.body);
     }
 
@@ -1527,7 +1527,8 @@
         feedback = window.GameBoxFeedback && window.GameBoxFeedback.create({ getLocale: function () { return lang; }, games: GAMES, gameName: gameName, openModal: overlays.openModal,
             openDialog: overlays.openDialog, confirmCard: overlays.confirmCard, toast: showToast, whenNet: whenNet,
             account: function () { return accountUser; }, notifications: notifications });
-        window.GameBoxBell.mount(document.querySelector('.header-actions'), { bell: document.getElementById('header-announcements'), opened: overlays.opened, closed: overlays.closed });
+        window.GameBoxBell.mount(document.querySelector('.header-actions'), { bell: document.getElementById('header-announcements'), opened: overlays.opened, closed: overlays.closed,
+            places: { achievements: function () { showRecords(1); } } });
         // Auth can finish before Firestore and rooms. Subscribe to its small facade first.
         if (window.ArcadeAuth) observeAccount(window.ArcadeAuth);
         else window.addEventListener('arcade-auth-ready', function () { observeAccount(window.ArcadeAuth); }, { once: true });
@@ -1577,6 +1578,11 @@
         }
 
         renderAll();
+        // An announcement links here from a game (js/announcement-bell.js).
+        if (location.hash === '#achievements') {
+            history.replaceState(history.state, '', location.pathname + location.search);
+            showRecords(1);
+        }
         // The page-load entrance (css: html.intro) plays once; afterwards a tag, sort
         // or language re-render must not replay it.
         setTimeout(function () { document.documentElement.classList.remove('intro'); }, 1500);

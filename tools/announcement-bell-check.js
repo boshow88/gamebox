@@ -146,6 +146,14 @@ const CHOOSE = lang => `(f => { document.body.append(f); f.contentWindow.localSt
         await size(1100, 800, false); await news(); await shot('home-list-computer'); await page.run(`document.querySelectorAll('.news-item')[0].open = true`);
         await page.press('.news-links a'); await page.until(`location.pathname === '/games/darts.html' && document.readyState === 'complete'`, 'the linked game');
         await page.run('history.back()'); await page.until(`location.pathname === '/index.html' && !history.state && ${closed}`, 'Back from the game is the plain homepage');
+        // A post can lead to the achievements: on the homepage they open over it, from a game the homepage opens with them.
+        const badges = `document.querySelector('.modal-card .rec-tab:nth-child(2)')?.getAttribute('aria-pressed') === 'true' && document.querySelectorAll('.modal-card .ach-game').length > 0`;
+        posts.find(p => p.id === 'home').games = ['achievements']; await later(); await home(); await page.run('window.__same = true'); await news();
+        await page.run(`document.querySelectorAll('.news-item')[0].open = true`); assert.equal(await page.run(`document.querySelector('.news-links a').textContent`), '看成就');
+        await page.press('.news-links a'); await page.until(`${badges} && ${closed}`, 'the achievements in place of the list'); assert.equal(await page.run('window.__same'), true, 'the homepage was not loaded again');
+        await page.run('history.back()'); await page.until(`!document.querySelector('.modal-card') && !history.state`, 'Back closes them and leaves the plain homepage'); assert.equal(await page.run('window.__same'), true);
+        await game('hashi'); await news(); await page.run(`document.querySelectorAll('.news-item')[0].open = true`); await page.press('.news-links a');
+        await page.until(`location.pathname === '/index.html' && ${badges}`, 'the homepage opens with the achievements'); assert.equal(await page.run('location.hash'), '', 'a reload does not open them again');
         await size(390, 844, true); posts.splice(posts.findIndex(p => p.id === 'home'), 1);
 
         // An account: its marks are in the profile, so what was seen on one device is out on the other.

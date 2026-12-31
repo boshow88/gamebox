@@ -5,12 +5,12 @@
     const { node, button, choices, confirm, pager } = window.GameBoxAdmin, bell = window.GameBoxBell, model = window.GameBoxStatsModel;
     const MOST_PAGES = 8;        // in one post (firestore.rules)
     const LISTED = 5;            // posts in the preview, as many as the bell shows first
-    const RECAP = 'recap';       // among a post's pages: a link to the year recap
+    const PLACES = ['recap', 'achievements'];       // among a post's pages, besides the games (js/announcement-bell.js)
     const LANGS = ['zh', 'en'];
     const COPY = {
         zh: { create: '新增公告', empty: '目前沒有公告。', loading: '正在讀取…', more: '載入更多', published: '已發布', draft: '草稿', edited: '{d} 編輯',
             back: '公告管理', editTitle: '編輯公告', newTitle: '新增公告', zh: '中文', en: '英文', title: '標題', body: '內文',
-            pages: '相關遊戲或頁面', add: '＋ 加入', takeOut: '拿掉{n}', full: '最多 8 個。', recap: '年度回顧',
+            pages: '相關遊戲或頁面', add: '＋ 加入', takeOut: '拿掉{n}', full: '最多 8 個。', recap: '年度回顧', achievements: '成就',
             time: '發布時間', timeHint: '留空就用發布當下的時間。', important: '重要公告', importantHint: '標題右邊會有圖示：只選一款遊戲時是那款的，其他是 GameBox 的。',
             write: '編輯', preview: '預覽', live: '即時預覽', list: '公告', titleHint: '標題', bodyHint: '寫下公告內容…', again: '發布修改後，所有人的鈴鐺會再亮一次。',
             publish: '發布公告', update: '儲存並發布', saveDraft: '儲存草稿', cancel: '取消', withdraw: '下架為草稿', remove: '刪除草稿',
@@ -21,7 +21,7 @@
             changed: '這則公告剛才在別的地方改過，請重新整理後再改。', limit: '已發布的公告達到上限，請先下架較舊的。', error: '沒有成功，請稍後再試。' },
         en: { create: 'New announcement', empty: 'No announcements yet.', loading: 'Loading…', more: 'Load more', published: 'Published', draft: 'Draft', edited: 'edited {d}',
             back: 'Announcements', editTitle: 'Edit announcement', newTitle: 'New announcement', zh: 'Chinese', en: 'English', title: 'Title', body: 'Text',
-            pages: 'Related games or pages', add: '+ Add', takeOut: 'Remove {n}', full: '8 at most.', recap: 'Year recap',
+            pages: 'Related games or pages', add: '+ Add', takeOut: 'Remove {n}', full: '8 at most.', recap: 'Year recap', achievements: 'Achievements',
             time: 'Publish time', timeHint: 'Leave it blank to use the time of publishing.', important: 'Important', importantHint: 'Shows an icon at the right of the title: the game’s when one game is chosen, otherwise GameBox’s.',
             write: 'Edit', preview: 'Preview', live: 'Live preview', list: 'Announcements', titleHint: 'Title', bodyHint: 'Write the announcement…', again: 'Changing a published post lights everyone’s bell again.',
             publish: 'Publish', update: 'Save and publish', saveDraft: 'Save draft', cancel: 'Cancel', withdraw: 'Withdraw to draft', remove: 'Delete draft',
@@ -73,9 +73,9 @@
             const games = (Array.isArray(item.games) ? item.games : item.game ? [item.game] : []).map(model.pageOf);
             return { title: text('title'), body: text('body'), games: order(games), time: inputTime(dateOf(item.publishedAt)), important: !!item.important };
         }
-        const PAGES = [RECAP, ...model.GAMES.map(game => game.id)];
+        const PAGES = [...PLACES, ...model.GAMES.map(game => game.id)];
         const order = games => PAGES.filter(id => games.includes(id));
-        const pageName = id => (id === RECAP ? c().recap : model.gameName(id, lang() === 'zh'));
+        const pageName = id => (PLACES.includes(id) ? c()[id] : model.gameName(id, lang() === 'zh'));
         const dirty = () => !!editor && JSON.stringify(editor.values()) !== JSON.stringify(editor.saved);
 
         function open(item) {
@@ -153,7 +153,7 @@
                 add.name = 'add'; add.setAttribute('aria-label', words.pages);
                 el.append(node('legend', '', words.pages), row);
                 function draw() {
-                    const rest = [RECAP, ...PAGES.slice(1).sort((a, b) => pageName(a).localeCompare(pageName(b)))].filter(id => !chosen.includes(id));
+                    const rest = [...PLACES, ...PAGES.slice(PLACES.length).sort((a, b) => pageName(a).localeCompare(pageName(b)))].filter(id => !chosen.includes(id));
                     add.replaceChildren(new Option(words.add, ''), ...rest.map(id => new Option(pageName(id), id)));
                     row.replaceChildren(...order(chosen).map(id => {
                         const chip = button(pageName(id), () => { chosen = chosen.filter(other => other !== id); draw(); changed(); add.focus(); });
