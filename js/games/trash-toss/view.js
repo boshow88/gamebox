@@ -1430,7 +1430,10 @@
                 }
             }
         }
-        function render(model) {
+        // A picture depends on the model and the camera, never on the picture before it: nothing one frame sets
+        // (line ends, fonts, colours) is left for the next.
+        function render(model) { ctx.save(); try { paint(model); } finally { ctx.restore(); } }
+        function paint(model) {
             model = interpolate(model);
             const scene = model.scene;
             if (!scene) return;
@@ -1438,6 +1441,9 @@
             const width = track(model);
             const height = frameHeight();
             const boxes = R.obstacles(scene, model.time);
+            // The height is not a whole number of pixels, so what is drawn covers the last row only partly; without a
+            // blank start that row would keep a rest of the frames before.
+            ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#e7e9da'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.restore();
             ctx.save(); ctx.beginPath(); ctx.rect(0, 0, width, height); ctx.clip(); ctx.translate(-cameraX, -cameraY);
             const effects = model.effects || [], still = !!reduceMotion?.matches;
             // Screen shake (heavy landings, top-bin baskets) and bin wobble, both decaying; none with reduced motion.
