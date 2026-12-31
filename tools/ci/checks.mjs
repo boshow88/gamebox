@@ -137,6 +137,7 @@ export const CHECKS = [
     { group: 'browser', ms: 50000, cmd: ['tools/tangle/launcher-check.cjs', '$CHROME'] },
     { group: 'browser', ms: 4000, cmd: ['tools/puzzle-hint-check.js', '$CHROME'] },
     { group: 'browser', ms: 13500, cmd: ['tools/impressions/browser-check.js', '$CHROME'] },
+    { group: 'browser', ms: 2000, cmd: ['tools/impressions/details-browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 22400, cmd: ['tools/impressions/online-browser-check.js', '$CHROME'] },
     { group: 'browser', ms: 26300, cmd: ['tools/impressions/online-browser-check.js', '$CHROME', '--analytics'] },
     { group: 'browser', ms: 37400, cmd: ['tools/impressions/online-browser-check.js', '$CHROME', '--analytics', '--disable-recorder'] },
