@@ -198,7 +198,7 @@
             section_wip: '開發中',
             isNew: '新',
             keepPlaying: '繼續玩',
-            random: '隨機一款',
+            random: '隨機推薦',
             another: '換一款',
             play: '開始玩',
             backToAll: '回到全部遊戲',
