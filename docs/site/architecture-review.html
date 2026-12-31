@@ -25,7 +25,7 @@ code{font:13px ui-monospace,Consolas,monospace;background:#f5f5f4;padding:1px 5p
 </style></head><body><main>
 <header><h1>GameBox 架構檢查</h1><p class="sub">2026-12-31 · 分支 site-architecture · 資料夾 gamebox-arch-site · 從 main 455903e 開始</p>
 <div class="legend"><span><i style="width:16px;height:11px;border:1px solid #94a3b8"></i>module</span><span><i style="width:24px;border-top:2px dashed #94a3b8"></i>seam（可以換掉一邊而不動另一邊的地方）</span><span style="color:#b91c1c">紅色 = 重複、散開或漏出來的</span><span><i class="deep" style="padding:0;width:16px;height:11px;border-radius:2px"></i>deep module（外面用起來簡單，複雜的收在裡面）</span></div></header>
-<section class="card"><h2>24 項整理做完，修好 6 個錯誤</h2><p>整理只動程式怎麼放，玩法、數值、畫面和題目都沒變。會讓玩家看到不同的，只有「你同意後修好的九件」、「修好的錯誤」和兩個小地方。全部只在這個分支，沒有推上去，也沒有併回 main。</p>
+<section class="card"><h2>24 項整理做完，修好 6 個錯誤</h2><p>整理只動程式怎麼放，玩法、數值、畫面和題目都沒變。會讓玩家看到不同的，只有「你同意後修好的九件」、「修好的錯誤」和兩個小地方。2026-12-31 併回 main，保留每個 commit。</p>
 <div class="scroll"><table><tr><th>新舊兩版用同樣的輸入比對</th><th>結果</th></tr><tr><td>十款謎題，各種大小和難度，共 375 題</td><td class="n ">0 題不同</td></tr><tr><td>27 頁、173 種情境（中英文、手機和電腦、舊紀錄、對錯連結），逐步看 744 次</td><td class="n ">0 次因改動而不同</td></tr><tr><td>16 題真的解到完成，再復原、提示、重來</td><td class="n ">16 題都相同</td></tr><tr><td>盧恩符石 240 局、8,410 步</td><td class="n ">0 步不同</td></tr><tr><td>追光 21,500 種題目和回合</td><td class="n ">0 種不同</td></tr><tr><td>質數祖瑪 9 個場地、2,639 個軌道點</td><td class="n ">0 點不同</td></tr><tr><td>雪橇 20,700 格、15,031 個警示、124,200 次危險判斷</td><td class="n ">0 個不同</td></tr><tr><td>印象派 7,500 題、361 種設定改法</td><td class="n ">0 個不同</td></tr><tr><td>丟垃圾 144 場、1,440 次投擲</td><td class="n ">0 次不同</td></tr><tr><td>iPhone 手感和發熱</td><td class="n amber">沒有測</td></tr></table></div>
 <p class="sub">744 次裡有三次被標成不同，都查過原因。首頁有一次差 30 個很淡的點，舊版和自己比也會這樣（12 次有 2 次）。生日頁有兩次是工具按到「重新整理」而沒得比，改好工具後補比 56 次，全部相同。比對用的操作沒有碰到下面修好的那些錯誤，所以它們不在差異裡。</p></section>
 <section class="card"><h2>你同意後修好的九件</h2><p>這些會改到玩家看到的東西，2026-12-31 問過你才動手，每件各自 commit。資料庫規則都沒有改。</p><ul class="decide">
@@ -126,9 +126,10 @@ code{font:13px ui-monospace,Consolas,monospace;background:#f5f5f4;padding:1px 5p
 <li><b>真的 Google 登入和線上資料庫。</b>用的是假的帳號和房間。<code>impressions/live-smoke.js</code> 要連真的服務，沒有跑。</li>
 <li><b>兩支手動工具。</b><code>trash-toss/online-browser-check.js</code> 和 <code>performance-check.js</code> 改用共用連線後只確認語法，沒有實際跑。</li>
 <li><b>年度回顧的投影片。</b>需要會員資料，只由自己的檢查看過，新舊比對只看得到未開啟的樣子。</li></ul></section>
-<section class="card"><h2>併回 main 時要注意</h2><ul>
-<li><b>請保留每個 commit，不要壓成一個。</b>更新日期的工具靠 commit 標題分辨「只是整理」。壓成一個的話，所有遊戲都會變成今天更新。</li>
-<li><b>更新日期還沒重算。</b>這個分支沒有改任何遊戲的顯示日期。工具原本就會因為昨天的淡出修正（901233d）改到很多款，那不是這次造成的。</li>
-<li><b>多了 13 個程式檔。</b>都是一般檔案，部署不用另外設定。main 這段時間如果有新的改動，合併時要再跑一次比對。</li></ul></section>
+<section class="card"><h2>併回 main 時做的事</h2><ul>
+<li><b>每個 commit 都保留。</b>更新日期的工具靠 commit 標題分辨「只是整理」。</li>
+<li><b>雪橇快遞同時有新改動，兩邊都留著。</b>聲音已搬到 <code>sound.js</code>，main 新改的號角、貓叫和小鼓聲也搬了過去，逐行比對過沒有少。</li>
+<li><b>更新日期重算了。</b>只有真的修到的遊戲變成新日期；兩個全站改動補進工具的「不算遊戲更新」名單。</li>
+<li><b>多了 13 個程式檔。</b>都是一般檔案，部署不用另外設定。</li></ul></section>
 <section class="top"><small>下一步最值得做</small><h2>在 iPhone 上玩幾款</h2><p>建議試雪橇快遞第一夜第 4 區的客機、追光單人、質數祖瑪、一款謎題的換題和提示，再從首頁打開選單按返回。電腦能比的都比過了，剩下手感只有手機量得到。</p></section>
 </main></body></html>
