@@ -25,19 +25,20 @@ code{font:13px ui-monospace,Consolas,monospace;background:#f5f5f4;padding:1px 5p
 </style></head><body><main>
 <header><h1>GameBox 架構檢查</h1><p class="sub">2026-12-31 · 分支 site-architecture · 資料夾 gamebox-arch-site · 從 main 455903e 開始</p>
 <div class="legend"><span><i style="width:16px;height:11px;border:1px solid #94a3b8"></i>module</span><span><i style="width:24px;border-top:2px dashed #94a3b8"></i>seam（可以換掉一邊而不動另一邊的地方）</span><span style="color:#b91c1c">紅色 = 重複、散開或漏出來的</span><span><i class="deep" style="padding:0;width:16px;height:11px;border-radius:2px"></i>deep module（外面用起來簡單，複雜的收在裡面）</span></div></header>
-<section class="card"><h2>24 項整理做完，修好 6 個錯誤</h2><p>整理只動程式怎麼放，玩法、數值、畫面和題目都沒變。會讓玩家看到不同的，只有下方「修好的錯誤」和兩個小地方。全部只在這個分支，沒有推上去，也沒有併回 main。</p>
+<section class="card"><h2>24 項整理做完，修好 6 個錯誤</h2><p>整理只動程式怎麼放，玩法、數值、畫面和題目都沒變。會讓玩家看到不同的，只有「你同意後修好的九件」、「修好的錯誤」和兩個小地方。全部只在這個分支，沒有推上去，也沒有併回 main。</p>
 <div class="scroll"><table><tr><th>新舊兩版用同樣的輸入比對</th><th>結果</th></tr><tr><td>十款謎題，各種大小和難度，共 375 題</td><td class="n ">0 題不同</td></tr><tr><td>27 頁、173 種情境（中英文、手機和電腦、舊紀錄、對錯連結），逐步看 744 次</td><td class="n ">0 次因改動而不同</td></tr><tr><td>16 題真的解到完成，再復原、提示、重來</td><td class="n ">16 題都相同</td></tr><tr><td>盧恩符石 240 局、8,410 步</td><td class="n ">0 步不同</td></tr><tr><td>追光 21,500 種題目和回合</td><td class="n ">0 種不同</td></tr><tr><td>質數祖瑪 9 個場地、2,639 個軌道點</td><td class="n ">0 點不同</td></tr><tr><td>雪橇 20,700 格、15,031 個警示、124,200 次危險判斷</td><td class="n ">0 個不同</td></tr><tr><td>印象派 7,500 題、361 種設定改法</td><td class="n ">0 個不同</td></tr><tr><td>丟垃圾 144 場、1,440 次投擲</td><td class="n ">0 次不同</td></tr><tr><td>iPhone 手感和發熱</td><td class="n amber">沒有測</td></tr></table></div>
 <p class="sub">744 次裡有三次被標成不同，都查過原因。首頁有一次差 30 個很淡的點，舊版和自己比也會這樣（12 次有 2 次）。生日頁有兩次是工具按到「重新整理」而沒得比，改好工具後補比 56 次，全部相同。比對用的操作沒有碰到下面修好的那些錯誤，所以它們不在差異裡。</p></section>
-<section class="card"><h2>需要你決定的</h2><p>這些會改到玩家看到的東西，或做了無法還原，所以沒有動。</p><ul class="decide">
-<li><b>盧恩符石：登入後打出的對戰紀錄，登出就不見。</b>最少回合和最高單次傷害沒有上傳到帳號，登出時又會清掉。要修就得在雲端存檔多加兩個欄位。<br>建議：修，舊資料不受影響。</li>
-<li><b>丟垃圾的舊房間從來不清。</b>其他連線遊戲都會清掉五分鐘沒動靜的房間，這款漏了。只要加一行，但第一次執行會把線上累積的舊房間刪掉，救不回來。<br>建議：加。</li>
-<li><b>雪橇的客機畫成一小團火焰。</b>模型名稱用了兩次，火焰蓋掉客機。碰撞範圍還是客機的大小，所以玩家會被看不清楚的東西撞到。<br>建議：修，但畫面會明顯改變，修完要看一次。</li>
-<li><b>盧恩符石逾時輸掉的那一方，看到的理由不對。</b>贏的一方已修好。輸的一方仍寫「回合結束時血量較低」，需要一句新的文字。<br>建議：加「你逾時未行動」。</li>
-<li><b>印象派的回合明細會出現程式用的英文代號。</b>需要替每種代號取名字。</li>
-<li><b>彈幕風暴每次重新整理後，第一局的彈幕順序都一樣。</b>可能是故意的，也可能是忘了。改了會影響手感。</li>
-<li><b>首頁開著時，在另一個分頁換語言，首頁不會跟著換。</b>遊戲頁會。</li>
-<li><b>印象派的正式頁面會載入一個測試用的檔案。</b>（<code>tools/impressions/playtest-controls.js</code>）玩家看不到作用。拿掉就不能在正式站開測試面板。</li>
-<li><b>三支手動工具沒有說明，也沒有人引用。</b><code>unshackle/perf.js</code>、<code>night-market/fun/least.js</code>、<code>impressions/cpu-simulate.js</code>。確定不用就能刪。</li></ul></section>
+<section class="card"><h2>你同意後修好的九件</h2><p>這些會改到玩家看到的東西，2026-12-31 問過你才動手，每件各自 commit。資料庫規則都沒有改。</p><ul class="decide">
+<li><b>雪橇快遞的客機回來了。</b>原本被畫成一小團火焰。士兵腳下的火焰照舊，速度、位置和碰撞範圍沒變。 <span class="sub">cbd8438</span></li>
+<li><b>盧恩符石的對戰紀錄會存進帳號。</b>最少回合和最高單次傷害登出後不會再消失，換裝置也看得到。登入中的裝置上原有的紀錄，下次同步會一起上傳。 <span class="sub">6410b4d</span></li>
+<li><b>盧恩符石逾時輸掉時，理由對了。</b>現在寫「你逾時未行動，你落敗。」 <span class="sub">dea348c</span></li>
+<li><b>丟垃圾會清掉沒人的舊房間。</b>和其他連線遊戲一樣，五分鐘沒動靜就清。上線後，累積的舊房間會被陸續刪掉，救不回來。 <span class="sub">db3cf5e</span></li>
+<li><b>印象派的答案詳情不再出現程式代號。</b>改成圓形、方形、點點、顏色誤差這些遊戲裡本來就有的說法，中英文都有。數量的整體誤差改用百分比。 <span class="sub">2176065</span></li>
+<li><b>印象派的玩家不再載入測試用的檔案。</b>你要用的時候，網址加 <code>?playtest=1</code> 一樣會出現錄製面板。 <span class="sub">aca1979</span></li>
+<li><b>彈幕風暴重新整理後，第一局不再每次相同。</b>難度和數值沒變，只是每次的彈幕順序不同。 <span class="sub">a9369ba</span></li>
+<li><b>首頁會跟著另一個分頁換語言。</b>和遊戲頁一樣。 <span class="sub">c5c1f4a</span></li>
+<li><b>刪掉兩支沒人用的手動工具。</b><code>unshackle/perf.js</code> 和 <code>impressions/cpu-simulate.js</code>。原本列了三支，但夜市的 <code>fun/least.js</code> 其實有另一支檢查在用，是我當初寫錯，所以留著。 <span class="sub">fca4865</span></li>
+</ul></section>
 <section class="card"><h2>整理了哪些</h2><nav><a href="#catalog">遊戲清單只有一份</a><a href="#puzzle-text">每款謎題的文字放回自己的檔案</a><a href="#puzzle-shell">謎題的連結、種子、進度條、復原由外殼負責</a><a href="#puzzle-tools">提示、衝突標示、塗格子工具共用</a><a href="#double-tap">iPhone 連點兩下的防護只有一份</a><a href="#overlays">首頁的對話框和返回鍵自成一個檔案</a><a href="#feedback">寫意見的畫面和其他回饋功能放在一起</a><a href="#records">首頁不再自己解讀紀錄</a><a href="#stage">畫布和難度按鈕共用</a><a href="#online">等連線服務只有一種等法</a><a href="#rune">盧恩符石：規則和電腦對手分出來</a><a href="#beam">追光：題目和勝負規則分出來</a><a href="#zuma">質數祖瑪：軌道分出來</a><a href="#darts-physics">飛鏢：手勢和飛行只有一份</a><a href="#darts-seats">飛鏢：座位規則只有一份</a><a href="#sleigh-hazard">雪橇：障礙物會在哪裡只算一次</a><a href="#sleigh-nights">雪橇：夜晚進度和聲音分出來</a><a href="#impressions">印象派：種子、設定、單一數量題各歸一處</a><a href="#trash">丟垃圾：角度、回合、扣分只由規則說</a><a href="#unused">拿掉沒人用的程式和文字</a><a href="#compare">新舊兩版自動對打的工具</a><a href="#server">檢查用的網站伺服器只有一份</a><a href="#devtools">檢查和 Chrome 溝通只有一種方式</a><a href="#tab">雲端存檔檢查共用假分頁；漏掉的檢查補上</a></nav></section><section id="candidates"><article id="catalog"><div class="head"><h2>遊戲清單只有一份</h2><span class="tag strong">強烈建議</span><span class="tag plain">in-process</span><span class="tag done">已完成</span></div>
 <p class="files">js/game-catalog.js（新）· launcher.js · announcement-bell.js · recap/story.js · monitor.mjs · site-stats-model.js</p><div class="two"><div class="box"><h3>改之前</h3><div class="chips"><span class="chip bad">首頁</span><span class="chip bad">公告鈴鐺</span><span class="chip bad">年度回顧</span><span class="chip bad">管理後台</span><span class="chip bad">統計</span><span class="chip bad">上架日期</span></div></div><div class="box"><h3>現在</h3><div class="flow"><div class="dk">GameBoxCatalog</div><div class="">首頁 · 鈴鐺 · 回顧 · 後台 · 統計 · 檢查</div></div></div></div>
 <p><b>問題</b>　遊戲的名字、圖示、顏色和上架日期分散在六個地方。加一款遊戲要記得每處都改，年度回顧就漏掉了「印象派」還沒完成這件事。</p><p><b>做法</b>　一份清單，其他地方都來讀。首頁的介紹文字仍留在首頁。</p><ul><li>加遊戲時，名字和圖示只寫一次</li><li>「還沒完成」只有一個地方說了算</li><li>資料庫規則不能讀檔，仍有自己的名單，由檢查比對</li></ul></article>
@@ -119,7 +120,7 @@ code{font:13px ui-monospace,Consolas,monospace;background:#f5f5f4;padding:1px 5p
 <li><b>首頁有自己的換語言程式。</b>只有十幾行，而且帶著換頁動畫，和遊戲頁的需求不同。</li>
 <li><b>三種假資料庫沒有合併。</b>一個在 Node、一個在同頁的兩個框、一個跨瀏覽器，傳送方式不同，是真的三個 adapter。</li>
 <li><b>管理後台、統計、房間服務沒有重排。</b>界線清楚，沒有找到重複。</li></ul></section>
-<section class="card"><h2>檢查結果</h2><div class="scroll"><table><tr><td>最後一次 <code>--changed</code>（和改動有關的檢查）</td><td class="n ">149 項通過，0 項失敗</td></tr><tr><td>它為了省時間略過的，用 <code>--only</code> 分三批補跑</td><td class="n ">17 項都補跑了，連同同檔案的其他項共 24 項通過</td></tr><tr><td>改過的瀏覽器檢查，放慢四倍再跑一次（GitHub 也會這樣跑）</td><td class="n ">49 項通過</td></tr><tr><td>原本就紅的檢查</td><td class="n ">沒有，開始前 main 全部是綠的</td></tr><tr><td>新增的檢查</td><td class="n ">規則、題目、軌道、座位、夜晚、亂數、提示、連點、選單各一支</td></tr><tr><td>Firebase 模擬器的規則檢查</td><td class="n amber">沒有跑，規則檔沒有改</td></tr></table></div><p class="sub">通過都是第一次就過，沒有重跑、加長等待或放寬標準。</p></section>
+<section class="card"><h2>檢查結果</h2><div class="scroll"><table><tr><td>架構整理完的最後一次 <code>--changed</code>（和改動有關的檢查）</td><td class="n ">149 項通過，0 項失敗</td></tr><tr><td>它為了省時間略過的，用 <code>--only</code> 分三批補跑</td><td class="n ">17 項都補跑了，連同同檔案的其他項共 24 項通過</td></tr><tr><td>改過的瀏覽器檢查，放慢四倍再跑一次（GitHub 也會這樣跑）</td><td class="n ">49 項通過</td></tr><tr><td>你同意的九件修完後，再跑一次有關的檢查</td><td class="n ">144 項通過；略過的補跑 28 項、放慢四倍 15 項，也都通過</td></tr><tr><td>原本就紅的檢查</td><td class="n ">沒有，開始前 main 全部是綠的</td></tr><tr><td>新增的檢查</td><td class="n ">規則、題目、軌道、座位、夜晚、亂數、提示、連點、選單、雪橇模型、印象派答案詳情各一支</td></tr><tr><td>Firebase 模擬器的規則檢查</td><td class="n amber">沒有跑，規則檔沒有改</td></tr></table></div><p class="sub">通過都是第一次就過，沒有重跑、加長等待或放寬標準。</p></section>
 <section class="card"><h2>沒有測到的</h2><ul>
 <li><b>真的 iPhone。</b>手感、發熱、連點和返回手勢都只在電腦的手機模式試過。</li>
 <li><b>真的 Google 登入和線上資料庫。</b>用的是假的帳號和房間。<code>impressions/live-smoke.js</code> 要連真的服務，沒有跑。</li>
@@ -129,5 +130,5 @@ code{font:13px ui-monospace,Consolas,monospace;background:#f5f5f4;padding:1px 5p
 <li><b>請保留每個 commit，不要壓成一個。</b>更新日期的工具靠 commit 標題分辨「只是整理」。壓成一個的話，所有遊戲都會變成今天更新。</li>
 <li><b>更新日期還沒重算。</b>這個分支沒有改任何遊戲的顯示日期。工具原本就會因為昨天的淡出修正（901233d）改到很多款，那不是這次造成的。</li>
 <li><b>多了 13 個程式檔。</b>都是一般檔案，部署不用另外設定。main 這段時間如果有新的改動，合併時要再跑一次比對。</li></ul></section>
-<section class="top"><small>下一步最值得做</small><h2>在 iPhone 上玩幾款</h2><p>建議試追光單人、質數祖瑪、一款謎題的換題和提示，再從首頁打開選單按返回。電腦能比的都比過了，剩下手感只有手機量得到。</p></section>
+<section class="top"><small>下一步最值得做</small><h2>在 iPhone 上玩幾款</h2><p>建議試雪橇快遞第一夜第 4 區的客機、追光單人、質數祖瑪、一款謎題的換題和提示，再從首頁打開選單按返回。電腦能比的都比過了，剩下手感只有手機量得到。</p></section>
 </main></body></html>
