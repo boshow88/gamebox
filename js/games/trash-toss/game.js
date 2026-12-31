@@ -561,7 +561,8 @@
     function canAim() { return canInput() && (phase === 'aim' || phase === 'charge'); }
     function adjustAngle(dt) {
         if (!canAim()) return;
-        if (hoverFresh && !intro) {
+        // The press fixes the mouse's angle: a hand that shakes while charging must not spoil the aim. Arrow keys still adjust it.
+        if (hoverFresh && !intro && phase === 'aim') {
             const aimed = view.aimAt(scene, hover.x, hover.y);
             if (aimed != null) { angle = R.aimAngle(aimed); hoverFresh = false; }
         }
