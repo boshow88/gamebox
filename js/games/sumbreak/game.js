@@ -191,7 +191,8 @@
         },
     });
 
-    function say(key, ...args) { $('sumbreak-live').textContent = t(key, ...args); }
+    let said = null;      // the live line, said again in the other language
+    function say(...line) { said = line; $('sumbreak-live').textContent = t(...line); }
     function label(cell) { return cell.type === 'mul' ? '×' + cell.factor : R.token(cell); }
     function wildLabels(b) {
         const order = (c) => (c.type === 'mul' ? c.factor : 100 + c.amount);
@@ -472,7 +473,7 @@
         const parts = [cell === R.EMPTY ? t('sumbreakEmpty') : R.isTile(cell) ? label(cell) : t('sumbreakBlocked')];
         if (i === state.selected) parts.push(t('sumbreakIsSelected'));
         else if (state.selected != null && R.canMerge(b, state.selected, i)) parts.push(t('sumbreakIsTarget'));
-        $('sumbreak-live').textContent = t('sumbreakCell', Math.floor(i / b.cols) + 1, (i % b.cols) + 1, parts.join(', '));
+        say('sumbreakCell', Math.floor(i / b.cols) + 1, (i % b.cols) + 1, parts.join(', '));
     }
 
     // ---------- moves ----------
@@ -775,6 +776,6 @@
     });
     $('undo-btn').addEventListener('click', () => history.undo());
     $('hint-btn').addEventListener('click', toggleHint);
-    PC.i18n.subscribe(sync);
+    PC.i18n.subscribe(() => { if (said) say(...said); sync(); });
     startPuzzle();
 })();

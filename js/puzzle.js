@@ -624,7 +624,7 @@
                 revealUsed = false;
                 shell.setWin(false);
                 if (dom.newGameBtn) dom.newGameBtn.disabled = true;
-                progress.start(t('generatingPuzzle'));
+                progress.start('generatingPuzzle');
                 // Let the browser paint the overlay (still invisible
                 // thanks to its CSS fade-in delay) before we hand the
                 // main thread to the generator. The fade-in then
@@ -906,13 +906,14 @@
                 || document.body;
         }
 
-        function start(text) {
+        function start(key) {
             const host = resolveHost();
             ensureDom(host);
             // Reset the keyframe so each new generate restarts its
             // fade-in delay. Cheap trick: remove + reflow + add the
             // running class.
-            textEl.textContent = text || '';
+            textEl.dataset.i18n = key;       // follows a change of language meanwhile
+            textEl.textContent = i18n.t(key);
             overlay.classList.remove('is-running', 'is-determinate');
             const fillEl = overlay.querySelector('.puzzle-progress-bar-fill');
             if (fillEl) {

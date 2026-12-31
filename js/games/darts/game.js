@@ -1612,7 +1612,7 @@
             if (e.key === 'd' || e.key === 'D') { toggleDebug(); }
         });
 
-        AC.i18n.subscribe(function () { syncGameUi(); if (!shell.isPlaying()) shell.refreshOverlay(); });
+        AC.i18n.subscribe(function () { applyAccountDisplayName(); syncGameUi(); if (!shell.isPlaying()) shell.refreshOverlay(); });
 
         setupControls();
         setInterval(function () {
