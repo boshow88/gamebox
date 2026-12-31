@@ -47,7 +47,7 @@ function instrument(relative, body) {
         ['background','drawBackground','person','obstacle','bin','body','overview'].filter(name => body.includes('function '+name+'(')).map(name => `${name}=__ttPerf.wrap('${name}',${name});`).join('') + `render=__ttPerf.wrap('view',render); fit(); return { fit, render`);
     if (file === 'js/games/trash-toss/game.js') return body.replace('onChange(data) {', `onChange(data) { __ttPerf.events.gameChanges=(__ttPerf.events.gameChanges||0)+1;`)
         .replace('    shell = AC.shell.create', `    sync=__ttPerf.wrap('hud',sync); update=__ttPerf.wrap('update',update); render=__ttPerf.wrap('render',render);\n    shell = AC.shell.create`)
-        .replace('    reset(); render();', `
+        .replace('    reset(); arrange();', `
     window.__ttPerf.setup = function(id, mode) {
         fields.scene.value=id; fields.mode.value=mode==='cpu-flight'?'cpu':'practice'; shell.goIdle();
         if(mode==='cpu-flight') { match=R.createMatch(chosen(),42); match.active=1; match.turn=1; beginTurn(false); }
@@ -57,7 +57,7 @@ function instrument(relative, body) {
         if(mode==='charge') beginCharge('benchmark');
         if(mode==='flight') { phase='charge'; power=85; angle=65; release(); }
         sync(); render(true);
-    }; window.__ttPerf.state=()=>({phase,active:match.active}); reset(); render();`);
+    }; window.__ttPerf.state=()=>({phase,active:match.active}); reset(); arrange();`);
     return body;
 }
 (async () => {

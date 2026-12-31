@@ -6,7 +6,7 @@ const fixtures = require('../helpers/birthday-browser-fixtures.js');
 fixtures.fixedClock = '';
 fixtures.accountStub = "window.ArcadeNet={ok:false};dispatchEvent(new CustomEvent('arcade-net-ready'));";
 fixtures.transformSource = (file, body) => file.endsWith('js/games/trash-toss/game.js')
-    ? body.toString().replace('    reset(); render();', '    window.__ttRecordsTest={shell}; reset(); render();') : body;
+    ? body.toString().replace('    reset(); arrange();', '    window.__ttRecordsTest={shell}; reset(); arrange();') : body;
 fixtures.runner = `<!doctype html><meta charset="utf-8"><pre id="result">RUNNING</pre><script>
 (async()=>{
  const key='arcadeGames:scores:trash-toss',best={},expected={};let score=10;

@@ -32,7 +32,7 @@ const ARCADE = {
     'colour-ladder': overlayStart,
     'bullet-storm': overlayStart,
     'rune-stones': overlayStart,
-    'trash-toss': { ...overlayStart, also: '#tt-apply' },   // New game throws the match away too
+    'trash-toss': overlayStart,
     'sleigh': { ...overlayStart, full: true, loses: 'sleighRestartLoses', pausedAlso: '.sleigh-menu [data-act="restart"]' },
     'night-market': { ...overlayStart, full: true, ready: "!document.documentElement.classList.contains('nm-loading')" },
     'prime-zuma': { start: click('.pz-lvl') },

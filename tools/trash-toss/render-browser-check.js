@@ -6,7 +6,7 @@ const fixtures = require('../helpers/birthday-browser-fixtures.js');
 fixtures.fixedClock = '';
 fixtures.accountStub = `window.ArcadeNet={ok:false}; dispatchEvent(new CustomEvent('arcade-net-ready'));`;
 fixtures.transformSource = (file, body) => file.endsWith('js/games/trash-toss/game.js')
-    ? body.toString().replace('    reset(); render();', '    window.__ttTestState=()=>({phase,time:worldTime,seed:match.seed,age:ball&&ball.age}); reset(); render();') : body;
+    ? body.toString().replace('    reset(); arrange();', '    window.__ttTestShell=shell; window.__ttTestPaint=()=>render(true); window.__ttTestState=()=>({phase,power,time:worldTime,seed:match.seed,age:ball&&ball.age}); reset(); arrange();') : body;
 fixtures.runner = `<!doctype html><meta charset="utf-8"><pre id="result">RUNNING</pre>
 <script src="/js/games/trash-toss/rules.js"></script><script>
 (async()=>{
@@ -83,7 +83,7 @@ fixtures.runner = `<!doctype html><meta charset="utf-8"><pre id="result">RUNNING
   }
  }
  // Exercise the actual obstacle painter in isolation and compare reflected pixels.
- const facing=make(false,source.replace('fit(); return { fit, render','root.__paintObstacle=obstacle; fit(); return { fit, render'));
+ const facing=make(false,source.replace('fit(); return { fit,','root.__paintObstacle=obstacle; fit(); return { fit,'));
  facing.canvas.parentElement.style.width='960px';facing.canvas.parentElement.style.padding='1px';
  facing.root.innerWidth=1200;facing.root.innerHeight=900;facing.view.fit();
  if(facing.canvas.width!==1920)throw Error('Facing check needs an integer canvas scale');
@@ -100,14 +100,30 @@ fixtures.runner = `<!doctype html><meta charset="utf-8"><pre id="result">RUNNING
   if(error/left.length>.25)throw Error(id+': left-facing artwork does not mirror right-facing artwork: MAE='+error/left.length);
   facingChecks++;
  }
- const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 ${IN_PAGE_UNTIL}
  localStorage.setItem('arcadeGames:prefs:trash-toss',JSON.stringify({motion:'efficient'}));
- const frame=document.createElement('iframe');frame.style.width='375px';frame.src='/games/trash-toss.html';document.body.append(frame);
+ const frame=document.createElement('iframe');frame.style.width='375px';frame.style.height='667px';frame.src='/games/trash-toss.html';document.body.append(frame);
  const w=()=>frame.contentWindow,d=()=>frame.contentDocument;
  await until(()=>w().__ttTestState,'real controller');
- if(d().querySelector('.tt-field-info').getBoundingClientRect().bottom>d().getElementById('stage').getBoundingClientRect().top)
-  throw Error('Mobile weather and material cover the field');
+ // The cards lie in the sky of the picture: inside it, apart from each other, and above the play area, with every
+ // object's name in both languages on the narrowest phones.
+ {
+  const box=q=>d().querySelector(q).getBoundingClientRect(),i18n=w().ArcadeCommon.i18n,language=d().documentElement.lang.slice(0,2);
+  for(const width of [320,375]){
+   frame.style.width=width+'px';await until(()=>w().innerWidth===width,'phone '+width);
+   for(const lang of ['zh','en']){
+    i18n.setLocale(lang);
+    for(const item of Object.keys(R.ITEMS)){
+     const name=d().getElementById('tt-material'),old=name.textContent;name.textContent=i18n.t('tt'+item[0].toUpperCase()+item.slice(1));
+     const field=box('#stage'),weather=box('.tt-field-weather'),material=box('.tt-field-material'),where=width+' '+lang+' '+name.textContent+': ';name.textContent=old;
+     if(!weather.width||!material.width)throw Error(where+'a card is not shown');
+     if(weather.left<field.left||material.right>field.right||weather.top<field.top||material.top<field.top||weather.right>material.left)throw Error(where+'the cards leave the field or cover each other');
+     if(Math.max(weather.bottom,material.bottom)>field.top+field.height*.35)throw Error(where+'the cards cover the play area: '+Math.round((Math.max(weather.bottom,material.bottom)-field.top)/field.height*100)+'%');
+    }
+   }
+  }
+  i18n.setLocale(language);
+ }
  for(const id of ['stage','tt-angle','tt-angle-up','tt-throw']){
   const node=d().getElementById(id);
   if(w().getComputedStyle(node).userSelect!=='none'||node.dispatchEvent(new (w().MouseEvent)('contextmenu',{bubbles:true,cancelable:true})))
@@ -131,55 +147,61 @@ ${IN_PAGE_UNTIL}
   if(workerStarts!==1||workerMessages!==1||workerErrors||!pulses)throw Error('Real worker did not finish while main-thread timers continued');
  }finally{clearInterval(heartbeat);planner.destroy();}
  w().ArcadeCommon.audio.setMuted(true);
- const newGame=d().getElementById('tt-apply'),start=d().getElementById('overlay-btn');
- newGame.focus();newGame.click();
- if(d().getElementById('overlay').hidden||d().activeElement!==start)throw Error('New game must focus Start for keyboard activation');
- start.click();
+ // Restart goes back to the start card, where the map and mode are chosen; from there Space starts, and does not charge yet.
+ const start=d().getElementById('overlay-btn'),space=type=>w().dispatchEvent(new (w().KeyboardEvent)(type,{key:' ',code:'Space'}));
+ start.click();if(w().__ttTestShell.state!=='playing')throw Error('Start does not start');
+ d().getElementById('restart-btn').click();
+ if(d().getElementById('overlay').hidden||w().__ttTestShell.state!=='idle')throw Error('Restart must show the start card');
+ space('keydown');if(w().__ttTestShell.state!=='playing'||w().__ttTestState().phase==='charge')throw Error('Space on the start card must start, and only start: '+w().__ttTestShell.state+' '+w().__ttTestState().phase);
+ space('keyup');
  w().dispatchEvent(new (w().KeyboardEvent)('keydown',{key:' ',code:'Space'}));
  if(w().__ttTestState().phase!=='charge')throw Error('Real charge input failed');
  const state=w().__ttTestState();
  if(d().getElementById('tt-motion')||w().ArcadeCommon.prefs.get('trash-toss').motion!==undefined)throw Error('Retired 30 FPS option/preference remains');
- await sleep(150);w().dispatchEvent(new (w().KeyboardEvent)('keyup',{key:' ',code:'Space'}));
+ await until(()=>w().__ttTestState().power>0,'the power rises');w().dispatchEvent(new (w().KeyboardEvent)('keyup',{key:' ',code:'Space'}));
  if(w().__ttTestState().phase!=='flight')throw Error('Release failed');
  if(w().__ttTestState().phase!=='flight'||w().__ttTestState().seed!==state.seed)throw Error('Live flight reset');
- await sleep(80);if(!(w().__ttTestState().age>0))throw Error('Flight clock stopped');
+ await until(()=>w().__ttTestState().age>0,'the flight clock runs');
  const previous=d();w().location.reload();await until(()=>d()!==previous&&w().__ttTestState,'reload');
  if(d().getElementById('tt-motion')||w().ArcadeCommon.prefs.get('trash-toss').motion!==undefined)throw Error('Retired FPS option survived reload');
  if(d().documentElement.scrollWidth>w().innerWidth+1)throw Error('Settings overflow phone width');
  d().getElementById('overlay-btn').click();
  d().getElementById('tt-throw').dispatchEvent(new (w().PointerEvent)('pointerdown',{pointerId:7,pointerType:'touch',button:0,isPrimary:true,bubbles:true}));
- await sleep(150);
+ await until(()=>w().__ttTestState().power>0,'the power rises under the finger');
  d().getElementById('tt-throw').dispatchEvent(new (w().PointerEvent)('lostpointercapture',{pointerId:7,pointerType:'touch',bubbles:true}));
  if(w().__ttTestState().phase!=='charge')throw Error('Capture loss cancelled an otherwise valid touch');
  w().dispatchEvent(new (w().TouchEvent)('touchend',{touches:[],changedTouches:[],bubbles:true}));
  if(w().__ttTestState().phase!=='flight')throw Error('Touchend did not recover missing pointerup');
- await sleep(80);const age=w().__ttTestState().age;
+ await until(()=>w().__ttTestState().age>0,'the flight clock runs after a touch');const age=w().__ttTestState().age;
  w().dispatchEvent(new (w().PointerEvent)('pointerup',{pointerId:7,pointerType:'touch',bubbles:true}));
  if(w().__ttTestState().age<age)throw Error('Duplicate pointerup launched twice');
  // The browser may throw canvas contents away (graphics process restart, reclaimed memory) and then announces
- // contextrestored on a blank canvas with default state. Everything drawn, cached layers included, must come back.
+ // contextrestored on a blank canvas with default state. The picture depends on the game's state alone: the same state
+ // painted again, from nothing and with every cached layer lost, is the same picture to the pixel.
  {
   const doc=d(),made=[],create=doc.createElement;
   doc.createElement=function(tag,...rest){const node=create.call(doc,tag,...rest);if(tag==='canvas')made.push(node);return node;};
-  doc.getElementById('tt-apply').click();
+  w().__ttTestShell.goIdle();w().__ttTestPaint();
   const canvas=doc.getElementById('stage'),context=canvas.getContext('2d');
   const pixels=()=>context.getImageData(0,0,canvas.width,canvas.height).data;
   const before=pixels();if(!made.length)throw Error('No cached layers were painted');
   for(const node of [canvas,...made])node.getContext('2d').reset();
   canvas.dispatchEvent(new (w().Event)('contextrestored'));
   const after=pixels();let changed=0;
-  for(let i=0;i<after.length;i+=4)if(Math.max(Math.abs(after[i]-before[i]),Math.abs(after[i+1]-before[i+1]),Math.abs(after[i+2]-before[i+2]))>32)changed++;
+  for(let i=0;i<after.length;i+=4)if(after[i]!==before[i]||after[i+1]!==before[i+1]||after[i+2]!==before[i+2]||after[i+3]!==before[i+3])changed++;
   doc.createElement=create;
-  if(changed/(after.length/4)>.01)throw Error('A restored canvas context leaves the field unpainted: '+(changed/(after.length/4)*100).toFixed(1)+'% of pixels differ');
+  if(changed)throw Error('A restored canvas context leaves the field unpainted: '+changed+' of '+after.length/4+' pixels differ');
  }
- for(const width of [375,1200]){
-  frame.style.width=width+'px';await until(()=>w().innerWidth===width,'resize frame');
+ // Choosing another map moves nothing on the page: the picture keeps its place and height. (Its width follows the
+ // room: a map with nothing beyond its walls is not drawn wider than it is.)
+ for(const [width,height] of [[375,667],[1200,800],[1200,560]]){
+  frame.style.width=width+'px';frame.style.height=height+'px';await until(()=>w().innerWidth===width&&w().innerHeight===height,'resize frame');
   let expected;
   for(const scene of Object.keys(R.SCENES)){
-   const select=d().getElementById('tt-scene');select.value=scene;select.dispatchEvent(new (w().Event)('change',{bubbles:true}));
-   d().getElementById('tt-apply').click();await new Promise(resolve=>w().requestAnimationFrame(()=>w().requestAnimationFrame(resolve)));
+   const select=d().getElementById('tt-scene');select.value=scene;select.dispatchEvent(new (w().Event)('input',{bubbles:true}));
    const canvas=d().getElementById('stage'),bounds=canvas.parentElement.getBoundingClientRect();
-   const size=[bounds.width,bounds.height,canvas.width,canvas.height];
+   const size=[bounds.top+w().scrollY,bounds.height,bounds.left+bounds.width/2];
+   if(bounds.width<bounds.height*(width===375?1.15:1.4)||bounds.right>width)throw Error(scene+': the picture is '+bounds.width+' wide in '+width+'x'+height);
    if(expected&&size.some((v,i)=>Math.abs(v-expected[i])>1))throw Error(scene+': scene switch resizes '+width+'px frame: '+JSON.stringify({expected,size}));
    expected=size;
   }
@@ -188,14 +210,14 @@ ${IN_PAGE_UNTIL}
  for(const [width,height] of [[844,390],[844,340],[667,375]]){
   frame.style.width=width+'px';frame.style.height=height+'px';await until(()=>w().innerWidth===width&&w().innerHeight===height,'turn frame');
   for(const scene of Object.keys(R.SCENES)){
-   const select=d().getElementById('tt-scene');select.value=scene;select.dispatchEvent(new (w().Event)('change',{bubbles:true}));d().getElementById('tt-apply').click();
+   const select=d().getElementById('tt-scene');select.value=scene;select.dispatchEvent(new (w().Event)('input',{bubbles:true}));
    d().getElementById('tt-playfield').scrollIntoView({block:'start'});
    for(const id of ['stage','tt-throw','tt-angle','tt-power-meter']){const box=d().getElementById(id).getBoundingClientRect();if(box.top<-1||box.bottom>height+1||box.right>width+1)throw Error(scene+': #'+id+' is off a '+width+'x'+height+' screen: '+Math.round(box.top)+'–'+Math.round(box.bottom));}
   }
  }
  // A slider or button used with the pointer gives the keyboard back, so Space throws instead of pressing it again.
  for(const id of ['tt-angle','sound-toggle']){
-  d().getElementById('tt-mode').value='practice';d().getElementById('tt-mode').dispatchEvent(new (w().Event)('input',{bubbles:true}));d().getElementById('tt-apply').click();d().getElementById('overlay-btn').click();
+  d().getElementById('tt-mode').value='practice';d().getElementById('tt-mode').dispatchEvent(new (w().Event)('input',{bubbles:true}));w().__ttTestShell.goIdle();d().getElementById('overlay-btn').click();
   const control=d().getElementById(id);control.focus();control.dispatchEvent(new (w().MouseEvent)('click',{detail:1,bubbles:true}));
   (d().activeElement||d().body).dispatchEvent(new (w().KeyboardEvent)('keydown',{key:' ',code:'Space',bubbles:true,cancelable:true}));
   await until(()=>w().__ttTestState().phase==='charge','Space does not charge after using #'+id);

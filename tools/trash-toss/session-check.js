@@ -24,6 +24,8 @@ function fixture(mobile = false, savedPrefs = { mode: 'local', scene: 'park', it
         get value() { return this._value; }
         set value(value) { this._value = String(value); }
         before() {}
+        getBoundingClientRect() { return { left: 0, top: 0, right: 300, bottom: 60 }; }
+        get offsetHeight() { return mobile ? 667 : 600; }
         appendChild(node) { this.children.push(node); }
         append(...nodes) { this.children.push(...nodes); }
         replaceChildren(...nodes) { this.children = nodes; }
@@ -48,7 +50,8 @@ function fixture(mobile = false, savedPrefs = { mode: 'local', scene: 'park', it
     const i18n = { STRINGS: { en: {}, zh: {} }, subscribe() {}, t(key, ...args) {
         const value = i18n.STRINGS.en[key]; return typeof value === 'function' ? value(...args) : value || key;
     } };
-    const window = { matchMedia: () => ({ matches: mobile, addEventListener() {} }), innerWidth: mobile ? 375 : 960, performance: { now: () => wallMs }, setTimeout(run) { tasks.set(++timerId, run); return timerId; }, clearTimeout(id) { tasks.delete(id); }, TrashTossRules: R, TrashTossView: { create: () => ({ fit() {}, setSpace() {}, away: () => false, inOverview: () => false, aimAt: () => null, follow() {}, beginPan() { return false; }, panBy() { pans++; }, canPan: () => pannable, sweep: () => (sweepLeft = sweepSeconds), skipSweep() { sweepLeft = 0; }, sweeping: () => sweepLeft > 0, isPortrait: () => false, render(value) { model = value; renders++; } }) },
+    const window = { matchMedia: () => ({ matches: mobile, addEventListener() {} }), innerWidth: mobile ? 375 : 960, performance: { now: () => wallMs }, setTimeout(run) { tasks.set(++timerId, run); return timerId; }, clearTimeout(id) { tasks.delete(id); }, TrashTossRules: R, TrashTossView: { create: () => ({ fit() {}, setSpace() {}, away: () => false, inOverview: () => false, aimAt: (scene, x) => x,   // the stand-in picture: the mouse at x aims at x degrees
+         follow() {}, beginPan() { return false; }, panBy() { pans++; }, canPan: () => pannable, sweep: () => (sweepLeft = sweepSeconds), skipSweep() { sweepLeft = 0; }, sweeping: () => sweepLeft > 0, isPortrait: () => false, render(value) { model = value; renders++; } }) },
         addEventListener(type, fn) { (events[type] ||= []).push(fn); }, ArcadeCommon: {
             i18n, prefs: { get: () => prefs, set: (id, value) => { prefs = Object.assign(prefs || {}, value); } }, audio: { unlock() {}, play() {}, tone() {} },
             shell: { create(opts) {
@@ -115,6 +118,29 @@ steer.key('keydown', 'ArrowUp'); steer.tick(1 / 60); steer.key('keyup', 'ArrowUp
 assert.equal(Number(steer.get('tt-angle').value), steerStart + 2, 'A second finger and the keyboard both adjust the angle mid-charge');
 steer.pointer('pointerup'); steer.tick(1 / 60);
 assert.match(steer.get('tt-last').textContent, new RegExp(' ' + (steerStart + 2) + '°'), 'The throw leaves at the angle set during the charge');
+// A mouse aims and throws in the picture. The press fixes the angle, so a shaking hand cannot spoil it; the arrow keys still adjust it.
+const mouse = fixture(false);
+mouse.get('tt-mode').value = 'practice'; mouse.restart(); mouse.shell.start();
+const field = mouse.get('stage'), at = x => ({ clientX: x, clientY: 50, pointerType: 'mouse' }), aimedAt = () => Number(mouse.get('tt-angle').value);
+field.fire('pointermove', at(30)); mouse.tick(1 / 30); assert.equal(aimedAt(), 30, 'The angle follows the mouse');
+field.fire('pointerdown', at(35)); field.fire('pointermove', at(60)); mouse.tick(.3);
+assert.ok(mouse.model().charging); assert.equal(aimedAt(), 35, 'The press fixes the angle where the mouse was');
+mouse.key('keydown', 'ArrowUp'); mouse.tick(1 / 60); mouse.key('keyup', 'ArrowUp'); assert.equal(aimedAt(), 36, 'The arrow keys adjust the fixed angle');
+// The press can be taken back: the other mouse button, or Escape, which then does not pause.
+mouse.pointer('pointermove', { ...at(60), buttons: 3 }); mouse.pointer('pointerup'); mouse.tick(1 / 30);
+assert.ok(!mouse.model().charging && !mouse.model().ball, 'A right-click while charging throws nothing'); assert.equal(aimedAt(), 60, 'The angle follows the mouse again');
+field.fire('pointerdown', at(50)); mouse.tick(.2); let toShell = true;
+mouse.key('keydown', 'Escape', { stopImmediatePropagation() { toShell = false; } }); mouse.key('keyup', 'Escape'); mouse.pointer('pointerup'); mouse.tick(1 / 30);
+assert.ok(!toShell && mouse.shell.isPlaying() && !mouse.model().charging && !mouse.model().ball, 'Escape while charging takes the press back and does not pause');
+field.fire('pointerdown', at(50)); mouse.tick(.3); mouse.pointer('pointerup'); mouse.tick(1 / 60);
+assert.ok(mouse.model().ball, 'The next press throws as usual'); assert.match(mouse.get('tt-last').textContent, / 50°/);
+// On a phone the finger slides off the button (the stand-in button is 300 x 60) and lets go; back on it, the throw goes on.
+const slide = fixture(true);
+slide.get('tt-mode').value = 'practice'; slide.restart(); slide.shell.start();
+slide.pointer('pointerdown'); slide.tick(.2); slide.pointer('pointermove', { clientX: 150, clientY: -100 }); slide.pointer('pointerup'); slide.tick(1 / 30);
+assert.ok(!slide.model().charging && !slide.model().ball, 'Letting go off the button throws nothing');
+slide.pointer('pointerdown'); slide.tick(.2); slide.pointer('pointermove', { clientX: 150, clientY: -100 }); slide.pointer('pointermove', { clientX: 150, clientY: 70 }); slide.pointer('pointerup'); slide.tick(1 / 60);
+assert.ok(slide.model().ball, 'Sliding back on, or just past the edge, still throws');
 // Setting the angle with the slider leaves it focused: Space must still charge and throw from there.
 const slider = fixture(false);
 slider.get('tt-mode').value = 'practice'; slider.restart(); slider.shell.start();
@@ -248,29 +274,30 @@ assert.equal(f.get('tt-clock').textContent, '', 'Handoff does not consume releas
 assert.notEqual(R.obstacles(f.model().scene, f.model().time)[0].x, actorBefore);
 f.get('tt-ready').fire('click'); f.tick(12.6);
 assert.equal(f.get('tt-round').textContent, '2 / 5');
-assert.equal(f.get('tt-previous-wind').hidden, true, 'Player B timed out in round one, so has no previous reference');
+assert.equal(f.model().active, 0, 'Round two starts with player A again');
+assert.equal(f.get('tt-ready').hidden, false, 'The device goes back to player A');
 assert.notEqual(f.get('tt-weather-name').textContent, first[2], 'New round changes weather');
 assert.ok(f.model().visualRain > 0 && f.model().visualRain < f.model().scene.rain, 'Rain particles fade in rather than jumping to the new intensity');
 f.tick(1);
 assert.ok(Math.abs(f.model().visualRain - f.model().scene.rain) < 1e-8);
 assert.ok(f.model().debris.length > 0, 'Debris survives a round transition');
-assert.equal(f.model().active, 1, 'Round two starts with player B, who keeps the device');
-assert.equal(f.get('tt-ready').hidden, true, 'The same player throwing again needs no handoff');
-assert.equal(f.model().ghost.length, 0, 'Player B timed out, so has no previous flight to show');
-f.tick(12.6);
-assert.equal(f.model().active, 0); assert.equal(f.get('tt-ready').hidden, false, 'Switching to player A hands the device over');
 assert.ok(f.model().ghost.length > 1, 'Player A sees their own previous flight as a dashed reference');
 assert.equal(f.get('tt-previous-wind').textContent, 'Last throw: ' + first[1], 'Player A sees their own previous wind across rounds (rain is scenery, so no weather name)');
+f.get('tt-ready').fire('click'); f.tick(12.6);
+assert.equal(f.get('tt-round').textContent, '2 / 5'); assert.equal(f.model().active, 1, 'Player B is second in round two as well');
+assert.equal(f.get('tt-ready').hidden, false, 'Switching to player B hands the device over');
+assert.equal(f.get('tt-previous-wind').hidden, true, 'Player B timed out in round one, so has no previous reference');
+assert.equal(f.model().ghost.length, 0, 'Player B timed out, so has no previous flight to show');
 f.get('tt-ready').fire('click');
 f.pointer('pointerdown'); f.tick(.4); f.shell.pause(); f.pointer('pointerup');
 const paused = f.model().time; f.tick(2); assert.equal(f.model().time, paused);
 f.shell.resume(); assert.equal(f.get('tt-power-value').textContent, 0); assert.equal(f.model().ball, null, 'Pause cancellation does not throw');
 f.pointer('pointerdown'); f.tick(.3); f.pointer('pointercancel'); assert.equal(f.get('tt-power-value').textContent, 0);
 f.get('tt-mode').value = 'practice'; f.get('tt-mode').fire('input');
-assert.equal(f.model().players, 2, 'Staged settings do not replace the running session');
+assert.equal(f.model().players, 2, 'Settings chosen for the next match do not replace the running one');
 f.restart();
-assert.equal(f.model().players, 1); assert.equal(f.model().debris.length, 0); assert.equal(f.model().time, 0, 'Only New game resets the world');
-assert.equal(f.get('tt-previous-wind').hidden, true, 'New game clears wind references');
+assert.equal(f.model().players, 1); assert.equal(f.model().debris.length, 0); assert.equal(f.model().time, 0, 'Only Restart resets the world');
+assert.equal(f.get('tt-previous-wind').hidden, true, 'Restart clears wind references');
 f.shell.start(); const oldItem = f.get('tt-material').textContent;
 f.pointer('pointerdown'); f.tick(.5); f.pointer('pointerup'); f.tick(6);
 assert.notEqual(f.get('tt-material').textContent, oldItem, 'Mixed practice advances the object with its fixed native weight');
