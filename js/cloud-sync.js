@@ -142,8 +142,10 @@
         fromProfile: function (prof) { var o = {}, ranks = (prof && prof.games && prof.games.beam && prof.games.beam.ranks) || {}; Object.keys(ranks).forEach(function (n) { o[n] = { best: ranks[n] }; }); return o; },
     });
 
-    // (3) Rune Stones — Sandbag bests (max) live in the prefs blob alongside device
-    // settings, so we touch only the record fields. Cloud: games.rune-stones.sandbag[<level>] = {total,spin}.
+    // (3) Rune Stones — Sandbag bests (max) and duel bests against the computer (fewest
+    // rounds, biggest hit) live in the prefs blob alongside device settings, so we touch
+    // only the record fields. Cloud: games.rune-stones.sandbag[<level>] = {total,spin} and
+    // games.rune-stones.duel[<level>] = {rounds,spin}.
     var RK = PREFIX + ':prefs:rune-stones';
     DESCRIPTORS.push({
         id: 'rune',
@@ -166,8 +168,27 @@
             }
             return { sandbox: sandbox, bestRounds: mergeMap(a.bestRounds, b.bestRounds, Math.min), bestSpin: mergeMap(a.bestSpin, b.bestSpin, Math.max) };
         },
-        toProfile: function (obj) { var sandbag = {}, sb = (obj && obj.sandbox) || {}; Object.keys(sb).forEach(function (lv) { var e = sb[lv], p = {}; if (e.bestTotal != null) p.total = e.bestTotal; if (e.bestSpin != null) p.spin = e.bestSpin; if (Object.keys(p).length) sandbag[lv] = p; }); return isEmpty(sandbag) ? { games: {} } : { games: { 'rune-stones': { sandbag: sandbag } } }; },
-        fromProfile: function (prof) { var o = { sandbox: {} }, sb = (prof && prof.games && prof.games['rune-stones'] && prof.games['rune-stones'].sandbag) || {}; Object.keys(sb).forEach(function (lv) { o.sandbox[lv] = { bestTotal: sb[lv].total, bestSpin: sb[lv].spin }; }); return o; },
+        toProfile: function (obj) {
+            obj = obj || {};
+            var sandbag = {}, sb = obj.sandbox || {}, duel = {}, out = {};
+            Object.keys(sb).forEach(function (lv) { var e = sb[lv], p = {}; if (e.bestTotal != null) p.total = e.bestTotal; if (e.bestSpin != null) p.spin = e.bestSpin; if (Object.keys(p).length) sandbag[lv] = p; });
+            [['rounds', obj.bestRounds], ['spin', obj.bestSpin]].forEach(function (kind) {
+                Object.keys(kind[1] || {}).forEach(function (lv) { if (kind[1][lv] != null) (duel[lv] = duel[lv] || {})[kind[0]] = kind[1][lv]; });
+            });
+            if (!isEmpty(sandbag)) out.sandbag = sandbag;
+            if (!isEmpty(duel)) out.duel = duel;
+            return isEmpty(out) ? { games: {} } : { games: { 'rune-stones': out } };
+        },
+        fromProfile: function (prof) {
+            var game = (prof && prof.games && prof.games['rune-stones']) || {}, sb = game.sandbag || {}, duel = game.duel || {};
+            var o = { sandbox: {}, bestRounds: {}, bestSpin: {} };
+            Object.keys(sb).forEach(function (lv) { o.sandbox[lv] = { bestTotal: sb[lv].total, bestSpin: sb[lv].spin }; });
+            Object.keys(duel).forEach(function (lv) {
+                if (duel[lv].rounds != null) o.bestRounds[lv] = duel[lv].rounds;
+                if (duel[lv].spin != null) o.bestSpin[lv] = duel[lv].spin;
+            });
+            return o;
+        },
     });
 
     // (4) Puzzle solves — count (max) and fastest time in ms (min) per board, i.e. per

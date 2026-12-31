@@ -113,7 +113,7 @@
                 Object.keys(values || {}).forEach(function (key) { if (count(values[key])) good[key] = values[key]; });
                 if (Object.keys(good).length) kept[kind] = good;
             });
-            if (games[id] && games[id].sandbag) kept.sandbag = true;      // Rune Stones: played, nothing more
+            if (games[id] && (games[id].sandbag || games[id].duel)) kept.sandbag = true;      // Rune Stones: played, nothing more
             if (Object.keys(kept).length) out[id] = kept;
         });
         return out;

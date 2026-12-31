@@ -48,6 +48,28 @@ const cloudOf = (name, best, extra) => ({ name, recordsMigratedAt: now, games: O
         assert.deepEqual(ranks(), { 2: 4 }, 'Signed out: only the guest\'s own ranks');
     }
 
+    //    Rune Stones: the duel's bests go to the account and come back on another device,
+    //    each keeping the better side (fewest rounds, biggest hit), and never reach the guest.
+    {
+        const RUNE = 'arcadeGames:prefs:rune-stones', of = local => { const { bestRounds = {}, bestSpin = {}, sandbox = {}, volume } = JSON.parse(local.getItem(RUNE)) || {}; return { bestRounds, bestSpin, sandbox, volume }; };
+        const clouds = { 'uid-a': cloudOf('A', 900, { 'rune-stones': { sandbag: { easy: { total: 50, spin: 9 } } } }) };
+        const phone = storage({ [MARK]: String(now), [RUNE]: JSON.stringify({ volume: 3, bestRounds: { easy: 20 } }) }), tab = openTab(phone, clouds);
+        await tab.auth(null); await tab.auth(A);
+        assert.deepEqual(of(phone).bestRounds, {}, 'The guest\'s duel records are not the account\'s');
+        phone.setItem(RUNE, JSON.stringify(Object.assign(JSON.parse(phone.getItem(RUNE)), { bestRounds: { easy: 7, hard: 12 }, bestSpin: { easy: 40 } })));
+        await tab.sync.sync(); await flush();
+        assert.deepEqual(plain(clouds['uid-a'].games['rune-stones']), { sandbag: { easy: { total: 50, spin: 9 } }, duel: { easy: { rounds: 7, spin: 40 }, hard: { rounds: 12 } } });
+        await tab.auth(null);
+        assert.deepEqual(of(phone), { bestRounds: { easy: 20 }, bestSpin: {}, sandbox: {}, volume: 3 }, 'Signed out: the guest\'s own, and the settings');
+        await tab.auth(A);
+        assert.deepEqual([of(phone).bestRounds, of(phone).bestSpin], [{ easy: 7, hard: 12 }, { easy: 40 }], 'Signed in again: still there');
+        // A device whose records were made while it was signed in, before they were sent to the account.
+        const old = storage({ [MARK]: String(now), [SCOPE]: 'uid-a', [RUNE]: JSON.stringify({ bestRounds: { easy: 9, hard: 5 }, bestSpin: { easy: 60 } }) }), other = openTab(old, clouds);
+        await other.auth(A); await flush();
+        assert.deepEqual([of(old).bestRounds, of(old).bestSpin], [{ easy: 7, hard: 5 }, { easy: 60 }], 'The better of the two sides');
+        assert.deepEqual(plain(clouds['uid-a'].games['rune-stones'].duel), { easy: { rounds: 7, spin: 60 }, hard: { rounds: 5 } });
+    }
+
     // 3. Storage nearly full, from no spare room at all to plenty: whatever fits, the
     //    guest's only copy of their records survives a sign-in, a reload and a sign-out.
     for (let spare = 0; spare <= 1600; spare += 20) {

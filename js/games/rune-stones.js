@@ -1359,11 +1359,11 @@
     function setSandBest(level, patch) { try { const p = AC.prefs.get('rune-stones') || {}; const sb = Object.assign({}, p.sandbox); sb[level] = Object.assign({}, sb[level], patch); AC.prefs.set('rune-stones', { sandbox: sb }); } catch (e) { /* ignore */ } }
     function recordSandSpin(v) { G.sandSpinRun = Math.max(G.sandSpinRun || 0, v); const sb = sandPrefs(G.aiLevel); if (sb.bestSpin == null || v > sb.bestSpin) { setSandBest(G.aiLevel, { bestSpin: v }); if (window.CloudSync) window.CloudSync.sync(); } }
     function recordSandTotal(v) { const sb = sandPrefs(G.aiLevel); if (sb.bestTotal == null || v > sb.bestTotal) { setSandBest(G.aiLevel, { bestTotal: v }); if (window.CloudSync) window.CloudSync.sync(); } }
-    function recordDuelSpin(v) { if (!v) return; try { const p = AC.prefs.get('rune-stones') || {}; const bs = Object.assign({}, p.bestSpin); if (bs[G.aiLevel] == null || v > bs[G.aiLevel]) { bs[G.aiLevel] = v; AC.prefs.set('rune-stones', { bestSpin: bs }); } } catch (e) { /* ignore */ } }
+    function recordDuelSpin(v) { if (!v) return; try { const p = AC.prefs.get('rune-stones') || {}; const bs = Object.assign({}, p.bestSpin); if (bs[G.aiLevel] == null || v > bs[G.aiLevel]) { bs[G.aiLevel] = v; AC.prefs.set('rune-stones', { bestSpin: bs }); if (window.CloudSync) window.CloudSync.sync(); } } catch (e) { /* ignore */ } }
     function duelBestRounds() { try { const v = (AC.prefs.get('rune-stones') || {}).bestRounds; return v && typeof v[level.value] === 'number' ? v[level.value] : null; } catch (e) { return null; } }
     function duelBestSpin() { try { const v = (AC.prefs.get('rune-stones') || {}).bestSpin; return v && typeof v[level.value] === 'number' ? v[level.value] : null; } catch (e) { return null; } }
 
-    // (Cloud sync of the Sandbag bests is handled by the shared CloudSync engine —
+    // (Cloud sync of the Sandbag and duel bests is handled by the shared CloudSync engine —
     // see js/cloud-sync.js. This file just nudges a sync on a new record and repaints.)
 
     // --- sandbox rendering ---
@@ -2555,7 +2555,7 @@
     function recordAiWin(rounds) {
         try {
             const p = AC.prefs.get('rune-stones') || {}, br = Object.assign({}, p.bestRounds);
-            if (br[G.aiLevel] == null || rounds < br[G.aiLevel]) { br[G.aiLevel] = rounds; AC.prefs.set('rune-stones', { bestRounds: br }); }
+            if (br[G.aiLevel] == null || rounds < br[G.aiLevel]) { br[G.aiLevel] = rounds; AC.prefs.set('rune-stones', { bestRounds: br }); if (window.CloudSync) window.CloudSync.sync(); }
         } catch (e) { /* ignore */ }
     }
     function updateHud() {
