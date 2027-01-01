@@ -18,7 +18,8 @@ const inPage = (file, page, id) => ({ file, page, ready: `!!document.getElementB
 const startsOpen = w => ({ ...w, ready: `document.querySelector('${w.box}').open`, before: w.close, between: `!document.querySelector('${w.box}').getClientRects().length` });
 const WINDOWS = [
     { file: 'js/overlays.js', page: 'index.html', ready: `document.querySelectorAll('.game-card').length > 5`, open: `document.getElementById('footer-feedback').click()`,
-        close: `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`, box: '.wip-gate', leaving: '.wip-gate-exiting' },
+        // The page stalls just then: the fade is still seen, however late its first frame comes.
+        close: `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); for (const t = performance.now(); performance.now() - t < 600;);`, box: '.wip-gate', leaving: '.wip-gate-exiting' },
     { file: 'js/game-preview.js', page: 'index.html', ready: `document.querySelectorAll('.game-card').length > 5`, open: `document.querySelector('.game-card').click()`, close: `document.querySelector('.game-preview-close').click()`, box: '.game-preview' },
     { file: 'js/announcement-bell.js', page: 'index.html', ready: `document.querySelectorAll('.game-card').length > 5`, open: `document.querySelector('.news-bell').click()`, close: `document.querySelector('.news-close').click()`, box: '.news' },
     { file: 'js/announcement-bell.js', page: 'games/sudoku.html', ready: `!!document.querySelector('.news-bell')`, open: `document.querySelector('.news-bell').click()`, close: `document.querySelector('.news-close').click()`, box: '.news' },

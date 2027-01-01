@@ -106,10 +106,8 @@
             ov.remove();
             document.body.appendChild(ghost);
             scrolled.forEach(function (p) { p[0].scrollTop = p[1]; p[0].scrollLeft = p[2]; });
-            var gone = false;
-            function done() { if (gone) return; gone = true; ghost.remove(); }
-            ghost.addEventListener('animationend', function (e) { if (e.target === ghost) done(); });
-            setTimeout(done, 400);                          // in case animationend never comes
+            // Not by the clock: on a page that stalls just then it would be gone before it was seen fading.
+            Promise.allSettled(ghost.getAnimations().map(function (a) { return a.finished; })).then(function () { ghost.remove(); });
         }
 
         function trapTab(container, e) {
