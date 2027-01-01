@@ -50,7 +50,7 @@ screen to see them all again (untick it to skip them).
   button down misses nearly every ring.
 - A **grey ring** means a building, tower, spire, mast or giant pine (or the
   dragon's burning beam) is in the way, and a present thrown then is stopped.
-- Smoking chimneys get no ring. Their smoke does no harm, but flying through it
+- Smoking chimneys get no ring, nor do the last houses of a district already done. Their smoke does no harm, but flying through it
   **clouds your view** for a moment.
 
 ### Health
@@ -270,9 +270,9 @@ formations** of tin geese; its **tin crows** come in pairs, one from either side
 each setting off with a clanking caw, steering after you and aiming a little ahead of
 where you are going before flying straight in the last moment, so the pair closes in from
 both sides (go up or down, or stop short, to slip out of the pincer). And its **tin owl** sweeps a **searchlight** over you: a
-disc of light that follows you, slower than you can fly, then stops and turns red with a
-double beep, and the owl dives right at it (be out of the light when it comes), three or
-four times in a row. Like the bird squad's, its moves never arrive together; its lanes
+disc of light that makes for just ahead of where you are flying, slower than you can fly,
+then stops and turns red with a double beep, and the owl dives right at it (turn away as
+it goes red; flying straight on takes you into it), four or five times in a row. Like the bird squad's, its moves never arrive together; its lanes
 come alone, and whatever follows comes in just after they have gone by. Hurt, two waves
 of lanes come with narrower, quicker openings, and more crows and dives come.
 

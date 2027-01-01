@@ -582,17 +582,20 @@
     }
     // Every chimney is looked at once, as it crosses LEAD seconds out; it gets the ring
     // only if none is running then and the last one ended RING_GAP ago. Ones already
-    // inside the line (a fresh district, or passed during a boss) are marked without one.
+    // inside the line (a fresh district, or passed during a boss) are marked without one,
+    // and so are houses of the district before, still ahead for a while after the heart
+    // of a boss that fought over them leads on: the new bar fills only in its own district.
     function findLock(run) {
         if (run.mend) return !run.mend.flying && !run.mend.gone && run.time >= run.mend.litAt && run.time >= run.shownUntil ? mendLock(run) : null;
         var lock = run.lock, cur = run.phase === 'travel' && lock && lock.type === 'chimney' && !lock.ref.done && untilPerfect(run, lock.ref) >= -T.WIN_AFTER ? lock.ref : null;
         if (lock && lock.type === 'chimney' && !cur) restRings(run);
         run.buildings.forEach(function (b) {
+            var own = b.stage === STAGES[run.stage].id;
             b.chimneys.forEach(function (c) {
                 var t = untilPerfect(run, c);
                 if (c.seen || t > LEAD) return;
                 c.seen = true;
-                if (!cur && run.phase === 'travel' && run.time >= run.ringAt && t > LEAD - 0.25 && !c.smoke && Math.abs(c.x - run.x) <= RING_SIDE) cur = c;
+                if (!cur && own && run.phase === 'travel' && run.time >= run.ringAt && t > LEAD - 0.25 && !c.smoke && Math.abs(c.x - run.x) <= RING_SIDE) cur = c;
             });
         });
         if (run.phase === 'boss') return run.boss ? Bosses.lock(run.boss) : null;

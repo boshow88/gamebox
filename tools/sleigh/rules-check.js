@@ -849,7 +849,8 @@ function setUp(seed, minZ = 60) {
 {
     for (const stage of [0, 4]) {
         const { run, c, hold } = setUp(4, C.PERFECT_DZ + C.LEAD * S.nights[1].districts[stage].speed + 20);
-        run.speed = S.nights[1].districts[stage].speed; run.stage = stage;
+        // At that district's pace, the house one of its own (others get no ring).
+        run.speed = S.nights[1].districts[stage].speed; run.stage = stage; c.building.stage = S.stages[stage].id;
         stepUntil(run, hold, () => run.lock && run.lock.ref === c, 'the chimney’s ring');
         const started = run.time;
         stepUntil(run, hold, () => run.lock.phase === 'perfect', 'the perfect moment');
@@ -1485,8 +1486,12 @@ function setUp(seed, minZ = 60) {
 // pace ahead with a ring of its own, nothing flying meanwhile, shot on gold giving back
 // MEND.perfect (or on rainbow MEND.rainbow); only then on to the next district or fight,
 // that boss MEND_AFTER after (over open ground once no house is left in the way, or
-// ARENA_SWAP + ARENA_AFTER after for one in an arena); dawn after the last.
+// ARENA_SWAP + ARENA_AFTER after for one in an arena); dawn after the last. Into the next
+// district, houses of the one before still come by (after a boss that fought over them),
+// but only the district's own get a ring or fill its bar.
+const leftOver = new Map();
 for (const night of [1, 2, 3, 4]) {
+    const strays = new Set(), left = new Set();
     const run = S.create(4, night, { preview: true }), bot = expert(4), seen = [], gaps = [], scenes = [], gains = [], moves = [], arenas = [];
     let calmBroken = false, takenAt = null, mends = 0;
     while (!run.over && run.time < 1500) {
@@ -1495,6 +1500,11 @@ for (const night of [1, 2, 3, 4]) {
         const ev = S.step(run, DT, bot(run));
         run.hp = 50;
         if (run.mend && run.time >= run.shownUntil && run.hazards.some(h => h.z > run.z + 1)) calmBroken = true;
+        if (run.phase === 'travel') {
+            const old = c => c.building.stage !== S.stages[run.stage].id;
+            if (run.lock && run.lock.type === 'chimney' && old(run.lock.ref)) strays.add(run.lock.ref);
+            chimneys(run).forEach(c => { const t = S.untilPerfect(run, c); if (old(c) && !c.smoke && t > 0 && t < C.LEAD && Math.abs(c.x - run.x) <= C.RING_SIDE) left.add(c); });
+        }
         for (const e of ev) {
             if (e.type === 'boss') {
                 seen.push([e.name, run.stage]);
@@ -1521,7 +1531,10 @@ for (const night of [1, 2, 3, 4]) {
     assert(gaps.every(([g, open, houses, transit]) => transit ? Math.abs(g - C.ARENA_SWAP - C.ARENA_AFTER) < 0.1 : g >= C.MEND_AFTER - 0.05 && (open ? houses === 0 : g < C.MEND_AFTER + 0.1)),
         label + 'the next boss comes ' + C.MEND_AFTER + ' s after the heart is taken (once no house is in the way), or after the whiteout into its arena (' + gaps.map(g => g[0].toFixed(2)).join(', ') + ')');
     assert(run.cleared, label + 'dawn after the last');
+    assert(strays.size === 0, label + 'no ring on a house of the district before (' + strays.size + ' of ' + left.size + ' that came by)');
+    leftOver.set(night, left.size);
 }
+assert(leftOver.get(2) > 0 && leftOver.get(3) > 0, 'Houses of the district before do come by after a boss that fought over them (' + [...leftOver.values()].join(', ') + ')');
 assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The truer the shot, the more a heart gives back');
 // Left alone, the heart waits: its ring runs out and lights again, and no boss comes;
 // shot too early, the ring runs on. The district's houses run out behind, open ground
@@ -1791,8 +1804,8 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
 // crows come in pairs, one from either side of the sleigh, steering after it until they
 // commit, then flying straight; its moves reach the sleigh one after another, MB_GAP
 // between, none together and nothing between them (no escort after the lanes); its tin owl's
-// searchlight follows the sleigh no faster than SPOT_SPEED for SPOT_TRACK (the first
-// starting within SPOT_NEAR of it), stops for SPOT_LOCK, and the owl dives right at it,
+// searchlight makes for just ahead of the sleigh (SPOT_LEAD) no faster than SPOT_SPEED for
+// SPOT_TRACK (the first starting within SPOT_NEAR of it), stops for SPOT_LOCK, and the owl dives right at it,
 // DIVES at a time; like the bird squad it sends murmurations (lattices of tin starlings
 // about their middle) and V formations of tin geese. An expert beats it.
 {
@@ -1808,7 +1821,8 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
         timeArrivals(run, b, timed, arrivals);
         if (b.spot) {
             const s = spots.get(b.spot.id) || { path: [], hurt };
-            s.path.push({ time: b.time, x: b.spot.x, y: b.spot.y, locked: b.time >= b.spot.lockAt, sleigh: at }); spots.set(b.spot.id, s);
+            const ahead = [Math.max(-C.X_MAX, Math.min(C.X_MAX, run.x + run.vx * T.SPOT_LEAD)), Math.max(S.band(run)[0], Math.min(S.band(run)[1], run.y + run.vy * T.SPOT_LEAD))];
+            s.path.push({ time: b.time, x: b.spot.x, y: b.spot.y, locked: b.time >= b.spot.lockAt, sleigh: at, ahead }); spots.set(b.spot.id, s);
         }
         for (const h of run.hazards) {
             if (h.kind === 'flock' && !h.seen) {
@@ -1827,9 +1841,9 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
                 if (h.cloud) { const l = lattices.get(h.cloud) || []; l.push({ x: h.cx + h.drift[0] * (h.z - run.z) / (run.speed - h.vz), y: h.cy + h.drift[1] * (h.z - run.z) / (run.speed - h.vz), heading: h.heading }); lattices.set(h.cloud, l); }
             }
         }
-        b.hp = Math.min(b.hp, b.max * (b.time >= 45 ? 0.4 : 0.8));
-        return b.time > 90;
-    }, 'ninety seconds of the mech bird squad', 110);
+        b.hp = Math.min(b.hp, b.max * (b.time >= 75 ? 0.4 : 0.8));
+        return b.time > 150;
+    }, 'a hundred and fifty seconds of the mech bird squad (its searchlight, the rarest of its moves, a few times)', 170);
     assert(run.boss.kind === 'mechBirds' && !run.route[run.fight].over, 'The mech bird squad fights on open ground');
     const ws = [...waves.values()];
     const ls = [...lattices.values()], centred = (l, k) => Math.abs(l.reduce((s, p) => s + p[k], 0) / l.length - (Math.max(...l.map(p => p[k])) + Math.min(...l.map(p => p[k]))) / 2) < 1e-6;
@@ -1860,6 +1874,10 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
             && Math.hypot(dive.land[0] - p[lock].x, dive.land[1] - p[lock].y) < 0.3 && dive.h.bird === 'mechowl' && dive.h.r === T.MECH_OWL_R
             && (id % 10 || Math.hypot(p[0].x - p[0].sleigh[0], p[0].y - p[0].sleigh[1]) <= T.SPOT_NEAR + 1e-6);
     }), 'Its tin owl\'s searchlight follows the sleigh, slower than it flies, then stops and the owl dives right at it (' + ss.length + ' dives)');
+    // It makes for where the sleigh will be SPOT_LEAD on, so flying straight on is no escape:
+    // for one flying slower than the light, there by the time it stops (but for a late start).
+    const caught = ss.filter(([, s]) => { const q = s.path[s.path.findIndex(p => p.locked) - 1]; return Math.hypot(q.x - q.ahead[0], q.y - q.ahead[1]) < 0.5; }).length;
+    assert(T.SPOT_LEAD > 0 && caught >= 0.75 * ss.length, 'Its searchlight stops ahead of where the sleigh is, where it is heading (' + caught + ' of ' + ss.length + ')');
     const runs = new Map();
     ss.forEach(([id]) => runs.set(Math.floor(id / 10), (runs.get(Math.floor(id / 10)) || 0) + 1));
     assert(runs.size >= 2 && [...runs.values()].every(n => T.DIVES.includes(n)), 'It dives ' + T.DIVES.join(' or ') + ' times a run (' + [...runs.values()].join(', ') + ')');

@@ -473,7 +473,7 @@
     var SQUAD_WEAK = [[0, 3.3, -3.9], [0, -0.5, -3.9], [-8, 3, 0.4], [8, 3, 0.4]];
     var CLOUD_BIRDS = 22, CLOUD_RX = 4, CLOUD_RY = 2.9, CLOUD_SWAY = 0.8, CLOUD_FREQ = [2, 3.2], CLOUD_DRIFT = 6, CLOUD_R = 0.6, CLOUD_TIME = 3.4, CLOUD_DEPTH = 3;
     var V_BIRDS = 9, V_SPACING = 2.6, V_SPREAD = 0.6, V_R = 1, V_TIME = 2.4, V_LOOSE = [0.7, 0.2, 1.4], V_MARGIN = 2;
-    var SQUAD_MOVES = { cloud: 1, vee: 1, mob: 1.1, owl: 1 }, SQUAD_COUNT = { cloud: [11, 14], vee: [17, 22], mob: [7, 9], owl: [6, 7] }, SQUAD_AGAIN = { cloud: 0.2, vee: 0.16, mob: 0.25, owl: 0.5 }, MECH_GRID = 1.5;
+    var SQUAD_MOVES = { cloud: 1, vee: 1, mob: 1.1, owl: 1 }, SQUAD_COUNT = { cloud: [11, 14], vee: [17, 22], mob: [7, 9], owl: [7, 8] }, SQUAD_AGAIN = { cloud: 0.2, vee: 0.16, mob: 0.25, owl: 0.42 }, MECH_GRID = 1.5;
     var MB_COUNT = { cloud: [36, 42], vee: [25, 33] }, MB_AGAIN = { cloud: 0.104, vee: 0.117 };
     var MOB_R = 0.75, MOB_LAT = 8, MOB_TURN = 11, MOB_COMMIT = 9, MOB_CLOSING = 24, MOB_LEAD = 0.2, MOB_OFF = 2.5;
     // A little flock of sparrows, as the districts' are: SPARROW_FLOCK of them SPARROW_R round,
@@ -486,7 +486,7 @@
     // a hunter, dives straight at where the sleigh will be up to OWL_LEAD on at the pace it
     // is going (kept in the band), within OWL_OFF of it, OWL_R round, closing at
     // OWL_CLOSING: be aside when it comes, and not just where you were heading.
-    var OWL_FAR = 60, OWL_HIGH = 5, OWL_WARN = 0.4, OWL_LEAD = 0.7, OWL_OFF = 0.8, OWL_R = 1.6, OWL_CLOSING = 37;
+    var OWL_FAR = 60, OWL_HIGH = 5, OWL_WARN = 0.35, OWL_LEAD = 0.8, OWL_OFF = 0.7, OWL_R = 1.6, OWL_CLOSING = 43;
     // When (boss time) all that is flying will be past the sleigh, with half a unit to
     // spare, an owl still waiting to swoop counted from when it dives.
     function squadClear(run, b) {
@@ -866,15 +866,16 @@
         events.push({ type: 'throw', what: 'crow', at: [x, y, z] });
     }
     // The tin owl's searchlight: a spot of light SPOT_R round (the owl's reach and the
-    // sleigh's) follows the sleigh across the band at SPOT_SPEED, slower than it can fly,
-    // for SPOT_TRACK (the first starting within SPOT_NEAR of it), then stops and goes red for
-    // SPOT_LOCK, and the owl dives from its place in the squad straight at it, OWL_R round,
-    // closing at DIVE_CLOSING, back in its place DIVE_BACK after: be out of the light when it
-    // comes. DIVES of them one after another, each spot setting off from where the last
-    // stopped.
-    var DIVES = [3, 4], SPOT_R = 2.6, SPOT_SPEED = 15, SPOT_TRACK = 1.2, SPOT_LOCK = 0.25, SPOT_NEAR = 8, DIVE_CLOSING = 66, MECH_OWL_R = 2.2, DIVE_BACK = 0.8;
+    // sleigh's) makes for where the sleigh will be SPOT_LEAD on at the pace it is going (kept
+    // in the band) at SPOT_SPEED, slower than it can fly, for SPOT_TRACK (the first starting
+    // within SPOT_NEAR of it), then stops and goes red for SPOT_LOCK, and the owl dives from
+    // its place in the squad straight at it, MECH_OWL_R round, closing at DIVE_CLOSING, back
+    // in its place DIVE_BACK after (before the next dive): turn as it goes red and be out of
+    // the light when it comes. DIVES of them one after another, each spot setting off from
+    // where the last stopped.
+    var DIVES = [4, 5], SPOT_R = 2.6, SPOT_SPEED = 15, SPOT_TRACK = 1.05, SPOT_LEAD = 0.6, SPOT_LOCK = 0.2, SPOT_NEAR = 8, DIVE_CLOSING = 76, MECH_OWL_R = 2.2, DIVE_BACK = 0.4;
     function aimSpot(b, run, dt, events) {
-        var s = b.spot, x = clamp(run.x, -X_MAX, X_MAX), y = clamp(run.y, lo(run), hi(run));
+        var s = b.spot, x = clamp(run.x + run.vx * SPOT_LEAD, -X_MAX, X_MAX), y = clamp(run.y + run.vy * SPOT_LEAD, lo(run), hi(run));
         if (b.time < s.lockAt) {
             var dx = x - s.x, dy = y - s.y, d = Math.hypot(dx, dy), step = Math.min(d, SPOT_SPEED * dt);
             if (d > 1e-9) { s.x += dx / d * step; s.y += dy / d * step; }
@@ -1761,7 +1762,7 @@
             BELLS: BELLS, BELL_R: BELL_R, BELL_EVERY: BELL_EVERY, BELL_CLOSING: BELL_CLOSING, BELL_LEAD: BELL_LEAD, LASHES: LASHES, LASH_EVERY: LASH_EVERY, RODS: RODS, ROD_W: ROD_W, ROD_LEN: ROD_LEN, LASH_CLOSING: LASH_CLOSING,
             CROW_PAIRS: CROW_PAIRS, CROW_EVERY: CROW_EVERY, CROW_PAIR: CROW_PAIR, CROW_WIDE: CROW_WIDE, CROW_FAR: CROW_FAR, CROW_R: CROW_R, CROW_LAT: CROW_LAT, CROW_TURN: CROW_TURN, CROW_COMMIT: CROW_COMMIT, CROW_CLOSING: CROW_CLOSING, CROW_LEAD: CROW_LEAD, CROW_OFF: CROW_OFF,
             LANE_HOLES: LANE_HOLES, LANE_APART: LANE_APART, squadClear: squadClear, squadFirst: squadFirst, squadLast: squadLast,
-            DIVES: DIVES, SPOT_R: SPOT_R, SPOT_SPEED: SPOT_SPEED, SPOT_TRACK: SPOT_TRACK, SPOT_LOCK: SPOT_LOCK, SPOT_NEAR: SPOT_NEAR, DIVE_CLOSING: DIVE_CLOSING, MECH_OWL_R: MECH_OWL_R, DIVE_BACK: DIVE_BACK,
+            DIVES: DIVES, SPOT_R: SPOT_R, SPOT_SPEED: SPOT_SPEED, SPOT_TRACK: SPOT_TRACK, SPOT_LEAD: SPOT_LEAD, SPOT_LOCK: SPOT_LOCK, SPOT_NEAR: SPOT_NEAR, DIVE_CLOSING: DIVE_CLOSING, MECH_OWL_R: MECH_OWL_R, DIVE_BACK: DIVE_BACK,
             SPARROW_EVERY: SPARROW_EVERY, SPARROW_FLOCK: SPARROW_FLOCK, SPARROW_R: SPARROW_R, SPARROW_SPREAD: SPARROW_SPREAD, SPARROW_TIME: SPARROW_TIME,
             OWL_FAR: OWL_FAR, OWL_HIGH: OWL_HIGH, OWL_WARN: OWL_WARN, OWL_LEAD: OWL_LEAD, OWL_OFF: OWL_OFF, OWL_R: OWL_R, OWL_CLOSING: OWL_CLOSING,
             MS_DIST: MS_DIST, MS_CALM: MS_CALM, MS_SCALE: MS_SCALE, MS_FLY: MS_FLY, MS_FLANK: MS_FLANK, TOWER_FAR: TOWER_FAR, TOWER_EVERY: TOWER_EVERY, TOWER_X: TOWER_X, SOLDIER_TOP: SOLDIER_TOP, SOLDIER_HALF: SOLDIER_HALF, CHARGER_HALF: CHARGER_HALF, SOLDIER_CLOSING: SOLDIER_CLOSING, TOWER_KINDS: TOWER_KINDS,

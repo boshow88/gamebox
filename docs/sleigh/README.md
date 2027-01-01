@@ -175,7 +175,9 @@ the way is blocked, and a present thrown then stops there and counts as a miss.
 A chimney in view picks up a ring only as
 it comes into range far ahead (`LEAD`, 1.55 s before its perfect moment, at any
 speed), one at a time and only `RING_GAP` after the last, so rings come now and then
-and firing never conjures a new target; one out of view is marked by an arrow at the
+and firing never conjures a new target; only the district's own houses get one, not those
+of the district before, still coming by for some seconds after a boss that fought over
+them, so a new bar never starts filling before its district is reached; one out of view is marked by an arrow at the
 edge. Green delivers, gold (`PERFECT_T`) is worth half again, on a chimney and on a
 boss alike, and rainbow (`RAINBOW_T`, about four times tighter, at the very moment) is
 worth double; each hit says which ("Hit", "Perfect", "Bullseye"); in the rainbow
@@ -417,8 +419,8 @@ one that is easy but comes often. Even so the bots read some attacks far better 
 person does and some far worse, so the numbers were set from how hard each boss felt in
 play (a climb from the bird squad, the playful Yule Cat, the gingerbread man and the
 mech soldier squad to the mech bird squad and the phoenix), not from one curve in hits
-a minute: about 2.0 (bird squad), 1.05 (Yule Cat), 2.6 (gingerbread man), 6.2 (mech
-soldier squad), 10.2 (mech bird squad), and 1.9 and 2.2 on the phoenix's two bars (120
+a minute: about 2.2 (bird squad), 1.05 (Yule Cat), 2.6 (gingerbread man), 6.2 (mech
+soldier squad), 9.6 (mech bird squad), and 1.9 and 2.2 on the phoenix's two bars (120
 seeds). The bird squads, the mech soldier squad and the gingerbread man were made
 harder and the phoenix and the Yule Cat gentler on request, from play, so the order of
 these numbers no longer follows how hard each felt: the bots find the many small threats of the bird squads
@@ -716,13 +718,14 @@ straight in):
   and aims a little off (`off`, up to `CROW_OFF`), so the pair closes in from both sides
   on where it is going: up, down or a sudden stop gets out of the pincer;
 - or the tin owl's searchlight dives (`owl`, `spot`, `aimSpot`): a pale beam from its eyes
-  to a disc of light `SPOT_R` round (its reach and the sleigh's) that follows the sleigh
-  across the band at `SPOT_SPEED`, slower than it can fly, for `SPOT_TRACK` (the first
+  to a disc of light `SPOT_R` round (its reach and the sleigh's) that makes for where the
+  sleigh will be `SPOT_LEAD` on (trailing behind it, it never caught a sleigh that just kept
+  flying, however quick the dive) at `SPOT_SPEED`, slower than it can fly, for `SPOT_TRACK` (the first
   starting within `SPOT_NEAR` of it), then stops, red and pulsing, for `SPOT_LOCK` (a
   double beep), and the owl leaves its place in the squad and dives straight at it with a
   falling screech, `MECH_OWL_R` round, closing at `DIVE_CLOSING`, back `DIVE_BACK` after:
   `DIVES` of them one after another, each spot setting off from where the last stopped;
-  be out of the light when it comes. The disc is drawn on the HUD `SPOT_AHEAD` along the
+  turn as it goes red and be out of the light when it comes. The disc is drawn on the HUD `SPOT_AHEAD` along the
   sleigh's line in `game.js`, where it and its distance from the sleigh both shrink alike,
   so whether the sleigh is in the light still reads true.
 
@@ -921,7 +924,7 @@ moods, great bosses and arenas, who fights over their district, later nights' di
 thicker, the stand-ins met only on a preview) and whole nights flown through with
 their bosses kept weak (fights in order, each over its district or open ground or in
 its arena, the arena reached through its whiteout at its height, a heart after each
-district and boss but the last, dawn after the last), the ice dragon on its frozen
+district and boss but the last, no ring on a house of the district before, dawn after the last), the ice dragon on its frozen
 lake, smoke up
 the whole band clouding the view without harm, health by what hit and death, snowballs tossed in place and hanging
 when the sleigh arrives, the stretch after a beaten boss cleared, the block wall (for
