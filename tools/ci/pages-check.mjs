@@ -61,7 +61,9 @@ let changed = 0;
 
 for (const page of pages) {
     const file = path.join(root, page);
-    let html = fs.readFileSync(file, 'utf8');
+    // Compared with plain line ends, and written back with its own: git on Windows checks files out with \r\n.
+    const text = fs.readFileSync(file, 'utf8'), ends = text.includes('\r\n') ? '\r\n' : '\n';
+    let html = text.replaceAll('\r\n', '\n');
     if (/<script>\s*location\.replace\(/.test(html)) continue;   // redirect stub
     const base = page.includes('/') ? '../' : './';
     const original = html;
@@ -129,7 +131,7 @@ for (const page of pages) {
         }
     }
 
-    if (html !== original) { fs.writeFileSync(file, html); changed++; }
+    if (html !== original) { fs.writeFileSync(file, html.replaceAll('\n', ends)); changed++; }
 }
 
 // Game boot code waits for parsing (AC/PC.whenParsed), not DOMContentLoaded, which

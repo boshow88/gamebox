@@ -39,6 +39,10 @@ const pinned = require('./pinned-chrome.js').pinnedChrome();
 const CHROME = process.env.CHROME || (pinned.installed ? pinned.bin : '/usr/bin/google-chrome');
 const START_MS = 60000;   // a cold GitHub machine has taken over 15 s
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+// English whatever the machine speaks: a page follows the browser's language on a first visit. On
+// Windows the sandbox may not read a Chrome unpacked from a zip: the network service then crashes
+// as Chrome starts, and the page it was started with never loads.
+const SAME = ['--lang=en-US', '--accept-lang=en-US,en', ...(process.platform === 'win32' ? ['--disable-features=NetworkServiceSandbox'] : [])];
 const GRAPHICS = {
     basic: ['--disable-gpu', '--enable-unsafe-swiftshader'],
     angle: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
@@ -50,7 +54,7 @@ function launch({ bin, flags = [], url = 'about:blank', graphics = 'basic', debu
     // Chrome's own temporary files go in there too, unless that makes its socket's path too long.
     const env = process.platform === 'linux' && profile.length < 40 ? { ...process.env, TMPDIR: profile } : process.env;
     const child = spawn(bin || CHROME, ['--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
-        ...GRAPHICS[graphics], '--user-data-dir=' + profile,
+        ...SAME, ...GRAPHICS[graphics], '--user-data-dir=' + profile,
         ...(debug ? ['--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1', '--remote-debugging-pipe'] : []),
         ...flags, url], { windowsHide: true, env, stdio: ['ignore', 'pipe', 'pipe', 'pipe', 'pipe'] });
     let noise = '', output = '', ended = false;

@@ -46,7 +46,7 @@ const WINDOWS = [
 ];
 
 // Every file that opens a window is on the list, and none takes a window away before it has faded.
-const files = ['index.html', 'docs/analytics/preview.html', ...fs.readdirSync(path.join(root, 'games')).map(f => 'games/' + f), ...fs.readdirSync(path.join(root, 'js'), { recursive: true }).map(f => 'js/' + f)].filter(f => /\.(html|m?js)$/.test(f));
+const files = ['index.html', 'docs/analytics/preview.html', ...fs.readdirSync(path.join(root, 'games')).map(f => 'games/' + f), ...fs.readdirSync(path.join(root, 'js'), { recursive: true }).map(f => 'js/' + f.replaceAll('\\', '/'))].filter(f => /\.(html|m?js)$/.test(f));
 const wrong = [];
 for (const file of files) {
     const source = read(file);
