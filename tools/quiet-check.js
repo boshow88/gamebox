@@ -14,12 +14,12 @@
  */
 'use strict';
 const fs = require('node:fs'), path = require('node:path');
-const { openChrome } = require('./helpers/chrome.js');
+const { openChrome, isPath } = require('./helpers/chrome.js');
 const { serveSite } = require('./helpers/site-server.js');
 
 const args = process.argv.slice(2), option = name => { const at = args.indexOf(name); return at < 0 ? null : args.splice(at, 2)[1]; };
 const root = path.resolve(option('--root') || path.join(__dirname, '..')), [part, parts] = (option('--part') || '1/1').split('/').map(Number);
-const bin = args.find(a => a.includes('/')), only = args.filter(a => !a.includes('/'));
+const bin = args.find(isPath), only = args.filter(a => !isPath(a));
 const click = selector => `document.querySelector(${JSON.stringify(selector)}).click()`;
 
 // How a run begins, for the arcade games without the shell's own start button.

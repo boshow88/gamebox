@@ -31,6 +31,11 @@ export function broken(files, allowed = {}) {
         if (file !== 'tools/helpers/chrome.js') lines.forEach((line, i) => {
             if (/\bnew WebSocket\(/.test(line)) wrong.push(`${at(i)} has its own DevTools connection. Use chrome.connect(), chrome.connectPage() or connect() from tools/helpers/chrome.js.`);
         });
+        // One way to tell Chrome's path from a game's name. Looking for "/" misses a Windows path: two
+        // checks took it for a game, so one waited 15 minutes for a Chrome that is not there.
+        if (file !== 'tools/ci/check-rules.mjs') lines.forEach((line, i) => {
+            if (/\bargs\b.*\.(includes|startsWith)\(['"`]\/['"`]\)/.test(line)) wrong.push(`${at(i)} looks for "/" to find Chrome's path, which Windows writes with "\\". Use isPath() from tools/helpers/chrome.js.`);
+        });
         // One way to serve the site. 24 files each had their own list of file types.
         if (!SERVERS.includes(file)) lines.forEach((line, i) => {
             if (/\bcreateServer\(/.test(line)) wrong.push(`${at(i)} starts its own web server. Use serveSite() from tools/helpers/site-server.js; its answer() and edit() take what the check needs different.`);

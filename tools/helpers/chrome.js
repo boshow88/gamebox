@@ -199,4 +199,7 @@ async function dumpPage({ budget = 20000, timeout = 60000, flags = [], ...option
     return html;
 }
 
-module.exports = { openChrome, startChrome, connect, dumpPage, CHROME, SLOW };
+// Whether an argument is the path to a Chrome rather than the name of a game; Windows writes it with \.
+const isPath = argument => /[\\/]/.test(argument);
+
+module.exports = { openChrome, startChrome, connect, dumpPage, isPath, CHROME, SLOW };

@@ -14,14 +14,14 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path');
-const { openChrome } = require('./helpers/chrome.js'), { IN_PAGE_HOLD_CLOCK } = require('./helpers/page-actions.js');
+const { openChrome, isPath } = require('./helpers/chrome.js'), { IN_PAGE_HOLD_CLOCK } = require('./helpers/page-actions.js');
 const { serveSite } = require('./helpers/site-server.js');
 
 const root = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
 const option = name => { const at = args.indexOf(name); return at < 0 ? null : args.splice(at, 2)[1]; };
 const shots = option('--shots'), [part, parts] = (option('--part') || '1/1').split('/').map(Number);
-const bin = args.find(a => a.includes('/')) || '/usr/bin/google-chrome', only = args.filter(a => !a.includes('/'));
+const bin = args.find(isPath), only = args.filter(a => !isPath(a));
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 const click = selector => `document.querySelector(${JSON.stringify(selector)}).click()`;
@@ -387,4 +387,4 @@ async function clocks() {
     } finally { await page.close(); await site.close(); }
     if (failed.length) { console.log('FAIL: ' + failed.join(', ')); process.exitCode = 1; }
     else console.log('PASS: Restart, Reset and New Game ask exactly when there is something to lose (not asked on purpose: ' + Object.keys(NOT_ASKED).join(', ') + ')');
-})().catch(error => { console.error(error); process.exitCode = 1; });
+})().catch(error => { console.error(error); process.exit(1); });   // the site would keep it waiting if Chrome never started

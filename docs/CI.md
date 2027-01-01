@@ -81,6 +81,7 @@ A new mistake that could happen in another check gets a rule in `check-rules.mjs
 | --- | --- | --- |
 | Only `tools/helpers/chrome.js` starts Chrome (`openChrome`, `startChrome`, `dumpPage`). A flag every check needs goes there. | 16 files each started their own; Chrome began to need a flag for WebGL and the one without it failed 59 runs. | `tools/ci/check-rules.mjs` |
 | Talk to Chrome through the page it gives, or `connect()` of the same file; serve the site with `tools/helpers/site-server.js`. | Thirteen files had their own connection and most waited for ever once Chrome was gone; 21 had their own server. | `tools/ci/check-rules.mjs` |
+| Tell Chrome's path from a game's name with `isPath()` of `tools/helpers/chrome.js`. | Two checks looked for `/`. On Windows they took the path for a game: one waited 15 minutes for a Chrome that is not there, and a run without games named tested none and passed. | `tools/ci/check-rules.mjs` |
 | Every check is listed in `tools/ci/checks.mjs`, or excluded there with a reason. | Four were written and never run by anything. | `tools/ci/check-rules.mjs` |
 | Code that syncs records without a page uses `tools/helpers/cloud-sync-tab.js`. | Five checks each had their own idea of how the cloud merges. | Review |
 | Wait with `until()` of `tools/helpers/page-actions.js` (`page.until`, or `${IN_PAGE_UNTIL}` in a page's own script). | "Timed out" did not say what the page was doing. The shared wait does, and waits longer on slowed pages. | `tools/ci/check-rules.mjs` |
