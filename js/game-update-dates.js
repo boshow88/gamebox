@@ -13,7 +13,7 @@ window.GameBoxGameUpdates = {
     "./games/prime-zuma.html": "2026-12-30T23:10:12.000Z", // bb2ca8d
     "./games/queens.html": "2026-10-20T17:10:25.000Z", // bf3ceb1
     "./games/rune-stones.html": "2026-12-31T04:47:23.000Z", // dea348c
-    "./games/sleigh.html": "2027-01-01T08:36:30.000Z", // a7a3265
+    "./games/sleigh.html": "2027-01-01T10:31:39.000Z", // 431d2b9
     "./games/sudoku.html": "2026-10-20T14:19:33.000Z", // 0dd87cb
     "./games/sumbreak.html": "2026-12-21T08:19:36.000Z", // 5eabfe3
     "./games/tangle.html": "2026-12-13T21:00:42.000Z", // e6aea08
