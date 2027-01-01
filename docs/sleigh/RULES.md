@@ -200,7 +200,7 @@ smallish **yarn balls** that bounce high, some arcing up past the top of the sky
 straight up and down, trailing their yarn (be out of their column, or under them when
 they're high), and, most often, **webs of yarn**, five to seven strands pulled right across the sky at
 different slants, woven every which way and reaching past the edges of the sky, every
-spot as likely to be crossed as any other (slip through a gap between them). Once in a while it **swipes
+spot as likely to be crossed as any other and no two running close side by side (slip through a gap between them). Once in a while it **swipes
 its claws**: a single soft pink scratch at a slant, then more at other slants, always one
 at a time. It never pounces.
 

@@ -2029,16 +2029,21 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
         const end = [s.x + e * s.ax * s.len, s.y + e * s.ay * s.len], edge = [s.x + e * s.ax * (s.len - T.WEB_OVER), s.y + e * s.ay * (s.len - T.WEB_OVER)];
         return outside(w, end) > 0 && Math.abs(outside(w, edge)) < 1e-6;
     }))) && ws.some(w => w.strands.length >= 6), 'Its webs of yarn: five to seven strands, each right across the band and on past it (' + ws.map(w => w.strands.length).join('') + ')');
-    // Its strands are picked evenly among all lines crossing the band: every spot of it is
-    // crossed about as often as any other, the middle, the edges and the corners alike.
+    // No strand runs beside another, within WEB_NEAR of it, for more than WEB_BESIDE of its
+    // way across the band (measured here step by step along it), in play or in a thousand
+    // webs of the most strands; and every spot of the band is still crossed about as often
+    // as any other, the middle, the edges and the corners alike.
     {
         let seed = 7;
         const rng = () => (seed = seed * 16807 % 2147483647) / 2147483647, band = [19, 41], spots = [[0, 30], [-15, 24], [15, 36], [-20, 21], [20, 39], [0, 20], [21, 30]], hits = spots.map(() => 0);
-        for (let i = 0; i < 20000; i++) {
-            const l = T.webLine(rng, band);
-            spots.forEach((p, k) => { if (Math.abs((p[0] - l.x) * l.ay - (p[1] - l.y) * l.ax) < 2) hits[k]++; });
-        }
-        assert(Math.max(...hits) < 1.2 * Math.min(...hits), 'Its strands cross every spot of the band about as often (' + hits.map(n => (n / 200).toFixed(1) + '%').join(' ') + ')');
+        const off = (l, x, y) => Math.abs((x - l.x) * l.ay - (y - l.y) * l.ax), STEP = 0.1;
+        const beside = (l, m) => { const half = l.len - T.WEB_OVER; let n = 0; for (let d = -half + STEP / 2; d < half; d += STEP) if (off(m, l.x + l.ax * d, l.y + l.ay * d) < T.WEB_NEAR) n++; return n * STEP; };
+        const closest = web => Math.max(...web.flatMap(l => web.filter(m => m !== l).map(m => beside(l, m))));
+        const most = c.webs[1][1], many = Array.from({ length: 3000 }, () => T.webLines(rng, band, most));
+        const played = Math.max(...ws.map(w => closest(w.strands))), made = Math.max(...many.slice(0, 1000).map(closest));
+        assert(Math.max(played, made) <= T.WEB_BESIDE + 2 * STEP, 'No two strands of a web run side by side for long (within ' + T.WEB_NEAR + ' for ' + played.toFixed(1) + ' in play, ' + made.toFixed(1) + ' over a thousand webs)');
+        many.forEach(web => web.forEach(l => spots.forEach((p, k) => { if (off(l, p[0], p[1]) < 2) hits[k]++; })));
+        assert(Math.max(...hits) < 1.2 * Math.min(...hits), 'Its strands cross every spot of the band about as often (' + hits.map(n => (n / many.length / most * 100).toFixed(1) + '%').join(' ') + ')');
     }
     const sw = [...swipes.values()].map(l => l.length);
     assert(sw.length >= 2 && sw.every(n => n === 1), 'Its swipes are always one claw (' + sw.join('') + ')');

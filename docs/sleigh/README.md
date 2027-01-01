@@ -417,8 +417,8 @@ one that is easy but comes often. Even so the bots read some attacks far better 
 person does and some far worse, so the numbers were set from how hard each boss felt in
 play (a climb from the bird squad, the playful Yule Cat, the gingerbread man and the
 mech soldier squad to the mech bird squad and the phoenix), not from one curve in hits
-a minute: about 1.9 (bird squad), 1.3 (Yule Cat), 2.6 (gingerbread man), 5.7 (mech
-soldier squad), 9.1 (mech bird squad), and 1.9 and 2.2 on the phoenix's two bars (120
+a minute: about 2.0 (bird squad), 1.05 (Yule Cat), 2.6 (gingerbread man), 6.2 (mech
+soldier squad), 10.2 (mech bird squad), and 1.9 and 2.2 on the phoenix's two bars (120
 seeds). The bird squads, the mech soldier squad and the gingerbread man were made
 harder and the phoenix and the Yule Cat gentler on request, from play, so the order of
 these numbers no longer follows how hard each felt: the bots find the many small threats of the bird squads
@@ -583,7 +583,10 @@ balls: five or six `strand`s, six or seven once hurt, lines `STRAND_W` either si
 yarn's colours, each a line picked evenly among all those crossing the band, `webLine`:
 its slant and its distance from the band's middle along its normal each even, picked
 again if it misses the band, so every spot of the band is as likely to be crossed as any
-other; drawn across the band and `WEB_OVER` on past its edges, so the web closes round
+other; and picked again (`webLines`) while it runs within `WEB_NEAR` of another for more
+than `WEB_BESIDE`, so no two lie side by side with a gap too narrow to fly, though they
+still cross (always picking the furthest of several lines instead would leave some spots
+nearly twice as safe as others); drawn across the band and `WEB_OVER` on past its edges, so the web closes round
 the whole band; closing at `WEB_CLOSING`, the way through a gap between them). Everything
 it throws comes on at its `pace` (three quarters of the usual speed), and its calm
 spells are longer; its swipes, the rarest of its moves, are always a single claw, drawn as soft pink scratches
@@ -948,7 +951,7 @@ than at the sleigh, mobs of crows steering after the sleigh, silent owls hanging
 the band then diving one at a time at where the sleigh is heading, its moves arriving one
 after another with a breath between), playful Yule Cat (over the forest village, never
 pouncing, its yarn bouncing straight up and down, its webs of five to seven strands right
-across the band and on past it, picked so every spot is crossed about as often, its swipes always of one claw, rarer than yarn or webs and never fierce, a giant pine it lands by shoved
+across the band and on past it, no two side by side for long, every spot crossed about as often, its swipes always of one claw, rarer than yarn or webs and never fierce, a giant pine it lands by shoved
 over about its foot toward the middle), gingerbread man (the little men coming a flock
 at a time, let go over a few seconds about one spot, flitting about their lines; ribbons
 of syrup from his right hand and cream from his left, drop after drop along a line through

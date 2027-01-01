@@ -474,7 +474,7 @@
     var CLOUD_BIRDS = 22, CLOUD_RX = 4, CLOUD_RY = 2.9, CLOUD_SWAY = 0.8, CLOUD_FREQ = [2, 3.2], CLOUD_DRIFT = 6, CLOUD_R = 0.6, CLOUD_TIME = 3.4, CLOUD_DEPTH = 3;
     var V_BIRDS = 9, V_SPACING = 2.6, V_SPREAD = 0.6, V_R = 1, V_TIME = 2.4, V_LOOSE = [0.7, 0.2, 1.4], V_MARGIN = 2;
     var SQUAD_MOVES = { cloud: 1, vee: 1, mob: 1.1, owl: 1 }, SQUAD_COUNT = { cloud: [11, 14], vee: [17, 22], mob: [7, 9], owl: [6, 7] }, SQUAD_AGAIN = { cloud: 0.2, vee: 0.16, mob: 0.25, owl: 0.5 }, MECH_GRID = 1.5;
-    var MB_COUNT = { cloud: [32, 37], vee: [24, 31] }, MB_AGAIN = { cloud: 0.115, vee: 0.122 };
+    var MB_COUNT = { cloud: [36, 42], vee: [25, 33] }, MB_AGAIN = { cloud: 0.104, vee: 0.117 };
     var MOB_R = 0.75, MOB_LAT = 8, MOB_TURN = 11, MOB_COMMIT = 9, MOB_CLOSING = 24, MOB_LEAD = 0.2, MOB_OFF = 2.5;
     // A little flock of sparrows, as the districts' are: SPARROW_FLOCK of them SPARROW_R round,
     // packed within SPARROW_SPREAD of their middle (across, up and down, in depth), flying in
@@ -699,7 +699,7 @@
     // BRISTLE_AGAIN apart, closing at NEEDLE_CLOSING: be inside or outside each ring as it
     // arrives, or slip between two needles.
     var BRISTLE_WARN = 0.6, BRISTLE_RINGS = [2, 3], BRISTLE_AGAIN = 0.45, BRISTLE_OFF = 2, BRISTLE_MIN = 1.5, NEEDLES = 18, NEEDLE_R = 0.8, NEEDLE_CLOSING = 26;
-    var STRAND_W = 0.35, WEB_OVER = 4, WEB_CLOSING = 20;
+    var STRAND_W = 0.35, WEB_OVER = 4, WEB_CLOSING = 20, WEB_NEAR = 3, WEB_BESIDE = 10, WEB_TRIES = 40;
     var POUNCE_SPEED = 48, POUNCE_ARC = 3, POUNCE_WARN = 1, GRAB_DIST = 17, GRAB_TIME = 0.45, GRAB_HALF = [2.8, 2.8], BACK_SPEED = 30;
     var YARN_CLOSING = 18, YARN_G = 16, YARN_TOP = 1.5, YARN_OVER = 1.5, YARN_SPREAD = 9, YARN_GAP = 6;
     var TREE_W = 1.5, TREE_DONE = 9, TOPPLE_X = 12, TOPPLE_Z = 10, TOPPLE_AGAIN = 1.5, TOPPLE_LIE = [0.35, 0.9];
@@ -749,12 +749,38 @@
         }
         return { x: 0, y: cy, ax: 1, ay: 0, len: hx + WEB_OVER };
     }
+    // How far one web line runs beside another: the length of it inside the band that is
+    // within WEB_NEAR of the other.
+    function webBeside(l, m) {
+        var half = l.len - WEB_OVER, d = (l.x - m.x) * m.ay - (l.y - m.y) * m.ax, k = l.ax * m.ay - l.ay * m.ax;
+        if (Math.abs(k) < 1e-9) return Math.abs(d) < WEB_NEAR ? 2 * half : 0;
+        var u = (-WEB_NEAR - d) / k, v = (WEB_NEAR - d) / k;
+        return Math.max(0, Math.min(half, Math.max(u, v)) - Math.max(-half, Math.min(u, v)));
+    }
+    // The lines of a web: `n` `webLine`s, each picked again while it runs beside one before
+    // it for more than WEB_BESIDE (either along the other), so none lie so close that the
+    // gap between is no way through, while lines crossing at a good angle are left alone
+    // and every spot stays as likely to be crossed; the least crowded of WEB_TRIES if none
+    // will do.
+    function webLines(rng, band, n) {
+        var lines = [];
+        while (lines.length < n) {
+            var best = null, least = Infinity;
+            for (var tries = 0; tries < WEB_TRIES && least > WEB_BESIDE; tries++) {
+                var l = webLine(rng, band), most = lines.reduce(function (s, m) { return Math.max(s, webBeside(l, m), webBeside(m, l)); }, 0);
+                if (most < least) { least = most; best = l; }
+            }
+            lines.push(best);
+        }
+        return lines;
+    }
     // A web of yarn, woven every which way: `n` strands of it (`strand`, lines STRAND_W
-    // either side, each a colour of the cat's yarn), each a `webLine`, closing at
+    // either side, each a colour of the cat's yarn), along `webLines`, closing at
     // WEB_CLOSING: slip through between them.
     function yarnWeb(b, run, events, n) {
+        var lines = webLines(b.rng, [lo(run), hi(run)], n);
         for (var i = 0; i < n; i++) {
-            var l = webLine(b.rng, [lo(run), hi(run)]);
+            var l = lines[i];
             run.hazards.push({ kind: 'strand', shape: 'line', x: l.x, y: l.y, ax: l.ax, ay: l.ay, len: l.len, w: STRAND_W,
                 z: b.z - 6 - i * 0.5, vz: run.speed - WEB_CLOSING * (b.pace || 1), hz: 0.3, tint: Math.floor(b.rng() * 4), aimed: true });
         }
@@ -1744,7 +1770,7 @@
             BURSTS: BURSTS, BURST: BURST, BURST_EVERY: BURST_EVERY, BURST_SPREAD: BURST_SPREAD, GOLD_R: GOLD_R, GOLD_CLOSING: GOLD_CLOSING,
             CAT_SCALE: CAT_SCALE, CAT_DIST: CAT_DIST, CAT_HOP: CAT_HOP, CAT_HOP_Z: CAT_HOP_Z, CAT_MID: CAT_MID, CAT_SETTLE: CAT_SETTLE, POUNCE_SPEED: POUNCE_SPEED, POUNCE_ARC: POUNCE_ARC, POUNCE_WARN: POUNCE_WARN, GRAB_DIST: GRAB_DIST, GRAB_TIME: GRAB_TIME, GRAB_HALF: GRAB_HALF, BACK_SPEED: BACK_SPEED,
             BRISTLE_WARN: BRISTLE_WARN, BRISTLE_RINGS: BRISTLE_RINGS, BRISTLE_AGAIN: BRISTLE_AGAIN, BRISTLE_OFF: BRISTLE_OFF, BRISTLE_MIN: BRISTLE_MIN, NEEDLES: NEEDLES, NEEDLE_R: NEEDLE_R, NEEDLE_CLOSING: NEEDLE_CLOSING,
-            CATS: CATS, STRAND_W: STRAND_W, WEB_OVER: WEB_OVER, WEB_CLOSING: WEB_CLOSING, webLine: webLine, TOPPLE_X: TOPPLE_X, TOPPLE_Z: TOPPLE_Z, TOPPLE_AGAIN: TOPPLE_AGAIN, TOPPLE_LIE: TOPPLE_LIE, SPIRE_REACH: SPIRE_REACH, SPIRE_NEAR: SPIRE_NEAR, SPIRE_CHUNKS: SPIRE_CHUNKS, SPIRE_GAP: SPIRE_GAP, SPIRE_R: SPIRE_R, SPIRE_CLOSING: SPIRE_CLOSING, YARN_CLOSING: YARN_CLOSING, YARN_G: YARN_G, YARN_TOP: YARN_TOP, YARN_OVER: YARN_OVER, YARN_SPREAD: YARN_SPREAD, TREE_W: TREE_W, TREE_DONE: TREE_DONE,
+            CATS: CATS, STRAND_W: STRAND_W, WEB_OVER: WEB_OVER, WEB_CLOSING: WEB_CLOSING, WEB_NEAR: WEB_NEAR, WEB_BESIDE: WEB_BESIDE, webLines: webLines, TOPPLE_X: TOPPLE_X, TOPPLE_Z: TOPPLE_Z, TOPPLE_AGAIN: TOPPLE_AGAIN, TOPPLE_LIE: TOPPLE_LIE, SPIRE_REACH: SPIRE_REACH, SPIRE_NEAR: SPIRE_NEAR, SPIRE_CHUNKS: SPIRE_CHUNKS, SPIRE_GAP: SPIRE_GAP, SPIRE_R: SPIRE_R, SPIRE_CLOSING: SPIRE_CLOSING, YARN_CLOSING: YARN_CLOSING, YARN_G: YARN_G, YARN_TOP: YARN_TOP, YARN_OVER: YARN_OVER, YARN_SPREAD: YARN_SPREAD, TREE_W: TREE_W, TREE_DONE: TREE_DONE,
             YARN_GAP: YARN_GAP, CLAW_W: CLAW_W, CLAW_LEN: CLAW_LEN, CLAW_NEAR: CLAW_NEAR, CLAW_CLOSING: CLAW_CLOSING, CLAW_AGAIN: CLAW_AGAIN,
             SQUAD: SQUAD, SQUAD_WEAK: SQUAD_WEAK, SQUAD_SWAY: SQUAD_SWAY, V_LOOSE: V_LOOSE, SQUAD_DIST: SQUAD_DIST, CLOUD_BIRDS: CLOUD_BIRDS, CLOUD_RX: CLOUD_RX, CLOUD_RY: CLOUD_RY, CLOUD_SWAY: CLOUD_SWAY, CLOUD_DRIFT: CLOUD_DRIFT, CLOUD_R: CLOUD_R, CLOUD_TIME: CLOUD_TIME, SQUAD_FAR: SQUAD_FAR, CLOUD_DEPTH: CLOUD_DEPTH, LANES: LANES, LANE_HOLE: LANE_HOLE, LANE_SLIDE: LANE_SLIDE, LANE_CLOSING: LANE_CLOSING, LANE_AGAIN: LANE_AGAIN,
             SQUAD_MOVES: SQUAD_MOVES, SQUAD_COUNT: SQUAD_COUNT, SQUAD_AGAIN: SQUAD_AGAIN, MB_COUNT: MB_COUNT, MB_AGAIN: MB_AGAIN, V_MARGIN: V_MARGIN, LANE_FAR: LANE_FAR, MECH_GRID: MECH_GRID, MOB_R: MOB_R, MOB_LAT: MOB_LAT, MOB_TURN: MOB_TURN, MOB_COMMIT: MOB_COMMIT, MOB_CLOSING: MOB_CLOSING, MOB_LEAD: MOB_LEAD, MOB_OFF: MOB_OFF,
