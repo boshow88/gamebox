@@ -19,7 +19,7 @@ const bin = args.find(arg => !arg.startsWith('--')), shots = args.find(arg => ar
     const keep = best => page.run(`localStorage.setItem('arcadeGames:scores:sleigh', ${JSON.stringify(JSON.stringify({ best, recent: [] }))})`);
     const open = `!!document.querySelector('.ach-dialog[open]')`, closed = `!document.querySelector('.ach-dialog')`, playing = `document.getElementById('overlay').hidden`;
     const list = where => page.run(`[...document.querySelectorAll('${where} .ach')].map(li => [li.querySelector('.ach-name').textContent, li.classList.contains('got')])`);
-    const WALL = [['冰龍', true], ['第一夜', false], ...Array(6).fill(['敬請期待', false])];
+    const WALL = [['冰飛龍', true], ['第一夜', false], ...Array(6).fill(['敬請期待', false])];
     const pictures = `(all => all.length === 8 && all.every(img => img.complete && img.naturalWidth > 0))([...document.querySelectorAll('[data-game="sleigh"] .ach img')])`;
     const inOneRow = where => page.run(`new Set([...document.querySelectorAll('${where} .ach')].map(li => li.getBoundingClientRect().top)).size === 1`);
     const inView = n => `(li => { const r = li.getBoundingClientRect(), w = li.parentElement.getBoundingClientRect(); return r.left >= w.left - 1 && r.right <= w.right + 1; })(document.querySelectorAll('[data-game="sleigh"] .ach')[${n}])`;

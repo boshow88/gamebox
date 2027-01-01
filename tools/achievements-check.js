@@ -43,7 +43,7 @@ assert.deepEqual([plain(A.latest()), A.count()], [{ game: 'sleigh', id: 'night1'
 store.delete('arcadeGames:scores:prime-zuma'); store.set('gamebox:latest-achievement', 'prime-zuma/world1');
 assert.deepEqual(plain(A.latest()), { game: 'sleigh', id: 'phoenix' }, 'and never one this player has not');
 document.documentElement.lang = 'zh-Hant';
-assert.equal(A.name('sleigh', 'dragon'), '冰龍', 'Names follow the language of the page');
+assert.equal(A.name('sleigh', 'dragon'), '冰飛龍', 'Names follow the language of the page');
 store.set(KEY, 'not json');
 assert.equal(A.count('sleigh'), '0 / 2', 'Damaged storage counts as nothing earned');
 

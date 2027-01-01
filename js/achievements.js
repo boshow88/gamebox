@@ -28,11 +28,11 @@
     // look forward to without telling what it is. It is not counted unless already earned (administrators and VIPs meet it early).
     const GAMES = {
         'sleigh': [
-            { id: 'dragon', en: ['Ice Dragon', 'Defeat the boss of night one'], zh: ['冰龍', '擊敗第一夜的王'] },
+            { id: 'dragon', en: ['Ice Dragon', 'Defeat the boss of night one'], zh: ['冰飛龍', '擊敗第一夜的王'] },
             { id: 'night1', en: ['Night one', 'To dawn in a single run'], zh: ['第一夜', '一次飛到天亮'] },
             { id: 'phoenix', soon: true, en: ['Frost Phoenix', 'Defeat the boss of night two'], zh: ['冰鳳凰', '擊敗第二夜的王'] },
             { id: 'night2', soon: true, en: ['Night two', 'To dawn in a single run'], zh: ['第二夜', '一次飛到天亮'] },
-            { id: 'queen', soon: true, en: ['Ice Queen', 'Defeat the boss of night three'], zh: ['冰女', '擊敗第三夜的王'] },
+            { id: 'queen', soon: true, en: ['Ice Fae', 'Defeat the boss of night three'], zh: ['冰精靈', '擊敗第三夜的王'] },
             { id: 'night3', soon: true, en: ['Night three', 'To dawn in a single run'], zh: ['第三夜', '一次飛到天亮'] },
             { id: 'santa', soon: true, en: ['Mad Santa No. 2', 'Defeat the boss of the final night'], zh: ['瘋狂聖誕老人2號', '擊敗最終夜的王'] },
             { id: 'final', soon: true, en: ['Final night', 'To dawn in a single run'], zh: ['最終夜', '一次飛到天亮'] },

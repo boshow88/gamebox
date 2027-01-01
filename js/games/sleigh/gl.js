@@ -196,18 +196,18 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             }
         }
         // A bird by its kind (or, for one of the bird squad's, the kind it is, `bird`).
-        // How an eagle's wings and body are at a moment, as a big bird flies: BEATS beats, then a
-        // glide. Down, the quicker stroke, the wing is stretched, its tip bent up by the air,
-        // and the body lifted; up, it folds at the wrist, the tip trailing down after it, and
+        // How an eagle's wings and body are at a moment, as a big bird flies, beating all the time,
+        // now harder and now easier: it keeps its distance, so a glide would look like a
+        // picture stuck. Down, the quicker stroke, the wing is stretched, its tip bent up by the
+        // air, and the body lifted; up, it folds at the wrist, the tip trailing down after it, and
         // the body sinks. `arm`: the shoulder's angle; `hand`: the wrist's, on top of it;
         // `reach`: how far the outer part is stretched; `lift`: the body's rise (in its own size).
-        const BEAT = 0.8, BEATS = 5, GLIDE = 1.5, DOWN = 0.42;
+        const BEAT = 0.8, DOWN = 0.42;
         function wingbeat(time) {
-            const t = time % (BEAT * BEATS + GLIDE), flying = Math.max(0, Math.min(1, t / 0.35, (BEAT * BEATS + 0.25 - t) / 0.35)), u = t / BEAT % 1;
-            const down = u < DOWN, k = down ? u / DOWN : (u - DOWN) / (1 - DOWN), high = down ? Math.cos(Math.PI * k) : -Math.cos(Math.PI * k), fast = Math.sin(Math.PI * k);
+            const u = time / BEAT % 1, hard = 0.84 + 0.16 * Math.sin(time * 0.9), down = u < DOWN, k = down ? u / DOWN : (u - DOWN) / (1 - DOWN);
+            const high = down ? Math.cos(Math.PI * k) : -Math.cos(Math.PI * k), fast = Math.sin(Math.PI * k);
             const late = (u - 0.12 + 1) % 1, sunk = late < DOWN ? Math.cos(Math.PI * late / DOWN) : -Math.cos(Math.PI * (late - DOWN) / (1 - DOWN));
-            return { arm: 0.06 + flying * 0.5 * high + (1 - flying) * (0.1 + 0.03 * Math.sin(time * 5)), hand: -0.06 + flying * (down ? 0.3 : -0.8) * fast + (1 - flying) * (0.16 + 0.04 * Math.sin(time * 6)),
-                reach: 1 - (down ? 0 : 0.22 * flying * fast), lift: -0.09 * flying * sunk };
+            return { arm: 0.06 + 0.5 * hard * high, hand: -0.06 + hard * (down ? 0.3 : -0.8) * fast, reach: 1 - (down ? 0 : 0.22 * fast), lift: -0.09 * hard * sunk };
         }
         function drawEagle(h, time) {
             const b = up[h.bird], s = h.r / b.base, w = wingbeat(time), S = M.EAGLE_SHOULDER, W = M.EAGLE_WRIST, y = h.y + w.lift * s, turn = w.arm + w.hand;

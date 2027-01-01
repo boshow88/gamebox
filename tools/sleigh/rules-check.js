@@ -1472,7 +1472,7 @@ function setUp(seed, minZ = 60) {
     assert.deepEqual([1, 2, 3, 4].map(n => S.nights[n].mood), ['clear', 'aurora', 'blizzard', 'aurora'], 'A clear night, the aurora, a blizzard, and the aurora again at the end');
     assert([1, 2, 3].every(n => S.nights[n].route.map(f => f.stage).join() === '0,1,2,3,4,4' && !S.nights[n].final) && S.nights[4].final,
         'One boss after each district and a great boss after the last; the last night has no districts');
-    assert.deepEqual([1, 2, 3].map(n => S.nights[n].route[5].arena), ['lake', 'canyon', 'palace'], 'The great bosses: the dragon on its frozen lake, the phoenix in its canyon, the ice queen in her palace');
+    assert.deepEqual([1, 2, 3].map(n => S.nights[n].route[5].arena), ['lake', 'canyon', 'palace'], 'The great bosses: the dragon on its frozen lake, the phoenix in its canyon, the ice fae in its palace');
     assert(S.nights[4].route.every(f => f.arena === 'northpole') && S.nights[4].route.map(f => f.name).join() === 'santa2,dragonPlus,icebirdPlus,iceQueenPlus,crazySanta', 'The last night: Santa 2, the three great bosses made stronger, then Crazy Santa 2, all at the North Pole');
     assert.deepEqual([1, 2, 3].map(n => S.nights[n].route.filter(f => f.over).map(f => f.name)), [['rival'], ['birds', 'yuleCat'], ['rageCat', 'mechSleigh']], 'Those that fight over their district');
     assert(C.FLIGHT[1] > 1 && C.FLIGHT[2] < 1 && C.FLIGHT[3] < C.FLIGHT[2] && C.AIMED[3] > C.AIMED[2], 'Later nights’ districts are thicker with flying things, more of them aimed');

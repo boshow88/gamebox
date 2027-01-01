@@ -127,7 +127,7 @@ downtown is over a wide empty plaza with downtown's blocks along both sides. The
 
 There is no score. **Achievements**, each with its own badge (press the trophy at the top of the
 page), are earned for defeating the **Ice Dragon**, the **Frost
-Phoenix**, the **Ice Queen** and **Mad Santa No. 2**, and for **completing** each
+Phoenix**, the **Ice Fae** and **Mad Santa No. 2**, and for **completing** each
 night: from its start to dawn in a single run, without starting from a later point.
 The results say where the night ended and anything done for the first time: a boss
 beaten, a new starting point, an achievement, a night opened. They sync across devices
@@ -160,11 +160,12 @@ the **final night**. Each night keeps its own starting points.
   take longer to beat.
 - **Night three**, in a **blizzard** (driven snow, closer fog): thicker still, with a
   treant, Krampus, the raging Yule Cat (over the town), a mech teddy and a mech sleigh
-  (over downtown), and last the **Ice Queen** in her ice palace: a hall of polished ice
+  (over downtown), and last the **Ice Fae** in its ice palace: a hall of polished ice
   between colonnades of ice columns and arches, braziers of blue fire, crystal statues and
   chandeliers overhead, the palace's spires rising far ahead.
 - **The final night** has no districts: at the North Pole, **Santa No. 2**, then the
-  dragon, phoenix and ice queen he calls up, made stronger, and last **Mad Santa No. 2**,
+  dragon, phoenix and ice fae he calls up, made stronger (the **Hoarfrost Dragon**, the
+  **Crystal Phoenix** and the **Blizzard Fae**), and last **Mad Santa No. 2**,
   with a heart between fights. It is fought over Santa's village: an ice road lined with
   candy-cane lamp posts, elves' cottages, toy workshops, giant decorated trees and heaps of
   presents, great candy-cane arches overhead, and Santa's castle and the striped Pole

@@ -319,8 +319,8 @@ boss; the last (`final`) has no districts, only its fights, each in its arena:
 |---|---|---|---|
 | 1 | clear, dusk to dawn | snowman, nutcracker regiment, wind-up teddy, black sleigh (over the city), mech snowman | ice dragon, frozen lake |
 | 2 | aurora | bird squad (over the countryside), Yule Cat (over the forest village), gingerbread man, mech soldier squad, mech bird squad | Frost Phoenix, ice crystal canyon |
-| 3 | blizzard | treant, Krampus, raging Yule Cat (over the town), mech teddy, mech sleigh (over downtown) | Ice Queen, ice palace |
-| final | aurora, North Pole | Santa No. 2, then (summoned) the ice dragon, Frost Phoenix and Ice Queen unleashed, then Mad Santa No. 2 | all at the North Pole |
+| 3 | blizzard | treant, Krampus, raging Yule Cat (over the town), mech teddy, mech sleigh (over downtown) | Ice Fae, ice palace |
+| final | aurora, North Pole | Santa No. 2, then (summoned) the first three nights' great bosses made stronger, under names of their own (Hoarfrost Dragon, Crystal Phoenix, Blizzard Fae), then Mad Santa No. 2 | all at the North Pole |
 
 A boss still being built has another standing in for it under its name ("(in the
 works)" beside it), and only a `preview` run meets it (administrators and VIPs:
@@ -356,7 +356,7 @@ moves only the scenery). Presents bars and speeds:
 |---|---|---|
 | 1 | 20; 18, 20, 22.5, 24.5, 27 | 16, 18, 19, 26, 21, dragon 18 |
 | 2 | 25; 19, 21, 23.5, 25.5, 28 | 17, 16, 20, 16, 22, phoenix 20 |
-| 3 | 30; 20, 22, 24.5, 26.5, 29 | 18, 18, 18, 20, 26, ice queen 20 |
+| 3 | 30; 20, 22, 24.5, 26.5, 29 | 18, 18, 18, 20, 26, ice fae 20 |
 | final | none | 24, 20, 22, 22, 26 |
 
 ### Boss distance, size and health
@@ -372,7 +372,7 @@ the mech soldier squad 58 and the Yule Cat 46. Health:
 |---|---|
 | 1 | 16, 24, 28, 22, 28, dragon 22 / 22 |
 | 2 | 28, 30, 26, 28, 32, phoenix 24 / 24 |
-| 3 | 31, 34, 34, 36, 32, ice queen 20 / 20 |
+| 3 | 31, 34, 34, 36, 32, ice fae 20 / 20 |
 | final | 30, 32 / 32, 32 / 32, 26 / 26, 60 |
 
 ### Scenery and each night's look
@@ -406,7 +406,7 @@ brightening toward dawn; the second and the final under the aurora (curtains of 
 cyan and violet waving across the upper sky, fading toward dawn), which suits the
 second's gentler bosses and the phoenix's frost-fire; the third a blizzard (a grey sky,
 the stars and moon hidden, snow driven in streaks along the wind, closer fog), for its
-fiercer ones and the Ice Queen. Later nights' districts are thicker with flying things: they come
+fiercer ones and the Ice Fae. Later nights' districts are thicker with flying things: they come
 `FLIGHT[night]` times as far apart as listed (1.12, 0.9, 0.8; snowball throwers as
 many times rarer), with a share `AIMED[night]` more of them aimed at the sleigh.
 
@@ -500,7 +500,8 @@ of every one of the districts' birds about it, one either side (`SQUAD`: owls on
 flapping on its own (the eagle as a big bird flies, `wingbeat` in `gl.js`: its wing is in two
 parts, `eagleWing`, hinged at the shoulder and the wrist; the downstroke quick, the wing
 stretched, its tip bent up and the body lifted; the upstroke slower, folded at the wrist, the
-tip trailing and the body sinking; a glide after every few beats; its tips stay clear of the
+tip trailing and the body sinking; now harder, now easier, but never still, as it keeps its
+distance and a glide looked like a frozen picture; its tips stay clear of the
 birds beside it), the whole squad swaying
 nearer and further (`SQUAD_SWAY`); its weak points are the eagle's crown and breast and
 the two sparrows (`SQUAD_WEAK`). Each of its moves is one kind of bird's, played as that
@@ -891,14 +892,14 @@ Restart button for it. A boss start jumps straight to its fight.
 
 The record is achievements ([shared by all games](../DEV.md#achievements): listed in
 `js/achievements.js`, each `ach_<id>` 1 once earned, kept and synced like the others), named after the boss or the night ("Ice Dragon", "Night one"): defeating the
-ice dragon, the Frost Phoenix, the Ice Queen and Mad Santa No. 2 (`BEATS` in `nights.js`, by name),
+ice dragon, the Frost Phoenix, the Ice Fae and Mad Santa No. 2 (`BEATS` in `nights.js`, by name),
 and completing each night (`ACH_NIGHT`): from its very start to dawn in one run
 (`runFrom` 0), none of its fights a stand-in. A
 stand-in beaten earns nothing. The trophy in the top bar opens the badges and
 pauses the run, and the results show the badges just earned. Those of a night not yet released
 are marked `soon`: an outline reading "Stay tuned", not counted until earned, so releasing a night
 (`RELEASED` in `nights.js`) also takes `soon` off them (`tools/achievements-check.js`). The badges
-(`js/games/sleigh/badges/`) of the Ice Queen and Mad Santa No. 2 were drawn before those bosses
+(`js/games/sleigh/badges/`) of the Ice Fae and Mad Santa No. 2 were drawn before those bosses
 were built: match them to the models then. The first night's record was `cleared` (districts cleared) for its
 first day, then `reached` (ten points and dawn); CloudSync record migrations turned it
 into `reach1` over the new route (the dragon and dawn one point on, with the mech
