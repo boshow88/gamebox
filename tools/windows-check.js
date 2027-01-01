@@ -57,14 +57,24 @@ for (const file of files) {
 }
 assert.deepEqual(wrong, []);
 
-// Notes every change of opacity that starts, as `<what>:in` or `<what>:out`, while the element can be seen.
+// Notes every fade that plays to its end on an element that can be seen, and its `way`, 'in' or 'out'.
+// Found when the page changes, not by `animationstart`: on a busy machine a whole fade can pass between
+// two frames, and that event then comes when it is over, or never.
 const RECORD = `window.FIREBASE_CONFIG = { projectId: 'p', apiKey: 'k' }; window.__fades = [];
-const note = (el, out) => { if (el.nodeType === 1 && el.getClientRects().length) window.__fades.push({ el, way: out ? 'out' : 'in' }); };
 const shut = el => el.hidden || el.matches('.wip-gate-exiting') || (el.localName === 'dialog' && !el.open);
-document.addEventListener('transitionrun', e => { if (e.propertyName === 'opacity' && !e.pseudoElement) note(e.target, shut(e.target)); }, true);
-document.addEventListener('animationstart', e => { if (!e.pseudoElement && e.target.getAnimations().some(a => a.animationName === e.animationName && a.effect.getKeyframes().some(k => 'opacity' in k))) note(e.target, shut(e.target)); }, true);
+const known = new WeakSet(), note = (a, out) => {
+    if (known.has(a)) return; known.add(a);
+    const { target: el, pseudoElement } = a.effect, frames = a.effect.getKeyframes();
+    if (!el || pseudoElement || !frames.some(f => 'opacity' in f) || !el.getClientRects().length) return;
+    const way = (out ?? shut(el)) ? 'out' : 'in';
+    const { endTime } = a.effect.getComputedTiming(), played = () => window.__fades.push({ el, way }); let start = Infinity;
+    a.ready.then(() => { start = a.startTime ?? Infinity; }, () => {});
+    // At its very end Chrome may take the closed window away first, and call the fade cancelled. Cut short is no fade.
+    a.finished.then(played, () => { if (document.timeline.currentTime - start >= endTime) played(); });
+};
+new MutationObserver(() => document.getAnimations().forEach(a => note(a))).observe(document, { subtree: true, childList: true, attributes: true });
 const animate = Element.prototype.animate;
-Element.prototype.animate = function (frames, options) { if (Array.isArray(frames) && frames.some(f => 'opacity' in f)) note(this, Number(frames.at(-1).opacity) === 0); return animate.call(this, frames, options); };`;
+Element.prototype.animate = function (frames, options) { const made = animate.call(this, frames, options); note(made, Array.isArray(frames) && Number(frames.at(-1).opacity) === 0); return made; };`;
 
 (async () => {
     const site = await serveSite({ answer: url => url.pathname === '/recap-page' ? { body: '<!DOCTYPE html><script>window.GameBoxRecapPage = {};</script>', type: 'text/html' } : undefined, keep: true });
