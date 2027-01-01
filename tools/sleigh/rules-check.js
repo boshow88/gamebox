@@ -1818,10 +1818,10 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
 // the other way from the one under it), the openings ending up inside the band; its tin
 // crows come in pairs, one from either side of the sleigh, steering after it until they
 // commit, then flying straight; its moves reach the sleigh one after another, MB_GAP
-// between, none together and nothing between them (no escort after the lanes); its tin owl's
-// searchlight makes for just ahead of the sleigh (SPOT_LEAD) no faster than SPOT_SPEED for
-// SPOT_TRACK (the first starting within SPOT_NEAR of it), stops for SPOT_LOCK, and the owl dives right at it,
-// DIVES at a time; like the bird squad it sends murmurations (lattices of tin starlings
+// between, none together and nothing between them (no escort after the lanes); its tin owls'
+// two searchlights make one for the sleigh, one for just ahead of it (SPOT_LEADS), no faster than
+// SPOT_SPEED, for SPOT_TRACK (the first pair starting within SPOT_NEAR of it), stop for SPOT_LOCK,
+// and both owls dive at once, each right at the light on its own side, DIVES such pairs at a time; like the bird squad it sends murmurations (lattices of tin starlings
 // about their middle) and V formations of tin geese. An expert beats it.
 {
     const run = S.create(5, 2);
@@ -1835,9 +1835,12 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
         const hurt = b.hp <= b.max / 2, at = [Math.max(-C.X_MAX, Math.min(C.X_MAX, run.x)), Math.max(S.band(run)[0], Math.min(S.band(run)[1], run.y))];
         timeArrivals(run, b, timed, arrivals);
         if (b.spot) {
-            const s = spots.get(b.spot.id) || { path: [], hurt, side: b.spot.side };
-            const ahead = [Math.max(-C.X_MAX, Math.min(C.X_MAX, run.x + run.vx * T.SPOT_LEAD)), Math.max(S.band(run)[0], Math.min(S.band(run)[1], run.y + run.vy * T.SPOT_LEAD))];
-            s.path.push({ time: b.time, x: b.spot.x, y: b.spot.y, locked: b.time >= b.spot.lockAt, sleigh: at, ahead }); spots.set(b.spot.id, s);
+            const s = spots.get(b.spot.id) || { paths: b.spot.lights.map(() => []), hurt };
+            const ons = T.SPOT_LEADS.map(lead => [Math.max(-C.X_MAX, Math.min(C.X_MAX, run.x + run.vx * lead)), Math.max(S.band(run)[0], Math.min(S.band(run)[1], run.y + run.vy * lead))]);
+            b.spot.lights.forEach((l, i) => {
+                s.paths[i].push({ time: b.time, x: l.x, y: l.y, locked: b.time >= b.spot.lockAt, sleigh: at, ons, mark: T.spotMarks(run, b.spot.lights)[i] });
+            });
+            spots.set(b.spot.id, s);
         }
         for (const h of run.hazards) {
             if (h.kind === 'flock' && !h.seen) {
@@ -1878,25 +1881,30 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
     const pairs = crows.filter((c, i) => i && c.side === 1 && crows[i - 1].side === -1 && c.time - crows[i - 1].time < T.CROW_PAIR + DT + 1e-6);
     assert(crows.length >= 10 && straight && pairs.length >= 5 && crows.every(c => c.h.bird === 'mechcrow' && c.h.r === T.CROW_R && Math.sign(c.x - c.sleigh[0]) === c.side && c.h.lead <= T.CROW_LEAD),
         'Its tin crows come in pairs, one from either side of the sleigh, steering after it, then flying straight once they commit (' + crows.length + ' crows, ' + pairs.length + ' pairs)');
-    // Each spot follows the sleigh no faster than SPOT_SPEED, then stands still, red, for
-    // SPOT_LOCK before the owl dives right at it; a run of DIVES (the last cut off by the
-    // end left out).
+    // Each light makes for its mark no faster than SPOT_SPEED, then both stand still, red, for
+    // SPOT_LOCK before both owls dive, each right at the light on its own side from its own
+    // place, so that their ways never cross; a run of DIVES (the last cut off by the end left out).
     const ss = [...spots.entries()].filter(([id]) => !run.boss.spot || Math.floor(id / 10) !== Math.floor(run.boss.spot.id / 10));
     assert(ss.length >= 5 && ss.every(([id, s]) => {
-        const p = s.path, lock = p.findIndex(q => q.locked), dive = dives.find(d => d.h.dive === id);
-        return lock > 0 && dive && p.slice(1, lock + 1).every((q, i) => Math.hypot(q.x - p[i].x, q.y - p[i].y) <= T.SPOT_SPEED * DT + 1e-9) && p.slice(lock).every(q => q.x === p[lock].x && q.y === p[lock].y)
-            && Math.abs(p[lock].time - p[0].time - T.SPOT_TRACK) < DT + 1e-6 && dive.time - p[lock].time >= T.SPOT_LOCK - DT - 1e-6 && dive.time - p[lock].time < T.SPOT_LOCK + DT + 1e-6
-            && Math.hypot(dive.land[0] - p[lock].x, dive.land[1] - p[lock].y) < 0.3 && dive.h.bird === 'mechowl' && dive.h.r === T.MECH_OWL_R
-            && (id % 10 || Math.hypot(p[0].x - p[0].sleigh[0], p[0].y - p[0].sleigh[1]) <= T.SPOT_NEAR + 1e-6);
-    }), 'Its tin owl\'s searchlight follows the sleigh, slower than it flies, then stops and the owl dives right at it (' + ss.length + ' dives)');
-    // It makes for where the sleigh will be SPOT_LEAD on, so flying straight on is no escape:
-    // for one flying slower than the light, there by the time it stops (but for a late start).
-    const caught = ss.filter(([, s]) => { const q = s.path[s.path.findIndex(p => p.locked) - 1]; return Math.hypot(q.x - q.ahead[0], q.y - q.ahead[1]) < 0.5; }).length;
-    assert(T.SPOT_LEAD > 0 && caught >= 0.75 * ss.length, 'Its searchlight stops ahead of where the sleigh is, where it is heading (' + caught + ' of ' + ss.length + ')');
-    assert(ss.every(([id, s], i) => { const d = dives.find(d => d.h.dive === id); return d.side === s.side && d.from < 1.5 && (!(id % 10) || !i || ss[i - 1][0] !== id - 1 || s.side === -ss[i - 1][1].side); }), 'Its two tin owls take turns, each diving from its own place (' + ss.map(([, s]) => s.side < 0 ? 'L' : 'R').join('') + ')');
+        const lock = s.paths[0].findIndex(q => q.locked), pair = dives.filter(d => d.h.dive === id).sort((p, q) => p.side - q.side), still = s.paths.map(p => p[lock]).sort((p, q) => p.x - q.x);
+        return lock > 0 && s.paths.length === 2 && pair.length === 2 && pair[0].time === pair[1].time && pair.every((d, k) => d.side === (k ? 1 : -1) && d.from < 1.5 && Math.hypot(d.land[0] - still[k].x, d.land[1] - still[k].y) < 0.3 && d.h.bird === 'mechowl' && d.h.r === T.MECH_OWL_R)
+            && s.paths.every(p => p.slice(1, lock + 1).every((q, i) => Math.hypot(q.x - p[i].x, q.y - p[i].y) <= T.SPOT_SPEED * DT + 1e-9) && p.slice(lock).every(q => q.x === p[lock].x && q.y === p[lock].y)
+                && (id % 10 || Math.hypot(p[0].x - p[0].sleigh[0], p[0].y - p[0].sleigh[1]) <= T.SPOT_NEAR + 1e-6))
+            && Math.abs(s.paths[0][lock].time - s.paths[0][0].time - T.SPOT_TRACK) < DT + 1e-6 && pair[0].time - s.paths[0][lock].time >= T.SPOT_LOCK - DT - 1e-6 && pair[0].time - s.paths[0][lock].time < T.SPOT_LOCK + DT + 1e-6;
+    }), 'Its tin owls\' two searchlights follow the sleigh, slower than it flies, then stop and both owls dive at once, the left one at the left light and the right one at the right (' + ss.length + ' pairs)');
+    // One makes for the sleigh, one for where it will be SPOT_LEAD on, so neither stopping nor
+    // flying straight on is an escape: for one flying slower than the lights, there by the time
+    // they stop (but for a late start).
+    // Kept SPOT_APART across, they still take in both.
+    const last = (s, k) => s.paths[k][s.paths[k].findIndex(p => p.locked) - 1];
+    const there = ss.filter(([, s]) => [0, 1].every(k => { const q = last(s, k); return Math.hypot(q.x - q.mark[0], q.y - q.mark[1]) < 0.5; }));
+    const taken = [0, 1].map(m => there.filter(([, s]) => [0, 1].some(k => { const q = last(s, k); return Math.hypot(q.x - q.ons[m][0], q.y - q.ons[m][1]) < T.SPOT_R - 0.3; })).length);
+    assert(T.SPOT_LEADS[0] === 0 && T.SPOT_LEADS[1] > 0.3 && there.length >= 0.75 * ss.length && taken.every(n => n === there.length), 'One searchlight takes in the sleigh, the other where it is heading (' + taken.join(' and ') + ' of ' + there.length + ', ' + ss.length + ' in all)');
+    assert(there.every(([, s]) => Math.abs(last(s, 0).x - last(s, 1).x) > T.SPOT_APART - 1) && ss.every(([, s]) => s.paths[0].every((p, i) => Math.sign(p.x - s.paths[1][i].x) === Math.sign(s.paths[0][0].x - s.paths[1][0].x))), 'The two searchlights stop side by side and never cross');
+    assert(T.DIVE_BACK + (T.SQUAD_DIST + T.SQUAD_SWAY + T.OWL_AT[2]) / T.DIVE_CLOSING < T.SPOT_TRACK + T.SPOT_LOCK, 'Both owls are back in place before the next dive');
     const runs = new Map();
     ss.forEach(([id]) => runs.set(Math.floor(id / 10), (runs.get(Math.floor(id / 10)) || 0) + 1));
-    assert(runs.size >= 2 && [...runs.values()].every(n => T.DIVES.includes(n)), 'It dives ' + T.DIVES.join(' or ') + ' times a run (' + [...runs.values()].join(', ') + ')');
+    assert(runs.size >= 2 && [...runs.values()].every(n => T.DIVES.includes(n)), 'They dive ' + T.DIVES.join(' or ') + ' times a run (' + [...runs.values()].join(', ') + ')');
     oneAfterAnother(arrivals, T.MB_GAP, 'the mech bird squad');
     const bot = expert(5);
     stepUntil(run, () => bot(run), () => { run.hp = C.HP; return !run.boss || run.boss.kind !== 'mechBirds'; }, 'the mech bird squad falling', 150);

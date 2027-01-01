@@ -309,7 +309,7 @@
     // Each bird: a body mesh and one wing (drawn twice, mirrored, flapping). Saturated
     // colours with a little glow, never plain white or black, which vanish into the
     // snow and the night sky.
-    const EAGLE = { back: '#6e4526', breast: '#9a6232', streak: '#c98a45', nape: '#f0b452', wing: '#70472a', covert: '#b57a3e', tip: '#3d281b', beak: '#ffc23a', hook: '#3a3540' };
+    const EAGLE = { back: '#8f4d22', breast: '#b9682c', bib: '#e3a04e', nape: '#ffcb5c', wing: '#8f4d22', covert: '#cf8136', tip: '#4d2916', beak: '#ffb31f', hook: '#4a3a3c' };
     // One feather from `p` along `d` (its length), `w` wide, to a rounded tip in `tip`, a
     // flat blade facing the sleigh, its edges swept back a little.
     function feather(m, p, d, w, color, tip, emi) {
@@ -317,61 +317,53 @@
         const at = (f, s, back) => [p[0] + d[0] * f + u[0] * s, p[1] + d[1] * f + u[1] * s, p[2] + d[2] * f + (back || 0)];
         [-1, 1].forEach(s => {
             const n = norm([s * u[0] * 2.5, s * u[1] * 2.5 + 0.1, -w]);
-            m.quad(at(0, 0), at(0, s * 0.75, w * 0.12), at(0.72, s, w * 0.15), at(0.72, 0), color, emi, 0, n);
-            m.quad(at(0.72, 0), at(0.72, s, w * 0.15), at(0.94, s * 0.6, w * 0.1), at(1, 0), tip, emi, 0, n);
+            m.quad(at(0, 0), at(0, s * 0.75, w * 0.12), at(0.7, s, w * 0.15), at(0.7, 0), color, emi, 0, n);
+            m.quad(at(0.7, 0), at(0.7, s, w * 0.15), at(0.93, s * 0.65, w * 0.1), at(1, 0), tip, emi, 0, n);
         });
         return m;
     }
+    // Plump and round as the squad's other birds are.
     function eagleBody() {
         const c = EAGLE, m = new Mesh();
-        // The tail, a fan below and behind; the body, leaning forward, streaked down the breast.
-        for (let i = -3; i <= 3; i++) { const a = i * 0.2; feather(m, [i * 0.05, -0.45, 0.42 + Math.abs(i) * 0.01], [Math.sin(a) * 0.95, -Math.cos(a) * 0.95, 0.25], 0.24, i % 2 ? c.back : c.covert, c.tip, 0.3); }
-        m.loft([[-0.62, 0.02, 0.16, 0.2], [-0.5, 0, 0.36, 0.42], [-0.25, -0.05, 0.5, 0.58], [0.05, -0.08, 0.5, 0.6], [0.35, -0.16, 0.36, 0.46], [0.6, -0.28, 0.16, 0.22]].map(([z, y, rx, ry]) => ({ x: 0, y, z, rx, ry })), 14,
-            (k, i, a) => Math.cos(a) > 0.55 ? c.back : (i + k) % 3 ? c.breast : c.streak, 0.35);
-        m.sphere(0, 0.02, -0.58, 0.2, c.breast, 0.35, [0.95, 1.15, 0.5], null, 10, 6);
-        // The neck and head, golden down the nape, a flat stern brow over each bright eye, and
-        // the beak hooked down.
-        m.limb([0, 0.28, -0.3], [0, 0.66, -0.5], 0.3, 0.23, 12, c.nape, 0.4);
-        m.sphere(0, 0.74, -0.56, 0.27, c.nape, 0.4, [0.9, 0.86, 1.1], (i, j) => j < 2 ? c.streak : c.nape, 12, 8);
+        for (let i = -2; i <= 2; i++) { const a = i * 0.27; feather(m, [i * 0.07, -0.5, 0.35 + Math.abs(i) * 0.015], [Math.sin(a) * 0.72, -Math.cos(a) * 0.72, 0.2], 0.3, i % 2 ? c.back : c.covert, c.tip, 0.4); }
+        m.sphere(0, -0.12, 0.05, 1, c.back, 0.4, [0.48, 0.68, 0.56], null, 14, 9).sphere(0, -0.12, -0.12, 1, c.breast, 0.42, [0.42, 0.6, 0.48], null, 12, 8).sphere(0, 0.04, -0.33, 1, c.bib, 0.42, [0.27, 0.36, 0.29], null, 10, 7);
+        // The head, a little big for it, golden; round amber eyes with a glint; a hooked beak.
+        m.sphere(0, 0.67, -0.28, 0.37, c.nape, 0.45, [1, 0.94, 1.06], (i, j) => j < 2 ? c.bib : c.nape, 14, 9);
         [-1, 1].forEach(s => {
-            m.sphere(s * 0.17, 0.77, -0.78, 0.062, '#ffe14a', 1, null, null, 8, 5).sphere(s * 0.175, 0.77, -0.83, 0.03, '#140c08', 0.2, null, null, 6, 4);
-            m.quad([s * 0.04, 0.8, -0.86], [s * 0.27, 0.9, -0.74], [s * 0.27, 0.86, -0.72], [s * 0.04, 0.765, -0.86], c.back, 0.3, 0, norm([0, 0.5, -1]));
-            m.quad([s * 0.04, 0.8, -0.86], [s * 0.27, 0.9, -0.74], [s * 0.2, 0.93, -0.6], [s * 0.04, 0.84, -0.7], c.back, 0.3, 0, [0, 1, 0]);
+            m.sphere(s * 0.19, 0.71, -0.575, 0.108, '#5a2f18', 0.3, [1, 1.05, 0.6], null, 10, 6).sphere(s * 0.187, 0.71, -0.6, 0.092, '#ffe9a0', 0.85, [1, 1.05, 0.6], null, 10, 6).sphere(s * 0.178, 0.71, -0.635, 0.058, '#24130a', 0.2, [1, 1.1, 0.6], null, 8, 5).sphere(s * 0.158, 0.738, -0.67, 0.022, '#ffffff', 1, null, null, 5, 3);
         });
-        m.limb([0, 0.69, -0.78], [0, 0.66, -0.98], 0.1, 0.075, 8, c.beak, 0.6).limb([0, 0.66, -0.97], [0, 0.55, -1.07], 0.075, 0.012, 8, c.hook, 0.4);
-        // Feathered thighs, yellow feet, talons reaching forward.
-        [-1, 1].forEach(s => {
-            m.limb([s * 0.24, -0.5, -0.1], [s * 0.27, -0.78, -0.34], 0.17, 0.09, 8, c.streak, 0.35).limb([s * 0.27, -0.76, -0.34], [s * 0.27, -0.86, -0.52], 0.055, 0.05, 6, c.beak, 0.5);
-            [-0.11, 0, 0.11].forEach(t => m.limb([s * 0.27, -0.86, -0.52], [s * 0.27 + t, -0.84, -0.68], 0.04, 0.03, 5, c.beak, 0.5).limb([s * 0.27 + t, -0.84, -0.68], [s * 0.27 + t * 1.15, -0.94, -0.76], 0.03, 0.004, 5, c.hook, 0.3));
-        });
-        // A red scarf, its ends blown back to one side; a crown of holly.
-        m.limb([0, 0.36, -0.36], [0, 0.47, -0.41], 0.32, 0.3, 14, '#d8323c', 0.45);
-        [[0.5, 0.1], [0.42, -0.04]].forEach(([x, y], i) => m.quad([0.24, 0.4, -0.5], [0.24, 0.3, -0.52], [x + 0.12, y, -0.46], [x + 0.16, y + 0.13, -0.44], i ? '#b8262e' : '#d8323c', 0.45, 0, [0, 0, -1]));
-        [[-0.2, -0.56], [0.2, -0.56], [0, -0.38], [-0.13, -0.72], [0.13, -0.72]].forEach(([x, z]) => m.sphere(x, 0.97, z, 0.13, '#2f8a4a', 0.4, [1, 0.3, 0.55], null, 8, 5));
-        [[-0.06, -0.78], [0.07, -0.79], [0, -0.7]].forEach(([x, z], i) => m.sphere(x, 1.0 + (i === 2 ? 0.07 : 0), z, 0.055, '#ff2f43', 0.9, null, null, 6, 4));
+        m.limb([0, 0.6, -0.55], [0, 0.57, -0.84], 0.125, 0.095, 10, c.beak, 0.7).sphere(0, 0.565, -0.84, 0.095, c.beak, 0.7, null, null, 8, 5).limb([0, 0.55, -0.86], [0, 0.43, -0.93], 0.082, 0.05, 8, c.beak, 0.7).limb([0, 0.435, -0.93], [0, 0.37, -0.925], 0.05, 0.006, 8, c.hook, 0.45);
+        // Feet tucked up against its belly.
+        [-1, 1].forEach(s => { m.sphere(s * 0.2, -0.68, -0.16, 0.13, c.breast, 0.45, [1, 0.9, 1.1], null, 8, 5); [-0.07, 0, 0.07].forEach(t => m.limb([s * 0.2 + t * 0.6, -0.76, -0.22], [s * 0.2 + t * 1.4, -0.84, -0.3], 0.045, 0.02, 5, c.beak, 0.6)); });
+        // A red scarf, its ends blown to one side; a crown of holly.
+        m.limb([0, 0.28, -0.16], [0, 0.41, -0.2], 0.39, 0.35, 14, '#e0343f', 0.5);
+        [[0.5, 0.06], [0.42, -0.08]].forEach(([x, y], i) => m.quad([0.24, 0.35, -0.48], [0.22, 0.22, -0.5], [x + 0.08, y - 0.02, -0.52], [x + 0.14, y + 0.13, -0.5], i ? '#b8262e' : '#e0343f', 0.5, 0, [0, 0, -1]));
+        [[-0.24, -0.3], [0.24, -0.3], [0, -0.1], [-0.15, -0.48], [0.15, -0.48]].forEach(([x, z]) => m.sphere(x, 1.02, z, 0.16, '#2f8a4a', 0.45, [1, 0.32, 0.55], null, 8, 5));
+        [[-0.07, -0.52], [0.08, -0.53], [0, -0.44]].forEach(([x, z], i) => m.sphere(x, 1.07 + (i === 2 ? 0.08 : 0), z, 0.068, '#ff2f43', 0.95, null, null, 6, 4));
         return m;
     }
-    // Its wing, held out to the side and tipped forward so that all of it shows from in front:
-    // the arm to the wrist and on to the tip, long flight feathers hanging from it and, at the
-    // tip, spread like fingers, two rows of shorter ones over them. `tin`: with light along
-    // every feather, for the mech squad's.
-    function eagleWing(tin) {
-        const c = EAGLE, m = new Mesh(), S = [0.25, 0.12, 0], W = [1.05, 0.48, -0.12], T = [1.72, 0.42, -0.04];
-        const edge = u => u < 0.55 ? S.map((v, i) => v + (W[i] - v) * u / 0.55) : W.map((v, i) => v + (T[i] - v) * (u - 0.55) / 0.45);
-        const row = (n, u0, u1, length, width, colors, tip, z) => {
+    // Its wing in two parts, each about its own joint: from the shoulder (EAGLE_SHOULDER from
+    // the middle) to the wrist (EAGLE_WRIST on from there), and from the wrist to the tip,
+    // long feathers spread like fingers. Both tipped forward, so all of it shows from in front.
+    // `tin`: with light along every feather, for the mech squad's.
+    const EAGLE_SHOULDER = [0.34, 0.14, 0.02], EAGLE_WRIST = [0.52, 0.08, -0.04];
+    function eagleWing(part, tin) {
+        const c = EAGLE, m = new Mesh(), W = EAGLE_WRIST, T = [0.38, -0.03, 0.03];
+        const fan = (n, to, from, turn, length, width, colors, tip, z, lit) => {
             for (let k = 0; k < n; k++) {
-                const u = u0 + (u1 - u0) * k / (n - 1), p = edge(u), a = -Math.PI / 2 + 0.06 + 1.5 * Math.pow(Math.max(0, (u - 0.42) / 0.58), 1.5), l = length(u);
-                const at = [p[0], p[1], p[2] + z - k * 0.004], d = [Math.cos(a) * l, Math.sin(a) * l, 0.18 * l];
-                feather(m, at, d, width(u), colors[k % colors.length], tip, 0.3);
-                if (tin) m.bar([at[0] + d[0] * 0.3, at[1] + d[1] * 0.3, at[2] + d[2] * 0.3 - 0.03], [at[0] + d[0] * 0.96, at[1] + d[1] * 0.96, at[2] + d[2] * 0.96 - 0.03], 0.018, MECH_GLOW, 1);
+                const u = k / (n - 1), a = -Math.PI / 2 + turn[0] + (turn[1] - turn[0]) * u, l = length[0] + (length[1] - length[0]) * u, p = [from + (to[0] - from) * u, to[1] * u, to[2] * u + z - k * 0.005], d = [Math.cos(a) * l, Math.sin(a) * l, 0.15 * l];
+                feather(m, p, d, width, colors[k % colors.length], tip, 0.4);
+                if (lit) m.bar([p[0] + d[0] * 0.3, p[1] + d[1] * 0.3, p[2] + d[2] * 0.3 - 0.03], [p[0] + d[0] * 0.95, p[1] + d[1] * 0.95, p[2] + d[2] * 0.95 - 0.03], 0.022, MECH_GLOW, 1);
             }
         };
-        row(15, 0.02, 1, u => 0.72 + 0.28 * Math.max(0, (u - 0.4) / 0.6), u => u < 0.6 ? 0.17 : 0.13, [c.wing, '#7d5232'], c.tip, 0.1);
-        const whole = tin; tin = false;
-        row(13, 0.02, 0.94, u => 0.46, () => 0.17, [c.covert, '#a66d36'], c.streak, 0.03);
-        row(11, 0.02, 0.9, u => 0.25, () => 0.17, [c.streak, '#d99a4f'], c.nape, -0.03);
-        tin = whole;
-        return m.limb(S, W, 0.11, 0.085, 8, c.covert, 0.35).limb(W, T, 0.085, 0.03, 8, c.covert, 0.35).sphere(W[0], W[1], W[2], 0.09, c.covert, 0.35, null, null, 8, 5);
+        if (part) {
+            fan(6, T, 0.02, [0.12, 1.42], [0.62, 0.46], 0.155, [c.wing, '#8a481e'], c.tip, 0.08, tin);
+            fan(5, [0.3, -0.02, 0.02], 0, [0.1, 1.25], [0.34, 0.24], 0.155, [c.covert, '#cf7f30'], c.breast, 0.01);
+            return m.limb([0, 0, 0], T, 0.085, 0.03, 8, c.covert, 0.45).sphere(0, 0, 0, 0.09, c.covert, 0.45, null, null, 8, 5);
+        }
+        fan(6, W, -0.04, [-0.02, 0.1], [0.55, 0.62], 0.17, [c.wing, '#8a481e'], c.tip, 0.09, tin);
+        fan(5, [0.48, 0.07, -0.03], 0, [0, 0.1], [0.34, 0.35], 0.17, [c.covert, '#cf7f30'], c.breast, 0.02);
+        return m.limb([-0.08, 0, 0], W, 0.12, 0.085, 8, c.covert, 0.45);
     }
     const BIRDS = {
         // A cardinal: red with a dark mask.
@@ -387,11 +379,10 @@
         goose: { base: 0.6, body: () => new Mesh().sphere(0, 0, 0, 1, '#3d9bff', 0.45, [0.45, 0.38, 0.75]).bar([0, 0.15, -0.55], [0, 0.75, -0.95], 0.18, '#1fd1c1', 0.45)
                 .sphere(0, 0.85, -1.02, 0.18, '#1fd1c1', 0.45).box(-0.05, 0.78, -1.32, 0.05, 0.86, -1.16, '#ffa133', 0.7),
             wing: () => new Mesh().box(0, -0.03, -0.3, 1.2, 0.03, 0.25, '#2f7fe0', 0.4) },
-        // The bird squad's own leader, found nowhere else: a great golden eagle, stooping with
-        // its breast to the sleigh and its talons out, a red scarf round its neck and a crown
-        // of holly with red berries. Its wings beat slowly (`beat`: how fast, how far, how high
-        // it holds them; the others' is quick and flat).
-        eagle: { base: 1.0, beat: [3.2, 0.2, 0.1], body: eagleBody, wing: () => eagleWing() },
+        // The bird squad's own leader, found nowhere else: a golden eagle, plump and friendly,
+        // in a red scarf and a crown of holly with red berries, its wings in two parts
+        // (`tip`: the outer one) for a real wingbeat (`wingbeat` in gl.js).
+        eagle: { base: 1.0, body: eagleBody, wing: () => eagleWing(0), tip: () => eagleWing(1) },
         // A starling, for the murmurations: glossy blue-black, white-speckled, a yellow beak.
         starling: { base: 0.45, body: () => {
                 const m = new Mesh().sphere(0, 0, 0, 1, '#3a4660', 0.5, [0.32, 0.27, 0.46]).sphere(0, 0.16, -0.38, 0.19, '#43506e', 0.5).box(-0.035, 0.12, -0.66, 0.035, 0.18, -0.52, '#ffd23f', 0.8);
@@ -1619,7 +1610,7 @@
     // its breast, a little jet glowing at its tail, and wings of overlapping steel feathers
     // edged with light.
     const STEEL = hex('#a9b3c1'), CHROME_TOP = hex('#f2f6fb'), CHROME_LOW = hex('#3e4653'), MECH_GLOW = '#7ff6ff';
-    const MECH_EYES = { sparrow: [[0.1, 0.24, -0.5], 0.05], goose: [[0.11, 0.9, -1.13], 0.045], starling: [[0.09, 0.2, -0.53], 0.045], eagle: [[0.17, 0.77, -0.82], 0.075], crow: [[0.1, 0.28, -0.66], 0.06] };
+    const MECH_EYES = { sparrow: [[0.1, 0.24, -0.5], 0.05], goose: [[0.11, 0.9, -1.13], 0.045], starling: [[0.09, 0.2, -0.53], 0.045], eagle: [[0.187, 0.71, -0.625], 0.09], crow: [[0.1, 0.28, -0.66], 0.06] };
     function chromed(m, keep) {
         for (let i = 0; i < m.v.length; i += 11) {
             if (m.v[i + 9] >= 0.9) continue;
@@ -1630,7 +1621,7 @@
         return m;
     }
     function mechBird(m, kind) {
-        chromed(m, 0.38);
+        chromed(m, kind === 'eagle' ? 0.6 : 0.38);
         // How far back its body goes, and how wide it is there; where the front of its
         // breast is, a little below its middle.
         let back = 0, w = 0, top = 0, front = 0;
@@ -1640,6 +1631,8 @@
         for (let i = 0; i < m.v.length; i += 11) if (Math.abs(m.v[i + 1] - low) < top * 0.15 && Math.abs(m.v[i]) < w) front = Math.min(front, m.v[i + 2]);
         const eye = MECH_EYES[kind], r = Math.max(0.05, w * 0.35);
         if (eye) [-1, 1].forEach(s => m.sphere(s * eye[0][0], eye[0][1], eye[0][2], eye[1], MECH_GLOW, 1, null, null, 6, 4));
+        // The eagle stern in metal: heavy brows of dark steel bearing down on its eyes.
+        if (kind === 'eagle') [-1, 1].forEach(s => m.limb([s * 0.05, 0.72, -0.76], [s * 0.38, 0.93, -0.6], 0.085, 0.05, 6, '#39414d', 0.3));
         // A glowing core in its breast, ringed in dark steel.
         m.sphere(0, low, front - r * 0.05, r * 0.75, '#2f3540', 0.3, [1, 1, 0.4], null, 10, 5).sphere(0, low, front - r * 0.25, r * 0.45, MECH_GLOW, 1, [1, 1, 0.5], null, 8, 4);
         m.tube(0, 0, back * 0.92, back * 1.12, r, r * 0.8, 8, '#59606c', 0.3);
@@ -1923,14 +1916,15 @@
 
     window.SleighModels = {
         Mesh, building, pillar, sleigh: () => sleigh(SANTA), sleighFront: () => sleigh(SANTA, false),
-        birds: () => Object.fromEntries(Object.entries(BIRDS).map(([k, b]) => [k, { base: b.base, beat: b.beat, body: b.body(), wing: b.wing() }])),
-        mechBirds: () => Object.fromEntries(['owl', 'sparrow', 'goose', 'starling', 'eagle', 'crow'].map(k => ['mech' + k, { base: BIRDS[k].base, beat: BIRDS[k].beat, body: mechBird(BIRDS[k].body(), k), wing: k === 'eagle' ? chromed(eagleWing(true), 0.45) : mechWing(BIRDS[k].wing()) }])),
+        birds: () => Object.fromEntries(Object.entries(BIRDS).map(([k, b]) => [k, { base: b.base, body: b.body(), wing: b.wing(), tip: b.tip && b.tip() }])),
+        mechBirds: () => Object.fromEntries(['owl', 'sparrow', 'goose', 'starling', 'eagle', 'crow'].map(k => ['mech' + k, { base: BIRDS[k].base, body: mechBird(BIRDS[k].body(), k), wing: k === 'eagle' ? chromed(eagleWing(0, true), 0.45) : mechWing(BIRDS[k].wing()), tip: k === 'eagle' && chromed(eagleWing(1, true), 0.45) }])),
+        EAGLE_SHOULDER, EAGLE_WRIST,
         plane, planeProp, PLANE_NOSE, jet, balloon, blimp, snowball, coal, icicle, wisp, beam, ring, twister, slash, personBody, personArm, PERSON_SHOULDER, ledge, heart, stack, soldier: () => nutcracker(new Mesh(), 0, false),
         blocks: () => TOYS.map(toyBlock), aimedBlock,
         ironball, lakeTile, canyonTile, northPoleTile, palaceTile, flock, yarnBalls: () => YARN.map(yarnBall), yuleCatTail, catPaw, catLeg, catHat, catLights, furNeedle, rip, strands, CAT_TAIL_ROOT, yarnDots: () => YARN.map(yarnDot), giantPine, spireBlocks, toyPlane, propeller, cartBase, CART_H, piston, jetFlame, soldierGunner, hatchDoor, soldierBarrel, soldierMusician, soldierJaw, soldierHorn, soldierCharger, popgun, muzzleFlash, walnut, chainLinks, cowbell, birchRod,
         bosses: () => ({ snowman: snowmanBoss(), mechSnowman: mechSnowmanBoss(), nutcracker: nutcrackerBoss(), bear: bearBoss(), dragon: dragonBody(), rival: rivalBoss(), icebird: iceBird(), icebirdReborn: iceBirdReborn(), gingerbread: gingerBoss(), yuleCat: yuleCat(), mechSoldiers: mechSoldiersBoss(), krampus: krampusBoss() }),
         dragonWing, birdWing, birdWingFlare, iceFeather, streak, iceCrystal, phoenixShard, curtain, CURTAIN_STEP, sheet, cuteWing, gingerling, candyCane, ribbons: () => Object.fromEntries(Object.entries(RIBBON).map(([k, c]) => [k, { drop: ribbonDrop(c), tube: ribbonTube(c) }])), syrupBottle, creamBag, weakPoint, SNOW,
-        debris: { birds: ['#f0b452', '#9a6232', '#6e4526', '#3d9bff', '#2f8a4a'], snowman: ['#f4f7fc', '#e1e8f2', '#1d1d1d', '#ff8a2f', '#d8343c'], mechSnowman: ['#edf2f8', '#c8f6ff', '#9aa6b4', '#ff8a2f', '#d8343c'], nutcracker: ['#d83a3a', '#f2ede0', '#e3be6a', '#1a1a1e'],
+        debris: { birds: ['#ffc552', '#e59a45', '#9c5424', '#3d9bff', '#2f8a4a'], snowman: ['#f4f7fc', '#e1e8f2', '#1d1d1d', '#ff8a2f', '#d8343c'], mechSnowman: ['#edf2f8', '#c8f6ff', '#9aa6b4', '#ff8a2f', '#d8343c'], nutcracker: ['#d83a3a', '#f2ede0', '#e3be6a', '#1a1a1e'],
             bear: ['#a8703f', '#ecd3a8', '#e3be6a', '#d8343c'], dragon: ['#bfe1f0', '#9fcbe2', '#6ee7ff', '#e6f6fc', '#8fe8ff'], rival: ['#24222e', '#8a63ff', '#2b2420', '#ff3030'], icebird: ['#a9d8f0', '#f4fbff', '#8fe8ff', '#b9a3ff', '#ffd36e'], gingerbread: ['#b8743c', '#fffaf2', '#e0473f', '#4cb86a'],
             yuleCat: ['#34303f', '#454054', '#ffd23f', '#c8323a', '#f0c44c'], rageCat: ['#34303f', '#454054', '#ffd23f', '#c8323a', '#f0c44c'], mechSoldiers: ['#b8262e', '#f2ede0', '#cfd6e0', '#e3be6a', '#ff3b3b'],
             mechBirds: ['#e0b070', '#ff3b3b', '#9aa5b4', '#7ff6ff', '#c9d2dd'], krampus: ['#3a2a24', '#a02a2a', '#d9a93e', '#808894', '#dccaa4'] },

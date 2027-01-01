@@ -172,7 +172,7 @@ the **final night**. Each night keeps its own starting points.
 
 No birds or aircraft come during a boss fight, even one over a district's houses.
 
-Over the countryside the **bird squad** comes first: its leader, a great golden eagle
+Over the countryside the **bird squad** comes first: its leader, a plump golden eagle
 in a red scarf, crowned with holly, with a pair of each of the districts' birds about it, one
 either side (owls on top, then sparrows, starlings, crows and geese); its weak points are
 the eagle's crown and breast and the two sparrows. Each of its moves is one bird's. It sends **murmurations**, a run of small
@@ -269,10 +269,11 @@ like the bird squad it sends **murmurations** — rigid lattices of tin starling
 formations** of tin geese; its **tin crows** come in pairs, one from either side of you,
 each setting off with a clanking caw, steering after you and aiming a little ahead of
 where you are going before flying straight in the last moment, so the pair closes in from
-both sides (go up or down, or stop short, to slip out of the pincer). And its **tin owls**, by turns, sweep a **searchlight** over you: a
-disc of light that makes for just ahead of where you are flying, slower than you can fly,
-then stops and turns red with a double beep, and the owl dives right at it (turn away as
-it goes red; flying straight on takes you into it), four or five times in a row. Like the bird squad's, its moves never arrive together; its lanes
+both sides (go up or down, or stop short, to slip out of the pincer). And its two **tin owls** sweep a **searchlight** each: one
+disc of light makes for you and the other for just ahead of where you are flying, slower than
+you can fly, then both stop and turn red with a double beep, and both owls dive at once, each
+at the light on its own side (turn aside as they go red; stopping or flying straight on gets
+you hit), three or four times in a row. Like the bird squad's, its moves never arrive together; its lanes
 come alone, and whatever follows comes in just after they have gone by. Hurt, two waves
 of lanes come with narrower, quicker openings, and more crows and dives come.
 

@@ -676,24 +676,23 @@
             if (s.visible) corners(s.x, s.y, 16 + left * 36, '#7ff6ff');
             b.beam.shafts.forEach(f => { const p = view.project([f.x, f.y, run.z + MARK_AHEAD]); if (p.visible) corners(p.x, p.y, 10 + left * 24, '#d4bdff'); });
         }
-        // The tin owl's searchlight: a pale beam from its eyes to a disc of light following
-        // the sleigh, as wide as the owl's reach; red, pulsing and still once it locks, until
-        // the owl dives at it. Drawn SPOT_AHEAD on, where it and how far it is from the
+        // The tin owls' searchlights: a pale beam from each one's eyes to its own disc of light
+        // making for the sleigh, as wide as the owl's reach; red, pulsing and still once they
+        // lock, until both dive. Drawn SPOT_AHEAD on, where a disc and how far it is from the
         // sleigh both shrink alike, so whether the sleigh is in the light still reads true.
-        if (b && b.spot) {
-            const C = B.constants, s = view.project([b.spot.x, b.spot.y, run.z + SPOT_AHEAD]), e = view.project([b.spot.x + C.SPOT_R, b.spot.y, run.z + SPOT_AHEAD]);
-            const [ox, oy, oz] = C.owlPlace(b, b.spot.side), eye = view.project([ox, oy + 0.64, oz - 1]);
-            if (s.visible) {
-                const r = Math.max(6, Math.abs(e.x - s.x)), locked = b.time >= b.spot.lockAt, pulse = 0.5 + 0.5 * Math.sin(run.time * 18);
-                if (eye.visible) {
-                    hud.fillStyle = locked ? 'rgba(255,70,60,.14)' : 'rgba(255,246,200,.12)'; hud.strokeStyle = locked ? 'rgba(255,90,80,.4)' : 'rgba(255,246,200,.35)'; hud.lineWidth = 1.5;
-                    hud.beginPath(); hud.moveTo(s.x - r, s.y); hud.lineTo(eye.x, eye.y); hud.lineTo(s.x + r, s.y); hud.closePath(); hud.fill(); hud.stroke();
-                }
-                hud.fillStyle = locked ? `rgba(255,60,50,${0.2 + 0.15 * pulse})` : 'rgba(255,246,200,.2)';
-                hud.beginPath(); hud.arc(s.x, s.y, r, 0, Math.PI * 2); hud.fill();
-                hud.lineWidth = 2.5; hud.strokeStyle = locked ? '#ff4a3d' : 'rgba(255,246,200,.9)'; hud.stroke();
+        if (b && b.spot) [-1, 1].forEach(side => {
+            const C = B.constants, light = C.spotOf(b.spot, side), s = view.project([light.x, light.y, run.z + SPOT_AHEAD]), e = view.project([light.x + C.SPOT_R, light.y, run.z + SPOT_AHEAD]);
+            const [ox, oy, oz] = C.owlPlace(b, side), eye = view.project([ox, oy + 0.64, oz - 1]);
+            if (!s.visible) return;
+            const r = Math.max(6, Math.abs(e.x - s.x)), locked = b.time >= b.spot.lockAt, pulse = 0.5 + 0.5 * Math.sin(run.time * 18);
+            if (eye.visible) {
+                hud.fillStyle = locked ? 'rgba(255,70,60,.14)' : 'rgba(255,246,200,.1)'; hud.strokeStyle = locked ? 'rgba(255,90,80,.4)' : 'rgba(255,246,200,.3)'; hud.lineWidth = 1.5;
+                hud.beginPath(); hud.moveTo(s.x - r, s.y); hud.lineTo(eye.x, eye.y); hud.lineTo(s.x + r, s.y); hud.closePath(); hud.fill(); hud.stroke();
             }
-        }
+            hud.fillStyle = locked ? `rgba(255,60,50,${0.2 + 0.15 * pulse})` : 'rgba(255,246,200,.16)';
+            hud.beginPath(); hud.arc(s.x, s.y, r, 0, Math.PI * 2); hud.fill();
+            hud.lineWidth = 2.5; hud.strokeStyle = locked ? '#ff4a3d' : 'rgba(255,246,200,.9)'; hud.stroke();
+        });
         if (Math.floor(run.time * 5) % 2) return;
         run.hazards.forEach(h => { if ((h.kind === 'plane' || h.kind === 'jet') && h.z - run.z > 35) warning([h.x, h.y, h.z]); });
         // The black sleigh lining up to charge or to fire its presents; the dragon to lunge.

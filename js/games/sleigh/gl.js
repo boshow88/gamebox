@@ -138,9 +138,9 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             eyeGlow: upload(new Mesh().sphere(0, 0, 0, 1, '#ffe14a', 1, null, null, 8, 6)), cowbell: upload(M.cowbell()), birch: upload(M.birchRod(B.constants.ROD_LEN, B.constants.ROD_W)),
             chainLinks: M.chainLinks().map(upload), strands: M.strands().map(upload), catHat: upload(M.catHat()), catLights: M.catLights().map(upload), needle: upload(M.furNeedle()),
         };
-        Object.keys(birds).forEach(k => { up[k] = { base: birds[k].base, beat: birds[k].beat, body: upload(birds[k].body), wing: upload(birds[k].wing) }; });
+        Object.keys(birds).forEach(k => { up[k] = { base: birds[k].base, body: upload(birds[k].body), wing: upload(birds[k].wing), tip: birds[k].tip && upload(birds[k].tip) }; });
         const tin = M.mechBirds();
-        Object.keys(tin).forEach(k => { up[k] = { base: tin[k].base, beat: tin[k].beat, body: upload(tin[k].body), wing: upload(tin[k].wing) }; });
+        Object.keys(tin).forEach(k => { up[k] = { base: tin[k].base, body: upload(tin[k].body), wing: upload(tin[k].wing), tip: tin[k].tip && upload(tin[k].tip) }; });
         const bosses = M.bosses();
         Object.keys(bosses).forEach(k => { bosses[k] = upload(bosses[k]); });
         const chips = {};
@@ -196,8 +196,31 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             }
         }
         // A bird by its kind (or, for one of the bird squad's, the kind it is, `bird`).
+        // How an eagle's wings and body are at a moment, as a big bird flies: BEATS beats, then a
+        // glide. Down, the quicker stroke, the wing is stretched, its tip bent up by the air,
+        // and the body lifted; up, it folds at the wrist, the tip trailing down after it, and
+        // the body sinks. `arm`: the shoulder's angle; `hand`: the wrist's, on top of it;
+        // `reach`: how far the outer part is stretched; `lift`: the body's rise (in its own size).
+        const BEAT = 0.8, BEATS = 5, GLIDE = 1.5, DOWN = 0.42;
+        function wingbeat(time) {
+            const t = time % (BEAT * BEATS + GLIDE), flying = Math.max(0, Math.min(1, t / 0.35, (BEAT * BEATS + 0.25 - t) / 0.35)), u = t / BEAT % 1;
+            const down = u < DOWN, k = down ? u / DOWN : (u - DOWN) / (1 - DOWN), high = down ? Math.cos(Math.PI * k) : -Math.cos(Math.PI * k), fast = Math.sin(Math.PI * k);
+            const late = (u - 0.12 + 1) % 1, sunk = late < DOWN ? Math.cos(Math.PI * late / DOWN) : -Math.cos(Math.PI * (late - DOWN) / (1 - DOWN));
+            return { arm: 0.06 + flying * 0.5 * high + (1 - flying) * (0.1 + 0.03 * Math.sin(time * 5)), hand: -0.06 + flying * (down ? 0.3 : -0.8) * fast + (1 - flying) * (0.16 + 0.04 * Math.sin(time * 6)),
+                reach: 1 - (down ? 0 : 0.22 * flying * fast), lift: -0.09 * flying * sunk };
+        }
+        function drawEagle(h, time) {
+            const b = up[h.bird], s = h.r / b.base, w = wingbeat(time), S = M.EAGLE_SHOULDER, W = M.EAGLE_WRIST, y = h.y + w.lift * s, turn = w.arm + w.hand;
+            draw(b.body, model([h.x, y, h.z], 0, 0.5 * w.lift, 0, s));
+            [-1, 1].forEach(side => {
+                const c = Math.cos(w.arm), n = Math.sin(w.arm), at = [h.x + side * S[0] * s, y + S[1] * s, h.z + S[2] * s];
+                draw(b.wing, model(at, 0, 0, side * w.arm, [side * s, s, s]));
+                draw(b.tip, model([at[0] + side * (W[0] * c - W[1] * n) * s, at[1] + (W[0] * n + W[1] * c) * s, at[2] + W[2] * s], 0, 0, side * turn, [side * s * w.reach, s, s]));
+            });
+        }
         function drawBird(h, time) {
-            const kind = h.bird || h.kind, b = up[kind], s = h.r / b.base, [pace, far, held] = b.beat || [kind.endsWith('owl') ? 6 : 12, 0.6, 0], flap = held + Math.sin(time * pace + (h.phase || 0)) * far;
+            const kind = h.bird || h.kind, b = up[kind], s = h.r / b.base, flap = Math.sin(time * (kind.endsWith('owl') ? 6 : 12) + (h.phase || 0)) * 0.6;
+            if (b.tip) { drawEagle(h, time); return; }
             draw(b.body, model([h.x, h.y, h.z], 0, 0, 0, s));
             draw(b.wing, model([h.x + 0.12 * s, h.y, h.z], 0, 0, flap, s));
             draw(b.wing, model([h.x - 0.12 * s, h.y, h.z], 0, 0, -flap, [-s, s, s]));
@@ -382,7 +405,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             // The mech bird squad is the same in metal. An owl is gone from its place while it dives.
             if (b.kind === 'birds' || b.kind === 'mechBirds') B.constants.SQUAD.forEach(([bird, at, r, side], i) => {
                 if (bird === 'owl' && b.owlBack && b.owlBack[side] > b.time) return;
-                drawBird({ bird: b.kind === 'mechBirds' ? 'mech' + bird : bird, r, x: x + at[0], y: y + at[1] + Math.sin(time * 2.2 + i * 1.3) * 0.35, z: z + at[2], phase: i * 1.7 }, time);
+                drawBird({ bird: b.kind === 'mechBirds' ? 'mech' + bird : bird, r, x: x + at[0], y: y + at[1] + (side ? Math.sin(time * 2.2 + i * 1.3) * 0.35 : 0), z: z + at[2], phase: i * 1.7 }, time);
             });
             else if (b.kind === 'yuleCat' || b.kind === 'rageCat') drawCat(b, x, y, z, time, hit);
             else draw(bosses[b.kind], model([x, y, z], 0, b.kind === 'mechSoldiers' ? 0.12 * kick(b, 0) : 0.25 * rear, (b.kind === 'dragon' ? Math.sin(b.time * 0.45) * -0.12 : 0) + Math.sin(time * 70) * 0.04 * hit, b.kind === 'rival' ? B.constants.RIVAL_SCALE : b.kind === 'icebird' ? B.constants.BIRD_SCALE * swell : b.kind === 'mechSoldiers' ? B.constants.MS_SCALE : b.scale || 1));

@@ -420,7 +420,7 @@ person does and some far worse, so the numbers were set from how hard each boss 
 play (a climb from the bird squad, the playful Yule Cat, the gingerbread man and the
 mech soldier squad to the mech bird squad and the phoenix), not from one curve in hits
 a minute: about 1.9 (bird squad), 1.05 (Yule Cat), 2.6 (gingerbread man), 6.2 (mech
-soldier squad), 9.7 (mech bird squad), and 1.9 and 2.2 on the phoenix's two bars (120
+soldier squad), 9.9 (mech bird squad), and 1.9 and 2.2 on the phoenix's two bars (120
 seeds). The bird squads, the mech soldier squad and the gingerbread man were made
 harder and the phoenix and the Yule Cat gentler on request, from play, so the order of
 these numbers no longer follows how hard each felt: the bots find the many small threats of the bird squads
@@ -493,12 +493,15 @@ slant. On the first night it crosses the far sky partway through the countryside
 
 The bird squad (`birds`), first on the second night, fights over the countryside (none
 of the district's birds about): its leader, a great golden eagle found nowhere else
-(`eagle` in `models.js`: stooping with its breast to the sleigh and its talons out, a red
-scarf and a crown of holly; `eagleWing`, tipped forward so the whole of it shows from in
-front, rows of feathers spread like fingers at the tip, beating slowly, `beat`), with a pair
+(`eagle` in `models.js`: plump and friendly, in the other birds' simple shapes, with round
+amber eyes, a red scarf and a crown of holly; stern in metal, under heavy brows), with a pair
 of every one of the districts' birds about it, one either side (`SQUAD`: owls on top,
 `OWL_AT`, then sparrows, starlings, crows and geese), in formation and each bobbing and
-flapping on its own, the whole squad swaying
+flapping on its own (the eagle as a big bird flies, `wingbeat` in `gl.js`: its wing is in two
+parts, `eagleWing`, hinged at the shoulder and the wrist; the downstroke quick, the wing
+stretched, its tip bent up and the body lifted; the upstroke slower, folded at the wrist, the
+tip trailing and the body sinking; a glide after every few beats; its tips stay clear of the
+birds beside it), the whole squad swaying
 nearer and further (`SQUAD_SWAY`); its weak points are the eagle's crown and breast and
 the two sparrows (`SQUAD_WEAK`). Each of its moves is one kind of bird's, played as that
 bird would. In turn, never the same twice running (weighted by `SQUAD_MOVES`,
@@ -719,17 +722,19 @@ straight in):
   birds, each leads the sleigh (`lead`, up to `CROW_LEAD` seconds of where it is heading)
   and aims a little off (`off`, up to `CROW_OFF`), so the pair closes in from both sides
   on where it is going: up, down or a sudden stop gets out of the pincer;
-- or the tin owl's searchlight dives (`owl`, `spot`, `aimSpot`): a pale beam from its eyes
-  to a disc of light `SPOT_R` round (its reach and the sleigh's) that makes for where the
-  sleigh will be `SPOT_LEAD` on (trailing behind it, it never caught a sleigh that just kept
-  flying, however quick the dive) at `SPOT_SPEED`, slower than it can fly, for `SPOT_TRACK` (the first
-  starting within `SPOT_NEAR` of it), then stops, red and pulsing, for `SPOT_LOCK` (a
-  double beep), and the owl whose beam it is leaves its place in the squad (the two take
-  turns) and dives straight at it with a
-  falling screech, `MECH_OWL_R` round, closing at `DIVE_CLOSING`, back `DIVE_BACK` after:
-  `DIVES` of them one after another, each spot setting off from where the last stopped;
-  turn as it goes red and be out of the light when it comes. The disc is drawn on the HUD `SPOT_AHEAD` along the
-  sleigh's line in `game.js`, where it and its distance from the sleigh both shrink alike,
+- or the two tin owls' searchlight dives (`owl`, `spot`, `aimSpot`): a pale beam from each
+  one's eyes to a disc of light `SPOT_R` round (its reach and the sleigh's), one making for
+  the sleigh and one for where it will be `SPOT_LEAD` on (`SPOT_LEADS`; one trailing light
+  never caught a sleigh that just kept flying, however quick the dive; `SPOT_APART` across from
+  one another at the least, so the owls come side by side), at `SPOT_SPEED`,
+  slower than it can fly, for `SPOT_TRACK` (the first pair starting within `SPOT_NEAR` of
+  it), then both stop, red and pulsing, for `SPOT_LOCK` (a double beep), and both owls leave
+  their places and dive at once with a falling screech, each straight at the light on its own
+  side (`spotOf`), so that their ways never cross, `MECH_OWL_R` round, closing at
+  `DIVE_CLOSING`, back `DIVE_BACK` after: `DIVES` such pairs one after another, each light
+  setting off from where it last stopped; stopping is no way out and nor is flying straight
+  on, so turn aside as they go red. The discs are drawn on the HUD `SPOT_AHEAD` along the
+  sleigh's line in `game.js`, where a disc and its distance from the sleigh both shrink alike,
   so whether the sleigh is in the light still reads true.
 
 ### The gingerbread man
@@ -976,8 +981,8 @@ till out of sight;
 golden walnuts in rows through where the sleigh was, the three taking turns) and mech
 bird squad (lanes of tin sparrows; lattices of fifteen tin starlings about their middle
 and Vs of tin geese; tin crows in pairs from either side of the sleigh, steering, then
-straight; the tin owls' searchlight making for just ahead of the sleigh no faster than it may, stopping,
-and the two by turns diving right at it; its moves arriving one after another, nothing between),
+straight; the tin owls' two searchlights making for the sleigh and for just ahead of it no faster than they
+may, stopping, and both owls diving at once, each at the light on its own side; its moves arriving one after another, nothing between),
 and its Frost
 Phoenix (two bars, in its arena with nothing else flying, never charging and nothing
 aimed: its pinwheels turning layer by layer, its curtains right across and above the
