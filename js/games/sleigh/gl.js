@@ -138,9 +138,9 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             eyeGlow: upload(new Mesh().sphere(0, 0, 0, 1, '#ffe14a', 1, null, null, 8, 6)), cowbell: upload(M.cowbell()), birch: upload(M.birchRod(B.constants.ROD_LEN, B.constants.ROD_W)),
             chainLinks: M.chainLinks().map(upload), strands: M.strands().map(upload), catHat: upload(M.catHat()), catLights: M.catLights().map(upload), needle: upload(M.furNeedle()),
         };
-        Object.keys(birds).forEach(k => { up[k] = { base: birds[k].base, body: upload(birds[k].body), wing: upload(birds[k].wing) }; });
+        Object.keys(birds).forEach(k => { up[k] = { base: birds[k].base, beat: birds[k].beat, body: upload(birds[k].body), wing: upload(birds[k].wing) }; });
         const tin = M.mechBirds();
-        Object.keys(tin).forEach(k => { up[k] = { base: tin[k].base, body: upload(tin[k].body), wing: upload(tin[k].wing) }; });
+        Object.keys(tin).forEach(k => { up[k] = { base: tin[k].base, beat: tin[k].beat, body: upload(tin[k].body), wing: upload(tin[k].wing) }; });
         const bosses = M.bosses();
         Object.keys(bosses).forEach(k => { bosses[k] = upload(bosses[k]); });
         const chips = {};
@@ -197,7 +197,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
         }
         // A bird by its kind (or, for one of the bird squad's, the kind it is, `bird`).
         function drawBird(h, time) {
-            const kind = h.bird || h.kind, b = up[kind], s = h.r / b.base, flap = Math.sin(time * (kind.endsWith('owl') ? 6 : 12) + (h.phase || 0)) * 0.6;
+            const kind = h.bird || h.kind, b = up[kind], s = h.r / b.base, [pace, far, held] = b.beat || [kind.endsWith('owl') ? 6 : 12, 0.6, 0], flap = held + Math.sin(time * pace + (h.phase || 0)) * far;
             draw(b.body, model([h.x, h.y, h.z], 0, 0, 0, s));
             draw(b.wing, model([h.x + 0.12 * s, h.y, h.z], 0, 0, flap, s));
             draw(b.wing, model([h.x - 0.12 * s, h.y, h.z], 0, 0, -flap, [-s, s, s]));
@@ -379,9 +379,9 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
             const charge = b.comets ? 1 - Math.max(0, Math.min(1, (b.comets.fire - b.time) / B.constants.COMET_WARN)) : 0;
             gl.uniform1f(uni.uGlow, (b.bar > 1 ? (b.kind === 'icebird' ? 0.35 + 0.08 * Math.sin(time * 7) : 0.25) : b.kind === 'icebird' ? 0.12 : 0) + 0.9 * flare + 0.6 * charge);
             // The bird squad: its birds in formation, each bobbing and flapping on its own.
-            // The mech bird squad is the same in metal, its owl gone from its place while it dives.
-            if (b.kind === 'birds' || b.kind === 'mechBirds') B.constants.SQUAD.forEach(([bird, at, r], i) => {
-                if (b.kind === 'mechBirds' && bird === 'owl' && b.owlBack > b.time) return;
+            // The mech bird squad is the same in metal. An owl is gone from its place while it dives.
+            if (b.kind === 'birds' || b.kind === 'mechBirds') B.constants.SQUAD.forEach(([bird, at, r, side], i) => {
+                if (bird === 'owl' && b.owlBack && b.owlBack[side] > b.time) return;
                 drawBird({ bird: b.kind === 'mechBirds' ? 'mech' + bird : bird, r, x: x + at[0], y: y + at[1] + Math.sin(time * 2.2 + i * 1.3) * 0.35, z: z + at[2], phase: i * 1.7 }, time);
             });
             else if (b.kind === 'yuleCat' || b.kind === 'rageCat') drawCat(b, x, y, z, time, hit);
@@ -662,7 +662,7 @@ void main() { gl_FragColor = vec4(mix(mix(vCol, uFog, smoothstep(uFogNear, uFogF
                     gl.uniform1f(uni.uAlpha, 0.3);
                     draw(up.twister, model(base, -time * 7 + h.spin, 0, 0, [h.hx * 0.6, 2 * h.hy, h.hx * 0.6]));
                 } else if (h.swoop) {
-                    // An owl's eyes blaze out of the dark while it waits to swoop, and stay lit as it dives.
+                    // An owl's eyes blaze in its place while it waits to swoop, and stay lit as it dives.
                     const s = h.r / up.owl.base, wait = h.swoop.to ? 0.5 : 0.55 + 0.35 * Math.sin(time * 14);
                     gl.uniform1f(uni.uAlpha, wait);
                     [-1, 1].forEach(e => draw(up.eyeGlow, model([h.x + e * 0.24 * s, h.y + 0.4 * s, h.z - 0.64 * s], 0, 0, 0, 0.34 * s)));

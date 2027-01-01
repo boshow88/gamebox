@@ -441,10 +441,10 @@
         run.hazards.push({ kind: 'crystal', shape: 'sphere', x: x, y: y, z: z, vz: run.speed - RAIN_CLOSING, r: CRYSTAL_R, glide: true, vx: (tx - x) / t, vy: (ty - y) / t, spin: b.rng() * 6 });
     }
     function scaled(points, k) { return points.map(function (p) { return p.map(function (v) { return v * k; }); }); }
-    // The second night's bird squad, over the countryside: its own leader, a great Christmas
-    // robin crowned with holly, with each of the districts' birds about it, two sparrows, two
-    // geese, two crows and an owl (SQUAD: kind, place, size), weak at the robin's crown and
-    // breast and the sparrows (SQUAD_WEAK), keeping SQUAD_DIST give or take SQUAD_SWAY. Each
+    // The second night's bird squad, over the countryside: its own leader, a great golden
+    // eagle crowned with holly, with a pair of each of the districts' birds about it, one
+    // either side: owls on top (OWL_AT), sparrows, starlings, crows and geese (SQUAD: kind,
+    // place, size, side), weak at the eagle's crown and breast and the sparrows (SQUAD_WEAK), keeping SQUAD_DIST give or take SQUAD_SWAY. Each
     // of its moves is one kind of bird's own. In turn, never the same twice running (weighted
     // by SQUAD_MOVES, SQUAD_COUNT of each, the more once hurt, SQUAD_AGAIN apart, never two at
     // the same moment), each set off so that its first reaches the sleigh SQUAD_GAP after
@@ -468,9 +468,10 @@
     // middle) rather than a flutter. Clouds and Vs fly in from SQUAD_FAR ahead, out of the
     // haze like any bird, a cloud taking CLOUD_TIME to get here and a V V_TIME.
     var SQUAD_DIST = 51, SQUAD_SWAY = 3, SQUAD_GAP = [0.6, 0.4], SQUAD_FAR = 130;
-    var SQUAD = [['robin', [0, 0, 0], 4.5], ['sparrow', [-8, 3, 1.5], 1.4], ['sparrow', [8, 3, 1.5], 1.4], ['goose', [-6, -3.6, 1], 1.8], ['goose', [6, -3.6, 1], 1.8], ['owl', [0, 6, 2.5], 1.3],
-        ['crow', [-11, -0.5, 2], 1.3], ['crow', [11, -0.5, 2], 1.3]];
-    var SQUAD_WEAK = [[0, 3.3, -3.9], [0, -0.5, -3.9], [-8, 3, 0.4], [8, 3, 0.4]];
+    var OWL_AT = [4.6, 7.6, 0.5], SQUAD = [['eagle', [0, 0, 0], 4.5, 0]].concat([['owl', OWL_AT, 1.6], ['sparrow', [9.2, 6.6, 1], 1.4], ['starling', [12, 3, 1.5], 1.2], ['crow', [11, -1.2, 2], 1.3], ['goose', [6.4, -4.4, 1], 1.8]]
+        .reduce(function (all, p) { return all.concat([-1, 1].map(function (side) { return [p[0], [side * p[1][0], p[1][1], p[1][2]], p[2], side]; })); }, []));
+    function owlPlace(b, side) { return [b.x + side * OWL_AT[0], b.y + OWL_AT[1], b.z + OWL_AT[2]]; }
+    var SQUAD_WEAK = [[0, 4.3, -3.7], [0, 0, -3.3], [-9.2, 6.6, -0.1], [9.2, 6.6, -0.1]];
     var CLOUD_BIRDS = 22, CLOUD_RX = 4, CLOUD_RY = 2.9, CLOUD_SWAY = 0.8, CLOUD_FREQ = [2, 3.2], CLOUD_DRIFT = 6, CLOUD_R = 0.6, CLOUD_TIME = 3.4, CLOUD_DEPTH = 3;
     var V_BIRDS = 9, V_SPACING = 2.6, V_SPREAD = 0.6, V_R = 1, V_TIME = 2.4, V_LOOSE = [0.7, 0.2, 1.4], V_MARGIN = 2;
     var SQUAD_MOVES = { cloud: 1, vee: 1, mob: 1.1, owl: 1 }, SQUAD_COUNT = { cloud: [11, 14], vee: [17, 22], mob: [7, 9], owl: [7, 8] }, SQUAD_AGAIN = { cloud: 0.2, vee: 0.16, mob: 0.25, owl: 0.42 }, MECH_GRID = 1.5;
@@ -481,12 +482,13 @@
     // together from SQUAD_FAR straight at where the sleigh is as they set off, from anywhere
     // across the band, arriving in SPARROW_TIME: get out of their way.
     var SPARROW_EVERY = 4, SPARROW_FLOCK = [6, 9], SPARROW_R = 0.45, SPARROW_SPREAD = [2.4, 1.4, 2], SPARROW_TIME = 3.1;
-    // An owl swoops without a sound: it comes out of the dark OWL_HIGH over the band,
-    // anywhere across, OWL_FAR ahead, and hangs there with its eyes lit for OWL_WARN, then,
-    // a hunter, dives straight at where the sleigh will be up to OWL_LEAD on at the pace it
-    // is going (kept in the band), within OWL_OFF of it, OWL_R round, closing at
-    // OWL_CLOSING: be aside when it comes, and not just where you were heading.
-    var OWL_FAR = 60, OWL_HIGH = 5, OWL_WARN = 0.35, OWL_LEAD = 0.8, OWL_OFF = 0.7, OWL_R = 1.6, OWL_CLOSING = 43;
+    // An owl swoops without a sound, the squad's two by turns, either one first: its eyes
+    // blaze in its place for OWL_WARN, then, a hunter, it dives straight at where the sleigh
+    // will be up to OWL_LEAD on at the pace it is going (kept in the band), within OWL_OFF
+    // of it, OWL_R round, closing at OWL_CLOSING, and another takes its place OWL_BACK after
+    // (before that side's next turn): be aside when it comes, and not just where you were
+    // heading.
+    var OWL_WARN = 0.35, OWL_LEAD = 0.8, OWL_OFF = 0.7, OWL_R = 1.6, OWL_CLOSING = 41, OWL_BACK = 0.4;
     // When (boss time) all that is flying will be past the sleigh, with half a unit to
     // spare, an owl still waiting to swoop counted from when it dives.
     function squadClear(run, b) {
@@ -503,13 +505,13 @@
     function squadFirst(b, r) {
         var mech = b.kind === 'mechBirds', again = mech ? 0 : SQUAD_AGAIN.cloud;
         if (r.move === 'cloud') return mech ? CLOUD_TIME : Math.min(CLOUD_TIME * (1 - CLOUD_DEPTH / 2 / SQUAD_FAR), ((r.left - 2) % SPARROW_EVERY + SPARROW_EVERY) % SPARROW_EVERY * again + SPARROW_TIME * (1 - SPARROW_SPREAD[2] / SQUAD_FAR));
-        return { vee: V_TIME, owl: mech ? SPOT_TRACK + SPOT_LOCK + (b.dist - SQUAD_SWAY + SQUAD[5][1][2]) / DIVE_CLOSING : OWL_WARN + OWL_FAR / OWL_CLOSING, mob: (b.dist - SQUAD_SWAY - 4) / MOB_CLOSING,
+        return { vee: V_TIME, owl: (mech ? SPOT_TRACK + SPOT_LOCK : OWL_WARN) + (b.dist - SQUAD_SWAY + OWL_AT[2]) / (mech ? DIVE_CLOSING : OWL_CLOSING), mob: (b.dist - SQUAD_SWAY - 4) / MOB_CLOSING,
             lanes: LANE_FAR / LANE_CLOSING, crows: CROW_FAR / CROW_CLOSING }[r.move];
     }
     function squadLast(b, r) {
         var mech = b.kind === 'mechBirds';
         return { cloud: CLOUD_TIME * (1 + (mech ? 0 : CLOUD_DEPTH / 2 / SQUAD_FAR)), vee: V_TIME * (1 + (4 * 3 + V_LOOSE[2]) / SQUAD_FAR),
-            owl: mech ? r.left * (SPOT_TRACK + SPOT_LOCK) + (b.dist + SQUAD_SWAY + SQUAD[5][1][2]) / DIVE_CLOSING : OWL_WARN + OWL_FAR / OWL_CLOSING, mob: (b.dist + SQUAD_SWAY - 4) / MOB_CLOSING,
+            owl: (mech ? r.left * (SPOT_TRACK + SPOT_LOCK) : OWL_WARN) + (b.dist + SQUAD_SWAY + OWL_AT[2]) / (mech ? DIVE_CLOSING : OWL_CLOSING), mob: (b.dist + SQUAD_SWAY - 4) / MOB_CLOSING,
             lanes: (LANE_FAR + 1.2) / LANE_CLOSING, crows: CROW_FAR / CROW_CLOSING }[r.move];
     }
     function squadSpan(b, r) {
@@ -616,16 +618,21 @@
         }
         events.push({ type: 'throw', what: 'sparrows' });
     }
-    // Owls (see OWL_FAR .. OWL_CLOSING): one coming out of the dark to hang over the band;
-    // `swoop` sends any whose wait is up diving at the sleigh.
-    function owl(b, run, events) {
-        run.hazards.push({ kind: 'squadbird', bird: 'owl', shape: 'sphere', x: range(b.rng, -X_MAX, X_MAX), y: hi(run) + OWL_HIGH, z: run.z + OWL_FAR, vz: run.speed, r: OWL_R,
-            glide: true, vx: 0, vy: 0, aimed: true, silent: true, swoop: { at: b.time + OWL_WARN }, phase: b.rng() * 6 });
+    // Owls (see OWL_WARN .. OWL_BACK): the one on `side` lit up in its place; `swoop` keeps it
+    // there while it waits and sends any whose wait is up diving at the sleigh.
+    function owl(b, run, events, side) {
+        var p = owlPlace(b, side);
+        b.owlBack = b.owlBack || {}; b.owlBack[side] = b.time + OWL_WARN + OWL_BACK;
+        run.hazards.push({ kind: 'squadbird', bird: 'owl', shape: 'sphere', x: p[0], y: p[1], z: p[2], vz: run.speed, r: OWL_R,
+            glide: true, vx: 0, vy: 0, aimed: true, silent: true, swoop: { at: b.time + OWL_WARN, side: side }, phase: b.rng() * 6 });
         events.push({ type: 'throw', what: 'owl' });
     }
     function swoop(b, run) {
         run.hazards.forEach(function (h) {
-            if (!h.swoop || h.swoop.to || b.time < h.swoop.at) return;
+            if (!h.swoop || h.swoop.to) return;
+            var p = owlPlace(b, h.swoop.side);
+            h.x = p[0]; h.y = p[1]; h.z = p[2];
+            if (b.time < h.swoop.at) return;
             var a = b.rng() * Math.PI * 2, d = OWL_OFF * Math.sqrt(b.rng()), t = (h.z - run.z) / OWL_CLOSING;
             h.swoop.lead = range(b.rng, 0, OWL_LEAD);
             h.swoop.aim = [clamp(clamp(run.x, -X_MAX, X_MAX) + run.vx * h.swoop.lead, -X_MAX, X_MAX), clamp(clamp(run.y, lo(run), hi(run)) + run.vy * h.swoop.lead, lo(run), hi(run))];
@@ -870,7 +877,7 @@
     // in the band) at SPOT_SPEED, slower than it can fly, for SPOT_TRACK (the first starting
     // within SPOT_NEAR of it), then stops and goes red for SPOT_LOCK, and the owl dives from
     // its place in the squad straight at it, MECH_OWL_R round, closing at DIVE_CLOSING, back
-    // in its place DIVE_BACK after (before the next dive): turn as it goes red and be out of
+    // in its place DIVE_BACK after; the squad's two take turns, either one first: turn as it goes red and be out of
     // the light when it comes. DIVES of them one after another, each spot setting off from
     // where the last stopped.
     var DIVES = [4, 5], SPOT_R = 2.6, SPOT_SPEED = 15, SPOT_TRACK = 1.05, SPOT_LEAD = 0.6, SPOT_LOCK = 0.2, SPOT_NEAR = 8, DIVE_CLOSING = 76, MECH_OWL_R = 2.2, DIVE_BACK = 0.4;
@@ -883,12 +890,12 @@
         }
         if (!s.locked) { s.locked = true; events.push({ type: 'throw', what: 'lock' }); }
         if (b.time < s.diveAt) return;
-        var g = SQUAD[5], from = [b.x + g[1][0], b.y + g[1][1], b.z + g[1][2]], t = (from[2] - run.z) / DIVE_CLOSING;
+        var from = owlPlace(b, s.side), t = (from[2] - run.z) / DIVE_CLOSING;
         run.hazards.push({ kind: 'squadbird', bird: 'mechowl', shape: 'sphere', x: from[0], y: from[1], z: from[2], vz: run.speed - DIVE_CLOSING, r: MECH_OWL_R,
             glide: true, vx: (s.x - from[0]) / t, vy: (s.y - from[1]) / t, aimed: true, dive: s.id, at: [s.x, s.y], run: s.run });
-        b.owlBack = b.time + t + DIVE_BACK;
+        b.owlBack = b.owlBack || {}; b.owlBack[s.side] = b.time + t + DIVE_BACK;
         events.push({ type: 'throw', what: 'dive' });
-        b.spot = --s.left ? { x: s.x, y: s.y, lockAt: b.time + SPOT_TRACK, diveAt: b.time + SPOT_TRACK + SPOT_LOCK, left: s.left, id: s.id + 1, run: s.run } : null;
+        b.spot = --s.left ? { x: s.x, y: s.y, lockAt: b.time + SPOT_TRACK, diveAt: b.time + SPOT_TRACK + SPOT_LOCK, left: s.left, id: s.id + 1, run: s.run, side: -s.side } : null;
     }
     // The two squads' moves for `squad`: how many of each, and letting one go (the time to
     // the next, none when the move is all let go at once).
@@ -898,7 +905,7 @@
         launch: function (b, run, events, r) {
             if (r.move === 'cloud') { if (r.left % SPARROW_EVERY === 2) sparrows(b, run, events); else cloud(b, run, events, r.side = -r.side); }
             else if (r.move === 'vee') vee(b, run, events);
-            else if (r.move === 'owl') owl(b, run, events);
+            else if (r.move === 'owl') owl(b, run, events, r.side = -r.side);
             else mob(b, run, events);
             return SQUAD_AGAIN[r.move];
         },
@@ -910,7 +917,7 @@
             if (r.move === 'owl') {
                 var a = b.rng() * Math.PI * 2, d = SPOT_NEAR * Math.sqrt(b.rng());
                 b.spot = { x: clamp(run.x + Math.cos(a) * d, -X_MAX, X_MAX), y: clamp(run.y + Math.sin(a) * d, lo(run), hi(run)), lockAt: b.time + SPOT_TRACK, diveAt: b.time + SPOT_TRACK + SPOT_LOCK,
-                    left: r.left, id: Math.floor(b.rng() * 1e6) * 10, run: r.id };
+                    left: r.left, id: Math.floor(b.rng() * 1e6) * 10, run: r.id, side: r.side };
                 events.push({ type: 'throw', what: 'spot' });
                 return 0;
             }
@@ -1764,7 +1771,7 @@
             LANE_HOLES: LANE_HOLES, LANE_APART: LANE_APART, squadClear: squadClear, squadFirst: squadFirst, squadLast: squadLast,
             DIVES: DIVES, SPOT_R: SPOT_R, SPOT_SPEED: SPOT_SPEED, SPOT_TRACK: SPOT_TRACK, SPOT_LEAD: SPOT_LEAD, SPOT_LOCK: SPOT_LOCK, SPOT_NEAR: SPOT_NEAR, DIVE_CLOSING: DIVE_CLOSING, MECH_OWL_R: MECH_OWL_R, DIVE_BACK: DIVE_BACK,
             SPARROW_EVERY: SPARROW_EVERY, SPARROW_FLOCK: SPARROW_FLOCK, SPARROW_R: SPARROW_R, SPARROW_SPREAD: SPARROW_SPREAD, SPARROW_TIME: SPARROW_TIME,
-            OWL_FAR: OWL_FAR, OWL_HIGH: OWL_HIGH, OWL_WARN: OWL_WARN, OWL_LEAD: OWL_LEAD, OWL_OFF: OWL_OFF, OWL_R: OWL_R, OWL_CLOSING: OWL_CLOSING,
+            OWL_AT: OWL_AT, owlPlace: owlPlace, OWL_BACK: OWL_BACK, OWL_WARN: OWL_WARN, OWL_LEAD: OWL_LEAD, OWL_OFF: OWL_OFF, OWL_R: OWL_R, OWL_CLOSING: OWL_CLOSING,
             MS_DIST: MS_DIST, MS_CALM: MS_CALM, MS_SCALE: MS_SCALE, MS_FLY: MS_FLY, MS_FLANK: MS_FLANK, TOWER_FAR: TOWER_FAR, TOWER_EVERY: TOWER_EVERY, TOWER_X: TOWER_X, SOLDIER_TOP: SOLDIER_TOP, SOLDIER_HALF: SOLDIER_HALF, CHARGER_HALF: CHARGER_HALF, SOLDIER_CLOSING: SOLDIER_CLOSING, TOWER_KINDS: TOWER_KINDS,
             GUN_WARN: GUN_WARN, GUN_AIMED: GUN_AIMED, GUN_TRUE: GUN_TRUE, GUN_SPREAD: GUN_SPREAD, GUN_SCATTER: GUN_SCATTER, GUN_APART: GUN_APART, WALL_REACH: WALL_REACH, NUTS: NUTS, NUT_R: NUT_R, WAVES: WAVES, WAVE_RATIO: WAVE_RATIO, WAVE_R0: WAVE_R0, WAVE_GROW: WAVE_GROW, WAVE_W: WAVE_W,
             RUN_SPEED: RUN_SPEED, CHARGE_TURN: CHARGE_TURN, CHARGE_LAT: CHARGE_LAT, CHARGE_COMMIT: CHARGE_COMMIT, WALL_FIRST: WALL_FIRST, WALL_EVERY: WALL_EVERY, WALL_NEAR: WALL_NEAR, WALL_GATHER: WALL_GATHER, WALL_HOLD: WALL_HOLD, WALL_STEP: WALL_STEP, WALL_GAP: WALL_GAP, WALL_CLOSING: WALL_CLOSING, WALL_LEAVE: WALL_LEAVE, LEAVE_ACCEL: LEAVE_ACCEL, WALL_LIFT: WALL_LIFT, SOLDIER_FOOT: SOLDIER_FOOT, FOOT_MIN: FOOT_MIN,

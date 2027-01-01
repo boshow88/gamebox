@@ -419,8 +419,8 @@ one that is easy but comes often. Even so the bots read some attacks far better 
 person does and some far worse, so the numbers were set from how hard each boss felt in
 play (a climb from the bird squad, the playful Yule Cat, the gingerbread man and the
 mech soldier squad to the mech bird squad and the phoenix), not from one curve in hits
-a minute: about 2.2 (bird squad), 1.05 (Yule Cat), 2.6 (gingerbread man), 6.2 (mech
-soldier squad), 9.6 (mech bird squad), and 1.9 and 2.2 on the phoenix's two bars (120
+a minute: about 1.9 (bird squad), 1.05 (Yule Cat), 2.6 (gingerbread man), 6.2 (mech
+soldier squad), 9.7 (mech bird squad), and 1.9 and 2.2 on the phoenix's two bars (120
 seeds). The bird squads, the mech soldier squad and the gingerbread man were made
 harder and the phoenix and the Yule Cat gentler on request, from play, so the order of
 these numbers no longer follows how hard each felt: the bots find the many small threats of the bird squads
@@ -492,12 +492,14 @@ slant. On the first night it crosses the far sky partway through the countryside
 ### The bird squad
 
 The bird squad (`birds`), first on the second night, fights over the countryside (none
-of the district's birds about): its leader, a great Christmas robin of its own kind
-(`robin` in `models.js`: an olive-brown back, a bright orange breast and face, a pale
-belly and a crown of holly leaves and berries), with an escort of each of the districts'
-birds about it (two sparrows, two geese, two crows at the ends and an owl above;
-`SQUAD`), in formation and each bobbing and flapping on its own, the whole squad swaying
-nearer and further (`SQUAD_SWAY`); its weak points are the robin's crown and breast and
+of the district's birds about): its leader, a great golden eagle found nowhere else
+(`eagle` in `models.js`: stooping with its breast to the sleigh and its talons out, a red
+scarf and a crown of holly; `eagleWing`, tipped forward so the whole of it shows from in
+front, rows of feathers spread like fingers at the tip, beating slowly, `beat`), with a pair
+of every one of the districts' birds about it, one either side (`SQUAD`: owls on top,
+`OWL_AT`, then sparrows, starlings, crows and geese), in formation and each bobbing and
+flapping on its own, the whole squad swaying
+nearer and further (`SQUAD_SWAY`); its weak points are the eagle's crown and breast and
 the two sparrows (`SQUAD_WEAK`). Each of its moves is one kind of bird's, played as that
 bird would. In turn, never the same twice running (weighted by `SQUAD_MOVES`,
 `SQUAD_COUNT` of each, the more once hurt, one at a time `SQUAD_AGAIN` apart: two at the
@@ -535,9 +537,9 @@ number, `run`, for the check):
   every side and neither keeping still nor flying steadily is an escape; they caw harshly
   as they go, and the mob comes most often, though gentler than its owls;
 - or owls swooping without a sound (`owl`, `swoop`), the squad's hardest move: one after
-  another, each comes out of the dark `OWL_HIGH` over the band, anywhere across,
-  `OWL_FAR` ahead, and hangs there for `OWL_WARN` with its eyes blazing (a soft hoot the
-  only sound), then, a hunter, dives straight at where the sleigh will be up to `OWL_LEAD`
+  another, the squad's two by turns (`owlPlace`; either one first), each lights up in its
+  place for `OWL_WARN`, its eyes blazing (a soft hoot the only sound; another takes its place
+  `OWL_BACK` after it goes), then, a hunter, dives straight at where the sleigh will be up to `OWL_LEAD`
   on at the pace it is going (kept in the band; `swoop.lead`, `swoop.aim`), within
   `OWL_OFF` of it, `OWL_R` round, closing at `OWL_CLOSING`; it makes no whoosh as it
   passes (`silent`).
@@ -722,7 +724,8 @@ straight in):
   sleigh will be `SPOT_LEAD` on (trailing behind it, it never caught a sleigh that just kept
   flying, however quick the dive) at `SPOT_SPEED`, slower than it can fly, for `SPOT_TRACK` (the first
   starting within `SPOT_NEAR` of it), then stops, red and pulsing, for `SPOT_LOCK` (a
-  double beep), and the owl leaves its place in the squad and dives straight at it with a
+  double beep), and the owl whose beam it is leaves its place in the squad (the two take
+  turns) and dives straight at it with a
   falling screech, `MECH_OWL_R` round, closing at `DIVE_CLOSING`, back `DIVE_BACK` after:
   `DIVES` of them one after another, each spot setting off from where the last stopped;
   turn as it goes red and be out of the light when it comes. The disc is drawn on the HUD `SPOT_AHEAD` along the
@@ -950,8 +953,8 @@ does; and the second night's
 bird squad (small clouds of starlings one after another from either side, never two at
 once, broken by little flocks of sparrows straight at where the sleigh was, loose V
 formations of geese one at a time with their points spread evenly over the band rather
-than at the sleigh, mobs of crows steering after the sleigh, silent owls hanging over
-the band then diving one at a time at where the sleigh is heading, its moves arriving one
+than at the sleigh, mobs of crows steering after the sleigh, its two silent owls
+taking turns to dive at where the sleigh is heading, its moves arriving one
 after another with a breath between), playful Yule Cat (over the forest village, never
 pouncing, its yarn bouncing straight up and down, its webs of five to seven strands right
 across the band and on past it, no two side by side for long, every spot crossed about as often, its swipes always of one claw, rarer than yarn or webs and never fierce, a giant pine it lands by shoved
@@ -973,8 +976,8 @@ till out of sight;
 golden walnuts in rows through where the sleigh was, the three taking turns) and mech
 bird squad (lanes of tin sparrows; lattices of fifteen tin starlings about their middle
 and Vs of tin geese; tin crows in pairs from either side of the sleigh, steering, then
-straight; the tin owl's searchlight following the sleigh no faster than it may, stopping,
-and the owl diving right at it; its moves arriving one after another, nothing between),
+straight; the tin owls' searchlight making for just ahead of the sleigh no faster than it may, stopping,
+and the two by turns diving right at it; its moves arriving one after another, nothing between),
 and its Frost
 Phoenix (two bars, in its arena with nothing else flying, never charging and nothing
 aimed: its pinwheels turning layer by layer, its curtains right across and above the

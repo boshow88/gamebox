@@ -46,7 +46,7 @@ window.SleighSound = function (A, beamAim) {
         lanes() { A.noise(0.9, { volume: 0.07, attack: 0.15, filter: { type: 'bandpass', freq: 2400, to: 1200 } }); for (let i = 0; i < 8; i++) later(i * 50, () => clack(0.025)); },
         vee() { whoosh(0.08, 600, 2400, 0.4); A.tone(1800, 0.18, { type: 'triangle', slideTo: 2600, volume: 0.04 }); },
         // A flock of sparrows: a burst of chirps; a mob of crows: harsh caws, one after
-        // another; an owl coming out of the dark: a soft hoot, and nothing as it swoops.
+        // another; an owl about to dive: a soft hoot, and nothing as it swoops.
         sparrows() { for (let i = 0; i < 8; i++) later(i * 55 + Math.random() * 30, () => A.tone(1500 + Math.random() * 900, 0.1, { type: 'sawtooth', slideTo: 2600, volume: 0.025, filter: { type: 'lowpass', freq: 3200 } })); },
         mob() { [0, 190, 380].forEach(ms => later(ms + Math.random() * 40, () => { A.tone(640 + Math.random() * 80, 0.17, { type: 'sawtooth', slideTo: 470, detune: 30, volume: 0.05, filter: { type: 'lowpass', freq: 1900 } }); A.noise(0.12, { volume: 0.03, filter: { type: 'bandpass', freq: 1400 } }); })); },
         owl() { [0, 420].forEach((ms, i) => later(ms, () => A.tone(i ? 340 : 380, i ? 0.5 : 0.28, { type: 'sine', slideTo: i ? 300 : 350, attack: 0.06, volume: 0.05 }))); },

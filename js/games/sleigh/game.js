@@ -682,7 +682,7 @@
         // sleigh both shrink alike, so whether the sleigh is in the light still reads true.
         if (b && b.spot) {
             const C = B.constants, s = view.project([b.spot.x, b.spot.y, run.z + SPOT_AHEAD]), e = view.project([b.spot.x + C.SPOT_R, b.spot.y, run.z + SPOT_AHEAD]);
-            const owl = C.SQUAD[5], eye = view.project([b.x + owl[1][0], b.y + owl[1][1] + 0.4 * owl[2], b.z + owl[1][2] - 0.6 * owl[2]]);
+            const [ox, oy, oz] = C.owlPlace(b, b.spot.side), eye = view.project([ox, oy + 0.64, oz - 1]);
             if (s.visible) {
                 const r = Math.max(6, Math.abs(e.x - s.x)), locked = b.time >= b.spot.lockAt, pulse = 0.5 + 0.5 * Math.sin(run.time * 18);
                 if (eye.visible) {

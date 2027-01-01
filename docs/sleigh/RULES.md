@@ -172,10 +172,10 @@ the **final night**. Each night keeps its own starting points.
 
 No birds or aircraft come during a boss fight, even one over a district's houses.
 
-Over the countryside the **bird squad** comes first: its leader, a great Christmas robin
-crowned with holly, escorted by each of the districts' birds (two sparrows, two geese,
-two crows and an owl); its weak points are the robin's crown and breast and the two
-sparrows. Each of its moves is one bird's. It sends **murmurations**, a run of small
+Over the countryside the **bird squad** comes first: its leader, a great golden eagle
+in a red scarf, crowned with holly, with a pair of each of the districts' birds about it, one
+either side (owls on top, then sparrows, starlings, crows and geese); its weak points are
+the eagle's crown and breast and the two sparrows. Each of its moves is one bird's. It sends **murmurations**, a run of small
 clouds of starlings one after another from either side, each drifting across the sky as
 it comes, in quick succession from alternate sides (watch where each is heading and get
 out of its way), now and then a little **flock of sparrows** among them, darting
@@ -185,9 +185,9 @@ in the sky rather than at you, so nowhere is safer than anywhere else, arms spre
 back, the birds keeping their places loosely as real birds do (move past a point, not
 across an arm); most often, **mobs of crows**, cawing, that set off one after another
 and chase you, steering after you until close, then flying straight (keep moving and
-change direction); and, hardest of all, **owls**, five or six one after another, each
-appearing high over the sky with its eyes blazing (a soft hoot is all you hear), then
-diving silently at where you are heading (dodge late, and change direction rather than
+change direction); and, hardest of all, **owls**, seven or eight one after another, the
+two on top of the squad taking turns from left and right, each with its eyes blazing first
+(a soft hoot is all you hear), then diving silently at where you are heading (dodge late, and change direction rather than
 flying on). Its clouds, flocks and Vs fly in from far off, so you can see them coming.
 Its moves never arrive together: each comes in just after the last has gone by.
 
@@ -269,7 +269,7 @@ like the bird squad it sends **murmurations** — rigid lattices of tin starling
 formations** of tin geese; its **tin crows** come in pairs, one from either side of you,
 each setting off with a clanking caw, steering after you and aiming a little ahead of
 where you are going before flying straight in the last moment, so the pair closes in from
-both sides (go up or down, or stop short, to slip out of the pincer). And its **tin owl** sweeps a **searchlight** over you: a
+both sides (go up or down, or stop short, to slip out of the pincer). And its **tin owls**, by turns, sweep a **searchlight** over you: a
 disc of light that makes for just ahead of where you are flying, slower than you can fly,
 then stops and turns red with a double beep, and the owl dives right at it (turn away as
 it goes red; flying straight on takes you into it), four or five times in a row. Like the bird squad's, its moves never arrive together; its lanes

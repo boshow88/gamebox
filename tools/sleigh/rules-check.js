@@ -1601,8 +1601,8 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
 // just outside it, as likely in each half as the other and not at the sleigh, their arms
 // spreading back about V_SPACING apart (each bird straying up to V_LOOSE), the point first,
 // any of the four ways; its mobs are crows after the sleigh, steering until they commit;
-// its owls, silent, hang OWL_HIGH over the band OWL_FAR ahead for OWL_WARN, then dive
-// at where the sleigh is heading (up to OWL_LEAD on), within OWL_OFF of it, one at a time;
+// its two owls, silent and by turns, either one first, light up in their places for
+// OWL_WARN, then dive at where the sleigh is heading (up to OWL_LEAD on), within OWL_OFF of it;
 // its moves reach the sleigh one after another, SQUAD_GAP between, none together. An
 // expert beats it.
 {
@@ -1619,8 +1619,9 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
         for (const h of run.hazards) {
             if (h.mob && h.vx) mobSteers = true;
             if (h.swoop) {
-                if (!owls.has(h)) owls.set(h, { born: b.time, y: h.y, ahead: h.z - run.z, top: S.band(run)[1], still: h.vz === run.speed && !h.vx && !h.vy, h });
-                const o = owls.get(h);
+                if (!owls.has(h)) owls.set(h, { born: b.time, side: h.swoop.side, strayed: 0, h });
+                const o = owls.get(h), place = T.owlPlace(b, h.swoop.side);
+                if (!h.swoop.to) o.strayed = Math.max(o.strayed, Math.hypot(h.x - place[0], h.y - place[1], h.z - place[2]));
                 if (h.swoop.to && !o.dive) { const t = (h.z - run.z) / (run.speed - h.vz); o.dive = { time: b.time, land: [h.x + h.vx * t, h.y + h.vy * t], sleigh: at, vel: [run.vx, run.vy], band: S.band(run) }; }
             }
             if (h.seen) continue;
@@ -1663,11 +1664,25 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
     // the band), within OWL_OFF of it.
     const os = [...owls.values()].filter(o => o.dive), births = os.map(o => o.born), clampTo = (v, a, b) => Math.max(a, Math.min(b, v));
     const ahead = o => [clampTo(o.dive.sleigh[0] + o.dive.vel[0] * o.h.swoop.lead, -C.X_MAX, C.X_MAX), clampTo(o.dive.sleigh[1] + o.dive.vel[1] * o.h.swoop.lead, o.dive.band[0], o.dive.band[1])];
-    assert(os.length >= 6 && os.every(o => o.h.bird === 'owl' && o.h.r === T.OWL_R && o.h.silent && o.still && near(o.y, o.top + T.OWL_HIGH) && Math.abs(o.ahead - T.OWL_FAR) < 1
+    assert(os.length >= 6 && os.every(o => o.h.bird === 'owl' && o.h.r === T.OWL_R && o.h.silent && o.strayed < 0.5
         && o.dive.time - o.born >= T.OWL_WARN - 1e-6 && o.dive.time - o.born < T.OWL_WARN + DT + 1e-6 && o.h.swoop.lead <= T.OWL_LEAD
         && Math.hypot(o.dive.land[0] - ahead(o)[0], o.dive.land[1] - ahead(o)[1]) <= T.OWL_OFF + 0.2)
         && os.some(o => o.h.swoop.lead > T.OWL_LEAD / 2 && Math.hypot(o.dive.vel[0], o.dive.vel[1]) > 5) && births.every((t, i) => !i || t - births[i - 1] > T.SQUAD_AGAIN.owl - 0.02),
-        'Its owls hang silent over the band, eyes lit, then one at a time dive at about where the sleigh is heading (' + os.length + ')');
+        'Its owls light up in their places without a sound, then one at a time dive at about where the sleigh is heading (' + os.length + ')');
+    assert(os.every((o, i) => !i || o.h.run !== os[i - 1].h.run || o.side === -os[i - 1].side), 'Its two owls take turns (' + os.map(o => o.side < 0 ? 'L' : 'R').join('') + ')');
+    assert(T.OWL_BACK < 2 * T.SQUAD_AGAIN.owl - T.OWL_WARN, 'An owl is back in its place before its next turn');
+    // Which goes first is left to chance.
+    const kept = Object.assign({}, T.SQUAD_MOVES), first = [];
+    Object.keys(kept).forEach(k => { T.SQUAD_MOVES[k] = k === 'owl' ? 1 : 1e-9; });
+    for (let seed = 1; seed <= 16; seed++) {
+        const other = S.create(seed, 2);
+        S.jumpToFight(other, other.route.findIndex(f => f.name === 'birds'));
+        other.god = true;
+        stepUntil(other, () => parked(other), () => other.hazards.some(h => h.swoop), 'an owl', 20);
+        first.push(other.hazards.find(h => h.swoop).swoop.side);
+    }
+    Object.assign(T.SQUAD_MOVES, kept);
+    assert(Math.abs(first.reduce((s, v) => s + v, 0)) <= 10, 'Either owl may go first (' + first.map(v => v < 0 ? 'L' : 'R').join('') + ')');
     const vs = [...vees.values()];
     const L = T.V_LOOSE, off = (h, apex) => Math.hypot(h.x - apex.x, h.y - apex.y) - T.V_SPACING * h.rank;
     assert(vs.length >= 6 && vs.every(v => {
@@ -1820,7 +1835,7 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
         const hurt = b.hp <= b.max / 2, at = [Math.max(-C.X_MAX, Math.min(C.X_MAX, run.x)), Math.max(S.band(run)[0], Math.min(S.band(run)[1], run.y))];
         timeArrivals(run, b, timed, arrivals);
         if (b.spot) {
-            const s = spots.get(b.spot.id) || { path: [], hurt };
+            const s = spots.get(b.spot.id) || { path: [], hurt, side: b.spot.side };
             const ahead = [Math.max(-C.X_MAX, Math.min(C.X_MAX, run.x + run.vx * T.SPOT_LEAD)), Math.max(S.band(run)[0], Math.min(S.band(run)[1], run.y + run.vy * T.SPOT_LEAD))];
             s.path.push({ time: b.time, x: b.spot.x, y: b.spot.y, locked: b.time >= b.spot.lockAt, sleigh: at, ahead }); spots.set(b.spot.id, s);
         }
@@ -1834,7 +1849,7 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
                 if (!h.seen) { h.seen = true; crows.push({ h, time: b.time, side: h.crow, sleigh: at, x: h.x }); }
                 if (h.z - run.z <= h.commit) { if (!h.line) h.line = [h.vx, h.vy]; else if (h.line[0] !== h.vx || h.line[1] !== h.vy) straight = false; }
             }
-            if (h.dive !== undefined && !h.seen) { h.seen = true; const t = (h.z - run.z) / (run.speed - h.vz); dives.push({ h, time: b.time, land: [h.x + h.vx * t, h.y + h.vy * t] }); }
+            if (h.dive !== undefined && !h.seen) { h.seen = true; const t = (h.z - run.z) / (run.speed - h.vz); dives.push({ h, time: b.time, from: Math.hypot(h.x - b.x - Math.sign(h.x - b.x) * T.OWL_AT[0], h.y - b.y - T.OWL_AT[1]), side: Math.sign(h.x - b.x), land: [h.x + h.vx * t, h.y + h.vy * t] }); }
             if (h.kind === 'squadbird' && !h.seen) {
                 h.seen = true; flights.add((h.cloud ? 'cloud ' : 'vee ') + h.bird);
                 if (h.cloud && (h.wx || !h.lattice)) loose = true;
@@ -1878,6 +1893,7 @@ assert(C.MEND.window < C.MEND.perfect && C.MEND.perfect < C.MEND.rainbow, 'The t
     // for one flying slower than the light, there by the time it stops (but for a late start).
     const caught = ss.filter(([, s]) => { const q = s.path[s.path.findIndex(p => p.locked) - 1]; return Math.hypot(q.x - q.ahead[0], q.y - q.ahead[1]) < 0.5; }).length;
     assert(T.SPOT_LEAD > 0 && caught >= 0.75 * ss.length, 'Its searchlight stops ahead of where the sleigh is, where it is heading (' + caught + ' of ' + ss.length + ')');
+    assert(ss.every(([id, s], i) => { const d = dives.find(d => d.h.dive === id); return d.side === s.side && d.from < 1.5 && (!(id % 10) || !i || ss[i - 1][0] !== id - 1 || s.side === -ss[i - 1][1].side); }), 'Its two tin owls take turns, each diving from its own place (' + ss.map(([, s]) => s.side < 0 ? 'L' : 'R').join('') + ')');
     const runs = new Map();
     ss.forEach(([id]) => runs.set(Math.floor(id / 10), (runs.get(Math.floor(id / 10)) || 0) + 1));
     assert(runs.size >= 2 && [...runs.values()].every(n => T.DIVES.includes(n)), 'It dives ' + T.DIVES.join(' or ') + ' times a run (' + [...runs.values()].join(', ') + ')');
